@@ -1,9 +1,9 @@
 {
-  "duration": 1.111581802368164,
+  "duration": 1.6926779747009277,
   "resource_usage": {
     "cpu_percent": 0.0,
-    "memory_mb": 199.09375,
-    "peak_memory_mb": 81.25,
+    "memory_mb": 126.125,
+    "peak_memory_mb": 70.828125,
     "io_read_mb": 0.0,
     "io_write_mb": 0.0
   },

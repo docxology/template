@@ -1,8 +1,8 @@
 {
   "function_name": "test_func",
-  "execution_time": 2.394446637481451e-06,
-  "memory_usage": 240.21875,
+  "execution_time": 2.324453089386225e-06,
+  "memory_usage": 265.9375,
   "iterations": 50,
-  "result_summary": "Avg time: 0.000002s, Avg memory: 240.2MB",
-  "timestamp": "2026-01-02 14:31:47"
+  "result_summary": "Avg time: 0.000002s, Avg memory: 265.9MB",
+  "timestamp": "2026-01-03 14:46:45"
 }

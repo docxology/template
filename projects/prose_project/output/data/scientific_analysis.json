@@ -13,12 +13,12 @@
       "recommendations": []
     },
     "benchmark": {
-      "execution_time": 1.1452008038759232e-06,
+      "execution_time": 6.250082515180111e-07,
       "iterations": 10,
-      "memory_usage": 81.296875,
+      "memory_usage": 71.38046875,
       "function_name": "linear_function",
-      "result_summary": "Avg time: 0.000001s, Avg memory: 81.3MB",
-      "timestamp": "2026-01-02 14:36:19",
+      "result_summary": "Avg time: 0.000001s, Avg memory: 71.4MB",
+      "timestamp": "2026-01-03 14:48:33",
       "parameters": {
         "input_count": 20.0
       }
@@ -38,12 +38,12 @@
       "recommendations": []
     },
     "benchmark": {
-      "execution_time": 2.250209799967706e-06,
+      "execution_time": 1.2049992801621558e-06,
       "iterations": 10,
-      "memory_usage": 81.296875,
+      "memory_usage": 71.390625,
       "function_name": "quadratic_function",
-      "result_summary": "Avg time: 0.000002s, Avg memory: 81.3MB",
-      "timestamp": "2026-01-02 14:36:19",
+      "result_summary": "Avg time: 0.000001s, Avg memory: 71.4MB",
+      "timestamp": "2026-01-03 14:48:33",
       "parameters": {
         "input_count": 20.0
       }
@@ -63,12 +63,12 @@
       "recommendations": []
     },
     "benchmark": {
-      "execution_time": 8.941616397351025e-07,
+      "execution_time": 4.943658132106066e-07,
       "iterations": 10,
-      "memory_usage": 81.309375,
+      "memory_usage": 71.4515625,
       "function_name": "exponential_function",
-      "result_summary": "Avg time: 0.000001s, Avg memory: 81.3MB",
-      "timestamp": "2026-01-02 14:36:19",
+      "result_summary": "Avg time: 0.000000s, Avg memory: 71.5MB",
+      "timestamp": "2026-01-03 14:48:33",
       "parameters": {
         "input_count": 20.0
       }

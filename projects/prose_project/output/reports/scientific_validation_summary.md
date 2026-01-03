@@ -15,10 +15,10 @@
 **identity_function:**
 - Average execution time: 0.000000s
 - Iterations: 1000
-- Memory usage: 199.1MB
+- Memory usage: 191.7MB
 
 **constant_function:**
 - Average execution time: 0.000000s
 - Iterations: 1000
-- Memory usage: 199.1MB
+- Memory usage: 191.7MB
 
