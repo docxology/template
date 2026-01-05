@@ -1,6 +1,6 @@
 # Kin And Relatedness Domain Analysis
 
-**Analysis Date:** 2026-01-04T16:22:07.453550
+**Analysis Date:** 2026-01-04T17:19:45.264948
 **Domain:** kin_and_relatedness
 **Terms Analyzed:** 2
 

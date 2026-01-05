@@ -32,17 +32,17 @@ This report analyzes discourse patterns, rhetorical strategies, and argumentativ
 #### "Thus we argue for a shift in emphasis from asympto..."
 - **Occurrences**: 1
 - **Evidence Types**: 
-- **Discourse Markers**: yet, often, but, thus
+- **Discourse Markers**: thus, often, but, yet
 
 #### "Therefore, this study aims to characterize these i..."
 - **Occurrences**: 1
 - **Evidence Types**: 
-- **Discourse Markers**: therefore, however, often, but
+- **Discourse Markers**: often, therefore, however, but
 
 #### "Reliable deployment therefore requires robust OOD ..."
 - **Occurrences**: 1
 - **Evidence Types**: 
-- **Discourse Markers**: therefore, yet, generally, but
+- **Discourse Markers**: generally, but, yet, therefore
 
 #### "However, these oscillations -- which can be exacer..."
 - **Occurrences**: 1
@@ -52,7 +52,7 @@ This report analyzes discourse patterns, rhetorical strategies, and argumentativ
 #### "Plate designs must therefore deconvolve this techn..."
 - **Occurrences**: 1
 - **Evidence Types**: 
-- **Discourse Markers**: therefore, however, may, but
+- **Discourse Markers**: therefore, may, however, but
 
 
 ## Rhetorical Strategies

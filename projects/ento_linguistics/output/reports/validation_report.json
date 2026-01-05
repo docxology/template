@@ -41,7 +41,7 @@
         "directory_structure": {
           "project_combined_pdf": {
             "exists": true,
-            "size_mb": 0.85,
+            "size_mb": 0.84,
             "readable": true
           },
           "pdf": {
@@ -193,15 +193,15 @@
     },
     "pdf": {
       "files": 9,
-      "size_mb": 1.2479867935180664
+      "size_mb": 1.2420825958251953
     },
     "figures": {
       "files": 37,
-      "size_mb": 4.429656982421875
+      "size_mb": 4.448086738586426
     },
     "data": {
       "files": 12,
-      "size_mb": 0.5460758209228516
+      "size_mb": 0.546076774597168
     }
   },
   "summary": {

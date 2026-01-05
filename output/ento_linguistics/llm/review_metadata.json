@@ -1,0 +1,79 @@
+{
+  "model": "gemma3:4b",
+  "timestamp": "2026-01-04T17:22:59.481646",
+  "source_pdf": "/Users/4d/Documents/GitHub/template/projects/ento_linguistics/output/pdf/ento_linguistics_combined.pdf",
+  "reviews_generated": [
+    "translation_zh",
+    "translation_hi",
+    "translation_ru"
+  ],
+  "max_input_length": 500000,
+  "manuscript_metrics": {
+    "total_chars": 52347,
+    "total_words": 6520,
+    "total_tokens_est": 13086,
+    "truncated": false,
+    "truncated_chars": 52347
+  },
+  "review_metrics": {
+    "translation_zh": {
+      "input_chars": 52347,
+      "input_words": 6520,
+      "input_tokens_est": 13086,
+      "output_chars": 3806,
+      "output_words": 408,
+      "output_tokens_est": 951,
+      "generation_time_seconds": 29.05
+    },
+    "translation_hi": {
+      "input_chars": 52347,
+      "input_words": 6520,
+      "input_tokens_est": 13086,
+      "output_chars": 5872,
+      "output_words": 846,
+      "output_tokens_est": 1468,
+      "generation_time_seconds": 33.41
+    },
+    "translation_ru": {
+      "input_chars": 52347,
+      "input_words": 6520,
+      "input_tokens_est": 13086,
+      "output_chars": 4736,
+      "output_words": 554,
+      "output_tokens_est": 1184,
+      "generation_time_seconds": 28.44
+    }
+  },
+  "format_compliance": {
+    "overall_rate": 100.0,
+    "compliant_reviews": 3,
+    "total_reviews": 3,
+    "per_review": {
+      "translation_zh": {
+        "compliant": true,
+        "issues": [],
+        "conversational_phrases": 0
+      },
+      "translation_hi": {
+        "compliant": true,
+        "issues": [],
+        "conversational_phrases": 0
+      },
+      "translation_ru": {
+        "compliant": true,
+        "issues": [],
+        "conversational_phrases": 0
+      }
+    }
+  },
+  "total_generation_time_seconds": 90.91,
+  "config": {
+    "temperature_summary": 0.3,
+    "temperature_review": 0.3,
+    "temperature_suggestions": 0.4,
+    "max_tokens": 16384,
+    "max_tokens_source": "default_config",
+    "timeout_seconds": 600.0,
+    "system_prompt": "manuscript_review"
+  }
+}

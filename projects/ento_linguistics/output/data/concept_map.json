@@ -5,10 +5,10 @@
       "description": "Concepts related to what constitutes a biological individual",
       "terms": [
         "individual",
-        "holobiont",
+        "organism",
         "superorganism",
-        "colony",
-        "organism"
+        "holobiont",
+        "colony"
       ],
       "domains": [
         "unit_of_individuality"
@@ -21,13 +21,13 @@
       "name": "social_organization",
       "description": "Principles of social organization and structure",
       "terms": [
-        "behavioral",
-        "caste",
+        "foraging",
         "hierarchy",
+        "behavior",
+        "caste",
         "division of labor",
         "specialization",
-        "foraging",
-        "behavior"
+        "behavioral"
       ],
       "domains": [
         "power_and_labor",
@@ -41,10 +41,10 @@
       "name": "reproductive_biology",
       "description": "Reproductive systems and sex determination",
       "terms": [
-        "reproduction",
-        "haplodiploidy",
-        "sex determination",
         "mating",
+        "haplodiploidy",
+        "reproduction",
+        "sex determination",
         "parthenogenesis"
       ],
       "domains": [
@@ -58,11 +58,11 @@
       "name": "kinship_systems",
       "description": "Genetic and social relatedness structures",
       "terms": [
-        "relatedness",
-        "inclusive fitness",
-        "kin selection",
         "decision-making",
-        "altruism"
+        "kin selection",
+        "altruism",
+        "relatedness",
+        "inclusive fitness"
       ],
       "domains": [
         "kin_and_relatedness"
@@ -76,11 +76,11 @@
       "description": "Resource allocation and economic principles",
       "terms": [
         "resource allocation",
-        "cost-effective",
-        "foraging efficiency",
-        "trade-off",
         "cost-benefit",
-        "trade"
+        "trade",
+        "trade-off",
+        "foraging efficiency",
+        "cost-effective"
       ],
       "domains": [
         "economics"
@@ -93,15 +93,15 @@
       "name": "behavioral_ecology",
       "description": "Behavioral adaptations and ecological contexts",
       "terms": [
-        "behavioral",
-        "cost-effective",
+        "foraging",
+        "fitness",
+        "behavior",
         "optimization",
         "adaptation",
         "trade-off",
-        "fitness",
+        "behavioral",
         "reaction-diffusion",
-        "foraging",
-        "behavior"
+        "cost-effective"
       ],
       "domains": [
         "economics",
@@ -116,37 +116,37 @@
     "individual": [
       "biological_individuality"
     ],
-    "holobiont": [
+    "organism": [
       "biological_individuality"
     ],
     "superorganism": [
       "biological_individuality"
     ],
+    "holobiont": [
+      "biological_individuality"
+    ],
     "colony": [
       "biological_individuality"
     ],
-    "organism": [
-      "biological_individuality"
-    ],
-    "hierarchy": [
-      "social_organization"
-    ],
     "specialization": [
-      "social_organization"
-    ],
-    "caste": [
       "social_organization"
     ],
     "division of labor": [
       "social_organization"
     ],
-    "sex determination": [
-      "reproductive_biology"
+    "caste": [
+      "social_organization"
+    ],
+    "hierarchy": [
+      "social_organization"
     ],
     "mating": [
       "reproductive_biology"
     ],
     "parthenogenesis": [
+      "reproductive_biology"
+    ],
+    "sex determination": [
       "reproductive_biology"
     ],
     "haplodiploidy": [
@@ -158,11 +158,14 @@
     "altruism": [
       "kinship_systems"
     ],
+    "relatedness": [
+      "kinship_systems"
+    ],
     "inclusive fitness": [
       "kinship_systems"
     ],
-    "relatedness": [
-      "kinship_systems"
+    "trade": [
+      "resource_economics"
     ],
     "resource allocation": [
       "resource_economics"
@@ -173,22 +176,19 @@
     "cost-benefit": [
       "resource_economics"
     ],
-    "trade": [
-      "resource_economics"
-    ],
-    "optimization": [
-      "behavioral_ecology"
-    ],
-    "adaptation": [
+    "foraging": [
       "behavioral_ecology"
     ],
     "fitness": [
       "behavioral_ecology"
     ],
-    "foraging": [
+    "behavior": [
       "behavioral_ecology"
     ],
-    "behavior": [
+    "optimization": [
+      "behavioral_ecology"
+    ],
+    "adaptation": [
       "behavioral_ecology"
     ]
   },

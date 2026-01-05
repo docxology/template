@@ -1,6 +1,6 @@
 {
   "model": "gemma3:4b",
-  "timestamp": "2026-01-04T16:18:50.888117",
+  "timestamp": "2026-01-04T17:16:26.555904",
   "source_pdf": "/Users/4d/Documents/GitHub/template/projects/active_inference_meta_pragmatic/output/pdf/active_inference_meta_pragmatic_combined.pdf",
   "reviews_generated": [
     "translation_zh",
@@ -20,28 +20,28 @@
       "input_chars": 100855,
       "input_words": 17567,
       "input_tokens_est": 25213,
-      "output_chars": 2759,
-      "output_words": 288,
-      "output_tokens_est": 689,
-      "generation_time_seconds": 54.78
+      "output_chars": 3280,
+      "output_words": 361,
+      "output_tokens_est": 820,
+      "generation_time_seconds": 56.12
     },
     "translation_hi": {
       "input_chars": 100855,
       "input_words": 17567,
       "input_tokens_est": 25213,
-      "output_chars": 4607,
-      "output_words": 646,
+      "output_chars": 4606,
+      "output_words": 665,
       "output_tokens_est": 1151,
-      "generation_time_seconds": 59.39
+      "generation_time_seconds": 58.57
     },
     "translation_ru": {
       "input_chars": 100855,
       "input_words": 17567,
       "input_tokens_est": 25213,
-      "output_chars": 5005,
-      "output_words": 598,
-      "output_tokens_est": 1251,
-      "generation_time_seconds": 60.55
+      "output_chars": 5028,
+      "output_words": 597,
+      "output_tokens_est": 1257,
+      "generation_time_seconds": 60.5
     }
   },
   "format_compliance": {
@@ -66,7 +66,7 @@
       }
     }
   },
-  "total_generation_time_seconds": 174.73,
+  "total_generation_time_seconds": 175.2,
   "config": {
     "temperature_summary": 0.3,
     "temperature_review": 0.3,

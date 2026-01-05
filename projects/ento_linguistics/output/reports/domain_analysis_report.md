@@ -1,12 +1,40 @@
 # Ento-Linguistic Domain Analysis Report
 
-Analysis performed on 2026-01-04T16:22:18.812423
+Analysis performed on 2026-01-04T17:19:56.511717
+
+
+# Sex And Reproduction Domain Analysis
+
+## Key Terms
+reproduction
+
+## Term Patterns
+
+
+## Framing Assumptions
+- Sex determination follows binary human model
+- Reproductive roles determine social status
+- Mating systems analogous to human relationships
+- Parental investment follows human patterns
+
+## Ambiguities Identified
+- **sex determination**: Multiple mechanisms conflated (contexts: chromosomal, environmental, social)
+- **female**: Reproductive capacity vs morphological sex (contexts: reproductive queen, sterile worker, developmental stage)
+
+## Recommendations
+- Specify mechanism of sex determination
+- Use 'reproductive female' vs 'morphological female'
+- Avoid assuming binary sex determination
+- Specify reproductive strategy explicitly
+
+
+---
 
 
 # Behavior And Identity Domain Analysis
 
 ## Key Terms
-foraging, behavioral, behavior
+behavioral, behavior, foraging
 
 ## Term Patterns
 
@@ -26,6 +54,34 @@ foraging, behavioral, behavior
 - Specify whether roles are fixed or plastic
 - Use 'behavioral specialization' rather than 'caste identity'
 - Avoid assuming heritability of behavioral roles
+
+
+---
+
+
+# Economics Domain Analysis
+
+## Key Terms
+cost-effective, trade-off
+
+## Term Patterns
+- compound: 2
+
+## Framing Assumptions
+- Colony economics mirror human market systems
+- Resource allocation follows market principles
+- Costs and benefits analogous to human economics
+- Optimization implies conscious decision-making
+
+## Ambiguities Identified
+- **trade**: Biological exchange vs economic metaphor (contexts: resource exchange, trophallaxis, metaphorical usage)
+- **cost**: Multiple types of costs conflated (contexts: energetic expenditure, risk, opportunity cost)
+
+## Recommendations
+- Specify type of resource allocation mechanism
+- Use 'resource exchange' rather than 'trade'
+- Specify cost type (energetic, risk, opportunity)
+- Avoid assuming conscious economic decision-making
 
 
 ---
@@ -54,62 +110,6 @@ decision-making
 - Use 'relatedness coefficient' for genetic measures
 - Avoid 'family' for insect groupings
 - Specify mechanisms of kin recognition
-
-
----
-
-
-# Economics Domain Analysis
-
-## Key Terms
-trade-off, cost-effective
-
-## Term Patterns
-- compound: 2
-
-## Framing Assumptions
-- Colony economics mirror human market systems
-- Resource allocation follows market principles
-- Costs and benefits analogous to human economics
-- Optimization implies conscious decision-making
-
-## Ambiguities Identified
-- **trade**: Biological exchange vs economic metaphor (contexts: resource exchange, trophallaxis, metaphorical usage)
-- **cost**: Multiple types of costs conflated (contexts: energetic expenditure, risk, opportunity cost)
-
-## Recommendations
-- Specify type of resource allocation mechanism
-- Use 'resource exchange' rather than 'trade'
-- Specify cost type (energetic, risk, opportunity)
-- Avoid assuming conscious economic decision-making
-
-
----
-
-
-# Sex And Reproduction Domain Analysis
-
-## Key Terms
-reproduction
-
-## Term Patterns
-
-
-## Framing Assumptions
-- Sex determination follows binary human model
-- Reproductive roles determine social status
-- Mating systems analogous to human relationships
-- Parental investment follows human patterns
-
-## Ambiguities Identified
-- **sex determination**: Multiple mechanisms conflated (contexts: chromosomal, environmental, social)
-- **female**: Reproductive capacity vs morphological sex (contexts: reproductive queen, sterile worker, developmental stage)
-
-## Recommendations
-- Specify mechanism of sex determination
-- Use 'reproductive female' vs 'morphological female'
-- Avoid assuming binary sex determination
-- Specify reproductive strategy explicitly
 
 
 ---

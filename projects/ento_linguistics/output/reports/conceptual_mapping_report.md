@@ -19,37 +19,37 @@ The following concepts form the foundation of the Ento-Linguistic framework:
 - **Description**: Concepts related to what constitutes a biological individual
 - **Associated Terms**: 5 terms
 - **Domains**: unit_of_individuality
-- **Sample Terms**: colony, superorganism, individual, holobiont, organism
+- **Sample Terms**: individual, holobiont, colony, organism, superorganism
 
 #### social_organization
 - **Description**: Principles of social organization and structure
 - **Associated Terms**: 8 terms
-- **Domains**: power_and_labor, behavior_and_identity
-- **Sample Terms**: foraging, caste, behavioral, behaviors, specialization
+- **Domains**: behavior_and_identity, power_and_labor
+- **Sample Terms**: behavior, division of labor, hierarchy, caste, behaviors
 
 #### reproductive_biology
 - **Description**: Reproductive systems and sex determination
 - **Associated Terms**: 5 terms
 - **Domains**: sex_and_reproduction
-- **Sample Terms**: reproduction, sex determination, mating, parthenogenesis, haplodiploidy
+- **Sample Terms**: sex determination, mating, haplodiploidy, reproduction, parthenogenesis
 
 #### kinship_systems
 - **Description**: Genetic and social relatedness structures
 - **Associated Terms**: 5 terms
 - **Domains**: kin_and_relatedness
-- **Sample Terms**: relatedness, decision-making, altruism, inclusive fitness, kin selection
+- **Sample Terms**: inclusive fitness, relatedness, kin selection, decision-making, altruism
 
 #### resource_economics
 - **Description**: Resource allocation and economic principles
 - **Associated Terms**: 6 terms
 - **Domains**: economics
-- **Sample Terms**: trade-off, cost-benefit, resource allocation, cost-effective, trade
+- **Sample Terms**: trade, resource allocation, cost-benefit, trade-off, cost-effective
 
 #### behavioral_ecology
 - **Description**: Behavioral adaptations and ecological contexts
 - **Associated Terms**: 10 terms
-- **Domains**: economics, behavior_and_identity
-- **Sample Terms**: foraging, trade-off, adaptation, fitness, optimization
+- **Domains**: behavior_and_identity, economics
+- **Sample Terms**: adaptation, behavior, optimization, behaviors, trade-off
 
 
 ## Concept Relationships
@@ -60,16 +60,16 @@ The following concepts form the foundation of the Ento-Linguistic framework:
 ## Terminology-Concept Mapping
 
 ### Most Connected Terms
-- **colony**: Connected to 1 concepts (biological_individuality)
 - **foraging**: Connected to 1 concepts (behavioral_ecology)
+- **colony**: Connected to 1 concepts (biological_individuality)
 - **behavior**: Connected to 1 concepts (behavioral_ecology)
-- **coarse-grained**: Connected to 0 concepts ()
-- **birth-death**: Connected to 0 concepts ()
-- **self-supervised**: Connected to 0 concepts ()
-- **real-world**: Connected to 0 concepts ()
-- **single-cell**: Connected to 0 concepts ()
-- **agent-based**: Connected to 0 concepts ()
-- **dual-path**: Connected to 0 concepts ()
+- **genetics**: Connected to 0 concepts ()
+- **micro-ct**: Connected to 0 concepts ()
+- **δmathcala_ell**: Connected to 0 concepts ()
+- **d-ribose-5-phosphate**: Connected to 0 concepts ()
+- **inf-net**: Connected to 0 concepts ()
+- **spef-phixer**: Connected to 0 concepts ()
+- **dual-channel**: Connected to 0 concepts ()
 
 
 ## Domain Analysis

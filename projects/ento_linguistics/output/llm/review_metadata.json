@@ -1,6 +1,6 @@
 {
   "model": "gemma3:4b",
-  "timestamp": "2026-01-04T16:25:26.162741",
+  "timestamp": "2026-01-04T17:22:59.481646",
   "source_pdf": "/Users/4d/Documents/GitHub/template/projects/ento_linguistics/output/pdf/ento_linguistics_combined.pdf",
   "reviews_generated": [
     "translation_zh",
@@ -20,33 +20,33 @@
       "input_chars": 52347,
       "input_words": 6520,
       "input_tokens_est": 13086,
-      "output_chars": 4240,
-      "output_words": 482,
-      "output_tokens_est": 1060,
-      "generation_time_seconds": 29.42
+      "output_chars": 3806,
+      "output_words": 408,
+      "output_tokens_est": 951,
+      "generation_time_seconds": 29.05
     },
     "translation_hi": {
       "input_chars": 52347,
       "input_words": 6520,
       "input_tokens_est": 13086,
-      "output_chars": 6006,
-      "output_words": 883,
-      "output_tokens_est": 1501,
-      "generation_time_seconds": 35.18
+      "output_chars": 5872,
+      "output_words": 846,
+      "output_tokens_est": 1468,
+      "generation_time_seconds": 33.41
     },
     "translation_ru": {
       "input_chars": 52347,
       "input_words": 6520,
       "input_tokens_est": 13086,
-      "output_chars": 5679,
-      "output_words": 690,
-      "output_tokens_est": 1419,
-      "generation_time_seconds": 31.6
+      "output_chars": 4736,
+      "output_words": 554,
+      "output_tokens_est": 1184,
+      "generation_time_seconds": 28.44
     }
   },
   "format_compliance": {
-    "overall_rate": 66.7,
-    "compliant_reviews": 2,
+    "overall_rate": 100.0,
+    "compliant_reviews": 3,
     "total_reviews": 3,
     "per_review": {
       "translation_zh": {
@@ -60,15 +60,13 @@
         "conversational_phrases": 0
       },
       "translation_ru": {
-        "compliant": false,
-        "issues": [
-          "Contains conversational AI phrases: let me know if..."
-        ],
-        "conversational_phrases": 2
+        "compliant": true,
+        "issues": [],
+        "conversational_phrases": 0
       }
     }
   },
-  "total_generation_time_seconds": 96.21,
+  "total_generation_time_seconds": 90.91,
   "config": {
     "temperature_summary": 0.3,
     "temperature_review": 0.3,

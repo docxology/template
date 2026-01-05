@@ -1,10 +1,10 @@
 {
   "pipeline_metadata": {
-    "start_time": "2026-01-04T16:22:17.431721",
+    "start_time": "2026-01-04T17:19:55.184965",
     "max_publications": 500,
     "output_directory": "/Users/4d/Documents/GitHub/template/projects/ento_linguistics/output",
-    "end_time": "2026-01-04T16:22:19.399251",
-    "duration_seconds": 1.96753,
+    "end_time": "2026-01-04T17:19:57.093258",
+    "duration_seconds": 1.908293,
     "status": "completed"
   },
   "stages": {

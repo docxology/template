@@ -1,0 +1,211 @@
+{
+  "concepts": {
+    "biological_individuality": {
+      "name": "biological_individuality",
+      "description": "Concepts related to what constitutes a biological individual",
+      "terms": [
+        "individual",
+        "organism",
+        "superorganism",
+        "holobiont",
+        "colony"
+      ],
+      "domains": [
+        "unit_of_individuality"
+      ],
+      "parent_concepts": [],
+      "child_concepts": [],
+      "confidence": 0.0
+    },
+    "social_organization": {
+      "name": "social_organization",
+      "description": "Principles of social organization and structure",
+      "terms": [
+        "foraging",
+        "hierarchy",
+        "behavior",
+        "caste",
+        "division of labor",
+        "specialization",
+        "behavioral"
+      ],
+      "domains": [
+        "power_and_labor",
+        "behavior_and_identity"
+      ],
+      "parent_concepts": [],
+      "child_concepts": [],
+      "confidence": 0.0
+    },
+    "reproductive_biology": {
+      "name": "reproductive_biology",
+      "description": "Reproductive systems and sex determination",
+      "terms": [
+        "mating",
+        "haplodiploidy",
+        "reproduction",
+        "sex determination",
+        "parthenogenesis"
+      ],
+      "domains": [
+        "sex_and_reproduction"
+      ],
+      "parent_concepts": [],
+      "child_concepts": [],
+      "confidence": 0.0
+    },
+    "kinship_systems": {
+      "name": "kinship_systems",
+      "description": "Genetic and social relatedness structures",
+      "terms": [
+        "decision-making",
+        "kin selection",
+        "altruism",
+        "relatedness",
+        "inclusive fitness"
+      ],
+      "domains": [
+        "kin_and_relatedness"
+      ],
+      "parent_concepts": [],
+      "child_concepts": [],
+      "confidence": 0.0
+    },
+    "resource_economics": {
+      "name": "resource_economics",
+      "description": "Resource allocation and economic principles",
+      "terms": [
+        "resource allocation",
+        "cost-benefit",
+        "trade",
+        "trade-off",
+        "foraging efficiency",
+        "cost-effective"
+      ],
+      "domains": [
+        "economics"
+      ],
+      "parent_concepts": [],
+      "child_concepts": [],
+      "confidence": 0.0
+    },
+    "behavioral_ecology": {
+      "name": "behavioral_ecology",
+      "description": "Behavioral adaptations and ecological contexts",
+      "terms": [
+        "foraging",
+        "fitness",
+        "behavior",
+        "optimization",
+        "adaptation",
+        "trade-off",
+        "behavioral",
+        "reaction-diffusion",
+        "cost-effective"
+      ],
+      "domains": [
+        "economics",
+        "behavior_and_identity"
+      ],
+      "parent_concepts": [],
+      "child_concepts": [],
+      "confidence": 0.0
+    }
+  },
+  "term_mappings": {
+    "individual": [
+      "biological_individuality"
+    ],
+    "organism": [
+      "biological_individuality"
+    ],
+    "superorganism": [
+      "biological_individuality"
+    ],
+    "holobiont": [
+      "biological_individuality"
+    ],
+    "colony": [
+      "biological_individuality"
+    ],
+    "specialization": [
+      "social_organization"
+    ],
+    "division of labor": [
+      "social_organization"
+    ],
+    "caste": [
+      "social_organization"
+    ],
+    "hierarchy": [
+      "social_organization"
+    ],
+    "mating": [
+      "reproductive_biology"
+    ],
+    "parthenogenesis": [
+      "reproductive_biology"
+    ],
+    "sex determination": [
+      "reproductive_biology"
+    ],
+    "haplodiploidy": [
+      "reproductive_biology"
+    ],
+    "kin selection": [
+      "kinship_systems"
+    ],
+    "altruism": [
+      "kinship_systems"
+    ],
+    "relatedness": [
+      "kinship_systems"
+    ],
+    "inclusive fitness": [
+      "kinship_systems"
+    ],
+    "trade": [
+      "resource_economics"
+    ],
+    "resource allocation": [
+      "resource_economics"
+    ],
+    "foraging efficiency": [
+      "resource_economics"
+    ],
+    "cost-benefit": [
+      "resource_economics"
+    ],
+    "foraging": [
+      "behavioral_ecology"
+    ],
+    "fitness": [
+      "behavioral_ecology"
+    ],
+    "behavior": [
+      "behavioral_ecology"
+    ],
+    "optimization": [
+      "behavioral_ecology"
+    ],
+    "adaptation": [
+      "behavioral_ecology"
+    ]
+  },
+  "relationships": [
+    {
+      "concepts": [
+        "behavioral_ecology",
+        "social_organization"
+      ],
+      "weight": 0.42857142857142855
+    },
+    {
+      "concepts": [
+        "behavioral_ecology",
+        "resource_economics"
+      ],
+      "weight": 0.3333333333333333
+    }
+  ]
+}
