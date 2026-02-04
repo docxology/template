@@ -1,1 +1,1 @@
-"""Integration tests for infrastructure modules."""
+"""Test package."""
