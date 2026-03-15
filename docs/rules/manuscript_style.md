@@ -2,7 +2,7 @@
 
 ## Overview
 
-This guide provides formatting standards for writing research manuscripts in the `project/manuscript/` directory. All manuscript content must follow these standards to ensure consistency, proper rendering, and correct cross-referencing.
+This guide provides formatting standards for writing research manuscripts in the `projects/{name}/manuscript/` directory. All manuscript content must follow these standards to ensure consistency, proper rendering, and correct cross-referencing.
 
 ## Lists
 
@@ -339,8 +339,8 @@ All figures must use relative paths from the manuscript directory.
 
 **Requirements:**
 
-- Paths are relative to `project/manuscript/`
-- Figures are stored in `project/output/figures/`
+- Paths are relative to `projects/{name}/manuscript/`
+- Figures are stored in `projects/{name}/output/figures/`
 - Use forward slashes (`/`) even on Windows
 - Include file extension (`.png`, `.pdf`, `.jpg`)
 
@@ -660,7 +660,7 @@ Citation keys are case-sensitive and must match entries in `references.bib`.
 
 **Requirements:**
 
-- Keys are defined in `project/manuscript/references.bib`
+- Keys are defined in `projects/{name}/manuscript/references.bib`
 - Use exact key spelling (case-sensitive)
 - Keys typically follow pattern: `authorYYYY` or `authorYYYYkeyword`
 

@@ -551,7 +551,7 @@ response = client.query(prompt, options=options)
 
 **Configuration:**
 
-Translations are configured in `project/manuscript/config.yaml`:
+Translations are configured in `projects/{name}/manuscript/config.yaml`:
 
 ```yaml
 llm:

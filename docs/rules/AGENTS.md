@@ -67,7 +67,7 @@ The template provides **two pipeline orchestrators** with different scope:
 **Interactive Menu (`./run.sh`)**
 
 - **Use for**: Full pipeline with optional LLM stages
-- **Stages**: 0-9 (stage 0 cleanup, stages 1-9 displayed as [1/9] to [9/9])
+- **Stages**: 0-9 (stage 0 cleanup, stages 1-9 displayed as [1/10] to [10/10])
 - **Features**: Interactive menu, research templates, LLM reviews, translations
 - **When to use**: builds, LLM features needed
 
@@ -229,7 +229,7 @@ As shown in \eqref{eq:objective}, the objective function...
 
 - [manuscript_style.md](manuscript_style.md) - manuscript formatting guide
 - [../projects/act_inf_metaanalysis/manuscript/](../projects/act_inf_metaanalysis/manuscript/) - Manuscript content
-- [../docs/usage/markdown-template-guide.md](../docs/usage/markdown-template-guide.md) - Markdown guide
+- [../usage/markdown-template-guide.md](../docs/usage/markdown-template-guide.md) - Markdown guide
 
 ## Testing Standards
 
@@ -491,8 +491,8 @@ The .cursorrules standards align with and support the main documentation:
 
 **For Architecture Decisions:**
 → Check [AGENTS.md](AGENTS.md) for decision criteria  
-→ Read [../docs/core/architecture.md](../docs/core/architecture.md) for full architectural overview  
-→ Consult [../docs/architecture/thin-orchestrator-summary.md](../docs/architecture/thin-orchestrator-summary.md) for pattern details
+→ Read [../core/architecture.md](../docs/core/architecture.md) for full architectural overview  
+→ Consult [../architecture/thin-orchestrator-summary.md](../docs/architecture/thin-orchestrator-summary.md) for pattern details
 
 **For Infrastructure Development:**
 → Check [infrastructure_modules.md](infrastructure_modules.md) for standards  
@@ -501,8 +501,8 @@ The .cursorrules standards align with and support the main documentation:
 
 **For Code Quality:**
 → Check [error_handling.md](error_handling.md) and [python_logging.md](python_logging.md)  
-→ Read [../docs/best-practices/best-practices.md](../docs/best-practices/best-practices.md) for practices  
-→ See [../docs/operational/error-handling-guide.md](../docs/operational/error-handling-guide.md) for detailed patterns
+→ Read [../best-practices/best-practices.md](../docs/best-practices/best-practices.md) for practices  
+→ See [../operational/error-handling-guide.md](../docs/operational/error-handling-guide.md) for detailed patterns
 
 ## Quick Navigation Guide
 
@@ -593,8 +593,8 @@ When creating a new .cursorrules file:
 
 ---
 
-**Version**: 2.5.0  
-**Last Updated**: 2026-02-11  
+**Version**: 2.6.0  
+**Last Updated**: 2026-03-15  
 **Files**: 17 (AGENTS.md + README.md + 15 guideline files)  
 **Status**: All 15 guideline files cross-referenced  
 **Updates**: All development rules and standards synchronized with docs/

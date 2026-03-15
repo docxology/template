@@ -537,7 +537,7 @@ Before committing documentation:
 
 - [testing_standards.md](testing_standards.md) - Document tests properly
 - [type_hints_standards.md](type_hints_standards.md) - Type hint documentation
-- [../docs/documentation-index.md](../docs/documentation-index.md) - documentation index
-- [../docs/AGENTS.md](../docs/AGENTS.md) - Main project documentation
+- [../documentation-index.md](../docs/documentation-index.md) - documentation index
+- [../AGENTS.md](../docs/AGENTS.md) - Main project documentation
 - [../AGENTS.md](../AGENTS.md) - Root documentation
-- [../docs/core/architecture.md](../docs/core/architecture.md) - System architecture
+- [../core/architecture.md](../docs/core/architecture.md) - System architecture

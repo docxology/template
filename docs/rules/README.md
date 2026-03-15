@@ -62,7 +62,7 @@ These terms are used consistently across the codebase:
 | Term | Definition | Example |
 |------|-----------|---------|
 | **Layer 1** | Infrastructure (generic) | `infrastructure/validation/` |
-| **Layer 2** | Project-specific | `project/src/` |
+| **Layer 2** | Project-specific | `projects/{name}/src/` |
 | **Thin orchestrator** | Script that coordinates but doesn't implement | `scripts/03_render_pdf.py` |
 | **Business logic** | Core computation and algorithms | `infrastructure/validation/core.py` |
 | **Module** | Self-contained functionality | `infrastructure/rendering/` |
@@ -248,6 +248,6 @@ Before commit:
 
 - See [AGENTS.md](AGENTS.md) for documentation and navigation guide
 - See [Quick Navigation Guide](AGENTS.md#quick-navigation-guide) for activity-based guidance
-- See [../docs/AGENTS.md](../docs/AGENTS.md) for main project documentation
-- See [../docs/core/how-to-use.md](../docs/core/how-to-use.md) for usage guide
-- See [../docs/development/security.md](../docs/development/security.md) for security policy
+- See [../AGENTS.md](../docs/AGENTS.md) for main project documentation
+- See [../core/how-to-use.md](../docs/core/how-to-use.md) for usage guide
+- See [../development/security.md](../docs/development/security.md) for security policy
