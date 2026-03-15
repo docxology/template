@@ -17,14 +17,14 @@ All code in this repository requires **test coverage** with **data only** (no mo
 
 ```bash
 # Run tests with coverage report
-python3 -m pytest tests/ --cov=infrastructure --cov=project/src --cov-report=html
+python3 -m pytest tests/ --cov=infrastructure --cov=projects/{name}/src --cov-report=html
 
 # View coverage report
 open htmlcov/index.html
 
 # Verify coverage meets requirements
 python3 -m pytest tests/ --cov=infrastructure --cov-fail-under=60
-python3 -m pytest project/tests/ --cov=project/src --cov-fail-under=90
+python3 -m pytest projects/{name}/tests/ --cov=projects/{name}/src --cov-fail-under=90
 ```
 
 ## Test Organization
@@ -396,7 +396,7 @@ python3 -m pytest tests/infra_tests/test_core/test_basic.py::test_validation_pas
 python3 -m pytest tests/ -v
 
 # Run with coverage
-python3 -m pytest tests/ --cov=infrastructure --cov=project/src
+python3 -m pytest tests/ --cov=infrastructure --cov=projects/{name}/src
 
 # Run with coverage and HTML report
 python3 -m pytest tests/ --cov=infrastructure --cov-report=html
@@ -445,7 +445,7 @@ jobs:
           python3 -m pip install pytest pytest-cov
       
       - name: Run tests
-        run: python3 -m pytest tests/ --cov=infrastructure --cov=project/src --cov-fail-under=100
+        run: python3 -m pytest tests/ --cov=infrastructure --cov=projects/{name}/src --cov-fail-under=100
       
       - name: Upload coverage
         uses: codecov/codecov-action@v2
@@ -505,7 +505,7 @@ Before committing tests:
 
 - [error_handling.md](error_handling.md) - Exception patterns for tests
 - [documentation_standards.md](documentation_standards.md) - Documenting tests
-- [../docs/guides/testing-and-reproducibility.md](../docs/guides/testing-and-reproducibility.md) - Test-driven development guide
-- [../docs/development/testing-guide.md](../docs/development/testing-guide.md) - Testing best practices
+- [../guides/testing-and-reproducibility.md](../docs/guides/testing-and-reproducibility.md) - Test-driven development guide
+- [../development/testing-guide.md](../docs/development/testing-guide.md) - Testing best practices
 - [../tests/AGENTS.md](../tests/AGENTS.md) - Test framework setup
 - [pytest Documentation](https://docs.pytest.org/)
