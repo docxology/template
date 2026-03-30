@@ -34,6 +34,10 @@ This file contains LaTeX packages and commands that are automatically injected i
 
 % Cross-references and citations
 \usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    allcolors=red
+}
 \usepackage[capitalise,noabbrev]{cleveref}
 \usepackage{natbib}
 ```
