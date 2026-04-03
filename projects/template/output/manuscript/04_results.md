@@ -26,8 +26,8 @@ The infrastructure layer is validated by a separate test suite of significant sc
 
 | Metric | Value |
 |--------|-------|
-| Test files | 181+ |
-| Total tests | ~3,214 |
+| Test files | 346+ |
+| Total tests | ~6,025 |
 | Infrastructure coverage threshold | 60% (achieved: 83%+) |
 | Zero-mock violations | 0 |
 | Real filesystem operations | ✓ |

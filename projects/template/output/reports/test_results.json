@@ -1,21 +1,22 @@
 {
-  "timestamp": "2026-03-31T11:52:09.308149",
+  "timestamp": "2026-04-03T08:42:01.767931",
   "infrastructure": {},
   "project": {
     "passed": 66,
     "failed": 0,
     "skipped": 0,
     "total": 66,
-    "warnings": 0,
+    "warnings": 6,
     "exit_code": 0,
     "discovery_count": 66,
     "collection_errors": 0,
     "execution_phases": {
-      "setup": 16.44,
-      "execution": 16.44
+      "setup": 19.47,
+      "collection": 19.47,
+      "execution": 19.47
     },
     "test_categories": {},
-    "coverage_percent": 93.64485981308411,
+    "coverage_percent": 92.97971918876755,
     "failed_tests": []
   },
   "summary": {
@@ -24,7 +25,7 @@
     "total_skipped": 0,
     "total_tests": 66,
     "all_passed": true,
-    "project_coverage": 93.64485981308411
+    "project_coverage": 92.97971918876755
   },
   "coverage_details": {
     "project": {

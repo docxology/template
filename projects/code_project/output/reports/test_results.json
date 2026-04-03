@@ -1,19 +1,19 @@
 {
-  "timestamp": "2026-03-31T18:24:25.597748",
+  "timestamp": "2026-04-03T08:40:57.099533",
   "infrastructure": {},
   "project": {
     "passed": 39,
     "failed": 0,
     "skipped": 0,
     "total": 39,
-    "warnings": 0,
+    "warnings": 6,
     "exit_code": 0,
     "discovery_count": 39,
     "collection_errors": 0,
     "execution_phases": {
-      "setup": 121.87,
-      "collection": 121.87,
-      "execution": 121.87
+      "setup": 2.24,
+      "collection": 2.24,
+      "execution": 2.24
     },
     "test_categories": {},
     "coverage_percent": 96.3963963963964,
