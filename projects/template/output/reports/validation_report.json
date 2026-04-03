@@ -153,7 +153,7 @@
         "llm": 0,
         "logs": 1
       },
-      "total_size_mb": 5.983656883239746,
+      "total_size_mb": 5.9832611083984375,
       "issues_by_severity": {
         "critical": [],
         "warning": [],
@@ -163,15 +163,15 @@
     },
     "pdf": {
       "files": 10,
-      "size_mb": 1.529374122619629
+      "size_mb": 1.5292463302612305
     },
     "figures": {
       "files": 4,
-      "size_mb": 0.8780603408813477
+      "size_mb": 0.8779115676879883
     },
     "data": {
       "files": 1,
-      "size_mb": 0.0043430328369140625
+      "size_mb": 0.004345893859863281
     }
   },
   "summary": {

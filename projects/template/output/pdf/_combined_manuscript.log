@@ -1,4 +1,4 @@
-This is XeTeX, Version 3.141592653-2.6-0.999998 (TeX Live 2026) (preloaded format=xelatex 2026.3.22)  31 MAR 2026 11:53
+This is XeTeX, Version 3.141592653-2.6-0.999998 (TeX Live 2026) (preloaded format=xelatex 2026.3.22)  3 APR 2026 08:43
 entering extended mode
  \write18 enabled.
  %&-line parsing enabled.
@@ -1479,7 +1479,9 @@ Overfull \hbox (3.65227pt too wide) in paragraph at lines 3136--3136
 
 Missing character: There is no ⁴ (U+2074) in font [lmroman10-regular]:mapping=t
 ex-text;!
-[45] [46] (./_combined_manuscript.bbl [47] [48] [49]) [50]
+[45] [46] (./_combined_manuscript.bbl [47
+
+] [48] [49]) [50]
 (./_combined_manuscript.aux)
  ***********
 LaTeX2e <2025-11-01>
