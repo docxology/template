@@ -31,6 +31,21 @@ metadata:
 manuscript_dir: "manuscript"
 
 # ---------------------------------------------------------------------------
+# Render format toggles. Five booleans gate the corresponding renderer in
+# infrastructure/rendering/pipeline.py. Defaults: pdf/html/slides on, docx/
+# epub off. Setting `false` causes the pipeline to log
+# `[skip] <format> rendering disabled in config` and emit no artifacts for
+# that format. See docs/operational/logging/output-design.md.
+# ---------------------------------------------------------------------------
+render:
+  formats:
+    pdf: true
+    html: true
+    slides: true
+    docx: true
+    epub: false
+
+# ---------------------------------------------------------------------------
 # Prose-analysis thresholds.
 #
 # Every knob below has a documented default in src/config.py

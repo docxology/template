@@ -46,6 +46,19 @@ metadata:
   license: "MIT"
   language: "en"
 
+# Render format toggles — gate per-renderer in infrastructure/rendering/pipeline.py.
+# Defaults: pdf/html/slides on, docx/epub off. Setting `false` makes the pipeline
+# log `[skip] <format> rendering disabled in config` and emit no artifacts.
+# Consumed by: `infrastructure/rendering/config.py::RenderingConfig.from_project_config`.
+# Documented in `docs/operational/logging/output-design.md`.
+render:
+  formats:
+    pdf: true
+    html: true
+    slides: true
+    docx: true
+    epub: true
+
 # Consumed by: `infrastructure.llm.LLMClient` (in `infrastructure/llm/core/client.py`)
 # See projects/template_code_project/docs/ for details
 llm:
