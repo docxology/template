@@ -6,7 +6,7 @@ This section documents the artefacts produced by the prose-review run.
 flowchart TB
     P[projects/templates/template_prose_project/]
     P --> M[manuscript/]
-    P --> OUT[output/<br/>regenerable · gitignored]
+    P --> OUT[output/<br/>tracked public artifacts · regenerable]
 
     M --> M_CFG[config.yaml<br/>single source of truth]
     M --> M_PRE[preamble.md<br/>LaTeX preamble]
