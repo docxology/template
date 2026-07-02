@@ -131,31 +131,31 @@ The project keeps committed input data in `data/`, regeneratable outputs in `out
 
 ```mermaid
 flowchart TB
-    P[/projects/templates/template_search_project//]
-    P --> DAT[/data/<br/>committed]
-    P --> OUT[/output/<br/>regeneratable · gitignored]
-    P --> MAN[/manuscript/]
+    P["projects/templates/template_search_project/"]
+    P --> DAT["data/<br/>committed"]
+    P --> OUT["output/<br/>regeneratable · gitignored"]
+    P --> MAN["manuscript/"]
 
     DAT --> CORP_IN[corpus.json<br/>bundled offline corpus<br/>CI-safe default]
 
-    OUT --> SR[/search/]
-    OUT --> CC[/cache/]
-    OUT --> LD[/llm/]
-    OUT --> FIG[/figures/]
-    OUT --> DD[/data/]
+    OUT --> SR["search/"]
+    OUT --> CC["cache/"]
+    OUT --> LD["llm/"]
+    OUT --> FIG["figures/"]
+    OUT --> DD["data/"]
     OUT --> CORP_OUT[corpus.json<br/>enriched · LocalBackend-compatible]
     OUT --> ELOG[enrichment_log.json<br/>per-fetch status]
     OUT --> RR[reading_report.md]
     OUT --> RS[run_summary.json]
 
     SR --> SR_R[results.json<br/>SearchResult]
-    SR --> SR_C[/cache/search_HASH.json/<br/>deterministic SearchCache]
+    SR --> SR_C["cache/search_HASH.json<br/>deterministic SearchCache"]
 
-    CC --> CC_A[/abs/SAFE_ID.txt/]
-    CC --> CC_P[/pdf/SAFE_ID.pdf and .txt/]
+    CC --> CC_A["abs/SAFE_ID.txt"]
+    CC --> CC_P["pdf/SAFE_ID.pdf and .txt"]
 
     LD --> LD_S[synthesis.md]
-    LD --> LD_PP[/per_paper/SAFE_ID.md/]
+    LD --> LD_PP["per_paper/SAFE_ID.md"]
 
     FIG --> F1[papers_per_source.png]
     FIG --> F2[year_histogram.png]
