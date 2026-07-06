@@ -92,3 +92,8 @@ autopoiesis:
         - sha256
         - merkle
   deps: []
+publication:
+  doi: "10.5281/zenodo.21227869"
+  version_doi: "10.5281/zenodo.21227870"
+  version_record: "https://zenodo.org/records/21227870"
+  github_repository: "docxology/template"
