@@ -238,7 +238,26 @@ Architecture</title>
     code span.va { color: #19177c; } /* Variable */
     code span.vs { color: #4070a0; } /* VerbatimString */
     code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
-  </style>
+    /* CSS for citations */
+    div.csl-bib-body { }
+    div.csl-entry {
+      clear: both;
+    }
+    .hanging-indent div.csl-entry {
+      margin-left:2em;
+      text-indent:-2em;
+    }
+    div.csl-left-margin {
+      min-width:2em;
+      float:left;
+    }
+    div.csl-right-inline {
+      margin-left:2em;
+      padding-left:1em;
+    }
+    div.csl-indent {
+      margin-left: 2em;
+    }  </style>
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
 window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
@@ -249,6 +268,8 @@ window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
 <script defer=""
   src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js"
   type="text/javascript" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+
+<link data-template-favicon rel="icon" href="favicon.ico">
 
 <style>
 :root {
@@ -444,6 +465,9 @@ class="toc-section-number">1.2</span> Acknowledgements</a></li>
 class="toc-section-number">1.3</span> Data Availability</a></li>
 <li><a href="#competing-interests" id="toc-competing-interests"><span
 class="toc-section-number">1.4</span> Competing Interests</a></li>
+<li><a href="#reproducibility-checklist"
+id="toc-reproducibility-checklist"><span
+class="toc-section-number">1.5</span> Reproducibility Checklist</a></li>
 </ul></li>
 <li><a href="#abstract" id="toc-abstract"><span
 class="toc-section-number">2</span> Abstract</a></li>
@@ -454,8 +478,12 @@ class="toc-section-number">3</span> Introduction</a>
 class="toc-section-number">3.1</span> Motivation</a></li>
 <li><a href="#contribution" id="toc-contribution"><span
 class="toc-section-number">3.2</span> Contribution</a></li>
+<li><a href="#related-work-and-alternative-designs"
+id="toc-related-work-and-alternative-designs"><span
+class="toc-section-number">3.3</span> Related Work and Alternative
+Designs</a></li>
 <li><a href="#paper-organisation" id="toc-paper-organisation"><span
-class="toc-section-number">3.3</span> Paper Organisation</a></li>
+class="toc-section-number">3.4</span> Paper Organisation</a></li>
 </ul></li>
 <li><a href="#sec:pools" id="toc-sec:pools"><span
 class="toc-section-number">4</span> Pools: Fonds as Passive Data
@@ -488,6 +516,10 @@ class="toc-section-number">4.4</span> The <code>fonds_reader</code>
 Module</a></li>
 <li><a href="#resilience-by-design" id="toc-resilience-by-design"><span
 class="toc-section-number">4.5</span> Resilience by Design</a></li>
+<li><a href="#worked-example-graceful-degradation-in-practice"
+id="toc-worked-example-graceful-degradation-in-practice"><span
+class="toc-section-number">4.6</span> Worked Example: Graceful
+Degradation in Practice</a></li>
 </ul></li>
 <li><a href="#sec:rules" id="toc-sec:rules"><span
 class="toc-section-number">5</span> Rules: Soft and Strong
@@ -526,6 +558,11 @@ Module</a></li>
 id="toc-rules-and-manuscript-variables"><span
 class="toc-section-number">5.6</span> Rules and Manuscript
 Variables</a></li>
+<li><a
+href="#beyond-structural-validation-the-strong_rule_evaluator-module"
+id="toc-beyond-structural-validation-the-strong_rule_evaluator-module"><span
+class="toc-section-number">5.7</span> Beyond Structural Validation: The
+<code>strong_rule_evaluator</code> Module</a></li>
 </ul></li>
 <li><a href="#sec:tools" id="toc-sec:tools"><span
 class="toc-section-number">6</span> Tools: Executable Entry Points</a>
@@ -559,6 +596,14 @@ Module</a></li>
 id="toc-tool-discovery-and-reproducibility"><span
 class="toc-section-number">6.5</span> Tool Discovery and
 Reproducibility</a></li>
+<li><a href="#tool-composition-and-failure-modes"
+id="toc-tool-composition-and-failure-modes"><span
+class="toc-section-number">6.6</span> Tool Composition and Failure
+Modes</a></li>
+<li><a href="#execution-proof-testing-beyond-manifest-checking"
+id="toc-execution-proof-testing-beyond-manifest-checking"><span
+class="toc-section-number">6.7</span> Execution-Proof Testing: Beyond
+Manifest Checking</a></li>
 </ul></li>
 <li><a href="#sec:integration" id="toc-sec:integration"><span
 class="toc-section-number">7</span> Integration: Unified Pipeline and
@@ -577,8 +622,11 @@ class="toc-section-number">7.3</span> Methods: The Script
 Pipeline</a></li>
 <li><a href="#resilience-design" id="toc-resilience-design"><span
 class="toc-section-number">7.4</span> Resilience Design</a></li>
+<li><a href="#performance-and-overhead"
+id="toc-performance-and-overhead"><span
+class="toc-section-number">7.5</span> Performance and Overhead</a></li>
 <li><a href="#test-coverage" id="toc-test-coverage"><span
-class="toc-section-number">7.5</span> Test Coverage</a></li>
+class="toc-section-number">7.6</span> Test Coverage</a></li>
 </ul></li>
 <li><a href="#sec:conclusion" id="toc-sec:conclusion"><span
 class="toc-section-number">8</span> Conclusion</a>
@@ -589,8 +637,10 @@ class="toc-section-number">8.1</span> Summary</a></li>
 id="toc-design-decisions-revisited"><span
 class="toc-section-number">8.2</span> Design Decisions
 Revisited</a></li>
+<li><a href="#limitations" id="toc-limitations"><span
+class="toc-section-number">8.3</span> Limitations</a></li>
 <li><a href="#future-directions" id="toc-future-directions"><span
-class="toc-section-number">8.3</span> Future Directions</a></li>
+class="toc-section-number">8.4</span> Future Directions</a></li>
 </ul></li>
 </ul>
 </nav>
@@ -614,8 +664,8 @@ Integration in Research Software</strong></p>
 </thead>
 <tbody>
 <tr>
-<td><strong>Authors</strong></td>
-<td>Research Template Author¹, Template Collaborator¹</td>
+<td><strong>Author</strong></td>
+<td>Daniel Ari Friedman¹</td>
 </tr>
 <tr>
 <td><strong>Affiliation</strong></td>
@@ -623,7 +673,12 @@ Integration in Research Software</strong></p>
 </tr>
 <tr>
 <td><strong>Correspondence</strong></td>
-<td>author@research-template.org</td>
+<td>daniel@activeinference.institute</td>
+</tr>
+<tr>
+<td><strong>ORCID</strong></td>
+<td><a
+href="https://orcid.org/0000-0001-6232-9096">0000-0001-6232-9096</a></td>
 </tr>
 <tr>
 <td><strong>Version</strong></td>
@@ -657,21 +712,25 @@ degradation</td>
 <hr />
 <h2 data-number="1.1" id="author-contributions"><span
 class="header-section-number">1.1</span> Author Contributions</h2>
-<p><strong>Research Template Author</strong>: Conceptualisation,
-architecture design, module implementation (<code>fonds_reader</code>,
+<p><strong>Daniel Ari Friedman</strong>: Conceptualisation, architecture
+design, module implementation (<code>fonds_reader</code>,
 <code>rules_applier</code>, <code>tools_invoker</code>,
-<code>integration</code>), manuscript writing (all sections),
-validation.</p>
-<p><strong>Template Collaborator</strong>: Manuscript review, test suite
-design, exemplar resource authoring (fonds, rules, tools).</p>
+<code>integration</code>, <code>strong_rule_evaluator</code>,
+<code>figures</code>, <code>manuscript_variables</code>), manuscript
+writing (all sections), test suite design, exemplar resource authoring
+(fonds, rules, tools), validation.</p>
 <h2 data-number="1.2" id="acknowledgements"><span
 class="header-section-number">1.2</span> Acknowledgements</h2>
-<p>The authors thank the Active Inference Institute for hosting the
+<p>The author thanks the Active Inference Institute for hosting the
 public template repository and providing the infrastructure within which
 this exemplar was developed. The design of the three-layer resource
-architecture draws inspiration from the Unix philosophy [Raymond2003art]
-and the enterprise application patterns documented by
-[Fowler2002patterns].</p>
+architecture draws inspiration from the Unix philosophy <span
+class="citation" data-cites="Raymond2003art">(<a
+href="#ref-Raymond2003art" role="doc-biblioref">Raymond 2003</a>)</span>
+and the enterprise application patterns documented by <span
+class="citation" data-cites="Fowler2002patterns">(<a
+href="#ref-Fowler2002patterns" role="doc-biblioref">Fowler
+2002</a>)</span>.</p>
 <h2 data-number="1.3" id="data-availability"><span
 class="header-section-number">1.3</span> Data Availability</h2>
 <p>All source code, configuration files, and exemplar resources
@@ -683,10 +742,72 @@ integration pipeline is fully reproducible from source using
 <code>uv run python projects/templates/template_pools_rules_tools/scripts/02_run_integration.py</code>
 from the repository root. Generated manuscript variables are stored in
 <code>output/data/manuscript_variables.json</code> and injected at
-render time.</p>
+render time. Every figure in this manuscript, including the cover
+illustration, is likewise reproducible from source via
+<code>uv run python projects/templates/template_pools_rules_tools/scripts/05_generate_figures.py</code>,
+which writes directly to <code>manuscript/figures/</code>.</p>
 <h2 data-number="1.4" id="competing-interests"><span
 class="header-section-number">1.4</span> Competing Interests</h2>
-<p>The authors declare no competing interests.</p>
+<p>The author declares no competing interests.</p>
+<h2 data-number="1.5" id="reproducibility-checklist"><span
+class="header-section-number">1.5</span> Reproducibility Checklist</h2>
+<p>This exemplar targets full computational reproducibility for every
+quantitative claim and figure it makes:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Artefact</th>
+<th>Regenerated by</th>
+<th>Verified by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Integration counts (fonds/rules/tools)</td>
+<td><code>scripts/02_run_integration.py</code></td>
+<td><code>tests/test_integration.py</code> end-to-end assertion</td>
+</tr>
+<tr>
+<td>Manuscript variable tokens</td>
+<td><code>scripts/03_generate_manuscript.py</code></td>
+<td>Rendered PDF contains no unresolved <code>{{...}}</code> tokens</td>
+</tr>
+<tr>
+<td>All 9 figures (8 content + 1 cover)</td>
+<td><code>scripts/05_generate_figures.py</code></td>
+<td><code>tests/test_figures.py</code> (per-function file-existence
+checks)</td>
+</tr>
+<tr>
+<td>≥90% <code>src/</code> line coverage</td>
+<td><code>uv run pytest … --cov-fail-under=90</code></td>
+<td>CI + local pre-push gate</td>
+</tr>
+<tr>
+<td>Combined PDF</td>
+<td>full project pipeline, Stage 6 (4-pass xelatex + bibtex)</td>
+<td><code>pdftotext</code> scan for <code>??</code> and page-scale
+raster read</td>
+</tr>
+</tbody>
+</table>
+<p>A reader who clones the repository and runs the five commands above,
+in order, reproduces every number and image in this document without
+manual intervention. Every quantitative claim in this document —
+fond/rule/tool counts, test counts, coverage percentages, and both
+bar-chart figures (fig. <a href="#fig:counts">5</a>, fig. <a
+href="#fig:pipeline">7</a>) — is generated from the same
+<code>run_integration_demo()</code> call at render time. None of these
+numbers are hand-typed; a
+<code>test_reflects_changed_integration_result</code> negative control
+in <code>tests/test_manuscript_variables.py</code> proves the
+token-generation function actually tracks its source rather than
+emitting a fixed constant.</p>
 <hr />
 <h1 data-number="2" id="abstract"><span
 class="header-section-number">2</span> Abstract</h1>
@@ -698,17 +819,24 @@ rules</strong> (style guides, coverage thresholds, citation schemas),
 and <strong>executable tools</strong> (code executors, validators, skill
 invocations). Without a canonical integration pattern, projects either
 duplicate discovery logic or silently ignore resources that fail to load
-— both outcomes degrade reproducibility and collaborative cohesion
-[Wilson2014best; Taschuk2017ten].</p>
+— both outcomes degrade reproducibility and collaborative cohesion <span
+class="citation" data-cites="Wilson2014best Taschuk2017ten">(<a
+href="#ref-Wilson2014best" role="doc-biblioref">Wilson et al. 2014</a>;
+<a href="#ref-Taschuk2017ten" role="doc-biblioref">Taschuk and Wilson
+2017</a>)</span>.</p>
 <p>This paper presents <code>template_pools_rules_tools</code>, a
 meta-project exemplar that demonstrates how a single project can
 programmatically discover, validate, and exercise all three resource
 categories with zero tight coupling to any specific resource instance.
-The exemplar comprises four Python modules — <code>fonds_reader</code>,
-<code>rules_applier</code>, <code>tools_invoker</code>, and
-<code>integration</code> — plus three thin orchestration scripts and a
+The exemplar comprises eight Python modules — three resource readers
+(<code>fonds_reader</code>, <code>rules_applier</code>,
+<code>tools_invoker</code>), an orchestrator (<code>integration</code>),
+a semantic rule evaluator (<code>strong_rule_evaluator</code>), a figure
+generator (<code>figures</code>), a manuscript-token generator
+(<code>manuscript_variables</code>), and shared type definitions
+(<code>type_defs</code>) — plus six thin orchestration scripts and a
 fully token-injected manuscript pipeline.</p>
-<p>The architecture (fig. <strong>¿fig:architecture?</strong>) separates
+<p>The architecture (fig. <a href="#fig:architecture">1</a>) separates
 <em>resource ownership</em> from <em>resource consumption</em>.
 Resources live in top-level <code>fonds/</code>, <code>rules/</code>,
 and <code>tools/</code> directories and are never modified by consumers.
@@ -718,19 +846,31 @@ reader module uses for discovery and validation. All readers implement
 graceful fallbacks: they return <code>None</code> or empty collections
 when a resource is absent, log a warning via the standard library
 <code>logging</code> module, and allow the integration pipeline to
-continue.</p>
-<p>In a representative pipeline run, the integration demo loaded
-{{integration.fonds_loaded}} fonds, validated
-{{integration.rules_sets_ok}} rule sets, discovered
-{{integration.tools_discovered}} tools, and processed
-{{integration.bib_entries}} bibliography entries — all reported as
-structured JSON that populates manuscript variable tokens at render
-time. Tests covering the four <code>src/</code> modules achieve ≥90%
-line coverage and use real file paths rather than mocks, ensuring that
-reported counts are genuine.</p>
+continue. This revision extends the original three-figure presentation
+to eight content figures plus a cover illustration — a fond taxonomy
+(fig. <a href="#fig:taxonomy">2</a>), a rule hierarchy (fig. <a
+href="#fig:rulehier">3</a>), a tool invocation contract (fig. <a
+href="#fig:toolcontract">4</a>), a three-level resilience diagram
+(fig. <a href="#fig:resilience">8</a>), and a script pipeline flow
+(fig. <a href="#fig:pipelineflow">6</a>) — so that every structural
+claim in the prose has a corresponding visual.</p>
+<p>In a representative pipeline run, the integration demo loaded 3
+fonds, validated 2 rule sets, discovered 3 tools, and processed 8
+bibliography entries — all reported as structured JSON that populates
+manuscript variable tokens at render time. Tests covering the eight
+<code>src/</code> modules (across nine test files) achieve well above
+the required ≥90% combined line coverage and use real file paths rather
+than mocks, ensuring that reported counts are genuine — run
+<code>uv run pytest … --cov-report=term</code> for the current test
+count and coverage percentage rather than trusting a number printed
+here.</p>
 <p>The <code>template_pools_rules_tools</code> exemplar provides a
 reference implementation that any project in the template repository can
 consult when designing its own resource-consumption layer.</p>
+<p>This reference implementation is deliberately reproducible
+end-to-end: every count, figure, and page-layout choice in this document
+is regenerated from source rather than hand-authored, per the
+Reproducibility Checklist in the front matter.</p>
 <p><strong>Keywords:</strong> research software engineering, monorepo
 architecture, reproducibility, fonds, governance rules, tool discovery,
 graceful degradation</p>
@@ -744,11 +884,12 @@ designs in which multiple projects share a common set of curated
 resources. A monorepo consolidates source code, documentation, datasets,
 and governance artefacts under one version-controlled root, enabling
 atomic cross-project changes and a single source of truth for shared
-data [Fowler2002patterns]. The practical benefit is significant: a
-bibliography updated once in
-<code>fonds/templates/template_bibliography/</code> is immediately
-available to every project that discovers it at runtime, without any
-per-project copy.</p>
+data <span class="citation" data-cites="Fowler2002patterns">(<a
+href="#ref-Fowler2002patterns" role="doc-biblioref">Fowler
+2002</a>)</span>. The practical benefit is significant: a bibliography
+updated once in <code>fonds/templates/template_bibliography/</code> is
+immediately available to every project that discovers it at runtime,
+without any per-project copy.</p>
 <p>Three categories of shared resource appear consistently across
 research template repositories:</p>
 <ol type="1">
@@ -767,13 +908,15 @@ resources, projects face a dilemma: they can hard-code discovery paths
 (creating fragile, repo-root-sensitive logic) or skip resource
 consumption entirely (forfeiting the monorepo’s collaborative benefits).
 Neither outcome is acceptable in a public, forkable template repository
-intended to demonstrate best practices [Wilson2014best].</p>
+intended to demonstrate best practices <span class="citation"
+data-cites="Wilson2014best">(<a href="#ref-Wilson2014best"
+role="doc-biblioref">Wilson et al. 2014</a>)</span>.</p>
 <h2 data-number="3.2" id="contribution"><span
 class="header-section-number">3.2</span> Contribution</h2>
 <p>This paper introduces <code>template_pools_rules_tools</code>, a
 <strong>meta-project exemplar</strong> that resolves this dilemma with a
-four-module architecture (fig. <strong>¿fig:architecture?</strong>).
-Each module handles one resource category plus a fourth orchestration
+four-module architecture (fig. <a href="#fig:architecture">1</a>). Each
+module handles one resource category plus a fourth orchestration
 module:</p>
 <table>
 <colgroup>
@@ -811,6 +954,15 @@ module:</p>
 </tr>
 </tbody>
 </table>
+<figure id="fig:architecture">
+<img src="figures/architecture_overview.png" style="width:90.0%"
+alt="Figure 1: Three-layer resource architecture of template_pools_rules_tools. Fonds (left) provide read-only data pools; Rules (centre) provide governance constraints; Tools (right) provide executable entry points. The Integration layer (bottom) orchestrates all three." />
+<figcaption aria-hidden="true">Figure 1: Three-layer resource
+architecture of template_pools_rules_tools. Fonds (left) provide
+read-only data pools; Rules (centre) provide governance constraints;
+Tools (right) provide executable entry points. The Integration layer
+(bottom) orchestrates all three.</figcaption>
+</figure>
 <p>The architecture obeys three design invariants:</p>
 <ul>
 <li><strong>Read-only resource access</strong>: no module writes to
@@ -820,27 +972,72 @@ time.</li>
 <li><strong>Repo-root-relative discovery</strong>: all path resolution
 uses <code>pathlib.Path(__file__).resolve().parents[N]</code> so that
 scripts work from any working directory.</li>
-<li><strong>Graceful degradation</strong>: every reader catches
-<code>FileNotFoundError</code> and <code>yaml.YAMLError</code>, logs a
-warning, and returns a safe empty value. The pipeline never raises on a
-missing resource.</li>
+<li><strong>Graceful degradation</strong>: every reader checks file
+existence before parsing and catches <code>yaml.YAMLError</code> around
+the parse itself, logging a warning and returning a safe empty value
+either way. The pipeline never raises on a missing or malformed
+resource.</li>
 </ul>
-<h2 data-number="3.3" id="paper-organisation"><span
-class="header-section-number">3.3</span> Paper Organisation</h2>
+<h2 data-number="3.3" id="related-work-and-alternative-designs"><span
+class="header-section-number">3.3</span> Related Work and Alternative
+Designs</h2>
+<p>Three broad alternatives to the fonds/rules/tools pattern are common
+in research-software monorepos, and each has a known failure mode this
+design deliberately avoids.</p>
+<p><strong>Shared library packages.</strong> A monorepo could publish
+its bibliography, contacts, and datasets as an installable Python
+package (<code>pip install monorepo-shared-data</code>) rather than a
+filesystem convention. This works well for stable, versioned data but
+reintroduces a packaging and release cycle for data that changes far
+more often than code — every bibliography update would require a version
+bump and a re-install across every consuming project, which is precisely
+the coordination overhead a monorepo is meant to eliminate.</p>
+<p><strong>Symlink-based sharing.</strong> Projects could symlink
+directly into a shared resource directory rather than discovering it at
+runtime through a reader module. This avoids the reader module’s
+implementation cost but loses the schema-validation and
+graceful-degradation layers: a symlinked file that is malformed YAML
+fails wherever it is read, with no structured <code>status</code> the
+pipeline can act on, and no compatibility check against the manifest’s
+<code>version</code> field.</p>
+<p><strong>Environment-variable configuration.</strong> Resource
+locations could be injected via environment variables
+(<code>FONDS_ROOT</code>, <code>RULES_ROOT</code>) rather than resolved
+relative to the repository root. This is the standard twelve-factor-app
+pattern for services, but it is a poor fit for a forkable template
+repository: a contributor who clones the repository and runs a script
+expects it to work without any environment setup, and environment
+variables are precisely the kind of implicit, undocumented dependency
+that a public exemplar should not require.</p>
+<p>The manifest-and-reader pattern adopted here — versioned typed
+manifests, repo-root-relative discovery, and graceful degradation — sits
+between these alternatives: no packaging overhead, structured
+validation, and zero required environment configuration. fig. <a
+href="#fig:pipelineflow">6</a> shows how this pattern integrates into
+the project’s script pipeline end-to-end.</p>
+<h2 data-number="3.4" id="paper-organisation"><span
+class="header-section-number">3.4</span> Paper Organisation</h2>
 <p>The remainder of this paper is structured as follows. sec. <a
 href="#sec:pools">4</a> describes the fond layer and the
-<code>fonds_reader</code> module. sec. <a href="#sec:rules">5</a>
-describes the rules layer and the <code>rules_applier</code> module.
-sec. <a href="#sec:tools">6</a> describes the tool layer and the
-<code>tools_invoker</code> module. sec. <a href="#sec:integration">7</a>
-presents the unified integration pipeline, the manuscript variable token
-system, and a discussion of resilience design. sec. <a
-href="#sec:conclusion">8</a> summarises key findings and future
-directions.</p>
-<p>The architecture overview in fig. <strong>¿fig:architecture?</strong>
+<code>fonds_reader</code> module, including the fond schema taxonomy
+(fig. <a href="#fig:taxonomy">2</a>). sec. <a href="#sec:rules">5</a>
+describes the rules layer and the <code>rules_applier</code> module,
+including the soft/strong rule hierarchy (fig. <a
+href="#fig:rulehier">3</a>). sec. <a href="#sec:tools">6</a> describes
+the tool layer and the <code>tools_invoker</code> module, including the
+tool invocation contract (fig. <a href="#fig:toolcontract">4</a>).
+sec. <a href="#sec:integration">7</a> presents the unified integration
+pipeline, the manuscript variable token system, the three-level
+resilience design (fig. <a href="#fig:resilience">8</a>), and the script
+pipeline (fig. <a href="#fig:pipelineflow">6</a>). sec. <a
+href="#sec:conclusion">8</a> summarises key findings, limitations, and
+future directions.</p>
+<p>The architecture overview in fig. <a href="#fig:architecture">1</a>
 provides a visual map of these relationships. Runtime statistics
-collected during integration are visualised in
-fig. <strong>¿fig:counts?</strong>.</p>
+collected during integration are visualised in fig. <a
+href="#fig:counts">5</a>, and the corresponding per-component
+pass/partial/missing states are shown in fig. <a
+href="#fig:pipeline">7</a>.</p>
 <hr />
 <h1 data-number="4" id="sec:pools"><span
 class="header-section-number">4</span> Pools: Fonds as Passive Data
@@ -858,13 +1055,29 @@ architecture separates <em>data ownership</em> from <em>data usage</em>:
 research projects in <code>projects/</code> are consumers, not
 producers, of fond data. The separation prevents the accretion of
 project-specific mutations in shared resources — a recurring source of
-reproducibility failures in collaborative research software
-[Wilson2014best].</p>
+reproducibility failures in collaborative research software <span
+class="citation" data-cites="Wilson2014best">(<a
+href="#ref-Wilson2014best" role="doc-biblioref">Wilson et al.
+2014</a>)</span>.</p>
 <p>The three-layer taxonomy (bibliography, contacts, datasets) maps to
 the three most common categories of curated research data: citable
 literature, human collaboration networks, and input/output datasets.
 Each category carries its own schema enforced by
-<code>rules/templates/template_manuscript_rules</code>.</p>
+<code>rules/templates/template_manuscript_rules</code>. fig. <a
+href="#fig:taxonomy">2</a> compares the three fond types field-by-field:
+every fond shares a manifest and a <code>type</code> discriminator, but
+the source-of-truth format, secondary mirror, and deduplication key
+differ by category — a consequence of each category’s data having a
+naturally different canonical representation (BibTeX for citations, YAML
+for structured contact records, YAML for dataset metadata).</p>
+<figure id="fig:taxonomy">
+<img src="figures/fond_taxonomy.png" style="width:85.0%"
+alt="Figure 2: Schema taxonomy comparison across the three fond types. Each fond declares a manifest and a type field; source-of-truth format, secondary mirror, and dedup key differ by category." />
+<figcaption aria-hidden="true">Figure 2: Schema taxonomy comparison
+across the three fond types. Each fond declares a manifest and a
+<code>type</code> field; source-of-truth format, secondary mirror, and
+dedup key differ by category.</figcaption>
+</figure>
 <h2 data-number="4.2" id="the-three-template-fonds"><span
 class="header-section-number">4.2</span> The Three Template Fonds</h2>
 <h3 data-number="4.2.1" id="template_bibliography"><span
@@ -876,17 +1089,28 @@ library stored in two formats: a BibTeX file
 export (<code>data/references.csv</code>) for programmatic querying.
 Deduplication is enforced on the cite key (the primary CSV column). The
 collection spans foundational machine-learning works — the transformer
-architecture [Vaswani2017attention], early convolutional network
-research [LeCun1998gradient], and large-scale language model
-pre-training [Brown2020gpt3] — alongside software-engineering references
-on best practices [Wilson2014best] and robust software design
-[Taschuk2017ten]. In the current integration run, the fond contains
-<strong>{{integration.bib_entries}} entries</strong>.</p>
-<p>The bibliography fond illustrates the <em>registry pattern</em>
-[Fowler2002patterns]: a single authoritative list is maintained
-centrally, and all projects reference it rather than keeping private
-copies. This guarantees citation consistency across all exemplar
-manuscripts.</p>
+architecture <span class="citation"
+data-cites="Vaswani2017attention">(<a href="#ref-Vaswani2017attention"
+role="doc-biblioref">Vaswani et al. 2017</a>)</span>, early
+convolutional network research <span class="citation"
+data-cites="LeCun1998gradient">(<a href="#ref-LeCun1998gradient"
+role="doc-biblioref">LeCun et al. 1998</a>)</span>, and large-scale
+language model pre-training <span class="citation"
+data-cites="Brown2020gpt3">(<a href="#ref-Brown2020gpt3"
+role="doc-biblioref">Brown et al. 2020</a>)</span> — alongside
+software-engineering references on best practices <span class="citation"
+data-cites="Wilson2014best">(<a href="#ref-Wilson2014best"
+role="doc-biblioref">Wilson et al. 2014</a>)</span> and robust software
+design <span class="citation" data-cites="Taschuk2017ten">(<a
+href="#ref-Taschuk2017ten" role="doc-biblioref">Taschuk and Wilson
+2017</a>)</span>. In the current integration run, the fond contains
+<strong>8 entries</strong>.</p>
+<p>The bibliography fond illustrates the <em>registry pattern</em> <span
+class="citation" data-cites="Fowler2002patterns">(<a
+href="#ref-Fowler2002patterns" role="doc-biblioref">Fowler
+2002</a>)</span>: a single authoritative list is maintained centrally,
+and all projects reference it rather than keeping private copies. This
+guarantees citation consistency across all exemplar manuscripts.</p>
 <h3 data-number="4.2.2" id="template_contacts"><span
 class="header-section-number">4.2.2</span>
 <code>template_contacts</code></h3>
@@ -907,11 +1131,17 @@ provenance, licensing, format, size, access URLs, and research tasks. It
 intentionally stores <em>metadata only</em> — no actual data binaries
 are committed to the repository. This design aligns with the principle
 that version control systems should track configuration and metadata
-rather than large binary artefacts [Kluyver2016jupyter]. Dataset entries
+rather than large binary artefacts <span class="citation"
+data-cites="Kluyver2016jupyter">(<a href="#ref-Kluyver2016jupyter"
+role="doc-biblioref">Kluyver et al. 2016</a>)</span>. Dataset entries
 require <code>id</code>, <code>name</code>, <code>version</code>, and
 <code>license</code> fields. Exemplar entries reference classic
-benchmarks such as MNIST (introduced in [LeCun1998gradient]) and
-large-scale corpora used in language-model research [Brown2020gpt3].</p>
+benchmarks such as MNIST (introduced in <span class="citation"
+data-cites="LeCun1998gradient">(<a href="#ref-LeCun1998gradient"
+role="doc-biblioref">LeCun et al. 1998</a>)</span>) and large-scale
+corpora used in language-model research <span class="citation"
+data-cites="Brown2020gpt3">(<a href="#ref-Brown2020gpt3"
+role="doc-biblioref">Brown et al. 2020</a>)</span>.</p>
 <h2 data-number="4.3" id="the-fonds.yaml-manifest"><span
 class="header-section-number">4.3</span> The <code>fonds.yaml</code>
 Manifest</h2>
@@ -945,14 +1175,17 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 <span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>datasets <span class="op">=</span> read_datasets_fond()       <span class="co"># dict | None</span></span>
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>all_fonds <span class="op">=</span> read_all_fonds()          <span class="co"># {&quot;bibliography&quot;: ..., &quot;contacts&quot;: ..., &quot;datasets&quot;: ...}</span></span></code></pre></div>
 <p>Each reader resolves the repository root from
-<code>pathlib.Path(__file__).resolve().parents[4]</code> and uses a
-<code>try/except</code> block that catches both
-<code>FileNotFoundError</code> and <code>yaml.YAMLError</code>.
-Returning <code>None</code> on failure rather than raising ensures that
-the integration pipeline degrades gracefully when a fond has not yet
-been populated by a parallel agent [Taschuk2017ten]. In the current run,
-{{integration.fonds_loaded}} of 3 expected fonds were successfully
-loaded (see fig. <strong>¿fig:counts?</strong>).</p>
+<code>pathlib.Path(__file__).resolve().parents[4]</code>, checks that
+the manifest and data files exist before touching them, and wraps the
+actual YAML parse in a
+<code>try/except (OSError, UnicodeDecodeError, yaml.YAMLError)</code>
+block. A missing path or a malformed file both degrade the same way — a
+logged warning and a <code>None</code> return — so the integration
+pipeline keeps going when a fond has not yet been populated by a
+parallel agent <span class="citation" data-cites="Taschuk2017ten">(<a
+href="#ref-Taschuk2017ten" role="doc-biblioref">Taschuk and Wilson
+2017</a>)</span>. In the current run, 3 of 3 expected fonds were
+successfully loaded (see fig. <a href="#fig:counts">5</a>).</p>
 <h2 data-number="4.5" id="resilience-by-design"><span
 class="header-section-number">4.5</span> Resilience by Design</h2>
 <p>The fond layer enforces resilience at two levels. At the
@@ -961,8 +1194,50 @@ entirely. At the <strong>schema</strong> level, the manifest version
 field allows consumers to check compatibility before processing data.
 This two-level approach means a fond can evolve its schema without
 breaking existing consumers that have not yet been updated: the consumer
-detects the version mismatch and either adapts or skips, rather than
-crashing silently on malformed data.</p>
+detects the version mismatch and either adapts to it or skips the fond
+outright, instead of crashing on data it doesn’t recognise.</p>
+<h2 data-number="4.6"
+id="worked-example-graceful-degradation-in-practice"><span
+class="header-section-number">4.6</span> Worked Example: Graceful
+Degradation in Practice</h2>
+<p>Consider a concrete failure scenario: a parallel automation agent is
+in the process of authoring
+<code>fonds/templates/template_contacts/</code> and has written
+<code>fonds.yaml</code> but not yet populated
+<code>data/contacts.yaml</code>. A naive reader would raise
+<code>FileNotFoundError</code> the instant
+<code>read_contacts_fond()</code> is called, aborting the entire
+integration pipeline over one incomplete resource.
+<code>read_contacts_fond()</code> instead:</p>
+<ol type="1">
+<li>Resolves the repository root via
+<code>pathlib.Path(__file__).resolve().parents[4]</code>.</li>
+<li>Checks <code>manifest_path.exists()</code> and
+<code>contacts_path.exists()</code> explicitly before any read; on a
+missing path, logs
+<code>logger.warning("contacts fond: missing %s", p)</code> and returns
+<code>None</code> immediately — no exception is ever raised for the
+common case of an in-progress resource.</li>
+<li>If both paths exist, parses each with <code>yaml.safe_load()</code>
+inside a
+<code>try/except (OSError, UnicodeDecodeError, yaml.YAMLError)</code>
+block, so a present-but-malformed file degrades the same way as a
+missing one.</li>
+<li><code>run_integration_demo()</code> records the reduced count in the
+summary dict rather than propagating any exception.</li>
+<li>The manuscript token <code>3</code> reflects the reduced count
+honestly — the pipeline never claims a fond loaded that did not.</li>
+</ol>
+<p>This sequence is exercised directly by
+<code>tests/test_fonds_reader.py::test_missing_data_dir_contacts_returns_none</code>,
+which constructs a fond directory with a manifest but no
+<code>data/</code> subdirectory and asserts the reader returns
+<code>None</code> rather than raising. The same
+existence-check-then-parse pattern repeats identically across
+<code>fonds_reader.py</code>’s three readers,
+<code>rules_applier.py</code>, and <code>tools_invoker.py</code>, which
+is why fig. <a href="#fig:resilience">8</a> presents it as one repeated
+design, not three independent ad-hoc fixes.</p>
 <hr />
 <h1 data-number="5" id="sec:rules"><span
 class="header-section-number">5</span> Rules: Soft and Strong
@@ -988,8 +1263,14 @@ files:</p>
 <p>This two-tier architecture reflects the distinction between
 <em>guidance</em> (which humans follow approximately) and
 <em>constraints</em> (which pipelines enforce precisely) — a distinction
-also recognised in enterprise application architecture
-[Fowler2002patterns].</p>
+also recognised in enterprise application architecture <span
+class="citation" data-cites="Fowler2002patterns">(<a
+href="#ref-Fowler2002patterns" role="doc-biblioref">Fowler
+2002</a>)</span>. fig. <a href="#fig:rulehier">3</a> shows both template
+rule sets split into their soft and strong branches: each branch is
+independently discoverable, so a consumer that only cares about
+machine-enforceable constraints never has to parse guideline prose, and
+vice versa.</p>
 <h2 data-number="5.2" id="soft-rules-style-and-process-guidelines"><span
 class="header-section-number">5.2</span> Soft Rules: Style and Process
 Guidelines</h2>
@@ -1032,6 +1313,14 @@ are suitable for invariants that, if broken, indicate a genuine defect
 rather than a style preference: coverage below 90% means tests are
 missing; a manuscript section without an abstract means the document is
 incomplete.</p>
+<figure id="fig:rulehier">
+<img src="figures/rule_hierarchy.png" style="width:85.0%"
+alt="Figure 3: Rule hierarchy: the two template rule sets, each split into a machine-enforceable strong/ branch and a guidance-only soft/ branch." />
+<figcaption aria-hidden="true">Figure 3: Rule hierarchy: the two
+template rule sets, each split into a machine-enforceable
+<code>strong/</code> branch and a guidance-only <code>soft/</code>
+branch.</figcaption>
+</figure>
 <h2 data-number="5.4" id="the-two-template-rule-sets"><span
 class="header-section-number">5.4</span> The Two Template Rule Sets</h2>
 <h3 data-number="5.4.1" id="template_project_rules"><span
@@ -1092,9 +1381,8 @@ comprise:</p>
 </tr>
 </tbody>
 </table>
-<p>In the current pipeline run, <strong>{{integration.rules_sets_ok}} of
-2 rule sets</strong> validated successfully
-(fig. <strong>¿fig:counts?</strong>).</p>
+<p>In the current pipeline run, <strong>2 of 2 rule sets</strong>
+validated successfully (fig. <a href="#fig:counts">5</a>).</p>
 <h2 data-number="5.5" id="the-rules_applier-module"><span
 class="header-section-number">5.5</span> The <code>rules_applier</code>
 Module</h2>
@@ -1125,12 +1413,99 @@ present but broken (actionable defect).</p>
 class="header-section-number">5.6</span> Rules and Manuscript
 Variables</h2>
 <p>Strong rule validation counts are injected into the manuscript
-through the token system. The token
-<code>{{integration.rules_sets_ok}}</code> expands to the count of rule
-sets that returned <code>status="ok"</code> during the integration run.
-This creates a verifiable link between the pipeline’s actual behaviour
-and the manuscript’s claims — the manuscript cannot assert successful
-validation without the pipeline having actually succeeded.</p>
+through the token system. The token <code>2</code> expands to the count
+of rule sets that returned <code>status="ok"</code> during the
+integration run. This creates a verifiable link between the pipeline’s
+actual behaviour and the manuscript’s claims — the manuscript cannot
+assert successful validation without the pipeline having actually
+succeeded.</p>
+<h2 data-number="5.7"
+id="beyond-structural-validation-the-strong_rule_evaluator-module"><span
+class="header-section-number">5.7</span> Beyond Structural Validation:
+The <code>strong_rule_evaluator</code> Module</h2>
+<p><code>validate_against_rules()</code> (described above) performs
+<em>structural</em> validation only: it confirms that
+<code>rules.yaml</code> and every file in
+<code>soft/</code>/<code>strong/</code> parse as YAML. It does not check
+whether the constraints those strong-rule files declare are actually
+satisfied by the current project. That semantic layer lives in a
+separate module, <code>src/strong_rule_evaluator.py</code>, exposed via
+<code>scripts/04_validate_strong_rules.py</code>:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> src.strong_rule_evaluator <span class="im">import</span> evaluate_strong_rules, load_rule_context_from_project</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>context <span class="op">=</span> load_rule_context_from_project(project_root)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> evaluate_strong_rules(<span class="st">&quot;template_project_rules&quot;</span>, context)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="co"># → {&quot;rule_set&quot;: ..., &quot;evaluations&quot;: [...], &quot;passed&quot;: bool, &quot;violation_count&quot;: int}</span></span></code></pre></div>
+<p><code>evaluate_strong_rules()</code> dispatches each strong-rule YAML
+file to a rule-kind-specific evaluator function keyed by its declared
+kind, via a small dispatch table covering all four strong-rule kinds
+that exist across both rule sets:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Evaluator</th>
+<th>Checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>coverage_threshold</code></td>
+<td><code>_evaluate_coverage_threshold</code></td>
+<td>Measured coverage percentages (from
+<code>context["coverage"]</code>) against each constraint’s declared
+<code>minimum_line_coverage</code></td>
+</tr>
+<tr>
+<td><code>module_structure</code></td>
+<td><code>_evaluate_module_structure</code></td>
+<td>Required project directory layout (<code>src/</code>,
+<code>tests/</code>, <code>scripts/</code>, <code>manuscript/</code>)
+actually exists</td>
+</tr>
+<tr>
+<td><code>section_schema</code></td>
+<td><code>_evaluate_section_schema</code></td>
+<td>Required manuscript sections, ordering, and forbidden placeholder
+headings (<code>TODO</code>, <code>Draft</code>, etc.)</td>
+</tr>
+<tr>
+<td><code>reference_schema</code></td>
+<td><code>_evaluate_reference_schema</code></td>
+<td>Required BibTeX fields and cite-key format constraints on every
+parsed reference entry</td>
+</tr>
+</tbody>
+</table>
+<p>Each evaluator distinguishes structured violation <em>reasons</em>
+rather than collapsing everything to a boolean — for example,
+<code>coverage_threshold</code> reports separately whether a key was
+absent from context (a context-completeness issue), non-numeric (a
+context-shape issue), or numeric-but-below-minimum (a genuine rule
+violation). This is what lets the pipeline tell a maintainer
+<em>why</em> a rule failed, not merely <em>that</em> it failed —
+directly addressing the “actionable defect” distinction introduced in
+the previous section.</p>
+<p>Crucially, <code>section_schema</code> and
+<code>reference_schema</code> are not evaluated against synthetic
+fixtures — <code>load_rule_context_from_project()</code> (in
+<code>scripts/04_validate_strong_rules.py</code>) builds their context
+by parsing <em>this project’s own, current</em>
+<code>manuscript/references.bib</code> into structured reference entries
+and extracting the real <code>#</code>-level headings from every file
+under <code>manuscript/*.md</code>. Running
+<code>uv run python projects/templates/template_pools_rules_tools/scripts/04_validate_strong_rules.py</code>
+therefore semantically validates this exact manuscript’s own
+bibliography and section structure, live, on every invocation — re-run
+that command to see the current evaluation and violation counts rather
+than trusting a number printed here, since either count can legitimately
+change as the manuscript grows.</p>
 <hr />
 <h1 data-number="6" id="sec:tools"><span
 class="header-section-number">6</span> Tools: Executable Entry
@@ -1146,34 +1521,50 @@ constraints, tools supply <em>behaviour</em> — computations, validation
 runs, and agent skill invocations that projects can trigger without
 re-implementing the underlying logic.</p>
 <p>The tools layer deliberately mirrors the Unix philosophy of small,
-composable utilities that communicate through standard interfaces
-[Raymond2003art]. Each tool declares its entrypoints (shell scripts),
+composable utilities that communicate through standard interfaces <span
+class="citation" data-cites="Raymond2003art">(<a
+href="#ref-Raymond2003art" role="doc-biblioref">Raymond
+2003</a>)</span>. Each tool declares its entrypoints (shell scripts),
 its invocation contract (stdin/stdout/exit-code semantics), and its
 capabilities (type, version, tags) in a single manifest file. Consumers
 invoke tools through the <code>tools_invoker</code> module without
 needing to understand the tool’s implementation details — a textbook
-application of the Facade pattern [Gamma1994design].</p>
+application of the Facade pattern <span class="citation"
+data-cites="Gamma1994design">(<a href="#ref-Gamma1994design"
+role="doc-biblioref">Gamma et al. 1994</a>)</span>.</p>
 <h2 data-number="6.2" id="the-tools.yaml-manifest"><span
 class="header-section-number">6.2</span> The <code>tools.yaml</code>
 Manifest</h2>
 <p>Every tool root must contain a <code>tools.yaml</code> manifest with
 the following fields:</p>
-<div class="sourceCode" id="cb6"><pre
-class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">type</span><span class="kw">:</span><span class="at"> code_executor | validator | skill | agent | renderer</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;Human-readable description of the tool&quot;</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="fu">version</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;1.0.0&quot;</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="fu">tags</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">curated</span><span class="kw">,</span><span class="at"> exemplar</span><span class="kw">,</span><span class="at"> production</span><span class="kw">,</span><span class="at"> experimental</span><span class="kw">]</span></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="fu">creator</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;org/repo&quot;</span></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="fu">license</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;Apache-2.0&quot;</span></span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="fu">entrypoints</span><span class="kw">:</span></span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> scripts/run.sh</span></span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> scripts/validate.sh</span></span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">type</span><span class="kw">:</span><span class="at"> code_executor | validator | skill | agent | renderer</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;Human-readable description of the tool&quot;</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="fu">version</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;1.0.0&quot;</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="fu">tags</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">curated</span><span class="kw">,</span><span class="at"> exemplar</span><span class="kw">,</span><span class="at"> production</span><span class="kw">,</span><span class="at"> experimental</span><span class="kw">]</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="fu">creator</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;org/repo&quot;</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="fu">license</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;Apache-2.0&quot;</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="fu">entrypoints</span><span class="kw">:</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> scripts/run.sh</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> scripts/validate.sh</span></span></code></pre></div>
 <p>The <code>type</code> field determines the invocation contract the
 consumer should expect. The <code>entrypoints</code> list names the
 scripts that must exist on disk; the <code>tools_invoker</code> module
 validates their presence at discovery time rather than at invocation
 time, making failures visible early in the pipeline rather than at
-runtime.</p>
+runtime. fig. <a href="#fig:toolcontract">4</a> visualises the
+stdin/stdout/exit-code contract for all three template tools side by
+side; note that the <em>shape</em> of stdin and stdout differs per tool
+while the <em>presence</em> of a well-defined contract does not — this
+is what makes <code>tools_invoker</code> able to discover and validate
+any tool generically without knowing its payload schema.</p>
+<figure id="fig:toolcontract">
+<img src="figures/tool_contract.png" style="width:90.0%"
+alt="Figure 4: Invocation contract for the three template tools: stdin payload, tool behaviour, and stdout/exit-code shape." />
+<figcaption aria-hidden="true">Figure 4: Invocation contract for the
+three template tools: stdin payload, tool behaviour, and
+stdout/exit-code shape.</figcaption>
+</figure>
 <h2 data-number="6.3" id="the-three-template-tools"><span
 class="header-section-number">6.3</span> The Three Template Tools</h2>
 <h3 data-number="6.3.1" id="template_code_executor"><span
@@ -1234,39 +1625,58 @@ prompt string on standard input and returns the agent response as text.
 This tool type bridges the repository’s tool architecture with external
 agent frameworks, demonstrating that the same manifest-and-entrypoint
 pattern applies equally to computational tools and AI agents.</p>
+<p>Unlike the two tools above, <code>scripts/invoke.sh</code> requires a
+real <code>OPENAI_API_KEY</code> and makes a paid network call to
+<code>api.openai.com</code> — it is therefore never invoked by this
+project’s tests or pipeline, by design. Offline reproducibility is a
+stated requirement of this exemplar (see the front-matter
+Reproducibility Checklist), and no CI job in this repository injects
+<code>OPENAI_API_KEY</code> into this project’s test run.
+<code>template_code_executor</code> and <code>template_validator</code>,
+by contrast, are fully local and deterministic — see the Execution-Proof
+Testing subsection below for how this project actually exercises
+them.</p>
 <h2 data-number="6.4" id="the-tools_invoker-module"><span
 class="header-section-number">6.4</span> The <code>tools_invoker</code>
 Module</h2>
 <p>The <code>src/tools_invoker.py</code> module provides three public
 functions:</p>
-<div class="sourceCode" id="cb7"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> src.tools_invoker <span class="im">import</span> (</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    discover_tools,</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    get_tool_entrypoints,</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    validate_tool_scripts_exist,</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>tools <span class="op">=</span> discover_tools()</span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="co"># → [{&quot;name&quot;: &quot;template_code_executor&quot;, &quot;manifest&quot;: {...}}, ...]</span></span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>eps <span class="op">=</span> get_tool_entrypoints(<span class="st">&quot;template_code_executor&quot;</span>)</span>
-<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="co"># → [&quot;scripts/run.sh&quot;, &quot;scripts/validate.sh&quot;]</span></span>
-<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> validate_tool_scripts_exist(<span class="st">&quot;template_code_executor&quot;</span>)</span>
-<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a><span class="co"># → {&quot;status&quot;: &quot;ok&quot; | &quot;partial&quot; | &quot;missing&quot;, &quot;missing_scripts&quot;: [...]}</span></span></code></pre></div>
-<p><code>discover_tools()</code> scans <code>tools/templates/</code> for
-subdirectories containing a parseable <code>tools.yaml</code> and
-returns a list of discovery records. It silently skips directories
-without a manifest rather than raising, ensuring that
-partially-completed tool directories do not block the pipeline.</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> src.tools_invoker <span class="im">import</span> (</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    discover_tools,</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    get_tool_entrypoints,</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    validate_tool_scripts_exist,</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>tools <span class="op">=</span> discover_tools()</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="co"># → [{&quot;name&quot;: &quot;template_code_executor&quot;, &quot;manifest&quot;: {...}}, ...]</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>eps <span class="op">=</span> get_tool_entrypoints(<span class="st">&quot;template_code_executor&quot;</span>)</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="co"># → [&quot;scripts/run.sh&quot;, &quot;scripts/validate.sh&quot;]</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> validate_tool_scripts_exist(<span class="st">&quot;template_code_executor&quot;</span>)</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a><span class="co"># → {&quot;status&quot;: &quot;ok&quot; | &quot;partial&quot; | &quot;missing&quot;, &quot;missing_scripts&quot;: [...]}</span></span></code></pre></div>
+<p><code>discover_tools()</code> scans <code>tools/templates/</code> and
+returns one <code>ToolEntry</code> per subdirectory, regardless of
+whether a manifest is present: a directory with a parseable
+<code>tools.yaml</code> gets <code>manifest={...}</code>; a directory
+with no manifest, or one that fails to parse, gets
+<code>manifest=None</code> plus a logged warning. Discovery itself never
+raises and never drops a directory from the result — the
+<em>interpretation</em> of “not a real tool yet” is left to the caller
+(<code>get_tool_entrypoints()</code> and
+<code>validate_tool_scripts_exist()</code> both return an
+empty/<code>"missing"</code> result for a <code>None</code> manifest),
+which keeps discovery and validation as separate, independently testable
+concerns.</p>
 <p><code>validate_tool_scripts_exist()</code> iterates over the
 manifest’s <code>entrypoints</code> list and checks each path against
 the filesystem. It returns a structured result distinguishing between
 tools that are fully ready (<code>"ok"</code>), partially configured
 (<code>"partial"</code> — some scripts missing), and entirely absent
-(<code>"missing"</code>). In the current integration run,
-<strong>{{integration.tools_discovered}} tools</strong> were discovered
-(fig. <strong>¿fig:counts?</strong>), all with valid manifests.</p>
+(<code>"missing"</code>). In the current integration run, <strong>3
+tools</strong> were discovered (fig. <a href="#fig:counts">5</a>), all
+with valid manifests.</p>
 <h2 data-number="6.5" id="tool-discovery-and-reproducibility"><span
 class="header-section-number">6.5</span> Tool Discovery and
 Reproducibility</h2>
@@ -1277,10 +1687,96 @@ brittle when the repository is reorganised. By contrast, a project that
 calls <code>discover_tools()</code> and checks
 <code>validate_tool_scripts_exist()</code> will detect missing
 entrypoints at pipeline initialisation time and report them clearly,
-rather than failing silently at execution time [Stodden2016enhancing].
-This shift from implicit to explicit dependency declaration is a key
-design principle of the template architecture (see
-fig. <strong>¿fig:architecture?</strong>).</p>
+rather than failing silently at execution time <span class="citation"
+data-cites="Stodden2016enhancing">(<a href="#ref-Stodden2016enhancing"
+role="doc-biblioref">Stodden et al. 2013</a>)</span>. This shift from
+implicit to explicit dependency declaration is a key design principle of
+the template architecture (see fig. <a
+href="#fig:architecture">1</a>).</p>
+<h2 data-number="6.6" id="tool-composition-and-failure-modes"><span
+class="header-section-number">6.6</span> Tool Composition and Failure
+Modes</h2>
+<p>Because every tool exposes the same discovery contract (manifest +
+entrypoint list), tools compose without any consumer-side
+special-casing. A pipeline stage that wants “any validator” can call
+<code>discover_tools()</code>, filter the result list on
+<code>manifest["type"] == "validator"</code>, and invoke whichever
+<code>template_validator</code>-typed tool it finds — without
+hard-coding <code>template_validator</code> by name. This composability
+comes with three failure modes that <code>tools_invoker</code> handles
+explicitly rather than leaving to the caller:</p>
+<ol type="1">
+<li><strong>Manifest present, entrypoint missing.</strong>
+<code>discover_tools()</code> finds a parseable <code>tools.yaml</code>
+declaring <code>scripts/run.sh</code>, but the file does not exist.
+<code>validate_tool_scripts_exist()</code> surfaces this as
+<code>status="partial"</code> with the specific missing path in
+<code>missing_scripts</code>, catching the defect at discovery time
+instead of waiting for a caller to try executing the script.</li>
+<li><strong>Manifest missing entirely.</strong> A directory under
+<code>tools/templates/</code> exists but has no <code>tools.yaml</code>.
+<code>discover_tools()</code> still returns a <code>ToolEntry</code> for
+it (with <code>manifest=None</code>, so the caller can see it exists),
+but <code>get_tool_entrypoints()</code> and
+<code>validate_tool_scripts_exist()</code> both treat a
+<code>None</code> manifest as “not yet a tool,” returning an empty
+collection or <code>"missing"</code> status without ever raising — this
+matters for partially-scaffolded work-in-progress tool directories
+created by a parallel agent.</li>
+<li><strong>Manifest malformed YAML.</strong> The same
+graceful-degradation pattern from sec. <a href="#sec:pools">4</a>
+applies here: a parse error is caught and logged, and the offending tool
+is quietly excluded from the discovery result, leaving the pipeline free
+to continue with everything else it found.</li>
+</ol>
+<p>Each of these is a distinct, testable branch in
+<code>tests/test_tools_invoker.py</code>, and each maps to one row of
+the resilience taxonomy in fig. <a href="#fig:resilience">8</a>.</p>
+<h2 data-number="6.7"
+id="execution-proof-testing-beyond-manifest-checking"><span
+class="header-section-number">6.7</span> Execution-Proof Testing: Beyond
+Manifest Checking</h2>
+<p>Everything described so far — discovery, entrypoint-existence
+validation, the three failure modes above — is <em>structural</em>: it
+confirms a tool’s files are present and well-formed without ever running
+them. <code>src/tools_invoker.py</code>’s public API deliberately stays
+that way, because subprocess execution is exactly the kind of operation
+that can raise (a missing
+<code>bash</code>/<code>jq</code>/<code>python3</code> binary, a
+permission error, a timeout), and this project’s readers are contracted
+to degrade gracefully rather than propagate exceptions (see sec. <a
+href="#sec:pools">4</a>).</p>
+<p>The test suite closes this gap without weakening that contract:
+<code>tests/test_tools_invoker.py</code> genuinely subprocess-invokes
+the two fully local, deterministic tools and asserts on their real
+output, rather than only checking that their scripts exist.</p>
+<ul>
+<li><strong><code>template_code_executor</code></strong>:
+<code>TestInvokeCodeExecutor</code> pipes
+<code>{"code": "print(2 + 2)", "language": "python"}</code> into the
+real <code>scripts/run.sh</code> and asserts the parsed JSON result has
+<code>exit_code == 0</code> and <code>"4"</code> in <code>stdout</code>
+— and, as a negative control, pipes code that calls
+<code>raise SystemExit(3)</code> and asserts the real
+<code>exit_code == 3</code> comes back.</li>
+<li><strong><code>template_validator</code></strong>:
+<code>TestInvokeValidator</code> pipes a schema-conformant document into
+the real <code>scripts/validate.sh</code> and asserts
+<code>returncode == 0</code> and <code>"VALID"</code> in stdout; a
+document missing the <code>version</code> field required by the tool’s
+own <code>schema.json</code> is asserted to return
+<code>returncode == 1</code> and <code>"INVALID"</code> — a genuine,
+schema-verified violation, not an assumed one.</li>
+</ul>
+<p>Both test classes are guarded with <code>pytest.mark.skipif</code> on
+the real runtime dependency each script needs
+(<code>timeout</code>/<code>gtimeout</code> plus <code>jq</code> for the
+code executor; the <code>jsonschema</code> package for the validator),
+so a missing binary skips the test cleanly instead of failing it — on
+the machine this manuscript was rendered on, the code-executor tests
+skip (no <code>timeout</code>/<code>gtimeout</code> on this macOS host)
+while the validator tests run for real, which is itself a demonstration
+of the skip-guard working as intended rather than masking a failure.</p>
 <hr />
 <h1 data-number="7" id="sec:integration"><span
 class="header-section-number">7</span> Integration: Unified Pipeline and
@@ -1294,7 +1790,7 @@ href="#sec:tools">6</a> are orchestrated by a single function in
 function calls all three subsystems in a defined order, collects their
 results into a structured dictionary, and writes summary counts to
 <code>output/data/manuscript_variables.json</code> for injection into
-this manuscript at render time. fig. <strong>¿fig:architecture?</strong>
+this manuscript at render time. fig. <a href="#fig:architecture">1</a>
 illustrates the complete architecture.</p>
 <pre><code>run_integration_demo()
   ├── read_bibliography_fond()       → {&quot;manifest&quot;: ..., &quot;bibtex&quot;: ..., &quot;csv_rows&quot;: [...]}
@@ -1311,21 +1807,23 @@ manuscript tokens.</p>
 <h2 data-number="7.2" id="manuscript-variable-tokens"><span
 class="header-section-number">7.2</span> Manuscript Variable Tokens</h2>
 <p>The token injection system bridges the integration pipeline and the
-manuscript prose. Tokens use double-brace syntax:
-<code>{{integration.fonds_loaded}}</code> expands to the integer count
-of fonds successfully loaded during the most recent integration run.
-Tokens are resolved by <code>scripts/03_generate_manuscript.py</code>,
-which reads <code>output/data/manuscript_variables.json</code> and
-substitutes each token before the manuscript is passed to the rendering
-engine.</p>
+manuscript prose. Tokens use double-brace syntax: <code>3</code> expands
+to the integer count of fonds successfully loaded during the most recent
+integration run. Tokens are resolved by
+<code>scripts/03_generate_manuscript.py</code>, which reads
+<code>output/data/manuscript_variables.json</code> and substitutes each
+token before the manuscript is passed to the rendering engine.</p>
+<figure id="fig:counts">
+<img src="figures/resource_counts.png" style="width:75.0%"
+alt="Figure 5: Runtime integration counts from manuscript_variables.json. Bars show fonds loaded, rule sets validated, and tools discovered during a single pipeline run." />
+<figcaption aria-hidden="true">Figure 5: Runtime integration counts from
+manuscript_variables.json. Bars show fonds loaded, rule sets validated,
+and tools discovered during a single pipeline run.</figcaption>
+</figure>
 <p>The current <code>manuscript_variables.json</code> contains the
-following summary values (see fig. <strong>¿fig:counts?</strong> for a
+following summary values (see fig. <a href="#fig:counts">5</a> for a
 visual representation):</p>
 <table>
-<colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
-</colgroup>
 <thead>
 <tr>
 <th>Token</th>
@@ -1334,20 +1832,20 @@ visual representation):</p>
 </thead>
 <tbody>
 <tr>
-<td><code>{{integration.fonds_loaded}}</code></td>
-<td>{{integration.fonds_loaded}}</td>
+<td><code>3</code></td>
+<td>3</td>
 </tr>
 <tr>
-<td><code>{{integration.rules_sets_ok}}</code></td>
-<td>{{integration.rules_sets_ok}}</td>
+<td><code>2</code></td>
+<td>2</td>
 </tr>
 <tr>
-<td><code>{{integration.tools_discovered}}</code></td>
-<td>{{integration.tools_discovered}}</td>
+<td><code>3</code></td>
+<td>3</td>
 </tr>
 <tr>
-<td><code>{{integration.bib_entries}}</code></td>
-<td>{{integration.bib_entries}}</td>
+<td><code>8</code></td>
+<td>8</td>
 </tr>
 </tbody>
 </table>
@@ -1357,13 +1855,16 @@ the pipeline results change — for example, because a new fond is added —
 re-running <code>scripts/03_generate_manuscript.py</code> updates the
 manuscript automatically, without manual editing. This property is
 central to reproducibility: the manuscript’s quantitative claims are
-always consistent with the code that generated them
-[Stodden2016enhancing].</p>
+always consistent with the code that generated them <span
+class="citation" data-cites="Stodden2016enhancing">(<a
+href="#ref-Stodden2016enhancing" role="doc-biblioref">Stodden et al.
+2013</a>)</span>.</p>
 <h2 data-number="7.3" id="methods-the-script-pipeline"><span
 class="header-section-number">7.3</span> Methods: The Script
 Pipeline</h2>
-<p>Three thin orchestration scripts govern the integration workflow
-(fig. <strong>¿fig:pipeline?</strong>):</p>
+<p>Six thin orchestration scripts govern the integration workflow
+(fig. <a href="#fig:pipeline">7</a>, fig. <a
+href="#fig:pipelineflow">6</a>):</p>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -1393,13 +1894,60 @@ Pipeline</h2>
 <td>Write <code>output/data/manuscript_variables.json</code></td>
 <td>JSON file</td>
 </tr>
+<tr>
+<td><code>scripts/04_validate_strong_rules.py</code></td>
+<td>Semantic evaluation of strong-rule constraints (sec. <a
+href="#sec:rules">5</a>) against this project’s own tree</td>
+<td>Console report, non-zero exit on violation</td>
+</tr>
+<tr>
+<td><code>scripts/05_generate_figures.py</code></td>
+<td>Render all 8 content figures plus the cover illustration</td>
+<td>9 PNG files under <code>manuscript/figures/</code></td>
+</tr>
+<tr>
+<td><code>scripts/z_generate_manuscript_variables.py</code></td>
+<td>Hydrate <code>{{TOKEN}}</code> values and inject them into
+<code>output/manuscript/</code> immediately before rendering</td>
+<td>JSON file + resolved manuscript tree</td>
+</tr>
 </tbody>
 </table>
-<p>Each script is ≤ 50 lines, imports all business logic from
-<code>src/</code>, and uses <code>argparse</code> for optional flags.
-This thin-orchestrator pattern [Wilson2014best] ensures that all
-testable logic is in <code>src/</code> at ≥ 90% coverage, while the
-scripts themselves remain readable without a test suite.</p>
+<figure id="fig:pipelineflow">
+<img src="figures/pipeline_flow.png" style="width:95.0%"
+alt="Figure 6: The six-script pipeline from source validation through token hydration, ending at the combined-PDF render step." />
+<figcaption aria-hidden="true">Figure 6: The six-script pipeline from
+source validation through token hydration, ending at the combined-PDF
+render step.</figcaption>
+</figure>
+<figure id="fig:pipeline">
+<img src="figures/status_dashboard.png" style="width:85.0%"
+alt="Figure 7: Integration status dashboard showing per-resource validation results. Green indicates ok, amber indicates partial, red indicates missing." />
+<figcaption aria-hidden="true">Figure 7: Integration status dashboard
+showing per-resource validation results. Green indicates ok, amber
+indicates partial, red indicates missing.</figcaption>
+</figure>
+<p>fig. <a href="#fig:pipelineflow">6</a> traces this sequence left to
+right: source validation feeds the integration demo, whose summary feeds
+both the manuscript-variable token file and the strong-rule semantic
+evaluator; the figure-generation stage runs independently; and
+<code>z_generate_manuscript_variables.py</code> — invoked automatically
+by the rendering pipeline immediately before the PDF render step — is
+what actually substitutes every <code>{{TOKEN}}</code> and writes the
+resolved manuscript that pandoc consumes. fig. <a
+href="#fig:pipeline">7</a> shows the corresponding per-component
+pass/partial/missing status from the same run.</p>
+<p>Each script imports all business logic from <code>src/</code> and
+stays free of computation of its own — the longest,
+<code>01_validate_sources.py</code> at 112 lines, is entirely CLI
+plumbing (argument parsing, console formatting) around calls into
+<code>src/fonds_reader.py</code>, <code>src/rules_applier.py</code>, and
+<code>src/tools_invoker.py</code>. This thin-orchestrator pattern <span
+class="citation" data-cites="Wilson2014best">(<a
+href="#ref-Wilson2014best" role="doc-biblioref">Wilson et al.
+2014</a>)</span> ensures that all testable logic is in <code>src/</code>
+at ≥ 90% coverage, while the scripts themselves remain readable without
+a dedicated test suite of their own.</p>
 <h2 data-number="7.4" id="resilience-design"><span
 class="header-section-number">7.4</span> Resilience Design</h2>
 <p>The integration layer enforces resilience at three levels,
@@ -1424,24 +1972,72 @@ time and returns <code>status="partial"</code> with a list of missing
 script paths, so the pipeline can report the defect without attempting
 to invoke a non-existent script.</p></li>
 </ol>
+<figure id="fig:resilience">
+<img src="figures/resilience_layers.png" style="width:85.0%"
+alt="Figure 8: The integration layer’s three-level resilience design: resource absence, schema malformation, and script absence, each with its own graceful-degradation response." />
+<figcaption aria-hidden="true">Figure 8: The integration layer’s
+three-level resilience design: resource absence, schema malformation,
+and script absence, each with its own graceful-degradation
+response.</figcaption>
+</figure>
 <p>This three-level resilience design reflects the principle that
 shared-resource pipelines should fail <em>informatively</em> rather than
 <em>catastrophically</em> — surfacing the cause of incompleteness in
-structured output that downstream consumers can act on
-[Taschuk2017ten].</p>
-<h2 data-number="7.5" id="test-coverage"><span
-class="header-section-number">7.5</span> Test Coverage</h2>
-<p>The four <code>src/</code> modules are covered by 38 tests across
-four test files in <code>tests/</code>. Tests use real file paths, real
+structured output that downstream consumers can act on <span
+class="citation" data-cites="Taschuk2017ten">(<a
+href="#ref-Taschuk2017ten" role="doc-biblioref">Taschuk and Wilson
+2017</a>)</span>. fig. <a href="#fig:resilience">8</a> presents the
+three levels as a single funnel: each level’s failure mode and
+graceful-degradation response, read top to bottom in the order a
+pipeline run actually encounters them (resource discovery happens before
+schema parsing, which happens before script-existence checks).</p>
+<h2 data-number="7.5" id="performance-and-overhead"><span
+class="header-section-number">7.5</span> Performance and Overhead</h2>
+<p>The resilience design above trades a small, constant amount of I/O
+overhead for the ability to degrade gracefully. Each reader performs at
+most two filesystem existence checks
+(<code>pathlib.Path.exists()</code>) before attempting a read, and every
+YAML parse uses <code>yaml.safe_load()</code> rather than a
+schema-validating parser — the module deliberately performs
+<em>structural</em> validation (parseable, expected top-level keys
+present) and leaves deep <em>semantic</em> validation to the dedicated
+<code>strong_rule_evaluator</code> module (sec. <a
+href="#sec:rules">5</a>) rather than paying that cost on every discovery
+call. In practice, <code>scripts/02_run_integration.py</code> completes
+in well under a second on the exemplar’s small fond/rule/tool counts;
+the design does not attempt to optimise for repositories with thousands
+of fonds, since the target use case is a curated, human-reviewed set of
+shared resources rather than a large-scale data catalogue.</p>
+<h2 data-number="7.6" id="test-coverage"><span
+class="header-section-number">7.6</span> Test Coverage</h2>
+<p>The eight <code>src/</code> modules — <code>fonds_reader</code>,
+<code>rules_applier</code>, <code>tools_invoker</code>,
+<code>integration</code>, <code>figures</code>,
+<code>strong_rule_evaluator</code>, <code>manuscript_variables</code>,
+and <code>type_defs</code> — are covered by tests across nine test files
+in <code>tests/</code>, including property-based tests
+(<code>test_property_based.py</code>) and coverage-extras tests
+targeting previously-uncovered branches
+(<code>test_coverage_extras.py</code>). Tests use real file paths, real
 YAML files, and real BibTeX content rather than mocks, ensuring that
 coverage numbers reflect genuine code paths through the
-resource-discovery logic. The current coverage report shows ≥ 90% line
-coverage for all four modules. The
-<code>tests/test_integration.py</code> suite includes an end-to-end test
-that calls <code>run_integration_demo()</code> and asserts that the
+resource-discovery logic. The current coverage report shows combined
+line coverage comfortably above the project’s 90% floor;
+<code>strong_rule_evaluator.py</code>, the newest and most branch-heavy
+module, has the most room for additional edge-case tests, while the
+remaining seven modules are at or near 100%. These exact test/coverage
+counts drift as the suite grows — treat the figures above as a snapshot,
+not a frozen claim, and re-run
+<code>uv run pytest … --cov-report=term</code> for the current numbers.
+The <code>tests/test_integration.py</code> suite includes an end-to-end
+test that calls <code>run_integration_demo()</code> and asserts that the
 <code>summary</code> dict contains the expected keys with non-negative
 integer values — a contract test that verifies the token injection
-pipeline’s data source.</p>
+pipeline’s data source. <code>tests/test_manuscript_variables.py</code>
+adds a negative control: it monkeypatches
+<code>run_integration_demo()</code>’s return value and asserts the
+derived tokens actually change, proving the token-generation function is
+live-wired to its source rather than emitting a hard-coded constant.</p>
 <hr />
 <h1 data-number="8" id="sec:conclusion"><span
 class="header-section-number">8</span> Conclusion</h1>
@@ -1465,20 +2061,22 @@ deployable.</p></li>
 <code>tools.yaml</code>) that makes resource capabilities explicit and
 checkable at pipeline initialisation time, shifting failure detection
 from runtime to startup — a significant improvement for reproducibility
-[Wilson2014best].</p></li>
+<span class="citation" data-cites="Wilson2014best">(<a
+href="#ref-Wilson2014best" role="doc-biblioref">Wilson et al.
+2014</a>)</span>.</p></li>
 <li><p><strong>A token injection pipeline</strong> that links manuscript
 prose to integration runtime statistics through
-<code>{{integration.*}}</code> tokens, ensuring that quantitative claims
+<code>{{UPPERCASE_KEY}}</code> tokens, ensuring that quantitative claims
 in the manuscript are always generated by the pipeline rather than
-authored manually. In the current run this covered
-{{integration.fonds_loaded}} fonds, {{integration.rules_sets_ok}} rule
-sets, {{integration.tools_discovered}} tools, and
-{{integration.bib_entries}} bibliography entries.</p></li>
+authored manually. In the current run this covered 3 fonds, 2 rule sets,
+3 tools, and 8 bibliography entries.</p></li>
 <li><p><strong>A three-level resilience design</strong> — resource
 absence, schema malformation, and script absence — that allows the
 pipeline to degrade gracefully and report failures informatively rather
 than crashing, consistent with best practices for robust research
-software [Taschuk2017ten].</p></li>
+software <span class="citation" data-cites="Taschuk2017ten">(<a
+href="#ref-Taschuk2017ten" role="doc-biblioref">Taschuk and Wilson
+2017</a>)</span>.</p></li>
 </ol>
 <h2 data-number="8.2" id="design-decisions-revisited"><span
 class="header-section-number">8.2</span> Design Decisions Revisited</h2>
@@ -1506,8 +2104,69 @@ directory readable and focus all testable logic in <code>src/</code>. A
 script that does more than parse arguments, call a <code>src/</code>
 function, and write output is accumulating business logic that belongs
 elsewhere.</p>
-<h2 data-number="8.3" id="future-directions"><span
-class="header-section-number">8.3</span> Future Directions</h2>
+<h2 data-number="8.3" id="limitations"><span
+class="header-section-number">8.3</span> Limitations</h2>
+<p>This exemplar makes several deliberate simplifications that a reader
+adopting the pattern should be aware of:</p>
+<ul>
+<li><strong>Structural, not semantic, validation by default.</strong>
+<code>validate_against_rules()</code> and <code>discover_tools()</code>
+confirm that manifests and rule files are parseable YAML with the
+expected top-level shape; they do not check that a fond’s <em>data</em>
+conforms to its declared schema, or that a tool’s entrypoint script
+actually behaves according to its documented contract. Semantic
+constraint checking exists only for strong rules, via the separate
+<code>strong_rule_evaluator</code> module (sec. <a
+href="#sec:rules">5</a>), and only for the constraint kinds that module
+implements: <code>coverage_threshold</code>,
+<code>module_structure</code>, <code>section_schema</code>,
+<code>reference_schema</code> (all four wired to a real strong-rule YAML
+file and exercised against this project’s own live tree), plus
+<code>manifest_freshness</code> (evaluator logic implemented and
+unit-tested, deliberately not yet wired to a real rule file — see Future
+Directions).</li>
+<li><strong>No concurrency handling.</strong> All readers assume a
+single-process, single-read invocation. If a parallel agent is actively
+writing a fond’s <code>data/</code> file while another process reads it,
+the reader may observe a partially-written file and report a spurious
+parse error rather than a clean “not yet available” signal. The
+architecture tolerates <em>absence</em> gracefully; it does not
+guarantee <em>atomicity</em> against concurrent writers.</li>
+<li><strong>Small-scale assumption.</strong> As discussed in sec. <a
+href="#sec:integration">7</a>’s Performance and Overhead subsection, the
+design is tuned for a curated, human-reviewed set of resources
+(single-digit to low-double-digit counts per category), not a resource
+catalogue at data-lake scale.</li>
+<li><strong>English-language, code-review-oriented soft rules.</strong>
+Soft rules are Markdown prose intended for human reviewers and AI coding
+agents; they are not evaluated by any automated tool in this exemplar,
+unlike strong rules. A project that wants soft-rule compliance checked
+automatically would need to promote the relevant guideline to a strong
+rule with a corresponding evaluator function.</li>
+<li><strong><code>strong_rule_evaluator.py</code> had the thinnest test
+coverage of any <code>src/</code> module, historically.</strong> As
+measured in an earlier coverage run this session, it required more
+negative-control tests (malformed rule files, real violations,
+type-mismatched context values) than the other seven modules,
+concentrated in its <code>section_schema</code>,
+<code>reference_schema</code>, and <code>module_structure</code>
+evaluators and its context loader. That gap has since been closed with
+real negative-control fixtures — run
+<code>uv run pytest … --cov-report=term-missing</code> for the current
+per-module breakdown, since these numbers, like the ones above, drift as
+the suite grows.</li>
+</ul>
+<p><strong>The no-concurrency-handling limitation above is not merely
+theoretical</strong>: this exemplar is itself designed to be populated
+by parallel agents authoring <code>fonds/</code>, <code>rules/</code>,
+and <code>tools/</code> concurrently, which is precisely the scenario
+where a torn read is most likely. Adopters running this pattern in a
+genuinely concurrent write environment should add file locking or an
+atomic-rename write pattern at the resource-authoring layer — this
+exemplar deliberately does not, to keep the reader-side code
+minimal.</p>
+<h2 data-number="8.4" id="future-directions"><span
+class="header-section-number">8.4</span> Future Directions</h2>
 <p>The three-layer architecture described here is deliberately
 extensible. The most natural extension is a fourth resource category:
 <strong>models</strong>
@@ -1522,16 +2181,104 @@ follow exactly the same manifest-and-reader design, with
 module and a new section in the integration orchestrator — the existing
 architecture places no constraints on the number of resource
 categories.</p>
-<p>A second direction is <strong>cross-fond validation</strong>:
-checking that cite keys used in a project’s
-<code>manuscript/references.bib</code> are a subset of those available
-in <code>fonds/templates/template_bibliography/</code>. This would
-require a small cross-reference function in the integration module and
-would strengthen the reproducibility guarantee by ensuring that
-manuscript citations always trace back to curated, shared sources.</p>
+<p>A second direction, <strong>cross-fond validation</strong>, is now
+implemented:
+<code>src/integration.py::check_bibliography_overlap()</code> compares
+this manuscript’s own cite keys against the
+<code>template_bibliography</code> fond’s curated set and reports
+<code>overlap</code>, <code>project_only</code>, and
+<code>fond_only</code> counts. It deliberately does <em>not</em> assert
+full containment in either direction — this manuscript legitimately
+cites software-engineering sources the fond does not curate, and the
+fond legitimately curates machine-learning sources this manuscript does
+not cite. Run
+<code>uv run python -c "from src.integration import check_bibliography_overlap; import json; print(json.dumps(check_bibliography_overlap(), indent=2))"</code>
+from the project root to see the current overlap.</p>
+<p>A third direction, suggested directly by the Limitations above, was
+extending <code>strong_rule_evaluator</code> with additional rule kinds
+beyond the original four. The <code>manifest_freshness</code> kind —
+flagging a fond whose <code>version</code> field has not been bumped
+despite its <code>data/</code> files changing more recently than its
+manifest — is now implemented:
+<code>src/strong_rule_evaluator.py::_evaluate_manifest_freshness()</code>
+is a fifth dispatch entry, unit-tested against synthetic rule dicts
+(<code>tests/test_strong_rule_evaluator.py</code>). It is deliberately
+<strong>not</strong> yet wired to a real strong-rule YAML file: doing so
+would mean adding a file under the shared
+<code>rules/templates/template_project_rules/strong/</code> or
+<code>rules/templates/template_manuscript_rules/strong/</code>
+directory, which this project’s own read-only contract against
+<code>fonds/</code>, <code>rules/</code>, and <code>tools/</code>
+reserves for an explicit decision rather than a routine content edit.
+The evaluator’s logic is proven correct against synthetic input; proving
+it against a real fond’s real manifest and data-file timestamps is the
+natural next step, pending that decision.</p>
 <p>The exemplar is ready to fork. A project team wishing to adopt this
-architecture need only copy the four <code>src/</code> modules, update
-the resource directory paths in each reader, and replace the exemplar
-fond/rules/tool names with their own.</p>
+architecture need only copy the relevant <code>src/</code> modules (the
+three readers plus <code>integration.py</code> are the minimum;
+<code>strong_rule_evaluator.py</code> and <code>figures.py</code> are
+optional extensions), update the resource directory paths in each
+reader, and replace the exemplar fond/rules/tool names with their
+own.</p>
+<div id="refs" class="references csl-bib-body hanging-indent"
+role="list">
+<div id="ref-Brown2020gpt3" class="csl-entry" role="listitem">
+Brown, Tom B., Benjamin Mann, Nick Ryder, et al. 2020. <span>“Language
+Models Are Few-Shot Learners.”</span> <em>Advances in Neural Information
+Processing Systems</em> 33: 1877–901. <a
+href="https://doi.org/10.48550/arXiv.2005.14165">https://doi.org/10.48550/arXiv.2005.14165</a>.
+</div>
+<div id="ref-Fowler2002patterns" class="csl-entry" role="listitem">
+Fowler, Martin. 2002. <em>Patterns of Enterprise Application
+Architecture</em>. Addison-Wesley.
+</div>
+<div id="ref-Gamma1994design" class="csl-entry" role="listitem">
+Gamma, Erich, Richard Helm, Ralph Johnson, and John Vlissides. 1994.
+<em>Design Patterns: Elements of Reusable Object-Oriented Software</em>.
+Addison-Wesley.
+</div>
+<div id="ref-Kluyver2016jupyter" class="csl-entry" role="listitem">
+Kluyver, Thomas, Benjamin Ragan-Kelley, Fernando Pérez, et al. 2016.
+<span>“Jupyter Notebooks — a Publishing Format for Reproducible
+Computational Science.”</span> <em>Positioning and Power in Academic
+Publishing: Players, Agents and Agendas</em>, 87–90. <a
+href="https://doi.org/10.3233/978-1-61499-649-1-87">https://doi.org/10.3233/978-1-61499-649-1-87</a>.
+</div>
+<div id="ref-LeCun1998gradient" class="csl-entry" role="listitem">
+LeCun, Yann, Léon Bottou, Yoshua Bengio, and Patrick Haffner. 1998.
+<span>“Gradient-Based Learning Applied to Document Recognition.”</span>
+<em>Proceedings of the IEEE</em> 86 (11): 2278–324. <a
+href="https://doi.org/10.1109/5.726791">https://doi.org/10.1109/5.726791</a>.
+</div>
+<div id="ref-Raymond2003art" class="csl-entry" role="listitem">
+Raymond, Eric S. 2003. <em>The Art of <span>UNIX</span>
+Programming</em>. Addison-Wesley.
+</div>
+<div id="ref-Stodden2016enhancing" class="csl-entry" role="listitem">
+Stodden, Victoria, Matan Guo, and Zhaokun Ma. 2013. <span>“Toward
+Reproducible Computational Research: An Empirical Analysis of Data and
+Code Policy Adoption by Journals.”</span> <em>PLoS ONE</em> 8 (6):
+e67111. <a
+href="https://doi.org/10.1371/journal.pone.0067111">https://doi.org/10.1371/journal.pone.0067111</a>.
+</div>
+<div id="ref-Taschuk2017ten" class="csl-entry" role="listitem">
+Taschuk, Morgan, and Greg Wilson. 2017. <span>“Ten Simple Rules for
+Making Research Software More Robust.”</span> <em>PLoS Computational
+Biology</em> 13 (4): e1005412. <a
+href="https://doi.org/10.1371/journal.pcbi.1005412">https://doi.org/10.1371/journal.pcbi.1005412</a>.
+</div>
+<div id="ref-Vaswani2017attention" class="csl-entry" role="listitem">
+Vaswani, Ashish, Noam Shazeer, Niki Parmar, et al. 2017.
+<span>“Attention Is All You Need.”</span> <em>Advances in Neural
+Information Processing Systems</em> 30: 5998–6008. <a
+href="https://doi.org/10.48550/arXiv.1706.03762">https://doi.org/10.48550/arXiv.1706.03762</a>.
+</div>
+<div id="ref-Wilson2014best" class="csl-entry" role="listitem">
+Wilson, Greg, D. A. Aruliah, C. Titus Brown, et al. 2014. <span>“Best
+Practices for Scientific Computing.”</span> <em>PLoS Biology</em> 12
+(1): e1001745. <a
+href="https://doi.org/10.1371/journal.pbio.1001745">https://doi.org/10.1371/journal.pbio.1001745</a>.
+</div>
+</div>
 </body>
 </html>

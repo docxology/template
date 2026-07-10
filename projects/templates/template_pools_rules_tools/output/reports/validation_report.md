@@ -1,6 +1,6 @@
 # Validation Report
 
-**Generated:** 2026-07-06T21:45:01.548719
+**Generated:** 2026-07-09T16:39:33.634091
 
 ## Validation Checks
 
@@ -11,4 +11,4 @@
 - ❌ FAIL: Figure registry
 - ❌ FAIL: Evidence registry
 - ✅ PASS: Project design overlays
-- ❌ FAIL: Artifact manifest
+- ✅ PASS: Artifact manifest

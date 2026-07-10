@@ -173,6 +173,8 @@
       vertical-align: middle;
     }
   </style>
+
+<link data-template-favicon rel="icon" href="favicon.ico">
 </head>
 <body>
 <h1 id="sec:integration">Integration: Unified Pipeline and Token
@@ -204,22 +206,24 @@ complete architecture.</p>
 manuscript tokens.</p>
 <h2 id="manuscript-variable-tokens">Manuscript Variable Tokens</h2>
 <p>The token injection system bridges the integration pipeline and the
-manuscript prose. Tokens use double-brace syntax:
-<code>{{integration.fonds_loaded}}</code> expands to the integer count
-of fonds successfully loaded during the most recent integration run.
-Tokens are resolved by <code>scripts/03_generate_manuscript.py</code>,
-which reads <code>output/data/manuscript_variables.json</code> and
-substitutes each token before the manuscript is passed to the rendering
-engine.</p>
+manuscript prose. Tokens use double-brace syntax: <code>3</code> expands
+to the integer count of fonds successfully loaded during the most recent
+integration run. Tokens are resolved by
+<code>scripts/03_generate_manuscript.py</code>, which reads
+<code>output/data/manuscript_variables.json</code> and substitutes each
+token before the manuscript is passed to the rendering engine.</p>
+<figure id="fig:counts">
+<img src="figures/resource_counts.png" style="width:75.0%"
+alt="Runtime integration counts from manuscript_variables.json. Bars show fonds loaded, rule sets validated, and tools discovered during a single pipeline run." />
+<figcaption aria-hidden="true">Runtime integration counts from
+manuscript_variables.json. Bars show fonds loaded, rule sets validated,
+and tools discovered during a single pipeline run.</figcaption>
+</figure>
 <p>The current <code>manuscript_variables.json</code> contains the
 following summary values (see <span class="citation"
 data-cites="fig:counts">@fig:counts</span> for a visual
 representation):</p>
 <table>
-<colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
-</colgroup>
 <thead>
 <tr>
 <th>Token</th>
@@ -228,20 +232,20 @@ representation):</p>
 </thead>
 <tbody>
 <tr>
-<td><code>{{integration.fonds_loaded}}</code></td>
-<td>{{integration.fonds_loaded}}</td>
+<td><code>3</code></td>
+<td>3</td>
 </tr>
 <tr>
-<td><code>{{integration.rules_sets_ok}}</code></td>
-<td>{{integration.rules_sets_ok}}</td>
+<td><code>2</code></td>
+<td>2</td>
 </tr>
 <tr>
-<td><code>{{integration.tools_discovered}}</code></td>
-<td>{{integration.tools_discovered}}</td>
+<td><code>3</code></td>
+<td>3</td>
 </tr>
 <tr>
-<td><code>{{integration.bib_entries}}</code></td>
-<td>{{integration.bib_entries}}</td>
+<td><code>8</code></td>
+<td>8</td>
 </tr>
 </tbody>
 </table>
@@ -254,9 +258,10 @@ central to reproducibility: the manuscript’s quantitative claims are
 always consistent with the code that generated them
 [Stodden2016enhancing].</p>
 <h2 id="methods-the-script-pipeline">Methods: The Script Pipeline</h2>
-<p>Three thin orchestration scripts govern the integration workflow
-(<span class="citation"
-data-cites="fig:pipeline">@fig:pipeline</span>):</p>
+<p>Six thin orchestration scripts govern the integration workflow (<span
+class="citation" data-cites="fig:pipeline">@fig:pipeline</span>, <span
+class="citation"
+data-cites="fig:pipelineflow">@fig:pipelineflow</span>):</p>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -286,13 +291,61 @@ data-cites="fig:pipeline">@fig:pipeline</span>):</p>
 <td>Write <code>output/data/manuscript_variables.json</code></td>
 <td>JSON file</td>
 </tr>
+<tr>
+<td><code>scripts/04_validate_strong_rules.py</code></td>
+<td>Semantic evaluation of strong-rule constraints (<span
+class="citation" data-cites="sec:rules">@sec:rules</span>) against this
+project’s own tree</td>
+<td>Console report, non-zero exit on violation</td>
+</tr>
+<tr>
+<td><code>scripts/05_generate_figures.py</code></td>
+<td>Render all 8 content figures plus the cover illustration</td>
+<td>9 PNG files under <code>manuscript/figures/</code></td>
+</tr>
+<tr>
+<td><code>scripts/z_generate_manuscript_variables.py</code></td>
+<td>Hydrate <code>{{TOKEN}}</code> values and inject them into
+<code>output/manuscript/</code> immediately before rendering</td>
+<td>JSON file + resolved manuscript tree</td>
+</tr>
 </tbody>
 </table>
-<p>Each script is ≤ 50 lines, imports all business logic from
-<code>src/</code>, and uses <code>argparse</code> for optional flags.
-This thin-orchestrator pattern [Wilson2014best] ensures that all
-testable logic is in <code>src/</code> at ≥ 90% coverage, while the
-scripts themselves remain readable without a test suite.</p>
+<figure id="fig:pipelineflow">
+<img src="figures/pipeline_flow.png" style="width:95.0%"
+alt="The six-script pipeline from source validation through token hydration, ending at the combined-PDF render step." />
+<figcaption aria-hidden="true">The six-script pipeline from source
+validation through token hydration, ending at the combined-PDF render
+step.</figcaption>
+</figure>
+<figure id="fig:pipeline">
+<img src="figures/status_dashboard.png" style="width:85.0%"
+alt="Integration status dashboard showing per-resource validation results. Green indicates ok, amber indicates partial, red indicates missing." />
+<figcaption aria-hidden="true">Integration status dashboard showing
+per-resource validation results. Green indicates ok, amber indicates
+partial, red indicates missing.</figcaption>
+</figure>
+<p><span class="citation"
+data-cites="fig:pipelineflow">@fig:pipelineflow</span> traces this
+sequence left to right: source validation feeds the integration demo,
+whose summary feeds both the manuscript-variable token file and the
+strong-rule semantic evaluator; the figure-generation stage runs
+independently; and <code>z_generate_manuscript_variables.py</code> —
+invoked automatically by the rendering pipeline immediately before the
+PDF render step — is what actually substitutes every
+<code>{{TOKEN}}</code> and writes the resolved manuscript that pandoc
+consumes. <span class="citation"
+data-cites="fig:pipeline">@fig:pipeline</span> shows the corresponding
+per-component pass/partial/missing status from the same run.</p>
+<p>Each script imports all business logic from <code>src/</code> and
+stays free of computation of its own — the longest,
+<code>01_validate_sources.py</code> at 112 lines, is entirely CLI
+plumbing (argument parsing, console formatting) around calls into
+<code>src/fonds_reader.py</code>, <code>src/rules_applier.py</code>, and
+<code>src/tools_invoker.py</code>. This thin-orchestrator pattern
+[Wilson2014best] ensures that all testable logic is in <code>src/</code>
+at ≥ 90% coverage, while the scripts themselves remain readable without
+a dedicated test suite of their own.</p>
 <h2 id="resilience-design">Resilience Design</h2>
 <p>The integration layer enforces resilience at three levels,
 corresponding to the three failure modes a monorepo integration pipeline
@@ -316,22 +369,68 @@ time and returns <code>status="partial"</code> with a list of missing
 script paths, so the pipeline can report the defect without attempting
 to invoke a non-existent script.</p></li>
 </ol>
+<figure id="fig:resilience">
+<img src="figures/resilience_layers.png" style="width:85.0%"
+alt="The integration layer’s three-level resilience design: resource absence, schema malformation, and script absence, each with its own graceful-degradation response." />
+<figcaption aria-hidden="true">The integration layer’s three-level
+resilience design: resource absence, schema malformation, and script
+absence, each with its own graceful-degradation response.</figcaption>
+</figure>
 <p>This three-level resilience design reflects the principle that
 shared-resource pipelines should fail <em>informatively</em> rather than
 <em>catastrophically</em> — surfacing the cause of incompleteness in
-structured output that downstream consumers can act on
-[Taschuk2017ten].</p>
+structured output that downstream consumers can act on [Taschuk2017ten].
+<span class="citation"
+data-cites="fig:resilience">@fig:resilience</span> presents the three
+levels as a single funnel: each level’s failure mode and
+graceful-degradation response, read top to bottom in the order a
+pipeline run actually encounters them (resource discovery happens before
+schema parsing, which happens before script-existence checks).</p>
+<h2 id="performance-and-overhead">Performance and Overhead</h2>
+<p>The resilience design above trades a small, constant amount of I/O
+overhead for the ability to degrade gracefully. Each reader performs at
+most two filesystem existence checks
+(<code>pathlib.Path.exists()</code>) before attempting a read, and every
+YAML parse uses <code>yaml.safe_load()</code> rather than a
+schema-validating parser — the module deliberately performs
+<em>structural</em> validation (parseable, expected top-level keys
+present) and leaves deep <em>semantic</em> validation to the dedicated
+<code>strong_rule_evaluator</code> module (<span class="citation"
+data-cites="sec:rules">@sec:rules</span>) rather than paying that cost
+on every discovery call. In practice,
+<code>scripts/02_run_integration.py</code> completes in well under a
+second on the exemplar’s small fond/rule/tool counts; the design does
+not attempt to optimise for repositories with thousands of fonds, since
+the target use case is a curated, human-reviewed set of shared resources
+rather than a large-scale data catalogue.</p>
 <h2 id="test-coverage">Test Coverage</h2>
-<p>The four <code>src/</code> modules are covered by 38 tests across
-four test files in <code>tests/</code>. Tests use real file paths, real
+<p>The eight <code>src/</code> modules — <code>fonds_reader</code>,
+<code>rules_applier</code>, <code>tools_invoker</code>,
+<code>integration</code>, <code>figures</code>,
+<code>strong_rule_evaluator</code>, <code>manuscript_variables</code>,
+and <code>type_defs</code> — are covered by tests across nine test files
+in <code>tests/</code>, including property-based tests
+(<code>test_property_based.py</code>) and coverage-extras tests
+targeting previously-uncovered branches
+(<code>test_coverage_extras.py</code>). Tests use real file paths, real
 YAML files, and real BibTeX content rather than mocks, ensuring that
 coverage numbers reflect genuine code paths through the
-resource-discovery logic. The current coverage report shows ≥ 90% line
-coverage for all four modules. The
-<code>tests/test_integration.py</code> suite includes an end-to-end test
-that calls <code>run_integration_demo()</code> and asserts that the
+resource-discovery logic. The current coverage report shows combined
+line coverage comfortably above the project’s 90% floor;
+<code>strong_rule_evaluator.py</code>, the newest and most branch-heavy
+module, has the most room for additional edge-case tests, while the
+remaining seven modules are at or near 100%. These exact test/coverage
+counts drift as the suite grows — treat the figures above as a snapshot,
+not a frozen claim, and re-run
+<code>uv run pytest … --cov-report=term</code> for the current numbers.
+The <code>tests/test_integration.py</code> suite includes an end-to-end
+test that calls <code>run_integration_demo()</code> and asserts that the
 <code>summary</code> dict contains the expected keys with non-negative
 integer values — a contract test that verifies the token injection
-pipeline’s data source.</p>
+pipeline’s data source. <code>tests/test_manuscript_variables.py</code>
+adds a negative control: it monkeypatches
+<code>run_integration_demo()</code>’s return value and asserts the
+derived tokens actually change, proving the token-generation function is
+live-wired to its source rather than emitting a hard-coded constant.</p>
 </body>
 </html>

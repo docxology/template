@@ -112,6 +112,21 @@
 \newcommand{\VariableTok}[1]{\textcolor[rgb]{0.10,0.09,0.49}{#1}}
 \newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
 \newcommand{\WarningTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
 \setlength{\emergencystretch}{3em} % prevent overfull lines
 \providecommand{\tightlist}{%
   \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
@@ -142,6 +157,9 @@
 \providecommand{\citeyear}[1]{#1}
 \providecommand{\cref}[1]{\texttt{\detokenize{#1}}}
 \providecommand{\Cref}[1]{\texttt{\detokenize{#1}}}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{hypothesis}{Hypothesis}
 \usepackage{bookmark}
 \IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
 \urlstyle{same}
@@ -179,7 +197,22 @@ The three-layer taxonomy (bibliography, contacts, datasets) maps to the
 three most common categories of curated research data: citable
 literature, human collaboration networks, and input/output datasets.
 Each category carries its own schema enforced by
-\breaktt{rules/templates/template\_manuscript\_rules}.
+\breaktt{rules/templates/template\_manuscript\_rules}. @fig:taxonomy
+compares the three fond types field-by-field: every fond shares a
+manifest and a \texttt{type} discriminator, but the source-of-truth
+format, secondary mirror, and deduplication key differ by category --- a
+consequence of each category's data having a naturally different
+canonical representation (BibTeX for citations, YAML for structured
+contact records, YAML for dataset metadata).
+
+\begin{figure}
+\centering
+\includegraphics[width=0.85\linewidth,height=0.46\textheight,keepaspectratio,alt={Schema taxonomy comparison across the three fond types. Each fond declares a manifest and a type field; source-of-truth format, secondary mirror, and dedup key differ by category.}]{../figures/fond_taxonomy.png}
+\caption{Schema taxonomy comparison across the three fond types. Each
+fond declares a manifest and a \protect\texttt{type} field;
+source-of-truth format, secondary mirror, and dedup key differ by
+category.}\label{fig:taxonomy}
+\end{figure}
 \end{frame}
 
 \begin{frame}[fragile,allowframebreaks]{The Three Template Fonds}
@@ -197,7 +230,7 @@ machine-learning works --- the transformer architecture
 \breakseq{[@Brown2020gpt3]} --- alongside software-engineering references on
 best practices \breakseq{[@Wilson2014best]} and robust software design
 \breakseq{[@Taschuk2017ten]}. In the current integration run, the fond contains
-\textbf{\{\{integration.bib\_entries\}\} entries}.
+\textbf{8 entries}.
 
 The bibliography fond illustrates the \emph{registry pattern}
 \breakseq{[@Fowler2002patterns]}: a single authoritative list is maintained
@@ -279,14 +312,15 @@ The \breaktt{src/fonds\_reader.py} module provides three reader functions
 \end{Shaded}
 
 Each reader resolves the repository root from
-\texttt{pathlib.Path(\_\_file\_\_).resolve().parents{[}4{]}} and uses a
-\texttt{try/except} block that catches both \breaktt{FileNotFoundError}
-and \texttt{yaml.YAMLError}. Returning \texttt{None} on failure rather
-than raising ensures that the integration pipeline degrades gracefully
-when a fond has not yet been populated by a parallel agent
-\breakseq{[@Taschuk2017ten]}. In the current run,
-\{\{integration.fonds\_loaded\}\} of 3 expected fonds were successfully
-loaded (see @fig:counts).
+\texttt{pathlib.Path(\_\_file\_\_).resolve().parents{[}4{]}}, checks
+that the manifest and data files exist before touching them, and wraps
+the actual YAML parse in a
+\breaktt{try/except\ (OSError,\ UnicodeDecodeError,\ yaml.YAMLError)}
+block. A missing path or a malformed file both degrade the same way ---
+a logged warning and a \texttt{None} return --- so the integration
+pipeline keeps going when a fond has not yet been populated by a
+parallel agent \breakseq{[@Taschuk2017ten]}. In the current run, 3 of 3
+expected fonds were successfully loaded (see @fig:counts).
 \end{frame}
 
 \begin{frame}[allowframebreaks]{Resilience by Design}
@@ -297,8 +331,56 @@ the \textbf{schema} level, the manifest version field allows consumers
 to check compatibility before processing data. This two-level approach
 means a fond can evolve its schema without breaking existing consumers
 that have not yet been updated: the consumer detects the version
-mismatch and either adapts or skips, rather than crashing silently on
-malformed data.
+mismatch and either adapts to it or skips the fond outright, instead of
+crashing on data it doesn't recognise.
+\end{frame}
+
+\begin{frame}[fragile,allowframebreaks]{Worked Example: Graceful
+Degradation in Practice}
+\protect\phantomsection\label{worked-example-graceful-degradation-in-practice}
+Consider a concrete failure scenario: a parallel automation agent is in
+the process of authoring \breaktt{fonds/templates/template\_contacts/}
+and has written \texttt{fonds.yaml} but not yet populated
+\breaktt{data/contacts.yaml}. A naive reader would raise
+\breaktt{FileNotFoundError} the instant \breaktt{read\_contacts\_fond()}
+is called, aborting the entire integration pipeline over one incomplete
+resource. \breaktt{read\_contacts\_fond()} instead:
+
+\begin{enumerate}
+\tightlist
+\item
+  Resolves the repository root via
+  \texttt{pathlib.Path(\_\_file\_\_).resolve().parents{[}4{]}}.
+\item
+  Checks \breaktt{manifest\_path.exists()} and
+  \breaktt{contacts\_path.exists()} explicitly before any read; on a
+  missing path, logs
+  \breaktt{logger.warning("contacts\ fond:\ missing\ \%s",\ p)} and
+  returns \texttt{None} immediately --- no exception is ever raised for
+  the common case of an in-progress resource.
+\item
+  If both paths exist, parses each with \breaktt{yaml.safe\_load()}
+  inside a
+  \breaktt{try/except\ (OSError,\ UnicodeDecodeError,\ yaml.YAMLError)}
+  block, so a present-but-malformed file degrades the same way as a
+  missing one.
+\item
+  \breaktt{run\_integration\_demo()} records the reduced count in the
+  summary dict rather than propagating any exception.
+\item
+  The manuscript token \texttt{3} reflects the reduced count honestly
+  --- the pipeline never claims a fond loaded that did not.
+\end{enumerate}
+
+This sequence is exercised directly by
+\breaktt{tests/test\_fonds\_reader.py::test\_missing\_data\_dir\_contacts\_returns\_none},
+which constructs a fond directory with a manifest but no \texttt{data/}
+subdirectory and asserts the reader returns \texttt{None} rather than
+raising. The same existence-check-then-parse pattern repeats identically
+across \texttt{fonds\_reader.py}'s three readers,
+\breaktt{rules\_applier.py}, and \breaktt{tools\_invoker.py}, which is why
+@fig:resilience presents it as one repeated design, not three
+independent ad-hoc fixes.
 \end{frame}
 
 \end{document}

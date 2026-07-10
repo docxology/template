@@ -1,258 +1,18 @@
 {
   "claim_boundary": "Compact evidence summary for manuscript validation; full fact dumps are opt-in debug output.",
-  "fact_count": 145,
+  "fact_count": 159,
   "freshness_warnings": [],
   "kind_counts": {
-    "artifact": 108,
+    "artifact": 125,
     "citation": 12,
-    "number": 20,
+    "figure": 17,
     "section": 5
   },
   "omitted_fact_count": 0,
   "sample_facts": [
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "number",
-      "source": "output/data/manuscript_variables.json:$.FONDS_LOADED",
-      "source_field": "$.FONDS_LOADED",
-      "source_path": "output/data/manuscript_variables.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "3"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "number",
-      "source": "output/data/manuscript_variables.json:$.TOOLS_DISCOVERED",
-      "source_field": "$.TOOLS_DISCOVERED",
-      "source_path": "output/data/manuscript_variables.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "3"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "number",
-      "source": "output/data/manuscript_variables.json:$.TOOLS_VALID",
-      "source_field": "$.TOOLS_VALID",
-      "source_path": "output/data/manuscript_variables.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "3"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "number",
-      "source": "output/data/manuscript_variables.json:$.FONDS_LOADED (numeric variant)",
-      "source_field": "$.FONDS_LOADED",
-      "source_path": "output/data/manuscript_variables.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "0.03"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "number",
-      "source": "output/data/manuscript_variables.json:$.TOOLS_DISCOVERED (numeric variant)",
-      "source_field": "$.TOOLS_DISCOVERED",
-      "source_path": "output/data/manuscript_variables.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "0.03"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "number",
-      "source": "output/data/manuscript_variables.json:$.TOOLS_VALID (numeric variant)",
-      "source_field": "$.TOOLS_VALID",
-      "source_path": "output/data/manuscript_variables.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "0.03"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "number",
-      "source": "output/data/manuscript_variables.json:$.RULES_SETS_OK",
-      "source_field": "$.RULES_SETS_OK",
-      "source_path": "output/data/manuscript_variables.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "2"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "number",
-      "source": "output/data/manuscript_variables.json:$.RULES_SETS_TOTAL",
-      "source_field": "$.RULES_SETS_TOTAL",
-      "source_path": "output/data/manuscript_variables.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "2"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "number",
-      "source": "output/data/manuscript_variables.json:$.STRONG_RULES_PROJECT",
-      "source_field": "$.STRONG_RULES_PROJECT",
-      "source_path": "output/data/manuscript_variables.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "2"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "number",
-      "source": "output/data/manuscript_variables.json:$.STRONG_RULES_MANUSCRIPT",
-      "source_field": "$.STRONG_RULES_MANUSCRIPT",
-      "source_path": "output/data/manuscript_variables.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "2"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "number",
-      "source": "output/data/manuscript_variables.json:$.RULES_SETS_OK (numeric variant)",
-      "source_field": "$.RULES_SETS_OK",
-      "source_path": "output/data/manuscript_variables.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "0.02"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "number",
-      "source": "output/data/manuscript_variables.json:$.RULES_SETS_TOTAL (numeric variant)",
-      "source_field": "$.RULES_SETS_TOTAL",
-      "source_path": "output/data/manuscript_variables.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "0.02"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "number",
-      "source": "output/data/manuscript_variables.json:$.STRONG_RULES_PROJECT (numeric variant)",
-      "source_field": "$.STRONG_RULES_PROJECT",
-      "source_path": "output/data/manuscript_variables.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "0.02"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "number",
-      "source": "output/data/manuscript_variables.json:$.STRONG_RULES_MANUSCRIPT (numeric variant)",
-      "source_field": "$.STRONG_RULES_MANUSCRIPT",
-      "source_path": "output/data/manuscript_variables.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "0.02"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "number",
-      "source": "output/data/manuscript_variables.json:$.BIB_ENTRIES",
-      "source_field": "$.BIB_ENTRIES",
-      "source_path": "output/data/manuscript_variables.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "8"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "number",
-      "source": "output/data/manuscript_variables.json:$.BIB_ENTRIES (numeric variant)",
-      "source_field": "$.BIB_ENTRIES",
-      "source_path": "output/data/manuscript_variables.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "0.08"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "number",
-      "source": "output/data/manuscript_variables.json:$.CONTACTS_COUNT",
-      "source_field": "$.CONTACTS_COUNT",
-      "source_path": "output/data/manuscript_variables.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "5"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "number",
-      "source": "output/data/manuscript_variables.json:$.DATASETS_COUNT",
-      "source_field": "$.DATASETS_COUNT",
-      "source_path": "output/data/manuscript_variables.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "5"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "number",
-      "source": "output/data/manuscript_variables.json:$.CONTACTS_COUNT (numeric variant)",
-      "source_field": "$.CONTACTS_COUNT",
-      "source_path": "output/data/manuscript_variables.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "0.05"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "number",
-      "source": "output/data/manuscript_variables.json:$.DATASETS_COUNT (numeric variant)",
-      "source_field": "$.DATASETS_COUNT",
-      "source_path": "output/data/manuscript_variables.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "0.05"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "citation",
       "source": "manuscript/references.bib",
       "source_field": "",
@@ -264,7 +24,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "citation",
       "source": "manuscript/references.bib",
       "source_field": "",
@@ -276,7 +36,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "citation",
       "source": "manuscript/references.bib",
       "source_field": "",
@@ -288,7 +48,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "citation",
       "source": "manuscript/references.bib",
       "source_field": "",
@@ -300,7 +60,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "citation",
       "source": "manuscript/references.bib",
       "source_field": "",
@@ -312,7 +72,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "citation",
       "source": "manuscript/references.bib",
       "source_field": "",
@@ -324,7 +84,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "citation",
       "source": "manuscript/references.bib",
       "source_field": "",
@@ -336,7 +96,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "citation",
       "source": "manuscript/references.bib",
       "source_field": "",
@@ -348,7 +108,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "citation",
       "source": "manuscript/references.bib",
       "source_field": "",
@@ -360,7 +120,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "citation",
       "source": "manuscript/references.bib",
       "source_field": "",
@@ -372,7 +132,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "citation",
       "source": "manuscript/references.bib",
       "source_field": "",
@@ -384,7 +144,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "citation",
       "source": "manuscript/references.bib",
       "source_field": "",
@@ -396,7 +156,211 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "figure",
+      "source": "manuscript/06_integration.md",
+      "source_field": "",
+      "source_path": "manuscript/06_integration.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "fig:counts"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "figure",
+      "source": "manuscript/06_integration.md",
+      "source_field": "",
+      "source_path": "manuscript/06_integration.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "fig:pipelineflow"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "figure",
+      "source": "manuscript/06_integration.md",
+      "source_field": "",
+      "source_path": "manuscript/06_integration.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "fig:pipeline"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "figure",
+      "source": "manuscript/06_integration.md",
+      "source_field": "",
+      "source_path": "manuscript/06_integration.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "fig:resilience"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "figure",
+      "source": "manuscript/04_rules.md",
+      "source_field": "",
+      "source_path": "manuscript/04_rules.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "fig:rulehier"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "figure",
+      "source": "manuscript/02_introduction.md",
+      "source_field": "",
+      "source_path": "manuscript/02_introduction.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "fig:architecture"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "figure",
+      "source": "manuscript/05_tools.md",
+      "source_field": "",
+      "source_path": "manuscript/05_tools.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "fig:toolcontract"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "figure",
+      "source": "manuscript/03_pools.md",
+      "source_field": "",
+      "source_path": "manuscript/03_pools.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "fig:taxonomy"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "figure",
+      "source": "output/figures/resource_counts.png",
+      "source_field": "",
+      "source_path": "output/figures/resource_counts.png",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "fig:resource_counts"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "figure",
+      "source": "output/figures/cover_art.png",
+      "source_field": "",
+      "source_path": "output/figures/cover_art.png",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "fig:cover_art"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "figure",
+      "source": "output/figures/tool_contract.png",
+      "source_field": "",
+      "source_path": "output/figures/tool_contract.png",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "fig:tool_contract"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "figure",
+      "source": "output/figures/status_dashboard.png",
+      "source_field": "",
+      "source_path": "output/figures/status_dashboard.png",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "fig:status_dashboard"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "figure",
+      "source": "output/figures/resilience_layers.png",
+      "source_field": "",
+      "source_path": "output/figures/resilience_layers.png",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "fig:resilience_layers"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "figure",
+      "source": "output/figures/pipeline_flow.png",
+      "source_field": "",
+      "source_path": "output/figures/pipeline_flow.png",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "fig:pipeline_flow"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "figure",
+      "source": "output/figures/rule_hierarchy.png",
+      "source_field": "",
+      "source_path": "output/figures/rule_hierarchy.png",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "fig:rule_hierarchy"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "figure",
+      "source": "output/figures/fond_taxonomy.png",
+      "source_field": "",
+      "source_path": "output/figures/fond_taxonomy.png",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "fig:fond_taxonomy"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "figure",
+      "source": "output/figures/architecture_overview.png",
+      "source_field": "",
+      "source_path": "output/figures/architecture_overview.png",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "fig:architecture_overview"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "section",
       "source": "manuscript/06_integration.md",
       "source_field": "",
@@ -408,7 +372,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "section",
       "source": "manuscript/07_conclusion.md",
       "source_field": "",
@@ -420,7 +384,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "section",
       "source": "manuscript/04_rules.md",
       "source_field": "",
@@ -432,7 +396,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "section",
       "source": "manuscript/05_tools.md",
       "source_field": "",
@@ -444,7 +408,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "section",
       "source": "manuscript/03_pools.md",
       "source_field": "",
@@ -456,7 +420,139 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "artifact",
+      "source": "filesystem",
+      "source_field": "",
+      "source_path": "output/manuscript/references.bib",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "output/manuscript/references.bib"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "artifact",
+      "source": "filesystem",
+      "source_field": "",
+      "source_path": "output/manuscript/06_integration.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "output/manuscript/06_integration.md"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "artifact",
+      "source": "filesystem",
+      "source_field": "",
+      "source_path": "output/manuscript/config.yaml",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "output/manuscript/config.yaml"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "artifact",
+      "source": "filesystem",
+      "source_field": "",
+      "source_path": "output/manuscript/07_conclusion.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "output/manuscript/07_conclusion.md"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "artifact",
+      "source": "filesystem",
+      "source_field": "",
+      "source_path": "output/manuscript/preamble.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "output/manuscript/preamble.md"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "artifact",
+      "source": "filesystem",
+      "source_field": "",
+      "source_path": "output/manuscript/00_frontmatter.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "output/manuscript/00_frontmatter.md"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "artifact",
+      "source": "filesystem",
+      "source_field": "",
+      "source_path": "output/manuscript/04_rules.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "output/manuscript/04_rules.md"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "artifact",
+      "source": "filesystem",
+      "source_field": "",
+      "source_path": "output/manuscript/01_abstract.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "output/manuscript/01_abstract.md"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "artifact",
+      "source": "filesystem",
+      "source_field": "",
+      "source_path": "output/manuscript/02_introduction.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "output/manuscript/02_introduction.md"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "artifact",
+      "source": "filesystem",
+      "source_field": "",
+      "source_path": "output/manuscript/05_tools.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "output/manuscript/05_tools.md"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "artifact",
+      "source": "filesystem",
+      "source_field": "",
+      "source_path": "output/manuscript/03_pools.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "output/manuscript/03_pools.md"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -468,7 +564,19 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "artifact",
+      "source": "filesystem",
+      "source_field": "",
+      "source_path": "output/web/favicon.ico",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "output/web/favicon.ico"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -480,7 +588,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -492,7 +600,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -504,7 +612,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -516,7 +624,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -528,7 +636,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -540,7 +648,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -552,7 +660,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -564,7 +672,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -576,7 +684,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -588,7 +696,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -600,7 +708,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -612,7 +720,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -624,7 +732,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -636,7 +744,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -648,7 +756,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -660,7 +768,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -672,7 +780,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -684,7 +792,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -696,7 +804,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -708,7 +816,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -720,7 +828,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -732,7 +840,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -744,7 +852,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -756,7 +864,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -768,7 +876,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -780,7 +888,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -792,7 +900,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -804,7 +912,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -816,7 +924,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -828,7 +936,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -840,7 +948,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -852,7 +960,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -864,7 +972,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -876,7 +984,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -888,7 +996,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -900,7 +1008,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -912,7 +1020,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -924,7 +1032,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -936,7 +1044,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -948,7 +1056,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -960,7 +1068,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -972,7 +1080,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -984,7 +1092,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -996,7 +1104,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1008,7 +1116,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1020,7 +1128,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1032,7 +1140,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1044,7 +1152,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1056,7 +1164,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1068,7 +1176,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1080,7 +1188,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1092,7 +1200,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1104,7 +1212,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1116,7 +1224,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1128,7 +1236,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1140,7 +1248,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1152,7 +1260,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1164,7 +1272,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1176,7 +1284,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1188,7 +1296,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1200,7 +1308,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1212,7 +1320,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1224,7 +1332,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1236,7 +1344,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1248,7 +1356,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1260,7 +1368,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1272,7 +1380,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1284,7 +1392,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1296,7 +1404,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1308,7 +1416,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1320,7 +1428,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1332,7 +1440,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1344,7 +1452,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1356,7 +1464,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1368,7 +1476,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1380,7 +1488,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1392,7 +1500,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1404,7 +1512,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1416,7 +1524,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1428,7 +1536,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1440,7 +1548,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1452,7 +1560,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1464,7 +1572,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1476,7 +1584,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1488,7 +1596,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1500,7 +1608,115 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "artifact",
+      "source": "filesystem",
+      "source_field": "",
+      "source_path": "output/figures/resource_counts.png",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "output/figures/resource_counts.png"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "artifact",
+      "source": "filesystem",
+      "source_field": "",
+      "source_path": "output/figures/cover_art.png",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "output/figures/cover_art.png"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "artifact",
+      "source": "filesystem",
+      "source_field": "",
+      "source_path": "output/figures/tool_contract.png",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "output/figures/tool_contract.png"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "artifact",
+      "source": "filesystem",
+      "source_field": "",
+      "source_path": "output/figures/status_dashboard.png",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "output/figures/status_dashboard.png"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "artifact",
+      "source": "filesystem",
+      "source_field": "",
+      "source_path": "output/figures/resilience_layers.png",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "output/figures/resilience_layers.png"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "artifact",
+      "source": "filesystem",
+      "source_field": "",
+      "source_path": "output/figures/pipeline_flow.png",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "output/figures/pipeline_flow.png"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "artifact",
+      "source": "filesystem",
+      "source_field": "",
+      "source_path": "output/figures/rule_hierarchy.png",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "output/figures/rule_hierarchy.png"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "artifact",
+      "source": "filesystem",
+      "source_field": "",
+      "source_path": "output/figures/fond_taxonomy.png",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "output/figures/fond_taxonomy.png"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
+      "kind": "artifact",
+      "source": "filesystem",
+      "source_field": "",
+      "source_path": "output/figures/architecture_overview.png",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "output/figures/architecture_overview.png"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1512,7 +1728,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1524,7 +1740,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1536,7 +1752,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1548,7 +1764,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1560,7 +1776,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1572,7 +1788,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1584,31 +1800,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "artifact",
-      "source": "filesystem",
-      "source_field": "",
-      "source_path": "output/.pipeline/artifacts/stage-07-pdf-rendering.json",
-      "source_tier": "artifact",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "output/.pipeline/artifacts/stage-07-pdf-rendering.json"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "artifact",
-      "source": "filesystem",
-      "source_field": "",
-      "source_path": "output/.pipeline/artifacts/stage-06-connector-search.json",
-      "source_tier": "artifact",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "output/.pipeline/artifacts/stage-06-connector-search.json"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1620,19 +1812,19 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
-      "source_path": "output/.pipeline/artifacts/stage-08-provenance-record.json",
+      "source_path": "output/.pipeline/artifacts/stage-06-pdf-rendering.json",
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "output/.pipeline/artifacts/stage-08-provenance-record.json"
+      "value": "output/.pipeline/artifacts/stage-06-pdf-rendering.json"
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1644,7 +1836,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1656,7 +1848,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1668,7 +1860,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1680,31 +1872,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "artifact",
-      "source": "filesystem",
-      "source_field": "",
-      "source_path": "output/reports/snapshots/stage-07-pdf-rendering.json",
-      "source_tier": "artifact",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "output/reports/snapshots/stage-07-pdf-rendering.json"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
-      "kind": "artifact",
-      "source": "filesystem",
-      "source_field": "",
-      "source_path": "output/reports/snapshots/stage-06-connector-search.json",
-      "source_tier": "artifact",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "output/reports/snapshots/stage-06-connector-search.json"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1716,19 +1884,19 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
-      "source_path": "output/reports/snapshots/stage-08-provenance-record.json",
+      "source_path": "output/reports/snapshots/stage-06-pdf-rendering.json",
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "output/reports/snapshots/stage-08-provenance-record.json"
+      "value": "output/reports/snapshots/stage-06-pdf-rendering.json"
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1740,7 +1908,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-07-07T04:45:01+00:00",
+      "checked_at": "2026-07-09T23:39:33+00:00",
       "kind": "artifact",
       "source": "filesystem",
       "source_field": "",
@@ -1753,8 +1921,7 @@
   ],
   "schema": "template-evidence-registry-report-v1",
   "source_tiers": {
-    "artifact": 113,
-    "bibliography": 12,
-    "generated_metric": 20
+    "artifact": 147,
+    "bibliography": 12
   }
 }

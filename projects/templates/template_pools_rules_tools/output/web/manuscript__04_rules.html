@@ -238,6 +238,8 @@
     code span.vs { color: #4070a0; } /* VerbatimString */
     code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
   </style>
+
+<link data-template-favicon rel="icon" href="favicon.ico">
 </head>
 <body>
 <h1 id="sec:rules">Rules: Soft and Strong Governance</h1>
@@ -261,7 +263,12 @@ files:</p>
 <em>guidance</em> (which humans follow approximately) and
 <em>constraints</em> (which pipelines enforce precisely) — a distinction
 also recognised in enterprise application architecture
-[Fowler2002patterns].</p>
+[Fowler2002patterns]. <span class="citation"
+data-cites="fig:rulehier">@fig:rulehier</span> shows both template rule
+sets split into their soft and strong branches: each branch is
+independently discoverable, so a consumer that only cares about
+machine-enforceable constraints never has to parse guideline prose, and
+vice versa.</p>
 <h2 id="soft-rules-style-and-process-guidelines">Soft Rules: Style and
 Process Guidelines</h2>
 <p>Soft rules are Markdown files in <code>soft/</code>. They encode
@@ -302,6 +309,13 @@ are suitable for invariants that, if broken, indicate a genuine defect
 rather than a style preference: coverage below 90% means tests are
 missing; a manuscript section without an abstract means the document is
 incomplete.</p>
+<figure id="fig:rulehier">
+<img src="figures/rule_hierarchy.png" style="width:85.0%"
+alt="Rule hierarchy: the two template rule sets, each split into a machine-enforceable strong/ branch and a guidance-only soft/ branch." />
+<figcaption aria-hidden="true">Rule hierarchy: the two template rule
+sets, each split into a machine-enforceable <code>strong/</code> branch
+and a guidance-only <code>soft/</code> branch.</figcaption>
+</figure>
 <h2 id="the-two-template-rule-sets">The Two Template Rule Sets</h2>
 <h3 id="template_project_rules"><code>template_project_rules</code></h3>
 <p>This rule set governs software projects throughout the template
@@ -358,8 +372,8 @@ comprise:</p>
 </tr>
 </tbody>
 </table>
-<p>In the current pipeline run, <strong>{{integration.rules_sets_ok}} of
-2 rule sets</strong> validated successfully (<span class="citation"
+<p>In the current pipeline run, <strong>2 of 2 rule sets</strong>
+validated successfully (<span class="citation"
 data-cites="fig:counts">@fig:counts</span>).</p>
 <h2 id="the-rules_applier-module">The <code>rules_applier</code>
 Module</h2>
@@ -389,11 +403,98 @@ present but broken (actionable defect).</p>
 <h2 id="rules-and-manuscript-variables">Rules and Manuscript
 Variables</h2>
 <p>Strong rule validation counts are injected into the manuscript
-through the token system. The token
-<code>{{integration.rules_sets_ok}}</code> expands to the count of rule
-sets that returned <code>status="ok"</code> during the integration run.
-This creates a verifiable link between the pipeline’s actual behaviour
-and the manuscript’s claims — the manuscript cannot assert successful
-validation without the pipeline having actually succeeded.</p>
+through the token system. The token <code>2</code> expands to the count
+of rule sets that returned <code>status="ok"</code> during the
+integration run. This creates a verifiable link between the pipeline’s
+actual behaviour and the manuscript’s claims — the manuscript cannot
+assert successful validation without the pipeline having actually
+succeeded.</p>
+<h2
+id="beyond-structural-validation-the-strong_rule_evaluator-module">Beyond
+Structural Validation: The <code>strong_rule_evaluator</code>
+Module</h2>
+<p><code>validate_against_rules()</code> (described above) performs
+<em>structural</em> validation only: it confirms that
+<code>rules.yaml</code> and every file in
+<code>soft/</code>/<code>strong/</code> parse as YAML. It does not check
+whether the constraints those strong-rule files declare are actually
+satisfied by the current project. That semantic layer lives in a
+separate module, <code>src/strong_rule_evaluator.py</code>, exposed via
+<code>scripts/04_validate_strong_rules.py</code>:</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> src.strong_rule_evaluator <span class="im">import</span> evaluate_strong_rules, load_rule_context_from_project</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>context <span class="op">=</span> load_rule_context_from_project(project_root)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> evaluate_strong_rules(<span class="st">&quot;template_project_rules&quot;</span>, context)</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="co"># → {&quot;rule_set&quot;: ..., &quot;evaluations&quot;: [...], &quot;passed&quot;: bool, &quot;violation_count&quot;: int}</span></span></code></pre></div>
+<p><code>evaluate_strong_rules()</code> dispatches each strong-rule YAML
+file to a rule-kind-specific evaluator function keyed by its declared
+kind, via a small dispatch table covering all four strong-rule kinds
+that exist across both rule sets:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Evaluator</th>
+<th>Checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>coverage_threshold</code></td>
+<td><code>_evaluate_coverage_threshold</code></td>
+<td>Measured coverage percentages (from
+<code>context["coverage"]</code>) against each constraint’s declared
+<code>minimum_line_coverage</code></td>
+</tr>
+<tr>
+<td><code>module_structure</code></td>
+<td><code>_evaluate_module_structure</code></td>
+<td>Required project directory layout (<code>src/</code>,
+<code>tests/</code>, <code>scripts/</code>, <code>manuscript/</code>)
+actually exists</td>
+</tr>
+<tr>
+<td><code>section_schema</code></td>
+<td><code>_evaluate_section_schema</code></td>
+<td>Required manuscript sections, ordering, and forbidden placeholder
+headings (<code>TODO</code>, <code>Draft</code>, etc.)</td>
+</tr>
+<tr>
+<td><code>reference_schema</code></td>
+<td><code>_evaluate_reference_schema</code></td>
+<td>Required BibTeX fields and cite-key format constraints on every
+parsed reference entry</td>
+</tr>
+</tbody>
+</table>
+<p>Each evaluator distinguishes structured violation <em>reasons</em>
+rather than collapsing everything to a boolean — for example,
+<code>coverage_threshold</code> reports separately whether a key was
+absent from context (a context-completeness issue), non-numeric (a
+context-shape issue), or numeric-but-below-minimum (a genuine rule
+violation). This is what lets the pipeline tell a maintainer
+<em>why</em> a rule failed, not merely <em>that</em> it failed —
+directly addressing the “actionable defect” distinction introduced in
+the previous section.</p>
+<p>Crucially, <code>section_schema</code> and
+<code>reference_schema</code> are not evaluated against synthetic
+fixtures — <code>load_rule_context_from_project()</code> (in
+<code>scripts/04_validate_strong_rules.py</code>) builds their context
+by parsing <em>this project’s own, current</em>
+<code>manuscript/references.bib</code> into structured reference entries
+and extracting the real <code>#</code>-level headings from every file
+under <code>manuscript/*.md</code>. Running
+<code>uv run python projects/templates/template_pools_rules_tools/scripts/04_validate_strong_rules.py</code>
+therefore semantically validates this exact manuscript’s own
+bibliography and section structure, live, on every invocation — re-run
+that command to see the current evaluation and violation counts rather
+than trusting a number printed here, since either count can legitimately
+change as the manuscript grows.</p>
 </body>
 </html>

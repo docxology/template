@@ -82,6 +82,21 @@
 \makeatletter
 \def\fnum@table{\tablename~\thetable}
 \makeatother
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
 \setlength{\emergencystretch}{3em} % prevent overfull lines
 \providecommand{\tightlist}{%
   \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
@@ -112,6 +127,9 @@
 \providecommand{\citeyear}[1]{#1}
 \providecommand{\cref}[1]{\texttt{\detokenize{#1}}}
 \providecommand{\Cref}[1]{\texttt{\detokenize{#1}}}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{hypothesis}{Hypothesis}
 \usepackage{bookmark}
 \IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
 \urlstyle{same}
@@ -204,6 +222,16 @@ Key function
 \end{longtable}
 }
 
+\begin{figure}
+\centering
+\includegraphics[width=0.9\linewidth,height=0.46\textheight,keepaspectratio,alt={Three-layer resource architecture of template\_pools\_rules\_tools. Fonds (left) provide read-only data pools; Rules (centre) provide governance constraints; Tools (right) provide executable entry points. The Integration layer (bottom) orchestrates all three.}]{../figures/architecture_overview.png}
+\caption{Three-layer resource architecture of
+template\_pools\_rules\_tools. Fonds (left) provide read-only data
+pools; Rules (centre) provide governance constraints; Tools (right)
+provide executable entry points. The Integration layer (bottom)
+orchestrates all three.}\label{fig:architecture}
+\end{figure}
+
 The architecture obeys three design invariants:
 
 \begin{itemize}
@@ -217,27 +245,73 @@ The architecture obeys three design invariants:
   \texttt{pathlib.Path(\_\_file\_\_).resolve().parents{[}N{]}} so that
   scripts work from any working directory.
 \item
-  \textbf{Graceful degradation}: every reader catches
-  \breaktt{FileNotFoundError} and \texttt{yaml.YAMLError}, logs a
-  warning, and returns a safe empty value. The pipeline never raises on
-  a missing resource.
+  \textbf{Graceful degradation}: every reader checks file existence
+  before parsing and catches \texttt{yaml.YAMLError} around the parse
+  itself, logging a warning and returning a safe empty value either way.
+  The pipeline never raises on a missing or malformed resource.
 \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile,allowframebreaks]{Related Work and Alternative
+Designs}
+\protect\phantomsection\label{related-work-and-alternative-designs}
+Three broad alternatives to the fonds/rules/tools pattern are common in
+research-software monorepos, and each has a known failure mode this
+design deliberately avoids.
+
+\textbf{Shared library packages.} A monorepo could publish its
+bibliography, contacts, and datasets as an installable Python package
+(\breaktt{pip\ install\ monorepo-shared-data}) rather than a filesystem
+convention. This works well for stable, versioned data but reintroduces
+a packaging and release cycle for data that changes far more often than
+code --- every bibliography update would require a version bump and a
+re-install across every consuming project, which is precisely the
+coordination overhead a monorepo is meant to eliminate.
+
+\textbf{Symlink-based sharing.} Projects could symlink directly into a
+shared resource directory rather than discovering it at runtime through
+a reader module. This avoids the reader module's implementation cost but
+loses the schema-validation and graceful-degradation layers: a symlinked
+file that is malformed YAML fails wherever it is read, with no
+structured \texttt{status} the pipeline can act on, and no compatibility
+check against the manifest's \texttt{version} field.
+
+\textbf{Environment-variable configuration.} Resource locations could be
+injected via environment variables (\texttt{FONDS\_ROOT},
+\texttt{RULES\_ROOT}) rather than resolved relative to the repository
+root. This is the standard twelve-factor-app pattern for services, but
+it is a poor fit for a forkable template repository: a contributor who
+clones the repository and runs a script expects it to work without any
+environment setup, and environment variables are precisely the kind of
+implicit, undocumented dependency that a public exemplar should not
+require.
+
+The manifest-and-reader pattern adopted here --- versioned typed
+manifests, repo-root-relative discovery, and graceful degradation ---
+sits between these alternatives: no packaging overhead, structured
+validation, and zero required environment configuration.
+@fig:pipelineflow shows how this pattern integrates into the project's
+script pipeline end-to-end.
 \end{frame}
 
 \begin{frame}[fragile,allowframebreaks]{Paper Organisation}
 \protect\phantomsection\label{paper-organisation}
 The remainder of this paper is structured as follows. @sec:pools
-describes the fond layer and the \texttt{fonds\_reader} module.
-@sec:rules describes the rules layer and the \texttt{rules\_applier}
-module. @sec:tools describes the tool layer and the
-\texttt{tools\_invoker} module. @sec:integration presents the unified
-integration pipeline, the manuscript variable token system, and a
-discussion of resilience design. @sec:conclusion summarises key findings
-and future directions.
+describes the fond layer and the \texttt{fonds\_reader} module,
+including the fond schema taxonomy (@fig:taxonomy). @sec:rules describes
+the rules layer and the \texttt{rules\_applier} module, including the
+soft/strong rule hierarchy (@fig:rulehier). @sec:tools describes the
+tool layer and the \texttt{tools\_invoker} module, including the tool
+invocation contract (@fig:toolcontract). @sec:integration presents the
+unified integration pipeline, the manuscript variable token system, the
+three-level resilience design (@fig:resilience), and the script pipeline
+(@fig:pipelineflow). @sec:conclusion summarises key findings,
+limitations, and future directions.
 
 The architecture overview in @fig:architecture provides a visual map of
 these relationships. Runtime statistics collected during integration are
-visualised in @fig:counts.
+visualised in @fig:counts, and the corresponding per-component
+pass/partial/missing states are shown in @fig:pipeline.
 \end{frame}
 
 \end{document}
