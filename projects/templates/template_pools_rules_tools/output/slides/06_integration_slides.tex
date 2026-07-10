@@ -82,6 +82,21 @@
 \makeatletter
 \def\fnum@table{\tablename~\thetable}
 \makeatother
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
 \setlength{\emergencystretch}{3em} % prevent overfull lines
 \providecommand{\tightlist}{%
   \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
@@ -112,6 +127,9 @@
 \providecommand{\citeyear}[1]{#1}
 \providecommand{\cref}[1]{\texttt{\detokenize{#1}}}
 \providecommand{\Cref}[1]{\texttt{\detokenize{#1}}}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{hypothesis}{Hypothesis}
 \usepackage{bookmark}
 \IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
 \urlstyle{same}
@@ -162,37 +180,34 @@ tokens.
 \begin{frame}[fragile,allowframebreaks]{Manuscript Variable Tokens}
 \protect\phantomsection\label{manuscript-variable-tokens}
 The token injection system bridges the integration pipeline and the
-manuscript prose. Tokens use double-brace syntax:
-\texttt{\{\{integration.fonds\_loaded\}\}} expands to the integer count
-of fonds successfully loaded during the most recent integration run.
-Tokens are resolved by \breaktt{scripts/03\_generate\_manuscript.py},
-which reads \breaktt{output/data/manuscript\_variables.json} and
-substitutes each token before the manuscript is passed to the rendering
-engine.
+manuscript prose. Tokens use double-brace syntax: \texttt{3} expands to
+the integer count of fonds successfully loaded during the most recent
+integration run. Tokens are resolved by
+\breaktt{scripts/03\_generate\_manuscript.py}, which reads
+\breaktt{output/data/manuscript\_variables.json} and substitutes each
+token before the manuscript is passed to the rendering engine.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.75\linewidth,height=0.46\textheight,keepaspectratio,alt={Runtime integration counts from manuscript\_variables.json. Bars show fonds loaded, rule sets validated, and tools discovered during a single pipeline run.}]{../figures/resource_counts.png}
+\caption{Runtime integration counts from manuscript\_variables.json.
+Bars show fonds loaded, rule sets validated, and tools discovered during
+a single pipeline run.}\label{fig:counts}
+\end{figure}
 
 The current \breaktt{manuscript\_variables.json} contains the following
 summary values (see @fig:counts for a visual representation):
 
 {\def\LTcaptype{none} % do not increment counter
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\begin{longtable}[]{@{}ll@{}}
 \toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Token
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Value
-\end{minipage} \\
+Token & Value \\
 \midrule\noalign{}
 \endhead
-\texttt{\{\{integration.fonds\_loaded\}\}} &
-\{\{integration.fonds\_loaded\}\} \\
-\texttt{\{\{integration.rules\_sets\_ok\}\}} &
-\{\{integration.rules\_sets\_ok\}\} \\
-\texttt{\{\{integration.tools\_discovered\}\}} &
-\{\{integration.tools\_discovered\}\} \\
-\texttt{\{\{integration.bib\_entries\}\}} &
-\{\{integration.bib\_entries\}\} \\
+\texttt{3} & 3 \\
+\texttt{2} & 2 \\
+\texttt{3} & 3 \\
+\texttt{8} & 8 \\
 \bottomrule\noalign{}
 \end{longtable}
 }
@@ -209,8 +224,8 @@ always consistent with the code that generated them
 
 \begin{frame}[fragile,allowframebreaks]{Methods: The Script Pipeline}
 \protect\phantomsection\label{methods-the-script-pipeline}
-Three thin orchestration scripts govern the integration workflow
-(@fig:pipeline):
+Six thin orchestration scripts govern the integration workflow
+(@fig:pipeline, @fig:pipelineflow):
 
 {\def\LTcaptype{none} % do not increment counter
 \begin{longtable}[]{@{}
@@ -234,15 +249,56 @@ well-formedness of all resources & Console report \\
 JSON \\
 \breaktt{scripts/03\_generate\_manuscript.py} & Write
 \breaktt{output/data/manuscript\_variables.json} & JSON file \\
+\breaktt{scripts/04\_validate\_strong\_rules.py} & Semantic evaluation of
+strong-rule constraints (@sec:rules) against this project's own tree &
+Console report, non-zero exit on violation \\
+\breaktt{scripts/05\_generate\_figures.py} & Render all 8 content figures
+plus the cover illustration & 9 PNG files under
+\breaktt{manuscript/figures/} \\
+\breaktt{scripts/z\_generate\_manuscript\_variables.py} & Hydrate
+\texttt{\{\{TOKEN\}\}} values and inject them into
+\breaktt{output/manuscript/} immediately before rendering & JSON file +
+resolved manuscript tree \\
 \bottomrule\noalign{}
 \end{longtable}
 }
 
-Each script is ≤ 50 lines, imports all business logic from
-\texttt{src/}, and uses \texttt{argparse} for optional flags. This
-thin-orchestrator pattern \breakseq{[@Wilson2014best]} ensures that all
-testable logic is in \texttt{src/} at ≥ 90\% coverage, while the scripts
-themselves remain readable without a test suite.
+\begin{figure}
+\centering
+\includegraphics[width=0.95\linewidth,height=0.46\textheight,keepaspectratio,alt={The six-script pipeline from source validation through token hydration, ending at the combined-PDF render step.}]{../figures/pipeline_flow.png}
+\caption{The six-script pipeline from source validation through token
+hydration, ending at the combined-PDF render
+step.}\label{fig:pipelineflow}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.85\linewidth,height=0.46\textheight,keepaspectratio,alt={Integration status dashboard showing per-resource validation results. Green indicates ok, amber indicates partial, red indicates missing.}]{../figures/status_dashboard.png}
+\caption{Integration status dashboard showing per-resource validation
+results. Green indicates ok, amber indicates partial, red indicates
+missing.}\label{fig:pipeline}
+\end{figure}
+
+@fig:pipelineflow traces this sequence left to right: source validation
+feeds the integration demo, whose summary feeds both the
+manuscript-variable token file and the strong-rule semantic evaluator;
+the figure-generation stage runs independently; and
+\breaktt{z\_generate\_manuscript\_variables.py} --- invoked automatically
+by the rendering pipeline immediately before the PDF render step --- is
+what actually substitutes every \texttt{\{\{TOKEN\}\}} and writes the
+resolved manuscript that pandoc consumes. @fig:pipeline shows the
+corresponding per-component pass/partial/missing status from the same
+run.
+
+Each script imports all business logic from \texttt{src/} and stays free
+of computation of its own --- the longest,
+\breaktt{01\_validate\_sources.py} at 112 lines, is entirely CLI plumbing
+(argument parsing, console formatting) around calls into
+\breaktt{src/fonds\_reader.py}, \breaktt{src/rules\_applier.py}, and
+\breaktt{src/tools\_invoker.py}. This thin-orchestrator pattern
+\breakseq{[@Wilson2014best]} ensures that all testable logic is in
+\texttt{src/} at ≥ 90\% coverage, while the scripts themselves remain
+readable without a dedicated test suite of their own.
 \end{frame}
 
 \begin{frame}[fragile,allowframebreaks]{Resilience Design}
@@ -273,25 +329,74 @@ to the three failure modes a monorepo integration pipeline encounters:
   to invoke a non-existent script.
 \end{enumerate}
 
+\begin{figure}
+\centering
+\includegraphics[width=0.85\linewidth,height=0.46\textheight,keepaspectratio,alt={The integration layer's three-level resilience design: resource absence, schema malformation, and script absence, each with its own graceful-degradation response.}]{../figures/resilience_layers.png}
+\caption{The integration layer's three-level resilience design: resource
+absence, schema malformation, and script absence, each with its own
+graceful-degradation response.}\label{fig:resilience}
+\end{figure}
+
 This three-level resilience design reflects the principle that
 shared-resource pipelines should fail \emph{informatively} rather than
 \emph{catastrophically} --- surfacing the cause of incompleteness in
 structured output that downstream consumers can act on
-\breakseq{[@Taschuk2017ten]}.
+\breakseq{[@Taschuk2017ten]}. @fig:resilience presents the three levels as a
+single funnel: each level's failure mode and graceful-degradation
+response, read top to bottom in the order a pipeline run actually
+encounters them (resource discovery happens before schema parsing, which
+happens before script-existence checks).
+\end{frame}
+
+\begin{frame}[fragile,allowframebreaks]{Performance and Overhead}
+\protect\phantomsection\label{performance-and-overhead}
+The resilience design above trades a small, constant amount of I/O
+overhead for the ability to degrade gracefully. Each reader performs at
+most two filesystem existence checks (\breaktt{pathlib.Path.exists()})
+before attempting a read, and every YAML parse uses
+\breaktt{yaml.safe\_load()} rather than a schema-validating parser ---
+the module deliberately performs \emph{structural} validation
+(parseable, expected top-level keys present) and leaves deep
+\emph{semantic} validation to the dedicated
+\breaktt{strong\_rule\_evaluator} module (@sec:rules) rather than paying
+that cost on every discovery call. In practice,
+\breaktt{scripts/02\_run\_integration.py} completes in well under a
+second on the exemplar's small fond/rule/tool counts; the design does
+not attempt to optimise for repositories with thousands of fonds, since
+the target use case is a curated, human-reviewed set of shared resources
+rather than a large-scale data catalogue.
 \end{frame}
 
 \begin{frame}[fragile,allowframebreaks]{Test Coverage}
 \protect\phantomsection\label{test-coverage}
-The four \texttt{src/} modules are covered by 38 tests across four test
-files in \texttt{tests/}. Tests use real file paths, real YAML files,
-and real BibTeX content rather than mocks, ensuring that coverage
-numbers reflect genuine code paths through the resource-discovery logic.
-The current coverage report shows ≥ 90\% line coverage for all four
-modules. The \breaktt{tests/test\_integration.py} suite includes an
+The eight \texttt{src/} modules --- \texttt{fonds\_reader},
+\texttt{rules\_applier}, \texttt{tools\_invoker}, \texttt{integration},
+\texttt{figures}, \breaktt{strong\_rule\_evaluator},
+\breaktt{manuscript\_variables}, and \texttt{type\_defs} --- are covered
+by tests across nine test files in \texttt{tests/}, including
+property-based tests (\breaktt{test\_property\_based.py}) and
+coverage-extras tests targeting previously-uncovered branches
+(\breaktt{test\_coverage\_extras.py}). Tests use real file paths, real
+YAML files, and real BibTeX content rather than mocks, ensuring that
+coverage numbers reflect genuine code paths through the
+resource-discovery logic. The current coverage report shows combined
+line coverage comfortably above the project's 90\% floor;
+\breaktt{strong\_rule\_evaluator.py}, the newest and most branch-heavy
+module, has the most room for additional edge-case tests, while the
+remaining seven modules are at or near 100\%. These exact test/coverage
+counts drift as the suite grows --- treat the figures above as a
+snapshot, not a frozen claim, and re-run
+\breaktt{uv\ run\ pytest\ …\ -\/-cov-report=term} for the current
+numbers. The \breaktt{tests/test\_integration.py} suite includes an
 end-to-end test that calls \breaktt{run\_integration\_demo()} and asserts
 that the \texttt{summary} dict contains the expected keys with
 non-negative integer values --- a contract test that verifies the token
 injection pipeline's data source.
+\breaktt{tests/test\_manuscript\_variables.py} adds a negative control:
+it monkeypatches \breaktt{run\_integration\_demo()}'s return value and
+asserts the derived tokens actually change, proving the token-generation
+function is live-wired to its source rather than emitting a hard-coded
+constant.
 \end{frame}
 
 \end{document}

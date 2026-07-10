@@ -238,6 +238,8 @@
     code span.vs { color: #4070a0; } /* VerbatimString */
     code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
   </style>
+
+<link data-template-favicon rel="icon" href="favicon.ico">
 </head>
 <body>
 <h1 id="sec:pools">Pools: Fonds as Passive Data Resources</h1>
@@ -259,7 +261,22 @@ reproducibility failures in collaborative research software
 the three most common categories of curated research data: citable
 literature, human collaboration networks, and input/output datasets.
 Each category carries its own schema enforced by
-<code>rules/templates/template_manuscript_rules</code>.</p>
+<code>rules/templates/template_manuscript_rules</code>. <span
+class="citation" data-cites="fig:taxonomy">@fig:taxonomy</span> compares
+the three fond types field-by-field: every fond shares a manifest and a
+<code>type</code> discriminator, but the source-of-truth format,
+secondary mirror, and deduplication key differ by category — a
+consequence of each category’s data having a naturally different
+canonical representation (BibTeX for citations, YAML for structured
+contact records, YAML for dataset metadata).</p>
+<figure id="fig:taxonomy">
+<img src="figures/fond_taxonomy.png" style="width:85.0%"
+alt="Schema taxonomy comparison across the three fond types. Each fond declares a manifest and a type field; source-of-truth format, secondary mirror, and dedup key differ by category." />
+<figcaption aria-hidden="true">Schema taxonomy comparison across the
+three fond types. Each fond declares a manifest and a <code>type</code>
+field; source-of-truth format, secondary mirror, and dedup key differ by
+category.</figcaption>
+</figure>
 <h2 id="the-three-template-fonds">The Three Template Fonds</h2>
 <h3 id="template_bibliography"><code>template_bibliography</code></h3>
 <p>The <code>template_bibliography</code> fond is a curated reference
@@ -273,7 +290,7 @@ research [LeCun1998gradient], and large-scale language model
 pre-training [Brown2020gpt3] — alongside software-engineering references
 on best practices [Wilson2014best] and robust software design
 [Taschuk2017ten]. In the current integration run, the fond contains
-<strong>{{integration.bib_entries}} entries</strong>.</p>
+<strong>8 entries</strong>.</p>
 <p>The bibliography fond illustrates the <em>registry pattern</em>
 [Fowler2002patterns]: a single authoritative list is maintained
 centrally, and all projects reference it rather than keeping private
@@ -331,14 +348,15 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 <span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>datasets <span class="op">=</span> read_datasets_fond()       <span class="co"># dict | None</span></span>
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>all_fonds <span class="op">=</span> read_all_fonds()          <span class="co"># {&quot;bibliography&quot;: ..., &quot;contacts&quot;: ..., &quot;datasets&quot;: ...}</span></span></code></pre></div>
 <p>Each reader resolves the repository root from
-<code>pathlib.Path(__file__).resolve().parents[4]</code> and uses a
-<code>try/except</code> block that catches both
-<code>FileNotFoundError</code> and <code>yaml.YAMLError</code>.
-Returning <code>None</code> on failure rather than raising ensures that
-the integration pipeline degrades gracefully when a fond has not yet
-been populated by a parallel agent [Taschuk2017ten]. In the current run,
-{{integration.fonds_loaded}} of 3 expected fonds were successfully
-loaded (see <span class="citation"
+<code>pathlib.Path(__file__).resolve().parents[4]</code>, checks that
+the manifest and data files exist before touching them, and wraps the
+actual YAML parse in a
+<code>try/except (OSError, UnicodeDecodeError, yaml.YAMLError)</code>
+block. A missing path or a malformed file both degrade the same way — a
+logged warning and a <code>None</code> return — so the integration
+pipeline keeps going when a fond has not yet been populated by a
+parallel agent [Taschuk2017ten]. In the current run, 3 of 3 expected
+fonds were successfully loaded (see <span class="citation"
 data-cites="fig:counts">@fig:counts</span>).</p>
 <h2 id="resilience-by-design">Resilience by Design</h2>
 <p>The fond layer enforces resilience at two levels. At the
@@ -347,7 +365,48 @@ entirely. At the <strong>schema</strong> level, the manifest version
 field allows consumers to check compatibility before processing data.
 This two-level approach means a fond can evolve its schema without
 breaking existing consumers that have not yet been updated: the consumer
-detects the version mismatch and either adapts or skips, rather than
-crashing silently on malformed data.</p>
+detects the version mismatch and either adapts to it or skips the fond
+outright, instead of crashing on data it doesn’t recognise.</p>
+<h2 id="worked-example-graceful-degradation-in-practice">Worked Example:
+Graceful Degradation in Practice</h2>
+<p>Consider a concrete failure scenario: a parallel automation agent is
+in the process of authoring
+<code>fonds/templates/template_contacts/</code> and has written
+<code>fonds.yaml</code> but not yet populated
+<code>data/contacts.yaml</code>. A naive reader would raise
+<code>FileNotFoundError</code> the instant
+<code>read_contacts_fond()</code> is called, aborting the entire
+integration pipeline over one incomplete resource.
+<code>read_contacts_fond()</code> instead:</p>
+<ol type="1">
+<li>Resolves the repository root via
+<code>pathlib.Path(__file__).resolve().parents[4]</code>.</li>
+<li>Checks <code>manifest_path.exists()</code> and
+<code>contacts_path.exists()</code> explicitly before any read; on a
+missing path, logs
+<code>logger.warning("contacts fond: missing %s", p)</code> and returns
+<code>None</code> immediately — no exception is ever raised for the
+common case of an in-progress resource.</li>
+<li>If both paths exist, parses each with <code>yaml.safe_load()</code>
+inside a
+<code>try/except (OSError, UnicodeDecodeError, yaml.YAMLError)</code>
+block, so a present-but-malformed file degrades the same way as a
+missing one.</li>
+<li><code>run_integration_demo()</code> records the reduced count in the
+summary dict rather than propagating any exception.</li>
+<li>The manuscript token <code>3</code> reflects the reduced count
+honestly — the pipeline never claims a fond loaded that did not.</li>
+</ol>
+<p>This sequence is exercised directly by
+<code>tests/test_fonds_reader.py::test_missing_data_dir_contacts_returns_none</code>,
+which constructs a fond directory with a manifest but no
+<code>data/</code> subdirectory and asserts the reader returns
+<code>None</code> rather than raising. The same
+existence-check-then-parse pattern repeats identically across
+<code>fonds_reader.py</code>’s three readers,
+<code>rules_applier.py</code>, and <code>tools_invoker.py</code>, which
+is why <span class="citation"
+data-cites="fig:resilience">@fig:resilience</span> presents it as one
+repeated design, not three independent ad-hoc fixes.</p>
 </body>
 </html>
