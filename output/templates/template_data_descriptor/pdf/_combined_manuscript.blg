@@ -2,47 +2,45 @@ This is BibTeX, Version 0.99e (TeX Live 2026)
 Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
 The top-level auxiliary file: _combined_manuscript.aux
 The style file: plainnat.bst
-I found no \citation commands---while reading file _combined_manuscript.aux
 Database file #1: references.bib
-You've used 0 entries,
+You've used 4 entries,
             2773 wiz_defined-function locations,
-            592 strings with 4862 characters,
-and the built_in function-call counts, 33 in all, are:
-= -- 0
-> -- 0
-< -- 0
-+ -- 0
-- -- 0
-* -- 2
-:= -- 10
-add.period$ -- 0
-call.type$ -- 0
-change.case$ -- 0
-chr.to.int$ -- 0
-cite$ -- 0
-duplicate$ -- 0
-empty$ -- 1
-format.name$ -- 0
-if$ -- 1
+            622 strings with 5711 characters,
+and the built_in function-call counts, 1931 in all, are:
+= -- 170
+> -- 135
+< -- 2
++ -- 46
+- -- 42
+* -- 162
+:= -- 321
+add.period$ -- 16
+call.type$ -- 4
+change.case$ -- 26
+chr.to.int$ -- 4
+cite$ -- 8
+duplicate$ -- 72
+empty$ -- 134
+format.name$ -- 48
+if$ -- 388
 int.to.chr$ -- 1
 int.to.str$ -- 1
-missing$ -- 0
-newline$ -- 8
-num.names$ -- 0
-pop$ -- 0
+missing$ -- 2
+newline$ -- 32
+num.names$ -- 16
+pop$ -- 43
 preamble$ -- 1
-purify$ -- 0
+purify$ -- 21
 quote$ -- 0
-skip$ -- 1
+skip$ -- 63
 stack$ -- 0
-substring$ -- 0
-swap$ -- 0
+substring$ -- 45
+swap$ -- 3
 text.length$ -- 0
 text.prefix$ -- 0
 top$ -- 0
-type$ -- 0
+type$ -- 44
 warning$ -- 0
-while$ -- 0
+while$ -- 15
 width$ -- 0
-write$ -- 7
-(There was 1 error message)
+write$ -- 66
