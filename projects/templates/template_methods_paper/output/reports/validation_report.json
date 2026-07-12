@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-07-12T02:08:51Z",
+  "timestamp": "2026-07-12T22:25:23Z",
   "checks": {
     "PDF validation": true,
     "Transmission bookends": true,
@@ -62,7 +62,7 @@
           },
           "reports": {
             "exists": true,
-            "files": 7,
+            "files": 6,
             "size_mb": 0.1,
             "readable": true,
             "optional": false
@@ -122,7 +122,7 @@
         },
         "reports": {
           "exists": true,
-          "file_count": 7,
+          "file_count": 6,
           "size_mb": "0.10",
           "largest_file": "evidence_registry.json"
         },
@@ -150,11 +150,11 @@
         "slides": 73,
         "figures": 2,
         "data": 11,
-        "reports": 7,
+        "reports": 6,
         "simulations": 0,
         "llm": 0
       },
-      "total_size_mb": 1.6157264709472656,
+      "total_size_mb": 1.6144285202026367,
       "issues_by_severity": {
         "critical": [],
         "warning": [
@@ -166,7 +166,7 @@
     },
     "pdf": {
       "files": 11,
-      "size_mb": 0.33211231231689453
+      "size_mb": 0.3320960998535156
     },
     "figures": {
       "files": 2,
