@@ -49,7 +49,7 @@ repository's configured project coverage gate, generates 14 artifacts
 (1 figures, 7 data files,
 6 reports) per pipeline run, and injects reproducibility
 metadata (configuration hash `a0f000565bef6a79`, build timestamp
-`2026-07-12T02:08:51Z`) into [@sec:reproducibility].
+`2026-07-12T22:24:06Z`) into [@sec:reproducibility].
 
 **Keywords:** methods paper, domain-specific language, controlled methods, deterministic compilation, staged validation, dimensional analysis
 
@@ -308,8 +308,9 @@ build.
 # Results {#sec:results}
 
 This section reports the compiled plans for both worked example methods.
-Every number below is produced by the thin analysis script
-([`scripts/methods_analysis.py`](https://github.com/docxology/template/blob/main/projects/templates/template_methods_paper/scripts/methods_analysis.py)),
+Every number below is produced by the
+[methods analysis orchestrator](https://github.com/docxology/template/blob/main/projects/templates/template_methods_paper/scripts/methods_analysis.py)
+(`scripts/methods_analysis.py`),
 which calls `run_all_gates` and `compile_method` from `src/methods_dsl/` and
 writes `output/data/compiled_plans.json`, `output/reports/gate_report.json`,
 and `output/reports/trust_chain_report.json`. Running the script regenerates
@@ -653,7 +654,7 @@ evidence-registry validation. The manuscript intentionally does not
 hand-transcribe volatile values, so prose and artifacts cannot disagree.
 Configuration provenance is itself injected: `a0f000565bef6a79` is the
 SHA-256 of `manuscript/config.yaml` at build time, and
-`2026-07-12T02:08:51Z` records when the variables were generated
+`2026-07-12T22:24:06Z` records when the variables were generated
 (honoring `SOURCE_DATE_EPOCH` for byte-reproducible builds).
 
 

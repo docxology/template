@@ -49,6 +49,6 @@ repository's configured project coverage gate, generates 14 artifacts
 (1 figures, 7 data files,
 6 reports) per pipeline run, and injects reproducibility
 metadata (configuration hash `a0f000565bef6a79`, build timestamp
-`2026-07-12T02:08:51Z`) into [@sec:reproducibility].
+`2026-07-12T22:24:06Z`) into [@sec:reproducibility].
 
 **Keywords:** methods paper, domain-specific language, controlled methods, deterministic compilation, staged validation, dimensional analysis

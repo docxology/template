@@ -162,17 +162,6 @@
   colorlinks=true,linkcolor=red,urlcolor=red,citecolor=red,anchorcolor=red,filecolor=red,
   pdfcreator={LaTeX via pandoc}}
 
-\ifXeTeX
-\special{pdf:trailerid [ <f90fda0ba0a77d543ba41d45db8f51f2> <f90fda0ba0a77d543ba41d45db8f51f2> ]}
-\fi
-\ifPDFTeX
-\pdftrailerid{}
-\pdftrailer{/ID [ <f90fda0ba0a77d543ba41d45db8f51f2> <f90fda0ba0a77d543ba41d45db8f51f2> ]}
-\fi
-\ifLuaTeX
-\pdfvariable trailerid {[ <f90fda0ba0a77d543ba41d45db8f51f2> <f90fda0ba0a77d543ba41d45db8f51f2> ]}
-\fi
-
 \title{A Domain Language for Specifying Controlled Methods}
 \author{Daniel Ari Friedman}
 \date{}
@@ -321,7 +310,7 @@ zero-mock test suite under the repository's configured project coverage
 gate, generates 14 artifacts (1 figures, 7 data files, 6 reports) per
 pipeline run, and injects reproducibility metadata (configuration hash
 \breaktt{a0f000565bef6a79}, build timestamp
-\breaktt{2026-07-12T02:08:51Z}) into sec.~\ref{sec:reproducibility}.
+\breaktt{2026-07-12T22:24:06Z}) into sec.~\ref{sec:reproducibility}.
 
 \textbf{Keywords:} methods paper, domain-specific language, controlled
 methods, deterministic compilation, staged validation, dimensional
@@ -648,9 +637,10 @@ during the build.
 \section{Results}\label{sec:results}
 
 This section reports the compiled plans for both worked example methods.
-Every number below is produced by the thin analysis script
-(\href{https://github.com/docxology/template/blob/main/projects/templates/template_methods_paper/scripts/methods_analysis.py}{\breaktt{scripts/methods\_analysis.py}}),
-which calls \texttt{run\_all\_gates} and \texttt{compile\_method} from
+Every number below is produced by the
+\href{https://github.com/docxology/template/blob/main/projects/templates/template_methods_paper/scripts/methods_analysis.py}{methods
+analysis orchestrator} (\breaktt{scripts/methods\_analysis.py}), which
+calls \texttt{run\_all\_gates} and \texttt{compile\_method} from
 \breaktt{src/methods\_dsl/} and writes
 \breaktt{output/data/compiled\_plans.json},
 \breaktt{output/reports/gate\_report.json}, and
@@ -1176,7 +1166,7 @@ manuscript intentionally does not hand-transcribe volatile values, so
 prose and artifacts cannot disagree. Configuration provenance is itself
 injected: \breaktt{a0f000565bef6a79} is the SHA-256 of
 \breaktt{manuscript/config.yaml} at build time, and
-\breaktt{2026-07-12T02:08:51Z} records when the variables were generated
+\breaktt{2026-07-12T22:24:06Z} records when the variables were generated
 (honoring \breaktt{SOURCE\_DATE\_EPOCH} for byte-reproducible builds).
 
 \newpage
