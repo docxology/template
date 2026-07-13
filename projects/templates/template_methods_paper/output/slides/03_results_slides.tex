@@ -133,6 +133,9 @@
 \providecommand{\citeyear}[1]{#1}
 \providecommand{\cref}[1]{\texttt{\detokenize{#1}}}
 \providecommand{\Cref}[1]{\texttt{\detokenize{#1}}}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{hypothesis}{Hypothesis}
 \usepackage{bookmark}
 \IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
 \urlstyle{same}
@@ -153,9 +156,10 @@
 
 \begin{frame}[fragile,allowframebreaks]{Results}
 This section reports the compiled plans for both worked example methods.
-Every number below is produced by the thin analysis script
-(\href{https://github.com/docxology/template/blob/main/projects/templates/template_methods_paper/scripts/methods_analysis.py}{\breaktt{scripts/methods\_analysis.py}}),
-which calls \texttt{run\_all\_gates} and \texttt{compile\_method} from
+Every number below is produced by the
+\href{https://github.com/docxology/template/blob/main/projects/templates/template_methods_paper/scripts/methods_analysis.py}{methods
+analysis orchestrator} (\breaktt{scripts/methods\_analysis.py}), which
+calls \texttt{run\_all\_gates} and \texttt{compile\_method} from
 \breaktt{src/methods\_dsl/} and writes
 \breaktt{output/data/compiled\_plans.json},
 \breaktt{output/reports/gate\_report.json}, and
@@ -260,7 +264,7 @@ The results were validated through the zero-mock \texttt{tests/} suite:
   \breaktt{generate\_variables}.
 \end{itemize}
 
-All tests pass with coverage exceeding the 90\% project gate, with no
+All tests pass under the configured project coverage gate, with no
 mocks.
 \end{frame}
 
