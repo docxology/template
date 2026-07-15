@@ -25,6 +25,8 @@ _PREPRINT_HINTS = (
     "preprint",
     "working paper",
     "hal",
+    "europepmc",
+    "europe pmc",
 )
 
 
@@ -133,6 +135,19 @@ class Paper:
     pdf_url: Optional[str] = None
     is_open_access: Optional[bool] = None
     full_text_source: Optional[str] = None
+    keywords: list[str] = field(default_factory=list)
+
+    @property
+    def referenced_works(self) -> list[str]:
+        """Alias for :attr:`references` — matches the OpenAlex/S2 field name.
+
+        Some engines (OpenAlex, Semantic Scholar) expose the reference list
+        under ``referenced_works`` rather than ``references``. The pipeline
+        runner (:func:`analysis.pipeline_runner._count_paper_references`)
+        already checks both names; this alias makes the Paper model
+        self-documenting.
+        """
+        return self.references
 
     @property
     def canonical_id(self) -> str:
@@ -227,6 +242,8 @@ class Paper:
             count += 1
         if self.is_open_access is not None:
             count += 1
+        if self.keywords:
+            count += 1
         return count
 
     def to_dict(self) -> dict:
@@ -252,6 +269,7 @@ class Paper:
             "pdf_url": self.pdf_url,
             "is_open_access": self.is_open_access,
             "full_text_source": self.full_text_source,
+            "keywords": self.keywords,
         }
 
     @classmethod
@@ -285,4 +303,5 @@ class Paper:
             pdf_url=data.get("pdf_url"),
             is_open_access=data.get("is_open_access"),
             full_text_source=data.get("full_text_source"),
+            keywords=data.get("keywords", []),
         )
