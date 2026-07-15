@@ -20,13 +20,14 @@ their content and structural component scores.
 
 ## Gating and Defaults
 
-This stage is entirely optional and never runs in the offline default: with no fulltext
-available and no language model configured it is skipped, and the reproducibility
-aggregates read *pending* — the same graceful-degradation convention used by the
+This stage is optional and gated by full-text availability. With no fulltext
+available and no language model configured, the stage is skipped and the
+reproducibility aggregates read *pending* — the same graceful-degradation convention used by the
 knowledge-graph assertion-extraction stage (see
-[`02d_methods_knowledge_graph.md`](02d_methods_knowledge_graph.md)). A live run with
-fulltext and a language model available populates the mean score, low-score count, and
-per-paper table from extracted workflow graphs.
+[`02d_methods_knowledge_graph.md`](02d_methods_knowledge_graph.md)). When fulltext is
+available and a language model is configured (as in this instance, with
+{{REPRODUCIBILITY_N_PAPERS_SCORED}} papers scored via Ollama), the mean score,
+low-score count, and per-paper table are populated from extracted workflow graphs.
 
 ## Interpretation
 

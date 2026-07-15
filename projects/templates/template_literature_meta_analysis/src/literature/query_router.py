@@ -1,3 +1,25 @@
+"""Query routing: classify a search query and select the best engine ordering.
+
+Classifies a user's search query as ``academic``, ``industry``, or ``mixed``
+based on keyword patterns, then selects a source-engine ordering that
+prioritizes the engines most likely to have relevant results for that query
+type. Also detects DOI and arXiv-ID patterns for exact-match routing, and
+preprint-related keywords for preprint-preferring routing.
+
+The router is a pure, stateless classifier — it does not call any engine
+or touch the network. The :class:`QueryRoute` it returns is consumed by
+:func:`literature.evaluation.evaluate_corpus` for the stage-07 evaluation
+report and by :func:`literature.search_runner.run_literature_search` for
+optional query-aware engine ordering.
+
+All nine engines appear in every source-order tuple so that no engine is
+silently excluded by routing. The ordering within each tuple is the only
+thing that changes — academic queries put Crossref first (best DOI
+coverage), preprint queries put arXiv first, industry queries put
+Crossref first (best technical-report coverage), and mixed queries put
+Semantic Scholar first (broadest interdisciplinary coverage).
+"""
+
 from __future__ import annotations
 
 import re

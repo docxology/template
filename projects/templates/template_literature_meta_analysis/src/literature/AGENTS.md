@@ -73,8 +73,9 @@ to all downstream pipeline stages.
 
 ## Known Limitations
 
-- **Semantic Scholar single retry**: `MAX_RETRIES=1` is conservative; burst rate-limit
-  windows may require 2–3 retries. Consider increasing to 3.
+- **Semantic Scholar retry count**: ``MAX_RETRIES=3`` with 10s exponential
+  backoff handles burst rate-limit windows. Previously ``MAX_RETRIES=1``
+  (conservative); increased to 3 based on observed burst-window durations.
 - **Inverted index gaps**: OpenAlex abstract reconstruction assumes dense position indices.
   Sparse indices (0, 5, 10...) produce gaps in the abstract string; no validation exists.
 - **Title hash collisions**: Fallback ID `sha256(title.lower().strip())` is truncated to

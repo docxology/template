@@ -57,9 +57,10 @@ Several limitations bound the interpretation of results:
   the quality of nearest-neighbour retrieval and clustering.
 
 - **Hypothesis scoring depends on an external language model.** Without Ollama running,
-  scores read *pending*. The scoring is also sensitive to prompt design and model
-  choice; the default `gemma3:4b` is a lightweight model suitable for demonstration but
-  may miss nuanced assertions.
+  scores read *pending*; with Ollama configured (as in this run, with {{TOTAL_ASSERTIONS}}
+  assertions extracted), scores are populated. The scoring is also sensitive to prompt
+  design and model choice; the default `gemma3:4b` is a lightweight model suitable for
+  demonstration but may miss nuanced assertions.
 
 - **Abstract coverage is {{ABSTRACT_COVERAGE_PCT}}\%.** Text analytics operate only on
   the subset of records with abstracts, biasing topic models and embeddings toward
