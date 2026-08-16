@@ -7,6 +7,7 @@ import numpy as np
 from .base import PrimitiveSpec
 
 OPTIMIZATION_EXAMPLE_STEPS = 200
+OPTIMIZATION_EXAMPLE_LEARNING_RATE = 0.1
 
 
 def gradient_descent(inputs: dict) -> dict:
@@ -56,7 +57,7 @@ _EXAMPLE = {
     "A": [[2.0, 0.0], [0.0, 2.0]],
     "c": [1.0, -1.0],
     "x0": [0.0, 0.0],
-    "lr": 0.1,
+    "lr": OPTIMIZATION_EXAMPLE_LEARNING_RATE,
     "steps": OPTIMIZATION_EXAMPLE_STEPS,
 }
 
