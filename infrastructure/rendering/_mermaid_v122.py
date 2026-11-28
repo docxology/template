@@ -11,7 +11,7 @@ from infrastructure.rendering._mermaid_source_font_default import PROFILE_NAME, 
 
 SCHEMA = "template-mermaid-v122-source-pinned-default-theme-viewport-licensed-font-request-v1"
 POLICY = "template-mermaid-v122-source-pinned-official-render-default-theme-liberation-sans-before-layout-1400x900-v1"
-ADAPTER_SHA256 = "213bcbf9c36eff37c05843c2c2ea6ec625747ded52a2c783b2bb7f0c2a8413dd"
+ADAPTER_SHA256 = "e1bb4a4caaa02e571c961a840db7d4475801476e6b26fba9ba4698d8b4bc1a07"
 
 
 def rendering_profile() -> dict[str, str | int | bool]:
@@ -29,6 +29,8 @@ def rendering_profile() -> dict[str, str | int | bool]:
         "viewport_width": 1400,
         "viewport_height": 900,
         "device_scale_factor": 1,
+        # Classic class boxes also use RoughJS curves with random control points at seed 0.
+        "hand_drawn_seed": 1,
     }
 
 
