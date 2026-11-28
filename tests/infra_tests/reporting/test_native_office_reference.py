@@ -116,6 +116,57 @@ def test_actual_source_only_package_and_readback_preserve_unresolved_coverage(tm
     assert changed_table["findings"] == [{"code": "office.table.rows", "table": 0}]
 
 
+def test_source_reference_epub_repairs_cross_chapter_figure_before_finalization(tmp_path: Path) -> None:
+    if not shutil.which("pandoc"):
+        pytest.skip("actual Pandoc unavailable")
+    from io import BytesIO
+    import zipfile
+
+    import defusedxml.ElementTree as safe_et
+
+    from infrastructure.reporting.native_format_acceptance_checks import parse_native_bytes
+
+    _admitted_project(tmp_path, cross_chapter_figure=True)
+    write_rendered_provenance_receipt(tmp_path, PROJECT)
+    directory = tmp_path / "output/readiness/epub-figure-reference"
+    directory.mkdir(parents=True)
+    reference = build_office_source_reference(
+        tmp_path,
+        directory,
+        PROJECT,
+        NativeArtifact("manuscript:epub", "epub", "missing-candidate.epub"),
+        SnapshotReader(tmp_path),
+        env=native_environment(tmp_path, Path(sys.executable), directory),
+        deadline=time.monotonic() + 45,
+        run_id="invented-epub-figure-reference",
+    )
+
+    assert reference["writer"]["original_exit_code"] == 0
+    package = (tmp_path / reference["package"]["path"]).read_bytes()
+    namespace = "{http://www.w3.org/1999/xhtml}"
+    label = "fig:source-reference"
+    referrer = "EPUB/text/ch002.xhtml"
+    href = f"ch001.xhtml#{label}"
+    mutated = BytesIO()
+    with zipfile.ZipFile(BytesIO(package)) as original, zipfile.ZipFile(mutated, "w") as broken:
+        first = safe_et.fromstring(original.read("EPUB/text/ch001.xhtml"))
+        [target] = [node for node in first.iter(namespace + "figure") if node.get("id") == label]
+        assert "Source-only caption." in "".join(target.itertext())
+        second = safe_et.fromstring(original.read(referrer))
+        assert href in [node.get("href") for node in second.iter(namespace + "a")]
+        for member in original.infolist():
+            content = original.read(member.filename)
+            if member.filename == referrer:
+                good = f'href="{href}"'.encode()
+                assert content.count(good) == 1
+                content = content.replace(good, f'href="#{label}"'.encode(), 1)
+            broken.writestr(member, content)
+
+    # Readback must reject a broken package even when a unique figure exists.
+    with pytest.raises(ValueError, match="EPUB figure link has no destination"):
+        parse_native_bytes("epub", mutated.getvalue())
+
+
 @pytest.mark.parametrize(
     "candidate_name",
     (

@@ -10,7 +10,7 @@ import re
 import stat
 import time
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -226,7 +226,13 @@ def _resource_prefixes(resource_roots: tuple[str, ...]) -> tuple[str, ...]:
     return tuple(f"_template_resources/{name}/" for name in resource_roots)
 
 
-def _records(root: Path, budget: _Budget, *, resource_prefixes: tuple[str, ...] = ()) -> dict[str, dict[str, Any]]:
+def _records(
+    root: Path,
+    budget: _Budget,
+    *,
+    resource_prefixes: tuple[str, ...] = (),
+    include_path: Callable[[str], bool] | None = None,
+) -> dict[str, dict[str, Any]]:
     root, identity = _root(root)
     names = {
         name
@@ -238,7 +244,11 @@ def _records(root: Path, budget: _Budget, *, resource_prefixes: tuple[str, ...] 
             raise ValueError(f"publication resource root has no source files: {prefix}")
     if not names:
         raise ValueError("publication source export must be nonempty")
-    return {name: _file(root, name, identity, budget) for name in sorted(names)}
+    return {
+        name: _file(root, name, identity, budget)
+        for name in sorted(names)
+        if include_path is None or include_path(name)
+    }
 
 
 def publication_export_sha256(source: Path, *, limits: PublicationLimits | None = None) -> str:
@@ -246,12 +256,22 @@ def publication_export_sha256(source: Path, *, limits: PublicationLimits | None 
     return hashlib.sha256(_bytes(_records(source, _Budget(limits)))).hexdigest()
 
 
-def copy_publication_source(source: Path, destination: Path, *, limits: PublicationLimits | None = None) -> None:
-    """Materialize one bounded no-follow public source observation."""
+def copy_publication_source(
+    source: Path,
+    destination: Path,
+    *,
+    limits: PublicationLimits | None = None,
+    include_path: Callable[[str], bool] | None = None,
+) -> None:
+    """Materialize one bounded no-follow public source observation.
+
+    An optional predicate selects canonical relative paths before file contents
+    are read. The selected names, content, and modes are checked after copying.
+    """
     budget = _Budget(limits)
     source, identity = _root(source)
     destination, destination_identity = _root(destination)
-    expected = _records(source, budget)
+    expected = _records(source, budget, include_path=include_path)
     for relative, record in expected.items():
         budget.check()
         content = read_bytes_confined(
@@ -266,7 +286,7 @@ def copy_publication_source(source: Path, destination: Path, *, limits: Publicat
             mode=record["mode"],
             expected_root_identity=destination_identity,
         )
-    if _records(source, budget) != expected:
+    if _records(source, budget, include_path=include_path) != expected:
         raise ValueError("publication source changed during materialization")
 
 

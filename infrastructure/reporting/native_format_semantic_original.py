@@ -15,6 +15,9 @@ from infrastructure.reporting.native_format_content_contracts import (
     text_tokens,
 )
 
+_ORIGINAL_SCHEMA = "template-html-original-source-observation-v1"
+_WEB_ORIGINAL_SCHEMA = "template-html-original-source-observation-web-v2"
+
 
 def original_source_bytes(sources: tuple[tuple[str, bytes], ...]) -> bytes:
     """Assemble frozen original manuscripts before any HTML transformation."""
@@ -32,6 +35,8 @@ def inspect_original_source(
     sources: tuple[tuple[str, bytes], ...],
     original_ast: bytes,
     projected: SemanticContentContract,
+    *,
+    web_comparison_ast: bytes | None = None,
 ) -> dict[str, Any]:
     """Keep all original occurrences; check recognized semantic survival.
 
@@ -41,7 +46,7 @@ def inspect_original_source(
     Raw and unknown source nodes always retain their unsupported obligations.
     """
     original = semantic_content_contract_from_ast(artifact_id, sources, original_ast)
-    document = copy.deepcopy(json.loads(original_ast))
+    document = copy.deepcopy(json.loads(original_ast if web_comparison_ast is None else web_comparison_ast))
 
     def separate_citation_display(value: Any) -> None:
         if isinstance(value, dict):
@@ -138,8 +143,19 @@ def inspect_original_source(
         else:
             link_cursor = position + 1
     blockers = [f"original-source: {blocker}" for blocker in original.blockers]
+    if web_comparison_ast is not None:
+        blockers.extend(f"original-web-comparison: {blocker}" for blocker in comparison.blockers)
     return {
-        "schema_version": "template-html-original-source-survival-v1",
+        "schema_version": (
+            "template-html-original-source-survival-v1"
+            if web_comparison_ast is None
+            else "template-html-original-source-survival-web-v2"
+        ),
+        **(
+            {"comparison_ast_sha256": hashlib.sha256(web_comparison_ast).hexdigest()}
+            if web_comparison_ast is not None
+            else {}
+        ),
         "contract": original.to_dict(),
         "findings": findings,
         "blockers": blockers,
@@ -169,6 +185,7 @@ def observe_original_source(
     env: dict[str, str],
     deadline: float,
     run_id: str,
+    web_comparison_ast: bytes | None = None,
 ) -> tuple[SemanticContentContract, dict[str, Any]]:
     """Obtain an actual unfiltered pre-transform AST under the original deadline."""
     from infrastructure.core.files.secure_write import atomic_write_bytes_confined
@@ -189,12 +206,18 @@ def observe_original_source(
     atomic_write_bytes_confined(root, ast_path, ast, mode=0o600)
     ast_snapshot = reader.read(ast_path.relative_to(root).as_posix())
     source_snapshot = reader.read(source.relative_to(root).as_posix())
-    survival = inspect_original_source(projected.artifact_id, sources, ast, projected)
+    survival = inspect_original_source(
+        projected.artifact_id,
+        sources,
+        ast,
+        projected,
+        web_comparison_ast=web_comparison_ast,
+    )
     bound = _bind_original(projected, ast, survival)
     if not reader.unchanged():
         raise ValueError("original source parse custody changed")
     return bound, {
-        "schema_version": "template-html-original-source-observation-v1",
+        "schema_version": _ORIGINAL_SCHEMA if web_comparison_ast is None else _WEB_ORIGINAL_SCHEMA,
         "source": {"path": source_snapshot.relative, "sha256": source_snapshot.sha256},
         "ast": {"path": ast_snapshot.relative, "sha256": ast_snapshot.sha256},
         "tool": tool,
@@ -220,13 +243,15 @@ def replay_original_source(
     custody: dict[str, str],
     env: dict[str, str],
     deadline: float,
+    web_comparison_ast: bytes | None = None,
 ) -> SemanticContentContract:
     """Independently reparse original sources and all unsupported occurrences."""
     from infrastructure.reporting.native_format_current_pandoc import current_pandoc_reader
     from infrastructure.reporting.native_format_acceptance_evidence import _file, _tool
     from infrastructure.reporting.native_format_portable_custody import producer_path
 
-    if raw.get("schema_version") != "template-html-original-source-observation-v1":
+    expected_schema = _ORIGINAL_SCHEMA if web_comparison_ast is None else _WEB_ORIGINAL_SCHEMA
+    if raw.get("schema_version") != expected_schema:
         raise ValueError("original source occurrence custody is required")
     source, ast = _file(raw["source"], reader), _file(raw["ast"], reader)
     content = original_source_bytes(sources)
@@ -244,12 +269,24 @@ def replay_original_source(
     transcript = _tool(raw["tool"]["artifact"], reader, run_id, "pandoc", "semantic-original-pandoc", args)
     if transcript.get("stdout", "").encode() != ast.content:
         raise ValueError("original source AST differs from actual original parse stdout")
-    survival = inspect_original_source(projected.artifact_id, sources, ast.content, projected)
+    survival = inspect_original_source(
+        projected.artifact_id,
+        sources,
+        ast.content,
+        projected,
+        web_comparison_ast=web_comparison_ast,
+    )
     _validate_survival_candidate_witness(raw.get("survival"), survival)
     with current_pandoc_reader(root, reader, env=env, deadline=deadline, purpose="html-original-ast") as current:
         local_source = current.runtime.freeze("source.md", content)
         process = current.tool("pandoc", [str(local_source), *args[1:]], "current-html-original-ast")
-        independent = inspect_original_source(projected.artifact_id, sources, process["stdout"].encode(), projected)
+        independent = inspect_original_source(
+            projected.artifact_id,
+            sources,
+            process["stdout"].encode(),
+            projected,
+            web_comparison_ast=web_comparison_ast,
+        )
         expected = copy.deepcopy(survival)
         actual = copy.deepcopy(independent)
         expected["contract"].pop("ast_sha256", None)

@@ -19,8 +19,11 @@ from infrastructure.rendering._bibliography import (
     pandoc_bibliography_args,
     resolve_bibliography,
 )
+from infrastructure.rendering._paper_frontmatter import declared_frontmatter
 from infrastructure.rendering._web_markdown_preprocess import html_safe_markdown
+from infrastructure.rendering._web_mermaid_source import WEB_MERMAID_RASTER_SUBDIR, WEB_MERMAID_WRITER_RELATIVE
 from infrastructure.rendering._web_postprocess import MATHJAX_URL
+from infrastructure.rendering._web_source_context import compose_web_source_context
 from infrastructure.rendering.combined_native_commands import (
     html_combined_command,
     html_metadata_arguments,
@@ -39,6 +42,7 @@ from infrastructure.reporting.native_hydration_reconstruction import (
 from infrastructure.reporting.native_stage_child_custody import (
     NativeStageChildReaderOperation,
 )
+from infrastructure.reporting.native_stage_child_scope import WEB_RENDERER_SCHEMA
 from infrastructure.reporting.native_stage_loader_replay import (
     replay_stage_loader_qualification,
     renderer_crossref_data,
@@ -48,6 +52,12 @@ from infrastructure.reporting.native_tool_producer import (
     current_native_producer_operation,
 )
 from infrastructure.reporting.native_tool_replay import validate_original_native_tool
+from infrastructure.reporting.native_web_mermaid_projection import reconstruct_web_mermaid_writer
+from infrastructure.reporting.native_web_mermaid_source_call import (
+    FROZEN_SOURCE_NAME,
+    SCHEMA as WEB_PARSER_SCHEMA,
+    replay_source_native_web_mermaid_parsers,
+)
 from infrastructure.reporting.release_readiness_snapshot import (
     ArtifactSnapshot,
     SnapshotReader,
@@ -88,6 +98,9 @@ def _one_renderer(
     stage: NativeStageChildReaderOperation,
     hydration: dict[str, Any],
     pdf_body: bytes | None,
+    *,
+    web_parsers: tuple[ArtifactSnapshot, bytes, bytes, tuple[str, str]] | None,
+    stage_mermaid: list[dict[str, Any]],
 ) -> dict[str, Any]:
     from infrastructure.core.project_paths import resolve_source_manuscript_dir
     from infrastructure.reporting.native_crossref_replay import (
@@ -101,9 +114,11 @@ def _one_renderer(
     authority = stage.authenticate_artifact(binding, reader, run_id=stage.run_id, required_sdk_modules=_MODULES)
     raw = authority["event"].json_object()
     spec, source = authority["specification"], stage.source
+    web = raw.get("schema_version") == WEB_RENDERER_SCHEMA
     if (
-        set(raw) != _FIELDS
-        or raw["schema_version"] != _SCHEMA
+        set(raw) != (_FIELDS | {"web_source"} if web else _FIELDS)
+        or raw["schema_version"] not in {_SCHEMA, WEB_RENDERER_SCHEMA}
+        or (web and raw["writer"] != "html")
         or raw["writer"] not in {"latex", "html"}
         or raw["run_id"] != stage.run_id
         or raw["scope"] != stage.scope
@@ -122,20 +137,32 @@ def _one_renderer(
     original_figures = original_project / "output/figures"
     sdk = Path(authority["source"]["selected_sdk"]["package_root"])
     writer = raw["writer"]
-    combined_relative = f"projects/{stage.scope}/output/{'pdf' if writer == 'latex' else 'web'}/_combined_manuscript.md"
+    if web:
+        stage.authenticate_artifact(
+            binding,
+            reader,
+            run_id=stage.run_id,
+            required_sdk_modules=("rendering/web_renderer.py", "rendering/_web_mermaid_writer.py"),
+        )
+        combined_relative = f"projects/{stage.scope}/output/{WEB_MERMAID_WRITER_RELATIVE}"
+    else:
+        combined_relative = (
+            f"projects/{stage.scope}/output/{'pdf' if writer == 'latex' else 'web'}/_combined_manuscript.md"
+        )
     combined = reader.read(combined_relative)
     rows = hydration["ordered_inputs"]
     bodies = tuple(_file({key: row["consumed"][key] for key in ("path", "sha256")}, reader).content for row in rows)
-    expected_body = (
-        pdf_body
-        if writer == "latex"
-        else html_safe_markdown(
-            combine_held_manuscripts(bodies, separator="\n---\n\n").decode(),
-            render_citations=False,
-        ).encode()
-    )
-    if expected_body is None or combined.content != expected_body:
-        raise ValueError("renderer combined input differs from genuine complete Source recomposition")
+    if not web:
+        expected_body = (
+            pdf_body
+            if writer == "latex"
+            else html_safe_markdown(
+                combine_held_manuscripts(bodies, separator="\n---\n\n").decode(),
+                render_citations=False,
+            ).encode()
+        )
+        if expected_body is None or combined.content != expected_body:
+            raise ValueError("renderer combined input differs from genuine complete Source recomposition")
     configuration = _file({key: hydration["config"][key] for key in ("path", "sha256")}, reader)
     if configuration.relative != (consumed / "config.yaml").relative_to(reader.root).as_posix():
         raise ValueError("renderer config differs from its independently reconstructed consumed role")
@@ -175,6 +202,28 @@ def _one_renderer(
         or final_tool["cwd"] != raw["cwd"]
     ):
         raise ValueError("renderer command/CWD differs from the actual final retained Pandoc ToolAPI")
+    projection: dict[str, Any] | None = None
+    if web:
+        canonical = _file(raw["web_source"], reader)
+        canonical_path = Path(binding["path"]).parent / FROZEN_SOURCE_NAME
+        expected_canonical = html_safe_markdown(
+            compose_web_source_context(bodies, len(declared_frontmatter(settings))),
+            render_citations=False,
+        ).encode()
+        if canonical.relative != canonical_path.as_posix() or canonical.content != expected_canonical:
+            raise ValueError("Web renderer canonical ownership bytes differ from complete Source recomposition")
+        occurrences = reconstruct_web_mermaid_writer(
+            canonical.content,
+            combined,
+            reader,
+            original_project=original_project,
+            parsers=web_parsers,
+            producers=stage_mermaid,
+            pandoc_identity=(final_tool["executable"], final_tool["executable_sha256"]),
+        )
+        projection = {"canonical": _binding(canonical), "occurrences": occurrences}
+    elif writer == "html" and web_parsers is not None:
+        raise ValueError("legacy HTML renderer cannot consume a declared Web parser cohort")
     if raw["cwd"] not in {str(original_root), str(original_project)}:
         raise ValueError("renderer CWD differs from its actual fixed Source stage role")
     crossref = None
@@ -340,6 +389,7 @@ def _one_renderer(
         "pre_crossref_parser": parser_binding,
         "parser_ast": parser_ast,
         "unresolved_edges": residuals,
+        **({"web_projection": projection} if projection is not None else {}),
     }
 
 
@@ -356,14 +406,30 @@ def _scope_renderers(
     for _, authority in stage._authenticated_descendants(reader):
         if authority["specification"]["pipeline_run_id"] != hydration["pipeline_run_id"]:
             raise ValueError("renderer stage belongs to a different actual complete Core execution")
+        original_root = Path(authority["source"]["current_mirror"]["root"])
+        web_rasters = (
+            original_root / "projects" / stage.scope / "output/figures/mermaid_inline" / WEB_MERMAID_RASTER_SUBDIR
+        )
+        stage_mermaid: list[dict[str, Any]] = []
+        web_parsers: tuple[ArtifactSnapshot, bytes, bytes, tuple[str, str]] | None = None
+        web_writer = False
         for binding in authority["event"].json_object()["stage_artifacts"]:
             packet = _file(binding, reader).json_object()
+            if packet.get("schema_version") == WEB_PARSER_SCHEMA:
+                if web_parsers is not None or web_writer:
+                    raise ValueError("native Web writer parser stage is repeated or follows the actual writer")
+                web_parsers = replay_source_native_web_mermaid_parsers(binding, reader, stage)
+                continue
             if packet.get("schema_version") == "template-source-native-mermaid-production-command-v1":
                 from infrastructure.reporting.native_mermaid_production_tool import (
                     replay_source_native_mermaid_command,
                 )
 
                 checked_mermaid = replay_source_native_mermaid_command(binding, reader, stage)
+                if Path(checked_mermaid["output_label"]).is_relative_to(web_rasters):
+                    if web_writer:
+                        raise ValueError("native Web Mermaid production follows its declared actual writer")
+                    stage_mermaid.append(checked_mermaid)
                 mermaid_commands.append(
                     {
                         **checked_mermaid,
@@ -395,12 +461,23 @@ def _scope_renderers(
                 )
                 sections.append(binding)
                 continue
-            result = _one_renderer(binding, reader, stage, hydration, pdf_body)
+            result = _one_renderer(
+                binding,
+                reader,
+                stage,
+                hydration,
+                pdf_body,
+                web_parsers=web_parsers,
+                stage_mermaid=stage_mermaid,
+            )
+            web_writer |= "web_projection" in result
             key = (result["stage_key"], result["writer"])
             if key in keys:
                 raise ValueError("renderer graph repeats a fixed Source stage/writer role")
             keys.add(key)
             results.append(result)
+        if (web_parsers is not None or stage_mermaid) and not web_writer:
+            raise ValueError("native Web parser or producer is absent from a genuine same-stage declared writer")
     if {item["writer"] for item in results} != {"latex", "html"}:
         raise ValueError("complete Core lacks its actual Source combined PDF/HTML renderer stages")
     return results, sections, mermaid_commands
@@ -522,6 +599,8 @@ def replay_native_renderer_stages(
     for left, right in zip(old, new, strict=True):
         if left["source_inputs"] != right["source_inputs"]:
             raise ValueError("Original/Current changed their complete independently held Source input cohort")
+        if ("web_projection" in left) != ("web_projection" in right):
+            raise ValueError("Original/Current changed their actual declared Web writer protocol")
         if (
             _file(left["combined"], old_stage_reader).content != _file(right["combined"], new_stage_reader).content
             or _file(left["output"], old_stage_reader).content != _file(right["output"], new_stage_reader).content
@@ -544,7 +623,11 @@ def replay_native_renderer_stages(
     owner.verify(current_reader, run_id=owner.run_id, deadline=operation.deadline)
     remaining(operation.deadline)
     data = {
-        "schema_version": "template-native-renderer-stage-replay-v2",
+        "schema_version": (
+            "template-native-renderer-stage-replay-v3"
+            if any("web_projection" in row for row in old)
+            else "template-native-renderer-stage-replay-v2"
+        ),
         "scope": scope,
         "original": old,
         "current": new,

@@ -12,7 +12,7 @@ import hashlib
 import os
 import shutil
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
 from infrastructure.core.pipeline.fingerprints import canonical_digest
@@ -51,6 +51,9 @@ from infrastructure.reporting.native_source_external_admission import NativeSour
 from infrastructure.reporting.native_tool_producer import NativeProducerOperation, current_native_producer_operation
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
+if TYPE_CHECKING:
+    from infrastructure.reporting.native_web_mermaid_semantic_source import WebSemanticInput
+
 PARSER_ARGUMENTS = ("--from=markdown+tex_math_dollars+raw_tex+header_attributes", "--to=json")
 BODY_PURPOSE = "source-html-hydration-ordinal-ast"
 ORIGINAL_PURPOSE = "source-html-original-hydration-ordinal-ast"
@@ -86,6 +89,33 @@ def _frontmatter_count(reader: SnapshotReader, scope: str) -> int:
         yaml.safe_load(reader.read(config.relative_to(reader.root).as_posix()).content) if config.is_file() else None
     )
     return len(declared_frontmatter(settings))
+
+
+def _web_ordinal_input(
+    scope: str,
+    artifact: NativeArtifact,
+    reader: SnapshotReader,
+    canonical: bytes,
+    body: dict[str, Any],
+    run_id: str,
+) -> WebSemanticInput | None:
+    from infrastructure.reporting.native_web_mermaid_comparison import WEB_BODY_SCHEMA
+
+    if body.get("schema_version") != WEB_BODY_SCHEMA:
+        if "web_projection" in body:
+            raise ValueError("legacy HTML ordinal input cannot claim a Web Mermaid projection")
+        return None
+    from infrastructure.reporting.native_web_mermaid_semantic_source import admitted_web_semantic_input
+
+    web = admitted_web_semantic_input(scope, artifact, reader, canonical, run_id=run_id)
+    witness = body.get("web_projection")
+    if web is None or not isinstance(witness, dict) or witness.get("writer") != web.binding():
+        raise ValueError("HTML ordinal Web input lacks its verified actual Stage writer and source occurrences")
+    return web
+
+
+def _web_ordinal_binding(web: WebSemanticInput) -> dict[str, Any]:
+    return {"schema_version": "template-native-html-ordinal-web-projection-v1", "writer": web.binding()}
 
 
 def _owned_occurrences(
@@ -327,6 +357,9 @@ def observe_html_hydration_ordinals(
     if compose_html_ordinal_input(bodies, frontmatter_count=frontmatter_count) != content:
         raise ValueError("HTML ordinal own held input composition differs from the actual HTMLsafe writer")
     body = html_source["body"]
+    web = _web_ordinal_input(scope, artifact, reader, content, body, owner.run_id)
+    if web is not None:
+        content = web.writer.content
     body_cwd = (
         _held(body["source"], reader).path.parent / "semantic-crossref-owner"
         if body["crossref_filter"] is not None
@@ -373,12 +406,18 @@ def observe_html_hydration_ordinals(
         "comparison_completed": False,
         "occurrences": [],
     }
+    if web is not None:
+        attempt["web_projection"] = _web_ordinal_binding(web)
     try:
         if selected:
             annotated_bodies, anchors = annotate_manuscript_ordinals(bodies, tuple(selected))
             annotated = compose_html_ordinal_input(
                 annotated_bodies, frontmatter_count=frontmatter_count, boundary_bodies=bodies
             )
+            if web is not None:
+                from infrastructure.reporting.native_html_mermaid_ordinals import transport_web_ordinal_markers
+
+                annotated = transport_web_ordinal_markers(annotated, anchors, web)
             ranges = require_unannotated_parser_bytes(annotated, markdown.content, anchors)
             local = runtime.freeze("html-ordinal-source.md", annotated)
             local_args = [str(local), *arguments[1:]]
@@ -527,6 +566,13 @@ def replay_html_hydration_ordinals(
         raise ValueError("HTML ordinal readback omitted/reordered own Source inputs")
     selected, tokens = _owned_occurrences(sources, hydration, reader, operation.source, scope, artifact)
     body = html_source["body"]
+    web = _web_ordinal_input(scope, artifact, reader, content, body, run_id)
+    if web is not None:
+        if ordinal.get("web_projection") != _web_ordinal_binding(web):
+            raise ValueError("HTML ordinal replay changed its admitted Web Mermaid writer projection")
+        content = web.writer.content
+    elif "web_projection" in ordinal:
+        raise ValueError("legacy HTML ordinal replay cannot claim a Web Mermaid projection")
     markdown, ast = _held(ordinal["actual_parser_input"], reader), _held(ordinal["actual_parser_ast"], reader)
     raw_markdown, raw_ast = (
         _held(ordinal["actual_original_input"], reader),
@@ -603,6 +649,10 @@ def replay_html_hydration_ordinals(
         annotated = compose_html_ordinal_input(
             bodies, frontmatter_count=_frontmatter_count(reader, scope), boundary_bodies=context_bodies
         )
+        if web is not None:
+            from infrastructure.reporting.native_html_mermaid_ordinals import transport_web_ordinal_markers
+
+            annotated = transport_web_ordinal_markers(annotated, anchors, web)
         raw_annotated = original_source_bytes(
             semantic_owned_sources(
                 reader.root,

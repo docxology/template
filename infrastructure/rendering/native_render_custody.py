@@ -45,7 +45,14 @@ class SourceNativePandoc(Protocol):
         *,
         writer: str,
         environment: dict[str, str] | None = None,
+        web_source: Path | None = None,
     ) -> bool: ...
+
+
+class SourceNativeWebMermaidParser(Protocol):
+    """Run both fixed Web Mermaid Pandoc parser roles on one held input."""
+
+    def __call__(self, input_path: Path, /) -> tuple[bytes, bytes]: ...
 
 
 class SourceNativeMermaid(Protocol):
@@ -82,6 +89,8 @@ class NativeRenderCustody(Protocol):
     """Launchers supplied by the layer that owns a live native producer."""
 
     def pandoc_launcher(self) -> SourceNativePandoc: ...
+
+    def web_mermaid_parser_launcher(self) -> SourceNativeWebMermaidParser: ...
 
     def mermaid_launcher(self) -> SourceNativeMermaid: ...
 
@@ -123,6 +132,7 @@ __all__ = [
     "NativeTexSectionPass",
     "SourceNativeMermaid",
     "SourceNativePandoc",
+    "SourceNativeWebMermaidParser",
     "installed_native_render_custody",
     "native_render_custody",
 ]
