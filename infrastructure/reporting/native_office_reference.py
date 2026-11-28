@@ -258,6 +258,7 @@ def build_office_source_reference(
     if tool["original_exit_code"] != 0 or tool["exit_code"] != 0:
         raise ValueError("actual Office source reference writer failed")
     if artifact.format == "epub":
+        from infrastructure.rendering._epub_figure_links import apply_epub_figure_links
         from infrastructure.rendering._epub_xhtml_sanitizer import sanitize_epub_xhtml
         from infrastructure.rendering.epub_renderer import _normalize_epub_archive
 
@@ -270,6 +271,7 @@ def build_office_source_reference(
             apply_epub_cover_accessibility(package, str(cover_alt))
         if source_epoch is None:
             raise ValueError("Office EPUB reference has no frozen writer epoch")
+        apply_epub_figure_links(package)
         _normalize_epub_archive(package, source_date_epoch=source_epoch)
     else:
         from infrastructure.rendering.office_native_projection import (
