@@ -11,9 +11,14 @@ no module state is patched.
 
 from __future__ import annotations
 
+import posixpath
+import shutil
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from urllib.parse import unquote, urlsplit
+from xml.etree import ElementTree
+from zipfile import ZipFile
 
 import pytest
 
@@ -22,6 +27,7 @@ from infrastructure.rendering import RenderManager
 from infrastructure.rendering._combined_exports import render_combined_docx, render_combined_epub
 from infrastructure.rendering._pandoc_args import combined_pandoc_args
 from infrastructure.rendering.config import RenderingConfig
+from infrastructure.rendering.office_native_projection import W
 
 pytestmark = pytest.mark.timeout(120)
 
@@ -80,7 +86,10 @@ def test_combined_pandoc_args_emits_contract_order(tmp_path: Path) -> None:
 
 def test_combined_pandoc_args_without_bibliographies_omits_citeproc(tmp_path: Path) -> None:
     """No resolved bibliography means no citeproc machinery is appended."""
-    args = combined_pandoc_args([tmp_path], [], edition="ebook", which=lambda _name: _CROSSREF_STUB)
+    args = combined_pandoc_args(
+        [tmp_path], [], edition="ebook", which=lambda _name: _CROSSREF_STUB, link_references=False
+    )
+    assert "--metadata=linkReferences:true" not in args
 
     assert "--citeproc" not in args
     assert not [arg for arg in args if arg.startswith("--bibliography=")]
@@ -138,3 +147,58 @@ def test_combined_lanes_carry_full_resource_path_triple(
     assert any(value.endswith("/output") for value in resource_values), (
         f"figures-parent leg missing from {resource_values}"
     )
+
+
+def test_portable_equation_references_link_to_numbered_target(tmp_path: Path) -> None:
+    """The default native writers link an earlier reference to its numbered equation."""
+    if not shutil.which("pandoc") or not shutil.which("pandoc-crossref"):
+        pytest.skip("Pandoc and pandoc-crossref are required for native equation references")
+
+    manuscript = tmp_path / "manuscript"
+    manuscript.mkdir()
+    label = "eq:portable-model"
+    _combined_md_fixture(
+        tmp_path,
+        f"# Introduction\n\nSee [@{label}].\n\n# Model\n\n$$\ny = x + 1\n$$ {{#{label}}}\n",
+    )
+    manager = _make_manager(tmp_path)
+    reporter = DiagnosticReporter("equation_fixture")
+    render_combined_docx(manager, manuscript, "equation_fixture", reporter)
+    render_combined_epub(manager, manuscript, "equation_fixture", reporter)
+
+    with ZipFile(tmp_path / "output/docx/equation_fixture_combined.docx") as package:
+        document = ElementTree.fromstring(package.read("word/document.xml"))
+    linked_numbers = [
+        link
+        for link in document.iter(W + "hyperlink")
+        if link.get(W + "anchor") and "".join(link.itertext()).strip() == "1"
+    ]
+    assert len(linked_numbers) == 1, "DOCX must link the numbered equation reference"
+    anchor = linked_numbers[0].attrib[W + "anchor"]
+    [start] = [node for node in document.iter(W + "bookmarkStart") if node.get(W + "name") == anchor]
+    [end] = [node for node in document.iter(W + "bookmarkEnd") if node.get(W + "id") == start.get(W + "id")]
+    math = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
+    elements = list(document.iter())
+    assert any(node.tag == math + "oMath" for node in elements[elements.index(start) : elements.index(end)])
+    assert "(1)" in "".join(document.itertext())
+
+    with ZipFile(tmp_path / "output/epub/equation_fixture_combined.epub") as package:
+        sections = {
+            name: ElementTree.fromstring(package.read(name)) for name in package.namelist() if name.endswith(".xhtml")
+        }
+    xhtml = "{http://www.w3.org/1999/xhtml}"
+    references = []
+    for origin, chapter in sections.items():
+        for link in chapter.iter(xhtml + "a"):
+            href = urlsplit(link.get("href", ""))
+            if unquote(href.fragment) == label:
+                references.append((origin, link, href))
+    assert len(references) == 1, "EPUB must link the numbered equation reference"
+    origin, link, href = references[0]
+    target = posixpath.normpath(posixpath.join(posixpath.dirname(origin), unquote(href.path)))
+    assert not href.scheme and not href.netloc and target in sections and target != origin
+    [equation] = [node for node in sections[target].iter() if node.get("id") == label]
+    assert "".join(link.itertext()).strip() == "1"
+    assert "(1)" in "".join(equation.itertext())
+    mathml = "{http://www.w3.org/1998/Math/MathML}"
+    assert list(equation.iter(mathml + "math"))

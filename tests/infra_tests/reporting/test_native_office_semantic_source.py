@@ -19,7 +19,7 @@ from tests.infra_tests.validation._rendered_provenance_helpers import _green_pro
 PROJECT = "templates/template_sia"
 
 
-def _admitted_project(root: Path, *, cross_chapter_figure: bool = False) -> Path:
+def _admitted_project(root: Path, *, cross_chapter_figure: bool = False, numbered_equation: bool = False) -> Path:
     """Bind an invented source fixture under an actual admitted public identity."""
     from infrastructure.rendering.manuscript_composition import write_manuscript_composition
     from infrastructure.validation.rendered_snapshot import build_current_rendered_snapshot
@@ -34,6 +34,8 @@ def _admitted_project(root: Path, *, cross_chapter_figure: bool = False) -> Path
         "@article{invented, author={Doe, Jane}, title={Invented measurement}, year={2020}, "
         "journal={Invented Journal}}\n"
     )
+    if numbered_equation:
+        methods += "\nSee [@eq:source-only-model].\n\n$$\ny = x + 1\n$$ {#eq:source-only-model}\n"
     if cross_chapter_figure:
         from PIL import Image
 

@@ -193,7 +193,7 @@ def build_office_source_reference(
     for binding in source["filters"]:
         args.extend(["--lua-filter", str(root / binding["consumed"]["path"])])
     if source["crossref_runtime"]:
-        args.extend(["--filter", source["crossref_runtime"]["path"]])
+        args.extend(["--metadata=linkReferences:true", "--filter", source["crossref_runtime"]["path"]])
     if source["bibliographies"]:
         args.append("--citeproc")
         for binding in source["bibliographies"]:

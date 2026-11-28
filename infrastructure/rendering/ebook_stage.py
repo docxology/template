@@ -179,6 +179,7 @@ def run_ebook_generation(
         [combined_md.parent, figures_dir, figures_dir.parent],
         bibliographies,
         edition="ebook",
+        link_references=False,
     )
 
     results: dict[str, tuple[bool, str]] = {}  # format → (success, message)
