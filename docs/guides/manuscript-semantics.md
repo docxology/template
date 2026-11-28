@@ -258,6 +258,35 @@ $$ {#eq:update}
    visual. Dynamic caption values and annotations come from the same analysis
    outputs as the plotted data; never copy them by hand.
 
+### Inline Mermaid diagrams
+
+Use a full-line triple-backtick `mermaid` fence, an `<!-- alt: ... -->`
+comment for the image alternative, and a one-line italic caption. Wrap the
+block in a fenced Div with a stable `fig:` label to reference the figure.
+
+````markdown
+::: {#fig:reader_workflow}
+
+```mermaid
+flowchart LR
+  Source["Manuscript"] --> Reader["Reader edition"]
+```
+<!-- alt: An arrow points from the manuscript to the reader edition. -->
+
+*Each reader edition uses the same manuscript source.*
+
+:::
+
+See [@fig:reader_workflow].
+````
+
+Trusted renders can include these figures in enabled PDF, combined and section
+HTML, DOCX, and EPUB exports. Prepare the locked Mermaid CLI and Puppeteer
+Chrome runtime before rendering. [Mermaid and Chrome setup](../../.github/actions/setup-docs-lint/README.md)
+
+Wrap a tutorial snippet in a four-backtick `markdown` fence, as shown above,
+to keep the inner Mermaid fence literal in HTML, DOCX, and EPUB.
+
 ## 4. Tables
 
 ### Syntax — 4. Tables
