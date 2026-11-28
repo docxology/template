@@ -14,6 +14,7 @@ from infrastructure.publishing.zenodo.models import DepositionResult
 from infrastructure.publishing.zenodo.publish import (
     publish_new_version_to_zenodo,
     publish_to_zenodo,
+    reserve_zenodo_deposition,
 )
 from infrastructure.publishing.models import AuthorRecord, PublicationMetadata
 from infrastructure.publishing.zenodo.publish import deposition_metadata_dict
@@ -82,6 +83,53 @@ class TestDepositionMetadataDict:
         payload = deposition_metadata_dict(metadata, prereserve_doi=True)
         assert payload["prereserve_doi"] is True
         assert "prereserve_doi" not in deposition_metadata_dict(metadata)
+
+
+def test_deposit_preview_keeps_placeholders_and_honors_description_override() -> None:
+    abstract = "Results for {{TRACK_COUNT}} tracks."
+    metadata = PublicationMetadata(title="Preview", authors=["Author"], abstract=abstract, keywords=[])
+    assert deposition_metadata_dict(metadata)["description"] == abstract
+
+    metadata.zenodo_description_override = "Verified results for seven tracks."
+    reserved = deposition_metadata_dict(metadata, prereserve_doi=True)
+    assert reserved["description"] == metadata.zenodo_description_override
+    assert metadata.abstract == abstract
+
+    metadata.deposit_description = "Verified results with release links."
+    assert deposition_metadata_dict(metadata)["description"] == metadata.deposit_description
+
+
+@pytest.mark.parametrize("route", ["create", "update", "reserve-version", "publish-new-version"])
+def test_unresolved_production_description_refuses_before_http(route, zenodo_test_server) -> None:
+    base_url = zenodo_test_server.url_for("")
+    client = ZenodoClient(ZenodoConfig(access_token="", sandbox=False, base_url=base_url))
+    description = "Results for {{TRACK_COUNT}} tracks, mean {{mean_error:.2f}}."
+    payload = {"description": description}
+    metadata = PublicationMetadata(title="Unresolved", authors=["Author"], abstract=description, keywords=[])
+    previous = "10.5281/zenodo.7"
+
+    with pytest.raises(PublishingError, match="unresolved manuscript tokens: TRACK_COUNT, mean_error"):
+        if route == "create":
+            client.create_deposition(payload)
+        elif route == "update":
+            client.update_deposition_metadata("7", payload)
+        elif route == "reserve-version":
+            reserve_zenodo_deposition(metadata, "", sandbox=False, base_url=base_url, existing_doi=previous)
+        else:
+            publish_new_version_to_zenodo(metadata, [], "", previous, sandbox=False, base_url=base_url)
+    assert zenodo_test_server.log == []
+
+
+def test_description_guard_uses_the_effective_zenodo_environment() -> None:
+    metadata = {"description": "Draft {{TRACK_COUNT}} tracks."}
+    sandbox = ZenodoClient(ZenodoConfig(access_token="", sandbox=False, base_url="https://sandbox.zenodo.org/api"))
+    sandbox.validate_deposition_metadata(metadata)
+
+    production = ZenodoClient(ZenodoConfig(access_token="", base_url="https://zenodo.org/api"))
+    with pytest.raises(PublishingError, match="unresolved manuscript tokens"):
+        production.validate_deposition_metadata(metadata)
+    production.validate_deposition_metadata({"description": "Verified seven tracks."})
+    production.validate_deposition_metadata({"title": "Partial metadata update"})
 
 
 class TestDepositionResult:
