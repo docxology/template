@@ -6,10 +6,9 @@ This section details the complete experimental configuration used to generate th
 
 The optimization target is the quadratic objective function defined in [@eq:quadratic_objective]:
 
-\begin{equation}
-\label{eq:quadratic_objective}
+$$
 f(x) = \frac{1}{2} x^T A x - b^T x
-\end{equation}
+$$ {#eq:quadratic_objective}
 
 with $A = {{CONFIG_QUADRATIC_A}}$ and $b = {{CONFIG_QUADRATIC_B}}$, yielding the analytical optimum at $x^* = {{RESULT_OPTIMUM_X}}$ with $f(x^*) = {{RESULT_OPTIMUM_F}}$.
 
