@@ -34,6 +34,7 @@ from infrastructure.core.logging.utils import (  # noqa: E402
 from infrastructure.publishing.release.release_workflow import (  # noqa: E402
     ReleaseRequest,
     resolve_combined_pdf,
+    resolve_config_path,
     run_release_workflow,
 )
 from infrastructure.publishing.preflight import publishing_preflight  # noqa: E402
@@ -103,14 +104,15 @@ def main(argv: list[str] | None = None) -> int:
             ),
         }
         try:
+            config_path = resolve_config_path(repo_root, args.project)
             manifest = publishing_preflight(
                 repo_root,
                 args.project,
-                [combined_pdf, repo_root / "projects" / args.project / "manuscript/config.yaml"],
+                [combined_pdf, config_path],
                 credential_sources,
                 github_repository=None if args.skip_github else github_repo,
             )
-        except ValueError as exc:
+        except (ValueError, PublishingError) as exc:
             logger.error("Publishing preflight failed: %s", exc)
             return 2
         logger.info("Publishing preflight: %s", json.dumps(manifest, sort_keys=True))
