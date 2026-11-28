@@ -86,12 +86,13 @@ def _author_records_from_config(config: dict[str, Any]) -> tuple[list[str], list
 
 
 def _config_project_root(config_path: Path) -> Path:
-    """Find the project above the conventional or docs manuscript directory."""
+    """Find the owning project for registered and conventional manuscript configs."""
     project_root = config_path.parent.parent
     if (
         config_path.parent.name == "manuscript"
         and project_root.name == "docs"
         and _repo_root_and_qualified_name(project_root) is None
+        and _repo_root_and_qualified_name(project_root.parent) is not None
     ):
         return project_root.parent
     return project_root

@@ -188,6 +188,7 @@ def _normalize_github_repository(value: object, *, source: str) -> str:
 
 def resolve_publication_config_path(project_root: Path) -> Path:
     """Resolve the canonical source config within a confined project root."""
+    project_root = project_root.absolute()
     manuscript_dir = resolve_source_manuscript_dir(
         project_root,
         check_candidate=lambda path: _reject_symlink_components(project_root, path),

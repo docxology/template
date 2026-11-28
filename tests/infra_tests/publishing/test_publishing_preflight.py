@@ -1,11 +1,16 @@
 """State-changing publishing preflight tests."""
 
+from contextlib import chdir
 from pathlib import Path
 import hashlib
 
 import pytest
 
-from infrastructure.publishing.preflight import PublicationPayloadManifest, publishing_preflight
+from infrastructure.publishing.preflight import (
+    PublicationPayloadManifest,
+    publishing_preflight,
+    resolve_publication_config_path,
+)
 
 
 def _public_project(
@@ -143,6 +148,18 @@ def test_preflight_uses_canonical_manuscript_config(tmp_path: Path, conventional
             preflight()
     else:
         assert preflight()["targets"] == {"github": "docxology/template_code_project"}
+
+
+def test_resolve_publication_config_path_accepts_relative_project_root(tmp_path: Path) -> None:
+    project, _ = _public_project(tmp_path)
+    manuscript = project / "docs/manuscript"
+    manuscript.mkdir(parents=True)
+    config_path = manuscript / "config.yaml"
+    config_path.write_text("publication: {}\n", encoding="utf-8")
+    (manuscript / "00_abstract.md").write_text("# Abstract\n\nExample text.\n", encoding="utf-8")
+
+    with chdir(tmp_path):
+        assert resolve_publication_config_path(project.relative_to(tmp_path)) == config_path
 
 
 def test_preflight_refuses_symlinked_standalone_config(tmp_path: Path) -> None:
