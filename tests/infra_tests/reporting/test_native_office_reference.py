@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import json
+from hashlib import sha1
 import shutil
 import sys
 import time
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
+from xml.etree import ElementTree
+from zipfile import ZipFile
 
 import pytest
 
@@ -114,6 +118,55 @@ def test_actual_source_only_package_and_readback_preserve_unresolved_coverage(tm
     changed_table = inspect_office_table_readback(source_ast, changed_ast)
     assert changed_table["status"] == "failed"
     assert changed_table["findings"] == [{"code": "office.table.rows", "table": 0}]
+
+
+@pytest.mark.parametrize("kind", ("docx", "epub"))
+def test_actual_source_reference_links_numbered_equation(tmp_path: Path, kind: str) -> None:
+    if not shutil.which("pandoc") or not shutil.which("pandoc-crossref"):
+        pytest.skip("Pandoc and pandoc-crossref are required for native reference links")
+    _admitted_project(tmp_path, numbered_equation=True)
+    write_rendered_provenance_receipt(tmp_path, PROJECT)
+    directory = tmp_path / "output/readiness/equation-reference"
+    directory.mkdir(parents=True)
+    reference = build_office_source_reference(
+        tmp_path,
+        directory,
+        PROJECT,
+        NativeArtifact(f"manuscript:{kind}", kind, f"missing-candidate.{kind}"),
+        SnapshotReader(tmp_path),
+        env=native_environment(tmp_path, Path(sys.executable), directory),
+        deadline=time.monotonic() + 45,
+        run_id="numbered-equation-reference",
+    )
+    assert reference["writer"]["original_exit_code"] == 0
+    source_ast = (tmp_path / reference["source"]["ast"]["path"]).read_text()
+    label = "eq:source-only-model"
+    assert f"#{label}" in source_ast, "independent source parse lost the equation link"
+
+    with ZipFile(tmp_path / reference["package"]["path"]) as package:
+        if kind == "docx":
+            word = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+            xml = ElementTree.fromstring(package.read("word/document.xml"))
+            hashed = "_" + sha1(label.encode(), usedforsecurity=False).hexdigest()[-39:]
+            [target] = [
+                node.get(word + "name")
+                for node in xml.iter(word + "bookmarkStart")
+                if node.get(word + "name") in (label, hashed)
+            ]
+            [link] = [node for node in xml.iter(word + "hyperlink") if node.get(word + "anchor") == target]
+        else:
+            xhtml = "{http://www.w3.org/1999/xhtml}"
+            chapters = [
+                ElementTree.fromstring(package.read(name)) for name in package.namelist() if name.endswith(".xhtml")
+            ]
+            [link] = [
+                node
+                for chapter in chapters
+                for node in chapter.iter(xhtml + "a")
+                if unquote(urlsplit(node.get("href", "")).fragment) == label
+            ]
+            assert any(node.get("id") == label for chapter in chapters for node in chapter.iter())
+    assert "".join(link.itertext()).strip() == "1"
 
 
 def test_source_reference_epub_repairs_cross_chapter_figure_before_finalization(tmp_path: Path) -> None:

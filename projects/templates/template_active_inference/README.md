@@ -86,11 +86,11 @@ infrastructure, pipeline stages, or cross-template validation.
 
 ### Python and dependency compatibility
 
-This project requires Python >=3.14 and tests Python 3.14/3.15. Its lock uses
-PyMDP 1.0.5 with JAX/JAXlib 0.11.1. PyMDP 1.0.4 caps JAX/JAXlib below 0.11.1,
-and the resulting jaxlib 0.11.0 lock cannot install on the tested Python 3.15
-environment. Keep the direct `jaxlib>=0.11.1` wheel-compatibility floor rather
-than disabling the declared Python 3.15 gate.
+This project requires Python 3.14 or later and tests Python 3.14 and 3.15. Run
+`uv sync --locked --extra dev` from this project directory to install the
+locked versions of PyMDP, JAX, and JAXlib. The direct `jaxlib>=0.11.1`
+requirement preserves wheel compatibility for Python 3.15. [Project lock](uv.lock) ·
+[Package requirements](pyproject.toml)
 
 Dependency changes need the independent Bayes, normalized-policy and finite-EFE
 contracts in [`tests/test_pymdp_api_contract.py`](tests/test_pymdp_api_contract.py)

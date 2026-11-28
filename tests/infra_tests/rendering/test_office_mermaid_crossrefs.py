@@ -55,7 +55,6 @@ def test_projected_mermaid_figure_resolves_in_docx_and_epub(tmp_path: Path) -> N
     combined.parent.mkdir()
     combined.write_text(project_office_mermaid_figures(preprocessed, source).content, encoding="utf-8")
     args = combined_pandoc_args([combined.parent, figures_dir, tmp_path], [], edition="Office")
-    args.append("--metadata=linkReferences:true")
 
     docx = render_docx(
         combined,
