@@ -145,11 +145,53 @@ _AUTORESEARCH_PRODUCERS = (
 )
 
 
+# Code and Search build their dashboards from current Stage 02 results.
+CODE_ANALYSIS_SCOPE = "templates/template_code_project"
+SEARCH_ANALYSIS_SCOPE = "templates/template_search_project"
+_DASHBOARD_PRODUCERS = (
+    "infrastructure/reporting/_interactive_models.py",
+    "infrastructure/reporting/_interactive_html.py",
+    "infrastructure/reporting/interactive_dashboard.py",
+)
+_DASHBOARD_ANALYSIS: dict[str, dict[str, tuple[str, ...]]] = {
+    CODE_ANALYSIS_SCOPE: {
+        "scripts": (
+            "optimization_analysis.py",
+            "04_benchmark_stage.py",
+            "build_dashboard.py",
+            "generate_api_docs.py",
+            "z_generate_manuscript_variables.py",
+        ),
+        "inputs": (),
+        "producers": (
+            "src/template_code_project/dashboard/dashboard.py",
+            "src/template_code_project/dashboard/dashboard_panels.py",
+        ),
+    },
+    SEARCH_ANALYSIS_SCOPE: {
+        "scripts": (
+            "run_search_pipeline.py",
+            "y_generate_search_figures.py",
+            "z_generate_manuscript_variables.py",
+            "zz_generate_review_report.py",
+            "zzz_build_dashboard.py",
+        ),
+        "inputs": ("data/corpus.json", "review_config.yaml", "manuscript/references.bib"),
+        "producers": (
+            "src/template_search_project/search/search_pipeline_cli.py",
+            "src/template_search_project/analysis/review_report.py",
+            "src/template_search_project/publish/dashboard.py",
+        ),
+    },
+}
+
+
 def _dependent_analysis(root: Path, tracked: dict[str, dict[str, str]], mode: str) -> dict[str, dict[str, Any]]:
     """Bind the reviewed analysis chains while preserving generated ownership."""
     if mode == "rebind-only":
         return {}
-    if not {DEPENDENT_ANALYSIS_SCOPE, AUTORESEARCH_ANALYSIS_SCOPE}.issubset(PUBLIC_PROJECT_NAMES):
+    scopes = {DEPENDENT_ANALYSIS_SCOPE, AUTORESEARCH_ANALYSIS_SCOPE, *_DASHBOARD_ANALYSIS}
+    if not scopes.issubset(PUBLIC_PROJECT_NAMES):
         raise ValueError("dependent analysis must belong to the canonical public roster")
 
     def bindings(paths: tuple[str, ...]) -> list[dict[str, Any]]:
@@ -174,18 +216,17 @@ def _dependent_analysis(root: Path, tracked: dict[str, dict[str, str]], mode: st
     producer_bindings = bindings(_DEPENDENT_PRODUCERS)
     from infrastructure.core.script_discovery import discover_analysis_scripts
 
-    scripts = tuple(
-        path.relative_to(root).as_posix() for path in discover_analysis_scripts(root, DEPENDENT_ANALYSIS_SCOPE)
-    )
+    def selected_scripts(scope: str) -> tuple[str, ...]:
+        return tuple(path.relative_to(root).as_posix() for path in discover_analysis_scripts(root, scope))
+
+    scripts = selected_scripts(DEPENDENT_ANALYSIS_SCOPE)
     charts, decks = _DEPENDENT_PRODUCERS[1:3]
     if charts not in scripts or decks not in scripts or scripts.index(charts) >= scripts.index(decks):
         raise ValueError("dependent Pitch Stage 02 must select its charts before its deck producer")
-    autoresearch_scripts = tuple(
-        path.relative_to(root).as_posix() for path in discover_analysis_scripts(root, AUTORESEARCH_ANALYSIS_SCOPE)
-    )
+    autoresearch_scripts = selected_scripts(AUTORESEARCH_ANALYSIS_SCOPE)
     if autoresearch_scripts != _AUTORESEARCH_SCRIPTS:
         raise ValueError("dependent Autoresearch Stage 02 must select its loop before its hydration producer")
-    return {
+    plan: dict[str, dict[str, Any]] = {
         DEPENDENT_ANALYSIS_SCOPE: {
             "inputs": input_bindings,
             "producers": producer_bindings,
@@ -199,6 +240,41 @@ def _dependent_analysis(root: Path, tracked: dict[str, dict[str, str]], mode: st
             "stage": _AUTORESEARCH_PRODUCERS[0],
         },
     }
+    for scope, declaration in _DASHBOARD_ANALYSIS.items():
+        prefix = f"projects/{scope}/"
+        config_path = prefix + "manuscript/config.yaml"
+        dashboard_inputs = bindings((config_path, *(prefix + path for path in declaration["inputs"])))
+        scripts = tuple(prefix + "scripts/" + name for name in declaration["scripts"])
+        producers = bindings(
+            (
+                _DEPENDENT_PRODUCERS[0],
+                *scripts,
+                *(prefix + path for path in declaration["producers"]),
+                *_DASHBOARD_PRODUCERS,
+            )
+        )
+        if selected_scripts(scope) != scripts:
+            raise ValueError(f"dependent {scope} Stage 02 must select its complete producer chain in order")
+        if scope == SEARCH_ANALYSIS_SCOPE:
+            config = yaml.safe_load(_regular(root, config_path))
+            project = config.get("project_config") if isinstance(config, dict) else None
+            required = (
+                (config, "llm", {"enabled": False}),
+                (project, "search", {"sources": ["local"], "local_corpus": "data/corpus.json", "paperclip": False}),
+                (project, "enrichment", {"fetch_abstracts": False, "fetch_fulltext": False}),
+                (project, "deep_search", {"enabled": False}),
+            )
+            for container, section, values in required:
+                group = container.get(section) if isinstance(container, dict) else None
+                if not isinstance(group, dict) or any(group.get(key) != value for key, value in values.items()):
+                    raise ValueError(f"dependent Search Stage 02 requires its offline Source configuration: {section}")
+        plan[scope] = {
+            "inputs": dashboard_inputs,
+            "producers": producers,
+            "analysis_scripts": bindings(scripts),
+            "stage": _DEPENDENT_PRODUCERS[0],
+        }
+    return plan
 
 
 def _inventory_plan(root: Path, source_sha: str, version: str, mode: str = "refresh") -> dict[str, Any]:

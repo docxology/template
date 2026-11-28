@@ -77,6 +77,9 @@ exposes the `InteractiveDashboard` builder API.
   `render_summary_text()` render the plaintext companions.
 - `write(html_path, json_path=None, txt_path=None, invariants_path=None)`
   writes the artefacts and returns a dict of artefact name → resolved `Path`.
+- HTML, JSON, and text use the shared build timestamp. Set
+  `SOURCE_DATE_EPOCH` explicitly or enable deterministic mode to use the
+  supplied repository’s Git commit. Ordinary live builds use UTC wall time.
 
 Boundaries: the builder does not run a simulation — callers pass in already
 computed payloads. Invariant results are recorded as evaluated, never forced to

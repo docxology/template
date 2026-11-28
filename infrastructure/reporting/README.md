@@ -98,7 +98,7 @@ The reporting module provides reporting capabilities for pipeline execution, inc
   and root bundle, use exact-byte ordering for largest files, and declare
   `project-output` or Stage 5 `stage5-delivery-mirror` scope; source and copied
   JSON/text reports are written byte-identically
-- **Interactive simulation dashboards** (`interactive_dashboard.py`) — project-agnostic builder for self-contained Plotly dashboards with multi-view linked panels, live controls, and plaintext invariants. See [`AGENTS.md`](AGENTS.md#interactive-simulation-dashboard-interactive_dashboardpy).
+- **Interactive simulation dashboards** (`interactive_dashboard.py`) — project-agnostic builder for self-contained Plotly dashboards with multi-view linked panels, live controls, and plaintext invariants. HTML, JSON, and text use the same pinned build time when `SOURCE_DATE_EPOCH` is set. See [`AGENTS.md`](AGENTS.md#interactive-simulation-dashboard-interactive_dashboardpy).
 
 ## Architecture
 
