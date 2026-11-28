@@ -209,12 +209,9 @@ To add a figure that appears in `03_results.md`:
 
 Use `$...$` for inline math and `$$...$$` for display equations. Pandoc converts these to LaTeX automatically.
 
-For numbered, referable equations, either attach a Pandoc-crossref anchor
-with `{#eq:label}` directly after the closing `$$`, or use a LaTeX
-`\begin{equation}...\label{eq:label}...\end{equation}` block (the
-manuscript's 02_methodology.md and 03_results.md use this latter form for
-`eq:` labels). Both forms are recognised by Pandoc-crossref; reference either
-with `[@eq:label]`.
+For numbered equations, place a Pandoc-crossref anchor `{#eq:label}`
+directly after the closing `$$` and cite it with `[@eq:label]`. Code Project
+uses this form so the HTML reader can link to the equation.
 
 ```markdown
 $$

@@ -36,10 +36,9 @@ The analysis exercises [`infrastructure.scientific.benchmarking.benchmark_functi
 
 For quadratic functions $f(x) = \frac{1}{2}x^T A x - b^T x$ where $A$ is positive definite, the convergence factor becomes [@bertsekas1999nonlinear]:
 
-\begin{equation}
-\label{eq:convergence_factor}
+$$
 \rho = \frac{|\lambda_{\max} - \alpha\lambda_{\min}|}{|\lambda_{\min} + \alpha\lambda_{\max}|}
-\end{equation}
+$$ {#eq:convergence_factor}
 
 Optimal convergence occurs when $\alpha = \frac{2}{\lambda_{\min} + \lambda_{\max}}$, yielding $\rho = \frac{\kappa - 1}{\kappa + 1}$.
 
