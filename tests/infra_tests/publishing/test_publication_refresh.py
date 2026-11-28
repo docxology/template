@@ -34,10 +34,14 @@ from tests.infra_tests.validation._rendered_provenance_helpers import (
 )
 from infrastructure.publishing.publication_refresh_custody import (
     AUTORESEARCH_ANALYSIS_SCOPE,
+    CODE_ANALYSIS_SCOPE,
     DEPENDENT_ANALYSIS_SCOPE,
+    SEARCH_ANALYSIS_SCOPE,
     _AUTORESEARCH_INPUTS,
     _AUTORESEARCH_PRODUCERS,
     _AUTORESEARCH_SCRIPTS,
+    _DASHBOARD_ANALYSIS,
+    _DASHBOARD_PRODUCERS,
     _DEPENDENT_INPUTS,
     _DEPENDENT_PRODUCERS,
     _inventory_plan,
@@ -134,6 +138,20 @@ def repository(tmp_path: Path) -> Path:
     config = root / _AUTORESEARCH_INPUTS[0]
     analysis = yaml.safe_load((ROOT / _AUTORESEARCH_INPUTS[0]).read_text())["analysis"]
     config.write_text(config.read_text() + yaml.safe_dump({"analysis": analysis}))
+    for scope, declaration in _DASHBOARD_ANALYSIS.items():
+        prefix = f"projects/{scope}/"
+        relative = prefix + "manuscript/config.yaml"
+        authored = yaml.safe_load((ROOT / relative).read_text())
+        fixture = yaml.safe_load((root / relative).read_text())
+        fixture["analysis"] = authored["analysis"]
+        if scope == SEARCH_ANALYSIS_SCOPE:
+            fixture.update(llm=authored["llm"], project_config=authored["project_config"])
+        _write(root, relative, yaml.safe_dump(fixture))
+        scripts = tuple("scripts/" + name for name in authored["analysis"]["scripts"])
+        for path in (*scripts, *declaration["inputs"], *declaration["producers"]):
+            _write(root, prefix + path, (ROOT / prefix / path).read_bytes())
+    for path in _DASHBOARD_PRODUCERS:
+        _write(root, path, (ROOT / path).read_bytes())
     _commit(root)
     return root
 
@@ -519,7 +537,12 @@ def test_dependent_pitch_analysis_plan_is_exact_source_bound_at_either_root_vers
     base = git(repository, "rev-parse", "HEAD").decode().strip()
     plan = build_plan(repository, base, version)
     assert plan["platform_version"] == version
-    assert set(plan["dependent_analysis"]) == {DEPENDENT_ANALYSIS_SCOPE, AUTORESEARCH_ANALYSIS_SCOPE}
+    assert set(plan["dependent_analysis"]) == {
+        DEPENDENT_ANALYSIS_SCOPE,
+        AUTORESEARCH_ANALYSIS_SCOPE,
+        CODE_ANALYSIS_SCOPE,
+        SEARCH_ANALYSIS_SCOPE,
+    }
     assert plan["publication_copies"] == [scope for scope in PUBLIC_PROJECT_NAMES if scope in (ACTIVE, META)]
     bound = plan["dependent_analysis"][DEPENDENT_ANALYSIS_SCOPE]
     for row in [*bound["inputs"], *bound["producers"], *bound["analysis_scripts"]]:
@@ -554,6 +577,84 @@ def test_autoresearch_refresh_runs_current_loop_before_rendering(repository: Pat
         _plan(repository)
 
 
+@pytest.mark.parametrize("scope", [CODE_ANALYSIS_SCOPE, SEARCH_ANALYSIS_SCOPE])
+def test_dashboard_refresh_binds_current_analysis_before_rendering(repository: Path, scope: str) -> None:
+    plan = _plan(repository)
+    bound = plan["dependent_analysis"][scope]
+    prefix = f"projects/{scope}/"
+    config_path = prefix + "manuscript/config.yaml"
+    selected = yaml.safe_load((ROOT / config_path).read_text())["analysis"]["scripts"]
+    assert [row["path"] for row in bound["analysis_scripts"]] == [prefix + "scripts/" + name for name in selected]
+    expected_inputs = [config_path]
+    if scope == SEARCH_ANALYSIS_SCOPE:
+        expected_inputs.extend(
+            prefix + path for path in ("data/corpus.json", "review_config.yaml", "manuscript/references.bib")
+        )
+    assert [row["path"] for row in bound["inputs"]] == expected_inputs
+    producer_paths = {row["path"] for row in bound["producers"]}
+    assert {row["path"] for row in bound["analysis_scripts"]} <= producer_paths
+    assert "infrastructure/reporting/_interactive_models.py" in producer_paths
+    for row in [*bound["inputs"], *bound["producers"], *bound["analysis_scripts"]]:
+        relative = row["path"]
+        body = (repository / relative).read_bytes()
+        assert row["blob"] == git(repository, "rev-parse", "HEAD:" + relative).decode().strip()
+        assert row["sha256"] == hashlib.sha256(body).hexdigest()
+        assert row["bytes"] == len(body)
+    assert bound["stage"] == "scripts/pipeline/stage_02_analysis.py"
+    label = scope.replace("/", "__")
+    python = str(repository / ".venv/bin/python")
+    assert generation_commands(repository, plan, [scope]) == [
+        (label + "-analysis", [python, bound["stage"], "--project", scope]),
+        (
+            label + "-generate",
+            [
+                python,
+                "scripts/maintenance/refresh_rendered_provenance.py",
+                "--project",
+                scope,
+                "--no-analysis-recovery",
+            ],
+        ),
+    ]
+    assert all(path not in plan["allowed"] for path in expected_inputs)
+
+
+@pytest.mark.parametrize("scope", [CODE_ANALYSIS_SCOPE, SEARCH_ANALYSIS_SCOPE])
+@pytest.mark.parametrize("change", ["omit", "reverse"])
+def test_dashboard_refresh_refuses_incomplete_or_reordered_analysis(repository: Path, scope: str, change: str) -> None:
+    path = repository / "projects" / scope / "manuscript/config.yaml"
+    config = yaml.safe_load(path.read_text())
+    scripts = config["analysis"]["scripts"]
+    config["analysis"]["scripts"] = scripts[:-1] if change == "omit" else scripts[::-1]
+    path.write_text(yaml.safe_dump(config))
+    _commit(repository)
+    with pytest.raises(ValueError, match="complete producer chain in order"):
+        _plan(repository)
+
+
+@pytest.mark.parametrize(
+    ("section", "key", "replacement"),
+    [
+        ("search", "local_corpus", "data/other.json"),
+        ("search", "sources", ["other"]),
+        ("enrichment", "fetch_fulltext", True),
+        ("deep_search", "enabled", True),
+        ("llm", "enabled", True),
+    ],
+)
+def test_search_refresh_requires_offline_source_configuration(
+    repository: Path, section: str, key: str, replacement: str | list[str] | bool
+) -> None:
+    path = repository / "projects" / SEARCH_ANALYSIS_SCOPE / "manuscript/config.yaml"
+    config = yaml.safe_load(path.read_text())
+    groups = config if section == "llm" else config["project_config"]
+    groups[section][key] = replacement
+    path.write_text(yaml.safe_dump(config))
+    _commit(repository)
+    with pytest.raises(ValueError, match=f"offline Source configuration: {section}"):
+        _plan(repository)
+
+
 @pytest.mark.parametrize("subject", ["private_subject", "../template_template", "root"])
 def test_dependent_analysis_refuses_private_or_unknown_subjects(repository: Path, subject: str) -> None:
     config = repository / ("projects/" + DEPENDENT_ANALYSIS_SCOPE + "/manuscript/config.yaml")
@@ -565,7 +666,16 @@ def test_dependent_analysis_refuses_private_or_unknown_subjects(repository: Path
         _plan(repository)
 
 
-@pytest.mark.parametrize("target", [_DEPENDENT_PRODUCERS[0], _DEPENDENT_PRODUCERS[1], _DEPENDENT_INPUTS[0]])
+@pytest.mark.parametrize(
+    "target",
+    [
+        _DEPENDENT_PRODUCERS[0],
+        _DEPENDENT_PRODUCERS[1],
+        _DEPENDENT_INPUTS[0],
+        f"projects/{CODE_ANALYSIS_SCOPE}/scripts/build_dashboard.py",
+        f"projects/{SEARCH_ANALYSIS_SCOPE}/data/corpus.json",
+    ],
+)
 def test_dependent_analysis_refuses_missing_tracked_producer_or_input(repository: Path, target: str) -> None:
     git(repository, "rm", "--", target)
     _commit(repository)

@@ -1,13 +1,12 @@
 # Publishing Module
 
-The coordinated publication refresh v3 plan owns one explicit dependent consumer:
-Pitch reads COUNTS/version facts into chart DATA and PDF/PPTX content. Default
-refresh runs canonical Stage 02 then the existing refresh sequentially for Pitch,
-in the same provider wave and prepared authentic SDK. It retains fifteen tracked
-publication-copy projects and nine unchanged rebinds. Rebind-only still routes all
-25 projects through strict unchanged-output revalidation with no analysis/render
-fallback. Source-bound input/producer hashes add no generated ownership; only the
-existing tracked regular output/sheaf paths may enter the reviewed patch.
+The coordinated publication refresh v4 plan regenerates all 25 canonical public
+projects. For Pitch, Autoresearch, Code and Search it first runs canonical Stage 02
+in the same prepared provider wave. A failed analysis stops that project's
+refresh. Source-bound input and producer hashes preserve custody. Generated
+ownership comes from tracked output and sheaf paths and verified artifact
+manifest transitions. Rebind-only routes all 25 projects through strict
+unchanged-output revalidation without analysis or rendering.
 
 The hosted controller runs plan, locked preparation, generation, candidate,
 strict verification and capture in one `run` payload under the existing fresh
