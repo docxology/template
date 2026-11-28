@@ -12,10 +12,12 @@ from __future__ import annotations
 import stat
 import zipfile
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
 from pathlib import PurePosixPath
+from posixpath import relpath
 from typing import Protocol, cast
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 _CONTAINER_MEMBER = "META-INF/container.xml"
 _CONTAINER_NAMESPACE = "urn:oasis:names:tc:opendocument:xmlns:container"
@@ -24,6 +26,12 @@ _XHTML_NAMESPACE = "http://www.w3.org/1999/xhtml"
 _XHTML_MEDIA_TYPE = "application/xhtml+xml"
 _SVG_NAMESPACE = "http://www.w3.org/2000/svg"
 _XLINK_NAMESPACE = "http://www.w3.org/1999/xlink"
+_XML_NAMESPACE = "http://www.w3.org/XML/1998/namespace"
+_XHTML_ANCHOR = f"{{{_XHTML_NAMESPACE}}}a"
+_XHTML_FIGURE = f"{{{_XHTML_NAMESPACE}}}figure"
+_XHTML_BASE = f"{{{_XHTML_NAMESPACE}}}base"
+_XHTML_INERT = frozenset(f"{{{_XHTML_NAMESPACE}}}{tag}" for tag in ("template", "script", "style"))
+_HTML_MEMBER_SUFFIXES = frozenset({".xhtml", ".html", ".htm"})
 
 # These limits are intentionally generous relative to the template's real
 # publication packages while still bounding memory, CPU, and archive fan-out.
@@ -51,6 +59,28 @@ class _XmlElement(Protocol):
     def itertext(self) -> Iterable[str]:
         """Yield text content from this element and its descendants."""
         ...
+
+
+@dataclass(frozen=True)
+class _ChapterLinks:
+    """Active destinations and document-relative links in one XHTML member."""
+
+    destinations: Counter[str]
+    figures: set[str]
+    references: list[tuple[int, str]]
+
+
+@dataclass(frozen=True)
+class _BrokenFigureLink:
+    """A real link with a missing target and its optional unique relocation."""
+
+    member: str
+    ordinal: int
+    href: str
+    replacement: str | None
+
+    def error(self) -> ValueError:
+        return ValueError(f"EPUB figure link has no destination in its target XHTML: {self.member} -> {self.href}")
 
 
 def _canonical_member_name(value: str) -> str | None:
@@ -299,8 +329,82 @@ def _validate_xhtml_images(
             raise ValueError(f"EPUB SVG image requires non-blank accessible text: {document_member}")
 
 
-def validate_epub_package(archive: zipfile.ZipFile) -> None:
-    """Validate one open EPUB's bounded ZIP, container, OPF, and XHTML chain."""
+def _chapter_links(document: _XmlElement) -> _ChapterLinks:
+    """Index live XHTML IDs, legacy anchor names, and ordinary local links."""
+    anchor_ordinals = {id(node): index for index, node in enumerate(document.findall(f".//{_XHTML_ANCHOR}"))}
+    destinations: Counter[str] = Counter()
+    figures: set[str] = set()
+    references: list[tuple[int, str]] = []
+    has_document_base = False
+    pending = [(document, True)]
+    while pending:
+        node, document_relative = pending.pop()
+        document_relative = document_relative and not node.get(f"{{{_XML_NAMESPACE}}}base")
+        identifiers = {key for key in (node.get("id"), node.get(f"{{{_XML_NAMESPACE}}}id")) if key}
+        if node.tag == _XHTML_FIGURE:
+            figures.update(identifiers)
+        elif node.tag == _XHTML_BASE and node.get("href") is not None:
+            has_document_base = True
+        elif node.tag == _XHTML_ANCHOR:
+            if name := node.get("name"):
+                identifiers.add(name)
+            href = node.get("href")
+            if document_relative and href and "#" in href:
+                references.append((anchor_ordinals[id(node)], href))
+        destinations.update(identifiers)
+        if node.tag not in _XHTML_INERT:
+            pending.extend((child, document_relative) for child in reversed(node.findall("*")))
+    return _ChapterLinks(destinations, figures, [] if has_document_base else references)
+
+
+def _broken_figure_links(chapters: dict[str, _ChapterLinks]) -> Iterator[_BrokenFigureLink]:
+    """Locate figure-only defects without interpreting links to unrelated media."""
+    counts: Counter[str] = Counter()
+    figure_owners: dict[str, str] = {}
+    for member, chapter in chapters.items():
+        counts.update(chapter.destinations)
+        figure_owners.update(dict.fromkeys(chapter.figures, member))
+    for member, chapter in chapters.items():
+        directory = PurePosixPath(member).parent
+        for ordinal, href in chapter.references:
+            try:
+                parsed = urlsplit(href.strip())
+            except ValueError:
+                continue
+            if parsed.scheme or parsed.netloc or parsed.query or not parsed.fragment:
+                continue
+            try:
+                fragments = {parsed.fragment, unquote(parsed.fragment, errors="strict")}
+            except UnicodeDecodeError:
+                fragments = {parsed.fragment}
+            if any(fragment.lower() == "top" for fragment in fragments):
+                continue
+            if not any(
+                fragment in figure_owners or (fragment.startswith("fig:") and len(fragment) > 4)
+                for fragment in fragments
+            ):
+                continue
+            linked_member = _resolve_reference(href, base=directory, allow_fragment=True) if parsed.path else member
+            if linked_member is None:
+                continue
+            if linked_member not in chapters:
+                if PurePosixPath(linked_member).suffix.lower() in _HTML_MEMBER_SUFFIXES:
+                    yield _BrokenFigureLink(member, ordinal, href, None)
+                continue
+            if any(fragment in chapters[linked_member].destinations for fragment in fragments):
+                continue
+            replacement = None
+            if not parsed.path and sum(counts[fragment] for fragment in fragments) == 1:
+                figure_member = next(
+                    (figure_owners[fragment] for fragment in fragments if fragment in figure_owners), None
+                )
+                if figure_member is not None:
+                    replacement = f"{quote(relpath(figure_member, directory), safe='/')}#{parsed.fragment}"
+            yield _BrokenFigureLink(member, ordinal, href, replacement)
+
+
+def _epub_package_link_issues(archive: zipfile.ZipFile) -> Iterator[_BrokenFigureLink]:
+    """Validate ZIP, OPF, and XHTML structure and inspect actual figure links."""
 
     members = _preflight_members(archive.infolist())
 
@@ -396,6 +500,7 @@ def validate_epub_package(archive: zipfile.ZipFile) -> None:
         if len(set(spine_ids)) != len(spine_ids):
             raise ValueError(f"EPUB OPF package has a duplicate spine reference: {rootfile_member}")
 
+        chapters = {}
         for target in xhtml_targets:
             document = _read_xml_member(archive, members, target)
             if document.tag != f"{{{_XHTML_NAMESPACE}}}html":
@@ -406,3 +511,11 @@ def validate_epub_package(archive: zipfile.ZipFile) -> None:
                 members=members,
                 manifest_targets=local_targets,
             )
+            chapters[target] = _chapter_links(document)
+        yield from _broken_figure_links(chapters)
+
+
+def validate_epub_package(archive: zipfile.ZipFile) -> None:
+    """Validate one open EPUB's bounded ZIP, package, XHTML, and figure links."""
+    if issue := next(_epub_package_link_issues(archive), None):
+        raise issue.error()

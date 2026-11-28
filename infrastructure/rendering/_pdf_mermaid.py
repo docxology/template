@@ -63,6 +63,32 @@ class MermaidReplacementResult:
     diagram_png_sha256: tuple[str, ...] = ()
 
 
+def _portable_literal_code_ranges(content: str) -> tuple[tuple[int, int], ...]:
+    """Locate literal block code using the parser's original source line maps."""
+    from markdown_it import MarkdownIt
+
+    line_offsets = [0, *(end.end() for end in re.finditer(r"\r\n|\r|\n", content)), len(content)]
+    ranges = []
+    for token in MarkdownIt("commonmark").parse(content):
+        if token.map is None:
+            continue
+        start, end = token.map
+        if token.type == "fence":
+            if token.info.casefold().split(maxsplit=1)[:1] == ["mermaid"]:
+                continue
+            # CommonMark also accepts fences without a closer. Only protect
+            # complete fences here because the portable Pandoc dialect differs.
+            body_lines = token.content.count("\n")
+            if token.content and not token.content.endswith("\n"):
+                body_lines += 1
+            if end - start != body_lines + 2:
+                continue
+        elif token.type != "code_block":
+            continue
+        ranges.append((line_offsets[start], line_offsets[end]))
+    return tuple(ranges)
+
+
 def replace_inline_mermaid(
     content: str,
     manuscript_dir: Path | None,
@@ -77,7 +103,7 @@ def replace_inline_mermaid(
         manuscript_dir: Manuscript directory for resolving project output paths.
         home: Home-directory override forwarded to Chrome resolution.
         include_portable: Also prepare semantic figures for DOCX/EPUB from the same
-            PNGs, leaving any unrendered fences readable in the portable source.
+            PNGs, leaving literal code examples and unrendered fences readable.
 
     Returns:
         Rewritten content and the number of Mermaid blocks processed.
@@ -111,6 +137,7 @@ def replace_inline_mermaid(
     portable_parts: list[str] = []
     portable_cursor = 0
     diagram_png_sha256: list[str] = []
+    literal_code = _portable_literal_code_ranges(content) if include_portable else ()
 
     def _replace(match: re.Match[str]) -> str:
         nonlocal block_index, diagrams_rendered, portable_cursor
@@ -145,7 +172,7 @@ def replace_inline_mermaid(
         except RenderingError as exc:
             logger.warning("%s", exc)
             return _mermaid_fallback_figure(fallback_source, caption)
-        if include_portable:
+        if include_portable and not any(start <= match.start() < end for start, end in literal_code):
             try:
                 png_bytes = read_bytes_confined(output_dir.parent, png_path, max_bytes=16 * 1024 * 1024)
             except (OSError, ValueError) as exc:
