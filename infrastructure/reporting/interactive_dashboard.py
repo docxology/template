@@ -12,6 +12,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Sequence
 
+from infrastructure.core.determinism import resolve_build_timestamp
 from infrastructure.reporting._interactive_html import PLOTLY_CDN, render_interactive_dashboard_html
 from infrastructure.reporting._interactive_models import (
     Control,
@@ -197,7 +198,7 @@ class InteractiveDashboard:
         title = f"Invariants for {self.title}"
         lines.append(title)
         lines.append("=" * len(title))
-        lines.append(f"generated:    {_utc_now()}")
+        lines.append(f"generated:    {resolve_build_timestamp(repo_root=self.repo_root)}")
         lines.append(f"project:      {self.project_name or '(unknown)'}")
         lines.append(f"git rev:      {_git_rev(self.repo_root)}")
         if _git_dirty(self.repo_root):
@@ -231,7 +232,7 @@ class InteractiveDashboard:
             lines.append(self.subtitle)
             lines.append("")
         lines.append(f"project:           {self.project_name or '(unknown)'}")
-        lines.append(f"generated:         {_utc_now()}")
+        lines.append(f"generated:         {resolve_build_timestamp(repo_root=self.repo_root)}")
         lines.append(f"git rev:           {_git_rev(self.repo_root)}")
         lines.append(f"panels:            {len(self.panels)}")
         lines.append(f"controls:          {len(self.controls)}")
@@ -259,7 +260,7 @@ class InteractiveDashboard:
             "title": self.title,
             "subtitle": self.subtitle,
             "project": self.project_name,
-            "generated_utc": _utc_now(),
+            "generated_utc": resolve_build_timestamp(repo_root=self.repo_root),
             "git_rev": _git_rev(self.repo_root),
             "git_dirty": _git_dirty(self.repo_root),
             "hyperparameters": self.hyperparameters,
@@ -300,7 +301,7 @@ class InteractiveDashboard:
             "title": self.title,
             "subtitle": self.subtitle,
             "project": self.project_name,
-            "generated_utc": _utc_now(),
+            "generated_utc": resolve_build_timestamp(repo_root=self.repo_root),
             "git_rev": _git_rev(self.repo_root),
             "git_dirty": _git_dirty(self.repo_root),
             "hyperparameters": self.hyperparameters,
