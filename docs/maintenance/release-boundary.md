@@ -12,10 +12,10 @@ its Source behavior and pending qualification. The
 **Final metadata must precede expensive release evidence.** Freeze the final
 implementation, dependency locks and authored release materials. Run the
 Source-owned publication producers in current provider order. Current Source
-regenerates all 25 canonical public scopes in `refresh` mode. Genuine Pitch
-Stage 02 analysis precedes its refresh; unchanged-output rebinds require explicit
-`rebind-only` mode. Derive the exact plan from tracked ownership rather than a
-prose list. Require the unchanged all-project
+regenerates all 25 canonical public scopes in `refresh` mode. Canonical Stage 02
+precedes the refresh for Pitch, Autoresearch, Code and Search. Unchanged-output
+rebinds require explicit `rebind-only` mode. Derive the exact plan from tracked
+ownership. Require the unchanged all-project
 exemplar-config guard and both strict publication audits on the committed tree.
 
 Measure genuine release-profile coverage for all 25 canonical exemplars at

@@ -5,7 +5,8 @@ from __future__ import annotations
 import html as _html
 from pathlib import Path
 
-from infrastructure.reporting._interactive_models import _git_dirty, _git_rev, _utc_now
+from infrastructure.core.determinism import resolve_build_timestamp
+from infrastructure.reporting._interactive_models import _git_dirty, _git_rev
 
 PLOTLY_CDN = "https://cdn.plot.ly/plotly-2.35.2.min.js"
 
@@ -269,7 +270,7 @@ def render_interactive_dashboard_html(
     title_esc = _html.escape(title)
     subtitle_esc = _html.escape(subtitle)
     project = _html.escape(project_name) or "(unknown)"
-    gen = _utc_now()
+    gen = resolve_build_timestamp(repo_root=repo_root)
     rev = _html.escape(_git_rev(repo_root))
     dirty = " (dirty)" if _git_dirty(repo_root) else ""
     js = DASHBOARD_JS_TEMPLATE.replace("__BUNDLE__", bundle_json)
