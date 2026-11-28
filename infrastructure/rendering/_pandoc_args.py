@@ -11,7 +11,8 @@ Ordering contract
 Resource paths come first, then the formalism filter (which must consume
 ``[@def:x]`` citations before the citation machinery sees them), then
 ``--filter pandoc-crossref``, then ``--citeproc`` plus one ``--bibliography=``
-argument per path. This matches the ordering contract documented in
+argument per path. Linked references are enabled with the crossref filter.
+This matches the ordering contract documented in
 ``_pandoc_filters`` and keeps every edition's numbering identical.
 
 Resource-path contract
@@ -44,6 +45,7 @@ def combined_pandoc_args(
     *,
     edition: str,
     which: Callable[[str], str | None] | None = None,
+    link_references: bool = True,
 ) -> list[str]:
     """Assemble the shared combined-edition pandoc extra args.
 
@@ -61,6 +63,8 @@ def combined_pandoc_args(
             the missing-crossref test, mirroring the dependency-injection
             style ``render_combined_epub`` uses for its renderer; production
             callers omit it.
+        link_references: Emit native Crossref links for the combined readers.
+            The optional ebook stage retains its existing shared conversion arguments.
 
     Returns:
         The assembled arguments in the module-documented contract order.
@@ -81,6 +85,8 @@ def combined_pandoc_args(
     resolver = which or shutil.which
     crossref = resolver("pandoc-crossref")
     if crossref:
+        if link_references:
+            args.append("--metadata=linkReferences:true")
         args.extend(["--filter", crossref])
     else:
         logger.warning(

@@ -273,7 +273,7 @@ def observe_office_semantic_source(
             digest = hashlib.file_digest(handle, "sha256").hexdigest()
         crossref_before = {"path": str(runtime_path), "sha256": digest, "bytes": size}
         crossref = str(runtime_path)
-        args.extend(["--filter", crossref])
+        args.extend(["--metadata=linkReferences:true", "--filter", crossref])
     bibliographies = []
     if plan.bibliographies:
         args.append("--citeproc")

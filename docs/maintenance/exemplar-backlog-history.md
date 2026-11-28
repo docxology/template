@@ -7,6 +7,25 @@ inputs, not release notebooks; current measured status belongs in
 publication records. This record intentionally names the source surface and
 the evidence class without turning completed work back into an active task.
 
+## Data Descriptor validation repairs — 2026-11-28
+
+The bundled Data Descriptor completed both items from the
+[2026-11-10 Workflowz review](https://github.com/docxology/template_data_descriptor/blob/995db6122be90d7d7d2f4ba5c467b7d5fa27158b/TODO.md#L60-L64).
+
+- `WFZ-DD-1` reports malformed `fields` containers through `missing_fields`
+  and preserves valid schema fingerprints. Four cases raised `TypeError` on
+  the baseline. All six cases passed in the bundled verification.
+  [Malformed-fields regression](../../projects/templates/template_data_descriptor/tests/test_descriptor.py#L90)
+- `WFZ-DD-2` reports an existing directory as `unsafe_path` and counts it as
+  a mismatch. A missing CSV still reports `absent`. The joint regression
+  failed on the baseline and passed in the bundled verification.
+  [Directory and missing-file regression](../../projects/templates/template_data_descriptor/tests/test_verification.py#L111)
+
+In the bundled verification of tree `423cf2e778b19deeea3b923446e09cfdcf9924f3`,
+the project suite passed, both generators reproduced all 15 products byte for
+byte, and all 38 historical outputs matched.
+[Standalone fields repair](https://github.com/docxology/template_data_descriptor/pull/14) · [Standalone file verification repair](https://github.com/docxology/template_data_descriptor/pull/12)
+
 ## Reviewed Kmyth software corrections — 2026-11-12
 
 The reported Meta vendor requests were confirmed against the selected

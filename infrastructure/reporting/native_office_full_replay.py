@@ -259,8 +259,8 @@ def _current_source(
             current_crossref = shutil.which("pandoc-crossref", path=env.get("PATH"))
             if not current_crossref:
                 raise ValueError("portable Office source replay requires declared current actual crossref")
-            original_args.extend(["--filter", source["crossref_runtime"]["path"]])
-            current_args.extend(["--filter", current_crossref])
+            original_args.extend(["--metadata=linkReferences:true", "--filter", source["crossref_runtime"]["path"]])
+            current_args.extend(["--metadata=linkReferences:true", "--filter", current_crossref])
         bibliographies = source.get("bibliographies")
         if not isinstance(bibliographies, list) or len(bibliographies) != len(plan.bibliographies):
             raise ValueError("portable Office source bibliography set differs")
@@ -537,7 +537,7 @@ def replay_office_full_source(
             ]
         )
     if source["crossref_runtime"]:
-        args.extend(["--filter", source["crossref_runtime"]["path"]])
+        args.extend(["--metadata=linkReferences:true", "--filter", source["crossref_runtime"]["path"]])
     if source["bibliographies"]:
         args.append("--citeproc")
         args.extend(
