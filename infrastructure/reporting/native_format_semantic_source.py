@@ -23,6 +23,8 @@ from infrastructure.rendering._combined_exports import combined_source_files
 from infrastructure.rendering._paper_frontmatter import admit_paper_layout
 from infrastructure.rendering._web_source_context import compose_web_source_context, project_source_context_ast
 
+BODY_SCHEMA = "template-native-semantic-source-observation-v3"
+
 
 def semantic_source_plan(
     root: Path, scope: str, artifact: NativeArtifact, reader: SnapshotReader
@@ -124,6 +126,29 @@ def observe_html_source(
     if deadline <= time.monotonic():
         raise TimeoutError("semantic source admission expired")
     content, sources, bibliographies = semantic_source_plan(root, scope, artifact, reader)
+    from infrastructure.reporting.native_web_mermaid_comparison import (
+        WEB_BODY_SCHEMA,
+        authored_context,
+        observe_web_mermaid_comparison,
+    )
+    from infrastructure.reporting.native_web_mermaid_semantic_source import admitted_web_semantic_input
+
+    web = admitted_web_semantic_input(scope, artifact, reader, content, run_id=run_id)
+    web_record = None
+    web_comparison_ast = None
+    if web is not None:
+        full_comparison, web_record = observe_web_mermaid_comparison(
+            root,
+            directory,
+            authored_context(root, scope, sources, web, reader),
+            web,
+            reader,
+            env=env,
+            deadline=deadline,
+            run_id=run_id,
+        )
+        web_comparison_ast = semantic_contract_ast(root, scope, artifact, sources, full_comparison)
+        content = web.writer.content
     source = directory / "semantic-source.md"
     atomic_write_bytes_confined(root, source, content, mode=0o600)
     args = [str(source), *semantic_parser_options(root, scope)]
@@ -195,6 +220,7 @@ def observe_html_source(
         env=env,
         deadline=deadline,
         run_id=run_id,
+        web_comparison_ast=web_comparison_ast,
     )
     if artifact.id != "manuscript:html" and not (artifact.id.startswith("section:") and artifact.id.endswith(":html")):
         from dataclasses import replace
@@ -206,7 +232,7 @@ def observe_html_source(
     if not reader.unchanged() or not snapshot_reader.unchanged() or not sdk_reader.unchanged():
         raise ValueError("semantic consumed custody changed")
     return contract, {
-        "schema_version": "template-native-semantic-source-observation-v3",
+        "schema_version": BODY_SCHEMA if web_record is None else WEB_BODY_SCHEMA,
         "source": {"path": consumed.relative, "sha256": consumed.sha256},
         "ast": {"path": ast_snapshot.relative, "sha256": ast_snapshot.sha256},
         "tool": tool,
@@ -215,4 +241,5 @@ def observe_html_source(
         "contract": contract.to_dict(),
         "original_source": original_source,
         "crossref_filter": crossref_filter,
+        **({"web_projection": web_record} if web_record is not None else {}),
     }

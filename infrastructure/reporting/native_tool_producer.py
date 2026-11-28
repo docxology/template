@@ -34,6 +34,7 @@ if TYPE_CHECKING:
         NativeTexSectionPass,
         SourceNativeMermaid,
         SourceNativePandoc,
+        SourceNativeWebMermaidParser,
     )
     from infrastructure.reporting.native_source_external_admission import NativeSourceContext
 
@@ -310,6 +311,11 @@ class _NativeRenderLaunchers:
         from infrastructure.reporting.native_mermaid_production_tool import run_source_native_mermaid
 
         return run_source_native_mermaid
+
+    def web_mermaid_parser_launcher(self) -> SourceNativeWebMermaidParser:
+        from infrastructure.reporting.native_web_mermaid_source_call import run_source_native_web_mermaid_parsers
+
+        return run_source_native_web_mermaid_parsers
 
     def tex_section_launcher(self) -> NativeTexSectionPass:
         from infrastructure.reporting.native_tex_section_render import run_native_tex_section_pass

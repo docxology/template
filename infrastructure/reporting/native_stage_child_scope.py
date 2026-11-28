@@ -31,6 +31,7 @@ from infrastructure.reporting.release_readiness_snapshot import (
 )
 
 RENDERER_SCHEMA = "template-source-native-renderer-command-v1"
+WEB_RENDERER_SCHEMA = "template-source-native-renderer-web-command-v2"
 RENDERER_FIELDS = frozenset(
     {
         "schema_version",
@@ -257,9 +258,23 @@ def validate_renderer_stage_artifact(
         )
         return
     root_label = reader.root if original_root_label is None else original_root_label
+    if value.get("schema_version") == "template-source-native-web-mermaid-parser-v1":
+        from infrastructure.reporting.native_web_mermaid_source_call import validate_web_mermaid_parser_data
+
+        validate_web_mermaid_parser_data(
+            source,
+            value,
+            reader,
+            scope=scope,
+            run_id=run_id,
+            owner_pid=owner_pid,
+            original_root_label=root_label,
+        )
+        return
+    web = value.get("schema_version") == WEB_RENDERER_SCHEMA
     if (
-        set(value) != RENDERER_FIELDS
-        or value["schema_version"] != RENDERER_SCHEMA
+        set(value) != (RENDERER_FIELDS | {"web_source"} if web else RENDERER_FIELDS)
+        or value["schema_version"] not in {RENDERER_SCHEMA, WEB_RENDERER_SCHEMA}
         or value["run_id"] != run_id
         or value["scope"] != scope
         or value["owner_pid"] != owner_pid
@@ -277,6 +292,20 @@ def validate_renderer_stage_artifact(
         or not value["tool_artifacts"]
     ):
         raise ValueError("native stage renderer packet differs from the fixed actual Source writer/owner/input role")
+    if web:
+        from infrastructure.rendering._web_mermaid_source import WEB_MERMAID_WRITER_RELATIVE
+        from infrastructure.reporting.native_web_mermaid_source_call import FROZEN_SOURCE_NAME
+
+        canonical = _file(value["web_source"], reader)
+        selected = Path("projects") / scope / "output" / WEB_MERMAID_WRITER_RELATIVE
+        if (
+            value["writer"] != "html"
+            or len(value["command"]) < 2
+            or value["command"][1] != str(root_label / selected)
+            or _file(value["render_inputs"][0], reader).relative != selected.as_posix()
+            or canonical.path.name != FROZEN_SOURCE_NAME
+        ):
+            raise ValueError("native Web renderer differs from the fixed declared writer and canonical roles")
     seen: set[str] = set()
     for selected in value["source_inputs"]:
         snapshot = _file(selected, reader)
