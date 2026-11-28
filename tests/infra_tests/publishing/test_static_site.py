@@ -374,6 +374,7 @@ def test_pages_git_ignores_inherited_helper_path(tmp_path: Path, monkeypatch: py
     assert Path(actual) != selected_helpers
 
 
+@pytest.mark.timeout(120)
 def test_pages_local_bare_git_preserves_history_artifacts_and_repeated_noop(site_dir: Path, tmp_path: Path) -> None:
     bare = tmp_path / "remote.git"
     _local_git(["init", "--bare", str(bare)], tmp_path)
