@@ -151,6 +151,14 @@ _STAGED_TEXT_SUFFIXES = frozenset({".html", ".htm", ".md"})
 _UPSTREAM_FIGURE_PREFIX = b"../figures/"
 _SITE_FIGURE_PREFIX = b"figures/"
 _STAGED_TEXT_MAX_BYTES = 64 * 1024 * 1024
+_WEB_MERMAID_FIGURE_PREFIX = "mermaid_inline/web/"
+_WEB_MERMAID_READER_FILE = re.compile(r"inline_mermaid_[0-9]{4,}_[0-9a-f]{12}\.(?:png|mmd)")
+
+
+def _include_sibling_figure(relative: str) -> bool:
+    if not relative.startswith(_WEB_MERMAID_FIGURE_PREFIX):
+        return True
+    return _WEB_MERMAID_READER_FILE.fullmatch(relative.removeprefix(_WEB_MERMAID_FIGURE_PREFIX)) is not None
 
 
 def stage_sibling_figures(site_dir: Path, pages_dir: Path) -> None:
@@ -164,13 +172,16 @@ def stage_sibling_figures(site_dir: Path, pages_dir: Path) -> None:
     root and rewrite that reference in the staged HTML and Markdown copies
     only. Source files and the in-repo reading contract are unchanged, and a
     site directory without a sibling ``figures/`` tree is published as before.
+    From generated ``output/figures/``, the reserved Web Mermaid directory
+    contributes only its reader PNG and Mermaid source files.
     """
     figures = site_dir.parent / "figures"
     if not figures.is_dir():
         return
     destination = pages_dir / "figures"
     destination.mkdir(parents=True, exist_ok=True)
-    copy_publication_source(figures, destination)
+    include_path = _include_sibling_figure if figures.parent.name == "output" else None
+    copy_publication_source(figures, destination, include_path=include_path)
     staged = pages_dir.absolute()
     metadata = staged.lstat()
     if not stat.S_ISDIR(metadata.st_mode):

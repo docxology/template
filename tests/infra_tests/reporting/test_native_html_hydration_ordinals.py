@@ -13,8 +13,16 @@ import pytest
 
 from infrastructure.core.exceptions import RenderingError
 from infrastructure.rendering._pandoc_filters import formalism_filter_path
+from infrastructure.rendering._web_mermaid_source import (
+    WEB_MERMAID_WRITER_RELATIVE,
+    project_web_mermaid_figures,
+    web_mermaid_parser_arguments,
+    web_mermaid_sources,
+)
+from infrastructure.rendering.manuscript_hydration_replay import SharedHydrationWriter, reconstruct_shared_hydration
 from infrastructure.rendering.manuscript_ordinal_anchors import (
     annotate_manuscript_ordinals,
+    require_complete_ordinal_ast_equivalence,
     require_unannotated_parser_bytes,
 )
 from infrastructure.reporting.native_format_acceptance_contracts import NativeArtifact
@@ -29,6 +37,10 @@ from infrastructure.reporting.native_html_hydration_ordinals import (
     _contract_ordinal_positions,
     _table_native_projection,
 )
+from infrastructure.reporting.native_html_mermaid_ordinals import transport_web_ordinal_markers
+from infrastructure.reporting.native_format_semantic_original import original_source_bytes
+from infrastructure.reporting.native_web_mermaid_semantic_source import WebSemanticInput
+from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 from infrastructure.reporting.native_format_semantic_ast import compile_semantic_ast
 from infrastructure.reporting.native_format_html_image_alt import (
     compile_original_image_alt,
@@ -67,6 +79,106 @@ def test_html_ordinal_bytes_retain_unicode_payload_in_composed_parser_input() ->
     annotated = compose_html_ordinal_input(marked, boundary_bodies=(body,))
     ranges = require_unannotated_parser_bytes(annotated, original, anchors)
     assert tuple(original[start:end] for start, end in ranges) == (body[first:last],)
+
+
+def test_real_mermaid_writer_keeps_complete_hydration_ordinals_and_raw_original(tmp_path: Path) -> None:
+    """Compare actual Pandoc ASTs after transporting only independently selected markers."""
+    pandoc = shutil.which("pandoc")
+    if pandoc is None:
+        pytest.skip("pandoc not available on PATH")
+    scope = "templates/template_code_project"
+    source = (
+        "# Résultats\n\nBefore {{FIRST}} readers.\n\n"
+        "```mermaid\nflowchart LR\n  A[Readers] --> B[Table]\n```\n\n"
+        "<!-- alt: Readers point to Table. -->\n\n*Reading path.*\n\n"
+        "After {{LAST}} readers.\n"
+    ).encode()
+    hydration = reconstruct_shared_hydration(
+        source, {"FIRST": "é7", "LAST": "é7"}, writer=SharedHydrationWriter.HYDRATED_UPPERCASE_TREE
+    )
+    bodies = (b"# Introduction\n\nUnrelated section.\n", hydration.output)
+    manuscript = tmp_path / "projects" / scope / "manuscript"
+    manuscript.mkdir(parents=True)
+    sources = []
+    for name, text in zip(("01_intro.md", "02_results.md"), bodies, strict=True):
+        path = manuscript / name
+        path.write_bytes(text)
+        sources.append((path.relative_to(tmp_path).as_posix(), text))
+    canonical = compose_html_ordinal_input(bodies)
+    markdown, positions = web_mermaid_parser_arguments()
+
+    def parse(content: bytes, args: list[str] | tuple[str, ...]) -> bytes:
+        return subprocess.run([pandoc, *args], input=content, capture_output=True, check=True).stdout
+
+    first, second = parse(canonical, markdown), parse(canonical, positions)
+    (diagram,) = web_mermaid_sources(canonical.decode(), first, second)
+    projected = project_web_mermaid_figures(canonical.decode(), first, second, {diagram: diagram.raster_uri}).encode()
+    output = manuscript.parent / "output"
+    canonical_path = output / "web/_combined_manuscript.md"
+    writer_path = output / WEB_MERMAID_WRITER_RELATIVE
+    for path, text in ((canonical_path, canonical), (writer_path, projected)):
+        path.parent.mkdir(parents=True)
+        path.write_bytes(text)
+    reader = SnapshotReader(tmp_path)
+    original, writer = (reader.read(path.relative_to(tmp_path).as_posix()) for path in (canonical_path, writer_path))
+    with Path(pandoc).open("rb") as stream:
+        executable_sha256 = hashlib.file_digest(stream, "sha256").hexdigest()
+    web = WebSemanticInput(
+        writer,
+        original,
+        original,
+        (
+            {
+                "range": list(diagram.source_range),
+                "source_sha256": diagram.source_sha256,
+                "raster_uri": diagram.raster_uri,
+            },
+        ),
+        (pandoc, executable_sha256),
+    )
+    selectors = tuple(
+        (1, row.ordinal, row.key, row.output_start_byte, row.output_end_byte, row.replacement_sha256)
+        for row in hydration.occurrences
+    )
+    marked, anchors = annotate_manuscript_ordinals(bodies, selectors)
+    annotated = compose_html_ordinal_input(marked, boundary_bodies=bodies)
+    transported = transport_web_ordinal_markers(annotated, anchors, web)
+    spans = require_unannotated_parser_bytes(transported, projected, anchors)
+    unprojected_spans = require_unannotated_parser_bytes(annotated, canonical, anchors)
+    assert [projected[start:end].decode() for start, end in spans] == ["é7", "é7"]
+    assert spans[0] == unprojected_spans[0]
+    assert spans[1] != unprojected_spans[1]
+    parser_options = semantic_parser_options(tmp_path, scope)
+    for lua_filter in semantic_lua_filters(has_crossref=False):
+        parser_options.extend(["--lua-filter", str(lua_filter)])
+    artifact = NativeArtifact(
+        id="section:02_results.md:html", format="html", path=f"projects/{scope}/output/web/02_results.html"
+    )
+    actual_ast = parse(projected, parser_options)
+    full, owned = _contract_ordinal_positions(
+        tmp_path, scope, artifact, tuple(sources), parse(transported, parser_options), actual_ast, anchors
+    )
+    raw = require_complete_ordinal_ast_equivalence(
+        parse(original_source_bytes(((sources[1][0], marked[1]),)), markdown),
+        parse(original_source_bytes((sources[1],)), markdown),
+        anchors,
+    )
+    assert [row["input_index"] for row in full] == [1, 1]
+    assert (
+        [row["ordinal"] for row in full]
+        == [row["ordinal"] for row in owned]
+        == [row["ordinal"] for row in raw]
+        == [1, 2]
+    )
+    assert diagram.raster_uri.encode() in actual_ast
+    first = hydration.output.index(b"Readers]")
+    last = first + len(b"Readers")
+    marked, anchors = annotate_manuscript_ordinals(
+        bodies,
+        ((1, 1, "DSL", first, last, hashlib.sha256(hydration.output[first:last]).hexdigest()),),
+    )
+    with pytest.raises(ValueError, match="ordinal carrier intersects a projected Mermaid"):
+        transport_web_ordinal_markers(compose_html_ordinal_input(marked, boundary_bodies=bodies), anchors, web)
 
 
 def test_html_complete_table_carrier_preserves_actual_grid_and_payload_interval() -> None:

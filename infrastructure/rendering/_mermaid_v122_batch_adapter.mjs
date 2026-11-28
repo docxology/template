@@ -37,7 +37,7 @@ const fontObservations = [];
 const expectedProfile = {
   theme: "default", font_embed: false, background_color: "white",
   source_default_font: "template-source-mermaid-licensed-default-font-v1", source_used_face_embedding: true,
-  viewport_width: 1400, viewport_height: 900, device_scale_factor: 1,
+  viewport_width: 1400, viewport_height: 900, device_scale_factor: 1, hand_drawn_seed: 1,
 };
 if (!keys(request.render_profile, Object.keys(expectedProfile)) ||
     Object.entries(expectedProfile).some(([key, value]) => request.render_profile[key] !== value)) {
@@ -205,7 +205,8 @@ try {
       const beforeFontCount = fontObservations.length;
       const rendered = await renderMermaid(sourceDefaultBrowser(browser, fontProfile, fontObservations), definition, kind, {
         viewport: { width: 1400, height: 900, deviceScaleFactor: 1 },
-        backgroundColor: "white", mermaidConfig: sourceDefaultMermaidConfig(), fontEmbed: false,
+        backgroundColor: "white", fontEmbed: false,
+        mermaidConfig: { ...sourceDefaultMermaidConfig(), handDrawnSeed: request.render_profile.hand_drawn_seed },
       });
       if (fontObservations.length !== beforeFontCount + 1) throw Error("Source font before-layout page count differs");
       const observation = fontObservations[beforeFontCount];

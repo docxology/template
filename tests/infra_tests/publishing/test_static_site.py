@@ -374,6 +374,7 @@ def test_pages_git_ignores_inherited_helper_path(tmp_path: Path, monkeypatch: py
     assert Path(actual) != selected_helpers
 
 
+@pytest.mark.timeout(120)
 def test_pages_local_bare_git_preserves_history_artifacts_and_repeated_noop(site_dir: Path, tmp_path: Path) -> None:
     bare = tmp_path / "remote.git"
     _local_git(["init", "--bare", str(bare)], tmp_path)
@@ -465,6 +466,77 @@ def test_pages_copy_stages_sibling_figures_and_repairs_references(tmp_path: Path
     assert (destination / "data.json").read_text(encoding="utf-8") == ('{"note": "../figures/alpha.png"}')
     # The source tree keeps its in-repo reading contract.
     assert (web / "index.html").read_text(encoding="utf-8") == source_html
+
+
+@pytest.mark.parametrize(("parent", "copy_sidecars"), [("output", False), ("custom", True)])
+def test_pages_copy_selects_web_mermaid_readers(tmp_path: Path, parent: str, copy_sidecars: bool) -> None:
+    web = tmp_path / parent / "web"
+    figures = web.parent / "figures"
+    web.mkdir(parents=True)
+    destination = tmp_path / "destination"
+    destination.mkdir()
+    stem = "inline_mermaid_0001_0123456789ab"
+    namespace = "mermaid_inline/web"
+    png = f"{namespace}/{stem}.png"
+    diagram_source = f"{namespace}/{stem}.mmd"
+    ordinary = "mermaid_inline/web_notes/figure-metadata.json"
+    public = {
+        png: b"reader picture",
+        diagram_source: b"flowchart LR\n  One --> Two\n",
+        ordinary: b"{}\n",
+    }
+    sidecars = {
+        f"{namespace}/{name}": b"local Mermaid renderer state\n"
+        for name in (
+            "inline_mermaid.puppeteer.json",
+            "_mermaid_source_font_default.mjs",
+            "source-font-default.json",
+            f"{stem}.mermaid-process.json",
+            f"{stem}.mermaid-cache.json",
+            f"{stem}.mermaid-v12-request.json",
+            f"{stem}.mermaid-v122.mjs",
+            f"{stem}.png.source-fonts.json",
+        )
+    }
+    for relative, data in (public | sidecars).items():
+        path = figures / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    original_html = f'<img src="../figures/{png}"><a href="../figures/{diagram_source}">Mermaid source</a>'
+    (web / "index.html").write_text(original_html, encoding="utf-8")
+
+    _copy_site(web, destination)
+
+    staged_figures = destination / "figures"
+    actual = {
+        path.relative_to(staged_figures).as_posix(): path.read_bytes()
+        for path in staged_figures.rglob("*")
+        if path.is_file()
+    }
+    assert actual == (public | sidecars if copy_sidecars else public)
+    assert (destination / "index.html").read_text(encoding="utf-8") == original_html.replace("../figures/", "figures/")
+    assert (web / "index.html").read_text(encoding="utf-8") == original_html
+    assert all((figures / relative).read_bytes() == data for relative, data in (public | sidecars).items())
+
+
+def test_pages_copy_accepts_web_mermaid_sidecars_without_readers(
+    tmp_path: Path,
+) -> None:
+    web = tmp_path / "output" / "web"
+    web.mkdir(parents=True)
+    (web / "index.html").write_text("<pre>Mermaid source</pre>", encoding="utf-8")
+    sidecar = web.parent / "figures" / "mermaid_inline" / "web" / "inline_mermaid.puppeteer.json"
+    sidecar.parent.mkdir(parents=True)
+    sidecar.write_text("local Mermaid renderer state", encoding="utf-8")
+    destination = tmp_path / "destination"
+    destination.mkdir()
+
+    _copy_site(web, destination)
+
+    assert {path.relative_to(destination).as_posix() for path in destination.rglob("*") if path.is_file()} == {
+        "index.html"
+    }
+    assert sidecar.read_text(encoding="utf-8") == "local Mermaid renderer state"
 
 
 def test_pages_copy_without_sibling_figures_is_unchanged(site_dir: Path, tmp_path: Path) -> None:

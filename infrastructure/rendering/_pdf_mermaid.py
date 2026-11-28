@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Final
 
 from infrastructure.core.exceptions import RenderingError
+from infrastructure.core.files.secure_write import read_bytes_confined
 from infrastructure.core.logging.utils import get_logger
 from infrastructure.rendering.chrome import resolve_chrome_executable as _resolve_chrome_executable
 from infrastructure.rendering._pdf_title_page_latex import _latex_graphic_alt_text
@@ -53,34 +54,96 @@ _VERBATIM_END_MARKER: Final[str] = r"\end{verbatim}"
 
 
 @dataclass(frozen=True)
+class WebMermaidOutput:
+    """A confined Web producer directory and the typed source's exact ordinals."""
+
+    directory: Path
+    ordinals: frozenset[int]
+
+
+@dataclass(frozen=True)
+class WebMermaidRaster:
+    """Current successful native bytes at one exact source position."""
+
+    ordinal: int
+    png: Path
+    sha256: str
+
+
+@dataclass(frozen=True)
 class MermaidReplacementResult:
     """Result of replacing inline Mermaid fences."""
 
     content: str
     diagrams_rendered: int
+    portable_content: str | None = None
+    diagram_png_sha256: tuple[str, ...] = ()
+    web_rasters: tuple[WebMermaidRaster, ...] = ()
+
+
+def _portable_literal_code_ranges(content: str) -> tuple[tuple[int, int], ...]:
+    """Locate literal block code using the parser's original source line maps."""
+    from markdown_it import MarkdownIt
+
+    line_offsets = [0, *(end.end() for end in re.finditer(r"\r\n|\r|\n", content)), len(content)]
+    ranges = []
+    for token in MarkdownIt("commonmark").parse(content):
+        if token.map is None:
+            continue
+        start, end = token.map
+        if token.type == "fence":
+            if token.info.casefold().split(maxsplit=1)[:1] == ["mermaid"]:
+                continue
+            # CommonMark also accepts fences without a closer. Only protect
+            # complete fences here because the portable Pandoc dialect differs.
+            body_lines = token.content.count("\n")
+            if token.content and not token.content.endswith("\n"):
+                body_lines += 1
+            if end - start != body_lines + 2:
+                continue
+        elif token.type != "code_block":
+            continue
+        ranges.append((line_offsets[start], line_offsets[end]))
+    return tuple(ranges)
 
 
 def replace_inline_mermaid(
-    content: str, manuscript_dir: Path | None, *, home: Path | None = None
+    content: str,
+    manuscript_dir: Path | None,
+    *,
+    home: Path | None = None,
+    include_portable: bool = False,
+    web_output: WebMermaidOutput | None = None,
 ) -> MermaidReplacementResult:
-    """Render Mermaid fences and replace them with Markdown image references.
+    """Render Mermaid fences and prepare the LaTeX and optional portable forms.
 
     Args:
         content: Combined Markdown content.
         manuscript_dir: Manuscript directory for resolving project output paths.
         home: Home-directory override forwarded to Chrome resolution.
+        include_portable: Also prepare semantic figures for DOCX/EPUB from the same
+            PNGs, leaving literal code examples and unrendered fences readable.
+        web_output: Produce only the source-positioned Web PNGs in their own
+            confined directory, returning successful raster bindings.
 
     Returns:
         Rewritten content and the number of Mermaid blocks processed.
     """
-    if not _MERMAID_BLOCK_RE.search(content):
+    if include_portable and web_output is not None:
+        raise ValueError("Web and portable Mermaid output roles are exclusive")
+    if not _MERMAID_BLOCK_RE.search(content) or (web_output is not None and not web_output.ordinals):
         return MermaidReplacementResult(content, 0)
     if manuscript_dir is None:
         logger.warning("Mermaid blocks found but no manuscript_dir was supplied; leaving fences unchanged")
         return MermaidReplacementResult(content, 0)
 
-    output_dir = _inline_mermaid_dir(Path(manuscript_dir))
+    output_dir = web_output.directory if web_output is not None else _inline_mermaid_dir(Path(manuscript_dir))
+    mmdc = shutil.which("mmdc")
+    if web_output is not None and mmdc is None:
+        logger.warning("Inline Mermaid source retained in HTML because Mermaid CLI 'mmdc' was not found")
+        return MermaidReplacementResult(content, 0)
     output_dir.mkdir(parents=True, exist_ok=True)
+    chromium_args = () if web_output is not None else ("--no-sandbox",)
     puppeteer_config = _find_puppeteer_config(Path(manuscript_dir))
     runtime_chrome_executable: Path | None = None
     if puppeteer_config is None:
@@ -90,19 +153,25 @@ def replace_inline_mermaid(
         else:
             render_disabled_reason = None
             runtime_chrome_executable = chrome_executable
-            puppeteer_config = _write_puppeteer_runtime_config(output_dir, chrome_executable)
+            puppeteer_config = _write_puppeteer_runtime_config(output_dir, chrome_executable, args=chromium_args)
     else:
         render_disabled_reason = None
-    mmdc = shutil.which("mmdc")
-    expected_artifacts = _expected_inline_artifacts(content)
+    expected_artifacts = _expected_inline_artifacts(content, web_output.ordinals if web_output is not None else None)
     _prune_inline_mermaid_dir(output_dir, expected_artifacts)
 
     block_index = 0
     diagrams_rendered = 0
+    portable_parts: list[str] = []
+    portable_cursor = 0
+    diagram_png_sha256: list[str] = []
+    literal_code = _portable_literal_code_ranges(content) if include_portable else ()
+    web_rasters: list[WebMermaidRaster] = []
 
     def _replace(match: re.Match[str]) -> str:
-        nonlocal block_index, diagrams_rendered
+        nonlocal block_index, diagrams_rendered, portable_cursor
         block_index += 1
+        if web_output is not None and block_index not in web_output.ordinals:
+            return match.group(0)
         raw_source = match.group("source").strip()
         source = _normalise_mermaid_source(raw_source) if raw_source else ""
         caption_text = _caption_text(match)
@@ -122,6 +191,8 @@ def replace_inline_mermaid(
                 "From the repository root, run `npm ci` and add `node_modules/.bin` to PATH, then rerun the PDF render."
             )
         try:
+            if web_output is not None:
+                (output_dir / f"{stem}.png").unlink(missing_ok=True)
             png_path = _render_mermaid(
                 mmdc=mmdc,
                 output_dir=output_dir,
@@ -132,7 +203,24 @@ def replace_inline_mermaid(
             )
         except RenderingError as exc:
             logger.warning("%s", exc)
+            if web_output is not None:
+                (output_dir / f"{stem}.png").unlink(missing_ok=True)
             return _mermaid_fallback_figure(fallback_source, caption)
+        if web_output is not None:
+            png = read_bytes_confined(output_dir, png_path, max_bytes=16 * 1024 * 1024)
+            if len(png) < 33 or not png.startswith(b"\x89PNG\r\n\x1a\n"):
+                raise RenderingError("Current inline Mermaid Web figure is not a PNG")
+            web_rasters.append(WebMermaidRaster(block_index, png_path, hashlib.sha256(png).hexdigest()))
+        if include_portable and not any(start <= match.start() < end for start, end in literal_code):
+            try:
+                png_bytes = read_bytes_confined(output_dir.parent, png_path, max_bytes=16 * 1024 * 1024)
+            except (OSError, ValueError) as exc:
+                raise RenderingError("Cannot bind the current inline Mermaid PNG for portable output") from exc
+            portable_parts.extend(
+                (content[portable_cursor : match.start()], portable_mermaid_figure_markdown(match, png_path.name))
+            )
+            portable_cursor = match.end()
+            diagram_png_sha256.append(hashlib.sha256(png_bytes).hexdigest())
         diagrams_rendered += 1
         return inline_mermaid_figure_markdown(match, png_path.name)
 
@@ -149,9 +237,27 @@ def replace_inline_mermaid(
                 puppeteer_config,
                 runtime_chrome_executable,
                 home=home,
+                args=chromium_args,
             )
-    logger.info("Rendered %d inline Mermaid diagram(s) for PDF output", diagrams_rendered)
-    return MermaidReplacementResult(rewritten, diagrams_rendered)
+    logger.info("Rendered %d inline Mermaid diagram(s) for the combined manuscript", diagrams_rendered)
+    if web_output is not None:
+        return MermaidReplacementResult(content, diagrams_rendered, web_rasters=tuple(web_rasters))
+    if not include_portable:
+        return MermaidReplacementResult(rewritten, diagrams_rendered)
+    portable_parts.append(content[portable_cursor:])
+    return MermaidReplacementResult(rewritten, diagrams_rendered, "".join(portable_parts), tuple(diagram_png_sha256))
+
+
+def portable_mermaid_figure_markdown(match: re.Match[str], png_name: str) -> str:
+    """Write a semantic figure carrying its visible caption and alternative text."""
+    caption = _caption_text(match)
+    alternative = _first_alt(match.group("alts")) or caption or "Mermaid diagram"
+    return (
+        f"\n![{caption or alternative}](../figures/mermaid_inline/{png_name})"
+        f"{{width=82% data-template-max-height=4.2in "
+        f'style="max-height: 4.2in; height: auto; object-fit: contain;" '
+        f"alt={json.dumps(alternative, ensure_ascii=False)}}}\n"
+    )
 
 
 def inline_mermaid_figure_markdown(match: re.Match[str], png_name: str) -> str:
@@ -183,10 +289,12 @@ def _inline_mermaid_dir(manuscript_dir: Path) -> Path:
     return manuscript_dir / "output" / "figures" / "mermaid_inline"
 
 
-def _expected_inline_artifacts(content: str) -> set[str]:
+def _expected_inline_artifacts(content: str, ordinals: frozenset[int] | None = None) -> set[str]:
     """Return the exact inline Mermaid artifact filenames for this build."""
     expected: set[str] = set()
     for index, match in enumerate(_MERMAID_BLOCK_RE.finditer(content), start=1):
+        if ordinals is not None and index not in ordinals:
+            continue
         source = _normalise_mermaid_source(match.group("source").strip())
         stem = f"inline_mermaid_{index:04d}_{_source_hash(source)}"
         expected.add(f"{stem}.mmd")
@@ -211,13 +319,15 @@ def _find_puppeteer_config(start: Path) -> Path | None:
     return None
 
 
-def _write_puppeteer_runtime_config(output_dir: Path, chrome_executable: Path) -> Path:
+def _write_puppeteer_runtime_config(
+    output_dir: Path, chrome_executable: Path, *, args: tuple[str, ...] = ("--no-sandbox",)
+) -> Path:
     runtime_config = output_dir / _PUPPETEER_RUNTIME_CONFIG_NAME
     runtime_config.write_text(
         json.dumps(
             {
                 "executablePath": str(chrome_executable),
-                "args": ["--no-sandbox"],
+                "args": args,
             }
         )
         + "\n",
@@ -231,6 +341,7 @@ def _persist_portable_puppeteer_runtime_config(
     chrome_executable: Path,
     *,
     home: Path | None,
+    args: tuple[str, ...] = ("--no-sandbox",),
 ) -> None:
     """Replace the runtime Chrome path with a clone-independent placeholder."""
     resolved_chrome = chrome_executable.expanduser().resolve()
@@ -245,7 +356,7 @@ def _persist_portable_puppeteer_runtime_config(
         json.dumps(
             {
                 "executablePath": portable_chrome,
-                "args": ["--no-sandbox"],
+                "args": args,
             }
         )
         + "\n",

@@ -37,7 +37,7 @@ if (!/^24\.[0-9]+\.[0-9]+$/.test(process.versions.node)) {
 const expectedProfile = {
   theme: "default", font_embed: false, background_color: "white",
   source_default_font: "template-source-mermaid-licensed-default-font-v1", source_used_face_embedding: true,
-  viewport_width: 1400, viewport_height: 900, device_scale_factor: 1,
+  viewport_width: 1400, viewport_height: 900, device_scale_factor: 1, hand_drawn_seed: 1,
 };
 const profile = request.render_profile;
 const standalone = request.schema_version === "template-mermaid-v122-standalone-viewport-licensed-font-request-v1";
@@ -179,7 +179,8 @@ const browser = await puppeteer.launch({headless: "shell", ...config});
 try {
   const rendered = await renderMermaid(sourceDefaultBrowser(browser, fontProfile, observations),
     literalFile(request.input, 1048576), request.output_format, {
-      mermaidConfig: sourceDefaultMermaidConfig(), backgroundColor: profile.background_color, fontEmbed: false,
+      mermaidConfig: { ...sourceDefaultMermaidConfig(), handDrawnSeed: profile.hand_drawn_seed },
+      backgroundColor: profile.background_color, fontEmbed: false,
       viewport: {width: profile.viewport_width, height: profile.viewport_height, deviceScaleFactor: 1},
     });
   if (observations.length !== 1) throw Error("Source before-layout font invocation differs");
