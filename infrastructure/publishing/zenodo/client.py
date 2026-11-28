@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 try:
     import requests
@@ -20,6 +21,7 @@ except ImportError:
 from infrastructure.core.credentials import make_bearer_auth_headers
 from infrastructure.core.exceptions import PublishingError, UploadError
 
+from infrastructure.publishing.abstract_plaintext import substitute_abstract_tokens
 from infrastructure.publishing.http_constants import REQUEST_TIMEOUT
 
 from .config import ZenodoConfig
@@ -43,11 +45,25 @@ class ZenodoClient:
             session.trust_env = False
             return session.request(method, url, **kwargs)
 
+    def validate_deposition_metadata(self, metadata: dict[str, Any]) -> None:
+        """Reject unresolved manuscript tokens in a production description."""
+        description = metadata.get("description")
+        if not isinstance(description, str):
+            return
+        host = (urlsplit(self.config.api_base_url).hostname or "").rstrip(".")
+        if host == "sandbox.zenodo.org" or (self.config.sandbox and host != "zenodo.org"):
+            return
+        _, unresolved = substitute_abstract_tokens(description, {})
+        if unresolved:
+            names = ", ".join(sorted(set(unresolved)))
+            raise PublishingError(f"Production Zenodo description contains unresolved manuscript tokens: {names}")
+
     def create_deposition(self, metadata: dict[str, Any] | None = None) -> DepositionResult:
         """Create a new deposition and return its id and file bucket URL."""
         url = f"{self.config.api_base_url}/deposit/depositions"
         payload: dict[str, Any] = {}
         if metadata is not None:
+            self.validate_deposition_metadata(metadata)
             payload["metadata"] = metadata
 
         try:
@@ -268,6 +284,7 @@ class ZenodoClient:
 
     def update_deposition_metadata(self, deposition_id: str, metadata: dict[str, Any]) -> None:
         """Update metadata on an unpublished deposition."""
+        self.validate_deposition_metadata(metadata)
         url = f"{self.config.api_base_url}/deposit/depositions/{deposition_id}"
         try:
             response = self._request(
