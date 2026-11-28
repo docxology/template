@@ -89,30 +89,55 @@ def replay_html_source(
     from infrastructure.reporting.native_format_acceptance_evidence import _file, _tool
     from infrastructure.reporting.native_format_content_contracts import semantic_content_contract_from_ast
     from infrastructure.reporting.native_format_semantic_source import (
+        BODY_SCHEMA,
         semantic_source_plan,
         semantic_contract_ast,
         semantic_owned_sources,
         semantic_parser_options,
         semantic_lua_filters,
     )
+    from infrastructure.reporting.native_web_mermaid_comparison import (
+        WEB_BODY_SCHEMA,
+        authored_context,
+        replay_web_mermaid_comparison,
+    )
+    from infrastructure.reporting.native_web_mermaid_semantic_source import admitted_web_semantic_input
 
     content, sources, bibliographies = semantic_source_plan(root, scope, artifact, reader)
-    if (
-        set(raw)
-        != {
-            "schema_version",
-            "source",
-            "ast",
-            "tool",
-            "filters",
-            "bibliographies",
-            "contract",
-            "original_source",
-            "crossref_filter",
-        }
-        or raw.get("schema_version") != "template-native-semantic-source-observation-v3"
-    ):
+    web = admitted_web_semantic_input(scope, artifact, reader, content, run_id=run_id)
+    fields = {
+        "schema_version",
+        "source",
+        "ast",
+        "tool",
+        "filters",
+        "bibliographies",
+        "contract",
+        "original_source",
+        "crossref_filter",
+    }
+    expected_schema = BODY_SCHEMA
+    if web is not None:
+        fields.add("web_projection")
+        expected_schema = WEB_BODY_SCHEMA
+    if set(raw) != fields or raw.get("schema_version") != expected_schema:
         raise ValueError("invalid semantic source observation")
+    web_comparison_ast = None
+    if web is not None:
+        full_comparison = replay_web_mermaid_comparison(
+            root,
+            directory,
+            authored_context(root, scope, sources, web, reader),
+            web,
+            raw["web_projection"],
+            reader,
+            run_id=run_id,
+            custody=custody,
+            env=env,
+            deadline=deadline,
+        )
+        web_comparison_ast = semantic_contract_ast(root, scope, artifact, sources, full_comparison)
+        content = web.writer.content
     consumed = _file(raw.get("source"), reader)
     ast = _file(raw.get("ast"), reader)
     if consumed.path != directory / "semantic-source.md" or consumed.content != content:
@@ -137,6 +162,7 @@ def replay_html_source(
         custody=custody,
         env=env,
         deadline=deadline,
+        web_comparison_ast=web_comparison_ast,
     )
     if artifact.id != "manuscript:html" and not (artifact.id.startswith("section:") and artifact.id.endswith(":html")):
         contract = replace(

@@ -19,6 +19,9 @@ from infrastructure.core.files.secure_write import atomic_write_text_confined
 from infrastructure.core.logging.constants import BANNER_WIDTH
 from infrastructure.core.logging.utils import get_logger
 from infrastructure.rendering._bibliography import pandoc_bibliography_args, resolve_bibliography
+from infrastructure.rendering._pdf_mermaid import _MERMAID_BLOCK_RE
+from infrastructure.rendering._web_mermaid_source import web_mermaid_parser_arguments
+from infrastructure.rendering._web_mermaid_writer import prepare_web_mermaid_writer
 from infrastructure.rendering.manuscript_composition import write_manuscript_composition
 from infrastructure.rendering._pandoc_filters import combined_html_lua_filters, formalism_filter_args
 from infrastructure.rendering._untrusted_web import PreparedWeb, prepare_web_sources, render_prepared_web
@@ -252,7 +255,6 @@ class WebRenderer:
         # pandoc output by rename from an exclusive temporary target.
         render_target = output_dir / f".{output_file.stem}.{secrets.token_hex(12)}.html.tmp"
         metadata = self._pandoc_metadata_args(manuscript_dir)
-        resource_paths = [path for path in (manuscript_dir, figures_dir) if path.exists()]
         crossref = shutil.which("pandoc-crossref")
         lua_filters = combined_html_lua_filters(Path(__file__).parent, has_crossref=crossref is not None)
         if crossref:
@@ -267,9 +269,42 @@ class WebRenderer:
         # The existing bibliography selector preserves ordered, unique, existing paths.
         bibliography_arguments = pandoc_bibliography_args(bibliographies)
         selected_bibliographies = [Path(value.removeprefix("--bibliography=")) for value in bibliography_arguments]
+        custody = native_render_custody("native-origin rendering lacks its actual independently admitted Source owner")
+        options = subprocess_options(profile, 600)
+        asts: tuple[bytes, bytes] | None = None
+        if _MERMAID_BLOCK_RE.search(combined_content):
+            if custody is not None:
+                asts = custody.web_mermaid_parser_launcher()(combined_md)
+            else:
+                try:
+                    canonical_args, positioned_args = web_mermaid_parser_arguments()
+                    parser_options = subprocess_options(profile, 60)
+                    parser_input = combined_content.encode()
+                    asts = (
+                        subprocess.run(
+                            [self.config.pandoc_path, *canonical_args],
+                            input=parser_input,
+                            check=True,
+                            capture_output=True,
+                            **parser_options,
+                        ).stdout,
+                        subprocess.run(
+                            [self.config.pandoc_path, *positioned_args],
+                            input=parser_input,
+                            check=True,
+                            capture_output=True,
+                            **parser_options,
+                        ).stdout,
+                    )
+                except (OSError, subprocess.SubprocessError):
+                    logger.warning("Inline Mermaid source retained in HTML because the Pandoc source parse failed")
+        writer_md = prepare_web_mermaid_writer(
+            combined_md, combined_content, manuscript_dir, figures_dir, asts, native=custody is not None
+        )
+        resource_paths = [path for path in (manuscript_dir, figures_dir) if path.exists()]
         cmd = html_combined_command(
             self.config.pandoc_path,
-            combined_md,
+            writer_md,
             render_target,
             _MATHJAX_URL,
             metadata,
@@ -280,15 +315,11 @@ class WebRenderer:
         )
 
         logger.info("Converting combined markdown to HTML...")
-        logger.debug(f"Combined markdown file: {combined_md}")
+        logger.debug(f"Combined markdown file: {writer_md}")
 
         try:
-            custody = native_render_custody(
-                "native-origin rendering lacks its actual independently admitted Source owner"
-            )
-            options = subprocess_options(profile, 600)
             if custody is None or not custody.pandoc_launcher()(
-                cmd, combined_md, source_files, writer="html", environment=options["env"]
+                cmd, writer_md, source_files, writer="html", environment=options["env"], web_source=combined_md
             ):
                 subprocess.run(cmd, check=True, capture_output=True, text=True, **options)
             if existing_mode is not None:

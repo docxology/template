@@ -56,7 +56,7 @@ class CurrentPandocReader:
         if not self.reader.unchanged():
             raise ValueError("current Pandoc input/native retained evidence changed")
 
-    def tool(self, name: str, arguments: list[str], purpose: str) -> dict[str, Any]:
+    def tool(self, name: str, arguments: list[str], purpose: str, *, stdin_path: Path | None = None) -> dict[str, Any]:
         """Validate the actual fresh ToolAPI registration while its owner lives."""
         from infrastructure.reporting.native_format_acceptance_evidence import _tool
 
@@ -64,7 +64,9 @@ class CurrentPandocReader:
         if name not in self.bodies:
             raise ValueError("current Pandoc tool was not independently nominated before invocation")
         before = self.bodies[name]
-        observed = self.runtime.tool(name, arguments, purpose, input_paths=tuple(self.runtime.inputs))
+        observed = self.runtime.tool(
+            name, arguments, purpose, input_paths=tuple(self.runtime.inputs), stdin_path=stdin_path
+        )
         binding = self.runtime.tools[-1]
         admitted = _tool(binding, self.reader, self.runtime.run_id, name, purpose, arguments)
         if (
