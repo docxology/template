@@ -229,6 +229,32 @@ class TestReleaseWorkflow:
         with pytest.raises(ValueError, match="relative path without traversal"):
             resolve_combined_pdf(tmp_path, "../outside")
 
+    @pytest.mark.parametrize("hydrated", [False, True])
+    def test_prepare_release_bundle_uses_docs_manuscript(self, tmp_path: Path, hydrated: bool) -> None:
+        config_path = _write_minimal_project(tmp_path)
+        docs = config_path.parent.parent / "docs"
+        docs.mkdir()
+        manuscript = config_path.parent.rename(docs / "manuscript")
+        (manuscript / "00_abstract.md").write_text(
+            "# Abstract\n\nSource {{track_count}} tracks.\n",
+            encoding="utf-8",
+        )
+        output = tmp_path / "output/test_release"
+        variables_path = output / "data/manuscript_variables.json"
+        variables_path.parent.mkdir()
+        variables_path.write_text(json.dumps({"track_count": 7}), encoding="utf-8")
+        if hydrated:
+            abstract_path = output / "manuscript/00_abstract.md"
+            abstract_path.parent.mkdir()
+            abstract_path.write_text("# Abstract\n\nHydrated 7 tracks.\n", encoding="utf-8")
+
+        bundle = prepare_release_bundle(ReleaseRequest(tmp_path, "test_release", "v1.0", "owner/repo", dry_run=True))
+
+        assert bundle.metadata.title == "Release Test Paper"
+        expected = "Hydrated 7 tracks." if hydrated else "Source 7 tracks."
+        assert bundle.metadata.abstract == expected
+        assert expected in bundle.metadata.deposit_description
+
     def test_validate_release_tag_rejects_spaces(self) -> None:
         with pytest.raises(PublishingError):
             validate_release_tag("bad tag")

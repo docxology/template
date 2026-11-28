@@ -35,6 +35,7 @@ from infrastructure.publishing.metadata.metadata_from_config import (
 )
 from infrastructure.publishing.models import PublicationMetadata
 from infrastructure.publishing.package import create_publication_package
+from infrastructure.publishing.preflight import resolve_publication_config_path
 from infrastructure.publishing.release.release_workflow_zenodo import (
     publish_zenodo_for_release,
     run_reserve_doi_first_phase,
@@ -168,8 +169,12 @@ def resolve_combined_pdf(repo_root: Path, project_name: str) -> Path | None:
 
 
 def resolve_config_path(repo_root: Path, project_name: str) -> Path:
-    """Return the manuscript config path for a project."""
-    return _confined_release_path(repo_root, project_name, "manuscript", "config.yaml")
+    """Return the canonical manuscript config path for a release."""
+    project_root = _confined_release_path(repo_root, project_name)
+    try:
+        return resolve_publication_config_path(project_root)
+    except ValueError as exc:
+        raise PublishingError(str(exc)) from exc
 
 
 def validate_release_tag(tag: str) -> None:
