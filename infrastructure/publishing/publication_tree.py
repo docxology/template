@@ -256,6 +256,21 @@ def publication_export_sha256(source: Path, *, limits: PublicationLimits | None 
     return hashlib.sha256(_bytes(_records(source, _Budget(limits)))).hexdigest()
 
 
+def publication_source_paths(
+    source: Path,
+    *,
+    limits: PublicationLimits | None = None,
+    include_path: Callable[[str], bool] | None = None,
+) -> tuple[Path, ...]:
+    """Select bounded, confined source names without reading payload bytes."""
+    root, _identity = _root(source)
+    return tuple(
+        root / name
+        for name, directory in sorted(_entries(root, _Budget(limits), source=True))
+        if not directory and (include_path is None or include_path(name))
+    )
+
+
 def copy_publication_source(
     source: Path,
     destination: Path,
@@ -742,6 +757,7 @@ __all__ = [
     "PublicationUpdate",
     "prepare_removal_plan",
     "publication_export_sha256",
+    "publication_source_paths",
     "review_plan_sha256",
     "restore_publication_quarantine",
     "update_publication_tree",
