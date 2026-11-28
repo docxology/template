@@ -166,6 +166,28 @@ def _render_evidence(manuscript_dir: Path, *, success: bool) -> tuple[Path, dict
     return directory, process
 
 
+@pytest.mark.timeout(120)
+def test_class_mermaid_png_is_stable_across_fresh_productions(tmp_path: Path, mermaid_runtime: Path) -> None:
+    block = _sample_mermaid_block(
+        "classDiagram\n"
+        "  class ChapterRef {\n"
+        "    +str part_id\n"
+        "    +str file\n"
+        "    +stem() str\n"
+        "  }\n"
+        "  ChapterRef --> TocEntry : numbered as"
+    )
+    captures = []
+    for ordinal in range(3):
+        manuscript_dir = _fake_manuscript_dir(tmp_path / f"run-{ordinal}")
+        result = replace_inline_mermaid(block, manuscript_dir, home=mermaid_runtime.parent)
+        assert result.diagrams_rendered == 1
+        directory, _ = _render_evidence(manuscript_dir, success=True)
+        (png,) = directory.glob("*.png")
+        captures.append(png.read_bytes())
+    assert captures[0] == captures[1] == captures[2]
+
+
 @pytest.mark.parametrize(
     ("block", "expected_alt"),
     [
