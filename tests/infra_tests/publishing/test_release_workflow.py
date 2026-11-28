@@ -190,6 +190,25 @@ class TestMetadataFromConfig:
         assert "Hydrated 7 tracks" in metadata.abstract
         assert "{{" not in metadata.abstract
 
+    def test_keeps_metadata_inside_conventional_project_named_docs(self, tmp_path: Path) -> None:
+        project = tmp_path / "docs"
+        manuscript = project / "manuscript"
+        manuscript.mkdir(parents=True)
+        config_path = manuscript / "config.yaml"
+        config_path.write_text("paper:\n  title: Conventional project\n", encoding="utf-8")
+        (manuscript / "00_abstract.md").write_text("# Abstract\n\nSource abstract.\n", encoding="utf-8")
+
+        for owner, label, tracks in ((project, "Own", 7), (tmp_path, "Parent", 999)):
+            abstract = owner / "output/manuscript/00_abstract.md"
+            variables = owner / "output/data/manuscript_variables.json"
+            abstract.parent.mkdir(parents=True)
+            variables.parent.mkdir(parents=True)
+            abstract.write_text(f"# Abstract\n\n{label} abstract with {{{{track_count}}}} tracks.\n", encoding="utf-8")
+            variables.write_text(json.dumps({"track_count": tracks}), encoding="utf-8")
+
+        metadata = publication_metadata_from_config(config_path)
+        assert metadata.abstract == "Own abstract with 7 tracks."
+
     def test_requires_abstract_by_default(self, tmp_path: Path) -> None:
         manuscript = tmp_path / "manuscript"
         manuscript.mkdir()
