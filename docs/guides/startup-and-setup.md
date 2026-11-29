@@ -21,11 +21,18 @@ Check these before running anything. The pipeline will fail at specific, known s
 ```bash
 # Check each tool is on PATH
 pandoc --version        # need 2.x or 3.x
-xelatex --version       # need any version
+xelatex --version       # for PDF or slides
 uv --version            # use a version compatible with the repository's lock/configuration
 # Python >=3.14 is prepared by uv; supported CI minors are 3.14 and 3.15.
 # Pre-commit is optional contributor setup after Python preparation.
 ```
+
+For a first HTML reader in a local fork, keep `html: true` and set
+`pdf: false` and `slides: false` in the manuscript's `render.formats`.
+The same selection can be made for one run with
+`ENABLE_PDF=0 ENABLE_SLIDES=0`. Stage 00 checks Pandoc for HTML rendering.
+PDF and slide builds still check for XeLaTeX. The walkthrough below uses
+the default formats. See [Output formats](../usage/output-formats.md).
 
 ### Install missing tools
 
