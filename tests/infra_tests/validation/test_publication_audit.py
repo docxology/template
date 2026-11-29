@@ -450,10 +450,7 @@ def test_publication_audit_review_names_canonical_docs_manuscript(tmp_path: Path
     )
 
     report = build_publication_audit(tmp_path, [SYNTHETIC_PROJECT], include_drift=False)
-    [finding] = [
-        finding for finding in report.findings
-        if finding.diagnostic_code == "PUBLICATION.EVIDENCE_REVIEW"
-    ]
+    [finding] = [finding for finding in report.findings if finding.diagnostic_code == "PUBLICATION.EVIDENCE_REVIEW"]
     assert finding.path == f"projects/{SYNTHETIC_PROJECT}/docs/manuscript/01_methods.md"
     assert "uncatalogued2026" in finding.message
     assert validate_publication_audit(report, strict=True) == 1

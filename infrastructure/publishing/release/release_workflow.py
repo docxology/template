@@ -471,7 +471,8 @@ def run_release_workflow(
         and request.github_target_commit is None
     ):
         raise PublishingError(
-            "Reserve-first new-version release requires an explicit full standalone GitHub commit before DOI reservation"
+            "Reserve-first new-version release requires an explicit full standalone "
+            "GitHub commit before DOI reservation"
         )
 
     github_url: str | None = None
