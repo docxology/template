@@ -17,7 +17,12 @@ from PIL import Image
 from infrastructure.core.analysis_figure_custody import SAVE, observe_figure
 from infrastructure.core.analysis_read_custody import observe_stage_analysis_reads
 from infrastructure.core.analysis_write_custody import observe_stage_analysis_writes
-from infrastructure.reporting.native_code_figure_domains import expected_figure_payloads, validate_figure_payload
+from infrastructure.reporting.native_code_figure_domains import (
+    GRID,
+    expected_figure_payloads,
+    sensitivity_settings,
+    validate_figure_payload,
+)
 from infrastructure.reporting.native_code_value_predicate import ScalarQuadraticConfig
 
 
@@ -151,6 +156,73 @@ def test_independent_payloads_keep_exact_stability_and_benchmark_roles() -> None
     # independently of the experiment's alpha=1/max_iterations=2.
     assert benchmark[0]["bars"][0]["height"] == 219.0
     assert benchmark[1]["bars"][0]["height"] == 219.0
+
+
+def _sensitivity_source(grid: tuple[float, ...], cap: int | None) -> bytes:
+    cap_expression = "max_iter" if cap is not None else "cfg.max_iterations if max_iter is None else max_iter"
+    return (
+        f"DEFAULT_SENSITIVITY_ALPHAS: tuple[float, ...] = {grid!r}\n"
+        f"def sensitivity_sweep(cfg, *, max_iter={cap!r}):\n"
+        "    return run_alpha_sweep(AlphaSweepConfig(alphas=DEFAULT_SENSITIVITY_ALPHAS, A=cfg.A_array(),\n"
+        f"        b=cfg.b_array(), initial_point=cfg.x0(), max_iterations={cap_expression},\n"
+        "        tolerance=float(cfg.tolerance)))\n"
+    ).encode()
+
+
+_SENSITIVITY_PRODUCER = b"def generate_step_size_sensitivity_plot(cfg):\n    sweep = sensitivity_sweep(cfg)\n"
+
+
+def test_source_owned_sensitivity_cap_and_archived_figure_meaning() -> None:
+    cfg, csv, report = _configured()
+    cfg = replace(cfg, max_iterations=80, tolerance=1e-8)
+    deadline = time.monotonic() + 10
+    small_grid = (0.005, 0.05, 0.1, 0.2, 0.4)
+    compact = sensitivity_settings(
+        _sensitivity_source(small_grid, None),
+        _SENSITIVITY_PRODUCER,
+        experiment_cap=cfg.max_iterations,
+        deadline=deadline,
+    )
+    legacy = sensitivity_settings(
+        _sensitivity_source(GRID, 500), _SENSITIVITY_PRODUCER, experiment_cap=cfg.max_iterations, deadline=deadline
+    )
+    compact_figures = expected_figure_payloads(cfg, csv, report, sensitivity=compact, deadline=deadline)
+    legacy_figures = expected_figure_payloads(cfg, csv, report, sensitivity=legacy, deadline=deadline)
+    conventional = expected_figure_payloads(cfg, csv, report, deadline=deadline)
+    [first, second] = compact_figures["step_size_sensitivity.png"]["axes"]
+    assert first["lines"][0]["x"] == list(small_grid)
+    assert first["lines"][0]["y"] == [80, 80, 80, 80, 37]
+    assert first["lines"][1] == {"x": [0, 1], "y": [80, 80], "label": "Iteration cap", "transform": "horizontal"}
+    assert first["legend"] == ["Iteration cap"]
+    assert first["texts"][1]["annotation_xy"] == [0.1, 80]
+    assert first["title"] == "Termination vs Step Size"
+    assert first["ylabel"] == "Iterations at Termination"
+    assert second["title"] == "Final Objective by Step Size"
+    assert legacy_figures == conventional
+    assert legacy_figures["step_size_sensitivity.png"]["axes"][0]["texts"][1]["annotation_xy"] == [0.08, 221]
+    assert compact_figures["performance_benchmark.png"] == conventional["performance_benchmark.png"]
+
+
+@pytest.mark.parametrize(
+    ("source_edit", "plot_edit"),
+    [
+        ((b"max_iterations=cfg.max_iterations if max_iter is None else max_iter", b"max_iterations=500"), None),
+        ((b"0.05", b"float(0.05)"), None),
+        ((b"0.05", b"0.005"), None),
+        (None, (b"sensitivity_sweep(cfg)", b"sensitivity_sweep(cfg, max_iter=500)")),
+    ],
+)
+def test_sensitivity_requires_the_bound_source_grid_and_cap(
+    source_edit: tuple[bytes, bytes] | None, plot_edit: tuple[bytes, bytes] | None
+) -> None:
+    source = _sensitivity_source((0.005, 0.05, 0.1, 0.2, 0.4), None)
+    plot = _SENSITIVITY_PRODUCER
+    if source_edit is not None:
+        source = source.replace(*source_edit)
+    if plot_edit is not None:
+        plot = plot.replace(*plot_edit)
+    with pytest.raises(ValueError, match="Code sensitivity Source"):
+        sensitivity_settings(source, plot, experiment_cap=80, deadline=time.monotonic() + 10)
 
 
 def test_real_artist_capture_retains_image_bar_and_annotation_coordinates() -> None:
