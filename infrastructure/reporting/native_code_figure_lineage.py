@@ -141,7 +141,7 @@ def join_code_figure_domains(
                 PROJECT + "/output/data/native_figure_" + name[:-4] + ".json", max_bytes=8 * 1024 * 1024
             )
             observation = companion.json_object()
-            validate_figure_payload(name, observation, expected[name], deadline=deadline)
+            validate_figure_payload(name, observation, expected[name], png=png.content, deadline=deadline)
             file, function = PRODUCERS[name]
             producer_path = SRC + "/figures/" + file
             actor = observation["producer"]

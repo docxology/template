@@ -2,13 +2,21 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import time
 from dataclasses import replace
+from io import BytesIO
+from pathlib import Path
+from typing import Any
 
 import pytest
 from matplotlib.figure import Figure
+from PIL import Image
 
 from infrastructure.core.analysis_figure_custody import SAVE, observe_figure
+from infrastructure.core.analysis_read_custody import observe_stage_analysis_reads
+from infrastructure.core.analysis_write_custody import observe_stage_analysis_writes
 from infrastructure.reporting.native_code_figure_domains import expected_figure_payloads, validate_figure_payload
 from infrastructure.reporting.native_code_value_predicate import ScalarQuadraticConfig
 
@@ -60,11 +68,74 @@ def test_real_convergence_artists_detect_selected_domain_mutants(control: str) -
     elif control == "extra-series":
         ax.plot([0, 1], [0, -0.5])
     observed = {"producer": {}, "png": {}, "save": SAVE, "axes": observe_figure(figure), "figure_texts": []}
+    with BytesIO() as stream:
+        Image.new("RGB", (2, 2)).save(stream, format="PNG", dpi=(300, 300))
+        png = stream.getvalue()
     if control in ("baseline", "integer-alpha"):
-        validate_figure_payload("convergence_plot.png", observed, expected, deadline=deadline)
+        validate_figure_payload("convergence_plot.png", observed, expected, png=png, deadline=deadline)
     else:
         with pytest.raises(ValueError):
-            validate_figure_payload("convergence_plot.png", observed, expected, deadline=deadline)
+            validate_figure_payload("convergence_plot.png", observed, expected, png=png, deadline=deadline)
+
+
+@pytest.mark.parametrize("request_dpi, expected_dpi", [(None, 300), (150, 150)])
+def test_actual_managed_save_records_its_png_density(
+    tmp_path: Path, request_dpi: int | None, expected_dpi: int
+) -> None:
+    repo = tmp_path / "repo"
+    project = repo / "projects/templates/template_code_project"
+    producer = project / "src/template_code_project/figures/convergence.py"
+    producer.parent.mkdir(parents=True)
+    body = (
+        "from matplotlib.figure import Figure\n"
+        "from infrastructure.core.analysis_figure_custody import save_native_figure\n"
+        "def generate_convergence_plot(project, png_path, request_dpi):\n"
+        "    figure = Figure(figsize=(1, 1))\n"
+        "    figure.subplots().set_title('Density control')\n"
+        "    if request_dpi is None:\n"
+        "        save_native_figure(project, png_path, figure)\n"
+        "    else:\n"
+        "        save_native_figure(project, png_path, figure, dpi=request_dpi)\n"
+    )
+    producer.write_text(body)
+    png_path = project / "output/figures/convergence_plot.png"
+    run_id, stage_key = "figure-dpi-custody-test", "analysis:figures/convergence.py"
+    deadline = time.monotonic() + 20
+    with (
+        observe_stage_analysis_reads(
+            repo,
+            project,
+            run_id=run_id,
+            stage_key=stage_key,
+            nonce="a" * 32,
+            request_digest="b" * 64,
+            incoming={"run_id": run_id, "stage_key": stage_key, "records": []},
+            deadline=deadline,
+        ) as reads,
+        observe_stage_analysis_writes(reads),
+    ):
+        actual: dict[str, Any] = {}
+        exec(compile(body, str(producer), "exec"), actual)  # nosec B102 — fixed test Source script
+        actual["generate_convergence_plot"](project, png_path, request_dpi)
+        retained = reads.data()
+    png = png_path.read_bytes()
+    companion = project / "output/data/native_figure_convergence_plot.json"
+    observed = json.loads(companion.read_bytes())
+    assert observed["save"] == {**SAVE, "dpi": expected_dpi}
+    assert SAVE["dpi"] == 300
+    assert observed["png"] == {
+        "path": png_path.relative_to(project).as_posix(),
+        "sha256": hashlib.sha256(png).hexdigest(),
+        "bytes": len(png),
+    }
+    expected_paths = [path.relative_to(project).as_posix() for path in (png_path, companion)]
+    assert [row["path"] for row in retained["completed_writes"]["records"]] == expected_paths
+    assert [row["path"] for row in retained["records"]] == expected_paths
+    expected = {"axes": [{"title": "Density control", "lines": []}], "figure_texts": []}
+    validate_figure_payload(png_path.name, observed, expected, png=png, deadline=deadline)
+    contradiction = {**observed, "save": {**SAVE, "dpi": 150 if expected_dpi == 300 else 300}}
+    with pytest.raises(ValueError, match="PNG density differs"):
+        validate_figure_payload(png_path.name, contradiction, expected, png=png, deadline=deadline)
 
 
 def test_independent_payloads_keep_exact_stability_and_benchmark_roles() -> None:
@@ -118,4 +189,6 @@ def test_unqualified_source_domains_do_not_gain_a_figure_meaning(control: str) -
         report = {**report, "stability_score": 0.7}
     with pytest.raises(ValueError):
         values = expected_figure_payloads(cfg, csv, report, deadline=deadline)
-        validate_figure_payload("benchmark_timings.png", {}, values["performance_benchmark.png"], deadline=deadline)
+        validate_figure_payload(
+            "benchmark_timings.png", {}, values["performance_benchmark.png"], png=b"", deadline=deadline
+        )

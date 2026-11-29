@@ -178,17 +178,20 @@ def _producer(root: Path, name: str) -> dict[str, Any]:
     raise ValueError("Code figure save omitted its actual Source generator frame")
 
 
-def save_native_figure(root: Path, path: Path, figure: Figure) -> None:
+def save_native_figure(root: Path, path: Path, figure: Figure, *, dpi: int = 300) -> None:
     """Keep one actual save, then its exact completed PNG and artist DATA."""
     root, path = root.absolute(), path.absolute()
     if current_analysis_write_project() != root:
         raise ValueError("Code figure capture requires its existing genuine actual analysis scope")
     if path != root / "output/figures" / path.name or path.name not in SELECTED:
         raise ValueError("Code figure save is outside its actual six selected Source targets")
+    if not isinstance(dpi, int) or dpi not in (150, 300):
+        raise ValueError("Code figure save requires a supported 150 or 300 DPI")
+    options: _SaveOptions = {**SAVE, "dpi": dpi}
     producer = _producer(root, path.name)
     before = observe_figure(figure)
     with BytesIO() as stream:
-        figure.savefig(stream, format="png", **SAVE)
+        figure.savefig(stream, format="png", **options)
         content = stream.getvalue()
     after = observe_figure(figure)
     # Layout/tick placement may be calculated by savefig; actual scientific
@@ -206,7 +209,7 @@ def save_native_figure(root: Path, path: Path, figure: Figure) -> None:
         raise ValueError("Code figure title uses unsupported actual Source coordinates")
     observation = {
         "producer": producer,
-        "save": SAVE,
+        "save": options,
         "figure_texts": [
             {"text": text.get_text(), "position": _array(text.get_position()), "coordinate": "figure"}
             for text in figure.texts
