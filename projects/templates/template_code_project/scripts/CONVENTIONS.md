@@ -65,7 +65,7 @@ Scripts must write to the standard output layout:
 ```mermaid
 flowchart LR
     OUT[output/]
-    OUT --> FIG[figures/<br/>Generated plots · PNG · 300 DPI]
+    OUT --> FIG[figures/<br/>Generated plots · PNG · 150 DPI]
     OUT --> DAT[data/<br/>Numerical results · CSV · NPZ]
     OUT --> REP[reports/<br/>Analysis reports · JSON · HTML]
     OUT --> CIT[citations/<br/>Generated citations · BibTeX · APA · MLA]
