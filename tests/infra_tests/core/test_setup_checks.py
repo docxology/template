@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -146,6 +147,61 @@ def test_whole_check_registry_never_syncs_or_runs_hook(tmp_path: Path) -> None:
     assert not marker.exists() and not (tmp_path / ".venv").exists()
     assert not (tmp_path / "uv.lock").exists() and not (project / "output").exists()
     assert not (tmp_path / "output").exists()
+
+
+@pytest.mark.parametrize(
+    ("pdf", "slides", "overrides", "have_pandoc", "expected"),
+    [
+        (False, False, {}, True, StageStatus.SUCCEEDED),
+        (False, False, {}, False, StageStatus.BLOCKED),
+        (True, False, {}, True, StageStatus.BLOCKED),
+        (False, True, {}, True, StageStatus.BLOCKED),
+        (True, True, {"ENABLE_PDF": "0", "ENABLE_SLIDES": "0"}, True, StageStatus.SUCCEEDED),
+        (False, False, {"ENABLE_PDF": "1"}, True, StageStatus.BLOCKED),
+        (None, None, {}, True, StageStatus.BLOCKED),
+    ],
+)
+def test_setup_requires_tex_only_for_selected_render_formats(
+    tmp_path: Path,
+    pdf: bool | None,
+    slides: bool | None,
+    overrides: dict[str, str],
+    have_pandoc: bool,
+    expected: StageStatus,
+) -> None:
+    pandoc = shutil.which("pandoc")
+    if pandoc is None:
+        pytest.skip("requires an installed Pandoc for real PATH checks")
+    project = _make_valid_project(tmp_path, "domain")
+    manuscript = project / "docs" / "manuscript"
+    manuscript.mkdir(parents=True)
+    (manuscript / "01_introduction.md").write_text("# Introduction\n")
+    if pdf is not None:
+        (manuscript / "config.yaml").write_text(
+            f"render:\n  formats:\n    pdf: {str(pdf).lower()}\n    html: true\n    slides: {str(slides).lower()}\n"
+        )
+    else:
+        (manuscript / "config.yaml").write_text("paper:\n  title: {{TITLE}}\n")
+    stale_output = project / "output" / "manuscript"
+    stale_output.mkdir(parents=True)
+    (stale_output / "01_introduction.md").write_text("# Previous render\n")
+    (stale_output / "config.yaml").write_text("render: {formats: {pdf: true, slides: true}}\n")
+    (tmp_path / "infrastructure").mkdir()
+    (tmp_path / "pyproject.toml").write_text('[project]\nname="prepared-check"\nversion="0.0.0"\n')
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    if have_pandoc:
+        (tools / "pandoc").symlink_to(Path(pandoc).resolve())
+    original = dict(os.environ)
+    try:
+        for key in ("ENABLE_PDF", "ENABLE_SLIDES", "PANDOC_PATH"):
+            os.environ.pop(key, None)
+        os.environ.update(overrides, PATH=str(tools), TEMPLATE_ROOT_PYTHON=sys.executable)
+        results = run_environment_setup_checks(tmp_path, "templates/domain")
+    finally:
+        os.environ.clear()
+        os.environ.update(original)
+    assert next(row for row in results if row.name == "Build tools").status is expected
 
 
 def test_malformed_declared_dependencies_are_failure_not_unavailable(tmp_path: Path) -> None:
