@@ -1,7 +1,7 @@
 claims:
   - claim_id: figure-export-dpi
     kind: number
-    value: 300
+    value: 150
     source: projects/templates/template_code_project/src/template_code_project/figures/viz_config.py plotting defaults (dpi)
     source_tier: project_source
     freshness: active

@@ -27,7 +27,7 @@ VIZ_CONFIG: dict[str, Any] = {
         "annotation": 11,
     },
     "figure": {
-        "dpi": 300,
+        "dpi": 150,
         "facecolor": "white",
         "figsize_single": (10, 7),
         "figsize_double": (14, 6),

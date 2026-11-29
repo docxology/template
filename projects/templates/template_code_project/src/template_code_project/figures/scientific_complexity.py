@@ -559,8 +559,9 @@ def generate_complexity_visualization(
     output_dir = project_root("src.figures") / "output" / "figures"
     output_dir.mkdir(parents=True, exist_ok=True)
     plot_path = output_dir / "algorithm_complexity.png"
-    if not save_analysis_figure(project_root("src.figures"), plot_path, fig):
-        plt.savefig(plot_path, dpi=300, bbox_inches="tight", facecolor="white", edgecolor="none")
+    dpi = VIZ_CONFIG["figure"]["dpi"]
+    if not save_analysis_figure(project_root("src.figures"), plot_path, fig, dpi=dpi):
+        plt.savefig(plot_path, dpi=dpi, bbox_inches="tight", facecolor="white", edgecolor="none")
     plt.close()
 
     logger.info("Saved algorithm complexity visualization to: %s", plot_path)
