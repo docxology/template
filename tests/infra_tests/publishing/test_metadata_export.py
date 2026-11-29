@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 import yaml
 
 from infrastructure.publishing.metadata import metadata_export_cli
@@ -294,6 +295,40 @@ def test_write_metadata_for_config_path_uses_load_config(tmp_path: Path) -> None
 
     assert len(written) == 3
     assert all(path.exists() for path in written)
+
+
+@pytest.mark.parametrize("software_doi", [None, "10.5281/zenodo.2"])
+def test_config_path_separates_manuscript_and_software_dois(tmp_path: Path, software_doi: str | None) -> None:
+    config_path = tmp_path / "config.yaml"
+    manuscript_doi = "10.5281/zenodo.1"
+    config_path.write_text(
+        yaml.safe_dump(
+            {
+                "paper": {"title": "Example"},
+                "authors": [{"name": "Example Author"}],
+                "publication": {
+                    "doi": manuscript_doi,
+                    "software_doi": f"https://doi.org/{software_doi}" if software_doi else None,
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    out_dir = tmp_path / "exports"
+
+    write_metadata_for_config_path(config_path, out_dir, released_date="2026-05-27")
+
+    citation = yaml.safe_load((out_dir / "CITATION.cff").read_text(encoding="utf-8"))
+    codemeta = json.loads((out_dir / "codemeta.json").read_text(encoding="utf-8"))
+    zenodo = json.loads((out_dir / ".zenodo.json").read_text(encoding="utf-8"))
+    if software_doi is None:
+        assert "doi" not in citation
+        assert "identifier" not in codemeta
+    else:
+        assert citation["doi"] == codemeta["identifier"] == software_doi
+    assert zenodo["related_identifiers"] == [
+        {"relation": "isSupplementTo", "identifier": manuscript_doi, "scheme": "doi"}
+    ]
 
 
 def test_cli_main_writes_files_with_repo_override(tmp_path: Path) -> None:
