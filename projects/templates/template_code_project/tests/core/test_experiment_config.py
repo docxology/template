@@ -16,13 +16,15 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 class TestExperimentConfig:
     def test_load_from_project_yaml(self):
         cfg = load_experiment_config(PROJECT_ROOT)
-        assert len(cfg.step_sizes) == 6
-        assert cfg.step_sizes == (0.01, 0.1, 0.5, 1.0, 1.5, 2.5)
-        assert cfg.max_iterations == 1000
+        assert cfg == ExperimentConfig()
+        assert cfg.step_sizes == (0.25, 1.0, 1.5, 2.5)
+        assert cfg.max_iterations == 80
+        assert len(cfg.stability_starting_points) * len(cfg.stability_step_sizes) == 9
+        assert cfg.benchmark_dimensions == (1, 2, 5)
 
     def test_defaults_when_missing_file(self, tmp_path: Path):
         cfg = load_experiment_config(tmp_path)
-        assert cfg.step_sizes == (0.01, 0.1, 0.5, 1.0, 1.5, 2.5)
+        assert cfg == ExperimentConfig()
 
     def test_array_helpers(self):
         cfg = ExperimentConfig()
@@ -49,7 +51,7 @@ class TestExperimentConfig:
         config_path.parent.mkdir(parents=True)
         config_path.write_text("experiment:\n  step_sizes: []\n")
         cfg = load_experiment_config(tmp_path)
-        assert len(cfg.step_sizes) == 6
+        assert cfg.step_sizes == ExperimentConfig().step_sizes
 
     def test_scalar_matrix_and_int_lists(self, tmp_path: Path):
         config_path = tmp_path / "manuscript" / "config.yaml"

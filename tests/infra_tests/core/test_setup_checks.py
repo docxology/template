@@ -204,6 +204,41 @@ def test_setup_requires_tex_only_for_selected_render_formats(
     assert next(row for row in results if row.name == "Build tools").status is expected
 
 
+@pytest.mark.parametrize("valid_override", [False, True])
+def test_tex_setup_honors_the_configured_pandoc(tmp_path: Path, valid_override: bool) -> None:
+    pandoc, xelatex = shutil.which("pandoc"), shutil.which("xelatex")
+    if pandoc is None or xelatex is None:
+        pytest.skip("requires installed Pandoc and XeLaTeX for real PATH checks")
+    project = _make_valid_project(tmp_path, "domain")
+    manuscript = project / "docs/manuscript"
+    manuscript.mkdir(parents=True)
+    (manuscript / "01_introduction.md").write_text("# Introduction\n")
+    (manuscript / "config.yaml").write_text("render: {formats: {pdf: true, slides: false}}\n")
+    (tmp_path / "infrastructure").mkdir()
+    (tmp_path / "pyproject.toml").write_text('[project]\nname="prepared-check"\nversion="0.0.0"\n')
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    (tools / "xelatex").symlink_to(Path(xelatex).resolve())
+    if not valid_override:
+        (tools / "pandoc").symlink_to(Path(pandoc).resolve())
+    override = Path(pandoc).resolve() if valid_override else tmp_path / "missing-pandoc"
+    original = dict(os.environ)
+    try:
+        os.environ.update(
+            PATH=str(tools),
+            ENABLE_PDF="1",
+            ENABLE_SLIDES="0",
+            PANDOC_PATH=str(override),
+            TEMPLATE_ROOT_PYTHON=sys.executable,
+        )
+        results = run_environment_setup_checks(tmp_path, "templates/domain")
+    finally:
+        os.environ.clear()
+        os.environ.update(original)
+    expected = StageStatus.SUCCEEDED if valid_override else StageStatus.BLOCKED
+    assert next(row for row in results if row.name == "Build tools").status is expected
+
+
 def test_malformed_declared_dependencies_are_failure_not_unavailable(tmp_path: Path) -> None:
     _make_valid_project(tmp_path, "domain")
     (tmp_path / "pyproject.toml").write_text('[project]\nname="broken"\ndependencies="bad"\n')
