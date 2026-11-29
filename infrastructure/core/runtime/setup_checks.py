@@ -93,9 +93,10 @@ def _check_project_build_tools(repo_root: Path, project_name: str) -> bool:
         # Stage 03 owns hydration. Keep the usual tool requirements when the
         # authored config cannot yet determine which formats will be rendered.
         return check_build_tools()
+    required_tools = {config.pandoc_path: "Document conversion"}
     if config.enable_pdf or config.enable_slides:
-        return check_build_tools()
-    return check_build_tools({config.pandoc_path: "Document conversion"})
+        required_tools["xelatex"] = "LaTeX compilation"
+    return check_build_tools(required_tools)
 
 
 def _check_prepared_dependencies(repo_root: Path) -> bool:
