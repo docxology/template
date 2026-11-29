@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import replace
+from io import BytesIO
 from typing import Any
 
 from infrastructure.project.public_reference_git import remaining
@@ -409,11 +410,38 @@ def _equal(actual: Any, expected: Any, *, deadline: float) -> None:
         raise ValueError("Code figure labels/scales/geometry differ from complete selected Source meaning")
 
 
-def validate_figure_payload(name: str, observed: dict[str, Any], expected: dict[str, Any], *, deadline: float) -> None:
-    """Check every selected scientific artist; retained placement stays native-owned."""
+def validate_figure_payload(
+    name: str, observed: dict[str, Any], expected: dict[str, Any], *, png: bytes, deadline: float
+) -> None:
+    """Check the saved density and every selected scientific artist."""
     if name not in SELECTED or set(observed) != {"producer", "save", "png", "axes", "figure_texts"}:
         raise ValueError("Code figure observation differs from the fixed actual selected Source fields")
-    if observed["save"] != {"dpi": 300, "bbox_inches": "tight", "facecolor": "white", "edgecolor": "none"}:
+    save = observed["save"]
+    dpi = save.get("dpi") if isinstance(save, dict) else None
+    if (
+        not isinstance(dpi, int)
+        or dpi not in (150, 300)
+        or save != {"dpi": dpi, "bbox_inches": "tight", "facecolor": "white", "edgecolor": "none"}
+    ):
         raise ValueError("Code actual figure save changed its Source flags")
+
+    from PIL import Image
+
+    # PNG pHYs stores an integer density in pixels/metre. Read the header
+    # without decoding the raster and allow half of its rounding interval.
+    try:
+        with Image.open(BytesIO(png), formats=("PNG",)) as image:
+            density = image.info.get("dpi")
+    except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as error:
+        raise ValueError("Code actual figure save did not return a readable PNG header") from error
+    if (
+        not isinstance(density, tuple)
+        or len(density) != 2
+        or not all(
+            isinstance(value, (int, float)) and math.isclose(value, dpi, rel_tol=0.0, abs_tol=0.0127)
+            for value in density
+        )
+    ):
+        raise ValueError("Code actual PNG density differs from its Source save DPI")
     _equal(observed["axes"], expected["axes"], deadline=deadline)
     _equal(observed["figure_texts"], expected["figure_texts"], deadline=deadline)
