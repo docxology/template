@@ -6,7 +6,7 @@ import json
 import re
 import shutil
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -460,16 +460,17 @@ def run_release_workflow(
         allow_draft_abstract=request.allow_draft_abstract,
     )
     existing_doi = release_context.prior_doi
-    if request.github_target_commit is not None and re.fullmatch(r"[0-9a-f]{40}", request.github_target_commit) is None:
+    github_repo, github_tag, target_commit = request.github_repo, request.tag, request.github_target_commit
+    if target_commit is not None and re.fullmatch(r"[0-9a-f]{40}", target_commit) is None:
         raise PublishingError("GitHub target must be a full standalone commit SHA")
-    if (
+    requires_standalone_commit = (
         request.reserve_doi_first
         and request.new_version
         and not request.skip_zenodo
         and not request.skip_github
         and not request.dry_run
-        and request.github_target_commit is None
-    ):
+    )
+    if requires_standalone_commit and target_commit is None:
         raise PublishingError(
             "Reserve-first new-version release requires an explicit full standalone "
             "GitHub commit before DOI reservation"
@@ -512,6 +513,11 @@ def run_release_workflow(
             errors.append(f"reserve_doi: {exc}")
             if not request.dry_run:
                 raise
+
+    if requires_standalone_commit:
+        if (request.github_repo, request.tag, request.github_target_commit) != (github_repo, github_tag, target_commit):
+            raise PublishingError("Reserve-first new-version release GitHub target changed after render")
+        request = replace(request, github_repo=github_repo, tag=github_tag, github_target_commit=target_commit)
 
     bundle = prepare_release_bundle(request, release_context=release_context)
     final_rendered_pdf_sha256 = _hold_reserved_final_pdf(request, bundle)
