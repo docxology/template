@@ -441,6 +441,24 @@ def test_publication_audit_flags_missing_evidence_source(tmp_path: Path) -> None
     assert "PUBLICATION.EVIDENCE_SOURCE_MISSING" in codes
 
 
+def test_publication_audit_review_names_canonical_docs_manuscript(tmp_path: Path) -> None:
+    project = make_project(tmp_path, "template_test", program="templates", with_output=True)
+    write_doc(project / "manuscript" / "config.yaml", "{}\n")
+    write_doc(
+        project / "docs" / "manuscript" / "01_methods.md",
+        "# Methods\n\nThe procedure follows [@uncatalogued2026].\n",
+    )
+
+    report = build_publication_audit(tmp_path, [SYNTHETIC_PROJECT], include_drift=False)
+    [finding] = [
+        finding for finding in report.findings
+        if finding.diagnostic_code == "PUBLICATION.EVIDENCE_REVIEW"
+    ]
+    assert finding.path == f"projects/{SYNTHETIC_PROJECT}/docs/manuscript/01_methods.md"
+    assert "uncatalogued2026" in finding.message
+    assert validate_publication_audit(report, strict=True) == 1
+
+
 def test_publication_audit_findings_sort_deterministically(tmp_path: Path) -> None:
     (tmp_path / "projects").mkdir()
     report = build_publication_audit(

@@ -462,6 +462,17 @@ def run_release_workflow(
     existing_doi = release_context.prior_doi
     if request.github_target_commit is not None and re.fullmatch(r"[0-9a-f]{40}", request.github_target_commit) is None:
         raise PublishingError("GitHub target must be a full standalone commit SHA")
+    if (
+        request.reserve_doi_first
+        and request.new_version
+        and not request.skip_zenodo
+        and not request.skip_github
+        and not request.dry_run
+        and request.github_target_commit is None
+    ):
+        raise PublishingError(
+            "Reserve-first new-version release requires an explicit full standalone GitHub commit before DOI reservation"
+        )
 
     github_url: str | None = None
     doi: str | None = existing_doi
@@ -502,20 +513,6 @@ def run_release_workflow(
                 raise
 
     bundle = prepare_release_bundle(request, release_context=release_context)
-    if (
-        request.reserve_doi_first
-        and request.new_version
-        and existing_doi
-        and not request.skip_zenodo
-        and not request.skip_github
-        and not request.dry_run
-        and (
-            request.github_target_commit is None or re.fullmatch(r"[0-9a-f]{40}", request.github_target_commit) is None
-        )
-    ):
-        raise PublishingError(
-            "Reserve-first new-version release requires an explicit full standalone GitHub commit after render"
-        )
     final_rendered_pdf_sha256 = _hold_reserved_final_pdf(request, bundle)
 
     def _verify_bundle_hash(stage: str) -> None:
