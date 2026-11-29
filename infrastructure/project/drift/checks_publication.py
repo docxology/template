@@ -12,6 +12,7 @@ import yaml
 
 from infrastructure.core.files.serialization import load_yaml_mapping as _load_yaml_mapping
 from infrastructure.core.files.serialization import relative_or_self as _rel
+from infrastructure.core.project_paths import resolve_source_manuscript_dir
 from infrastructure.project.drift.checks_publication_validators import (
     _PLACEHOLDER_AUTHOR_NAMES,
     _ZENODO_DOI_RE,
@@ -240,7 +241,7 @@ def check_pyproject_publication_consistency(project_root: Path, report: Report, 
     py_version = str(table.get("version", "")).strip()
     if py_version and "version" not in dynamic_fields:
         _check_runtime_version_exports(project_root, report, project, py_version)
-    config_path = project_root / "manuscript" / "config.yaml"
+    config_path = resolve_source_manuscript_dir(project_root) / "config.yaml"
     publication = _as_mapping(_load_yaml_mapping(config_path).get("publication")) if config_path.is_file() else {}
     if str(publication.get("release_status", "")).lower() == "unreleased":
         intended = str(publication.get("intended_version", "")).strip()

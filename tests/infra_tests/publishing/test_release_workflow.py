@@ -439,6 +439,33 @@ class TestReleaseWorkflow:
         result = run_release_workflow(request, render_fn=lambda _r, _p: 0)
         assert result.doi == "10.5281/zenodo.54321"
 
+    def test_reserve_first_new_version_refuses_missing_github_target_before_http(
+        self, tmp_path: Path, zenodo_version_test_server
+    ) -> None:
+        config_path = _write_minimal_project(tmp_path, doi="10.5281/zenodo.11111")
+        original_config = config_path.read_bytes()
+        loopback_url = zenodo_version_test_server.url_for("")
+        request = ReleaseRequest(
+            repo_root=tmp_path,
+            project_name="test_release",
+            tag="v2.0.0",
+            github_repo="testuser/testrepo",
+            new_version=True,
+            reserve_doi_first=True,
+            sandbox=False,
+            zenodo_token="zen-test",
+            zenodo_base_url=loopback_url,
+            github_api_base_url=loopback_url,
+        )
+
+        with pytest.raises(PublishingError) as error:
+            run_release_workflow(request, render_fn=lambda _root, _name: pytest.fail("Unexpected release render"))
+
+        assert zenodo_version_test_server.log == []
+        assert config_path.read_bytes() == original_config
+        assert not (tmp_path / "output" / "test_release" / "release_bundle").exists()
+        assert "explicit full standalone GitHub commit before DOI reservation" in str(error.value)
+
     def test_reserve_doi_first_rerenders_before_upload(
         self,
         tmp_path: Path,
