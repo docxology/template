@@ -225,6 +225,13 @@ def test_sensitivity_requires_the_bound_source_grid_and_cap(
         sensitivity_settings(source, plot, experiment_cap=80, deadline=time.monotonic() + 10)
 
 
+def test_sensitivity_rejects_a_bare_return() -> None:
+    source = _sensitivity_source((0.005, 0.05, 0.1, 0.2, 0.4), None)
+    source = source.split(b"    return ", 1)[0] + b"    return\n"
+    with pytest.raises(ValueError, match="Code sensitivity Source changed the independent sweep contract"):
+        sensitivity_settings(source, _SENSITIVITY_PRODUCER, experiment_cap=80, deadline=time.monotonic() + 10)
+
+
 def test_real_artist_capture_retains_image_bar_and_annotation_coordinates() -> None:
     figure = Figure()
     ax = figure.subplots()

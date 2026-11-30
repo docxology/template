@@ -112,7 +112,12 @@ def sensitivity_settings(
         mode="eval",
     ).body
     body = sweep.body[1:] if ast.get_docstring(sweep, clean=False) is not None else sweep.body
-    if len(body) != 1 or not isinstance(body[0], ast.Return) or ast.dump(body[0].value) != ast.dump(expected):
+    if (
+        len(body) != 1
+        or not isinstance(body[0], ast.Return)
+        or not isinstance(body[0].value, ast.Call)
+        or ast.dump(body[0].value) != ast.dump(expected)
+    ):
         raise ValueError("Code sensitivity Source changed the independent sweep contract")
     producer = _source_function(plot, "generate_step_size_sensitivity_plot")
     calls = [
