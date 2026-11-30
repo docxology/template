@@ -535,7 +535,6 @@ def test_generate_variables_rejects_csv_from_previous_configuration(tmp_path, se
         generate_variables(root, require_analysis_outputs=True)
 
 
-
 # ---------------------------------------------------------------------------
 # generate_variables — partial convergence (RESULT_ALL_CONVERGED == "No")
 # ---------------------------------------------------------------------------

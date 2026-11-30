@@ -88,7 +88,7 @@ def test_larger_explicit_sweep_still_checks_non_finite_termination(tmp_path: Pat
         body = save_optimization_results(run_convergence_experiment(config=config)).read_bytes()
         variables = generate_variables(tmp_path, require_analysis_outputs=True)
     config = _normalize(config)
-    row, = validate_scalar_csv(config, body)
+    (row,) = validate_scalar_csv(config, body)
     assert row[3:] == ("876", "False", "1.80e+154", "non_finite")
     assert row[1].startswith("-")
     assert row[2].startswith("162500937139598269")
@@ -111,7 +111,13 @@ def test_every_signed_late_csv_field_is_independently_checked(actual_code_bodies
     lines = body.decode().splitlines()
     row = lines[-1].split(",")
     corruptions = (
-        "2.6", row[1].removeprefix("-"), "-" + row[2], str(int(row[3]) - 1), "True", "1.80e+155", "converged"
+        "2.6",
+        row[1].removeprefix("-"),
+        "-" + row[2],
+        str(int(row[3]) - 1),
+        "True",
+        "1.80e+155",
+        "converged",
     )
     row[field] = corruptions[field]
     lines[-1] = ",".join(row)

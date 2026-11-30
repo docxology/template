@@ -356,9 +356,7 @@ def generate_variables(project_root: Path, *, require_analysis_outputs: bool = F
             reported_steps = tuple(float(row["step_size"]) for row in results)
             iterations = tuple(int(row["iterations"]) for row in results)
         except (KeyError, TypeError, ValueError) as exc:
-            raise ValueError(
-                f"Invalid step sizes or iteration counts in optimization_results.csv. {refresh}"
-            ) from exc
+            raise ValueError(f"Invalid step sizes or iteration counts in optimization_results.csv. {refresh}") from exc
         if reported_steps != exp_cfg.step_sizes or any(
             count < 0
             or count > exp_cfg.max_iterations
