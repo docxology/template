@@ -6,7 +6,7 @@ import json
 import re
 import shutil
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -35,6 +35,7 @@ from infrastructure.publishing.metadata.metadata_from_config import (
 )
 from infrastructure.publishing.models import PublicationMetadata
 from infrastructure.publishing.package import create_publication_package
+from infrastructure.publishing.preflight import resolve_publication_config_path
 from infrastructure.publishing.release.release_workflow_zenodo import (
     publish_zenodo_for_release,
     run_reserve_doi_first_phase,
@@ -168,8 +169,12 @@ def resolve_combined_pdf(repo_root: Path, project_name: str) -> Path | None:
 
 
 def resolve_config_path(repo_root: Path, project_name: str) -> Path:
-    """Return the manuscript config path for a project."""
-    return _confined_release_path(repo_root, project_name, "manuscript", "config.yaml")
+    """Return the canonical manuscript config path for a release."""
+    project_root = _confined_release_path(repo_root, project_name)
+    try:
+        return resolve_publication_config_path(project_root)
+    except ValueError as exc:
+        raise PublishingError(str(exc)) from exc
 
 
 def validate_release_tag(tag: str) -> None:
@@ -455,8 +460,21 @@ def run_release_workflow(
         allow_draft_abstract=request.allow_draft_abstract,
     )
     existing_doi = release_context.prior_doi
-    if request.github_target_commit is not None and re.fullmatch(r"[0-9a-f]{40}", request.github_target_commit) is None:
+    github_repo, github_tag, target_commit = request.github_repo, request.tag, request.github_target_commit
+    if target_commit is not None and re.fullmatch(r"[0-9a-f]{40}", target_commit) is None:
         raise PublishingError("GitHub target must be a full standalone commit SHA")
+    requires_standalone_commit = (
+        request.reserve_doi_first
+        and request.new_version
+        and not request.skip_zenodo
+        and not request.skip_github
+        and not request.dry_run
+    )
+    if requires_standalone_commit and target_commit is None:
+        raise PublishingError(
+            "Reserve-first new-version release requires an explicit full standalone "
+            "GitHub commit before DOI reservation"
+        )
 
     github_url: str | None = None
     doi: str | None = existing_doi
@@ -496,21 +514,12 @@ def run_release_workflow(
             if not request.dry_run:
                 raise
 
+    if requires_standalone_commit:
+        if (request.github_repo, request.tag, request.github_target_commit) != (github_repo, github_tag, target_commit):
+            raise PublishingError("Reserve-first new-version release GitHub target changed after render")
+        request = replace(request, github_repo=github_repo, tag=github_tag, github_target_commit=target_commit)
+
     bundle = prepare_release_bundle(request, release_context=release_context)
-    if (
-        request.reserve_doi_first
-        and request.new_version
-        and existing_doi
-        and not request.skip_zenodo
-        and not request.skip_github
-        and not request.dry_run
-        and (
-            request.github_target_commit is None or re.fullmatch(r"[0-9a-f]{40}", request.github_target_commit) is None
-        )
-    ):
-        raise PublishingError(
-            "Reserve-first new-version release requires an explicit full standalone GitHub commit after render"
-        )
     final_rendered_pdf_sha256 = _hold_reserved_final_pdf(request, bundle)
 
     def _verify_bundle_hash(stage: str) -> None:

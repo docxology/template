@@ -1,11 +1,16 @@
 """State-changing publishing preflight tests."""
 
+from contextlib import chdir
 from pathlib import Path
 import hashlib
 
 import pytest
 
-from infrastructure.publishing.preflight import PublicationPayloadManifest, publishing_preflight
+from infrastructure.publishing.preflight import (
+    PublicationPayloadManifest,
+    publishing_preflight,
+    resolve_publication_config_path,
+)
 
 
 def _public_project(
@@ -113,6 +118,63 @@ def test_preflight_requires_declared_repository_for_github_release(tmp_path: Pat
             "templates/template_code_project",
             [pdf],
             {"github": "environment"},
+            github_repository="docxology/template_code_project",
+        )
+
+
+@pytest.mark.parametrize("conventional_sources", [False, True])
+def test_preflight_uses_canonical_manuscript_config(tmp_path: Path, conventional_sources: bool) -> None:
+    project, pdf = _public_project(tmp_path, github_repository=None)
+    standalone_config = project / "docs/manuscript/config.yaml"
+    standalone_config.parent.mkdir(parents=True)
+    standalone_config.write_text(
+        "publication:\n  github_repository: docxology/template_code_project\n",
+        encoding="utf-8",
+    )
+    (standalone_config.parent / "00_abstract.md").write_text("# Abstract\n", encoding="utf-8")
+
+    def preflight() -> dict[str, object]:
+        return publishing_preflight(
+            tmp_path,
+            "templates/template_code_project",
+            [pdf],
+            {"github": "missing"},
+            github_repository="docxology/template_code_project",
+        )
+
+    if conventional_sources:
+        (project / "manuscript/00_abstract.md").write_text("# Abstract\n", encoding="utf-8")
+        with pytest.raises(ValueError, match="must declare publication.github_repository"):
+            preflight()
+    else:
+        assert preflight()["targets"] == {"github": "docxology/template_code_project"}
+
+
+def test_resolve_publication_config_path_accepts_relative_project_root(tmp_path: Path) -> None:
+    project, _ = _public_project(tmp_path)
+    manuscript = project / "docs/manuscript"
+    manuscript.mkdir(parents=True)
+    config_path = manuscript / "config.yaml"
+    config_path.write_text("publication: {}\n", encoding="utf-8")
+    (manuscript / "00_abstract.md").write_text("# Abstract\n\nExample text.\n", encoding="utf-8")
+
+    with chdir(tmp_path):
+        assert resolve_publication_config_path(project.relative_to(tmp_path)) == config_path
+
+
+def test_preflight_refuses_symlinked_standalone_config(tmp_path: Path) -> None:
+    project, pdf = _public_project(tmp_path)
+    standalone_manuscript = project / "docs/manuscript"
+    standalone_manuscript.mkdir(parents=True)
+    (standalone_manuscript / "00_abstract.md").write_text("# Abstract\n", encoding="utf-8")
+    (standalone_manuscript / "config.yaml").symlink_to(project / "manuscript/config.yaml")
+
+    with pytest.raises(ValueError, match="symlink component"):
+        publishing_preflight(
+            tmp_path,
+            "templates/template_code_project",
+            [pdf],
+            {"github": "missing"},
             github_repository="docxology/template_code_project",
         )
 
