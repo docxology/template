@@ -213,7 +213,7 @@ def _upload_manuscript_netlify(
     env: Mapping[str, str],
 ) -> dict[str, Any]:
     with TemporaryDirectory(prefix="template-netlify-") as temporary:
-        site_root = Path(temporary)
+        site_root = Path(temporary).resolve(strict=True)
         stage_manuscript_site(targets.web_dir.absolute(), site_root, sources)
         validate_staged_manuscript_site(site_root, sources, targets.project_root.absolute(), preflight)
         job_targets = replace(targets, web_dir=site_root) if commit else targets
