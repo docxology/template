@@ -51,6 +51,11 @@ def _related_identifiers(metadata: PublicationMetadata) -> list[dict[str, str]]:
     return related
 
 
+def _deposition_description(metadata: PublicationMetadata) -> str:
+    """Choose the description body when the release has not built its footer yet."""
+    return metadata.deposit_description or (metadata.zenodo_description_override or "").strip() or metadata.abstract
+
+
 def deposition_metadata_dict(
     metadata: PublicationMetadata,
     *,
@@ -64,7 +69,7 @@ def deposition_metadata_dict(
         "title": metadata.title,
         "upload_type": "publication",
         "publication_type": "article",
-        "description": metadata.deposit_description or metadata.abstract,
+        "description": _deposition_description(metadata),
         "creators": creators,
         "keywords": metadata.keywords,
         "license": metadata.license.lower(),
@@ -108,7 +113,7 @@ def patch_deposition_description(
     base_url: str | None = None,
 ) -> None:
     """Patch the live deposition description after DOI mint (best-effort)."""
-    description = metadata.deposit_description or metadata.abstract
+    description = _deposition_description(metadata)
     if not description:
         return
 
@@ -167,6 +172,7 @@ def reserve_zenodo_deposition(
     reserved_metadata = deposition_metadata_dict(metadata, prereserve_doi=True)
     if existing_doi is None:
         return client.create_deposition(reserved_metadata)
+    client.validate_deposition_metadata(reserved_metadata)
     parent_id = client.resolve_deposition_id_from_doi(existing_doi)
     draft = client.create_new_version(parent_id)
     client.clear_deposition_files(draft.deposition_id)
@@ -221,6 +227,7 @@ def publish_new_version_to_zenodo(
     config = ZenodoConfig(access_token=access_token, sandbox=sandbox, base_url=base_url)
     client = ZenodoClient(config)
     dep_metadata = deposition_metadata_dict(metadata)
+    client.validate_deposition_metadata(dep_metadata)
 
     parent_id = client.resolve_deposition_id_from_doi(existing_doi)
     deposition = client.create_new_version(parent_id)
