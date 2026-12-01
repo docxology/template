@@ -13,6 +13,7 @@ import yaml
 from markdown_it import MarkdownIt
 
 from infrastructure.core.pipeline.artifacts import output_inventory_mode_for_project, validate_artifact_manifest
+from infrastructure.core.project_paths import resolve_source_manuscript_dir
 from infrastructure.methods import build_methods_orchestration_plan, validate_methods_orchestration_plan
 from infrastructure.project.drift import run_drift_checks
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
@@ -209,7 +210,7 @@ def check_methods(ctx: AuditContext) -> Iterable[PublicationFinding]:
 
 def check_evidence(ctx: AuditContext) -> Iterable[PublicationFinding]:
     """Validate manuscript Markdown against the project evidence registry and yield review findings."""
-    manuscript_dir = ctx.project_root / "manuscript"
+    manuscript_dir = resolve_source_manuscript_dir(ctx.project_root)
     if not manuscript_dir.is_dir():
         return
     registry = build_project_evidence_registry(
@@ -237,7 +238,7 @@ def check_evidence(ctx: AuditContext) -> Iterable[PublicationFinding]:
         for evidence_issue in (*evidence_report.errors, *evidence_report.warnings):
             yield _finding(
                 ctx,
-                path=f"projects/{ctx.project}/manuscript/{markdown_path.name}",
+                path=f"projects/{ctx.project}/{markdown_path.relative_to(ctx.project_root).as_posix()}",
                 code="PUBLICATION.EVIDENCE_REVIEW",
                 severity="warning",
                 status="review_required",
