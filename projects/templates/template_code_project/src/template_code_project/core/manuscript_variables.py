@@ -339,7 +339,8 @@ def generate_variables(project_root: Path, *, require_analysis_outputs: bool = F
         project_root: Root directory of the code project (the directory
             containing ``manuscript/`` and ``output/``).
         require_analysis_outputs: When True, raise if
-            ``output/data/optimization_results.csv`` is missing or empty.
+            ``output/data/optimization_results.csv`` is missing, empty, or
+            inconsistent with the configured step-size grid and iteration cap.
 
     Returns:
         ``dict[str, str]`` with plain UPPERCASE_KEY keys (no surrounding
@@ -349,6 +350,22 @@ def generate_variables(project_root: Path, *, require_analysis_outputs: bool = F
     config = _load_config(project_root)
     exp_cfg = load_experiment_config(project_root)
     results = _load_optimization_results(project_root, required=require_analysis_outputs)
+    if require_analysis_outputs:
+        refresh = "Run scripts/optimization_analysis.py with the current experiment configuration."
+        try:
+            reported_steps = tuple(float(row["step_size"]) for row in results)
+            iterations = tuple(int(row["iterations"]) for row in results)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError(f"Invalid step sizes or iteration counts in optimization_results.csv. {refresh}") from exc
+        if reported_steps != exp_cfg.step_sizes or any(
+            count < 0
+            or count > exp_cfg.max_iterations
+            or (row.get("termination_reason") == "max_iterations" and count != exp_cfg.max_iterations)
+            for row, count in zip(results, iterations, strict=True)
+        ):
+            raise ValueError(
+                f"optimization_results.csv does not match the configured step sizes or iteration cap. {refresh}"
+            )
     stability = _load_json_report(project_root, "stability_analysis.json")
     metadata_observation = analysis_metadata_observation(project_root)
     artifact_counts = _count_output_artifacts(project_root, observation=metadata_observation)

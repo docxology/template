@@ -1,6 +1,6 @@
 # Reproducibility Certification {#sec:reproducibility}
 
-This section provides a machine-verifiable reproducibility certificate for the complete study. Every metric below is computed by the analysis pipeline and injected into the manuscript at render time — establishing a cryptographic chain of custody from configuration to publication.
+This section records the configuration, generated artifacts, and numerical checks used for reproduction.
 
 ## Configuration Provenance
 
@@ -11,7 +11,7 @@ This section provides a machine-verifiable reproducibility certificate for the c
 | First author                      | {{CONFIG_FIRST_AUTHOR}} |
 | Keywords                          | {{CONFIG_KEYWORDS}}   |
 
-The configuration hash changes whenever any parameter in `config.yaml` is modified, ensuring that every rendered PDF is traceable to a specific configuration state.
+The configuration hash identifies the YAML read by manuscript hydration. Re-run `scripts/optimization_analysis.py` before hydrating after an experiment change. Strict hydration checks that the CSV follows the configured step-size order and iteration cap.
 
 ## Generated Artifact Registry
 
@@ -48,11 +48,11 @@ This exemplar also demonstrates `infrastructure.benchmark`. The thin orchestrato
 
 ## Madlib Injection Verification
 
-This manuscript demonstrates the template's "madlib" capability: every quantitative claim is injected from computed data at render time. The substitution system processed the following variables:
+The manuscript uses generated variables for measured outcomes. The formulas and methods come from the authored source.
 
 - **Configuration variables**: Drawn from `manuscript/config.yaml` (`experiment:` section)
 - **Result variables**: Computed from `output/data/optimization_results.csv`
 - **Stability variables**: Extracted from `output/reports/stability_analysis.json`
 - **Provenance variables**: Generated at substitution time (timestamps, hashes, versions)
 
-To verify: modifying any value in `config.yaml` and re-running the pipeline will automatically update every corresponding claim in this document. No manual transcription is required or permitted.
+After changing an experiment setting, regenerate the analysis and hydrate the manuscript from those outputs before running the reader and publication checks.
