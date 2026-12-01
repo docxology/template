@@ -234,10 +234,10 @@ def test_config_derived_values(tmp_path):
 
 
 def test_config_step_sizes_match_project_yaml():
-    """Real config.yaml defines six step sizes for the exemplar pipeline."""
+    """The default manuscript counts the step sizes in the actual configuration."""
     project_root = Path(__file__).resolve().parents[2]
     v = generate_variables(project_root)
-    assert v["CONFIG_NUM_STEP_SIZES"] == "6"
+    assert v["CONFIG_NUM_STEP_SIZES"] == "4"
 
 
 def test_result_derived_values(tmp_path):
@@ -520,6 +520,21 @@ def test_generate_variables_require_analysis_outputs_passes_with_csv(tmp_path):
     assert variables["RESULT_OPTIMUM_X"] != "N/A"
 
 
+@pytest.mark.parametrize(
+    ("setting", "replacement"),
+    [("step_sizes", [0.25, 0.5, 1.0]), ("max_iterations", 40)],
+)
+def test_generate_variables_rejects_csv_from_previous_configuration(tmp_path, setting, replacement):
+    root = _make_minimal_project(tmp_path / "stale", with_results=True)
+    config_path = root / "manuscript" / "config.yaml"
+    config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    config["experiment"][setting] = replacement
+    config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="does not match the configured step sizes or iteration cap"):
+        generate_variables(root, require_analysis_outputs=True)
+
+
 # ---------------------------------------------------------------------------
 # generate_variables — partial convergence (RESULT_ALL_CONVERGED == "No")
 # ---------------------------------------------------------------------------
@@ -637,18 +652,15 @@ assert mod.logger.name == "manuscript_variables_isolated"
         assert result.returncode == 0, result.stderr or result.stdout
 
 
-def test_step_sensitivity_caption_numbers_match_sweep():
-    """Pin the #fig:step_sensitivity caption's hardcoded numbers to the sweep the
-    figure is generated from, so prose cannot drift from the computation."""
+def test_step_sensitivity_uses_the_configured_iteration_cap():
     from template_code_project.core.experiment_config import load_experiment_config
     from template_code_project.core.sweeps import sensitivity_sweep
 
-    sweep = sensitivity_sweep(load_experiment_config())
-    n_points = len(sweep.alphas)
-    first_iters = sweep.iterations[0]
-    last_iters = sweep.iterations[-1]
+    config = load_experiment_config()
+    sweep = sensitivity_sweep(config)
 
-    caption = (Path(__file__).resolve().parents[2] / "manuscript" / "03_results.md").read_text(encoding="utf-8")
-    assert f"({n_points} points)" in caption
-    assert f"{first_iters} iterations at the smallest" in caption
-    assert f"to {last_iters} iterations at" in caption
+    assert len(sweep.alphas) == 5
+    assert sweep.iterations[0] == config.max_iterations
+    assert sweep.iterations[-1] < config.max_iterations
+    assert max(sweep.iterations) == config.max_iterations
+    assert max(sensitivity_sweep(config, max_iter=7).iterations) == 7

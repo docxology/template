@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+from inspect import signature
 from pathlib import Path
 from typing import Any
 
@@ -116,13 +117,18 @@ def retain_analysis_metadata(root: Path, observation: dict[str, Any]) -> dict[st
     return returned
 
 
-def save_analysis_figure(root: Path, path: Path, figure: Any) -> bool:
-    """Hook only the genuine actual analysis scope; preserve ordinary save calls."""
+def save_analysis_figure(root: Path, path: Path, figure: Any, *, dpi: int | None = None) -> bool:
+    """Capture a managed figure and forward its requested export density."""
     if analysis_metadata_observation(root) is None:
         return False
     from infrastructure.core.analysis_figure_custody import save_native_figure
 
-    save_native_figure(root, path, figure)
+    if dpi is None:
+        save_native_figure(root, path, figure)
+    else:
+        if "dpi" not in signature(save_native_figure).parameters:
+            raise RuntimeError("Managed figure capture at a configured DPI requires a DPI-aware Template SDK")
+        save_native_figure(root, path, figure, dpi=dpi)
     return True
 
 

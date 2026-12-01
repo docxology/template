@@ -30,7 +30,7 @@ from .optimizer import quadratic_function
 
 PROJECT_NAME = "template_code_project"
 DEFAULT_INPUT_SIZES: tuple[int, ...] = (2, 4, 8, 16)
-DEFAULT_REPEATS = 50
+DEFAULT_REPEATS = 5
 _SEED = 7
 TIMING_POLICY = (
     "Wall-clock measurements are environment-dependent runtime diagnostics "

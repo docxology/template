@@ -77,8 +77,9 @@ def generate_convergence_plot(results: Any, config: ExperimentConfig | None = No
     output_dir = project_root("src.figures") / "output" / "figures"
     output_dir.mkdir(parents=True, exist_ok=True)
     plot_path = output_dir / "convergence_plot.png"
-    if not save_analysis_figure(project_root("src.figures"), plot_path, fig):
-        plt.savefig(plot_path, dpi=300, bbox_inches="tight", facecolor="white", edgecolor="none")
+    dpi = VIZ_CONFIG["figure"]["dpi"]
+    if not save_analysis_figure(project_root("src.figures"), plot_path, fig, dpi=dpi):
+        plt.savefig(plot_path, dpi=dpi, bbox_inches="tight", facecolor="white", edgecolor="none")
     plt.close()
 
     save_figure_data(plot_data, "convergence_plot", project_root("src.figures") / "output")
@@ -152,8 +153,9 @@ def generate_convergence_rate_plot(results: Any, config: ExperimentConfig | None
     output_dir = project_root("src.figures") / "output" / "figures"
     output_dir.mkdir(parents=True, exist_ok=True)
     plot_path = output_dir / "convergence_rate_comparison.png"
-    if not save_analysis_figure(project_root("src.figures"), plot_path, fig):
-        plt.savefig(plot_path, dpi=300, bbox_inches="tight", facecolor="white", edgecolor="none")
+    dpi = VIZ_CONFIG["figure"]["dpi"]
+    if not save_analysis_figure(project_root("src.figures"), plot_path, fig, dpi=dpi):
+        plt.savefig(plot_path, dpi=dpi, bbox_inches="tight", facecolor="white", edgecolor="none")
     plt.close()
 
     logger.info("Saved convergence rate comparison plot to: %s", plot_path)

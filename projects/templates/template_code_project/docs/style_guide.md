@@ -113,8 +113,8 @@ Two additional BAD/GOOD pairs:
 
 | BAD (vague) | GOOD (concrete) |
 |---|---|
-| "The optimizer converges for most step sizes." | "For $\alpha \in \{0.01, 0.1, 0.5, 1.0\}$, `gradient_descent()` in `src/template_code_project/core/optimizer.py` meets the gradient tolerance $\|\nabla f\| < 10^{-8}$ within `max_iterations=1000`." |
-| "We validated numerical stability." | "`check_numerical_stability()` from `infrastructure.scientific.stability` was called with {{CONFIG_NUM_STABILITY_STARTS}} starting points and {{CONFIG_NUM_STABILITY_STEPS}} step sizes, producing {{CONFIG_STABILITY_CELLS}} total evaluations." |
+| "The optimizer converges for most step sizes." | "`optimization_results.csv` records `{{RESULT_CONVERGED_STEP_SIZES}}` as converged at the configured gradient tolerance `{{CONFIG_TOLERANCE}}`." |
+| "We validated numerical stability." | "`stability_error_matrix()` evaluates `{{CONFIG_NUM_STABILITY_STARTS}}` starting points by `{{CONFIG_NUM_STABILITY_STEPS}}` step sizes. The heatmap shows `{{CONFIG_STABILITY_CELLS}}` termination errors." |
 
 ---
 
