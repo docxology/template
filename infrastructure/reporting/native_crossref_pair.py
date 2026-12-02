@@ -269,6 +269,7 @@ class SourceCrossrefPair:
         *,
         key: object,
         parent_loader: NativeLoaderObservation,
+        _enclosing_guard: bool = False,
     ) -> None:
         if key is not _KEY:
             raise ValueError("paired filter requires its actual Source preparation")
@@ -279,7 +280,10 @@ class SourceCrossrefPair:
         self.deadline = filters[0].deadline
         self.environment = dict(filters[0].environment)
         self.completed: list[dict[str, str]] = []
-        self.verify()
+        if _enclosing_guard:
+            self._verify_data()
+        else:
+            self.verify()
 
     def verify(self) -> None:
         remaining(self.deadline)
@@ -322,7 +326,7 @@ class SourceCrossrefPair:
         self.verify()
         if slot != len(self.completed) or slot not in (0, 1):
             raise ValueError("paired filter requires exactly two sequential actual native invocations")
-        self.filters[slot].observe(live)
+        self.filters[slot].observe(live, _preverified=True)
 
     def finish(self, slot: int, parent_tool: dict[str, str]) -> None:
         remaining(self.deadline)
@@ -397,7 +401,9 @@ def prepare_source_crossref_pair(
     with ExitStack() as stack:
         leaf = compiled.directory / ("callbacks-" + purpose)
         create_private_native_directory(root, leaf)
-        observer = NativeLoaderObservation(compiled, leaf, purpose=purpose, deadline=pair_deadline)
+        observer = NativeLoaderObservation(
+            compiled, leaf, purpose=purpose, deadline=pair_deadline, _enclosing_guard=True
+        )
         stack.callback(observer.socket_directory.cleanup)
         stack.callback(observer.abort)
         filters = tuple(
@@ -411,6 +417,7 @@ def prepare_source_crossref_pair(
                     deadline=pair_deadline,
                     output_format=output_format,
                     preobserved_provider_archive=preobserved_archives[index],
+                    _enclosing_guard=True,
                 )
             )
             for index in range(2)
@@ -439,10 +446,18 @@ def prepare_source_crossref_pair(
         launcher = {"path": observed.relative, "sha256": observed.sha256}
         for slot, item in enumerate(filters):
             item.pair_invocation = {"declaration": declaration, "launcher": launcher, "slot": slot}
-        pair = SourceCrossrefPair(
-            (filters[0], filters[1]), reader, declaration, launcher, key=_KEY, parent_loader=observer
-        )
+        with owner._verification_guard(reader, run_id=owner.run_id, deadline=pair_deadline):
+            pair = SourceCrossrefPair(
+                (filters[0], filters[1]),
+                reader,
+                declaration,
+                launcher,
+                key=_KEY,
+                parent_loader=observer,
+                _enclosing_guard=True,
+            )
         yield pair
-        pair.verify()
+        with owner._verification_guard(reader, run_id=owner.run_id, deadline=pair_deadline):
+            pair._verify_data()
         if len(pair.completed) != 2:
             raise ValueError("Source paired filter did not complete exactly two genuine parent/child invocations")

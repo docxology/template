@@ -72,10 +72,31 @@ class NativeLoaderObservation:
     preinit: bool
     done: bool
 
-    def __init__(self, compiled: CompiledNativeLoader, directory: Path, *, purpose: str, deadline: float) -> None:
+    def __init__(
+        self,
+        compiled: CompiledNativeLoader,
+        directory: Path,
+        *,
+        purpose: str,
+        deadline: float,
+        _enclosing_guard: bool = False,
+    ) -> None:
         if type(compiled) is not CompiledNativeLoader or not sys.platform.startswith("linux"):
             raise ValueError("loader qualification needs actual fixed Linux compiler/Source custody")
-        compiled.verify(deadline=deadline)
+        if _enclosing_guard:
+            from infrastructure.reporting.native_tool_producer import current_native_producer_operation
+
+            owner = compiled.owner
+            if (
+                current_native_producer_operation() is not owner
+                or owner._closed
+                or owner.owner_pid != os.getpid()
+                or not deadline <= owner.deadline
+            ):
+                raise ValueError("loader observation lost its genuine live Source producer")
+            compiled._verify_data(deadline=deadline)
+        else:
+            compiled.verify(deadline=deadline)
         self.compiled, self.root, self.directory = (
             compiled,
             compiled.owner.source.bindings.current_root,
@@ -136,9 +157,22 @@ class NativeLoaderObservation:
             raise ValueError("loader inherited library lost its actual held compiler descriptor")
         return descriptor
 
+    def _verify_compiled_in_live_owner(self, *, deadline: float) -> None:
+        from infrastructure.reporting.native_tool_producer import current_native_producer_operation
+
+        owner = self.compiled.owner
+        if (
+            current_native_producer_operation() is not owner
+            or owner._closed
+            or owner.owner_pid != os.getpid()
+            or not deadline <= owner.deadline
+        ):
+            raise ValueError("loader observation lost its genuine live Source producer")
+        self.compiled._verify_data(deadline=deadline)
+
     def prepare_env(self, env: dict[str, str], *, deadline: float, purpose: str) -> dict[str, str]:
         """Called inside the actual supervisor after sanitation, before Popen."""
-        self.compiled.verify(deadline=deadline)
+        self._verify_compiled_in_live_owner(deadline=deadline)
         if self.prepared or purpose != self.purpose or deadline != self.deadline or os.getpid() != self.owner_pid:
             raise ValueError("loader observation differs from its one actual consuming ToolAPI launch")
         if ENV_KEYS & set(env) or any(name.startswith("DYLD_") for name in env):
@@ -326,7 +360,7 @@ class NativeLoaderObservation:
 
         if type(live) is not NativeLiveToolProcess or not self.prepared or self.events:
             raise ValueError("loader collection requires its one actual live consuming Popen")
-        self.compiled.verify(deadline=self.deadline)
+        self._verify_compiled_in_live_owner(deadline=self.deadline)
         self.command = live.command
         self.server.settimeout(remaining(self.deadline))
         connection, _ = self.server.accept()
@@ -462,7 +496,7 @@ class NativeLoaderObservation:
 
     def finish(self, result: dict[str, Any]) -> dict[str, str]:
         """Called after actual OS reaping; enclosing ToolAPI must still close guardian."""
-        self.compiled.verify(deadline=self.deadline)
+        self._verify_compiled_in_live_owner(deadline=self.deadline)
         library_descriptor = {
             "descriptor": self.inherited_library_descriptor(),
             "identity": dict(self.compiled.identity),

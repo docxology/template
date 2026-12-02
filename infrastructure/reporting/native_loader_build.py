@@ -158,7 +158,7 @@ def compile_native_loader(runtime: CitationRuntime) -> CompiledNativeLoader:
     if type(owner) is not NativeProducerOperation:
         raise ValueError("loader compilation needs this process's genuine independently admitted Source owner")
     reader = SnapshotReader(runtime.root, native_producer_operation=owner)
-    owner.verify(reader, run_id=runtime.run_id, deadline=runtime.deadline)
+    remaining(runtime.deadline)
     source = owner.source.current_source_reader.read(SOURCE)
     if owner.source.reference.read(SOURCE) != source.content:
         raise ValueError("fixed loader C body differs from the independently held original Source")
@@ -220,13 +220,6 @@ def compile_native_loader(runtime: CitationRuntime) -> CompiledNativeLoader:
     for row, header in zip(observed, headers, strict=True):
         if row["observation"] != file_observation(header):
             raise ValueError("fixed compiler's independently selected header changed during actual compilation")
-    # Both compiler children are complete; only fixed DATA comparisons share this guard.
-    with owner._verification_guard(reader, run_id=runtime.run_id, deadline=runtime.deadline):
-        for tool in (dependency, compilation):
-            tool_record = reader.read(tool["path"]).json_object()
-            owner._validate_tool_data(tool, tool_record, reader, run_id=runtime.run_id)
-            if tool_record["original_exit_code"] != 0:
-                raise ValueError("fixed Source loader compiler/header-selection command did not actually succeed")
     with output.open("rb") as stream:
         output_bytes = stream.read(8 * 1024 * 1024 + 1)
     if not 0 < len(output_bytes) <= 8 * 1024 * 1024:
@@ -256,5 +249,12 @@ def compile_native_loader(runtime: CitationRuntime) -> CompiledNativeLoader:
     payload["library_identity"] = _physical_identity(library)
     binding = write_json(runtime.root, runtime.directory / "source-loader-compilation.json", payload)
     result = CompiledNativeLoader(owner, runtime.directory, binding, library, key=_KEY)
-    result.verify(deadline=runtime.deadline)
+    # Compiler children and library are complete; share one closing Source guard.
+    with owner._verification_guard(reader, run_id=runtime.run_id, deadline=runtime.deadline):
+        for tool in (dependency, compilation):
+            tool_record = reader.read(tool["path"]).json_object()
+            owner._validate_tool_data(tool, tool_record, reader, run_id=runtime.run_id)
+            if tool_record["original_exit_code"] != 0:
+                raise ValueError("fixed Source loader compiler/header-selection command did not actually succeed")
+        result._verify_data(deadline=runtime.deadline)
     return result
