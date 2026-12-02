@@ -1,3 +1,11 @@
+---
+header-includes:
+  - |
+    ```{=latex}
+    \usepackage{setspace}
+    ```
+---
+
 # Front Matter {#sec:front_matter}
 
 ## About this book

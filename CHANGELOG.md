@@ -31,6 +31,13 @@ Advanced Literature Review `pypdf`, and root dev-group pins (`ruff`, `numpy`,
   citation validation (#341).
 - Add `infrastructure/reporting/native_document_preparation.py` to Ruff's
   explicit `T201` CLI/human-report per-file ignore list in `pyproject.toml`.
+- Integrate manuscript figure-destination rewriting (#397), `book.*` HTML
+  metadata fallback (#395), PDF page-bounds validation and exemplar table/layout
+  fixes (#394, #386, #388, #389, #392, #396), admitted inline Mermaid Office
+  figure identity (#373, #375), HTTPS `CITATION.cff` author ORCIDs across all 25
+  exemplars (#361), and Dependabot lock updates across root and all 25 exemplars
+  (`python-dateutil`, `pypdf`, `twine`, `huggingface-hub`, `openai`, `rich`,
+  `pyyaml`, `coverage`; #398–#405).
 
 - Keep poisoned-bytecode controls bound to the ordinary isolated child's local
   cache even when the Root test runner owns a separate fresh prefix. Preserve

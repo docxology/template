@@ -64,7 +64,7 @@ are not already setting them in config.yaml. -->
 \renewcommand{\headrulewidth}{0.4pt}
 
 % --- Line spacing (modest; keep in sync with config.yaml layout.line_height) ---
-\usepackage{setspace}
+% front_matter.md loads setspace before bookmark so hyperref can anchor footnotes.
 \setstretch{1.15}
 
 % --- Avoid overfull lines from long URLs / inline code ---

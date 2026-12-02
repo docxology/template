@@ -108,7 +108,12 @@ def build_office_source_reference(
         yaml.safe_dump(metadata, allow_unicode=True, sort_keys=False).encode(),
         mode=0o600,
     )
+    document["meta"].pop("office-admitted-mermaid-targets", None)
     document["meta"].update({key: office_reference_metadata(value) for key, value in metadata.items()})
+    admitted_mermaid_targets = (
+        {row["image_target"] for row in source["mermaid"]["occurrences"]} if source["mermaid"] else set()
+    )
+    admitted_frozen_mermaid: list[str] = []
     figures: list[dict[str, Any]] = []
     pending = [document["blocks"]]
     total = len(ast)
@@ -155,6 +160,8 @@ def build_office_source_reference(
                     raise ValueError("Office source reference exceeds finite input-byte budget")
                 frozen = directory / f"source-figure-{len(figures)}{original.suffix}"
                 atomic_write_bytes_confined(root, frozen, snapshot.content, mode=0o600)
+                if target in admitted_mermaid_targets:
+                    admitted_frozen_mermaid.append(str(frozen))
                 image[2][0] = str(frozen)
                 figures.append(
                     {
@@ -173,6 +180,8 @@ def build_office_source_reference(
             pending.extend(reversed(list(value.values())))
         elif isinstance(value, list):
             pending.extend(reversed(value))
+    if admitted_frozen_mermaid:
+        document["meta"]["office-admitted-mermaid-targets"] = office_reference_metadata(admitted_frozen_mermaid)
     reference_ast = directory / "source-reference-ast.json"
     atomic_write_bytes_confined(
         root,
