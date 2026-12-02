@@ -834,14 +834,14 @@ are required.</li>
 <h2 data-number="7.1" id="verifying-reproducibility-locally"><span
 class="header-section-number">7.1</span> Verifying reproducibility
 locally</h2>
-<div class="sourceCode" id="cb3"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Run twice; check there are no diffs in the JSON artefacts.</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_prose_project/scripts/run_prose_pipeline.py</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">mv</span> projects/templates/template_prose_project/output projects/templates/template_prose_project/output_first</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_prose_project/scripts/run_prose_pipeline.py</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="fu">diff</span> <span class="at">-ru</span> <span class="dt">\</span></span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    projects/templates/template_prose_project/output_first/manuscript_report.json <span class="dt">\</span></span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    projects/templates/template_prose_project/output/manuscript_report.json</span></code></pre></div>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Run twice; check there are no diffs in the JSON artefacts.</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_prose_project/scripts/run_prose_pipeline.py</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">mv</span> projects/templates/template_prose_project/output projects/templates/template_prose_project/output_first</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_prose_project/scripts/run_prose_pipeline.py</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">diff</span> <span class="at">-ru</span> <span class="dt">\</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    projects/templates/template_prose_project/output_first/manuscript_report.json <span class="dt">\</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    projects/templates/template_prose_project/output/manuscript_report.json</span></code></pre></div>
 <p>The diff should be empty. If it is not, the pipeline has acquired
 non-determinism — file an issue.</p>
 <h2 data-number="7.2" id="determinism-guarantees"><span

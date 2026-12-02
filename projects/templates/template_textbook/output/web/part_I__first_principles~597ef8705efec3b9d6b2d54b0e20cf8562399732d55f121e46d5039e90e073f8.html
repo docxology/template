@@ -5,7 +5,8 @@
   <meta name="generator" content="pandoc 3.11" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
-  <title>_combined_manuscript</title>
+  <meta name="description" content="Systems, Models, and Reproducible Research" />
+  <title>The Template Textbook</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -257,6 +258,7 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
+  
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
 window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
@@ -964,13 +966,13 @@ class="header-section-number">8.4</span> Worked example</h2>
 class="math inline">\(K = 100\)</span>, and <span
 class="math inline">\(N_0 = 5\)</span>. Rather than evaluate the
 exponential by hand, call the tested backbone:</p>
-<div class="sourceCode" id="cb7"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>t <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">2.0</span>, <span class="fl">5.0</span>, <span class="fl">10.0</span>])</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> models.logistic_growth(t, r<span class="op">=</span><span class="fl">0.8</span>, carrying_capacity<span class="op">=</span><span class="fl">100.0</span>, initial<span class="op">=</span><span class="fl">5.0</span>)</span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="co"># N -&gt; [ 5.00, 20.68, 74.18, 99.37 ]</span></span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>t <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">2.0</span>, <span class="fl">5.0</span>, <span class="fl">10.0</span>])</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> models.logistic_growth(t, r<span class="op">=</span><span class="fl">0.8</span>, carrying_capacity<span class="op">=</span><span class="fl">100.0</span>, initial<span class="op">=</span><span class="fl">5.0</span>)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="co"># N -&gt; [ 5.00, 20.68, 74.18, 99.37 ]</span></span></code></pre></div>
 <p>The trajectory starts at <span class="math inline">\(N(0) =
 5.00\)</span>, reaches <span class="math inline">\(N(2) =
 20.68\)</span>, passes the steep middle near <span
@@ -990,11 +992,13 @@ the same fact is asserted numerically by the test suite, so the prose
 and the code cannot silently disagree.</p>
 <h2 data-number="8.5" id="how-the-pieces-connect"><span
 class="header-section-number">8.5</span> How the pieces connect</h2>
-<pre class="mermaid"><code>graph TD
-  A[Choose state variables] --&gt; B[Write a rate rule]
-  B --&gt; C[Solve or simulate]
-  C --&gt; D[Predict long-run behaviour]
-  D --&gt;|compare to data| A</code></pre>
+<figure>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0004_29eae841232d.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
+src="../figures/mermaid_inline/web/inline_mermaid_0004_29eae841232d.png"
+style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
+data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Mermaid diagram</figcaption>
+</figure>
 <p>This loop — choose, write, solve, predict, compare — is the first
 principle the rest of the book elaborates. Box discusses scientific
 model adequacy and revision <span class="citation"

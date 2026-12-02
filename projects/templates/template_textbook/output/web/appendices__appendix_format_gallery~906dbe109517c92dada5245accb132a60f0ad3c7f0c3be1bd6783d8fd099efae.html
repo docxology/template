@@ -5,7 +5,8 @@
   <meta name="generator" content="pandoc 3.11" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
-  <title>_combined_manuscript</title>
+  <meta name="description" content="Systems, Models, and Reproducible Research" />
+  <title>The Template Textbook</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -257,6 +258,7 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
+  
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
 window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
@@ -1061,34 +1063,45 @@ class="header-section-number">47.7</span> 7. Diagrams (Mermaid)</h2>
 absent). One worked example of each kind the builders in
 <code>src/mermaid/diagrams.py</code> support:</p>
 <p>Flowchart:</p>
-<pre class="mermaid"><code>graph TD
-  A[Inputs] --&gt; B[Model]
-  B --&gt; C[Predictions]
-  C --&gt;|revise| A</code></pre>
+<figure>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0013_0c47d0ecfd54.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
+src="../figures/mermaid_inline/web/inline_mermaid_0013_0c47d0ecfd54.png"
+style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
+data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Mermaid diagram</figcaption>
+</figure>
 <p>Sequence:</p>
-<pre class="mermaid"><code>sequenceDiagram
-  participant Author
-  participant Engine
-  Author -&gt;&gt; Engine: edit config.yaml
-  Engine --&gt;&gt; Author: rendered PDF</code></pre>
+<figure>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0014_292217dd39b3.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
+src="../figures/mermaid_inline/web/inline_mermaid_0014_292217dd39b3.png"
+style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
+data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Mermaid diagram</figcaption>
+</figure>
 <p>State:</p>
-<pre class="mermaid"><code>stateDiagram-v2
-  [*] --&gt; Stub
-  Stub --&gt; Drafted: fill
-  Drafted --&gt; Reviewed: review
-  Reviewed --&gt; [*]: publish</code></pre>
+<figure>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0015_988c820acb70.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
+src="../figures/mermaid_inline/web/inline_mermaid_0015_988c820acb70.png"
+style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
+data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Mermaid diagram</figcaption>
+</figure>
 <p>Class:</p>
-<pre class="mermaid"><code>classDiagram
-  class ChapterRef {
-    +str part_id
-    +str file
-    +stem() str
-  }
-  ChapterRef --&gt; TocEntry : numbered as</code></pre>
+<figure>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0016_cfcd765b5afa.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
+src="../figures/mermaid_inline/web/inline_mermaid_0016_cfcd765b5afa.png"
+style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
+data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Mermaid diagram</figcaption>
+</figure>
 <p>Entity-relationship:</p>
-<pre class="mermaid"><code>erDiagram
-  PART ||--o{ CHAPTER : contains
-  CHAPTER ||--|| LAB : has</code></pre>
+<figure>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0017_7df2b5706613.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
+src="../figures/mermaid_inline/web/inline_mermaid_0017_7df2b5706613.png"
+style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
+data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Mermaid diagram</figcaption>
+</figure>
 <p>Pie, Gantt, mindmap, timeline, quadrant, and user-journey diagrams
 are also supported — see <code>src/mermaid/diagram_specs.yaml</code> for
 a worked spec of each.</p>
@@ -1101,18 +1114,18 @@ class="header-section-number">47.8</span> 8. Code</h2>
 caption (lst. <a href="#lst:gallery_code">1</a>):</p>
 <div id="lst:gallery_code" class="listing python">
 <p>Listing 1: Calling the tested computational backbone.</p>
-<div class="sourceCode" id="cb51"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
-<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb51-4"><a href="#cb51-4" aria-hidden="true" tabindex="-1"></a>t <span class="op">=</span> np.linspace(<span class="dv">0</span>, <span class="dv">10</span>, <span class="dv">100</span>)</span>
-<span id="cb51-5"><a href="#cb51-5" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> models.logistic_growth(t, r<span class="op">=</span><span class="fl">0.8</span>, carrying_capacity<span class="op">=</span><span class="fl">100.0</span>, initial<span class="op">=</span><span class="fl">5.0</span>)</span>
-<span id="cb51-6"><a href="#cb51-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(n[<span class="op">-</span><span class="dv">1</span>])  <span class="co"># -&gt; approaches the carrying capacity</span></span></code></pre></div>
+<div class="sourceCode" id="cb34"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>t <span class="op">=</span> np.linspace(<span class="dv">0</span>, <span class="dv">10</span>, <span class="dv">100</span>)</span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> models.logistic_growth(t, r<span class="op">=</span><span class="fl">0.8</span>, carrying_capacity<span class="op">=</span><span class="fl">100.0</span>, initial<span class="op">=</span><span class="fl">5.0</span>)</span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(n[<span class="op">-</span><span class="dv">1</span>])  <span class="co"># -&gt; approaches the carrying capacity</span></span></code></pre></div>
 </div>
 <p>A shell example:</p>
-<div class="sourceCode" id="cb52"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/generate_figures.py</span>
-<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run <span class="at">--extra</span> dev python <span class="at">-m</span> pytest tests/ <span class="at">--cov</span><span class="op">=</span>src</span></code></pre></div>
+<div class="sourceCode" id="cb35"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/generate_figures.py</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run <span class="at">--extra</span> dev python <span class="at">-m</span> pytest tests/ <span class="at">--cov</span><span class="op">=</span>src</span></code></pre></div>
 <hr />
 <h2 data-number="47.9" id="cross-references-and-citations"><span
 class="header-section-number">47.9</span> 9. Cross-references and
@@ -1151,9 +1164,9 @@ as a raster image.</figcaption>
 </figure>
 <p>Audio and video embed in HTML targets (PDF shows the caption + link).
 Syntax:</p>
-<div class="sourceCode" id="cb53"><pre
-class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="al">![Caption for an audio clip.](../assets/media/clip.mp3)</span></span>
-<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a><span class="al">![Caption for a video.](../assets/media/demo.mp4)</span>{width=70%}</span></code></pre></div>
+<div class="sourceCode" id="cb36"><pre
+class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="al">![Caption for an audio clip.](../assets/media/clip.mp3)</span></span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a><span class="al">![Caption for a video.](../assets/media/demo.mp4)</span>{width=70%}</span></code></pre></div>
 <p>A downloadable data file lives at <a
 href="https://github.com/docxology/template/blob/main/projects/templates/template_textbook/manuscript/assets/data/sample_dataset.csv"><code>assets/data/sample_dataset.csv</code></a>;
 a four-row excerpt appears below:</p>

@@ -1582,11 +1582,10 @@ claim ledger boundary rows.</td>
 class="header-section-number">3.4</span> Section Plan</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
-<col style="width: 17%" />
-<col style="width: 17%" />
-<col style="width: 23%" />
-<col style="width: 23%" />
-<col style="width: 17%" />
+<col style="width: 18%" />
+<col style="width: 50%" />
+<col style="width: 14%" />
+<col style="width: 18%" />
 </colgroup>
 <thead>
 <tr>
@@ -1594,7 +1593,6 @@ class="header-section-number">3.4</span> Section Plan</h2>
 <th>Render title</th>
 <th style="text-align: right;">Enabled</th>
 <th style="text-align: right;">Token choices</th>
-<th>Narrative moves</th>
 </tr>
 </thead>
 <tbody>
@@ -1603,17 +1601,12 @@ class="header-section-number">3.4</span> Section Plan</h2>
 <td>Abstract</td>
 <td style="text-align: right;">True</td>
 <td style="text-align: right;">3</td>
-<td>state the manuscript-generation problem, name the deterministic
-intervention, summarize the audit surface</td>
 </tr>
 <tr>
 <td>introduction</td>
 <td>Introduction: Lexicon as Data and Manuscript as Build Artifact</td>
 <td style="text-align: right;">True</td>
 <td style="text-align: right;">8</td>
-<td>separate playful Mad Lib syntax from research claims, identify drift
-between prose and source data, frame configuration as an inspectable
-dataset, position conditional prose as a reproducibility problem</td>
 </tr>
 <tr>
 <td>methods</td>
@@ -1621,33 +1614,18 @@ dataset, position conditional prose as a reproducibility problem</td>
 Assembly</td>
 <td style="text-align: right;">True</td>
 <td style="text-align: right;">6</td>
-<td>validate config before composition, declare review scenario and
-method invariants, separate explicit YAML fields from loader defaults,
-govern lexicon categories as reviewable data, expand slots through
-seeded digest selection, allocate slot choices to enabled manuscript
-sections, compose conditional section bodies, assemble method evidence
-tables and visual audit figures, align generated claims with the claim
-ledger, emit evidence artifacts before rendering, verify that no
-unresolved placeholders remain, assemble a reviewer packet from
-regenerated artifacts, preserve human review before publication
-claims</td>
 </tr>
 <tr>
 <td>results</td>
 <td>Results: Provenance, Density, and Resolved Manuscript Surface</td>
 <td style="text-align: right;">True</td>
 <td style="text-align: right;">5</td>
-<td>report token density, show resolved section coverage, bind every
-manuscript token to provenance, connect the figure and inventory to the
-same plan</td>
 </tr>
 <tr>
 <td>discussion</td>
 <td>Discussion: Accountability Boundaries for Generated Prose</td>
 <td style="text-align: right;">True</td>
 <td style="text-align: right;">3</td>
-<td>bound the scholarly claim, describe useful adaptation cases, name
-misuse modes, preserve human authorship responsibility</td>
 </tr>
 <tr>
 <td>configuration</td>
@@ -1655,53 +1633,80 @@ misuse modes, preserve human authorship responsibility</td>
 Moves</td>
 <td style="text-align: right;">True</td>
 <td style="text-align: right;">1</td>
-<td>document schema ownership, show title and switch behavior, record
-generated counts from code</td>
 </tr>
 <tr>
 <td>evaluation</td>
 <td>Evaluation: Gate Criteria, QA Probes, and Failure Discovery</td>
 <td style="text-align: right;">True</td>
 <td style="text-align: right;">5</td>
-<td>name readiness criteria, connect criteria to artifacts, separate
-local checks from publication readiness, make failure probes
-visible</td>
 </tr>
 <tr>
 <td>reproducibility</td>
 <td>Reproducibility: Seeded Regeneration and Artifact Trace</td>
 <td style="text-align: right;">True</td>
 <td style="text-align: right;">2</td>
-<td>fix seed and config hash, write machine-readable artifacts, rerender
-through the shared pipeline, copy outputs only after validation</td>
 </tr>
 <tr>
 <td>limitations</td>
 <td>Limitations: Non-Claims, Misuse Modes, and Human Review</td>
 <td style="text-align: right;">True</td>
 <td style="text-align: right;">3</td>
-<td>state non-claims, identify misuse modes, preserve human review,
-require domain validators for domain claims</td>
 </tr>
 <tr>
 <td>scope</td>
 <td>Scope: Related Generators and Responsible Forking</td>
 <td style="text-align: right;">True</td>
 <td style="text-align: right;">2</td>
-<td>distinguish generation from truth, limit publication claims, point
-to local evidence, explain responsible forking</td>
 </tr>
 <tr>
 <td>authoring_contract</td>
 <td>Authoring Contract: Human Review and Forking Obligations</td>
 <td style="text-align: right;">True</td>
 <td style="text-align: right;">2</td>
-<td>state human responsibilities, name fork obligations, connect review
-to generated evidence, require domain validators before domain claims,
-document fork migration notes</td>
 </tr>
 </tbody>
 </table></div>
+<p><strong>Narrative moves</strong></p>
+<p><strong>abstract</strong> — state the manuscript-generation problem,
+name the deterministic intervention, summarize the audit surface</p>
+<p><strong>introduction</strong> — separate playful Mad Lib syntax from
+research claims, identify drift between prose and source data, frame
+configuration as an inspectable dataset, position conditional prose as a
+reproducibility problem</p>
+<p><strong>methods</strong> — validate config before composition,
+declare review scenario and method invariants, separate explicit YAML
+fields from loader defaults, govern lexicon categories as reviewable
+data, expand slots through seeded digest selection, allocate slot
+choices to enabled manuscript sections, compose conditional section
+bodies, assemble method evidence tables and visual audit figures, align
+generated claims with the claim ledger, emit evidence artifacts before
+rendering, verify that no unresolved placeholders remain, assemble a
+reviewer packet from regenerated artifacts, preserve human review before
+publication claims</p>
+<p><strong>results</strong> — report token density, show resolved
+section coverage, bind every manuscript token to provenance, connect the
+figure and inventory to the same plan</p>
+<p><strong>discussion</strong> — bound the scholarly claim, describe
+useful adaptation cases, name misuse modes, preserve human authorship
+responsibility</p>
+<p><strong>configuration</strong> — document schema ownership, show
+title and switch behavior, record generated counts from code</p>
+<p><strong>evaluation</strong> — name readiness criteria, connect
+criteria to artifacts, separate local checks from publication readiness,
+make failure probes visible</p>
+<p><strong>reproducibility</strong> — fix seed and config hash, write
+machine-readable artifacts, rerender through the shared pipeline, copy
+outputs only after validation</p>
+<p><strong>limitations</strong> — state non-claims, identify misuse
+modes, preserve human review, require domain validators for domain
+claims</p>
+<p><strong>scope</strong> — distinguish generation from truth, limit
+publication claims, point to local evidence, explain responsible
+forking</p>
+<p><strong>authoring_contract</strong> — state human responsibilities,
+name fork obligations, connect review to generated evidence, require
+domain validators before domain claims, document fork migration
+notes</p>
 <h2 data-number="3.5" id="audit-rules"><span
 class="header-section-number">3.5</span> Audit Rules</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
@@ -3559,8 +3564,8 @@ config. Generated files remain disposable; the durable contract is the
 ability to regenerate them from the tracked project tree and to observe
 the same validation gates passing.</p>
 <ul>
-<li>Config hash: <code>70a5c7317f5e44db</code></li>
-<li>Generated: <code>2026-11-18T18:55:15Z</code> (derived from
+<li>Config hash: <code>420fff8a0dd409f1</code></li>
+<li>Generated: <code>2026-12-02T03:13:48Z</code> (derived from
 <code>SOURCE_DATE_EPOCH</code>; an explicit <code>not-recorded</code>
 marker is emitted when the reproducible timestamp is not supplied)</li>
 <li>Python: <code>3.14.10</code></li>

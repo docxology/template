@@ -839,15 +839,14 @@ governs the AI-assisted agents writing these very texts.</li>
 </ol>
 <p>This implementation of gradient descent algorithms for solving
 optimization problems is used as the vehicle to demonstrate these
-pillars. The theoretical problem stated in
-eq. <strong>¿eq:optimization_problem?</strong> is mapped
-programmatically inside the <a
+pillars. The theoretical problem stated in eq. <a
+href="#eq:optimization_problem">1</a> is mapped programmatically inside
+the <a
 href="https://github.com/docxology/template/blob/main/projects/templates/template_code_project/src/template_code_project/core/optimizer.py">optimizer
 module</a>:</p>
-<p><span class="math display">\[\begin{equation}
-\label{eq:optimization_problem}
+<p><span id="eq:optimization_problem"><span class="math display">\[
 \min_{x \in \mathbb{R}^n} f(x)
-\end{equation}\]</span></p>
+\qquad{(1)}\]</span></span></p>
 <p>where <span class="math inline">\(f: \mathbb{R}^n \rightarrow
 \mathbb{R}\)</span> is a continuously differentiable objective
 function.</p>
@@ -874,12 +873,11 @@ produces separate pipeline and cross-project summaries.</li>
 <h2 data-number="2.3" id="algorithm-overview"><span
 class="header-section-number">2.3</span> Algorithm Overview</h2>
 <p>The reference gradient descent algorithm iteratively updates the
-solution using the rule shown in
-eq. <strong>¿eq:gradient_descent_update?</strong>:</p>
-<p><span class="math display">\[\begin{equation}
-\label{eq:gradient_descent_update}
+solution using the rule shown in eq. <a
+href="#eq:gradient_descent_update">2</a>:</p>
+<p><span id="eq:gradient_descent_update"><span class="math display">\[
 x_{k+1} = x_k - \alpha \nabla f(x_k)
-\end{equation}\]</span></p>
+\qquad{(2)}\]</span></span></p>
 <p>where <span class="math inline">\(\alpha &gt; 0\)</span> is the step
 size (learning rate) and <span class="math inline">\(\nabla
 f(x_k)\)</span> is the gradient of the objective function at iteration
@@ -937,11 +935,12 @@ gradient, and spectral data explicit. For <span class="math inline">\(A
 the optimal point is <span class="math inline">\(x^\ast =
 \mathbf{1}\)</span> and gradient descent with fixed <span
 class="math inline">\(\alpha\)</span> reduces to a linear iteration in
-the error (see eq. <strong>¿eq:scalar_linear_update?</strong> in the
+the error (see eq. <a href="manuscript__03_results.html#eq:scalar_linear_update">4</a> in the
 results section). That simplicity isolates step-size effects and makes
-divergent choices (<span class="math inline">\(\alpha \geq 2\)</span> in
-1D) visible in both plots and CSV rows without requiring trust-region or
-line-search fixes—those extensions are left to future work (sec. <a
+noncontracting choices (<span class="math inline">\(\alpha \geq
+2\)</span> in this unit-Hessian example) visible in both plots and CSV
+rows without requiring trust-region or line-search fixes—those
+extensions are left to future work (sec. <a
 href="manuscript__07_scope_and_related_work.html#sec:scope">8</a>).</p>
 </main>
 </body>

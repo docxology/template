@@ -5,7 +5,8 @@
   <meta name="generator" content="pandoc 3.11" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
-  <title>_combined_manuscript</title>
+  <meta name="description" content="Systems, Models, and Reproducible Research" />
+  <title>The Template Textbook</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -257,6 +258,7 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
+  
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
 window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
@@ -961,15 +963,15 @@ the half-life is about <span class="math inline">\(1.386\)</span> time
 units. Starting at one hundred, successive half-lives give fifty and
 twenty-five; equal time intervals remove equal fractions, not equal
 amounts.</p>
-<div class="sourceCode" id="cb15"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook.models <span class="im">import</span> exponential_decay, half_life</span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>rate <span class="op">=</span> <span class="fl">0.5</span></span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>t_half <span class="op">=</span> half_life(rate)</span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>values <span class="op">=</span> exponential_decay([<span class="fl">0.0</span>, t_half, <span class="dv">2</span><span class="op">*</span>t_half], initial<span class="op">=</span><span class="fl">100.0</span>, rate<span class="op">=</span>rate)</span>
-<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.allclose(values, [<span class="fl">100.0</span>, <span class="fl">50.0</span>, <span class="fl">25.0</span>])</span>
-<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(t_half, values)</span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook.models <span class="im">import</span> exponential_decay, half_life</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>rate <span class="op">=</span> <span class="fl">0.5</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>t_half <span class="op">=</span> half_life(rate)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>values <span class="op">=</span> exponential_decay([<span class="fl">0.0</span>, t_half, <span class="dv">2</span><span class="op">*</span>t_half], initial<span class="op">=</span><span class="fl">100.0</span>, rate<span class="op">=</span>rate)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.allclose(values, [<span class="fl">100.0</span>, <span class="fl">50.0</span>, <span class="fl">25.0</span>])</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(t_half, values)</span></code></pre></div>
 <p>The equation is evaluated by the tested
 <code>textbook.models.exponential_decay</code>. The assertions above are
 independent expectations for this designed example; the displayed figure
@@ -984,12 +986,13 @@ continuous, undelayed ideal controller with an unsaturated actuator. A
 changing rate, external input or measurement delay breaks the
 closed-form description. The function permits zero rate as a constant
 trajectory, but half-life requires a strictly positive rate.</p>
-<pre class="mermaid"><code>flowchart LR
-  Q[Question and observation rule] --&gt; I[Declared inputs and units]
-  I --&gt; M[Tested model]
-  M --&gt; P[Predicted quantities]
-  P --&gt; C[Independent comparison]
-  C --&gt;|record a revision| Q</code></pre>
+<figure>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0008_cfd4b27bda2f.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
+src="../figures/mermaid_inline/web/inline_mermaid_0008_cfd4b27bda2f.png"
+style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
+data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Mermaid diagram</figcaption>
+</figure>
 <p>This diagram records the direction of a modeling workflow. An arrow
 names a relationship to specify; it does not add an unimplemented
 physical mechanism. Keep the original prediction when making the

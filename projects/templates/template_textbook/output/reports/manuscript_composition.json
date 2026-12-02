@@ -1,16 +1,16 @@
 {
   "algorithm": "shared-combined-markdown-v1",
-  "binding_sha256": "fa7a071a8f39554375a26ab57602851c80422f4e67a6e839ac60c3c17e22b16f",
+  "binding_sha256": "f805979bd46e49ff07e53c5792ae22a1bcc35b949aac2b73760b1aab4fc1f403",
   "combined_path": "output/web/_combined_manuscript.md",
-  "combined_sha256": "4291c7a5d1ac18308f676dd64101c2a318d1077f95e0f021740efe7ebff65268",
-  "combined_size_bytes": 214254,
+  "combined_sha256": "04eec594c92a043d0b2eac282e32bf3f3baeb4ff07912a0b906c1ccd74e4c1d8",
+  "combined_size_bytes": 214340,
   "input_root_kind": "source",
   "ordered_inputs": [
     {
       "ordinal": 1,
       "path": "manuscript/front_matter.md",
-      "sha256": "23eddb734aae1ed9eeb5bd4b579c09cb1b94d8be2d79c5d265b6fbe6d327c319",
-      "size_bytes": 2380
+      "sha256": "0074dd6599aff272506c269206ac8db86ab0b30cb6b9392143bf46dcdf1b61ab",
+      "size_bytes": 2462
     },
     {
       "ordinal": 2,
@@ -301,7 +301,7 @@
       "size_bytes": 2435
     }
   ],
-  "ordered_inputs_sha256": "db5f94aeed163566e0697e6fbff7e4586a5a59fd9666fb1961b0b71ccadef126",
+  "ordered_inputs_sha256": "b9f2c35aa78448eb5e8c443024459f1fc20e18b21d8829c976bb2f7c52aabb63",
   "project": "templates/template_textbook",
   "schema_version": "template-manuscript-composition-v1"
 }
