@@ -27,8 +27,19 @@ def test_strip_inline_code_removes_backticks() -> None:
     assert "`code`" not in strip_inline_code("use `code` here")
 
 
+@pytest.mark.parametrize("indent", ["    ", "\t"])
+def test_strip_inline_code_preserves_line_breaks_around_indented_blocks(indent: str) -> None:
+    text = f"{indent}first\n{indent}second\nbody\n{indent}third\nend"
+    assert strip_inline_code(text) == "\n\nbody\n\nend"
+
+
 def test_strip_math_removes_dollar_math() -> None:
     assert "$x$" not in strip_math("value $x$ end")
+
+
+@pytest.mark.parametrize("preserved", ["$$display$$", "$$x$", "$x$$", "$open\nbody"])
+def test_strip_math_keeps_display_math_and_unmatched_dollars(preserved: str) -> None:
+    assert strip_math(f"before {preserved}\nvalue $x$ end") == f"before {preserved}\nvalue  end"
 
 
 def test_strip_code_and_math_composes_helpers() -> None:

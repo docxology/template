@@ -16,6 +16,7 @@ import yaml
 from infrastructure.core.logging.utils import get_logger
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
 from infrastructure.rendering.dockerfile_gen import (
+    DEFAULT_UV_VERSION,
     DockerfileConfig,
     build_compose_yaml,
     build_dockerfile,
@@ -127,7 +128,7 @@ def _write_bundle_readme(output_dir: Path, project_name: str, *, pdf_copied: boo
         f"`manifest.json` for the canonical entry-point and claims, "
         f"`docs/maintenance/stage-10-executable-bundle.md` for design rationale.\n\n"
         f"The selected project's Python pin is {runtime['project_python']}; this bundle uses "
-        f"Python {runtime['python_version']} and uv 0.13.0. {runtime['reason']} "
+        f"Python {runtime['python_version']} and uv {DEFAULT_UV_VERSION}. {runtime['reason']} "
         "See `runtime.json` for the selected and effective profile. A generated container "
         "still requires an actual build and runtime check before operational use.\n\n"
         f"{pdf_section}"

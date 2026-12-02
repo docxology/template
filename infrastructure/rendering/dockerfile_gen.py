@@ -40,9 +40,9 @@ _BASE_IMAGE_NATIVE_PYTHON: Final[dict[str, str]] = {
 # ``latest``) is what makes the default Stage-10 bundle reproducible: the same
 # project state always resolves the same uv toolchain. Bump deliberately when
 # the repo's toolchain moves; pass ``uv_version="latest"`` explicitly to opt out.
-DEFAULT_UV_VERSION: Final[str] = "0.13.0"
-# Immutable official release asset; see releases/expanded_assets/0.13.0.
-DEFAULT_UV_INSTALL_SHA256: Final[str] = "283cbef4bdaca819bd896b0dacb8a085c4c05dbc880642aa5001d97bc4db74ba"
+DEFAULT_UV_VERSION: Final[str] = "0.13.12"
+# SHA-256 of uv-installer.sh from the pinned official release.
+DEFAULT_UV_INSTALL_SHA256: Final[str] = "7652f135d4710dcc40f4b243598d94a72b4f13bad3115ce560d66240fb6681a5"
 
 # LaTeX packages this template's PDF rendering depends on at minimum.
 # Mirror of the troubleshooting list in docs/operational/troubleshooting/.
