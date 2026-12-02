@@ -511,3 +511,103 @@ def test_office_semantics_preserves_admitted_mermaid_identity_across_frozen_asse
         ]
         [link] = [n for n in doc.iter(word + "hyperlink") if n.get(word + "anchor") == target]
         assert "".join(link.itertext()).strip() == "1"
+
+
+@pytest.mark.parametrize("kind", ("docx", "epub"))
+def test_office_alternatives_stay_with_their_authored_images(tmp_path: Path, kind: str) -> None:
+    pandoc = shutil.which("pandoc")
+    crossref = shutil.which("pandoc-crossref")
+    if pandoc is None or crossref is None:
+        pytest.skip("actual Pandoc and pandoc-crossref are required")
+
+    import subprocess
+
+    from PIL import Image
+
+    from infrastructure.rendering.office_native_projection import office_semantics_filter_path
+
+    captions = [
+        "Regional chart.",
+        "Process diagram.",
+        "Opening illustration.",
+        "Explicit description control.",
+        "Following illustration.",
+        "Closing illustration.",
+    ]
+    alternatives = [
+        "Horizontal bars compare two regions.",
+        "An arrow connects the two stages.",
+        "The path enters an open square.",
+        "A small circle lies within a larger circle.",
+        "Three columns stand side by side.",
+        "A line passes through the centre.",
+    ]
+    files = [f"image-{number}.png" for number in range(6)]
+    for index, name in enumerate(files):
+        Image.new("RGB", (32, 24), (30 * index, 80, 120)).save(tmp_path / name)
+
+    def figure(index: int, *, explicit: bool = False) -> str:
+        declared = f' alt="{alternatives[index]}"' if explicit else ""
+        return f"![{captions[index]}]({files[index]}){{#fig:test-{index}{declared}}}"
+
+    def comment(index: int) -> str:
+        return f"<!-- alt: {alternatives[index]} -->"
+
+    markdown = "\n\n".join(
+        (
+            "# Figures",
+            figure(0),
+            comment(0),
+            "The diagram illustrates a different subject.",
+            figure(1, explicit=True),
+            "## Prefix comment",
+            comment(2),
+            figure(2),
+            "## Explicit and adjacent alternatives",
+            figure(3, explicit=True),
+            comment(4),
+            figure(4),
+            figure(5),
+            comment(5),
+        )
+    )
+    source = tmp_path / "reader.md"
+    source.write_text(markdown + "\n", encoding="utf-8")
+    package = tmp_path / f"reader.{kind}"
+    semantics = str(office_semantics_filter_path())
+    subprocess.run(
+        [
+            pandoc,
+            str(source),
+            "--from=markdown",
+            f"--to={kind}",
+            "--standalone",
+            "--metadata=title:Figure alternative controls",
+            "--lua-filter",
+            semantics,
+            "--filter",
+            crossref,
+            "--lua-filter",
+            semantics,
+            "--output",
+            str(package),
+        ],
+        cwd=tmp_path,
+        check=True,
+        timeout=30,
+    )
+    with ZipFile(package) as archive:
+        assert archive.testzip() is None
+        if kind == "docx":
+            word = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+            drawing = "{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}"
+            root = ElementTree.fromstring(archive.read("word/document.xml"))
+            observed = [node.get("descr") for node in root.iter(drawing + "docPr")]
+            visible = " ".join(node.text or "" for node in root.iter(word + "t"))
+        else:
+            xhtml = "{http://www.w3.org/1999/xhtml}"
+            root = ElementTree.fromstring(archive.read("EPUB/text/ch001.xhtml"))
+            observed = [node.get("alt") for node in root.iter(xhtml + "img")]
+            visible = " ".join("".join(node.itertext()) for node in root.iter(xhtml + "figcaption"))
+    assert observed == alternatives
+    assert all(caption in visible for caption in captions)
