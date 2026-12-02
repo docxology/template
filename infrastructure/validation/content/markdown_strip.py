@@ -15,8 +15,11 @@ def strip_fences(text: str) -> str:
 def strip_inline_code(text: str) -> str:
     """Remove inline code spans and indented code blocks."""
     text = re.sub(r"`[^`\n]+`", "", text)
+    # Apply the same newline-prefixed pattern to a block at the start of the text.
+    if text.startswith(("    ", "\t")):
+        text = "\n" + text
     text = re.sub(
-        r"(?:\A|\n)(?:[ ]{4,}|\t)[^\n]*(?:\n(?:[ ]{4,}|\t)[^\n]*)*",
+        r"\n(?:[ ]{4,}|\t)[^\n]*(?:\n(?:[ ]{4,}|\t)[^\n]*)*",
         "\n",
         text,
     )
@@ -28,7 +31,8 @@ def strip_math(text: str) -> str:
     text = re.sub(r"\\begin\{(equation\*?|align\*?|gather\*?|multline\*?)\}[\s\S]*?\\end\{\1\}", "", text)
     text = re.sub(r"\\\([\s\S]*?\\\)", "", text)
     text = re.sub(r"\\\[[\s\S]*?\\\]", "", text)
-    text = re.sub(r"(?<!\$)\$(?!\$)([^$\n]+?)(?<!\$)\$(?!\$)", "", text)
+    # Start with a literal dollar so re can skip text between candidate delimiters.
+    text = re.sub(r"\$(?<!\$\$)[^$\n]+\$(?!\$)", "", text)
     return text
 
 

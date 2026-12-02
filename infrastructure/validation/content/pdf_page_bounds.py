@@ -193,6 +193,8 @@ def _collect_text_findings_pdfplumber(
                     edge_reasons.append(f"top={cy1:.1f}>{y1:.1f}")
                 if edge_reasons:
                     clipped.append((glyph, ", ".join(edge_reasons)))
+            # Drop the parsed layout before loading glyphs from the next page.
+            page.close()
             if clipped:
                 snippet = "".join(g for g, _ in clipped[:_MAX_SNIPPET_CHARS]).strip()
                 first_reason = clipped[0][1]

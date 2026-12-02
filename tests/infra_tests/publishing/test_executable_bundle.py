@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from infrastructure.publishing.executable_bundle import bundle_project, verify_bundle_receipt
+from infrastructure.rendering.dockerfile_gen import DEFAULT_UV_VERSION
 import shutil
 
 from tests._support.projects import make_project, write_doc
@@ -49,6 +50,7 @@ def test_bundle_project_writes_manifest_and_dockerfile(tmp_path: Path) -> None:
     manifest = json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["archival_receipts"]["zenodo_doi"] == "10.5281/zenodo.12345678"
     readme = (out_dir / "README.md").read_text(encoding="utf-8")
+    assert f"uv {DEFAULT_UV_VERSION}" in readme
     # EXECUTABLE-BUNDLE-MAJ-2 contract: self-contained vendored payload with
     # fail-closed full-pipeline services.
     assert "vendored ``infrastructure/`` copy" in readme

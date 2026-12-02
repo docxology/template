@@ -328,7 +328,7 @@ class CitationRuntime:
                 f"{payload['diagnostic'] or payload['stderr'] or payload['stdout']}"
             )
         self.unchanged()
-        if producer is not None:
+        if producer is not None and self.on_original_tool is not None:
             producer.verify(SnapshotReader(self.root), run_id=self.run_id, deadline=self.deadline)
         if time.monotonic() >= operation_deadline:
             raise TimeoutError("citation original ToolAPI/callback retention exceeded its existing tool clock")

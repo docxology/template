@@ -507,7 +507,8 @@ check_uv() {
 # Ensure uv is installed — auto-installs via a versioned official installer if
 # missing. Safe to call on headless servers; idempotent if uv already present.
 ensure_uv() {
-    local uv_install_version="${UV_INSTALL_VERSION:-0.13.0}"
+    local default_version="0.13.12"
+    local uv_install_version="${UV_INSTALL_VERSION:-$default_version}"
     if check_uv; then
         log_info "$(uv --version 2>/dev/null) detected"
         return 0
@@ -521,8 +522,8 @@ ensure_uv() {
     log_info "See: https://docs.astral.sh/uv/getting-started/installation/"
 
     local uv_install_sha256="${UV_INSTALL_SHA256:-}"
-    if [[ "$uv_install_version" == "0.13.0" && -z "$uv_install_sha256" ]]; then
-        uv_install_sha256="283cbef4bdaca819bd896b0dacb8a085c4c05dbc880642aa5001d97bc4db74ba"
+    if [[ "$uv_install_version" == "$default_version" && -z "$uv_install_sha256" ]]; then
+        uv_install_sha256="7652f135d4710dcc40f4b243598d94a72b4f13bad3115ce560d66240fb6681a5"
     elif [[ -z "$uv_install_sha256" ]]; then
         log_error "Cannot verify uv ${uv_install_version}: set UV_INSTALL_SHA256 to the official installer digest."
         return 1

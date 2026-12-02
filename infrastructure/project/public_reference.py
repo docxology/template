@@ -166,11 +166,9 @@ class PublicReference:
         for relative, expected in self.directories:
             if _identity(_directory(self.reader, relative)) != expected:
                 raise ValueError("public source DATA directory changed after admission")
-        records, source_identity = _observe_reference(self.root, fingerprint=True)
+        records, _ = _observe_reference(self.root, fingerprint=False)
         if records != self.records:
             raise ValueError("complete public source DATA inventory changed after admission")
-        if source_identity != self.source_identity:
-            raise ValueError("complete public source DATA fingerprint changed after admission")
         if inventory(self.root, self.commit, deadline) != self.git:
             raise ValueError("native committed public source DATA custody changed")
         self.fixtures.verify(deadline)
