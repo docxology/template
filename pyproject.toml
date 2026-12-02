@@ -146,9 +146,6 @@ discopy = [
 # for its owning tests; ordinary core bootstrap does not activate this group.
 active-inference = [
     "inferactively-pymdp==1.0.5",
-    # Match the exemplar lock for exact policy-replay artifact comparisons.
-    "jax==0.12.1",
-    "jaxlib==0.12.1",
 ]
 # Opt-in timeseries forecasting benchmarks (tests/integration/test_timeseries_benchmarks.py)
 timeseries-bench = [

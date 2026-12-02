@@ -3234,8 +3234,6 @@ steganography = [
 [package.dev-dependencies]
 active-inference = [
     { name = "inferactively-pymdp" },
-    { name = "jax" },
-    { name = "jaxlib" },
 ]
 dashboard = [
     { name = "plotly" },
@@ -3367,11 +3365,7 @@ requires-dist = [
 provides-extras = ["scientific", "llm", "rendering", "rendering-pptx", "dashboard", "dotenv", "steganography", "docxplus", "monitoring", "publishing", "deep-research"]
 
 [package.metadata.requires-dev]
-active-inference = [
-    { name = "inferactively-pymdp", specifier = "==1.0.5" },
-    { name = "jax", specifier = "==0.12.1" },
-    { name = "jaxlib", specifier = "==0.12.1" },
-]
+active-inference = [{ name = "inferactively-pymdp", specifier = "==1.0.5" }]
 dashboard = [{ name = "plotly", specifier = ">=5.0.0" }]
 deep-research = [
     { name = "google-genai", specifier = ">=1.0" },
