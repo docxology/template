@@ -19,11 +19,13 @@ from infrastructure.core.pipeline.artifacts import (
 )
 from infrastructure.rendering._bibliography import resolve_bibliography
 from infrastructure.validation.evidence_registry import (
+    ClaimOccurrence,
     EvidenceFact,
     VerifiedEvidenceRegistry,
     _canonical_number_token,
     _csv_source_field,
     _is_numeric_cell,
+    _normalize_occurrence_path,
     _number_to_string,
 )
 from infrastructure.validation.rendered_snapshot import declared_generated_manuscript_inputs
@@ -36,6 +38,7 @@ _EQUATION_LABEL_RE = re.compile(r"#(eq:[A-Za-z0-9_:-]+)")
 _LISTING_LABEL_RE = re.compile(r"#(lst:[A-Za-z0-9_:-]+)")
 _LATEX_EQUATION_LABEL_RE = re.compile(r"\\label\{(eq:[A-Za-z0-9_:-]+)\}")
 _VERSION_NUMBER_RE = re.compile(r"(?<![\w.])\d+(?:\.\d+)+(?![\w.])")
+_SHA256_HEX_RE = re.compile(r"[0-9a-f]{64}")
 _CONTROL_REPORT_NAMES = frozenset(
     {
         "artifact_manifest.json",
@@ -225,6 +228,28 @@ def _register_claim_ledgers(
             _register_claim_ledger(ledger_path, project_root, registry)
 
 
+def _parse_claim_occurrences(raw: Any) -> tuple[ClaimOccurrence, ...] | None:
+    if not isinstance(raw, list) or not raw:
+        return None
+    parsed: list[ClaimOccurrence] = []
+    for entry in raw:
+        if not isinstance(entry, dict):
+            return None
+        raw_path = entry.get("path")
+        raw_hash = entry.get("line_sha256")
+        count = entry.get("count", 1)
+        if not isinstance(raw_path, str) or not isinstance(raw_hash, str):
+            return None
+        norm_path = _normalize_occurrence_path(raw_path)
+        norm_hash = raw_hash.strip().lower()
+        if not norm_path or not _SHA256_HEX_RE.fullmatch(norm_hash):
+            return None
+        if type(count) is not int or count < 0:
+            return None
+        parsed.append(ClaimOccurrence(path=norm_path, line_sha256=norm_hash, count=count))
+    return tuple(parsed)
+
+
 def _register_claim_ledger(
     ledger_path: Path,
     project_root: Path,
@@ -248,6 +273,14 @@ def _register_claim_ledger(
         claim_id = str(row.get("claim_id", "") or row.get("id", "") or "")
         if value is None or not claim_id:
             continue
+        raw_occurrences = row.get("manuscript_occurrences")
+        if raw_occurrences is None:
+            occurrences: tuple[ClaimOccurrence, ...] = ()
+        else:
+            parsed_occurrences = _parse_claim_occurrences(raw_occurrences)
+            if parsed_occurrences is None:
+                continue
+            occurrences = parsed_occurrences
         kind = str(row.get("kind", "") or ("number" if isinstance(value, int | float) else "citation"))
         freshness = str(row.get("freshness", "active") or "active").lower()
         artifact_path = str(row.get("artifact_path", "") or row.get("source_path", "") or relative)
@@ -263,6 +296,7 @@ def _register_claim_ledger(
                 source_tier=str(row.get("source_tier", "") or "claim_ledger"),
                 active=freshness not in {"inactive", "retired"},
                 stale=freshness in {"stale", "expired", "outdated"},
+                occurrences=occurrences,
             )
         )
 

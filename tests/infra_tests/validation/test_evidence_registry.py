@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import argparse
+import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -9,10 +11,13 @@ from pathlib import Path
 import pytest
 
 from infrastructure.core.pipeline.artifacts import STABLE_LOCAL_OUTPUT_INVENTORY_MODE
+from infrastructure.validation.cli.main import validate_evidence_command
 from infrastructure.validation.evidence_registry import (
     EVIDENCE_REGISTRY_REPORT_SCHEMA,
+    ClaimOccurrence,
     EvidenceFact,
     VerifiedEvidenceRegistry,
+    _number_variants,
     build_project_evidence_registry,
     missing_evidence_source_paths,
     unsupported_citation_tokens,
@@ -849,3 +854,237 @@ def test_stale_fact_tolerated_in_lenient_zone() -> None:
     text = "Some background prose mentioning 0.873 in passing.\n"
     report = validate_text_against_registry(text, registry)
     assert not any(issue.severity == "error" and issue.value == "0.873" for issue in report.errors)
+
+
+def test_non_integer_decimals_never_collapse_to_integer_variants() -> None:
+    assert "7" not in _number_variants("7.04")
+    assert "7" not in _number_variants("7.004")
+    assert "-7" not in _number_variants("-7.04")
+    assert "2" not in _number_variants("1.99")
+    assert "7" not in _number_variants("0.0704")
+    assert "7%" not in _number_variants("0.0704")
+    assert "7" not in _number_variants("0.07000001")
+    # Integer values retain exact integer representation.
+    assert "7" in _number_variants("7")
+    assert "7" in _number_variants("7.0")
+    # High-precision unit proportions retain exact percent precision.
+    assert "99.9999999%" in _number_variants("0.999999999")
+
+
+def test_fuzzy_lookup_never_crosses_fractional_and_integer_or_unapproved_occurrences() -> None:
+    line_sha = hashlib.sha256(b"Total assets were $7.04 trillion.").hexdigest()
+    other_sha = hashlib.sha256(b"Other line with 7.04 trillion.").hexdigest()
+    occ = ClaimOccurrence(path="docs/manuscript/05f.md", line_sha256=line_sha, count=1)
+    registry = VerifiedEvidenceRegistry(
+        [
+            EvidenceFact(
+                kind="number",
+                value="7.04",
+                source="ledger",
+                source_tier="claim_ledger",
+                tolerance=0.25,
+                occurrences=(occ,),
+            ),
+            EvidenceFact(
+                kind="number",
+                value="150",
+                source="ledger",
+                source_tier="claim_ledger",
+                tolerance=0.5,
+            ),
+        ]
+    )
+
+    # Scoped fact registers only exact canonical value, no coarse divided/rounded variants.
+    assert not registry.has("number", "0.0704")
+    assert not registry.has("number", "7")
+    # Fractional ledger value never matches bare integer, even within tolerance.
+    assert registry.lookup("number", "7", manuscript_path="docs/manuscript/05f.md", line_sha256=line_sha) == ()
+    # Integer ledger value never matches fractional token, even within tolerance.
+    assert registry.lookup("number", "150.2") == ()
+    # Occurrence-scoped fact does not match outside its declared line/path.
+    assert registry.lookup("number", "7.04", manuscript_path="docs/manuscript/05f.md", line_sha256=other_sha) == ()
+    assert registry.lookup("number", "7.04", manuscript_path="docs/manuscript/other.md", line_sha256=line_sha) == ()
+    assert len(registry.lookup("number", "7.04", manuscript_path="docs/manuscript/05f.md", line_sha256=line_sha)) == 1
+
+
+def test_scoped_claim_ledger_authorizes_verified_occurrence_and_rejects_copies_or_bare_integers(
+    tmp_path: Path,
+) -> None:
+    project = tmp_path / "project"
+    manuscript = project / "docs" / "manuscript"
+    manuscript.mkdir(parents=True)
+    verified_line = "The Federal Reserve H.4.1 report put total assets at $7.04 trillion in May 2020."
+    verified_sha = hashlib.sha256(verified_line.strip().encode("utf-8")).hexdigest()
+    (manuscript / "05f_contemporary_metal_resurgence.md").write_text(
+        f"# Results\n{verified_line}\nUnscoped baseline was 42 units.\n",
+        encoding="utf-8",
+    )
+    (manuscript / "historical_claim_ledger.json").write_text(
+        json.dumps(
+            {
+                "claims": [
+                    {
+                        "claim_id": "fed-assets-may-2020",
+                        "kind": "number",
+                        "value": "7.04",
+                        "source": "H.4.1 20 May 2020",
+                        "artifact_path": "docs/manuscript/historical_claim_ledger.json",
+                        "manuscript_occurrences": [
+                            {
+                                "path": "docs/manuscript/05f_contemporary_metal_resurgence.md",
+                                "line_sha256": verified_sha,
+                                "count": 1,
+                            }
+                        ],
+                    },
+                    {
+                        "claim_id": "unscoped-metric",
+                        "kind": "number",
+                        "value": "42",
+                        "source": "unscoped baseline",
+                        "artifact_path": "docs/manuscript/historical_claim_ledger.json",
+                    },
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    registry = build_project_evidence_registry(project)
+
+    # (a) $7.04 trillion claim bound to its verified occurrence passes.
+    valid_text = f"# Results\n{verified_line}\nUnscoped baseline was 42 units.\n"
+    valid_report = validate_text_against_registry(
+        valid_text,
+        registry,
+        manuscript_path="docs/manuscript/05f_contemporary_metal_resurgence.md",
+    )
+    assert valid_report.errors == []
+
+    # (b) Unrelated strict integer 7 is rejected.
+    bare_seven_report = validate_text_against_registry(
+        f"# Results\n{verified_line}\nThere were 7 distinct samples.\n",
+        registry,
+        manuscript_path="docs/manuscript/05f_contemporary_metal_resurgence.md",
+    )
+    assert [(issue.kind, issue.value, issue.line_number) for issue in bare_seven_report.errors] == [("number", "7", 3)]
+
+    # (c1) Extra unapproved copy of 7.04 on another line is rejected.
+    extra_line_report = validate_text_against_registry(
+        f"# Results\n{verified_line}\nRepeated claim of 7.04 trillion without new provenance.\n",
+        registry,
+        manuscript_path="docs/manuscript/05f_contemporary_metal_resurgence.md",
+    )
+    assert [(issue.kind, issue.value, issue.line_number) for issue in extra_line_report.errors] == [
+        ("number", "7.04", 3)
+    ]
+
+    # (c2) Exceeding declared count budget on the approved line is rejected.
+    duplicate_on_line = f"{verified_line} (again 7.04)"
+    duplicate_sha = hashlib.sha256(duplicate_on_line.strip().encode("utf-8")).hexdigest()
+    (manuscript / "historical_claim_ledger.json").write_text(
+        json.dumps(
+            {
+                "claims": [
+                    {
+                        "claim_id": "fed-assets-may-2020",
+                        "kind": "number",
+                        "value": "7.04",
+                        "source": "H.4.1 20 May 2020",
+                        "artifact_path": "docs/manuscript/historical_claim_ledger.json",
+                        "manuscript_occurrences": [
+                            {
+                                "path": "docs/manuscript/05f_contemporary_metal_resurgence.md",
+                                "line_sha256": duplicate_sha,
+                                "count": 1,
+                            }
+                        ],
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    budget_registry = build_project_evidence_registry(project)
+    budget_report = validate_text_against_registry(
+        f"# Results\n{duplicate_on_line}\n",
+        budget_registry,
+        manuscript_path="docs/manuscript/05f_contemporary_metal_resurgence.md",
+    )
+    assert [(issue.kind, issue.value, issue.line_number) for issue in budget_report.errors] == [("number", "7.04", 2)]
+
+    # (c3) Same approved line in a different file is rejected when file path is supplied.
+    wrong_file_report = validate_text_against_registry(
+        f"# Results\n{verified_line}\n",
+        registry,
+        manuscript_path="docs/manuscript/06_discussion.md",
+    )
+    assert [(issue.kind, issue.value, issue.line_number) for issue in wrong_file_report.errors] == [
+        ("number", "7.04", 2)
+    ]
+
+    # (d) Existing unscoped numeric bindings still pass across multiple lines and files.
+    unscoped_report = validate_text_against_registry(
+        "# Results\nFirst 42 units.\nSecond 42 units.\n",
+        registry,
+        manuscript_path="docs/manuscript/06_discussion.md",
+    )
+    assert unscoped_report.errors == []
+
+
+def test_empty_manuscript_occurrences_fails_closed_and_cli_enforces_paths(tmp_path: Path) -> None:
+    project = tmp_path / "project"
+    manuscript = project / "docs" / "manuscript"
+    manuscript.mkdir(parents=True)
+    approved_line = "Assets reached $7.04 trillion in May 2020."
+    approved_sha = hashlib.sha256(approved_line.strip().encode("utf-8")).hexdigest()
+    (manuscript / "historical_claim_ledger.json").write_text(
+        json.dumps(
+            {
+                "claims": [
+                    {
+                        "claim_id": "empty-occurrences",
+                        "kind": "number",
+                        "value": "91.5",
+                        "manuscript_occurrences": [],
+                    },
+                    {
+                        "claim_id": "fed-assets",
+                        "kind": "number",
+                        "value": "7.04",
+                        "manuscript_occurrences": [
+                            {
+                                "path": "docs/manuscript/05f.md",
+                                "line_sha256": approved_sha,
+                                "count": 1,
+                            }
+                        ],
+                    },
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    (manuscript / "05f.md").write_text(f"# Results\n{approved_line}\n", encoding="utf-8")
+
+    registry = build_project_evidence_registry(project)
+    assert not registry.has("number", "91.5")
+
+    args = argparse.Namespace(
+        project_root=str(project),
+        manuscript_dir=None,
+        output_json=str(tmp_path / "report.json"),
+        fail_on_issues=True,
+    )
+    with pytest.raises(SystemExit) as ok_exit:
+        validate_evidence_command(args)
+    assert ok_exit.value.code == 0
+
+    # Putting an unapproved copy in another file must fail the CLI check.
+    (manuscript / "06_other.md").write_text(f"# Results\n{approved_line}\n", encoding="utf-8")
+    with pytest.raises(SystemExit) as fail_exit:
+        validate_evidence_command(args)
+    assert fail_exit.value.code == 1
+    report_payload = json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))
+    assert report_payload["unsupported_numbers"] == ["7.04"]

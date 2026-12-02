@@ -230,11 +230,21 @@ def check_evidence(ctx: AuditContext) -> Iterable[PublicationFinding]:
             message=f"evidence registry source path is missing or outside the project: {source_path}",
             remediation="Regenerate the evidence registry from current project artifacts and remove stale paths.",
         )
+    resolved_project_root = ctx.project_root.resolve()
     for markdown_path in sorted(manuscript_dir.glob("*.md")):
         if markdown_path.name in {"AGENTS.md", "README.md", "SYNTAX.md"}:
             continue
         text = markdown_path.read_text(encoding="utf-8")
-        evidence_report = validate_text_against_registry(text, registry, strict=False)
+        try:
+            manuscript_rel = markdown_path.resolve().relative_to(resolved_project_root).as_posix()
+        except ValueError:
+            manuscript_rel = markdown_path.as_posix()
+        evidence_report = validate_text_against_registry(
+            text,
+            registry,
+            strict=False,
+            manuscript_path=manuscript_rel,
+        )
         for evidence_issue in (*evidence_report.errors, *evidence_report.warnings):
             yield _finding(
                 ctx,
