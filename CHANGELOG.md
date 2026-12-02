@@ -39,6 +39,10 @@ Advanced Literature Review `pypdf`, and root dev-group pins (`ruff`, `numpy`,
   exemplars (#361), and Dependabot lock updates across root and all 25 exemplars
   (`python-dateutil`, `pypdf`, `twine`, `huggingface-hub`, `openai`, `rich`,
   `pyyaml`, `coverage`; #398–#405).
+- Scope occurrence-backed numeric claim-ledger entries to their verified
+  manuscript lines and paths without collapsing fractional decimals into
+  integer variants (#417), and preserve the summation symbol (`∑`, `U+2211`) in
+  PDF manuscript prose via `\texorpdfstring{\ensuremath{\sum}}{sum}` (#418).
 
 - Keep poisoned-bytecode controls bound to the ordinary isolated child's local
   cache even when the Root test runner owns a separate fresh prefix. Preserve
