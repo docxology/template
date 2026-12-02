@@ -16,6 +16,7 @@ This file contains LaTeX packages and commands that are automatically injected i
 % Include the page-number footer inside the declared physical page margins.
 \geometry{margin=0.25in,includefoot}
 \usepackage{float}
+\floatplacement{figure}{H}
 \usepackage{graphicx}
 
 % Tables

@@ -190,6 +190,25 @@ class TestMetadataFromConfig:
         assert "Hydrated 7 tracks" in metadata.abstract
         assert "{{" not in metadata.abstract
 
+    def test_keeps_metadata_inside_conventional_project_named_docs(self, tmp_path: Path) -> None:
+        project = tmp_path / "docs"
+        manuscript = project / "manuscript"
+        manuscript.mkdir(parents=True)
+        config_path = manuscript / "config.yaml"
+        config_path.write_text("paper:\n  title: Conventional project\n", encoding="utf-8")
+        (manuscript / "00_abstract.md").write_text("# Abstract\n\nSource abstract.\n", encoding="utf-8")
+
+        for owner, label, tracks in ((project, "Own", 7), (tmp_path, "Parent", 999)):
+            abstract = owner / "output/manuscript/00_abstract.md"
+            variables = owner / "output/data/manuscript_variables.json"
+            abstract.parent.mkdir(parents=True)
+            variables.parent.mkdir(parents=True)
+            abstract.write_text(f"# Abstract\n\n{label} abstract with {{{{track_count}}}} tracks.\n", encoding="utf-8")
+            variables.write_text(json.dumps({"track_count": tracks}), encoding="utf-8")
+
+        metadata = publication_metadata_from_config(config_path)
+        assert metadata.abstract == "Own abstract with 7 tracks."
+
     def test_requires_abstract_by_default(self, tmp_path: Path) -> None:
         manuscript = tmp_path / "manuscript"
         manuscript.mkdir()
@@ -228,6 +247,32 @@ class TestReleaseWorkflow:
     def test_resolve_combined_pdf_rejects_traversal_project_name(self, tmp_path: Path) -> None:
         with pytest.raises(ValueError, match="relative path without traversal"):
             resolve_combined_pdf(tmp_path, "../outside")
+
+    @pytest.mark.parametrize("hydrated", [False, True])
+    def test_prepare_release_bundle_uses_docs_manuscript(self, tmp_path: Path, hydrated: bool) -> None:
+        config_path = _write_minimal_project(tmp_path)
+        docs = config_path.parent.parent / "docs"
+        docs.mkdir()
+        manuscript = config_path.parent.rename(docs / "manuscript")
+        (manuscript / "00_abstract.md").write_text(
+            "# Abstract\n\nSource {{track_count}} tracks.\n",
+            encoding="utf-8",
+        )
+        output = tmp_path / "output/test_release"
+        variables_path = output / "data/manuscript_variables.json"
+        variables_path.parent.mkdir()
+        variables_path.write_text(json.dumps({"track_count": 7}), encoding="utf-8")
+        if hydrated:
+            abstract_path = output / "manuscript/00_abstract.md"
+            abstract_path.parent.mkdir()
+            abstract_path.write_text("# Abstract\n\nHydrated 7 tracks.\n", encoding="utf-8")
+
+        bundle = prepare_release_bundle(ReleaseRequest(tmp_path, "test_release", "v1.0", "owner/repo", dry_run=True))
+
+        assert bundle.metadata.title == "Release Test Paper"
+        expected = "Hydrated 7 tracks." if hydrated else "Source 7 tracks."
+        assert bundle.metadata.abstract == expected
+        assert expected in bundle.metadata.deposit_description
 
     def test_validate_release_tag_rejects_spaces(self) -> None:
         with pytest.raises(PublishingError):
@@ -393,6 +438,33 @@ class TestReleaseWorkflow:
         )
         result = run_release_workflow(request, render_fn=lambda _r, _p: 0)
         assert result.doi == "10.5281/zenodo.54321"
+
+    def test_reserve_first_new_version_refuses_missing_github_target_before_http(
+        self, tmp_path: Path, zenodo_version_test_server
+    ) -> None:
+        config_path = _write_minimal_project(tmp_path, doi="10.5281/zenodo.11111")
+        original_config = config_path.read_bytes()
+        loopback_url = zenodo_version_test_server.url_for("")
+        request = ReleaseRequest(
+            repo_root=tmp_path,
+            project_name="test_release",
+            tag="v2.0.0",
+            github_repo="testuser/testrepo",
+            new_version=True,
+            reserve_doi_first=True,
+            sandbox=False,
+            zenodo_token="zen-test",
+            zenodo_base_url=loopback_url,
+            github_api_base_url=loopback_url,
+        )
+
+        with pytest.raises(PublishingError) as error:
+            run_release_workflow(request, render_fn=lambda _root, _name: pytest.fail("Unexpected release render"))
+
+        assert zenodo_version_test_server.log == []
+        assert config_path.read_bytes() == original_config
+        assert not (tmp_path / "output" / "test_release" / "release_bundle").exists()
+        assert "explicit full standalone GitHub commit before DOI reservation" in str(error.value)
 
     def test_reserve_doi_first_rerenders_before_upload(
         self,

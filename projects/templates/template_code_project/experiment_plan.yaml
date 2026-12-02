@@ -7,12 +7,15 @@ conditions:
     description: "Template-recommended step near the stable convergence region."
   - name: aggressive_step
     role: variant
-    description: "Stress condition near or above the stability boundary."
+    description: "Oscillating but contractive step for the unit-Hessian example."
+  - name: divergent_step
+    role: variant
+    description: "Step beyond the unit-Hessian stability boundary, tested under the same cap."
 metrics:
   primary:
     name: objective_value
     direction: minimize
-protocol: "Run the deterministic quadratic optimization sweep with identical initialization, seeds, tolerance, and iteration cap across all declared step-size conditions."
+protocol: "Run the deterministic scalar quadratic once per configured step size with the same initial point, objective, tolerance, and iteration cap. Run the separate stability grid and dimensional benchmark."
 expected_figures:
   - fig:convergence_plot
   - fig:performance_benchmark
@@ -23,3 +26,4 @@ baselines:
   - conservative_step
 ablations:
   - aggressive_step
+  - divergent_step

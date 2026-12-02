@@ -62,17 +62,37 @@ def test_entire_actual_scalar_grid_and_variable_mapping(actual_code_bodies) -> N
     config, body, variables = actual_code_bodies
     rows = validate_scalar_csv(config, body)
     assert tuple(float(row[0]) for row in rows) == config.step_sizes
-    assert rows[-1][3:] == ("876", "False", "1.80e+154", "non_finite")
-    assert rows[-1][1].startswith("-")
-    assert rows[-1][2].startswith("162500937139598269")
-    assert rows[0][3:] == ("1000", "False", "4.32e-05", "max_iterations")
-    assert rows[3][3:] == ("1", "True", "0.00e+00", "converged")
+    assert rows[-1][3] == str(config.max_iterations)
+    assert rows[-1][4] == "False"
+    assert rows[-1][6] == "max_iterations"
+    assert rows[0][4] == "True"
+    optimal_row = next(row for row in rows if float(row[0]) == 1.0)
+    assert optimal_row[3:] == ("1", "True", "0.00e+00", "converged")
     checked = validate_scalar_variables(config, body, variables)
     assert "RESULT_TABLE_ROWS" in checked
     assert "RESULT_CONVERGENCE_FACTORS" in checked
     assert "CONFIG_STABILITY_CELLS" in checked
     assert "STABILITY_SCORE" not in checked
     assert "GENERATION_TIMESTAMP" not in checked
+
+
+def test_larger_explicit_sweep_still_checks_non_finite_termination(tmp_path: Path) -> None:
+    manuscript = tmp_path / "manuscript"
+    manuscript.mkdir()
+    document = yaml.safe_load((PROJECT / "manuscript/config.yaml").read_bytes())
+    document["experiment"]["step_sizes"] = [2.5]
+    document["experiment"]["max_iterations"] = 1000
+    (manuscript / "config.yaml").write_text(yaml.safe_dump(document), encoding="utf-8")
+    config = load_experiment_config(tmp_path)
+    with project_root_context(tmp_path):
+        body = save_optimization_results(run_convergence_experiment(config=config)).read_bytes()
+        variables = generate_variables(tmp_path, require_analysis_outputs=True)
+    config = _normalize(config)
+    (row,) = validate_scalar_csv(config, body)
+    assert row[3:] == ("876", "False", "1.80e+154", "non_finite")
+    assert row[1].startswith("-")
+    assert row[2].startswith("162500937139598269")
+    validate_scalar_variables(config, body, variables)
     last_display = variables["RESULT_TABLE_ROWS"].splitlines()[-1]
     assert "-1.8028e+154" in last_display
     assert "1.6250e+308" in last_display
@@ -90,7 +110,15 @@ def test_every_signed_late_csv_field_is_independently_checked(actual_code_bodies
     config, body, _ = actual_code_bodies
     lines = body.decode().splitlines()
     row = lines[-1].split(",")
-    corruptions = ("2.6", row[1].removeprefix("-"), "-" + row[2], "875", "True", "1.80e+155", "converged")
+    corruptions = (
+        "2.6",
+        row[1].removeprefix("-"),
+        "-" + row[2],
+        str(int(row[3]) - 1),
+        "True",
+        "1.80e+155",
+        "converged",
+    )
     row[field] = corruptions[field]
     lines[-1] = ",".join(row)
     with pytest.raises(ValueError, match="entire independent configured recurrence"):
@@ -111,10 +139,10 @@ def test_complete_csv_roster_and_units_fail_closed(actual_code_bodies, mutation:
         lines.append(lines[-1])
     elif mutation == "header":
         lines.insert(2, lines[0])
-    elif mutation == "unit":
-        lines[-1] = lines[-1].replace("1.80e+154", "1.80e+154 m/s")
     else:
-        lines[-1] = lines[-1].replace("1.80e+154", "nan")
+        row = lines[-1].split(",")
+        row[5] = f"{row[5]} m/s" if mutation == "unit" else "nan"
+        lines[-1] = ",".join(row)
     with pytest.raises(ValueError, match="entire independent configured recurrence"):
         validate_scalar_csv(config, ("\n".join(lines) + "\n").encode())
 

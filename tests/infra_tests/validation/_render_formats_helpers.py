@@ -1,12 +1,22 @@
 """Shared minimal PDF/EPUB builders and HTML-only project fixtures for render-format gate tests."""
 
 from __future__ import annotations
+
+import functools
+import io
 import zipfile
 from pathlib import Path
 
+from pypdf import PdfWriter
 
+
+@functools.lru_cache(maxsize=1)
 def _minimal_pdf() -> bytes:
-    return b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\nstartxref\n0\n%%EOF\n"
+    buf = io.BytesIO()
+    writer = PdfWriter()
+    writer.add_blank_page(width=612, height=792)
+    writer.write(buf)
+    return buf.getvalue()
 
 
 def _write_epub(

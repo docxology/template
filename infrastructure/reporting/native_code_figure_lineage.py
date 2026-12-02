@@ -17,6 +17,7 @@ from infrastructure.reporting.native_code_consumed_value_join import _scalar_con
 from infrastructure.reporting.native_code_figure_domains import (
     SELECTED,
     expected_figure_payloads,
+    sensitivity_settings,
     validate_figure_payload,
 )
 from infrastructure.reporting.native_code_stability_domain import _sdk_execution
@@ -130,8 +131,17 @@ def join_code_figure_domains(
             raise ValueError("Code figure configured domain differs from admitted authored Source")
         csv = reader.read(PROJECT + "/output/data/optimization_results.csv", max_bytes=1024 * 1024)
         report = reader.read(PROJECT + "/output/reports/stability_analysis.json", max_bytes=1024 * 1024)
+        scalar_config = _scalar_config(config.content)
+        sensitivity = None
+        if "step_size_sensitivity.png" in selected:
+            sensitivity = sensitivity_settings(
+                source.reference.read(SRC + "/core/sweeps.py"),
+                source.reference.read(SRC + "/figures/sensitivity.py"),
+                experiment_cap=scalar_config.max_iterations,
+                deadline=deadline,
+            )
         expected = expected_figure_payloads(
-            _scalar_config(config.content), csv.content, report.json_object(), deadline=deadline
+            scalar_config, csv.content, report.json_object(), deadline=deadline, sensitivity=sensitivity
         )
         capture_executions: dict[str, dict[str, Any] | None] = {}
         for name, occurrences in selected.items():
@@ -141,7 +151,7 @@ def join_code_figure_domains(
                 PROJECT + "/output/data/native_figure_" + name[:-4] + ".json", max_bytes=8 * 1024 * 1024
             )
             observation = companion.json_object()
-            validate_figure_payload(name, observation, expected[name], deadline=deadline)
+            validate_figure_payload(name, observation, expected[name], png=png.content, deadline=deadline)
             file, function = PRODUCERS[name]
             producer_path = SRC + "/figures/" + file
             actor = observation["producer"]

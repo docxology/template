@@ -1,18 +1,18 @@
 {
   "claim_boundary": "Compact evidence summary for manuscript validation; full fact dumps are opt-in debug output.",
-  "fact_count": 1277,
+  "fact_count": 1345,
   "freshness_warnings": [],
   "kind_counts": {
-    "artifact": 159,
+    "artifact": 193,
     "citation": 10,
     "equation": 24,
-    "figure": 127,
+    "figure": 161,
     "listing": 1,
     "number": 862,
     "section": 72,
     "table": 22
   },
-  "omitted_fact_count": 1077,
+  "omitted_fact_count": 1145,
   "sample_facts": [
     {
       "active": true,
@@ -2417,7 +2417,7 @@
   ],
   "schema": "template-evidence-registry-report-v1",
   "source_tiers": {
-    "artifact": 405,
+    "artifact": 473,
     "bibliography": 10,
     "configuration": 69,
     "data_source": 74,

@@ -32,6 +32,7 @@ from infrastructure.publishing.standalone_mirror import (
     validate_git_destination,
 )
 
+from ._site_payload import copy_sibling_figures
 from .models import SiteDeployConfig, SiteDeployResult
 
 logger = get_logger(__name__)
@@ -164,13 +165,11 @@ def stage_sibling_figures(site_dir: Path, pages_dir: Path) -> None:
     root and rewrite that reference in the staged HTML and Markdown copies
     only. Source files and the in-repo reading contract are unchanged, and a
     site directory without a sibling ``figures/`` tree is published as before.
+    From generated ``output/figures/``, the reserved Web Mermaid directory
+    contributes only its reader PNG and Mermaid source files.
     """
-    figures = site_dir.parent / "figures"
-    if not figures.is_dir():
+    if not copy_sibling_figures(site_dir, pages_dir):
         return
-    destination = pages_dir / "figures"
-    destination.mkdir(parents=True, exist_ok=True)
-    copy_publication_source(figures, destination)
     staged = pages_dir.absolute()
     metadata = staged.lstat()
     if not stat.S_ISDIR(metadata.st_mode):

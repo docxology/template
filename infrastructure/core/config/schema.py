@@ -70,6 +70,7 @@ class PublicationConfig(TypedDict, total=False):
     """Configuration for a paper's publication details."""
 
     doi: str
+    software_doi: str | None
 
 
 class TranslationsConfig(TypedDict, total=False):
@@ -267,6 +268,7 @@ def generate_manuscript_config_schema(
             "type": "object",
             "properties": {
                 "doi": {"type": "string"},
+                "software_doi": {"type": ["string", "null"]},
             },
             "additionalProperties": True,
         },

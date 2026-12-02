@@ -315,6 +315,22 @@ def validate_pdf_rendering(pdf_path: Path, n_words: int = 200) -> dict[str, Any]
 
     # Scan for issues
     issues = scan_for_issues(text)
+    bounds_details: list[str] = []
+    try:
+        from infrastructure.validation.content.pdf_page_bounds import (
+            check_pdf_page_bounds,
+            format_page_bounds_findings,
+        )
+
+        bounds_report = check_pdf_page_bounds(pdf_path)
+    except Exception as exc:  # noqa: BLE001 — malformed PDF bounds fallback
+        logger.debug("PDF page-bounds check skipped for %s: %s", pdf_path.name, exc)
+        bounds_count = 0
+    else:
+        bounds_count = len(bounds_report.findings)
+        bounds_details = format_page_bounds_findings(bounds_report)
+    issues["out_of_bounds"] = bounds_count
+    issues["total_issues"] += bounds_count
 
     # Extract first words
     first_words = extract_first_n_words(text, n_words)
@@ -326,6 +342,7 @@ def validate_pdf_rendering(pdf_path: Path, n_words: int = 200) -> dict[str, Any]
     report = {
         "pdf_path": str(pdf_path),
         "issues": issues,
+        "page_bounds_findings": bounds_details,
         "first_words": first_words,
         "summary": {"has_issues": issues["total_issues"] > 0, "word_count": word_count},
     }

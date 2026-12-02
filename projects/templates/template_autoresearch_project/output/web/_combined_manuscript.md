@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-6354a96ffaa8f477e322baf835f24056fdb5b8d1bb00c6258e0bec3c8cd7b974-0-start-->
+<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-0-start-->
 ```
 
 ```{=latex}
@@ -59,7 +59,7 @@ Structured manifest: `../data/transmission_manifest.json`
 <!-- BEGINNING OF TRANSMISSION -->
 
 ```{=html}
-<!--template-web-source-6354a96ffaa8f477e322baf835f24056fdb5b8d1bb00c6258e0bec3c8cd7b974-0-end-->
+<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-0-end-->
 ```
 
 
@@ -69,7 +69,7 @@ Structured manifest: `../data/transmission_manifest.json`
 
 
 ```{=html}
-<!--template-web-source-6354a96ffaa8f477e322baf835f24056fdb5b8d1bb00c6258e0bec3c8cd7b974-1-start-->
+<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-1-start-->
 ```
 
 # Abstract {#sec:abstract}
@@ -101,7 +101,7 @@ readiness status is `passed`, with review gates deferred to a
 human rather than self-approved by the generated run.
 
 ```{=html}
-<!--template-web-source-6354a96ffaa8f477e322baf835f24056fdb5b8d1bb00c6258e0bec3c8cd7b974-1-end-->
+<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-1-end-->
 ```
 
 
@@ -111,7 +111,7 @@ human rather than self-approved by the generated run.
 
 
 ```{=html}
-<!--template-web-source-6354a96ffaa8f477e322baf835f24056fdb5b8d1bb00c6258e0bec3c8cd7b974-2-start-->
+<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-2-start-->
 ```
 
 # Introduction {#sec:introduction}
@@ -350,7 +350,7 @@ artifact integrity: checksums, inventories, review gates, and explicit
 non-claims, not production deployment certification.
 
 ```{=html}
-<!--template-web-source-6354a96ffaa8f477e322baf835f24056fdb5b8d1bb00c6258e0bec3c8cd7b974-2-end-->
+<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-2-end-->
 ```
 
 
@@ -360,7 +360,7 @@ non-claims, not production deployment certification.
 
 
 ```{=html}
-<!--template-web-source-6354a96ffaa8f477e322baf835f24056fdb5b8d1bb00c6258e0bec3c8cd7b974-3-start-->
+<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-3-start-->
 ```
 
 # Methodology {#sec:methodology}
@@ -640,7 +640,7 @@ maintained manually.
 \endgroup
 
 ```{=html}
-<!--template-web-source-6354a96ffaa8f477e322baf835f24056fdb5b8d1bb00c6258e0bec3c8cd7b974-3-end-->
+<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-3-end-->
 ```
 
 
@@ -650,7 +650,7 @@ maintained manually.
 
 
 ```{=html}
-<!--template-web-source-6354a96ffaa8f477e322baf835f24056fdb5b8d1bb00c6258e0bec3c8cd7b974-4-start-->
+<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-4-start-->
 ```
 
 # Results {#sec:results}
@@ -1119,12 +1119,17 @@ figure(s) with validity `false`.
 
 : Review-gate decisions from `output/data/review_decisions.json`. {#tbl:review-gates}
 
-| Benchmark task | Status | Score | Grading output |
-| --- | --- | --- | --- |
-| readiness-smoke | graded | 1 | `output/reports/benchmark_readiness_smoke.json` |
-| ml-loop-score | graded | 1 | `output/reports/ml_benchmark_score.json` |
+| Benchmark task | Status | Score |
+| --- | --- | --- |
+| readiness-smoke | graded | 1 |
+| ml-loop-score | graded | 1 |
 
 : Benchmark grading table from `output/data/benchmark_scores.json`. {#tbl:benchmark-scores}
+
+Grading report paths
+
+- `readiness-smoke` — `output/reports/benchmark_readiness_smoke.json`
+- `ml-loop-score` — `output/reports/ml_benchmark_score.json`
 
 | Phase | Order | Group | Declared artifacts | Description |
 | --- | --- | --- | --- | --- |
@@ -1250,7 +1255,7 @@ recorded as deferred for human review rather than as self-approval.
 : Variable provenance summary from `output/data/manuscript_variable_provenance.json`. {#tbl:variable-provenance}
 
 ```{=html}
-<!--template-web-source-6354a96ffaa8f477e322baf835f24056fdb5b8d1bb00c6258e0bec3c8cd7b974-4-end-->
+<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-4-end-->
 ```
 
 
@@ -1260,7 +1265,7 @@ recorded as deferred for human review rather than as self-approval.
 
 
 ```{=html}
-<!--template-web-source-6354a96ffaa8f477e322baf835f24056fdb5b8d1bb00c6258e0bec3c8cd7b974-5-start-->
+<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-5-start-->
 ```
 
 # Conclusion {#sec:conclusion}
@@ -1305,7 +1310,7 @@ part of scientific automation that should not be optional: inspectable
 provenance, explicit limits, and human-governed publication judgment.
 
 ```{=html}
-<!--template-web-source-6354a96ffaa8f477e322baf835f24056fdb5b8d1bb00c6258e0bec3c8cd7b974-5-end-->
+<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-5-end-->
 ```
 
 
@@ -1315,7 +1320,7 @@ provenance, explicit limits, and human-governed publication judgment.
 
 
 ```{=html}
-<!--template-web-source-6354a96ffaa8f477e322baf835f24056fdb5b8d1bb00c6258e0bec3c8cd7b974-6-start-->
+<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-6-start-->
 ```
 
 # References
@@ -1323,7 +1328,7 @@ provenance, explicit limits, and human-governed publication judgment.
 References are managed in `references.bib`.
 
 ```{=html}
-<!--template-web-source-6354a96ffaa8f477e322baf835f24056fdb5b8d1bb00c6258e0bec3c8cd7b974-6-end-->
+<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-6-end-->
 ```
 
 
@@ -1333,7 +1338,7 @@ References are managed in `references.bib`.
 
 
 ```{=html}
-<!--template-web-source-6354a96ffaa8f477e322baf835f24056fdb5b8d1bb00c6258e0bec3c8cd7b974-7-start-->
+<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-7-start-->
 ```
 
 ```{=latex}
@@ -1364,5 +1369,5 @@ References are managed in `references.bib`.
 <!-- END OF TRANSMISSION -->
 
 ```{=html}
-<!--template-web-source-6354a96ffaa8f477e322baf835f24056fdb5b8d1bb00c6258e0bec3c8cd7b974-7-end-->
+<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-7-end-->
 ```

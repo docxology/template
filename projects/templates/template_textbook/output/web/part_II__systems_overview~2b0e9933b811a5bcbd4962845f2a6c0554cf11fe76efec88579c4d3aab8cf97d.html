@@ -5,7 +5,8 @@
   <meta name="generator" content="pandoc 3.11" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
-  <title>_combined_manuscript</title>
+  <meta name="description" content="Systems, Models, and Reproducible Research" />
+  <title>The Template Textbook</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -257,6 +258,7 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
+  
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
 window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
@@ -962,16 +964,16 @@ class="math inline">\(17.59\)</span> units. The state approaches <span
 class="math inline">\(100\)</span> as the exponential term approaches
 zero. These are predictions of a chosen model, not measured evidence
 that a real population or service has a fixed capacity.</p>
-<div class="sourceCode" id="cb13"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook.models <span class="im">import</span> logistic_growth</span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>time <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">2.0</span>, <span class="fl">5.0</span>])</span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>values <span class="op">=</span> logistic_growth(time, r<span class="op">=</span><span class="fl">0.7</span>, carrying_capacity<span class="op">=</span><span class="fl">100.0</span>, initial<span class="op">=</span><span class="fl">5.0</span>)</span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.isclose(values[<span class="dv">0</span>], <span class="fl">5.0</span>)</span>
-<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.<span class="bu">all</span>(np.diff(values) <span class="op">&gt;</span> <span class="dv">0</span>)</span>
-<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.<span class="bu">all</span>(values <span class="op">&lt;</span> <span class="fl">100.0</span>)</span>
-<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(values)</span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook.models <span class="im">import</span> logistic_growth</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>time <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">2.0</span>, <span class="fl">5.0</span>])</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>values <span class="op">=</span> logistic_growth(time, r<span class="op">=</span><span class="fl">0.7</span>, carrying_capacity<span class="op">=</span><span class="fl">100.0</span>, initial<span class="op">=</span><span class="fl">5.0</span>)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.isclose(values[<span class="dv">0</span>], <span class="fl">5.0</span>)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.<span class="bu">all</span>(np.diff(values) <span class="op">&gt;</span> <span class="dv">0</span>)</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.<span class="bu">all</span>(values <span class="op">&lt;</span> <span class="fl">100.0</span>)</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(values)</span></code></pre></div>
 <p>The equation is evaluated by the tested
 <code>textbook.models.logistic_growth</code>. The assertions above are
 independent expectations for this designed example; the displayed figure
@@ -986,12 +988,13 @@ It omits migration, changing resources and random shocks. A discrepancy
 can therefore reflect a failed assumption rather than a programming
 error. First inspect the units and initial value, then ask which omitted
 process could generate the observed discrepancy.</p>
-<pre class="mermaid"><code>flowchart LR
-  Q[Question and observation rule] --&gt; I[Declared inputs and units]
-  I --&gt; M[Tested model]
-  M --&gt; P[Predicted quantities]
-  P --&gt; C[Independent comparison]
-  C --&gt;|record a revision| Q</code></pre>
+<figure>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0007_cfd4b27bda2f.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
+src="../figures/mermaid_inline/web/inline_mermaid_0007_cfd4b27bda2f.png"
+style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
+data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Mermaid diagram</figcaption>
+</figure>
 <p>This diagram records the direction of a modeling workflow. An arrow
 names a relationship to specify; it does not add an unimplemented
 physical mechanism. Keep the original prediction when making the

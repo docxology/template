@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from infrastructure.core.logging.utils import get_logger
-from infrastructure.core.project_paths import resolve_project_root
+from infrastructure.core.project_paths import resolve_project_root, resolve_source_manuscript_dir
 from infrastructure.core.runtime.env_deps import (
     check_build_tools,
     check_dependencies,
@@ -24,6 +24,7 @@ from infrastructure.core.runtime.prepared_runtime import (
     check_prepared_packages,
     check_prepared_root_runtime,
 )
+from infrastructure.rendering.config import load_render_config_for_verification
 
 logger = get_logger(__name__)
 
@@ -61,7 +62,7 @@ def run_environment_setup_checks(repo_root: Path, project_name: str) -> list[Set
     checks: tuple[tuple[str, Callable[[], bool], StageStatus], ...] = (
         ("Python version", check_python_version, StageStatus.BLOCKED),
         ("Dependencies", lambda: _check_prepared_dependencies(repo_root), StageStatus.BLOCKED),
-        ("Build tools", check_build_tools, StageStatus.BLOCKED),
+        ("Build tools", lambda: _check_project_build_tools(repo_root, project_name), StageStatus.BLOCKED),
         ("Source structure", lambda: verify_source_structure(repo_root, project_name), StageStatus.FAILED),
         ("Project discovery", lambda: validate_project_discovery(repo_root, project_name), StageStatus.FAILED),
         (
@@ -81,6 +82,21 @@ def run_environment_setup_checks(repo_root: Path, project_name: str) -> list[Set
             logger.error("Error during %s: %s", name, exc)
             results.append(SetupCheckResult(name, StageStatus.FAILED, str(exc)))
     return results
+
+
+def _check_project_build_tools(repo_root: Path, project_name: str) -> bool:
+    """Require TeX only when the authored render settings may use it."""
+    manuscript_dir = resolve_source_manuscript_dir(resolve_project_root(repo_root, project_name))
+    try:
+        config = load_render_config_for_verification(manuscript_dir)
+    except ValueError:
+        # Stage 03 owns hydration. Keep the usual tool requirements when the
+        # authored config cannot yet determine which formats will be rendered.
+        return check_build_tools()
+    required_tools = {config.pandoc_path: "Document conversion"}
+    if config.enable_pdf or config.enable_slides:
+        required_tools["xelatex"] = "LaTeX compilation"
+    return check_build_tools(required_tools)
 
 
 def _check_prepared_dependencies(repo_root: Path) -> bool:

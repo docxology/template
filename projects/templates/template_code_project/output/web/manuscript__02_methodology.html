@@ -857,14 +857,12 @@ production-grade validation through the
 <h3 data-number="3.2.1" id="numerical-stability-analysis"><span
 class="header-section-number">3.2.1</span> Numerical Stability
 Analysis</h3>
-<p>Rather than writing ad-hoc validation code, the project imports
+<p><code>run_stability_analysis()</code> passes up to four configured
+starting points to
 <code>infrastructure.scientific.stability.check_numerical_stability</code>.
-This utility subjects the objective function to a barrage of extreme
-inputs (NaN, Inf, <span class="math inline">\(\pm 10^{10}\)</span>) to
-calculate a formalized stability score. If this score degrades, the <a
-href="https://github.com/docxology/template/blob/main/scripts/pipeline/stage_02_analysis.py">analysis
-orchestrator</a> execution deliberately aborts, ensuring the methodology
-cannot enter unrecoverable states.</p>
+This routine scores the scalar objective evaluations. The separate
+heatmap records optimizer termination error over the full configured
+starting-point and step-size grid.</p>
 <h3 data-number="3.2.2" id="performance-benchmarking"><span
 class="header-section-number">3.2.2</span> Performance Benchmarking</h3>
 <p>The analysis exercises <a
@@ -877,21 +875,19 @@ class="math inline">\(d \times \text{iterations}\)</span>; neither
 surface claims that one host run proves an asymptotic bound.</p>
 <h2 data-number="3.3" id="convergence-analysis"><span
 class="header-section-number">3.3</span> Convergence Analysis</h2>
-<p>For quadratic functions <span class="math inline">\(f(x) =
-\frac{1}{2}x^T A x - b^T x\)</span> where <span
-class="math inline">\(A\)</span> is positive definite, the convergence
-factor becomes <span class="citation"
+<p>For the configured unit-Hessian quadratic, each gradient-descent
+update multiplies the error by <span
+class="math inline">\(1-\alpha\)</span> <span class="citation"
 data-cites="bertsekas1999nonlinear">(<a
 href="index.html#ref-bertsekas1999nonlinear" role="doc-biblioref">Bertsekas
-1999</a>)</span>:</p>
-<p><span class="math display">\[\begin{equation}
-\label{eq:convergence_factor}
-\rho = \frac{|\lambda_{\max} - \alpha\lambda_{\min}|}{|\lambda_{\min} +
-\alpha\lambda_{\max}|}
-\end{equation}\]</span></p>
-<p>Optimal convergence occurs when <span class="math inline">\(\alpha =
-\frac{2}{\lambda_{\min} + \lambda_{\max}}\)</span>, yielding <span
-class="math inline">\(\rho = \frac{\kappa - 1}{\kappa + 1}\)</span>.</p>
+1999</a>)</span>. The magnitude changes by the factor</p>
+<p><span id="eq:convergence_factor"><span class="math display">\[
+\rho(\alpha) = |1-\alpha|
+\qquad{(3)}\]</span></span></p>
+<p>The error contracts for <span
+class="math inline">\(0&lt;\alpha&lt;2\)</span>. When <span
+class="math inline">\(\alpha=1\)</span>, the update reaches the
+minimizer in one step.</p>
 <h2 data-number="3.4" id="experimental-setup"><span
 class="header-section-number">3.4</span> Experimental Setup</h2>
 <h3 data-number="3.4.1" id="step-size-analysis"><span
@@ -904,12 +900,8 @@ from <code>experiment.step_sizes</code> in
 <code>scripts/optimization_analysis.py</code>). The active grid for this
 build is:</p>
 <ul>
-<li><span class="math inline">\(\alpha = 0.01\)</span>
+<li><span class="math inline">\(\alpha = 0.25\)</span>
 (conservative)</li>
-<li><span class="math inline">\(\alpha = 0.1\)</span>
-(conservative)</li>
-<li><span class="math inline">\(\alpha = 0.5\)</span>
-(near-optimal)</li>
 <li><span class="math inline">\(\alpha = 1.0\)</span>
 (near-optimal)</li>
 <li><span class="math inline">\(\alpha = 1.5\)</span> (aggressive)</li>
@@ -927,8 +919,9 @@ method reaches <span class="math inline">\(x^\ast\)</span> in one step
 for this quadratic), <strong>aggressive</strong> (<span
 class="math inline">\(1 &lt; \alpha &lt; 2\)</span>, still linearly
 contracting in <span class="math inline">\(|x-x^\ast|\)</span> but
-oscillatory in sign), and <strong>divergent</strong> (<span
-class="math inline">\(|1-\alpha| \geq 1\)</span>).</p>
+oscillatory in sign), and <strong>divergent</strong>, the plot label for
+the noncontracting region <span class="math inline">\(\alpha \geq
+2\)</span>.</p>
 <h3 data-number="3.4.2" id="zero-mock-testing-methodology"><span
 class="header-section-number">3.4.2</span> Zero-Mock Testing
 Methodology</h3>

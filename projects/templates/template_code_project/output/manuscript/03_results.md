@@ -1,26 +1,26 @@
 # Results {#sec:results}
 
-This section presents the experimental results from the gradient descent optimization study, including convergence analysis and performance comparisons. Every table, figure, and quantitative assertion in this section was compiled autonomously by the template's `infrastructure.reporting` subsystem executing the [optimization analysis script](https://github.com/docxology/template/blob/main/projects/templates/template_code_project/scripts/optimization_analysis.py). No manual transcription was permitted.
+The results come from `scripts/optimization_analysis.py` and are read from its CSV, figures, and JSON reports. The manuscript inserts the quantitative tables and summaries during hydration.
 
 ## Convergence Analysis
 
 ### Convergence Trajectories
 
-[@fig:convergence] illustrates the convergence behavior of gradient descent for different step sizes, starting from the initial point $x_0 = 0$. The algorithm iteratively updates the solution using the rule $x_{k+1} = x_k - \alpha \nabla f(x_k)$.
+[@fig:convergence] compares gradient-descent trajectories from the configured initial point $x_0 = 0.0$. The update is $x_{k+1} = x_k - \alpha \nabla f(x_k)$.
 
-![Objective value $f(x_k)=\tfrac{1}{2}x_k^2 - x_k$ versus iteration $k$ for gradient descent at six step sizes (legend colours follow the agency taxonomy in [@sec:methodology]: blue = conservative, green = near-optimal, orange = aggressive, red = divergent). Trajectories are produced by `simulate_trajectory()` in `src/template_code_project/core/optimizer.py`, which calls the same `gradient_descent()` used in [@tbl:opt_results]; the upper bound on the y-axis clips the divergent $\alpha=2.5$ curve so that stable trajectories remain visible. Dashed grey reference line marks the analytic optimum $f(x^\ast)=-0.5$. Fastest configuration in this experiment: $\alpha=1.0$ converges in 1 iteration(s).](../figures/convergence_plot.png){#fig:convergence}
+![Objective value $f(x_k)$ versus iteration $k$ at 4 configured step sizes. The plot uses the objective histories returned by the same `gradient_descent()` runs recorded in [@tbl:opt_results]. The y-axis limits keep the contracting trajectories visible. The dashed reference marks the analytic optimum $f(x^\ast)=-0.5$.](../figures/convergence_plot.png){#fig:convergence}
 
 **Key observations from [@fig:convergence]:**
 
-1. **Step size impact**: Larger step sizes exhibit faster initial progress; $\alpha = 1.0$ converges in 1 iteration(s)
-2. **Agency categories**: Conservative ($\alpha < 0.3$; in this grid $\alpha = 0.01, 0.1$), near-optimal ($0.3 \leq \alpha \leq 1.0$), aggressive ($1 < \alpha < 2$), and divergent ($\alpha \geq 2$)
-3. **Stability boundary**: The critical threshold is $\alpha = 2$ for this unit-Hessian problem; $\alpha < 2$ converges, $\alpha \geq 2$ diverges
+1. **Fastest termination**. The row for $\alpha=1.0$ records 1 iteration(s). [@tbl:opt_results] gives the convergence flag and reason for every termination.
+2. **Agency categories**. The grid samples conservative ($\alpha<0.3$), near-optimal ($0.3\leq\alpha\leq1$), aggressive ($1<\alpha<2$), and unstable ($\alpha\geq2$) settings.
+3. **Stability boundary**. On the unit Hessian, $0<\alpha<2$ contracts. At $\alpha=2$ a nonzero error oscillates without decay, and for $\alpha>2$ it grows.
 
 ### Step Size Sensitivity Analysis
 
 [@fig:step_sensitivity] examines how the choice of step size affects the convergence path and solution quality. The analysis reveals the trade-off between convergence speed and numerical stability.
 
-![Sensitivity sweep produced by `generate_step_size_sensitivity_plot()` over an independent dense grid $\alpha \in [0.005, 0.4]$ (10 points), distinct from the discrete `experiment.step_sizes` used elsewhere in this section. Left: iterations to convergence on log--log axes — the curve drops sharply from 500 iterations at the smallest $\alpha$ (the `max_iterations` cap in this sub-experiment) to 37 iterations at $\alpha=0.4$, illustrating the geometric speedup as $\rho(\alpha)=|1-\alpha|$ shrinks. Right: final $f(x)$ versus $\alpha$ with horizontal reference lines at $f(x_0)=0$ (initial) and $f(x^\ast)=-0.5$ (analytic optimum); every $\alpha$ in this stable window lands on the optimum.](../figures/step_size_sensitivity.png){#fig:step_sensitivity}
+![Sensitivity sweep on the separate stable grid defined in `src/template_code_project/core/sweeps.py`. Left, iterations at termination compared with the configured cap $N_{\max}=80$. Reaching the cap can leave a nonzero error. Right, final objective values against the initial and analytic optimum references.](../figures/step_size_sensitivity.png){#fig:step_sensitivity}
 
 ## Quantitative Results
 
@@ -28,14 +28,12 @@ The optimization analysis writes `output/data/optimization_results.csv` through 
 
 | Step Size (α) | Final Solution | Objective Value | Iterations | Converged | Termination |
 |---------------|----------------|-----------------|------------|-----------|-------------|
-| 0.01          | 1.0000           | -0.5000          | 1000       | No        | max_iterations   |
-| 0.10          | 1.0000           | -0.5000          | 175        | Yes       | converged        |
-| 0.50          | 1.0000           | -0.5000          | 27         | Yes       | converged        |
+| 0.25          | 1.0000           | -0.5000          | 65         | Yes       | converged        |
 | 1.00          | 1.0000           | -0.5000          | 1          | Yes       | converged        |
 | 1.50          | 1.0000           | -0.5000          | 27         | Yes       | converged        |
-| 2.50          | -1.8028e+154     | 1.6250e+308          | 876        | No        | non_finite       |
+| 2.50          | -1.2226e+14      | 7.4743e+27          | 80         | No        | max_iterations   |
 
-: Gradient descent outcomes per configured step size: state at termination, iteration count capped by $N_{\max} = 1000$, the `converged` flag from `gradient_descent()` using $\|\nabla f\| < 10^{-8}$, and its structured termination reason. A `non_finite` row stops before an overflowing update is serialized and retains the last finite iterate. {#tbl:opt_results}
+: Gradient descent outcomes per configured step size: state at termination, iteration count capped by $N_{\max} = 80$, the `converged` flag from `gradient_descent()` using $\|\nabla f\| < 10^{-8}$, and its structured termination reason. A `non_finite` row stops before an overflowing update is serialized and retains the last finite iterate. {#tbl:opt_results}
 
 ## Convergence Rate Analysis
 
@@ -45,49 +43,43 @@ Modern convergence analysis builds on foundational work in gradient methods [@ne
 
 [@fig:convergence_rate] provides a comparative analysis of convergence rates across different step sizes, validating theoretical predictions against empirical results.
 
-![Absolute objective error $|f(x_k)-f(x^\ast)|$ versus iteration on a logarithmic y-axis, generated by `generate_convergence_rate_plot()`. Stable step sizes produce straight lines whose slopes equal $2\log_{10}\rho(\alpha)$ (per [@eq:convergence_bound]); $\alpha=1.0$ ($\rho=0$) collapses to the optimum in one step (vertical green line at $k=1$); $\alpha=1.5$ (orange) descends fastest among the multi-step contractions because $\rho=0.5$; the divergent $\alpha=2.5$ curve (red) climbs upward at slope $2\log_{10}(1.5)$. Horizontal dashed line marks the gradient-norm tolerance $\varepsilon = 10^{-8}$ read from `experiment.convergence_tolerance`.](../figures/convergence_rate_comparison.png){#fig:convergence_rate}
+![Absolute objective error $|f(x_k)-f(x^\ast)|$ on a logarithmic y-axis. For the unit-Hessian example, a nonzero error has slope $2\log_{10}\rho(\alpha)$ until numerical precision limits the comparison. The exact step $\alpha=1$ makes the error zero in one update. The dashed line shows the configured plotting reference $\varepsilon=10^{-8}$.](../figures/convergence_rate_comparison.png){#fig:convergence_rate}
 
 For the scalar problem with $A = 1$ and optimum $x^\ast = b$, one step of gradient descent with fixed $\alpha$ gives
-\begin{equation}
-\label{eq:scalar_linear_update}
+$$
 x_{k+1} - x^\ast = (1 - \alpha)(x_k - x^\ast),
-\end{equation}
+$$ {#eq:scalar_linear_update}
 so the distance to the minimizer contracts by $\rho(\alpha) = |1 - \alpha|$ per iteration whenever $\rho < 1$. Equivalently, for the objective (which is a translated quadratic in $x$),
-\begin{equation}
-\label{eq:convergence_bound}
+$$
 |f(x_{k+1}) - f(x^\ast)| \approx \rho(\alpha)^2 \, |f(x_k) - f(x^\ast)|
-\end{equation}
+$$ {#eq:convergence_bound}
 in the neighbourhood of $x^\ast$ for this model (the per-iteration objective contraction in [@eq:convergence_bound]), which explains the straight-line segments on the log--error plot in [@fig:convergence_rate] for stable $\alpha$.
 
-Our experimental grid uses $\alpha \in \{0.01, 0.1, 0.5, 1.0, 1.5, 2.5\}$, spanning conservative, near-optimal, aggressive, and divergent regimes for $H = I$.
+Our experimental grid uses $\alpha \in \{0.25, 1.0, 1.5, 2.5\}$, spanning conservative, near-optimal, aggressive, and divergent regimes for $H = I$.
 
 ### Error Bounds
 
-The error after $k$ iterations is bounded geometrically by [@eq:error_bound]:
+For the unit Hessian, the exact-arithmetic iterate error follows [@eq:scalar_linear_update]. For $k\geq 1$,
 
-\begin{equation}
-\label{eq:error_bound}
-\|x_k - x^*\| \leq \left(\frac{\kappa - 1}{\kappa + 1}\right)^k \|x_0 - x^*\|
-\end{equation}
+$$
+|x_k-x^\ast| = |1-\alpha|^k\,|x_0-x^\ast|.
+$$ {#eq:error_bound}
 
-where $\kappa = \frac{\lambda_{\max}}{\lambda_{\min}}$ is the condition number. For our test problem with $A = I$, we have $\kappa = 1$, which yields a linear contraction factor of $\rho = |1 - \alpha|$ in the iterate error ([@eq:scalar_linear_update]). Thus $\alpha = 1$ is the exact minimizer step in one update for this quadratic, $\alpha < 1$ gives monotone geometric decay, $1 < \alpha < 2$ yields signed oscillations but still $\rho < 1$, and $\alpha \geq 2$ implies $\rho \geq 1$ (divergence). [@tbl:opt_results] and [@fig:convergence; @fig:step_sensitivity; @fig:convergence_rate] ground these statements in the numbers produced by this repository run.
+For $0<\alpha<1$, the error decreases without a sign change. For $1<\alpha<2$, the sign alternates as the magnitude decreases. The boundary $\alpha=2$ preserves the error magnitude, and $\alpha>2$ increases it for a nonzero initial error. [@tbl:opt_results] records the actual termination status under the configured cap.
 
 ### Performance Metrics
 
-**Iteration Complexity**: The number of iterations required to achieve accuracy $\epsilon$ is:
+**Iteration complexity.** For $0<\rho(\alpha)<1$, reducing the iterate error to at most a fraction $\epsilon$ of its initial magnitude requires
 
-\begin{equation}
-\label{eq:iteration_complexity}
+$$
 k \geq \frac{\log(\epsilon)}{\log(\rho)}
-\end{equation}
+$$ {#eq:iteration_complexity}
 
-where $\rho = \sqrt{\frac{\kappa - 1}{\kappa + 1}}$ is the convergence factor [@polyak1964some].
+Here $\rho(\alpha)=|1-\alpha|$ and $0<\epsilon<1$. When $\rho=0$, one update reaches the minimizer.
 
 Per-step contraction factors $\rho = |1-\alpha|$ and qualitative iteration demand for small fixed $\epsilon$ (see [@eq:iteration_complexity]) are:
 
-- $\alpha = 0.01$: $\rho \approx 0.99$, requiring ~1375 iterations for $\epsilon = 10^{-6}$
-- $\alpha = 0.1$: $\rho \approx 0.90$, requiring ~132 iterations for $\epsilon = 10^{-6}$
-- $\alpha = 0.5$: $\rho \approx 0.50$, requiring ~20 iterations for $\epsilon = 10^{-6}$
+- $\alpha = 0.25$: $\rho \approx 0.75$, requiring ~49 iterations for $\epsilon = 10^{-6}$
 - $\alpha = 1.0$: $\rho \approx 0.00$, converges in one step ($\rho = 0$)
 - $\alpha = 1.5$: $\rho \approx 0.50$, requiring ~20 iterations for $\epsilon = 10^{-6}$
 - $\alpha = 2.5$: $\rho \approx 1.50$, **divergent**
@@ -96,14 +88,11 @@ Per-step contraction factors $\rho = |1-\alpha|$ and qualitative iteration deman
 
 ### Convergence Speed
 
-The results show a clear trade-off between step size and convergence speed:
-
-- Small step sizes require more iterations but provide stable convergence
-- Large step sizes converge faster but may be less stable in more complex problems
+Among contractive step sizes for the unit Hessian, those closer to $\alpha=1$ reduce the error faster. The recorded iteration counts also reflect the gradient tolerance and iteration cap.
 
 ### Solution Accuracy
 
-4 of 6 tested step sizes achieved the analytical optimum within numerical precision:
+3 of 4 tested step sizes satisfied the configured gradient tolerance:
 
 - Target solution: $x = 1.0$ (relative error $< 10^{-4}$ for converged settings)
 - Target objective: $f(x) = -0.5$ (absolute error $< 10^{-8}$ for converged settings)
@@ -134,8 +123,8 @@ For a positive-definite quadratic, contraction requires $0 < \alpha < 2/\lambda_
 
 The panels in [@fig:complexity] encode the following diagnostics:
 
-- **Top left**: bars give the empirical iteration count per configured $\alpha$, coloured by agency category; $\alpha=1.0$ achieves the global minimum of 1 step(s), while $\alpha=0.01$ saturates at the iteration cap $N_{\max}=1000$ (slow convergence) and $\alpha=2.5$ terminates early via a `non_finite` update (divergence).
-- **Top right**: $\log_{10}|f(x)-f(x^\ast)|$ at termination; the four converged rows reach $\approx 10^{-16}$ (machine precision) while $\alpha=0.01$ stops near $10^{-9}$ at the cap. Dashed reference at $\log_{10}\varepsilon$ for $\varepsilon=$ `experiment.convergence_tolerance`.
+- **Top left**. Each bar records the termination iteration for a configured step size. [@tbl:opt_results] lists the convergence flag and termination reason.
+- **Top right**. Each bar gives the final log-scale objective error. The dashed reference uses `experiment.convergence_tolerance`.
 - **Middle left**: empirical iterations (solid) versus the smooth proxy $1/(2\alpha(1-\alpha))$ (dashed) on log axes — a shape comparison, not a tight count prediction for every $\alpha$.
 - **Middle right**: per-step error contraction factor $\rho=|1-\alpha|$ from the unit-Hessian linear recurrence ([@eq:scalar_linear_update]); the dashed reference at $\rho=1$ separates stable bars (left of it) from divergent ones (right).
 - **Bottom left**: stable step-size region width $2/L$ per backend profile ($H=I,2I,5I,10I$) with the optimal $\alpha^\ast=1/L$ overlaid.
@@ -143,30 +132,31 @@ The panels in [@fig:complexity] encode the following diagnostics:
 
 The algorithm demonstrates efficient performance for small-scale optimization problems:
 
-- **Time complexity**: $O(d)$ per iteration for gradient computation
-- **Space complexity**: $O(d)$ for storing variables and gradients
-- **Convergence**: Fastest at $\alpha = 1.0$ (1 iteration), average 351 iterations
-- **Scalability**: Memory-efficient implementation suitable for high-dimensional problems
+- **Time complexity**. The scalar example uses constant work per iteration. The dimensional benchmark uses a dense matrix-vector multiply, which takes $O(d^2)$ work per iteration.
+- **Space complexity**. The dense matrix uses $O(d^2)$ storage. The optimizer also stores an objective history with one scalar per iteration.
+- **Convergence**: Fastest at $\alpha = 1.0$ (1 iteration), average 43 iterations
+
+The benchmark illustrates these relationships over the configured small dimensions.
 
 ### Performance Benchmarking
 
-[@fig:benchmark] shows deterministic computational work and convergence iterations for `gradient_descent()` on identity-Hessian quadratics of dimension $d \in \{1, 2, 5, 10, 20, 50\}$.
+[@fig:benchmark] shows deterministic computational work and convergence iterations for `gradient_descent()` on identity-Hessian quadratics of dimension $d \in \{1, 2, 5\}$.
 
-![Deterministic dimensional benchmark from `generate_benchmark_visualization()`. Dimensions $d \in \{1, 2, 5, 10, 20, 50\}$ run on identity-Hessian quadratics with $\alpha=0.1$ and gradient tolerance $10^{-10}$. **Left**: the implementation-independent work proxy $d \times \text{iterations}$, proportional to scalar elements processed by the dense matrix-vector update. **Right**: exact iterations to convergence. Wall-clock microseconds are intentionally excluded because they vary with hardware and host load. The similar iteration counts are expected because $\kappa(I_d)=1$ and the contraction factor $\rho=|1-\alpha|=0.9$ is dimension-independent.](../figures/performance_benchmark.png){#fig:benchmark}
+![Deterministic dimensional benchmark from `generate_benchmark_visualization()`. Dimensions $d \in \{1, 2, 5\}$ run on identity-Hessian quadratics with $\alpha=0.1$ and gradient tolerance $10^{-10}$. **Left**: the work proxy $d \times \text{iterations}$ counts the vector dimensions across the recorded iterations. **Right**: exact iterations to convergence. Wall-clock microseconds are intentionally excluded because they vary with hardware and host load. The similar iteration counts are expected because $\kappa(I_d)=1$ and the contraction factor $\rho=|1-\alpha|=0.9$ is dimension-independent.](../figures/performance_benchmark.png){#fig:benchmark}
 
 ### Numerical Stability Analysis
 
-[@fig:stability] maps the optimizer's accuracy across a grid of 8 starting points ($x_0 \in [-50, 50]$) and 6 step sizes ($\alpha \in [0.01, 0.9]$), directly exercising `gradient_descent()`, `quadratic_function()`, and `compute_gradient()` across the parameter space.
+[@fig:stability] maps the final objective error across 3 configured starting points and 3 configured step sizes.
 
-![Numerical stability heatmap from `generate_stability_visualization()`. Each cell shows $\log_{10}|f(x)-f(x^\ast)|$ at termination for one (starting point $x_0$, step size $\alpha$) combination, evaluated by `gradient_descent()` over the 8-by-6 grid (48 cells). The leftmost column ($\alpha=0.01$, conservative) reaches only $10^{-6}$ to $10^{-9}$ within the iteration cap, while every other column saturates at machine precision ($10^{-16}$) regardless of how far $x_0$ starts from the optimum (range $[-50, 50]$). The right panel reports the separate numerical-stability score of 1.00/1.00 from `infrastructure.scientific.stability.check_numerical_stability()`: it evaluates the scalar quadratic objective at the first four configured starting points and scores finite values for magnitude and near-underflow. This objective-evaluation check is distinct from the heatmap's gradient-descent sweep.](../figures/stability_analysis.png){#fig:stability}
+![Numerical stability heatmap. Each of the 9 cells shows $\log_{10}|f(x)-f(x^\ast)|$ at termination for one starting point and step size, with a lower floor for plotting. The configured iteration cap applies to every cell. The right panel shows the separate scalar objective stability score, 1.00 out of 1.00.](../figures/stability_analysis.png){#fig:stability}
 
 ### Performance Metrics Summary
 
 **Iteration statistics (configured grid, including non-converged runs):**
 
 - Smallest iteration count recorded: 1
-- Largest iteration count recorded: 1000
-- Mean iterations across rows in [@tbl:opt_results]: 351
+- Largest iteration count recorded: 80
+- Mean iterations across rows in [@tbl:opt_results]: 43
 
 **Numerical Accuracy:**
 
@@ -186,6 +176,6 @@ Passing the declared suite and its 90% coverage floor provides evidence for the 
 
 ## Discussion
 
-The configured results distinguish convergence, iteration-cap termination, and non-finite updates. Iteration counts are not monotonic in step size: the unit-Hessian contraction factor $\rho(\alpha)=|1-\alpha|$ decreases toward $\alpha=1$ and increases afterward. Accuracy claims apply to converged rows; capped and unstable runs must retain their termination status. The generated table and figures document this finite sweep, not all possible objectives or parameter choices. The analysis pipeline integrates those results into manuscript outputs through the declared configuration and variable injection.
+The results report the convergence flag and termination reason for each configured step size. For the unit Hessian, $\rho(\alpha)=|1-\alpha|$ decreases toward $\alpha=1$ and increases after it. [@tbl:opt_results] and the figures document this finite sweep under the configured tolerance and cap.
 
 Successful generation and reference resolution establish this artifact path for the tested candidate; they do not establish absolute renderer reliability or replace visual inspection of its output.

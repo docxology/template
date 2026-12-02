@@ -18,19 +18,8 @@ from .optimizer import (
     quadratic_optimum,
 )
 
-# Step sizes used by the sensitivity figure (log-spaced stable regime).
-DEFAULT_SENSITIVITY_ALPHAS: tuple[float, ...] = (
-    0.005,
-    0.01,
-    0.02,
-    0.05,
-    0.08,
-    0.1,
-    0.15,
-    0.2,
-    0.3,
-    0.4,
-)
+# A separate set of stable steps for the unit-Hessian sensitivity figure.
+DEFAULT_SENSITIVITY_ALPHAS: tuple[float, ...] = (0.005, 0.05, 0.1, 0.2, 0.4)
 
 
 @dataclass(frozen=True)
@@ -143,15 +132,15 @@ def stability_error_matrix(cfg: ExperimentConfig) -> np.ndarray:
     return error_matrix
 
 
-def sensitivity_sweep(cfg: ExperimentConfig, *, max_iter: int = 500) -> AlphaSweepResult:
-    """α sweep for the step-size sensitivity figure (fixed stable α grid)."""
+def sensitivity_sweep(cfg: ExperimentConfig, *, max_iter: int | None = None) -> AlphaSweepResult:
+    """Sweep the stable α grid using the experiment cap unless overridden."""
     return run_alpha_sweep(
         AlphaSweepConfig(
             alphas=DEFAULT_SENSITIVITY_ALPHAS,
             A=cfg.A_array(),
             b=cfg.b_array(),
             initial_point=cfg.x0(),
-            max_iterations=max_iter,
+            max_iterations=cfg.max_iterations if max_iter is None else max_iter,
             tolerance=float(cfg.tolerance),
         )
     )

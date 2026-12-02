@@ -25,6 +25,7 @@ from infrastructure.reporting.native_format_html_glyph_reference import (
     platform_font_request,
 )
 from infrastructure.reporting.native_format_html_image_alt import (
+    _images,
     compile_original_image_alt,
     inspect_original_image_alt,
 )
@@ -34,6 +35,7 @@ from infrastructure.reporting.native_format_html_source_metadata import (
 from infrastructure.reporting.native_format_semantic_ast import compile_semantic_ast
 
 FIDELITY_SCHEMA = "template-native-html-original-fidelity-components-v1"
+WEB_FIDELITY_SCHEMA = "template-native-html-original-fidelity-components-web-v2"
 
 
 def compile_html_fidelity_source(
@@ -43,6 +45,7 @@ def compile_html_fidelity_source(
     *,
     metadata_source: dict[str, Any] | None,
     source_styles: dict[str, Any] | None = None,
+    web_image_alt_ast: bytes | None = None,
     deadline: float,
 ) -> dict[str, Any]:
     """Build retained source witnesses before any candidate-native inspection."""
@@ -59,16 +62,30 @@ def compile_html_fidelity_source(
             blockers.append(table["source_id"] + ": original table has no projected occurrence")
             continue
         tables.append(compile_column_allocation(table, projected["tables"][index], deadline=deadline))
+    alt_source = original_ast if web_image_alt_ast is None else web_image_alt_ast
+    if web_image_alt_ast is not None:
+        compared = iter(_images(alt_source))
+        for image in _images(original_ast):
+            if not any(
+                all(candidate[key] == image[key] for key in ("attributes", "alternative_ast", "target"))
+                for candidate in compared
+            ):
+                findings.append({"code": "html.figure.web-original-image", "source_id": image["source_id"]})
     result = {
-        "schema_version": FIDELITY_SCHEMA,
+        "schema_version": FIDELITY_SCHEMA if web_image_alt_ast is None else WEB_FIDELITY_SCHEMA,
         "original_ast_sha256": hashlib.sha256(original_ast).hexdigest(),
         "projected_ast_sha256": hashlib.sha256(projected_ast).hexdigest(),
         "source_bytes": [{"path": path, "sha256": hashlib.sha256(data).hexdigest()} for path, data in sources],
-        "image_alt": compile_original_image_alt(original_ast, projected_ast),
+        "image_alt": compile_original_image_alt(alt_source, projected_ast),
         "column_allocation": tables,
         "characters": compile_source_character_runs(original_ast, metadata_source, source_styles=source_styles),
         "findings": findings,
         "blockers": blockers,
+        **(
+            {"alt_comparison_ast_sha256": hashlib.sha256(alt_source).hexdigest()}
+            if web_image_alt_ast is not None
+            else {}
+        ),
     }
     result = {**result, "digest": canonical_digest(result)}
     remaining_seconds(deadline)
@@ -90,8 +107,14 @@ def inspect_html_fidelity_components(
     blocked, not a pass. Baseline metadata/body-source witnesses stay separate.
     """
     remaining_seconds(deadline)
-    if source.get("schema_version") != FIDELITY_SCHEMA or source.get("digest") != canonical_digest(
-        {key: value for key, value in source.items() if key != "digest"}
+    schema = source.get("schema_version")
+    if (
+        schema not in {FIDELITY_SCHEMA, WEB_FIDELITY_SCHEMA}
+        or source.get("digest") != canonical_digest({key: value for key, value in source.items() if key != "digest"})
+        or (
+            schema == WEB_FIDELITY_SCHEMA
+            and source.get("alt_comparison_ast_sha256") != source["image_alt"]["original_ast_sha256"]
+        )
     ):
         raise ValueError("original HTML fidelity source witness changed")
     alt = inspect_original_image_alt(source["image_alt"], dom)

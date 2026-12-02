@@ -152,7 +152,6 @@ class TestBuildDashboardCLI:
         assert result.returncode == 0, f"stderr:\n{result.stderr}"
         payload = json.loads(js.read_text())["payload"]
         assert payload["step_sizes"] == [float(s) for s in cfg.step_sizes]
-        assert len(payload["step_sizes"]) == 6
 
     def test_custom_step_sizes(self, tmp_path):
         html = tmp_path / "d.html"
@@ -167,6 +166,8 @@ class TestBuildDashboardCLI:
                 "0.05",
                 "0.2",
                 "0.8",
+                "--max-iter",
+                "200",
                 "--alpha-sweep-num",
                 "8",
                 "--html-out",

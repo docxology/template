@@ -26,7 +26,7 @@ The methodology explicitly bridges theoretical mathematics with production-grade
 
 ### Numerical Stability Analysis
 
-Rather than writing ad-hoc validation code, the project imports `infrastructure.scientific.stability.check_numerical_stability`. This utility subjects the objective function to a barrage of extreme inputs (NaN, Inf, $\pm 10^{10}$) to calculate a formalized stability score. If this score degrades, the [analysis orchestrator](https://github.com/docxology/template/blob/main/scripts/pipeline/stage_02_analysis.py) execution deliberately aborts, ensuring the methodology cannot enter unrecoverable states.
+`run_stability_analysis()` passes up to four configured starting points to `infrastructure.scientific.stability.check_numerical_stability`. This routine scores the scalar objective evaluations. The separate heatmap records optimizer termination error over the full configured starting-point and step-size grid.
 
 ### Performance Benchmarking
 
@@ -34,14 +34,13 @@ The analysis exercises [`infrastructure.scientific.benchmarking.benchmark_functi
 
 ## Convergence Analysis
 
-For quadratic functions $f(x) = \frac{1}{2}x^T A x - b^T x$ where $A$ is positive definite, the convergence factor becomes [@bertsekas1999nonlinear]:
+For the configured unit-Hessian quadratic, each gradient-descent update multiplies the error by $1-\alpha$ [@bertsekas1999nonlinear]. The magnitude changes by the factor
 
-\begin{equation}
-\label{eq:convergence_factor}
-\rho = \frac{|\lambda_{\max} - \alpha\lambda_{\min}|}{|\lambda_{\min} + \alpha\lambda_{\max}|}
-\end{equation}
+$$
+\rho(\alpha) = |1-\alpha|
+$$ {#eq:convergence_factor}
 
-Optimal convergence occurs when $\alpha = \frac{2}{\lambda_{\min} + \lambda_{\max}}$, yielding $\rho = \frac{\kappa - 1}{\kappa + 1}$.
+The error contracts for $0<\alpha<2$. When $\alpha=1$, the update reaches the minimizer in one step.
 
 ## Experimental Setup
 
@@ -51,7 +50,7 @@ Step sizes are not chosen ad hoc in the manuscript: they are read from `experime
 
 {{CONFIG_STEP_SIZES_BULLETS}}
 
-Labels follow the same agency taxonomy used for plot colours (`agency_category` in `template_code_project.figures.viz_config`): **conservative** (small $\alpha$, slow but stable on $H=I$), **near-optimal** (including $\alpha=1$ where the method reaches $x^\ast$ in one step for this quadratic), **aggressive** ($1 < \alpha < 2$, still linearly contracting in $|x-x^\ast|$ but oscillatory in sign), and **divergent** ($|1-\alpha| \geq 1$).
+Labels follow the same agency taxonomy used for plot colours (`agency_category` in `template_code_project.figures.viz_config`): **conservative** (small $\alpha$, slow but stable on $H=I$), **near-optimal** (including $\alpha=1$ where the method reaches $x^\ast$ in one step for this quadratic), **aggressive** ($1 < \alpha < 2$, still linearly contracting in $|x-x^\ast|$ but oscillatory in sign), and **divergent**, the plot label for the noncontracting region $\alpha \geq 2$.
 
 ### Zero-Mock Testing Methodology
 

@@ -199,7 +199,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 2.9139575958251953
+      "total_size_mb": 2.9139833450317383
     },
     "figures": {
       "files": 4,
@@ -208,7 +208,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 0.20168590545654297
+      "size_mb": 0.20171165466308594
     },
     "stable_inventory": {
       "categories": {
@@ -222,7 +222,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 211483
+          "size_bytes": 211510
         },
         "reports": {
           "files": 4,
@@ -239,7 +239,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 34,
-      "total_size_bytes": 3055506
+      "total_size_bytes": 3055533
     }
   },
   "recommendations": [],
@@ -250,11 +250,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-11-20T23:45:17Z",
+  "timestamp": "2026-12-02T06:49:00Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "42fdb1701e868f68b7eee72002dcbb177f77e407e6c81bcb28bc89cf63826123",
+      "sha256": "5d58ec0bf4776c0e2704ede6ef9e52fa4122024fb8786cb56a2708fa49213220",
       "size_bytes": 11175
     },
     "combined_manuscript": {
@@ -326,19 +326,19 @@
     "fingerprints": {
       "config": {
         "file_count": 15,
-        "sha256": "ea289a82319ace7230f865e3cced35b96ce44df05a5e3e28f89fa8ad2424b139"
+        "sha256": "517d388d4c52cc79c0c20f57b6047a6d02c3e00ae1e3198aaa4d4b2025b14d0c"
       },
       "output": {
         "file_count": 34,
-        "sha256": "3059a1a846f14233a39129737634848de7efd6e1af94a3fcc3641d8f66c4e242"
+        "sha256": "bbdc6cd9bd9b793d86d3dc035fb88fb208e255dda37abfbf06c03b93b0be2cb4"
       },
       "source": {
         "file_count": 39,
         "sha256": "8eb3ef7de9e79d0eccfee520ca632e3dbef9b884d85059848cfc3647b20550b1"
       },
       "stage": {
-        "file_count": 1774,
-        "sha256": "e56a574f33eb919ef8282217ef6782567de9dcc18cc26a103d970b1ae23f029d"
+        "file_count": 1789,
+        "sha256": "0c095c7598954fa0ba3740f34965bbee0135382eaa65279d5cfdb904b9855110"
       }
     },
     "project": "templates/template_eda_notebook",

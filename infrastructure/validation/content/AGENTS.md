@@ -10,6 +10,7 @@ LaTeX/pandoc warnings.
 ## Files
 
 - `pdf_validator.py` - PDF text and structure validation
+- `pdf_page_bounds.py` - bounded visible-page-bounds validation (`check_pdf_page_bounds`, `format_page_bounds_findings`) for painted text glyphs and equation destinations against `CropBox ∩ MediaBox`
 - `markdown_validator.py` - markdown structure validation, including
   Pandoc-pitfall and citation-key checks
 - `manuscript_config.py` - provider-free project-owned config markers and

@@ -47,10 +47,11 @@ def _require_float(value: Any) -> float:
     return result
 
 
-_DEFAULT_STEP_SIZES: tuple[float, ...] = (0.01, 0.1, 0.5, 1.0, 1.5, 2.5)
-_DEFAULT_STABILITY_STARTING: tuple[float, ...] = (-50.0, -10.0, -5.0, 0.0, 0.1, 5.0, 10.0, 50.0)
-_DEFAULT_STABILITY_STEP_SIZES: tuple[float, ...] = (0.01, 0.05, 0.1, 0.2, 0.5, 0.9)
-_DEFAULT_BENCHMARK_DIMENSIONS: tuple[int, ...] = (1, 2, 5, 10, 20, 50)
+_DEFAULT_STEP_SIZES: tuple[float, ...] = (0.25, 1.0, 1.5, 2.5)
+_DEFAULT_STABILITY_STARTING: tuple[float, ...] = (-5.0, 0.0, 5.0)
+_DEFAULT_STABILITY_STEP_SIZES: tuple[float, ...] = (0.01, 0.1, 0.5)
+_DEFAULT_BENCHMARK_DIMENSIONS: tuple[int, ...] = (1, 2, 5)
+_DEFAULT_MAX_ITERATIONS = 80
 
 
 @dataclass(frozen=True)
@@ -61,7 +62,7 @@ class ExperimentConfig:
     quadratic_A: tuple[tuple[float, ...], ...] = ((1.0,),)
     quadratic_b: tuple[float, ...] = (1.0,)
     initial_point: float = 0.0
-    max_iterations: int = 1000
+    max_iterations: int = _DEFAULT_MAX_ITERATIONS
     tolerance: float = 1e-8
     convergence_tolerance: float = 1e-8
     stability_starting_points: tuple[float, ...] = _DEFAULT_STABILITY_STARTING
@@ -240,7 +241,9 @@ def load_experiment_config(project_root: Path | None = None) -> ExperimentConfig
         quadratic_A=_coerce_matrix(exp.get("quadratic_A"), ((1.0,),), "quadratic_A"),
         quadratic_b=_coerce_float_tuple(exp.get("quadratic_b"), (1.0,), "quadratic_b"),
         initial_point=initial_val,
-        max_iterations=_coerce_int_field("max_iterations", exp.get("max_iterations", 1000), 1000),
+        max_iterations=_coerce_int_field(
+            "max_iterations", exp.get("max_iterations", _DEFAULT_MAX_ITERATIONS), _DEFAULT_MAX_ITERATIONS
+        ),
         tolerance=_coerce_float_field("tolerance", exp.get("tolerance", 1e-8), 1e-8),
         convergence_tolerance=_coerce_float_field(
             "convergence_tolerance",

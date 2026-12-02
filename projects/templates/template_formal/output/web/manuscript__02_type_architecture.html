@@ -809,16 +809,13 @@ across the codebase — each layer below owns exactly one of the concerns
 this paper argues for (ADTs, nominal identifiers, session types, affine
 handles), and each layer is exercised by the colony coordination loop at
 the bottom, never bypassed:</p>
-<pre class="mermaid"><code>graph TD
-    A[scripts/02_run_analysis.py] --&gt; B[src/template_formal/colony/]
-    B --&gt; C[src/template_formal/agent/agent.py]
-    C --&gt; D[src/template_formal/storage/]
-    C --&gt; E[src/template_formal/protocol/session.py]
-    C --&gt; F[src/template_formal/agent/agent.py::decide]
-    D --&gt; G[per-agent SQLite file]
-    E --&gt; H[src/template_formal/network/bus.py]
-    B --&gt; I[src/template_formal/colony/pheromone.py]
-    F --&gt; J[expected_free_energy — Friston 2005 framing]</code></pre>
+<figure>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0001_e0b519d89719.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
+src="../figures/mermaid_inline/web/inline_mermaid_0001_e0b519d89719.png"
+style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
+data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Mermaid diagram</figcaption>
+</figure>
 <h2 data-number="3.2" id="algebraic-data-types-resultt-e"><span
 class="header-section-number">3.2</span> Algebraic data types:
 <code>Result[T, E]</code></h2>
@@ -897,22 +894,13 @@ outcomes of the attempted transition, matching the code exactly
 <code>_consumed = True</code> and return <code>Err(...)</code> from the
 <em>same</em> phase object, they do not construct a next-phase
 class).</p>
-<pre class="mermaid"><code>stateDiagram-v2
-    [*] --&gt; Idle
-    Idle --&gt; Handshaking: open()
-    Idle --&gt; Established: accept_hello() Ok
-    Idle --&gt; IdleRejected: accept_hello() Err
-    Handshaking --&gt; Established: complete() Ok
-    Handshaking --&gt; HandshakingRejected: complete() Err
-    Established --&gt; Closed: close()
-    Closed --&gt; [*]
-
-    Idle --&gt; WireFault: bus.try_recv() corrupt
-    Handshaking --&gt; WireFault: bus.try_recv() corrupt
-
-    state IdleRejected: Result.Err(ProtocolViolation)&lt;br/&gt;consumed, no phase advance (ISC-23)
-    state HandshakingRejected: Result.Err(ProtocolViolation)&lt;br/&gt;consumed, no phase advance (ISC-23)
-    state WireFault: Result.Err(MalformedMessage)&lt;br/&gt;decode fails before any phase method runs (ISC-24)</code></pre>
+<figure>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0002_ad6d15db8898.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
+src="../figures/mermaid_inline/web/inline_mermaid_0002_ad6d15db8898.png"
+style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
+data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Mermaid diagram</figcaption>
+</figure>
 <p><em>The real
 <code>IdleSession → HandshakingSession → EstablishedSession → ClosedSession</code>
 phase machine plus its two fault-injected error edges — dropped frames

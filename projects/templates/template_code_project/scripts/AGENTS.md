@@ -15,7 +15,7 @@ The `scripts/` directory contains **Thin Orchestrators**. In the context of the 
   `z_generate_manuscript_variables.py` consumes the fresh optimization
   artifacts and runs last. Connector and provenance utilities are outside
   this allowlist and require an explicit invocation.
-- **`z_generate_manuscript_variables.py` strict mode**: default invocation calls `generate_variables(..., require_analysis_outputs=True)` and fails when `output/data/optimization_results.csv` is absent. Use `--allow-draft` for early manuscript drafts that intentionally use `"N/A"` fallbacks.
+- **`z_generate_manuscript_variables.py` strict mode**: default invocation calls `generate_variables(..., require_analysis_outputs=True)` and requires `output/data/optimization_results.csv` to match the configured step sizes and iteration cap. Use `--allow-draft` for early manuscript drafts that intentionally use `"N/A"` fallbacks.
 
 ## Directory Structure
 
@@ -92,9 +92,9 @@ main()
 
 Scripts use hardcoded parameters for reproducibility:
 
-- **Step sizes**: `[0.01, 0.1, 0.5, 1.0, 1.5, 2.5]` (read from `manuscript/config.yaml` → `experiment.step_sizes`; the six configured values) for convergence comparison
+- **Step sizes**. The compact convergence example reads `experiment.step_sizes` from `manuscript/config.yaml`. The same configuration supplies the iteration cap and the stability and benchmark grids.
 - **Initial point**: `[0.0]` for 1D optimization
-- **Plot settings**: 300 DPI, tight bounding box
+- **Plot settings**: 150 DPI, tight bounding box
 - **Output directories**: `output/figures/`, `output/data/`
 
 ## Testing

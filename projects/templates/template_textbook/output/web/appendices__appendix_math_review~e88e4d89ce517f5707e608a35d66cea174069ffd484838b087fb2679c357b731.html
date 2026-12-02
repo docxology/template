@@ -5,7 +5,8 @@
   <meta name="generator" content="pandoc 3.11" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
-  <title>_combined_manuscript</title>
+  <meta name="description" content="Systems, Models, and Reproducible Research" />
+  <title>The Template Textbook</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -257,6 +258,7 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
+  
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
 window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
@@ -828,12 +830,12 @@ bounds from the supplied array, so fitting bounds separately to two
 groups can hide their absolute difference. For a constant array it
 returns zeros by an explicit convention, rather than dividing by
 zero.</p>
-<div class="sourceCode" id="cb39"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
-<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>np.testing.assert_allclose(models.normalize_unit_interval(np.array([<span class="fl">10.</span>, <span class="fl">20.</span>, <span class="fl">30.</span>])), [<span class="fl">0.</span>, <span class="fl">.5</span>, <span class="fl">1.</span>])</span>
-<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>np.testing.assert_allclose(models.normalize_unit_interval(np.array([<span class="fl">4.</span>, <span class="fl">4.</span>])), [<span class="fl">0.</span>, <span class="fl">0.</span>])</span></code></pre></div>
+<div class="sourceCode" id="cb27"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>np.testing.assert_allclose(models.normalize_unit_interval(np.array([<span class="fl">10.</span>, <span class="fl">20.</span>, <span class="fl">30.</span>])), [<span class="fl">0.</span>, <span class="fl">.5</span>, <span class="fl">1.</span>])</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>np.testing.assert_allclose(models.normalize_unit_interval(np.array([<span class="fl">4.</span>, <span class="fl">4.</span>])), [<span class="fl">0.</span>, <span class="fl">0.</span>])</span></code></pre></div>
 <h2 data-number="45.2" id="logistic-growth"><span
 class="header-section-number">45.2</span> Logistic growth</h2>
 <p>The rate law is <span
@@ -859,13 +861,13 @@ is <span class="math inline">\(1+19(0.0183156)\approx1.347997\)</span>,
 giving <span class="math inline">\(N(5)\approx74.1841\)</span>. A
 reproducible calculation retains more precision than the printed
 explanation:</p>
-<div class="sourceCode" id="cb40"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> math <span class="im">import</span> exp</span>
-<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
-<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a>expected <span class="op">=</span> <span class="fl">100.</span> <span class="op">/</span> (<span class="fl">1.</span> <span class="op">+</span> <span class="fl">19.</span> <span class="op">*</span> exp(<span class="op">-</span><span class="fl">4.</span>))</span>
-<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a>observed <span class="op">=</span> models.logistic_growth(<span class="fl">5.</span>, r<span class="op">=</span><span class="fl">.8</span>, carrying_capacity<span class="op">=</span><span class="fl">100.</span>, initial<span class="op">=</span><span class="fl">5.</span>)</span>
-<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(<span class="bu">float</span>(observed) <span class="op">-</span> expected) <span class="op">&lt;</span> <span class="fl">1e-12</span></span></code></pre></div>
+<div class="sourceCode" id="cb28"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> math <span class="im">import</span> exp</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>expected <span class="op">=</span> <span class="fl">100.</span> <span class="op">/</span> (<span class="fl">1.</span> <span class="op">+</span> <span class="fl">19.</span> <span class="op">*</span> exp(<span class="op">-</span><span class="fl">4.</span>))</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>observed <span class="op">=</span> models.logistic_growth(<span class="fl">5.</span>, r<span class="op">=</span><span class="fl">.8</span>, carrying_capacity<span class="op">=</span><span class="fl">100.</span>, initial<span class="op">=</span><span class="fl">5.</span>)</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(<span class="bu">float</span>(observed) <span class="op">-</span> expected) <span class="op">&lt;</span> <span class="fl">1e-12</span></span></code></pre></div>
 <h2 data-number="45.3" id="exponential-decay"><span
 class="header-section-number">45.3</span> Exponential decay</h2>
 <p>For <span class="math inline">\(N&#39;=-\lambda N\)</span>, <span
@@ -878,13 +880,13 @@ class="math inline">\(100\)</span> reaches <span
 class="math inline">\(50\)</span> at one and <span
 class="math inline">\(25\)</span> at two. This states a multiplicative
 rate; it is not a subtraction of the same amount at every step.</p>
-<div class="sourceCode" id="cb41"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> math <span class="im">import</span> log</span>
-<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
-<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>np.testing.assert_allclose(models.exponential_decay(np.array([<span class="fl">0.</span>, <span class="fl">1.</span>, <span class="fl">2.</span>]), initial<span class="op">=</span><span class="fl">100.</span>, rate<span class="op">=</span>log(<span class="fl">2.</span>)), [<span class="fl">100.</span>, <span class="fl">50.</span>, <span class="fl">25.</span>])</span>
-<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(models.half_life(log(<span class="fl">2.</span>)) <span class="op">-</span> <span class="fl">1.</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span></code></pre></div>
+<div class="sourceCode" id="cb29"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> math <span class="im">import</span> log</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>np.testing.assert_allclose(models.exponential_decay(np.array([<span class="fl">0.</span>, <span class="fl">1.</span>, <span class="fl">2.</span>]), initial<span class="op">=</span><span class="fl">100.</span>, rate<span class="op">=</span>log(<span class="fl">2.</span>)), [<span class="fl">100.</span>, <span class="fl">50.</span>, <span class="fl">25.</span>])</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(models.half_life(log(<span class="fl">2.</span>)) <span class="op">-</span> <span class="fl">1.</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span></code></pre></div>
 <h2 data-number="45.4" id="saturating-response"><span
 class="header-section-number">45.4</span> Saturating response</h2>
 <p>For positive <span class="math inline">\(V_{\max}\)</span> and <span
@@ -899,11 +901,11 @@ class="math inline">\(K_m=3\)</span>, inputs <span
 class="math inline">\(0,3,12\)</span> produce <span
 class="math inline">\(0,0.5,0.8\)</span>. The shape is illustrative; it
 does not identify a biochemical mechanism from a curve alone.</p>
-<div class="sourceCode" id="cb42"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
-<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>np.testing.assert_allclose(models.saturating_response(np.array([<span class="fl">0.</span>, <span class="fl">3.</span>, <span class="fl">12.</span>]), maximum<span class="op">=</span><span class="fl">1.</span>, half_saturation<span class="op">=</span><span class="fl">3.</span>), [<span class="fl">0.</span>, <span class="fl">.5</span>, <span class="fl">.8</span>])</span></code></pre></div>
+<div class="sourceCode" id="cb30"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>np.testing.assert_allclose(models.saturating_response(np.array([<span class="fl">0.</span>, <span class="fl">3.</span>, <span class="fl">12.</span>]), maximum<span class="op">=</span><span class="fl">1.</span>, half_saturation<span class="op">=</span><span class="fl">3.</span>), [<span class="fl">0.</span>, <span class="fl">.5</span>, <span class="fl">.8</span>])</span></code></pre></div>
 <h2 data-number="45.5" id="least-squares-fitting"><span
 class="header-section-number">45.5</span> Least-squares fitting</h2>
 <p>A line predicts <span class="math inline">\(\widehat
@@ -918,13 +920,13 @@ intercept <span class="math inline">\(2.175\)</span>; predictions are
 <span class="math inline">\([0.025,-0.05,0.025]\)</span>. Their sum is
 zero up to roundoff. The small residuals describe these three points,
 not an unseen dose.</p>
-<div class="sourceCode" id="cb43"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
-<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>fit <span class="op">=</span> models.linear_fit(np.array([<span class="fl">0.</span>, <span class="fl">1.</span>, <span class="fl">2.</span>]), np.array([<span class="fl">1.</span>, <span class="fl">3.</span>, <span class="fl">5.</span>]))</span>
-<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(fit.slope <span class="op">-</span> <span class="fl">2.</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span>
-<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(fit.intercept <span class="op">-</span> <span class="fl">1.</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span></code></pre></div>
+<div class="sourceCode" id="cb31"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>fit <span class="op">=</span> models.linear_fit(np.array([<span class="fl">0.</span>, <span class="fl">1.</span>, <span class="fl">2.</span>]), np.array([<span class="fl">1.</span>, <span class="fl">3.</span>, <span class="fl">5.</span>]))</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(fit.slope <span class="op">-</span> <span class="fl">2.</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(fit.intercept <span class="op">-</span> <span class="fl">1.</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span></code></pre></div>
 <h2 data-number="45.6" id="means-and-spread"><span
 class="header-section-number">45.6</span> Means and spread</h2>
 <p>For <span class="math inline">\(x=[2,4,6,8]\)</span>, the mean is
@@ -937,13 +939,13 @@ class="math inline">\(3\)</span>, yielding <span
 class="math inline">\(20/3\)</span>. Neither quantity is automatically a
 standard error of a mean. Reporting which denominator was used is part
 of reporting the result.</p>
-<div class="sourceCode" id="cb44"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> math <span class="im">import</span> sqrt</span>
-<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
-<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>stats <span class="op">=</span> models.descriptive_statistics([<span class="fl">2.</span>, <span class="fl">4.</span>, <span class="fl">6.</span>, <span class="fl">8.</span>])</span>
-<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(stats[<span class="st">&quot;mean&quot;</span>] <span class="op">-</span> <span class="fl">5.</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span>
-<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(stats[<span class="st">&quot;std&quot;</span>] <span class="op">-</span> sqrt(<span class="fl">5.</span>)) <span class="op">&lt;</span> <span class="fl">1e-12</span></span></code></pre></div>
+<div class="sourceCode" id="cb32"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> math <span class="im">import</span> sqrt</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>stats <span class="op">=</span> models.descriptive_statistics([<span class="fl">2.</span>, <span class="fl">4.</span>, <span class="fl">6.</span>, <span class="fl">8.</span>])</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(stats[<span class="st">&quot;mean&quot;</span>] <span class="op">-</span> <span class="fl">5.</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(stats[<span class="st">&quot;std&quot;</span>] <span class="op">-</span> sqrt(<span class="fl">5.</span>)) <span class="op">&lt;</span> <span class="fl">1e-12</span></span></code></pre></div>
 <h2 data-number="45.7" id="exercise-and-solution"><span
 class="header-section-number">45.7</span> Exercise and solution</h2>
 <p>A learner changes the time unit from days to hours but keeps the

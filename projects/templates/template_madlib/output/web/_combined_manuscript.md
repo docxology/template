@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-0-start-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-0-start-->
 ```
 
 # Abstract
@@ -11,7 +11,7 @@ The committed seed is `431` and the current schema expands 22 slot rule(s) into 
 The result is not a claim that lexical substitution creates scholarship. It is a worked template for conditional manuscript assembly: section enablement, token provenance, figure registration, and unresolved-placeholder checks all become inspectable artifacts before the shared renderer produces PDF, HTML, and slides.
 
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-0-end-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-0-end-->
 ```
 
 
@@ -21,7 +21,7 @@ The result is not a claim that lexical substitution creates scholarship. It is a
 
 
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-1-start-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-1-start-->
 ```
 
 # Introduction: Lexicon as Data and Manuscript as Build Artifact
@@ -49,7 +49,7 @@ This exemplar is useful for protocols, educational scaffolds, review forms, temp
 | Fork migration guidance can reduce overclaiming when it names the source, test, validator, and evidence surfaces that must change before domain use. | Local exemplar claim; publication status remains config-declared and does not imply empirical validation. |
 
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-1-end-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-1-end-->
 ```
 
 
@@ -59,7 +59,7 @@ This exemplar is useful for protocols, educational scaffolds, review forms, temp
 
 
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-2-start-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-2-start-->
 ```
 
 # Methods: Source-Owned Token Injection and Conditional IMRAD Assembly
@@ -165,19 +165,43 @@ Fork migration closes the method. A downstream project should update config rows
 
 ## Section Plan
 
-| Section | Render title | Enabled | Token choices | Narrative moves |
-| --- | --- | ---: | ---: | --- |
-| abstract | Abstract | True | 3 | state the manuscript-generation problem, name the deterministic intervention, summarize the audit surface |
-| introduction | Introduction: Lexicon as Data and Manuscript as Build Artifact | True | 8 | separate playful Mad Lib syntax from research claims, identify drift between prose and source data, frame configuration as an inspectable dataset, position conditional prose as a reproducibility problem |
-| methods | Methods: Source-Owned Token Injection and Conditional IMRAD Assembly | True | 6 | validate config before composition, declare review scenario and method invariants, separate explicit YAML fields from loader defaults, govern lexicon categories as reviewable data, expand slots through seeded digest selection, allocate slot choices to enabled manuscript sections, compose conditional section bodies, assemble method evidence tables and visual audit figures, align generated claims with the claim ledger, emit evidence artifacts before rendering, verify that no unresolved placeholders remain, assemble a reviewer packet from regenerated artifacts, preserve human review before publication claims |
-| results | Results: Provenance, Density, and Resolved Manuscript Surface | True | 5 | report token density, show resolved section coverage, bind every manuscript token to provenance, connect the figure and inventory to the same plan |
-| discussion | Discussion: Accountability Boundaries for Generated Prose | True | 3 | bound the scholarly claim, describe useful adaptation cases, name misuse modes, preserve human authorship responsibility |
-| configuration | Configuration: Schema-Controlled Lexicon, Slots, and Narrative Moves | True | 1 | document schema ownership, show title and switch behavior, record generated counts from code |
-| evaluation | Evaluation: Gate Criteria, QA Probes, and Failure Discovery | True | 5 | name readiness criteria, connect criteria to artifacts, separate local checks from publication readiness, make failure probes visible |
-| reproducibility | Reproducibility: Seeded Regeneration and Artifact Trace | True | 2 | fix seed and config hash, write machine-readable artifacts, rerender through the shared pipeline, copy outputs only after validation |
-| limitations | Limitations: Non-Claims, Misuse Modes, and Human Review | True | 3 | state non-claims, identify misuse modes, preserve human review, require domain validators for domain claims |
-| scope | Scope: Related Generators and Responsible Forking | True | 2 | distinguish generation from truth, limit publication claims, point to local evidence, explain responsible forking |
-| authoring_contract | Authoring Contract: Human Review and Forking Obligations | True | 2 | state human responsibilities, name fork obligations, connect review to generated evidence, require domain validators before domain claims, document fork migration notes |
+| Section | Render title | Enabled | Token choices |
+|---------|-------------------------|------:|--------:|
+| abstract | Abstract | True | 3 |
+| introduction | Introduction: Lexicon as Data and Manuscript as Build Artifact | True | 8 |
+| methods | Methods: Source-Owned Token Injection and Conditional IMRAD Assembly | True | 6 |
+| results | Results: Provenance, Density, and Resolved Manuscript Surface | True | 5 |
+| discussion | Discussion: Accountability Boundaries for Generated Prose | True | 3 |
+| configuration | Configuration: Schema-Controlled Lexicon, Slots, and Narrative Moves | True | 1 |
+| evaluation | Evaluation: Gate Criteria, QA Probes, and Failure Discovery | True | 5 |
+| reproducibility | Reproducibility: Seeded Regeneration and Artifact Trace | True | 2 |
+| limitations | Limitations: Non-Claims, Misuse Modes, and Human Review | True | 3 |
+| scope | Scope: Related Generators and Responsible Forking | True | 2 |
+| authoring_contract | Authoring Contract: Human Review and Forking Obligations | True | 2 |
+
+**Narrative moves**
+
+**abstract** — state the manuscript-generation problem, name the deterministic intervention, summarize the audit surface
+
+**introduction** — separate playful Mad Lib syntax from research claims, identify drift between prose and source data, frame configuration as an inspectable dataset, position conditional prose as a reproducibility problem
+
+**methods** — validate config before composition, declare review scenario and method invariants, separate explicit YAML fields from loader defaults, govern lexicon categories as reviewable data, expand slots through seeded digest selection, allocate slot choices to enabled manuscript sections, compose conditional section bodies, assemble method evidence tables and visual audit figures, align generated claims with the claim ledger, emit evidence artifacts before rendering, verify that no unresolved placeholders remain, assemble a reviewer packet from regenerated artifacts, preserve human review before publication claims
+
+**results** — report token density, show resolved section coverage, bind every manuscript token to provenance, connect the figure and inventory to the same plan
+
+**discussion** — bound the scholarly claim, describe useful adaptation cases, name misuse modes, preserve human authorship responsibility
+
+**configuration** — document schema ownership, show title and switch behavior, record generated counts from code
+
+**evaluation** — name readiness criteria, connect criteria to artifacts, separate local checks from publication readiness, make failure probes visible
+
+**reproducibility** — fix seed and config hash, write machine-readable artifacts, rerender through the shared pipeline, copy outputs only after validation
+
+**limitations** — state non-claims, identify misuse modes, preserve human review, require domain validators for domain claims
+
+**scope** — distinguish generation from truth, limit publication claims, point to local evidence, explain responsible forking
+
+**authoring_contract** — state human responsibilities, name fork obligations, connect review to generated evidence, require domain validators before domain claims, document fork migration notes
 
 ## Audit Rules
 
@@ -197,7 +221,7 @@ Fork migration closes the method. A downstream project should update config rows
 | R12 | Every fork migration note must name config, source, test, validator, pipeline, and claim-ledger obligations. |
 
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-2-end-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-2-end-->
 ```
 
 
@@ -207,7 +231,7 @@ Fork migration closes the method. A downstream project should update config rows
 
 
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-3-start-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-3-start-->
 ```
 
 # Results: Provenance, Density, and Resolved Manuscript Surface
@@ -288,7 +312,7 @@ Visualization is enabled for configured_field_matrix, section_configuration_heat
 | Authoring Contract: Human Review and Forking Obligations | `AUTHORING_AUDIENCE`, `AUTHORING_QUALITY` | audiences, qualities |
 
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-3-end-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-3-end-->
 ```
 
 
@@ -298,7 +322,7 @@ Visualization is enabled for configured_field_matrix, section_configuration_heat
 
 
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-4-start-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-4-start-->
 ```
 
 # Discussion: Accountability Boundaries for Generated Prose
@@ -310,7 +334,7 @@ The configured discussion moves are bound the scholarly claim, describe useful a
 The pattern scales only when authors preserve the same ownership boundary. Lexicons should be small enough to review, categories should be named for their manuscript function, and section switches should state what has been removed. When richer language is needed, the next layer should add domain-specific validators rather than relaxing provenance.
 
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-4-end-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-4-end-->
 ```
 
 
@@ -320,7 +344,7 @@ The pattern scales only when authors preserve the same ownership boundary. Lexic
 
 
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-5-start-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-5-start-->
 ```
 
 # Configuration: Schema-Controlled Lexicon, Slots, and Narrative Moves
@@ -535,7 +559,7 @@ The configured-field inventory separates 126 explicit YAML path(s) from 11 loade
 | `madlib.visualizations.token_injection_flow` | explicit | visualization | true |
 
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-5-end-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-5-end-->
 ```
 
 
@@ -545,7 +569,7 @@ The configured-field inventory separates 126 explicit YAML path(s) from 11 loade
 
 
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-6-start-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-6-start-->
 ```
 
 # Evaluation: Gate Criteria, QA Probes, and Failure Discovery
@@ -592,7 +616,7 @@ The QA probes are Method row completeness, Field-origin visibility, Placeholder 
 | Fork migration sufficiency | Does the documentation tell forks which surfaces to change before adding domain claims? | README, STANDALONE, manuscript README, and Authoring Contract list config, source, test, validator, and claim-ledger obligations. | `README.md, STANDALONE.md, manuscript/README.md, and output/manuscript/10_authoring_contract.md` |
 
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-6-end-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-6-end-->
 ```
 
 
@@ -602,7 +626,7 @@ The QA probes are Method row completeness, Field-origin visibility, Placeholder 
 
 
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-7-start-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-7-start-->
 ```
 
 # Reproducibility: Seeded Regeneration and Artifact Trace
@@ -613,15 +637,15 @@ The protocol emits MadlibConfig, review scenario, explicit/default path inventor
 
 The copied root output is therefore a consequence of local source and config. Generated files remain disposable; the durable contract is the ability to regenerate them from the tracked project tree and to observe the same validation gates passing.
 
-- Config hash: `70a5c7317f5e44db`
-- Generated: `2026-11-18T18:55:15Z` (derived from `SOURCE_DATE_EPOCH`; an
+- Config hash: `420fff8a0dd409f1`
+- Generated: `2026-12-02T06:49:00Z` (derived from `SOURCE_DATE_EPOCH`; an
   explicit `not-recorded` marker is emitted when the reproducible timestamp is
   not supplied)
 - Python: `3.14.10`
 - Platform: `Linux x86_64`
 
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-7-end-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-7-end-->
 ```
 
 
@@ -631,7 +655,7 @@ The copied root output is therefore a consequence of local source and config. Ge
 
 
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-8-start-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-8-start-->
 ```
 
 # Limitations: Non-Claims, Misuse Modes, and Human Review
@@ -661,7 +685,7 @@ The author remains responsible for theory, citations, reader expectations, and d
 | Fork migration ambiguity | A fork leaves authors unsure which exemplar surfaces must change for a domain-specific manuscript. | README, STANDALONE notes, manuscript README, and Authoring Contract review. | Document required config, source, test, claim-ledger, validator, and pipeline changes before making domain claims. |
 
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-8-end-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-8-end-->
 ```
 
 
@@ -671,7 +695,7 @@ The author remains responsible for theory, citations, reader expectations, and d
 
 
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-9-start-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-9-start-->
 ```
 
 # Scope: Related Generators and Responsible Forking
@@ -683,7 +707,7 @@ The configured scope moves are distinguish generation from truth, limit publicat
 Publication metadata remains bounded. The local `CITATION.cff`, `.zenodo.json`, and `codemeta.json` record the declared repository and deposited identifiers when present, but those metadata do not turn the generated manuscript into empirical validation or reader-quality evidence.
 
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-9-end-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-9-end-->
 ```
 
 
@@ -693,7 +717,7 @@ Publication metadata remains bounded. The local `CITATION.cff`, `.zenodo.json`, 
 
 
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-10-start-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-10-start-->
 ```
 
 # Authoring Contract: Human Review and Forking Obligations
@@ -718,7 +742,7 @@ The quality standard is claim humility. A fork that only changes words has not p
 | Write fork migration notes | Document config, source, test, validator, and claim-ledger changes required by a domain fork. | `README.md, STANDALONE.md, and data/claim_ledger.yaml` |
 
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-10-end-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-10-end-->
 ```
 
 
@@ -728,11 +752,11 @@ The quality standard is claim humility. A fork that only changes words has not p
 
 
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-11-start-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-11-start-->
 ```
 
 # References
 
 ```{=html}
-<!--template-web-source-8008baa726a59f98666de423a43533d0dd5061b30f462557889b6d424d321c24-11-end-->
+<!--template-web-source-ecd75de568b3562e421d9a72041ebbd96202dfb55179c8a863ae32a92d7283e1-11-end-->
 ```

@@ -861,33 +861,13 @@ is written to <code>manuscript/references_deep.bib</code>,
 <code>output/deep_search/aggregate.json</code>, and
 <code>output/deep_search/aggregate_report.md</code>. A Mermaid flowchart
 in this subsection illustrates the same flow.</p>
-<pre class="mermaid"><code>flowchart TB
-    CFG[deep_search block of config.yaml]
-    CFG --&gt; KW{{For each keyword}}
-    KW --&gt; SEARCH[SearchQuery · max_results_per_keyword]
-    SEARCH --&gt; CLIENT[LiteratureClient&lt;br/&gt;aggregates arxiv · crossref · local · paperclip]
-    CLIENT --&gt; ENRICH[AbstractFetcher + FulltextFetcher&lt;br/&gt;cached on disk]
-    ENRICH --&gt; KEYS[paper_to_bibentry&lt;br/&gt;collision-free keys]
-    KEYS --&gt; LLMQ{LLM per-paper?}
-    LLMQ -- yes --&gt; LLM[Ollama LLMClient&lt;br/&gt;DEEP_PROMPT · 7 sections]
-    LLMQ -- no --&gt; SKIP[skip synthesis · no placeholder]
-    LLM --&gt; NOTE[output/deep_search/&amp;lt;slug&amp;gt;/per_paper/&amp;lt;safe_id&amp;gt;.md]
-    SKIP --&gt; NOTE
-    NOTE --&gt; KR[KeywordResult]
-
-    KR --&gt; AGG[merge_papers across all keywords]
-    AGG --&gt; BIB[unified BibTeX&lt;br/&gt;references_deep.bib]
-    AGG --&gt; AJSON[aggregate.json]
-    AGG --&gt; AMD[aggregate_report.md]
-
-    classDef cfg fill:#0f172a,stroke:#0f172a,color:#fff
-    classDef proc fill:#1e3a8a,stroke:#0f172a,color:#fff
-    classDef llm fill:#7c2d12,stroke:#0f172a,color:#fff
-    classDef out fill:#0f766e,stroke:#0f172a,color:#fff
-    class CFG,KW,LLMQ cfg
-    class SEARCH,CLIENT,ENRICH,KEYS,KR,AGG proc
-    class LLM,SKIP llm
-    class NOTE,BIB,AJSON,AMD out</code></pre>
+<figure>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0003_80a863d1871e.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
+src="../figures/mermaid_inline/web/inline_mermaid_0003_80a863d1871e.png"
+style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
+data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Mermaid diagram</figcaption>
+</figure>
 <h2 data-number="8.3" id="llm-prompt"><span
 class="header-section-number">8.3</span> LLM prompt</h2>
 <p>The deep-search prompt is richer than the standard
@@ -943,28 +923,13 @@ enriched per-keyword paper list.</li>
 <li><code>manuscript/references_deep.bib</code> — auto-generated,
 deduplicated unified BibTeX file.</li>
 </ul>
-<pre class="mermaid"><code>flowchart TB
-    P[&quot;projects/templates/template_search_project/&quot;]
-    P --&gt; OUT[&quot;output/deep_search/&quot;]
-    P --&gt; BIB[manuscript/references_deep.bib&lt;br/&gt;auto-generated · deduplicated]
-
-    OUT --&gt; AGG[aggregate.json&lt;br/&gt;every unique paper]
-    OUT --&gt; AMD[aggregate_report.md&lt;br/&gt;cross-keyword summary]
-    OUT --&gt; RS[run_summary.json&lt;br/&gt;one-line metadata]
-    OUT --&gt; KW1[&quot;&amp;lt;keyword_slug_1&amp;gt;/&quot;]
-    OUT --&gt; KW2[&quot;&amp;lt;keyword_slug_2&amp;gt;/&quot;]
-    OUT --&gt; KW3[&quot;&amp;lt;keyword_slug_3&amp;gt;/&quot;]
-
-    KW1 --&gt; KW1_P[papers.json]
-    KW1 --&gt; KW1_R[reading_report.md]
-    KW1 --&gt; KW1_PP[&quot;per_paper/&lt;br/&gt;SAFE_ID.md per paper&quot;]
-
-    classDef d fill:#0f172a,stroke:#0f172a,color:#fff
-    classDef f fill:#0f766e,stroke:#0f172a,color:#fff
-    classDef bib fill:#1e3a8a,stroke:#0f172a,color:#fff
-    class P,OUT,KW1,KW2,KW3,KW1_PP d
-    class AGG,AMD,RS,KW1_P,KW1_R f
-    class BIB bib</code></pre>
+<figure>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0004_7fdb10e9eb30.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
+src="../figures/mermaid_inline/web/inline_mermaid_0004_7fdb10e9eb30.png"
+style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
+data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Mermaid diagram</figcaption>
+</figure>
 <h2 data-number="8.5" id="determinism"><span
 class="header-section-number">8.5</span> Determinism</h2>
 <p>Three caches make this workflow replayable:</p>
@@ -1010,26 +975,26 @@ and the run continues. See
 aggregate <code>run_summary.json</code> for the recorded errors.</p>
 <h2 data-number="8.7" id="cli"><span
 class="header-section-number">8.7</span> CLI</h2>
-<div class="sourceCode" id="cb9"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Run with everything from config.yaml (assumes project_config.deep_search.enabled: true)</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py</span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Force-enable without touching config.yaml</span></span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py <span class="at">--enable</span></span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Override keyword list at the command line</span></span>
-<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py <span class="dt">\</span></span>
-<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">--enable</span> <span class="at">--keyword</span> <span class="st">&quot;convex optimization&quot;</span> <span class="at">--keyword</span> <span class="st">&quot;stochastic gradient descent&quot;</span></span>
-<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Skip LLM stage even when config enables it</span></span>
-<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py <span class="at">--enable</span> <span class="at">--no-llm</span></span>
-<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Bypass cache (writes still happen)</span></span>
-<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py <span class="at">--enable</span> <span class="at">--no-cache</span></span>
-<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a><span class="co"># Local-corpus mode (offline · CI-friendly)</span></span>
-<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py <span class="dt">\</span></span>
-<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">--enable</span> <span class="at">--corpus</span> projects/templates/template_search_project/data/corpus.json</span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Run with everything from config.yaml (assumes project_config.deep_search.enabled: true)</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Force-enable without touching config.yaml</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py <span class="at">--enable</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Override keyword list at the command line</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py <span class="dt">\</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">--enable</span> <span class="at">--keyword</span> <span class="st">&quot;convex optimization&quot;</span> <span class="at">--keyword</span> <span class="st">&quot;stochastic gradient descent&quot;</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Skip LLM stage even when config enables it</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py <span class="at">--enable</span> <span class="at">--no-llm</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Bypass cache (writes still happen)</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py <span class="at">--enable</span> <span class="at">--no-cache</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="co"># Local-corpus mode (offline · CI-friendly)</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py <span class="dt">\</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">--enable</span> <span class="at">--corpus</span> projects/templates/template_search_project/data/corpus.json</span></code></pre></div>
 </main>
 </body>
 </html>

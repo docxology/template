@@ -126,6 +126,7 @@ def run_source_native_pandoc(
     *,
     writer: str,
     environment: dict[str, str] | None = None,
+    web_source: Path | None = None,
 ) -> bool:
     """Use actual child custody when present; ordinary calls retain their path.
 
@@ -169,6 +170,24 @@ def run_source_native_pandoc(
     if tool_nomination is None or Path(tool_nomination).resolve(strict=True) != Path(selected_command[0]):
         raise ValueError("native renderer Pandoc role differs from its exact actual Source-selected executable")
     project = root / "projects" / scope
+    web_canonical: ArtifactSnapshot | None = None
+    if web_source is not None:
+        from infrastructure.rendering._web_mermaid_source import WEB_MERMAID_WRITER_RELATIVE
+        from infrastructure.reporting.native_web_mermaid_source_call import (
+            CANONICAL_SOURCE_RELATIVE,
+            verify_web_renderer_caller,
+        )
+
+        verify_web_renderer_caller(owner)
+        web_source = web_source.absolute()
+        if (
+            writer != "html"
+            or web_source != project / CANONICAL_SOURCE_RELATIVE
+            or combined != project / "output" / WEB_MERMAID_WRITER_RELATIVE
+            or current_native_stage_directory(require_render=True, expected_scope=scope) != directory
+        ):
+            raise ValueError("Web renderer requires its exact declared writer and canonical Source operands")
+        web_canonical = reader.read(web_source.relative_to(root).as_posix())
     authored_root = resolve_source_manuscript_dir(project)
     consumed_root = render_config_manuscript_dir(project)
     source_inputs: dict[str, ArtifactSnapshot] = {}
@@ -201,6 +220,11 @@ def run_source_native_pandoc(
         source_inputs[original.relative] = original
     leaf = directory / ("renderer-" + writer + "-" + secrets.token_hex(12))
     runtime = CitationRuntime(root, leaf, env=env, deadline=owner.deadline, run_id=owner.run_id)
+    canonical_binding: dict[str, str] | None = None
+    if web_canonical is not None:
+        from infrastructure.reporting.native_web_mermaid_source_call import FROZEN_SOURCE_NAME
+
+        canonical_binding = _binding(hold(runtime.freeze(FROZEN_SOURCE_NAME, web_canonical.content)))
     sdk_inputs: list[tuple[Path, dict[str, Any], dict[str, int]]] = []
     for path in _selected_files(command, cwd):
         if not path.is_relative_to(root):
@@ -347,6 +371,10 @@ def run_source_native_pandoc(
         "crossref_filter": filter_binding,
         "loader_qualification": loader_qualification,
     }
+    if canonical_binding is not None:
+        from infrastructure.reporting.native_stage_child_scope import WEB_RENDERER_SCHEMA
+
+        value.update(schema_version=WEB_RENDERER_SCHEMA, web_source=canonical_binding)
     packet = write_json(root, leaf / "renderer.json", value)
     retain_native_stage_artifact(reader.read(packet["path"]), tool_artifacts=tools)
     owner.verify(reader, run_id=owner.run_id, deadline=owner.deadline)

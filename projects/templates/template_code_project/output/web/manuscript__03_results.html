@@ -802,58 +802,46 @@ mjx-container[display="true"] {
 <main id="main-content" tabindex="-1">
 <h1 data-number="4" id="sec:results"><span
 class="header-section-number">4</span> Results</h1>
-<p>This section presents the experimental results from the gradient
-descent optimization study, including convergence analysis and
-performance comparisons. Every table, figure, and quantitative assertion
-in this section was compiled autonomously by the template’s
-<code>infrastructure.reporting</code> subsystem executing the <a
-href="https://github.com/docxology/template/blob/main/projects/templates/template_code_project/scripts/optimization_analysis.py">optimization
-analysis script</a>. No manual transcription was permitted.</p>
+<p>The results come from <code>scripts/optimization_analysis.py</code>
+and are read from its CSV, figures, and JSON reports. The manuscript
+inserts the quantitative tables and summaries during hydration.</p>
 <h2 data-number="4.1" id="convergence-analysis-1"><span
 class="header-section-number">4.1</span> Convergence Analysis</h2>
 <h3 data-number="4.1.1" id="convergence-trajectories"><span
 class="header-section-number">4.1.1</span> Convergence Trajectories</h3>
-<p>fig. <a href="#fig:convergence">1</a> illustrates the convergence
-behavior of gradient descent for different step sizes, starting from the
-initial point <span class="math inline">\(x_0 = 0\)</span>. The
-algorithm iteratively updates the solution using the rule <span
+<p>fig. <a href="#fig:convergence">1</a> compares gradient-descent
+trajectories from the configured initial point <span
+class="math inline">\(x_0 = 0.0\)</span>. The update is <span
 class="math inline">\(x_{k+1} = x_k - \alpha \nabla f(x_k)\)</span>.</p>
 <figure id="fig:convergence">
-<a class="figure-full-size-link" href="../figures/convergence_plot.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Objective value f(x_k)=\tfrac{1}{2}x_k^2 - x_k versus iteration k"><img src="../figures/convergence_plot.png"
+<a class="figure-full-size-link" href="../figures/convergence_plot.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Objective value f(x_k) versus iteration k at 4 configured step sizes."><img src="../figures/convergence_plot.png"
 alt="Objective value over iterations for each declared step size; lower curves indicate faster convergence." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Figure 1: Objective value <span
-class="math inline">\(f(x_k)=\tfrac{1}{2}x_k^2 - x_k\)</span> versus
-iteration <span class="math inline">\(k\)</span> for gradient descent at
-six step sizes (legend colours follow the agency taxonomy in sec. <a
-href="manuscript__02_methodology.html#sec:methodology">3</a>: blue = conservative, green =
-near-optimal, orange = aggressive, red = divergent). Trajectories are
-produced by <code>simulate_trajectory()</code> in
-<code>src/template_code_project/core/optimizer.py</code>, which calls
-the same <code>gradient_descent()</code> used in tbl. <a
-href="#tbl:opt_results">1</a>; the upper bound on the y-axis clips the
-divergent <span class="math inline">\(\alpha=2.5\)</span> curve so that
-stable trajectories remain visible. Dashed grey reference line marks the
-analytic optimum <span class="math inline">\(f(x^\ast)=-0.5\)</span>.
-Fastest configuration in this experiment: <span
-class="math inline">\(\alpha=1.0\)</span> converges in 1
-iteration(s).</figcaption>
+class="math inline">\(f(x_k)\)</span> versus iteration <span
+class="math inline">\(k\)</span> at 4 configured step sizes. The plot
+uses the objective histories returned by the same
+<code>gradient_descent()</code> runs recorded in tbl. <a
+href="#tbl:opt_results">1</a>. The y-axis limits keep the contracting
+trajectories visible. The dashed reference marks the analytic optimum
+<span class="math inline">\(f(x^\ast)=-0.5\)</span>.</figcaption>
 </figure>
 <p><strong>Key observations from fig. <a
 href="#fig:convergence">1</a>:</strong></p>
 <ol type="1">
-<li><strong>Step size impact</strong>: Larger step sizes exhibit faster
-initial progress; <span class="math inline">\(\alpha = 1.0\)</span>
-converges in 1 iteration(s)</li>
-<li><strong>Agency categories</strong>: Conservative (<span
-class="math inline">\(\alpha &lt; 0.3\)</span>; in this grid <span
-class="math inline">\(\alpha = 0.01, 0.1\)</span>), near-optimal (<span
-class="math inline">\(0.3 \leq \alpha \leq 1.0\)</span>), aggressive
-(<span class="math inline">\(1 &lt; \alpha &lt; 2\)</span>), and
-divergent (<span class="math inline">\(\alpha \geq 2\)</span>)</li>
-<li><strong>Stability boundary</strong>: The critical threshold is <span
-class="math inline">\(\alpha = 2\)</span> for this unit-Hessian problem;
-<span class="math inline">\(\alpha &lt; 2\)</span> converges, <span
-class="math inline">\(\alpha \geq 2\)</span> diverges</li>
+<li><strong>Fastest termination</strong>. The row for <span
+class="math inline">\(\alpha=1.0\)</span> records 1 iteration(s).
+tbl. <a href="#tbl:opt_results">1</a> gives the convergence flag and
+reason for every termination.</li>
+<li><strong>Agency categories</strong>. The grid samples conservative
+(<span class="math inline">\(\alpha&lt;0.3\)</span>), near-optimal
+(<span class="math inline">\(0.3\leq\alpha\leq1\)</span>), aggressive
+(<span class="math inline">\(1&lt;\alpha&lt;2\)</span>), and unstable
+(<span class="math inline">\(\alpha\geq2\)</span>) settings.</li>
+<li><strong>Stability boundary</strong>. On the unit Hessian, <span
+class="math inline">\(0&lt;\alpha&lt;2\)</span> contracts. At <span
+class="math inline">\(\alpha=2\)</span> a nonzero error oscillates
+without decay, and for <span class="math inline">\(\alpha&gt;2\)</span>
+it grows.</li>
 </ol>
 <h3 data-number="4.1.2" id="step-size-sensitivity-analysis"><span
 class="header-section-number">4.1.2</span> Step Size Sensitivity
@@ -863,25 +851,15 @@ step size affects the convergence path and solution quality. The
 analysis reveals the trade-off between convergence speed and numerical
 stability.</p>
 <figure id="fig:step_sensitivity">
-<a class="figure-full-size-link" href="../figures/step_size_sensitivity.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Sensitivity sweep produced by generate_step_size_sensitivity_plot() over an independent…"><img src="../figures/step_size_sensitivity.png"
+<a class="figure-full-size-link" href="../figures/step_size_sensitivity.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Sensitivity sweep on the separate stable grid defined in…"><img src="../figures/step_size_sensitivity.png"
 alt="Comparison of convergence iterations and final solution quality across the configured step-size grid." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 2: Sensitivity sweep produced by
-<code>generate_step_size_sensitivity_plot()</code> over an independent
-dense grid <span class="math inline">\(\alpha \in [0.005, 0.4]\)</span>
-(10 points), distinct from the discrete
-<code>experiment.step_sizes</code> used elsewhere in this section. Left:
-iterations to convergence on log–log axes — the curve drops sharply from
-500 iterations at the smallest <span
-class="math inline">\(\alpha\)</span> (the <code>max_iterations</code>
-cap in this sub-experiment) to 37 iterations at <span
-class="math inline">\(\alpha=0.4\)</span>, illustrating the geometric
-speedup as <span class="math inline">\(\rho(\alpha)=|1-\alpha|\)</span>
-shrinks. Right: final <span class="math inline">\(f(x)\)</span> versus
-<span class="math inline">\(\alpha\)</span> with horizontal reference
-lines at <span class="math inline">\(f(x_0)=0\)</span> (initial) and
-<span class="math inline">\(f(x^\ast)=-0.5\)</span> (analytic optimum);
-every <span class="math inline">\(\alpha\)</span> in this stable window
-lands on the optimum.</figcaption>
+<figcaption>Figure 2: Sensitivity sweep on the
+separate stable grid defined in
+<code>src/template_code_project/core/sweeps.py</code>. Left, iterations
+at termination compared with the configured cap <span
+class="math inline">\(N_{\max}=80\)</span>. Reaching the cap can leave a
+nonzero error. Right, final objective values against the initial and
+analytic optimum references.</figcaption>
 </figure>
 <h2 data-number="4.2" id="quantitative-results"><span
 class="header-section-number">4.2</span> Quantitative Results</h2>
@@ -901,9 +879,9 @@ rows below are injected at render time from that CSV
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 1: Gradient descent outcomes per configured step size: state at termination, iteration count capped by \(N_{\ma…"><table id="tbl:opt_results" style="width:100%;" data-responsive-table="true">
 <caption>Table 1: Gradient descent outcomes per configured step size:
 state at termination, iteration count capped by <span
-class="math inline">\(N_{\max} = 1000\)</span>, the
-<code>converged</code> flag from <code>gradient_descent()</code> using
-<span class="math inline">\(\|\nabla f\| &lt; 10^{-8}\)</span>, and its
+class="math inline">\(N_{\max} = 80\)</span>, the <code>converged</code>
+flag from <code>gradient_descent()</code> using <span
+class="math inline">\(\|\nabla f\| &lt; 10^{-8}\)</span>, and its
 structured termination reason. A <code>non_finite</code> row stops
 before an overflowing update is serialized and retains the last finite
 iterate.</caption>
@@ -927,26 +905,10 @@ iterate.</caption>
 </thead>
 <tbody>
 <tr>
-<td>0.01</td>
+<td>0.25</td>
 <td>1.0000</td>
 <td>-0.5000</td>
-<td>1000</td>
-<td>No</td>
-<td>max_iterations</td>
-</tr>
-<tr>
-<td>0.10</td>
-<td>1.0000</td>
-<td>-0.5000</td>
-<td>175</td>
-<td>Yes</td>
-<td>converged</td>
-</tr>
-<tr>
-<td>0.50</td>
-<td>1.0000</td>
-<td>-0.5000</td>
-<td>27</td>
+<td>65</td>
 <td>Yes</td>
 <td>converged</td>
 </tr>
@@ -968,11 +930,11 @@ iterate.</caption>
 </tr>
 <tr>
 <td>2.50</td>
-<td>-1.8028e+154</td>
-<td>1.6250e+308</td>
-<td>876</td>
+<td>-1.2226e+14</td>
+<td>7.4743e+27</td>
+<td>80</td>
 <td>No</td>
-<td>non_finite</td>
+<td>max_iterations</td>
 </tr>
 </tbody>
 </table></div>
@@ -989,108 +951,77 @@ href="index.html#ref-nesterov2013gradient" role="doc-biblioref">Nesterov
 analysis of convergence rates across different step sizes, validating
 theoretical predictions against empirical results.</p>
 <figure id="fig:convergence_rate">
-<a class="figure-full-size-link" href="../figures/convergence_rate_comparison.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Absolute objective error |f(x_k)-f(x^\ast)| versus iteration on a logarithmic y-axis…"><img src="../figures/convergence_rate_comparison.png"
+<a class="figure-full-size-link" href="../figures/convergence_rate_comparison.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Absolute objective error |f(x_k)-f(x^\ast)| on a logarithmic y-axis."><img src="../figures/convergence_rate_comparison.png"
 alt="Log-scale comparison of convergence error across step sizes, showing the stable and aggressive regimes." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Figure 3: Absolute objective error <span
-class="math inline">\(|f(x_k)-f(x^\ast)|\)</span> versus iteration on a
-logarithmic y-axis, generated by
-<code>generate_convergence_rate_plot()</code>. Stable step sizes produce
-straight lines whose slopes equal <span
-class="math inline">\(2\log_{10}\rho(\alpha)\)</span> (per
-eq. <strong>¿eq:convergence_bound?</strong>); <span
-class="math inline">\(\alpha=1.0\)</span> (<span
-class="math inline">\(\rho=0\)</span>) collapses to the optimum in one
-step (vertical green line at <span class="math inline">\(k=1\)</span>);
-<span class="math inline">\(\alpha=1.5\)</span> (orange) descends
-fastest among the multi-step contractions because <span
-class="math inline">\(\rho=0.5\)</span>; the divergent <span
-class="math inline">\(\alpha=2.5\)</span> curve (red) climbs upward at
-slope <span class="math inline">\(2\log_{10}(1.5)\)</span>. Horizontal
-dashed line marks the gradient-norm tolerance <span
-class="math inline">\(\varepsilon = 10^{-8}\)</span> read from
-<code>experiment.convergence_tolerance</code>.</figcaption>
+class="math inline">\(|f(x_k)-f(x^\ast)|\)</span> on a logarithmic
+y-axis. For the unit-Hessian example, a nonzero error has slope <span
+class="math inline">\(2\log_{10}\rho(\alpha)\)</span> until numerical
+precision limits the comparison. The exact step <span
+class="math inline">\(\alpha=1\)</span> makes the error zero in one
+update. The dashed line shows the configured plotting reference <span
+class="math inline">\(\varepsilon=10^{-8}\)</span>.</figcaption>
 </figure>
 <p>For the scalar problem with <span class="math inline">\(A =
 1\)</span> and optimum <span class="math inline">\(x^\ast = b\)</span>,
 one step of gradient descent with fixed <span
 class="math inline">\(\alpha\)</span> gives <span
-class="math display">\[\begin{equation}
-\label{eq:scalar_linear_update}
+id="eq:scalar_linear_update"><span class="math display">\[
 x_{k+1} - x^\ast = (1 - \alpha)(x_k - x^\ast),
-\end{equation}\]</span> so the distance to the minimizer contracts by
-<span class="math inline">\(\rho(\alpha) = |1 - \alpha|\)</span> per
+\qquad{(4)}\]</span></span> so the distance to the minimizer contracts
+by <span class="math inline">\(\rho(\alpha) = |1 - \alpha|\)</span> per
 iteration whenever <span class="math inline">\(\rho &lt; 1\)</span>.
 Equivalently, for the objective (which is a translated quadratic in
 <span class="math inline">\(x\)</span>), <span
-class="math display">\[\begin{equation}
-\label{eq:convergence_bound}
+id="eq:convergence_bound"><span class="math display">\[
 |f(x_{k+1}) - f(x^\ast)| \approx \rho(\alpha)^2 \, |f(x_k) - f(x^\ast)|
-\end{equation}\]</span> in the neighbourhood of <span
+\qquad{(5)}\]</span></span> in the neighbourhood of <span
 class="math inline">\(x^\ast\)</span> for this model (the per-iteration
-objective contraction in eq. <strong>¿eq:convergence_bound?</strong>),
+objective contraction in eq. <a href="#eq:convergence_bound">5</a>),
 which explains the straight-line segments on the log–error plot in
 fig. <a href="#fig:convergence_rate">3</a> for stable <span
 class="math inline">\(\alpha\)</span>.</p>
 <p>Our experimental grid uses <span class="math inline">\(\alpha \in
-\{0.01, 0.1, 0.5, 1.0, 1.5, 2.5\}\)</span>, spanning conservative,
-near-optimal, aggressive, and divergent regimes for <span
-class="math inline">\(H = I\)</span>.</p>
+\{0.25, 1.0, 1.5, 2.5\}\)</span>, spanning conservative, near-optimal,
+aggressive, and divergent regimes for <span class="math inline">\(H =
+I\)</span>.</p>
 <h3 data-number="4.3.2" id="error-bounds"><span
 class="header-section-number">4.3.2</span> Error Bounds</h3>
-<p>The error after <span class="math inline">\(k\)</span> iterations is
-bounded geometrically by eq. <strong>¿eq:error_bound?</strong>:</p>
-<p><span class="math display">\[\begin{equation}
-\label{eq:error_bound}
-\|x_k - x^*\| \leq \left(\frac{\kappa - 1}{\kappa + 1}\right)^k \|x_0 -
-x^*\|
-\end{equation}\]</span></p>
-<p>where <span class="math inline">\(\kappa =
-\frac{\lambda_{\max}}{\lambda_{\min}}\)</span> is the condition number.
-For our test problem with <span class="math inline">\(A = I\)</span>, we
-have <span class="math inline">\(\kappa = 1\)</span>, which yields a
-linear contraction factor of <span class="math inline">\(\rho = |1 -
-\alpha|\)</span> in the iterate error
-(eq. <strong>¿eq:scalar_linear_update?</strong>). Thus <span
-class="math inline">\(\alpha = 1\)</span> is the exact minimizer step in
-one update for this quadratic, <span class="math inline">\(\alpha &lt;
-1\)</span> gives monotone geometric decay, <span class="math inline">\(1
-&lt; \alpha &lt; 2\)</span> yields signed oscillations but still <span
-class="math inline">\(\rho &lt; 1\)</span>, and <span
-class="math inline">\(\alpha \geq 2\)</span> implies <span
-class="math inline">\(\rho \geq 1\)</span> (divergence). tbl. <a
-href="#tbl:opt_results">1</a> and figs. <a
-href="#fig:convergence">1</a>-<a href="#fig:convergence_rate">3</a>
-ground these statements in the numbers produced by this repository
-run.</p>
+<p>For the unit Hessian, the exact-arithmetic iterate error follows
+eq. <a href="#eq:scalar_linear_update">4</a>. For <span
+class="math inline">\(k\geq 1\)</span>,</p>
+<p><span id="eq:error_bound"><span class="math display">\[
+|x_k-x^\ast| = |1-\alpha|^k\,|x_0-x^\ast|.
+\qquad{(6)}\]</span></span></p>
+<p>For <span class="math inline">\(0&lt;\alpha&lt;1\)</span>, the error
+decreases without a sign change. For <span
+class="math inline">\(1&lt;\alpha&lt;2\)</span>, the sign alternates as
+the magnitude decreases. The boundary <span
+class="math inline">\(\alpha=2\)</span> preserves the error magnitude,
+and <span class="math inline">\(\alpha&gt;2\)</span> increases it for a
+nonzero initial error. tbl. <a href="#tbl:opt_results">1</a> records the
+actual termination status under the configured cap.</p>
 <h3 data-number="4.3.3" id="performance-metrics"><span
 class="header-section-number">4.3.3</span> Performance Metrics</h3>
-<p><strong>Iteration Complexity</strong>: The number of iterations
-required to achieve accuracy <span
-class="math inline">\(\epsilon\)</span> is:</p>
-<p><span class="math display">\[\begin{equation}
-\label{eq:iteration_complexity}
+<p><strong>Iteration complexity.</strong> For <span
+class="math inline">\(0&lt;\rho(\alpha)&lt;1\)</span>, reducing the
+iterate error to at most a fraction <span
+class="math inline">\(\epsilon\)</span> of its initial magnitude
+requires</p>
+<p><span id="eq:iteration_complexity"><span class="math display">\[
 k \geq \frac{\log(\epsilon)}{\log(\rho)}
-\end{equation}\]</span></p>
-<p>where <span class="math inline">\(\rho = \sqrt{\frac{\kappa -
-1}{\kappa + 1}}\)</span> is the convergence factor <span
-class="citation" data-cites="polyak1964some">(<a
-href="index.html#ref-polyak1964some" role="doc-biblioref">Polyak
-1964</a>)</span>.</p>
+\qquad{(7)}\]</span></span></p>
+<p>Here <span class="math inline">\(\rho(\alpha)=|1-\alpha|\)</span> and
+<span class="math inline">\(0&lt;\epsilon&lt;1\)</span>. When <span
+class="math inline">\(\rho=0\)</span>, one update reaches the
+minimizer.</p>
 <p>Per-step contraction factors <span class="math inline">\(\rho =
 |1-\alpha|\)</span> and qualitative iteration demand for small fixed
-<span class="math inline">\(\epsilon\)</span> (see
-eq. <strong>¿eq:iteration_complexity?</strong>) are:</p>
+<span class="math inline">\(\epsilon\)</span> (see eq. <a
+href="#eq:iteration_complexity">7</a>) are:</p>
 <ul>
-<li><span class="math inline">\(\alpha = 0.01\)</span>: <span
-class="math inline">\(\rho \approx 0.99\)</span>, requiring ~1375
-iterations for <span class="math inline">\(\epsilon =
-10^{-6}\)</span></li>
-<li><span class="math inline">\(\alpha = 0.1\)</span>: <span
-class="math inline">\(\rho \approx 0.90\)</span>, requiring ~132
-iterations for <span class="math inline">\(\epsilon =
-10^{-6}\)</span></li>
-<li><span class="math inline">\(\alpha = 0.5\)</span>: <span
-class="math inline">\(\rho \approx 0.50\)</span>, requiring ~20
+<li><span class="math inline">\(\alpha = 0.25\)</span>: <span
+class="math inline">\(\rho \approx 0.75\)</span>, requiring ~49
 iterations for <span class="math inline">\(\epsilon =
 10^{-6}\)</span></li>
 <li><span class="math inline">\(\alpha = 1.0\)</span>: <span
@@ -1108,18 +1039,14 @@ class="math inline">\(\rho \approx 1.50\)</span>,
 class="header-section-number">4.4</span> Performance Analysis</h2>
 <h3 data-number="4.4.1" id="convergence-speed"><span
 class="header-section-number">4.4.1</span> Convergence Speed</h3>
-<p>The results show a clear trade-off between step size and convergence
-speed:</p>
-<ul>
-<li>Small step sizes require more iterations but provide stable
-convergence</li>
-<li>Large step sizes converge faster but may be less stable in more
-complex problems</li>
-</ul>
+<p>Among contractive step sizes for the unit Hessian, those closer to
+<span class="math inline">\(\alpha=1\)</span> reduce the error faster.
+The recorded iteration counts also reflect the gradient tolerance and
+iteration cap.</p>
 <h3 data-number="4.4.2" id="solution-accuracy"><span
 class="header-section-number">4.4.2</span> Solution Accuracy</h3>
-<p>4 of 6 tested step sizes achieved the analytical optimum within
-numerical precision:</p>
+<p>3 of 4 tested step sizes satisfied the configured gradient
+tolerance:</p>
 <ul>
 <li>Target solution: <span class="math inline">\(x = 1.0\)</span>
 (relative error <span class="math inline">\(&lt; 10^{-4}\)</span> for
@@ -1175,22 +1102,12 @@ grid).</figcaption>
 <p>The panels in fig. <a href="#fig:complexity">4</a> encode the
 following diagnostics:</p>
 <ul>
-<li><strong>Top left</strong>: bars give the empirical iteration count
-per configured <span class="math inline">\(\alpha\)</span>, coloured by
-agency category; <span class="math inline">\(\alpha=1.0\)</span>
-achieves the global minimum of 1 step(s), while <span
-class="math inline">\(\alpha=0.01\)</span> saturates at the iteration
-cap <span class="math inline">\(N_{\max}=1000\)</span> (slow
-convergence) and <span class="math inline">\(\alpha=2.5\)</span>
-terminates early via a <code>non_finite</code> update (divergence).</li>
-<li><strong>Top right</strong>: <span
-class="math inline">\(\log_{10}|f(x)-f(x^\ast)|\)</span> at termination;
-the four converged rows reach <span class="math inline">\(\approx
-10^{-16}\)</span> (machine precision) while <span
-class="math inline">\(\alpha=0.01\)</span> stops near <span
-class="math inline">\(10^{-9}\)</span> at the cap. Dashed reference at
-<span class="math inline">\(\log_{10}\varepsilon\)</span> for <span
-class="math inline">\(\varepsilon=\)</span>
+<li><strong>Top left</strong>. Each bar records the termination
+iteration for a configured step size. tbl. <a
+href="#tbl:opt_results">1</a> lists the convergence flag and termination
+reason.</li>
+<li><strong>Top right</strong>. Each bar gives the final log-scale
+objective error. The dashed reference uses
 <code>experiment.convergence_tolerance</code>.</li>
 <li><strong>Middle left</strong>: empirical iterations (solid) versus
 the smooth proxy <span
@@ -1199,10 +1116,10 @@ axes — a shape comparison, not a tight count prediction for every <span
 class="math inline">\(\alpha\)</span>.</li>
 <li><strong>Middle right</strong>: per-step error contraction factor
 <span class="math inline">\(\rho=|1-\alpha|\)</span> from the
-unit-Hessian linear recurrence
-(eq. <strong>¿eq:scalar_linear_update?</strong>); the dashed reference
-at <span class="math inline">\(\rho=1\)</span> separates stable bars
-(left of it) from divergent ones (right).</li>
+unit-Hessian linear recurrence (eq. <a
+href="#eq:scalar_linear_update">4</a>); the dashed reference at <span
+class="math inline">\(\rho=1\)</span> separates stable bars (left of it)
+from divergent ones (right).</li>
 <li><strong>Bottom left</strong>: stable step-size region width <span
 class="math inline">\(2/L\)</span> per backend profile (<span
 class="math inline">\(H=I,2I,5I,10I\)</span>) with the optimal <span
@@ -1215,39 +1132,39 @@ stability boundary.</li>
 <p>The algorithm demonstrates efficient performance for small-scale
 optimization problems:</p>
 <ul>
-<li><strong>Time complexity</strong>: <span
-class="math inline">\(O(d)\)</span> per iteration for gradient
-computation</li>
-<li><strong>Space complexity</strong>: <span
-class="math inline">\(O(d)\)</span> for storing variables and
-gradients</li>
+<li><strong>Time complexity</strong>. The scalar example uses constant
+work per iteration. The dimensional benchmark uses a dense matrix-vector
+multiply, which takes <span class="math inline">\(O(d^2)\)</span> work
+per iteration.</li>
+<li><strong>Space complexity</strong>. The dense matrix uses <span
+class="math inline">\(O(d^2)\)</span> storage. The optimizer also stores
+an objective history with one scalar per iteration.</li>
 <li><strong>Convergence</strong>: Fastest at <span
-class="math inline">\(\alpha = 1.0\)</span> (1 iteration), average 351
+class="math inline">\(\alpha = 1.0\)</span> (1 iteration), average 43
 iterations</li>
-<li><strong>Scalability</strong>: Memory-efficient implementation
-suitable for high-dimensional problems</li>
 </ul>
+<p>The benchmark illustrates these relationships over the configured
+small dimensions.</p>
 <h3 data-number="4.6.2" id="performance-benchmarking-1"><span
 class="header-section-number">4.6.2</span> Performance Benchmarking</h3>
 <p>fig. <a href="#fig:benchmark">5</a> shows deterministic computational
 work and convergence iterations for <code>gradient_descent()</code> on
 identity-Hessian quadratics of dimension <span class="math inline">\(d
-\in \{1, 2, 5, 10, 20, 50\}\)</span>.</p>
+\in \{1, 2, 5\}\)</span>.</p>
 <figure id="fig:benchmark">
 <a class="figure-full-size-link" href="../figures/performance_benchmark.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 5, Deterministic dimensional benchmark from generate_benchmark_visualization() ."><img src="../figures/performance_benchmark.png"
 alt="Deterministic objective-evaluation observations; host-dependent wall-clock timing is excluded from the claim." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Figure 5: Deterministic dimensional
 benchmark from <code>generate_benchmark_visualization()</code>.
-Dimensions <span class="math inline">\(d \in \{1, 2, 5, 10, 20,
-50\}\)</span> run on identity-Hessian quadratics with <span
+Dimensions <span class="math inline">\(d \in \{1, 2, 5\}\)</span> run on
+identity-Hessian quadratics with <span
 class="math inline">\(\alpha=0.1\)</span> and gradient tolerance <span
-class="math inline">\(10^{-10}\)</span>. <strong>Left</strong>: the
-implementation-independent work proxy <span class="math inline">\(d
-\times \text{iterations}\)</span>, proportional to scalar elements
-processed by the dense matrix-vector update. <strong>Right</strong>:
-exact iterations to convergence. Wall-clock microseconds are
-intentionally excluded because they vary with hardware and host load.
-The similar iteration counts are expected because <span
+class="math inline">\(10^{-10}\)</span>. <strong>Left</strong>: the work
+proxy <span class="math inline">\(d \times \text{iterations}\)</span>
+counts the vector dimensions across the recorded iterations.
+<strong>Right</strong>: exact iterations to convergence. Wall-clock
+microseconds are intentionally excluded because they vary with hardware
+and host load. The similar iteration counts are expected because <span
 class="math inline">\(\kappa(I_d)=1\)</span> and the contraction factor
 <span class="math inline">\(\rho=|1-\alpha|=0.9\)</span> is
 dimension-independent.</figcaption>
@@ -1255,35 +1172,18 @@ dimension-independent.</figcaption>
 <h3 data-number="4.6.3" id="numerical-stability-analysis-1"><span
 class="header-section-number">4.6.3</span> Numerical Stability
 Analysis</h3>
-<p>fig. <a href="#fig:stability">6</a> maps the optimizer’s accuracy
-across a grid of 8 starting points (<span class="math inline">\(x_0 \in
-[-50, 50]\)</span>) and 6 step sizes (<span class="math inline">\(\alpha
-\in [0.01, 0.9]\)</span>), directly exercising
-<code>gradient_descent()</code>, <code>quadratic_function()</code>, and
-<code>compute_gradient()</code> across the parameter space.</p>
+<p>fig. <a href="#fig:stability">6</a> maps the final objective error
+across 3 configured starting points and 3 configured step sizes.</p>
 <figure id="fig:stability">
-<a class="figure-full-size-link" href="../figures/stability_analysis.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 6, Numerical stability heatmap from generate_stability_visualization() ."><img src="../figures/stability_analysis.png"
+<a class="figure-full-size-link" href="../figures/stability_analysis.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 6, Numerical stability heatmap."><img src="../figures/stability_analysis.png"
 alt="Numerical stability score and recommendations produced by the configured stability checks." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 6: Numerical stability heatmap
-from <code>generate_stability_visualization()</code>. Each cell shows
-<span class="math inline">\(\log_{10}|f(x)-f(x^\ast)|\)</span> at
-termination for one (starting point <span
-class="math inline">\(x_0\)</span>, step size <span
-class="math inline">\(\alpha\)</span>) combination, evaluated by
-<code>gradient_descent()</code> over the 8-by-6 grid (48 cells). The
-leftmost column (<span class="math inline">\(\alpha=0.01\)</span>,
-conservative) reaches only <span class="math inline">\(10^{-6}\)</span>
-to <span class="math inline">\(10^{-9}\)</span> within the iteration
-cap, while every other column saturates at machine precision (<span
-class="math inline">\(10^{-16}\)</span>) regardless of how far <span
-class="math inline">\(x_0\)</span> starts from the optimum (range <span
-class="math inline">\([-50, 50]\)</span>). The right panel reports the
-separate numerical-stability score of 1.00/1.00 from
-<code>infrastructure.scientific.stability.check_numerical_stability()</code>:
-it evaluates the scalar quadratic objective at the first four configured
-starting points and scores finite values for magnitude and
-near-underflow. This objective-evaluation check is distinct from the
-heatmap’s gradient-descent sweep.</figcaption>
+<figcaption>Figure 6: Numerical stability heatmap.
+Each of the 9 cells shows <span
+class="math inline">\(\log_{10}|f(x)-f(x^\ast)|\)</span> at termination
+for one starting point and step size, with a lower floor for plotting.
+The configured iteration cap applies to every cell. The right panel
+shows the separate scalar objective stability score, 1.00 out of
+1.00.</figcaption>
 </figure>
 <h3 data-number="4.6.4" id="performance-metrics-summary"><span
 class="header-section-number">4.6.4</span> Performance Metrics
@@ -1292,9 +1192,9 @@ Summary</h3>
 non-converged runs):</strong></p>
 <ul>
 <li>Smallest iteration count recorded: 1</li>
-<li>Largest iteration count recorded: 1000</li>
+<li>Largest iteration count recorded: 80</li>
 <li>Mean iterations across rows in tbl. <a
-href="#tbl:opt_results">1</a>: 351</li>
+href="#tbl:opt_results">1</a>: 43</li>
 </ul>
 <p><strong>Numerical Accuracy:</strong></p>
 <ul>
@@ -1325,16 +1225,12 @@ pathways. It does not prove correctness for every input or replace
 scientific validation.</p>
 <h2 data-number="4.8" id="discussion"><span
 class="header-section-number">4.8</span> Discussion</h2>
-<p>The configured results distinguish convergence, iteration-cap
-termination, and non-finite updates. Iteration counts are not monotonic
-in step size: the unit-Hessian contraction factor <span
+<p>The results report the convergence flag and termination reason for
+each configured step size. For the unit Hessian, <span
 class="math inline">\(\rho(\alpha)=|1-\alpha|\)</span> decreases toward
-<span class="math inline">\(\alpha=1\)</span> and increases afterward.
-Accuracy claims apply to converged rows; capped and unstable runs must
-retain their termination status. The generated table and figures
-document this finite sweep, not all possible objectives or parameter
-choices. The analysis pipeline integrates those results into manuscript
-outputs through the declared configuration and variable injection.</p>
+<span class="math inline">\(\alpha=1\)</span> and increases after it.
+tbl. <a href="#tbl:opt_results">1</a> and the figures document this
+finite sweep under the configured tolerance and cap.</p>
 <p>Successful generation and reference resolution establish this
 artifact path for the tested candidate; they do not establish absolute
 renderer reliability or replace visual inspection of its output.</p>

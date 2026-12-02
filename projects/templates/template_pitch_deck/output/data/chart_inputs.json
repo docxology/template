@@ -27,8 +27,8 @@
     ],
     [
       "template_data_descriptor",
-      78,
-      96.26
+      85,
+      96.27
     ],
     [
       "template_textbook",
@@ -38,7 +38,7 @@
     [
       "template_autoresearch_project",
       412,
-      96.04
+      95.99
     ],
     [
       "template_storybook",
@@ -72,8 +72,8 @@
     ],
     [
       "template_code_project",
-      296,
-      94.04
+      299,
+      93.63
     ],
     [
       "template_autoscientists",
@@ -113,7 +113,7 @@
     [
       "template_active_inference",
       986,
-      91.14
+      91.16
     ],
     [
       "template_eda_notebook",
@@ -129,7 +129,7 @@
   "infrastructure_python": [
     [
       "reporting",
-      423
+      429
     ],
     [
       "core",
@@ -137,7 +137,7 @@
     ],
     [
       "rendering",
-      130
+      134
     ],
     [
       "project",
@@ -145,11 +145,11 @@
     ],
     [
       "validation",
-      103
+      104
     ],
     [
       "publishing",
-      90
+      91
     ],
     [
       "search",

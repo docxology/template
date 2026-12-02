@@ -8,19 +8,21 @@ from .tokens import TokenPlan
 
 
 def build_section_plan_table(config: MadlibConfig, token_plan: TokenPlan) -> str:
-    """Build section plan table."""
+    """Build a compact section table followed by the full narrative moves."""
     rows = [
-        "| Section | Render title | Enabled | Token choices | Narrative moves |",
-        "| --- | --- | ---: | ---: | --- |",
+        "| Section | Render title | Enabled | Token choices |",
+        "|---------|-------------------------|------:|--------:|",
     ]
+    narratives = []
     counts = token_plan.section_counts
     for section in SECTION_KEYS:
         rows.append(
             f"| {section} | {config.section_titles[section]} | "
-            f"{str(config.section_conditions.get(section, True))} | {counts.get(section, 0)} | "
-            f"{_comma_join(config.narrative_moves[section])} |"
+            f"{str(config.section_conditions.get(section, True))} | {counts.get(section, 0)} |"
         )
-    return "\n".join(rows)
+        narratives.append(f"**{section}** — {_comma_join(config.narrative_moves[section])}")
+    # Archive slides can continue across paragraphs, but cannot split a tall table row.
+    return "\n".join(rows) + "\n\n**Narrative moves**\n\n" + "\n\n".join(narratives)
 
 
 def build_section_title_table(config: MadlibConfig) -> str:

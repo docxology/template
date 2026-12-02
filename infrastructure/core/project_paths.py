@@ -11,6 +11,7 @@ import resolve_project_root`` call sites keep working unchanged.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 #: Typed subfolders under ``projects/`` that hold non-rendered lifecycle mirrors.
@@ -56,7 +57,11 @@ def _has_manuscript_sources(directory: Path) -> bool:
         return False
 
 
-def resolve_source_manuscript_dir(project_root: Path | str) -> Path:
+def resolve_source_manuscript_dir(
+    project_root: Path | str,
+    *,
+    check_candidate: Callable[[Path], None] | None = None,
+) -> Path:
     """Return the canonical populated manuscript source directory for a project.
 
     The conventional ``manuscript/`` tree wins when it contains real Markdown
@@ -65,11 +70,15 @@ def resolve_source_manuscript_dir(project_root: Path | str) -> Path:
     config-only ``manuscript/`` directory therefore cannot shadow a populated
     ``docs/manuscript/`` tree.  When neither candidate is populated, the
     conventional path is returned so existing diagnostics remain stable.
+
+    A caller can validate each candidate before its contents are inspected.
     """
     root = Path(project_root)
     conventional = root / "manuscript"
     documentation = root / "docs" / "manuscript"
     for candidate in (conventional, documentation):
+        if check_candidate is not None:
+            check_candidate(candidate)
         if _has_manuscript_sources(candidate):
             return candidate
     return conventional

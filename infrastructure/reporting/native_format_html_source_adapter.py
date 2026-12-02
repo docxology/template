@@ -229,6 +229,11 @@ def replay_html_source_witness(
     if any(actual[key] != transcript[key] for key in ("executable", "executable_sha256")):
         raise ValueError("HTML metadata parser used different actual native executable bytes")
     content, _, bibliographies = semantic_source_plan(root, scope, artifact, reader)
+    from infrastructure.reporting.native_web_mermaid_comparison import WEB_BODY_SCHEMA
+
+    if body["schema_version"] == WEB_BODY_SCHEMA:
+        # The main body replay already authenticated this exact writer input.
+        content = _file(body["source"], reader).content
     original_bibs = tuple(
         (str(producer_path(custody, root, directory / f"semantic-bibliography-{index}.bib")), data)
         for index, (_, data) in enumerate(bibliographies)

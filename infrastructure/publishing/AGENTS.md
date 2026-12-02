@@ -1,13 +1,12 @@
 # Publishing Module
 
-The coordinated publication refresh v3 plan owns one explicit dependent consumer:
-Pitch reads COUNTS/version facts into chart DATA and PDF/PPTX content. Default
-refresh runs canonical Stage 02 then the existing refresh sequentially for Pitch,
-in the same provider wave and prepared authentic SDK. It retains fifteen tracked
-publication-copy projects and nine unchanged rebinds. Rebind-only still routes all
-25 projects through strict unchanged-output revalidation with no analysis/render
-fallback. Source-bound input/producer hashes add no generated ownership; only the
-existing tracked regular output/sheaf paths may enter the reviewed patch.
+The coordinated publication refresh v4 plan regenerates all 25 canonical public
+projects. For Pitch, Autoresearch, Code and Search it first runs canonical Stage 02
+in the same prepared provider wave. A failed analysis stops that project's
+refresh. Source-bound input and producer hashes preserve custody. Generated
+ownership comes from tracked output and sheaf paths and verified artifact
+manifest transitions. Rebind-only routes all 25 projects through strict
+unchanged-output revalidation without analysis or rendering.
 
 The hosted controller runs plan, locked preparation, generation, candidate,
 strict verification and capture in one `run` payload under the existing fresh
@@ -43,7 +42,7 @@ The Publishing module provides tools for academic publishing workflows. It enabl
 | `release/release_workflow.py` | Unified GitHub + Zenodo + DOI + re-render orchestration |
 | `release/release_workflow_zenodo.py` | Reserve-first DOI phase + `publish_zenodo_for_release` (leaf of release workflow) |
 | `root_release_contract.py` | Fail-closed root tag/package/changelog identity gate; exemplar releases stay on standalone repositories |
-| `publication_refresh.py`, `publication_refresh_custody.py`, `release_provider_graph.py` | Exact-Source artifact-only publication-copy refresh, current provider scheduling, confined disposable candidate and both original strict committed-tree gates; see [operator guide](../../docs/maintenance/publication-refresh.md). |
+| `publication_refresh.py`, `publication_refresh_custody.py`, `release_provider_graph.py` | Exact-Source artifact-only publication-copy refresh, current provider scheduling, confined disposable candidate and both original strict committed-tree gates; see [operator guide](https://github.com/docxology/template/blob/main/docs/maintenance/publication-refresh.md). |
 | `release_plan.py`, `release_plan_transaction.py` | Exact-input coordinated Root patch/minor plan, locked SDK/manuscript bindings and retained compensating rollback; stale inputs or foreign edits refuse application. Planning and application grant no publication authority. |
 | `release_acceptance.py` | Root 4+ hosted handoff admission: exact same-repository run/revision, bounded public evidence archive, aggregate receipt hash, and complete source-owned candidate profile |
 | `composed_receipt.py` | `validate_composed_receipt` reads a bounded per-class acceptance receipt, requires the complete current profile at the actual Git revision, and checks each producer declaration, artifact hash and class closure. Hosted-only classes require authenticated origin-read capability; origin state distinguishes `observed` from unresolved `declared` metadata, and a resolved failed, incomplete or wrong-revision run refuses. Admission rechecks source/artifact currency and performs no publication. |
@@ -68,8 +67,8 @@ The Publishing module provides tools for academic publishing workflows. It enabl
 | `upload_runner.py` | `UploadTargets`, `CORE_UPLOADERS`, `OPTIONAL_UPLOADERS`, `select_jobs`, `run_uploads` — reusable multi-platform upload dispatch (dry-run by default; per-platform failure never aborts the batch) |
 | `metadata/metadata_export.py` | `build_citation_cff`, `build_codemeta` / `build_codemeta_json`, `build_zenodo` / `build_zenodo_json`, `write_metadata_files`, `write_metadata_for_config_path` — generate `CITATION.cff`, `codemeta.json`, and `.zenodo.json` from a parsed `manuscript/config.yaml`, with `paper` fields taking precedence and a complete `book`-schema fallback (optional `released_date` for byte-stable output) |
 | `standalone_mirror.py` | `sync_exemplar`, `populate_mirror_tree` — mirror a roster-admitted public exemplar with retained publication evidence and explicit reviewed source removals; tracked public project/resource providers are materialized through confined reads. Source/provider admission (`clean_source_revision`, `declared_repository`, `tracked_relative_paths`, committed-inventory verification) is `_standalone_mirror_source.py`; committed-export/receipt parity (`_assert_source_current`, `validate_publication_commit`) is `_standalone_mirror_verify.py` |
-| `standalone_install_projection.py`, `standalone_install_lock.py` | Opt-in versioned standalone installation projection and independent reconstruction: exact schema-2 originals stay separate from Git-pinned installation fields; see [`standalone-install-projection.md`](../../docs/guides/standalone-install-projection.md) |
-| `publication_tree.py` | Destination-bound ownership, exact reviewed removal plans, retained quarantine and no-clobber rollback. Managed export parity is separate from preserved publication evidence and whole-tree parity; see [`publication-removals.md`](../../docs/guides/publication-removals.md) |
+| `standalone_install_projection.py`, `standalone_install_lock.py` | Opt-in versioned standalone installation projection and independent reconstruction: exact schema-2 originals stay separate from Git-pinned installation fields; see [`standalone-install-projection.md`](https://github.com/docxology/template/blob/main/docs/guides/standalone-install-projection.md) |
+| `publication_tree.py` | Destination-bound ownership, exact reviewed removal plans, retained quarantine and no-clobber rollback. Managed export parity is separate from preserved publication evidence and whole-tree parity; see [`publication-removals.md`](https://github.com/docxology/template/blob/main/docs/guides/publication-removals.md) |
 | `metadata/metadata_export_cli.py` | `main` — `metadata-export` CLI writing the citation/archival metadata files for a project (`python -m infrastructure.publishing.metadata.metadata_export_cli metadata-export --project <name>`) |
 | `infrastructure/metadata/metadata_package.py` | Shared metadata package builder; publishing consumers import this canonical rendering-safe leaf directly |
 | `metadata/metadata_stage.py` | `run_metadata_package` — thin stage orchestrator: resolve project, load config, build ebook metadata, write the package into `output/metadata/` |
@@ -573,7 +572,7 @@ uv run python scripts/publish/publish_project_release.py \
   --production
 ```
 
-Environment: `GITHUB_TOKEN`, `GITHUB_REPO`, `ZENODO_SANDBOX_TOKEN` (sandbox) or `ZENODO_PROD_TOKEN` / `ZENODO_TOKEN` (production). Metadata is read from `projects/{name}/manuscript/config.yaml` and `00_abstract.md`. The default workflow publishes to **Zenodo first**, patches the live deposition description with the minted DOI (best-effort via `patch_deposition_description`), then creates the GitHub release (body includes DOI, Zenodo URL, GitHub URL, version, and PDF hash), writes `publication.doi`, and re-renders locally. With `--reserve-doi-first`, the workflow creates a Zenodo draft, reserves the version DOI, writes the concept DOI to `publication.doi` and the version DOI to `publication.version_doi`, re-renders first, uploads the DOI-bearing PDF to that draft, publishes, and only then creates the GitHub release. Deposit descriptions use plaintext normalization (`abstract_plaintext.py`); see [`docs/guides/publishing-guide.md`](../../docs/guides/publishing-guide.md).
+Environment: `GITHUB_TOKEN`, `GITHUB_REPO`, `ZENODO_SANDBOX_TOKEN` (sandbox) or `ZENODO_PROD_TOKEN` / `ZENODO_TOKEN` (production). Metadata is read from `projects/{name}/manuscript/config.yaml` and `00_abstract.md`. The default workflow publishes to **Zenodo first**, patches the live deposition description with the minted DOI (best-effort via `patch_deposition_description`), then creates the GitHub release (body includes DOI, Zenodo URL, GitHub URL, version, and PDF hash), writes `publication.doi`, and re-renders locally. With `--reserve-doi-first`, the workflow creates a Zenodo draft, reserves the version DOI, writes the concept DOI to `publication.doi` and the version DOI to `publication.version_doi`, re-renders first, uploads the DOI-bearing PDF to that draft, publishes, and only then creates the GitHub release. Deposit descriptions use plaintext normalization (`abstract_plaintext.py`); see [`docs/guides/publishing-guide.md`](https://github.com/docxology/template/blob/main/docs/guides/publishing-guide.md).
 
 `publish_to_zenodo` and `publish_new_version_to_zenodo` return `PublishResult(doi, deposition_id)` from `infrastructure.publishing.zenodo.models`.
 
@@ -584,6 +583,8 @@ from infrastructure.publishing.zenodo import ZenodoClient, ZenodoConfig
 ```
 
 ## Testing
+
+Run these tests from the root of a Template checkout.
 
 ```bash
 uv run pytest tests/infra_tests/publishing/

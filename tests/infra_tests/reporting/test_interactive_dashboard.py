@@ -387,6 +387,34 @@ class TestPlaintextRendering:
 
 
 class TestWriteRoundTrip:
+    def test_exports_honor_source_date_epoch(self, dash, tmp_path, monkeypatch):
+        monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")
+        expected = "2023-11-14T22:13:20Z"
+        dash.set_payload({"points": [1, 2]})
+        dash.add_panel(Panel(panel_id="series", title="Series", traces=[{"x": [1, 2], "y": [3, 4]}]))
+        dash.add_invariant(Invariant("complete", actual=2, expected=2))
+
+        def export(directory):
+            return dash.write(
+                html_path=directory / "dashboard.html",
+                json_path=directory / "payload.json",
+                txt_path=directory / "summary.txt",
+                invariants_path=directory / "invariants.txt",
+            )
+
+        first = export(tmp_path / "first")
+        second = export(tmp_path / "second")
+        assert dash.to_json()["generated_utc"] == expected
+        assert json.loads(first["json"].read_text(encoding="utf-8"))["generated_utc"] == expected
+        html = first["html"].read_text(encoding="utf-8")
+        assert f'"generated_utc": "{expected}"' in html
+        assert f"generated: <code>{expected}</code>" in html
+        for name in ("summary", "invariants"):
+            assert expected in first[name].read_text(encoding="utf-8")
+        assert {key: path.read_bytes() for key, path in first.items()} == {
+            key: path.read_bytes() for key, path in second.items()
+        }
+
     def test_html_json_invariants_summary(self, tmp_path):
         d = InteractiveDashboard(title="X", subtitle="sub", project_name="proj")
         d.set_payload({"x": np.linspace(0, 1, 5).tolist()})

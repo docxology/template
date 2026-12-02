@@ -464,12 +464,17 @@ figure(s) with validity `false`.
 
 : Review-gate decisions from `output/data/review_decisions.json`. {#tbl:review-gates}
 
-| Benchmark task | Status | Score | Grading output |
-| --- | --- | --- | --- |
-| readiness-smoke | graded | 1 | `output/reports/benchmark_readiness_smoke.json` |
-| ml-loop-score | graded | 1 | `output/reports/ml_benchmark_score.json` |
+| Benchmark task | Status | Score |
+| --- | --- | --- |
+| readiness-smoke | graded | 1 |
+| ml-loop-score | graded | 1 |
 
 : Benchmark grading table from `output/data/benchmark_scores.json`. {#tbl:benchmark-scores}
+
+Grading report paths
+
+- `readiness-smoke` — `output/reports/benchmark_readiness_smoke.json`
+- `ml-loop-score` — `output/reports/ml_benchmark_score.json`
 
 | Phase | Order | Group | Declared artifacts | Description |
 | --- | --- | --- | --- | --- |

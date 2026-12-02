@@ -109,7 +109,14 @@ def test_actual_private_adapter_loader_rejects_changed_packaged_asset(tmp_path: 
 
 @pytest.mark.parametrize(
     ("field", "value"),
-    [("font_embed", True), ("viewport_width", True), ("viewport_height", 1400), ("source_used_face_embedding", False)],
+    [
+        ("font_embed", True),
+        ("viewport_width", True),
+        ("viewport_height", 1400),
+        ("source_used_face_embedding", False),
+        ("hand_drawn_seed", 0),
+        ("hand_drawn_seed", True),
+    ],
 )
 def test_current122_cannot_borrow_legacy_or_malformed_render_profiles(field: str, value: object) -> None:
     profile = rendering_profile("12.2.0")
@@ -134,8 +141,33 @@ def test_current122_literal_request_keeps_its_distinct_fixed_native_namespace() 
     )
     assert request["render_profile"] == rendering_profile("12.2.0")
     assert request["render_profile"]["font_embed"] is False
+    assert request["render_profile"]["hand_drawn_seed"] == 1
     assert rendering_profile("12.0.0")["font_embed"] is True
     assert rendering_profile("11.16.0")["font_embed"] is False
+    assert "hand_drawn_seed" not in rendering_profile("12.0.0")
+    assert "hand_drawn_seed" not in rendering_profile("11.16.0")
+
+
+def test_current122_standalone_retains_seed_and_caller_viewport() -> None:
+    request = json.loads(
+        _mermaid_v122.standalone_request_bytes(
+            Path("/runtime/package"),
+            Path("/data/original.mmd"),
+            Path("/data/original.png"),
+            None,
+            width=640,
+            height=480,
+            background="ivory",
+        )
+    )
+    assert request["schema_version"] == "template-mermaid-v122-standalone-viewport-licensed-font-request-v1"
+    assert request["render_profile"] == {
+        **rendering_profile("12.2.0"),
+        "viewport_width": 640,
+        "viewport_height": 480,
+        "background_color": "ivory",
+    }
+    assert request["render_profile"]["hand_drawn_seed"] == 1
 
 
 @pytest.mark.parametrize("version", ["11.16.0", "12.2.0"])

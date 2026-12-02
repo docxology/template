@@ -15,7 +15,7 @@ from ..core._runtime import experiment_config, get_logger, project_root
 
 
 def generate_step_size_sensitivity_plot(results: Any, config: ExperimentConfig | None = None) -> Any:
-    """Generate step size sensitivity analysis with expanded range."""
+    """Plot termination iterations and objective values across the sensitivity grid."""
     del results  # sweep uses unified α grid from sweeps.sensitivity_sweep
     logger = get_logger()
     logger.info("Generating step size sensitivity plot...")
@@ -46,17 +46,17 @@ def generate_step_size_sensitivity_plot(results: Any, config: ExperimentConfig |
         markeredgewidth=VIZ_CONFIG["lines"]["markeredgewidth"],
     )
     ax1.set_xlabel("Step Size (α)")
-    ax1.set_ylabel("Iterations to Convergence")
-    ax1.set_title(
-        "Convergence Speed vs Step Size\nIterations decrease geometrically with α",
-        pad=12,
-    )
+    ax1.set_ylabel("Iterations at Termination")
+    ax1.set_title("Termination vs Step Size", pad=12)
     ax1.set_xscale("log")
     ax1.set_yscale("log")
 
+    ax1.axhline(cfg.max_iterations, linestyle="--", color=color_secondary, label="Iteration cap")
+    ax1.legend(loc="best")
+    middle = len(sweep_alphas) // 2
     for x, y in [
         (sweep_alphas[0], sweep_iters[0]),
-        (sweep_alphas[4], sweep_iters[4]),
+        (sweep_alphas[middle], sweep_iters[middle]),
         (sweep_alphas[-1], sweep_iters[-1]),
     ]:
         ax1.annotate(
@@ -99,10 +99,7 @@ def generate_step_size_sensitivity_plot(results: Any, config: ExperimentConfig |
     )
     ax2.set_xlabel("Step Size (α)")
     ax2.set_ylabel("Final Objective Value")
-    ax2.set_title(
-        f"Solution Quality vs Step Size\nAll stable step sizes reach f(x*)={f_star:.4g}",
-        pad=12,
-    )
+    ax2.set_title("Final Objective by Step Size", pad=12)
     ax2.legend(loc="upper right", fontsize=VIZ_CONFIG["fonts"]["legend"])
     ax2.set_xscale("log")
     ax2.set_ylim(f_star - 0.1, 0.1)
@@ -111,8 +108,9 @@ def generate_step_size_sensitivity_plot(results: Any, config: ExperimentConfig |
     output_dir = project_root("src.figures") / "output" / "figures"
     output_dir.mkdir(parents=True, exist_ok=True)
     plot_path = output_dir / "step_size_sensitivity.png"
-    if not save_analysis_figure(project_root("src.figures"), plot_path, fig):
-        plt.savefig(plot_path, dpi=300, bbox_inches="tight", facecolor="white", edgecolor="none")
+    dpi = VIZ_CONFIG["figure"]["dpi"]
+    if not save_analysis_figure(project_root("src.figures"), plot_path, fig, dpi=dpi):
+        plt.savefig(plot_path, dpi=dpi, bbox_inches="tight", facecolor="white", edgecolor="none")
     plt.close()
 
     logger.info("Saved step size sensitivity plot to: %s", plot_path)

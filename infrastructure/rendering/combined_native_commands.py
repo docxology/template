@@ -102,24 +102,38 @@ def html_metadata_arguments(configuration: object) -> list[str]:
     if not isinstance(configuration, dict):
         return []
     paper = configuration.get("paper") or {}
+    book = configuration.get("book") or {}
     if not isinstance(paper, dict):
         return []
+    if not isinstance(book, dict):
+        book = {}
     arguments = ["--metadata=linkReferences:true"]
-    title, subtitle = paper.get("title"), paper.get("subtitle")
-    description = paper.get("description") or subtitle
+    title = paper.get("title") or book.get("title")
+    subtitle = paper.get("subtitle") or book.get("subtitle")
+    description = paper.get("description") or book.get("description") or subtitle
     if title:
         arguments.extend([f"--metadata=title:{title}", f"--metadata=pagetitle:{title}"])
     if subtitle:
         arguments.append(f"--metadata=subtitle:{subtitle}")
     if description:
         arguments.append(f"--metadata=description:{description}")
-    for entry in configuration.get("authors") or []:
+    authors = configuration.get("authors") or []
+    author_added = False
+    for entry in authors:
         if isinstance(entry, dict) and entry.get("name"):
             arguments.append(f"--metadata=author:{entry['name']}")
+            author_added = True
         elif isinstance(entry, str) and entry:
             arguments.append(f"--metadata=author:{entry}")
+            author_added = True
+    if not author_added and book.get("author"):
+        arguments.append(f"--metadata=author:{book['author']}")
     metadata = configuration.get("metadata")
-    language = str(metadata.get("language") or "en") if isinstance(metadata, dict) else "en"
+    language = (
+        str(metadata.get("language"))
+        if isinstance(metadata, dict) and metadata.get("language")
+        else str(book.get("language") or "en")
+    )
     if language:
         arguments.append(f"--metadata=lang:{language}")
     return arguments

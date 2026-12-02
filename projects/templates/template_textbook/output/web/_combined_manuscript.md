@@ -1,3 +1,11 @@
+---
+header-includes:
+  - |
+    ```{=latex}
+    \usepackage{setspace}
+    ```
+---
+
 # Front Matter {#sec:front_matter}
 
 ## About this book
@@ -4182,7 +4190,7 @@ A multi-panel composite ([@fig:gallery_multipanel]):
 ![A 2×2 composite: line, scatter, bar, and histogram
 panels.](../figures/gallery/gallery_multipanel.png){#fig:gallery_multipanel width=85%}
 
-The full plot-type gallery lives in `../figures/gallery/` and includes:
+The full plot-type gallery lives in `output/figures/gallery/` and includes:
 line, scatter-with-fit, bar, grouped bar, horizontal bar, histogram, box,
 violin, heatmap, contour, quiver field, step, stacked area, error bars, log-log,
 pie, annotated, and multi-panel. The chapters use the model curves and instructional error bars; the remaining plots demonstrate alternative presentations.

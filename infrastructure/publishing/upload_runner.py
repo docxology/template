@@ -14,9 +14,16 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
+
+from infrastructure.publishing.static_site._site_payload import (
+    manuscript_site_sources,
+    stage_manuscript_site,
+    validate_staged_manuscript_site,
+)
 
 # A single uploader: (targets, commit, env) -> receipt dict.
 Uploader = Callable[["UploadTargets", bool, Mapping[str, str]], dict[str, Any]]
@@ -198,6 +205,21 @@ class UploadRun:
         return all(r.get("status") != "error" for r in self.results.values())
 
 
+def _upload_manuscript_netlify(
+    targets: UploadTargets,
+    sources: Mapping[str, Path],
+    preflight: Mapping[str, object],
+    commit: bool,
+    env: Mapping[str, str],
+) -> dict[str, Any]:
+    with TemporaryDirectory(prefix="template-netlify-") as temporary:
+        site_root = Path(temporary).resolve(strict=True)
+        stage_manuscript_site(targets.web_dir.absolute(), site_root, sources)
+        validate_staged_manuscript_site(site_root, sources, targets.project_root.absolute(), preflight)
+        job_targets = replace(targets, web_dir=site_root) if commit else targets
+        return upload_netlify(job_targets, commit, env)
+
+
 def run_uploads(
     targets: UploadTargets,
     *,
@@ -213,6 +235,8 @@ def run_uploads(
         raise ValueError("upload safety context requires both repo_root and project_name")
     if commit and targets.repo_root is None:
         raise ValueError("real uploads require repo_root and project_name safety context")
+    netlify_sources: dict[str, Path] | None = None
+    netlify_plan_error: Exception | None = None
     if targets.repo_root is not None and targets.project_name is not None:
         from infrastructure.publishing.preflight import publishing_preflight
 
@@ -222,6 +246,14 @@ def run_uploads(
             if not targets.web_dir.is_dir():
                 raise ValueError(f"publishing web payload directory does not exist: {targets.web_dir}")
             payload_paths.extend(path for path in sorted(targets.web_dir.rglob("*")) if path.is_file())
+            web_dir = targets.web_dir.absolute()
+            if jobs.get("netlify") is upload_netlify and web_dir == targets.project_root.absolute() / "output" / "web":
+                try:
+                    netlify_sources = manuscript_site_sources(web_dir)
+                except (OSError, ValueError) as exc:
+                    netlify_plan_error = exc
+                else:
+                    payload_paths.extend(path for path in netlify_sources.values() if not path.is_relative_to(web_dir))
 
         credential_keys = {
             "github": "GITHUB_TOKEN",
@@ -254,6 +286,15 @@ def run_uploads(
             provider_env["GITHUB_REPO"] = preflight_targets["github"]
     for name, fn in jobs.items():
         try:
+            if name == "netlify":
+                if netlify_plan_error is not None:
+                    raise netlify_plan_error
+                if netlify_sources is not None:
+                    assert run.preflight is not None
+                    run.results[name] = _upload_manuscript_netlify(
+                        targets, netlify_sources, run.preflight, commit, provider_env
+                    )
+                    continue
             run.results[name] = fn(targets, commit, provider_env)
         except Exception as exc:  # noqa: BLE001 — report, never abort the batch
             message = str(exc)

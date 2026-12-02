@@ -814,11 +814,13 @@ function in its own module
 depends on interactive state or network access; every stage takes an
 immutable input and returns an immutable (or file-system-materialized)
 output.</p>
-<pre class="mermaid"><code>flowchart LR
-    A[Load Grammar] --&gt; B[Expand Spec]
-    B --&gt; C[Materialize Child]
-    C --&gt; D[Verify Integrity]
-    D --&gt; E[Seal + QR]</code></pre>
+<figure>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0003_70d9876b90a5.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
+src="../figures/mermaid_inline/web/inline_mermaid_0003_70d9876b90a5.png"
+style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
+data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Mermaid diagram</figcaption>
+</figure>
 <h3 data-number="3.2" id="stage-a-grammar-loading-and-validation"><span
 class="header-section-number">3.2</span> Stage A — Grammar loading and
 validation</h3>
@@ -919,12 +921,12 @@ expansion</h3>
 <code>grammar.slots</code> in declaration order and, for each slot,
 computes an index into that slot’s options via
 <code>_digest_index</code>:</p>
-<div class="sourceCode" id="cb4"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> _digest_index(seed, slot_name, ordinal, options):</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    key <span class="op">=</span> <span class="ss">f&quot;</span><span class="sc">{</span>seed<span class="sc">}</span><span class="ch">\x1f</span><span class="sc">{</span>slot_name<span class="sc">}</span><span class="ch">\x1f</span><span class="sc">{</span>ordinal<span class="sc">}</span><span class="ch">\x1f</span><span class="sc">{</span><span class="st">&#39;,&#39;</span><span class="sc">.</span>join(options)<span class="sc">}</span><span class="ss">&quot;</span></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    digest <span class="op">=</span> hashlib.sha256(key.encode()).digest()</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    value <span class="op">=</span> <span class="bu">int</span>.from_bytes(digest[:<span class="dv">8</span>], <span class="st">&quot;big&quot;</span>)</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> value <span class="op">%</span> <span class="bu">len</span>(options)</span></code></pre></div>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> _digest_index(seed, slot_name, ordinal, options):</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    key <span class="op">=</span> <span class="ss">f&quot;</span><span class="sc">{</span>seed<span class="sc">}</span><span class="ch">\x1f</span><span class="sc">{</span>slot_name<span class="sc">}</span><span class="ch">\x1f</span><span class="sc">{</span>ordinal<span class="sc">}</span><span class="ch">\x1f</span><span class="sc">{</span><span class="st">&#39;,&#39;</span><span class="sc">.</span>join(options)<span class="sc">}</span><span class="ss">&quot;</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    digest <span class="op">=</span> hashlib.sha256(key.encode()).digest()</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    value <span class="op">=</span> <span class="bu">int</span>.from_bytes(digest[:<span class="dv">8</span>], <span class="st">&quot;big&quot;</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> value <span class="op">%</span> <span class="bu">len</span>(options)</span></code></pre></div>
 <p>Four inputs — the seed, the slot’s own name, its ordinal position in
 the slot list, and the full joined option string — are concatenated with
 an ASCII unit-separator (<code>\x1f</code>) between fields and hashed

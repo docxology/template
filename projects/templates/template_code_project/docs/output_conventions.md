@@ -17,7 +17,7 @@ The project-relative `output/` directory (`projects/templates/template_code_proj
 ```mermaid
 flowchart TB
     OUT[output/]
-    OUT --> FIG[figures/<br/>Publication-quality PNG plots · 300 DPI]
+    OUT --> FIG[figures/<br/>Publication-quality PNG plots · 150 DPI]
     OUT --> DATA[data/<br/>Numerical results · CSV/JSON]
     OUT --> REP[reports/<br/>Analysis summaries · dashboards]
     OUT --> PDF[pdf/<br/>Final compiled PDF · Pandoc + LaTeX]
