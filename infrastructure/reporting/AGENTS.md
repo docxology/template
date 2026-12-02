@@ -341,6 +341,7 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_hosted_reader.py` | Cold installed Source reader with actual authenticated original custody. |
 | `native_hosted_transport_archive.py` | Closed Source-native archive bounds and confined member decoding. |
 | `native_html_hydration_ordinals.py` | Own HTML hydration ordinals in genuine body and original-source parsers. |
+| `native_html_mermaid_ordinals.py` | Carry exact ordinal markers through a verified Web Mermaid substitution. |
 | `native_hydration_reconstruction.py` | Actual Source/SDK-bound hydration and combined-byte reconstruction. |
 | `native_installed_custody_capture.py` | Observe the real cold installed SDK against its separately admitted wheel. |
 | `native_installed_invocation.py` | Cold installed SDK capture/controller invocation under the original clock. |
@@ -533,6 +534,10 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_tool_process_inputs.py` | Bounded native tool input/output observations shared by the real supervisor. |
 | `native_tool_producer.py` | Process-local Source-admitted producer custody, separate from portable readback. |
 | `native_tool_replay.py` | Portable native tool readback authenticated by live original launch custody. |
+| `native_web_mermaid_comparison.py` | Hold and independently replay the authored comparison AST for Web Mermaid. |
+| `native_web_mermaid_projection.py` | Independently reconstruct the exact declared Web writer bytes from held Stage data. |
+| `native_web_mermaid_semantic_source.py` | Authenticate the projected Web operand for independent HTML observers. |
+| `native_web_mermaid_source_call.py` | Hold the two fixed Web Mermaid Pandoc readers under native Stage custody. |
 | `native_workflow_transport.py` | Validate bounded transport DATA for the Source-declared upload steps. |
 | `readiness_receipts.py` | Source-bound acceptance profiles; receipts do not establish execution provenance. |
 | `release_readiness_artifacts.py` | Native archive structure and exact public source/export parity. |

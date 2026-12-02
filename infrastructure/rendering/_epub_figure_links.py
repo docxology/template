@@ -8,8 +8,6 @@ import tempfile
 import zipfile
 from copy import copy
 from pathlib import Path
-from xml.dom.minidom import Document
-from xml.parsers.expat import ExpatError
 
 from infrastructure.rendering._epub_package_validation import (
     _XHTML_NAMESPACE,
@@ -23,18 +21,24 @@ def _replace_figure_hrefs(payload: bytes, repairs: dict[int, _BrokenFigureLink])
     from defusedxml.common import DefusedXmlException
     from defusedxml.minidom import parseString
 
-    document: Document
     try:
-        with parseString(payload) as document:
-            anchors = document.getElementsByTagNameNS(_XHTML_NAMESPACE, "a")
-            for ordinal, issue in repairs.items():
-                if ordinal >= len(anchors) or anchors[ordinal].getAttribute("href") != issue.href:
-                    raise ValueError(f"EPUB figure link differs from its parsed source: {issue.member}")
-                assert issue.replacement is not None
-                anchors[ordinal].setAttribute("href", issue.replacement)
-            return document.toxml(encoding="utf-8")
-    except (DefusedXmlException, ExpatError, UnicodeError) as exc:
+        parsed = parseString(payload)
+    except (DefusedXmlException, Exception) as exc:
+        if isinstance(exc, (MemoryError, RecursionError)):
+            raise
         raise ValueError(f"cannot rewrite malformed EPUB figure links: {exc}") from exc
+
+    with parsed as document:
+        anchors = document.getElementsByTagNameNS(_XHTML_NAMESPACE, "a")
+        for ordinal, issue in repairs.items():
+            if ordinal >= len(anchors) or anchors[ordinal].getAttribute("href") != issue.href:
+                raise ValueError(f"EPUB figure link differs from its parsed source: {issue.member}")
+            assert issue.replacement is not None
+            anchors[ordinal].setAttribute("href", issue.replacement)
+        try:
+            return bytes(document.toxml(encoding="utf-8"))
+        except UnicodeError as exc:
+            raise ValueError(f"cannot rewrite malformed EPUB figure links: {exc}") from exc
 
 
 def apply_epub_figure_links(epub_path: Path) -> None:
