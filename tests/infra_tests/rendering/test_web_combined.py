@@ -137,3 +137,40 @@ class TestCombinedHtmlRendering:
             assert "#ref-jaynes2003probability" in content
             assert "#ref-shannon1948theory" in content
         assert validate_combined_html(tmp_path / "output", logger=getLogger(__name__))
+
+    def test_render_combined_uses_book_metadata_for_html_title(self, tmp_path):
+        import yaml
+
+        from infrastructure.rendering.config import RenderingConfig
+        from infrastructure.rendering.web_renderer import WebRenderer
+        from infrastructure.reporting.native_format_html_metadata import compile_html_config_metadata
+
+        manuscript_dir = tmp_path / "manuscript"
+        manuscript_dir.mkdir()
+        config_data = {
+            "book": {
+                "title": "The Template Textbook",
+                "subtitle": "Systems, Models, and Reproducible Research",
+                "author": "Daniel Ari Friedman",
+                "language": "en",
+            }
+        }
+        config_bytes = yaml.safe_dump(config_data, sort_keys=False).encode("utf-8")
+        (manuscript_dir / "config.yaml").write_bytes(config_bytes)
+        md = manuscript_dir / "01_intro.md"
+        md.write_text("# Chapter One\n\nBook content.\n", encoding="utf-8")
+
+        web_dir = tmp_path / "output" / "web"
+        config = RenderingConfig(web_dir=str(web_dir), output_dir=str(tmp_path / "output"))
+        result = WebRenderer(config).render_combined([md], manuscript_dir, "textbook")
+
+        html_text = result.read_text(encoding="utf-8")
+        assert "<title>The Template Textbook</title>" in html_text
+        assert "The Template Textbook" in html_text
+
+        witness = compile_html_config_metadata("manuscript/config.yaml", config_bytes)
+        paths = {row["key"]: row["source_path"] for row in witness["records"]}
+        assert paths["pagetitle"] == "book.title"
+        assert paths["title"] == "book.title"
+        assert paths["author"] == "book.author"
+        assert paths["lang"] == "book.language"

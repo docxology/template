@@ -183,6 +183,27 @@ class TestPreprocessCombinedMarkdown:
         assert "../output/figures/" not in result.content
         assert "output/figures/" not in result.content
 
+    def test_preserves_prose_inline_code_and_fenced_figure_literals(self):
+        content = (
+            "Figure producers stage asset bytes under `output/figures/` or output/figures/.\n\n"
+            "```markdown\n"
+            "![example](../../output/figures/example.png)\n"
+            "```\n\n"
+            "    ![indented](output/figures/indented.png)\n\n"
+            "[![nested](../../output/figures/thumb.png)](../output/figures/full.png)\n\n"
+            '> [bqref]: ../../../figures/chart.png "Quoted"\n'
+            "> ![bq][bqref]\n\n"
+            "See [the plot](output/figures/a.png) and `output/figures/a.png` on one line.\n"
+        )
+        result = preprocess_combined_markdown(content)
+        assert result.fig_paths_fixed == 4
+        assert "under `output/figures/` or output/figures/." in result.content
+        assert "![example](../../output/figures/example.png)" in result.content
+        assert "    ![indented](output/figures/indented.png)" in result.content
+        assert "[![nested](../figures/thumb.png)](../figures/full.png)" in result.content
+        assert '> [bqref]: ../figures/chart.png "Quoted"' in result.content
+        assert "See [the plot](../figures/a.png) and `output/figures/a.png` on one line." in result.content
+
     def test_manuscript_vars_substitution(self, tmp_path):
         vars_data = {"title": "My Paper", "version": "1.0"}
         vars_file = tmp_path / "manuscript_vars.yaml"

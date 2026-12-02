@@ -82,7 +82,7 @@ def canonicalize_pdf_to_path(source: Path, destination: Path, *, epoch: int) -> 
     # writing so every valid compiler output can receive a content-based ID.
     # pypdf currently exposes no public trailer-ID setter.
     placeholder = b"\x00" * 16
-    writer._ID = ArrayObject([ByteStringObject(placeholder), ByteStringObject(placeholder)])
+    writer._file_identifiers = ArrayObject([ByteStringObject(placeholder), ByteStringObject(placeholder)])
     _canonicalize_pdf_objects(writer._objects)  # pypdf has no public tree mutator
 
     metadata = {

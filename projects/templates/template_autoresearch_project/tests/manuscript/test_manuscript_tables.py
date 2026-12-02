@@ -288,7 +288,11 @@ def test_build_table_specs_generates_compact_registry_and_diagnostic_tables() ->
     assert "@fig:ml_candidate_scores" in tables["FIGURE_METHOD_TABLE"][0]
     assert "[candidate intervals](../data/ml_candidate_intervals.json)" in tables["FIGURE_METHOD_TABLE"][0]
     assert "mlp tanh 64" in tables["ML_CANDIDATE_LEDGER_TABLE"][0]
-    assert "`output/reports/score.json`" in tables["BENCHMARK_SCORE_TABLE"][0]
+    benchmark_table = tables["BENCHMARK_SCORE_TABLE"][0]
+    grades, report_paths = benchmark_table.split("\n\nGrading report paths\n\n")
+    assert grades.startswith("| Benchmark task | Status | Score |\n")
+    assert "| readiness-smoke | graded | 1 |" in grades
+    assert "`output/reports/score.json`" in report_paths
     assert "`fig:ml_candidate_scores`" in tables["FIGURE_QUALITY_TABLE"][0]
     assert "macro F1" in tables["BOOTSTRAP_INTERVAL_TABLE"][0]
     assert "objective selection" in tables["DIAGNOSTIC_BOUNDARY_TABLE"][0]

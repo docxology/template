@@ -9,6 +9,10 @@ from infrastructure.core.files import find_combined_pdf
 from infrastructure.core.logging.utils import get_logger, log_success, log_substep
 from infrastructure.core.project_paths import resolve_source_manuscript_dir
 from infrastructure.rendering._pdf_latex_validation import validate_pdf_structure
+from infrastructure.validation.content.pdf_page_bounds import (
+    check_pdf_page_bounds,
+    format_page_bounds_findings,
+)
 from infrastructure.validation.rendered_snapshot import declared_generated_manuscript_inputs
 
 logger = get_logger(__name__)
@@ -72,6 +76,12 @@ def validate_pdfs(project_root: Path) -> bool:
             file_size = pdf_file.stat().st_size
 
             if file_size > 0 and validate_pdf_structure(pdf_file):
+                if pdf_file.parent == pdf_dir:
+                    bounds_report = check_pdf_page_bounds(pdf_file)
+                    if not bounds_report.passed:
+                        for message in format_page_bounds_findings(bounds_report):
+                            logger.error("PDF page-bounds violation in %s: %s", pdf_file.name, message)
+                        continue
                 log_success(f"PDF valid: {pdf_file.name} ({file_size} bytes)", logger)
                 valid_count += 1
             elif file_size <= 0:

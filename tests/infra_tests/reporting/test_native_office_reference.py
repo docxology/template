@@ -370,3 +370,144 @@ def test_bounded_predictors_preserve_actual_pdf_decoder_bytes(predictor: int, en
     original = PDFStream(attrs, compressed).get_data()
     assert original == b"\x01\x02\x03\x02\x04\x06"
     assert _bounded_stream_data(PDFStream(attrs, compressed), 64) == original
+
+
+@pytest.mark.parametrize("kind", ("docx", "epub"))
+def test_office_semantics_preserves_admitted_mermaid_identity_across_frozen_assets(tmp_path: Path, kind: str) -> None:
+    pandoc = shutil.which("pandoc")
+    crossref = shutil.which("pandoc-crossref")
+    if pandoc is None or crossref is None:
+        pytest.skip("Pandoc and pandoc-crossref are required for native reference links")
+    import subprocess
+    from PIL import Image
+    from infrastructure.rendering.office_native_projection import office_semantics_filter_path
+    from infrastructure.rendering._pandoc_filters import formalism_filter_path
+    from infrastructure.reporting.native_format_acceptance_checks import parse_native_bytes
+    from infrastructure.reporting.native_office_reference import office_reference_metadata
+
+    diagrams = tmp_path / "figures" / "mermaid_inline"
+    diagrams.mkdir(parents=True)
+    mermaid_png = diagrams / "inline_mermaid_0001_12abcdef3456.png"
+    ordinary_png = tmp_path / "ordinary.png"
+    Image.new("RGB", (40, 30), "blue").save(mermaid_png)
+    Image.new("RGB", (40, 30), "green").save(ordinary_png)
+
+    admitted_rel = "../figures/mermaid_inline/inline_mermaid_0001_12abcdef3456.png"
+    alt = "Mermaid arrows connect nodes."
+    source_md = tmp_path / "source.md"
+    source_md.write_text(
+        "---\n"
+        f'office-admitted-mermaid-targets: ["{ordinary_png}"]\n'
+        "---\n\n"
+        "# Chapter One\n\n"
+        "::: {#fig:mermaid-owner .diagram}\n\n"
+        f'![Visible diagram caption.]({admitted_rel}){{width=82% data-template-max-height=4.2in alt="{alt}"}}\n\n'
+        ":::\n\n"
+        "::: {#fig:ordinary}\n\n"
+        f"![Ordinary caption.]({ordinary_png}){{data-template-max-height=4.2in}}\n\n"
+        ":::\n\n"
+        "# Chapter Two\n\n"
+        "See [@fig:mermaid-owner].\n",
+        encoding="utf-8",
+    )
+    semantics_lua = str(office_semantics_filter_path())
+    formalism_lua = str(formalism_filter_path())
+    unfiltered_ast = json.loads(
+        subprocess.check_output(
+            [pandoc, str(source_md), "--from=markdown+yaml_metadata_block", "--to=json", "--standalone"],
+            text=True,
+            timeout=30,
+        )
+    )
+    semantic_ast = json.loads(
+        subprocess.check_output(
+            [
+                pandoc,
+                str(source_md),
+                "--from=markdown+yaml_metadata_block",
+                "--to=json",
+                "--standalone",
+                f"--metadata=office-native-target:{kind}",
+                f"--metadata=office-admitted-mermaid-targets:{json.dumps([admitted_rel])}",
+                "--lua-filter",
+                semantics_lua,
+                "--lua-filter",
+                formalism_lua,
+                "--metadata=linkReferences:true",
+                "--filter",
+                crossref,
+                "--lua-filter",
+                semantics_lua,
+            ],
+            text=True,
+            timeout=30,
+        )
+    )
+    assert "office-admitted-mermaid-targets" not in semantic_ast["meta"]
+
+    frozen_mermaid = tmp_path / "source-figure-0.png"
+    frozen_ordinary = tmp_path / "source-figure-1.png"
+    frozen_mermaid.write_bytes(mermaid_png.read_bytes())
+    frozen_ordinary.write_bytes(ordinary_png.read_bytes())
+    pending = [unfiltered_ast["blocks"]]
+    while pending:
+        node = pending.pop()
+        if isinstance(node, dict):
+            if node.get("t") == "Image":
+                target = node["c"][2][0]
+                node["c"][2][0] = str(frozen_mermaid if target == admitted_rel else frozen_ordinary)
+            pending.extend(node.values())
+        elif isinstance(node, list):
+            pending.extend(node)
+    unfiltered_ast["meta"].pop("office-admitted-mermaid-targets", None)
+    unfiltered_ast["meta"]["office-admitted-mermaid-targets"] = office_reference_metadata([str(frozen_mermaid)])
+    ref_ast_path = tmp_path / "source-reference-ast.json"
+    ref_ast_path.write_text(json.dumps(unfiltered_ast), encoding="utf-8")
+    package = tmp_path / f"source-reference.{kind}"
+    subprocess.check_call(
+        [
+            pandoc,
+            str(ref_ast_path),
+            "--from=json",
+            f"--to={kind}",
+            "--standalone",
+            "--metadata=title:Mermaid Reference",
+            "--lua-filter",
+            semantics_lua,
+            "--lua-filter",
+            formalism_lua,
+            "--metadata=linkReferences:true",
+            "--filter",
+            crossref,
+            "--lua-filter",
+            semantics_lua,
+            "--output",
+            str(package),
+        ],
+        timeout=30,
+    )
+    if kind == "epub":
+        from infrastructure.rendering._epub_figure_links import apply_epub_figure_links
+
+        apply_epub_figure_links(package)
+        parse_native_bytes("epub", package.read_bytes())
+        xhtml = "{http://www.w3.org/1999/xhtml}"
+        with ZipFile(package) as archive:
+            ch1 = ElementTree.fromstring(archive.read("EPUB/text/ch001.xhtml"))
+            ch2 = ElementTree.fromstring(archive.read("EPUB/text/ch002.xhtml"))
+        [fig] = [n for n in ch1.iter(xhtml + "figure") if n.get("id") == "fig:mermaid-owner"]
+        assert "Visible diagram caption." in "".join(fig.itertext())
+        assert [n for n in ch1.iter(xhtml + "figure") if n.get("id") == "fig:ordinary"] == []
+        assert any(n.get("href") == "ch001.xhtml#fig:mermaid-owner" for n in ch2.iter(xhtml + "a"))
+    else:
+        word = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+        with ZipFile(package) as archive:
+            doc = ElementTree.fromstring(archive.read("word/document.xml"))
+        hashed = "_" + sha1(b"fig:mermaid-owner", usedforsecurity=False).hexdigest()[-39:]
+        [target] = [
+            n.get(word + "name")
+            for n in doc.iter(word + "bookmarkStart")
+            if n.get(word + "name") in ("fig:mermaid-owner", hashed)
+        ]
+        [link] = [n for n in doc.iter(word + "hyperlink") if n.get(word + "anchor") == target]
+        assert "".join(link.itertext()).strip() == "1"
