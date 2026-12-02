@@ -9,7 +9,7 @@ import platform
 import shutil
 import socket
 import tempfile
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from typing import Any, Iterator
 
@@ -111,9 +111,12 @@ class SourceCrossrefFilter:
                 if self.reader.read(binding["path"]).sha256 != binding["sha256"]:
                     raise ValueError("filter immutable paired declaration/parent launcher changed")
 
-    def observe(self, live: NativeLiveToolProcess) -> None:
+    def observe(self, live: NativeLiveToolProcess, *, _preverified: bool = False) -> None:
         """Authenticate socket PID and kernel birth through the real live Popen."""
-        self.verify()
+        if _preverified:
+            self._verify_data()
+        else:
+            self.verify()
         if type(live) is not NativeLiveToolProcess or self.actual is not None or not self.deadline <= live.deadline:
             raise ValueError("filter needs one actual finite live Pandoc operation")
         command = live.command
@@ -302,6 +305,7 @@ def prepare_source_crossref_filter(
     deadline: float,
     output_format: str,
     preobserved_provider_archive: dict[str, str] | None = None,
+    _enclosing_guard: bool = False,
 ) -> Iterator[SourceCrossrefFilter]:
     """Nominate current Source/SDK/wrapper before Pandoc consumes any filter JSON."""
     remaining(deadline)
@@ -391,7 +395,11 @@ def prepare_source_crossref_filter(
             listener.bind(endpoint)
             os.chmod(endpoint, 0o600)
             listener.listen(1)
-            with owner._verification_guard(reader, run_id=owner.run_id, deadline=deadline):
+            with (
+                nullcontext()
+                if _enclosing_guard
+                else owner._verification_guard(reader, run_id=owner.run_id, deadline=deadline)
+            ):
                 specification = {
                     "schema_version": SCHEMA,
                     "scope": scope,
@@ -460,7 +468,10 @@ def prepare_source_crossref_filter(
             filter_owner.environment = {**env, **source_environment(source)}
             try:
                 yield filter_owner
-                filter_owner.verify()
+                if _enclosing_guard:
+                    filter_owner._verify_data()
+                else:
+                    filter_owner.verify()
             finally:
                 filter_owner.close()
         finally:

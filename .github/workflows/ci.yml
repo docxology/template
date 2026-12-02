@@ -121,8 +121,8 @@ jobs:
     name: Prepare one genuine same-run Linux document store
     needs: [actionlint, lint, detect-projects]
     runs-on: ubuntu-24.04
-    # Preparation DATA only; the ordinary 75-minute envelope includes transport.
-    timeout-minutes: 75
+    # Preparation DATA only: 7200s provider operation plus bounded snapshot capture and upload.
+    timeout-minutes: 135
     outputs:
       snapshot-id: ${{ steps.snapshot-upload.outputs.artifact-id }}
       manifest-sha256: ${{ steps.snapshot.outputs.manifest-sha256 }}
