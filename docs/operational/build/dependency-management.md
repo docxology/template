@@ -50,45 +50,15 @@ uv --version
 
 ### pyproject.toml
 
-Dependencies are defined in `pyproject.toml`:
+The root [`pyproject.toml`](../../../pyproject.toml) defines the Python floor,
+package dependencies, development groups, and workspace configuration.
+Template requires Python 3.14 or newer. The repository default and exercised
+versions are documented in the [Python runtime support guide](../../maintenance/python-runtime-support.md).
 
-```toml
-[project]
-name = "research-project-template"
-requires-python = ">=3.10"
-dependencies = [
-    "numpy>=1.22",
-    "matplotlib>=3.7",
-    "pyyaml>=6.0",
-    "pillow>=10.0",
-]
-
-# The root pyproject.toml defines exactly one [project.scripts] console entry
-# point: `research-template = "infrastructure.orchestration.cli:main"`. For
-# everything else use `uv run pytest ...` or `uv run python scripts/...`
-# directly so commands execute inside the managed environment.
-
-[dependency-groups]
-# Development dependencies
-dev = [
-    "pytest>=7.0",
-    "pytest-cov>=4.0",
-    "mypy>=1.17.1",
-]
-
-[tool.uv]
-# uv-specific configuration
-managed = true  # Use uv's virtual environment management
-package = true  # Install Layer 1 and the research-template console entry point
-default-groups = ["dev", "rendering", "discopy", "steganography", "active-inference", "public-exemplars"]
-
-[tool.uv.workspace]
-# Workspace configuration for multi-project support
-# Currently empty in this repo — no project directory is registered as an
-# active uv workspace member; add an entry here only if a project needs its
-# own pyproject.toml resolved together with the root.
-members = []
-```
+The root installs one console entry point, `research-template`. Use
+`uv run pytest ...` or `uv run python scripts/...` to run the other commands in
+the managed environment. The `active-inference` development group is opt-in.
+Public projects with their own `pyproject.toml` and `uv.lock` resolve independently.
 
 ### Using uv with Commands
 
@@ -173,7 +143,7 @@ uv add numpy
 **Add with version constraint:**
 
 ```bash
-uv add "numpy>=1.22,<2.0"
+uv add "package-name>=1,<2"
 ```
 
 **Add development dependency:**
@@ -199,7 +169,9 @@ uv sync --upgrade
 **Update specific package:**
 
 ```bash
-uv add --upgrade package-name
+uv lock --upgrade-package package-name
+uv lock --check
+uv sync --locked
 ```
 
 **Update to latest compatible versions:**

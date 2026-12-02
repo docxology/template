@@ -1,10 +1,11 @@
 # Python runtime support
 
-Platform 4.3.0 requires Python 3.14 or newer. The repository default and release
-interpreter is Python 3.14. Required qualification covers Python 3.14 and 3.15
-for infrastructure and every canonical public exemplar. Root acceptance requires
-both supported minors on Linux and macOS. Declarations and profiling results do
-not establish a successful runtime qualification.
+The root [`pyproject.toml`](../../pyproject.toml) declares Python 3.14 or newer.
+[`.python-version`](../../.python-version) selects Python 3.14 as the repository
+default. The [platform acceptance workflow](../../.github/workflows/platform-required-acceptance.yml)
+runs Python 3.14 and 3.15 for infrastructure and the canonical public
+exemplars. Root acceptance requires both supported minors on Linux and macOS.
+Release qualification requires successful execution in that matrix.
 
 The previous Python 3.10/3.11 support belongs to platform 3.x. Raising the floor
 is a breaking platform change and does not relabel prior published releases.
@@ -69,6 +70,46 @@ uv run pytest tests/infra_tests/project/test_public_capabilities.py --no-cov -q
 uv run pytest tests/infra_tests/publishing/test_root_release_contract.py --no-cov -q
 uv lock --check
 ```
+
+## Updating standalone repositories
+
+Use CPython 3.15 as the primary interpreter for new or migrated environments once
+the repository's locked install, native tests, and build pass on the platforms
+it supports. Preserve each published support floor until the project makes a
+release decision about changing it. Include Python 3.14 in CI where it is a
+supported consumer runtime. Treat `requires-python` as the published floor,
+`.python-version` as the development default, and CI as the exercised versions.
+Update those files and the lock together when a runtime change affects resolution.
+
+With uv, update the dependency in its owning project using
+`uv lock --upgrade-package <package>` and confirm the result with
+`uv lock --check`. Run a locked install on every maintained interpreter and
+platform, followed by the relevant tests and build or manuscript render. For
+other languages follow the same pattern with their own runtime version file,
+package manifest, lockfile, and CI. Review transitive changes in the lock diff.
+
+## Profiling on CPython 3.15
+
+From the Template root, save a sampling profile of the normal PDF validation entry
+point. Choose a representative rendered artifact large enough for the sampling
+interval. The command uses a dedicated uv environment and the existing lock.
+
+```bash
+profile_dir="$(mktemp -d)"
+UV_PROJECT_ENVIRONMENT="$profile_dir/venv" uv run --locked --python 3.15 \
+    python -m profiling.sampling run --mode wall --duration 10 --pstats \
+    -o "$profile_dir/template-cpu.pstats" -m infrastructure.validation.cli \
+    pdf /path/to/sample.pdf
+```
+
+Record the toolchain, input, and elapsed time for the same workload before and
+after a change. Use repeated runs without profiling to measure runtime, keep the
+input and dependency versions fixed, and check that results agree. Run the
+focused correctness tests on the supported Python versions before updating
+claims or promoting a runtime. Use `python -m profiling.tracing` when you need
+exact Python call counts. [Python sampling profiler documentation](https://docs.python.org/3.15/library/profiling.sampling.html)
+
+## Release acceptance
 
 The release-readiness dashboard derives required acceptance from all canonical
 public projects and their source-owned unpaid capability declarations. It uses
