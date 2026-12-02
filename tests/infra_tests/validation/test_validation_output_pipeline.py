@@ -7,12 +7,15 @@ Follows No Mocks Policy — real files and monkeypatch for repo-root isolation o
 
 from __future__ import annotations
 
+import functools
+import io
 import json
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+from pypdf import PdfWriter
 import pytest
 
 from infrastructure.core.pipeline.artifacts import ArtifactManifest, ArtifactManifestEntry, compute_sha256
@@ -134,8 +137,13 @@ def test_generated_deep_markdown_uses_consumed_root_context(tmp_path: Path, file
     assert "@approved_reference" not in diagnostics
 
 
+@functools.lru_cache(maxsize=1)
 def _minimal_structural_pdf() -> bytes:
-    return b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\nstartxref\n0\n%%EOF\n"
+    buf = io.BytesIO()
+    writer = PdfWriter()
+    writer.add_blank_page(width=612, height=792)
+    writer.write(buf)
+    return buf.getvalue()
 
 
 def test_validation_stage_resolves_project_beside_entrypoint_with_independent_sdk(tmp_path: Path) -> None:

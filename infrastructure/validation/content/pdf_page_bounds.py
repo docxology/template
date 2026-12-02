@@ -273,25 +273,41 @@ def check_pdf_page_bounds(
 ) -> PageBoundsReport:
     """Validate painted text and named equation destinations against each page's visible crop."""
     from pypdf import PdfReader
+    from pypdf.errors import PyPdfError
 
-    reader = PdfReader(str(pdf_path))
-    is_beamer = _is_beamer_pdf(reader, pdf_path)
-    page_boxes = [_visible_box_from_pypdf_page(page) for page in reader.pages]
-
-    dest_findings = _collect_equation_destination_findings(reader, page_boxes, tolerance_pt=tolerance_pt)
     try:
-        text_findings = _collect_text_findings_pdfplumber(
-            pdf_path,
-            page_boxes,
-            is_beamer=is_beamer,
-            tolerance_pt=tolerance_pt,
-        )
-    except ImportError:
-        text_findings = _collect_text_findings_pypdf(
-            reader,
-            page_boxes,
-            is_beamer=is_beamer,
-            tolerance_pt=tolerance_pt,
+        reader = PdfReader(str(pdf_path))
+        is_beamer = _is_beamer_pdf(reader, pdf_path)
+        page_boxes = [_visible_box_from_pypdf_page(page) for page in reader.pages]
+
+        dest_findings = _collect_equation_destination_findings(reader, page_boxes, tolerance_pt=tolerance_pt)
+        try:
+            text_findings = _collect_text_findings_pdfplumber(
+                pdf_path,
+                page_boxes,
+                is_beamer=is_beamer,
+                tolerance_pt=tolerance_pt,
+            )
+        except ImportError:
+            text_findings = _collect_text_findings_pypdf(
+                reader,
+                page_boxes,
+                is_beamer=is_beamer,
+                tolerance_pt=tolerance_pt,
+            )
+    except (PyPdfError, OSError, ValueError) as exc:
+        return PageBoundsReport(
+            pdf_path=pdf_path,
+            pages_checked=0,
+            is_beamer=False,
+            findings=(
+                PageBoundsFinding(
+                    kind="corrupt_pdf",
+                    page=1,
+                    detail=f"cannot parse PDF ({exc})",
+                    snippet=pdf_path.name,
+                ),
+            ),
         )
 
     combined = (*text_findings, *dest_findings)[:_MAX_FINDINGS_PER_PDF]

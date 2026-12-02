@@ -39960,7 +39960,7 @@
     },
     {
       "path": "tests/infra_tests/validation/test_validation_output_pipeline.py",
-      "source_sha256": "de37853bc7555e5a6ba8bc6fa969d4f2cfe483a24b48cda3d090998036e2c90e",
+      "source_sha256": "dfe67f6403649af9a7a25e3a178640f7f37f2cb70356f91f2755e56127047f90",
       "families": [
         "tests/infra_tests/validation/test_validation_output_pipeline.py::TestClaimVerificationGate::test_enabled_via_config_adds_claim_verification_summary",
         "tests/infra_tests/validation/test_validation_output_pipeline.py::TestExecuteValidationPipeline::test_docs_manuscript_figure_references_reach_registry_validation",
@@ -40019,7 +40019,7 @@
         "tests/infra_tests/validation/test_validation_output_pipeline.py::test_validate_project_design_includes_autoresearch_when_configured",
         "tests/infra_tests/validation/test_validation_output_pipeline.py::test_validation_stage_resolves_project_beside_entrypoint_with_independent_sdk"
       ],
-      "family_observations_sha256": "0aeeb82731491525d6f593832ee10a71443034fdecdcd6fdbca297da0ce3aa86",
+      "family_observations_sha256": "b0b90fdb33b81335fc03bfd8af0def018c50620b29288a64997ea34dd408cf81",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -40037,42 +40037,42 @@
         {
           "line": 28,
           "path": "tests/infra_tests/validation/test_validation_output_pipeline.py",
-          "source_sha256": "de37853bc7555e5a6ba8bc6fa969d4f2cfe483a24b48cda3d090998036e2c90e"
+          "source_sha256": "dfe67f6403649af9a7a25e3a178640f7f37f2cb70356f91f2755e56127047f90"
         },
         {
           "line": 55,
           "path": "tests/infra_tests/validation/test_validation_output_pipeline.py",
-          "source_sha256": "de37853bc7555e5a6ba8bc6fa969d4f2cfe483a24b48cda3d090998036e2c90e"
+          "source_sha256": "dfe67f6403649af9a7a25e3a178640f7f37f2cb70356f91f2755e56127047f90"
         },
         {
           "line": 81,
           "path": "tests/infra_tests/validation/test_validation_output_pipeline.py",
-          "source_sha256": "de37853bc7555e5a6ba8bc6fa969d4f2cfe483a24b48cda3d090998036e2c90e"
+          "source_sha256": "dfe67f6403649af9a7a25e3a178640f7f37f2cb70356f91f2755e56127047f90"
         },
         {
           "line": 99,
           "path": "tests/infra_tests/validation/test_validation_output_pipeline.py",
-          "source_sha256": "de37853bc7555e5a6ba8bc6fa969d4f2cfe483a24b48cda3d090998036e2c90e"
+          "source_sha256": "dfe67f6403649af9a7a25e3a178640f7f37f2cb70356f91f2755e56127047f90"
         },
         {
           "line": 135,
           "path": "tests/infra_tests/validation/test_validation_output_pipeline.py",
-          "source_sha256": "de37853bc7555e5a6ba8bc6fa969d4f2cfe483a24b48cda3d090998036e2c90e"
+          "source_sha256": "dfe67f6403649af9a7a25e3a178640f7f37f2cb70356f91f2755e56127047f90"
         },
         {
           "line": 139,
           "path": "tests/infra_tests/validation/test_validation_output_pipeline.py",
-          "source_sha256": "de37853bc7555e5a6ba8bc6fa969d4f2cfe483a24b48cda3d090998036e2c90e"
+          "source_sha256": "dfe67f6403649af9a7a25e3a178640f7f37f2cb70356f91f2755e56127047f90"
         },
         {
-          "line": 161,
+          "line": 169,
           "path": "tests/infra_tests/validation/test_validation_output_pipeline.py",
-          "source_sha256": "de37853bc7555e5a6ba8bc6fa969d4f2cfe483a24b48cda3d090998036e2c90e"
+          "source_sha256": "dfe67f6403649af9a7a25e3a178640f7f37f2cb70356f91f2755e56127047f90"
         },
         {
-          "line": 676,
+          "line": 684,
           "path": "tests/infra_tests/validation/test_validation_output_pipeline.py",
-          "source_sha256": "de37853bc7555e5a6ba8bc6fa969d4f2cfe483a24b48cda3d090998036e2c90e"
+          "source_sha256": "dfe67f6403649af9a7a25e3a178640f7f37f2cb70356f91f2755e56127047f90"
         }
       ]
     },

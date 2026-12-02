@@ -1,6 +1,6 @@
 {
   "decoded_bytes": 7130535,
-  "decoded_sha256": "9ef725ac1306c5f443b82b02518fe4df3cb5c80fcbd6da762f74525e80ea006e",
+  "decoded_sha256": "9c9901a828c48e353bae90a1072719552eceec4b85f274c25e5632ebedc0db41",
   "encoding": "canonical-json-zlib-9-base64-parts",
   "parts": [
     {
@@ -26,14 +26,14 @@
     {
       "bytes": 262216,
       "ordinal": 4,
-      "sha256": "10cfc86b8aba8f0cee9201242708b22cf690a3ede0c74708167f6b6430a096f7"
+      "sha256": "fab521809a639851b45dba8b3c9c9a8771835066f1b3f5529134d2a88b0ff3f7"
     },
     {
-      "bytes": 5216,
+      "bytes": 5240,
       "ordinal": 5,
-      "sha256": "c5d5a497c3afcf9c5c6ae88756b0f8a055f2cd5b78120e2515d92ead75d479b2"
+      "sha256": "742f3daba5c64d777de64d8a42b455da1a17b975e6638f3c6d6c6809ab73a25e"
     }
   ],
-  "policy_sha256": "9ef725ac1306c5f443b82b02518fe4df3cb5c80fcbd6da762f74525e80ea006e",
+  "policy_sha256": "9c9901a828c48e353bae90a1072719552eceec4b85f274c25e5632ebedc0db41",
   "schema_version": "template-root-policy-encoding-v1"
 }
