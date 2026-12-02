@@ -2377,39 +2377,39 @@
     },
     {
       "active": true,
-      "checked_at": "2026-12-02T06:49:00Z",
-      "kind": "section",
-      "source": "manuscript/99_references.md",
+      "checked_at": "2026-12-02T11:25:26Z",
+      "kind": "figure",
+      "source": "manuscript/README.md",
       "source_field": "",
-      "source_path": "manuscript/99_references.md",
+      "source_path": "manuscript/README.md",
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "sec:references"
+      "value": "fig:schema_overview"
     },
     {
       "active": true,
-      "checked_at": "2026-12-02T03:13:48Z",
-      "kind": "section",
+      "checked_at": "2026-12-02T11:25:26Z",
+      "kind": "figure",
       "source": "manuscript/03_schema.md",
       "source_field": "",
       "source_path": "manuscript/03_schema.md",
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "sec:schema"
+      "value": "fig:schema_overview"
     },
     {
       "active": true,
-      "checked_at": "2026-12-02T03:13:48Z",
-      "kind": "section",
-      "source": "manuscript/01_introduction.md",
+      "checked_at": "2026-12-02T11:25:26Z",
+      "kind": "figure",
+      "source": "manuscript/AGENTS.md",
       "source_field": "",
-      "source_path": "manuscript/01_introduction.md",
+      "source_path": "manuscript/AGENTS.md",
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "sec:introduction"
+      "value": "fig:schema_overview"
     }
   ],
   "schema": "template-evidence-registry-report-v1",
