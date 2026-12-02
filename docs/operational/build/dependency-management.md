@@ -23,16 +23,26 @@ The template uses `uv` for fast and reliable dependency management. The `uv` too
 **macOS/Linux:**
 
 ```bash
-curl -fsSL https://astral.sh/uv/0.12.0/install.sh -o uv-install.sh
-echo 'b67e385074fddc9b99cd152b838fd91046d9fbc261b2c45f448a983ad23b8764  uv-install.sh' | shasum -a 256 -c -
-sh uv-install.sh
-rm uv-install.sh
+(
+    set -e
+    uv_installer="$(mktemp)"
+    trap 'rm -f "$uv_installer"' EXIT
+    curl --proto '=https' --tlsv1.2 -fsSL \
+        https://github.com/astral-sh/uv/releases/download/0.13.0/uv-installer.sh \
+        -o "$uv_installer"
+    uv_installer_sha=283cbef4bdaca819bd896b0dacb8a085c4c05dbc880642aa5001d97bc4db74ba
+    if command -v shasum >/dev/null; then
+        printf '%s  %s\n' "$uv_installer_sha" "$uv_installer" | shasum -a 256 -c -
+    else
+        printf '%s  %s\n' "$uv_installer_sha" "$uv_installer" | sha256sum -c -
+    fi
+    sh "$uv_installer"
+)
 ```
 
-The installer is pinned to uv `0.12.0`; the SHA-256 line is mandatory before
-execution. If `shasum` is unavailable on Linux, use
-`sha256sum` with the same expected digest. The repository's automatic shell
-bootstrap performs the same version and digest check.
+The installer version and digest match the explicit shell setup. CI pins the
+same uv release. [Shell setup](../../../scripts/shell/bash_utils.sh) ·
+[CI setup](../../../.github/actions/setup-python-env/action.yml)
 
 **Windows:**
 
@@ -50,45 +60,15 @@ uv --version
 
 ### pyproject.toml
 
-Dependencies are defined in `pyproject.toml`:
+The root [`pyproject.toml`](../../../pyproject.toml) defines the Python floor,
+package dependencies, development groups, and workspace configuration.
+Template requires Python 3.14 or newer. The repository default and exercised
+versions are documented in the [Python runtime support guide](../../maintenance/python-runtime-support.md).
 
-```toml
-[project]
-name = "research-project-template"
-requires-python = ">=3.10"
-dependencies = [
-    "numpy>=1.22",
-    "matplotlib>=3.7",
-    "pyyaml>=6.0",
-    "pillow>=10.0",
-]
-
-# The root pyproject.toml defines exactly one [project.scripts] console entry
-# point: `research-template = "infrastructure.orchestration.cli:main"`. For
-# everything else use `uv run pytest ...` or `uv run python scripts/...`
-# directly so commands execute inside the managed environment.
-
-[dependency-groups]
-# Development dependencies
-dev = [
-    "pytest>=7.0",
-    "pytest-cov>=4.0",
-    "mypy>=1.17.1",
-]
-
-[tool.uv]
-# uv-specific configuration
-managed = true  # Use uv's virtual environment management
-package = true  # Install Layer 1 and the research-template console entry point
-default-groups = ["dev", "rendering", "discopy", "steganography", "active-inference", "public-exemplars"]
-
-[tool.uv.workspace]
-# Workspace configuration for multi-project support
-# Currently empty in this repo — no project directory is registered as an
-# active uv workspace member; add an entry here only if a project needs its
-# own pyproject.toml resolved together with the root.
-members = []
-```
+The root installs one console entry point, `research-template`. Use
+`uv run pytest ...` or `uv run python scripts/...` to run the other commands in
+the managed environment. The `active-inference` development group is opt-in.
+Public projects with their own `pyproject.toml` and `uv.lock` resolve independently.
 
 ### Using uv with Commands
 
@@ -123,11 +103,11 @@ uv run python scripts/pipeline/stage_03_render.py --project templates/template_c
 
 ### Shell Entrypoint Bootstrap
 
-Root shell entrypoints such as `./run.sh` and `./secure_run.sh` source
-[`scripts/shell/shell_bootstrap.sh`](../../../scripts/shell/shell_bootstrap.sh), which
-checks for `uv` and sets up the repository command environment before handing
-off to the Python orchestration layer. Direct documentation examples should
-still use `uv run python` or `uv run pytest`.
+Root shell entry points such as `./run.sh` and `./secure_run.sh` source
+[`scripts/shell/shell_bootstrap.sh`](../../../scripts/shell/shell_bootstrap.sh)
+to launch the prepared root Python environment. Follow the preparation
+instructions if the interpreter is missing. Run direct Python and test
+commands through `uv run python` or `uv run pytest`.
 
 Install `uv` first for development and CI parity.
 
@@ -173,7 +153,7 @@ uv add numpy
 **Add with version constraint:**
 
 ```bash
-uv add "numpy>=1.22,<2.0"
+uv add "package-name>=1,<2"
 ```
 
 **Add development dependency:**
@@ -199,7 +179,9 @@ uv sync --upgrade
 **Update specific package:**
 
 ```bash
-uv add --upgrade package-name
+uv lock --upgrade-package package-name
+uv lock --check
+uv sync --locked
 ```
 
 **Update to latest compatible versions:**
