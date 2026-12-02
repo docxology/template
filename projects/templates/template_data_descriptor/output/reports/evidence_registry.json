@@ -2389,15 +2389,15 @@
     },
     {
       "active": true,
-      "checked_at": "2026-12-02T03:13:48Z",
+      "checked_at": "2026-12-02T11:25:26Z",
       "kind": "section",
-      "source": "manuscript/03_schema.md",
+      "source": "manuscript/06_usage_notes.md",
       "source_field": "",
-      "source_path": "manuscript/03_schema.md",
+      "source_path": "manuscript/06_usage_notes.md",
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "sec:schema"
+      "value": "sec:usage"
     },
     {
       "active": true,

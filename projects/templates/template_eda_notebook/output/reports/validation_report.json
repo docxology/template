@@ -250,7 +250,7 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-02T06:49:00Z",
+  "timestamp": "2026-12-02T11:25:26Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
@@ -326,7 +326,7 @@
     "fingerprints": {
       "config": {
         "file_count": 15,
-        "sha256": "517d388d4c52cc79c0c20f57b6047a6d02c3e00ae1e3198aaa4d4b2025b14d0c"
+        "sha256": "ba147061c724b46215798c8c9397c7ae6fe8bd3b4d5c95239af1f697ed70c56f"
       },
       "output": {
         "file_count": 34,
