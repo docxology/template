@@ -73,7 +73,7 @@
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "5b12c345190b176ec89d02aaa80a03021e3851f144907a9c0d43861ecde90642",
+      "sha256": "92460f466a7efcdcb9b9b327362aecdbcb86f6397357e287167edc813e006080",
       "size_bytes": 10666
     }
   },
@@ -93,7 +93,7 @@
     },
     "stage": {
       "file_count": 1789,
-      "sha256": "b8b8b7c074f58061008332f016399e90304a56c055020ecb41a05b0623194836"
+      "sha256": "56a477a1155d911e7c730c021da4d2a98ff7caa04fd2d7777fcf0f7376566516"
     }
   },
   "project": "templates/template_eda_notebook",
