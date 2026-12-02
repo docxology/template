@@ -1971,25 +1971,25 @@
       "active": true,
       "checked_at": "2026-08-14T14:20:53Z",
       "kind": "figure",
-      "source": "manuscript/03_methods.md",
+      "source": "manuscript/04_results.md",
       "source_field": "",
-      "source_path": "manuscript/03_methods.md",
+      "source_path": "manuscript/04_results.md",
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "fig:analysis_dag"
+      "value": "fig:permutation_result"
     },
     {
       "active": true,
       "checked_at": "2026-08-14T14:20:53Z",
       "kind": "figure",
-      "source": "output/figures/analysis_dag.png",
+      "source": "output/figures/permutation_result.png",
       "source_field": "",
-      "source_path": "output/figures/analysis_dag.png",
+      "source_path": "output/figures/permutation_result.png",
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "fig:analysis_dag"
+      "value": "fig:permutation_result"
     },
     {
       "active": true,
@@ -2019,25 +2019,25 @@
       "active": true,
       "checked_at": "2026-08-14T14:20:53Z",
       "kind": "figure",
-      "source": "manuscript/04_results.md",
+      "source": "manuscript/03_methods.md",
       "source_field": "",
-      "source_path": "manuscript/04_results.md",
+      "source_path": "manuscript/03_methods.md",
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "fig:permutation_result"
+      "value": "fig:analysis_dag"
     },
     {
       "active": true,
       "checked_at": "2026-08-14T14:20:53Z",
       "kind": "figure",
-      "source": "output/figures/permutation_result.png",
+      "source": "output/figures/analysis_dag.png",
       "source_field": "",
-      "source_path": "output/figures/permutation_result.png",
+      "source_path": "output/figures/analysis_dag.png",
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "fig:permutation_result"
+      "value": "fig:analysis_dag"
     },
     {
       "active": true,
@@ -2055,30 +2055,6 @@
       "active": true,
       "checked_at": "2026-08-14T14:20:53Z",
       "kind": "section",
-      "source": "manuscript/01_introduction.md",
-      "source_field": "",
-      "source_path": "manuscript/01_introduction.md",
-      "source_tier": "artifact",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "sec:introduction"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-08-14T14:20:53Z",
-      "kind": "section",
-      "source": "manuscript/00_abstract.md",
-      "source_field": "",
-      "source_path": "manuscript/00_abstract.md",
-      "source_tier": "artifact",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "sec:abstract"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-08-14T14:20:53Z",
-      "kind": "section",
       "source": "manuscript/06_discussion.md",
       "source_field": "",
       "source_path": "manuscript/06_discussion.md",
@@ -2091,13 +2067,25 @@
       "active": true,
       "checked_at": "2026-08-14T14:20:53Z",
       "kind": "section",
-      "source": "manuscript/03_methods.md",
+      "source": "manuscript/04_results.md",
       "source_field": "",
-      "source_path": "manuscript/03_methods.md",
+      "source_path": "manuscript/04_results.md",
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "sec:methods"
+      "value": "sec:results"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-08-14T14:20:53Z",
+      "kind": "section",
+      "source": "manuscript/01_introduction.md",
+      "source_field": "",
+      "source_path": "manuscript/01_introduction.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "sec:introduction"
     },
     {
       "active": true,
@@ -2127,13 +2115,25 @@
       "active": true,
       "checked_at": "2026-08-14T14:20:53Z",
       "kind": "section",
-      "source": "manuscript/04_results.md",
+      "source": "manuscript/00_abstract.md",
       "source_field": "",
-      "source_path": "manuscript/04_results.md",
+      "source_path": "manuscript/00_abstract.md",
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "sec:results"
+      "value": "sec:abstract"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-08-14T14:20:53Z",
+      "kind": "section",
+      "source": "manuscript/03_methods.md",
+      "source_field": "",
+      "source_path": "manuscript/03_methods.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "sec:methods"
     },
     {
       "active": true,

@@ -5,7 +5,8 @@
   <meta name="generator" content="pandoc 3.11" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
-  <title>_combined_manuscript</title>
+  <meta name="description" content="Systems, Models, and Reproducible Research" />
+  <title>The Template Textbook</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -257,6 +258,7 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
+  
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
 window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
@@ -847,20 +849,20 @@ fits. In two sentences, explain why the four-point fit’s slope falls and
 what that implies about extrapolating the original line.</p>
 <h2 data-number="29.5" id="computational-workflow-10"><span
 class="header-section-number">29.5</span> Computational Workflow</h2>
-<div class="sourceCode" id="cb36"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> csv</span>
-<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
-<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> <span class="bu">list</span>(csv.DictReader(<span class="bu">open</span>(<span class="st">&quot;manuscript/assets/data/sample_dataset.csv&quot;</span>)))</span>
-<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a>groups: <span class="bu">dict</span>[<span class="bu">str</span>, <span class="bu">list</span>[<span class="bu">float</span>]] <span class="op">=</span> {}</span>
-<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> r <span class="kw">in</span> rows:</span>
-<span id="cb36-8"><a href="#cb36-8" aria-hidden="true" tabindex="-1"></a>    groups.setdefault(r[<span class="st">&quot;condition&quot;</span>], []).append(<span class="bu">float</span>(r[<span class="st">&quot;measurement&quot;</span>]))</span>
-<span id="cb36-9"><a href="#cb36-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb36-10"><a href="#cb36-10" aria-hidden="true" tabindex="-1"></a>means <span class="op">=</span> {k: <span class="bu">float</span>(np.mean(v)) <span class="cf">for</span> k, v <span class="kw">in</span> groups.items()}</span>
-<span id="cb36-11"><a href="#cb36-11" aria-hidden="true" tabindex="-1"></a>dose <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">1.0</span>, <span class="fl">2.0</span>])</span>
-<span id="cb36-12"><a href="#cb36-12" aria-hidden="true" tabindex="-1"></a>response <span class="op">=</span> np.array([means[<span class="st">&quot;control&quot;</span>], means[<span class="st">&quot;treatment_low&quot;</span>], means[<span class="st">&quot;treatment_high&quot;</span>]])</span>
-<span id="cb36-13"><a href="#cb36-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(models.linear_fit(dose, response))</span></code></pre></div>
+<div class="sourceCode" id="cb24"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> csv</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> <span class="bu">list</span>(csv.DictReader(<span class="bu">open</span>(<span class="st">&quot;manuscript/assets/data/sample_dataset.csv&quot;</span>)))</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>groups: <span class="bu">dict</span>[<span class="bu">str</span>, <span class="bu">list</span>[<span class="bu">float</span>]] <span class="op">=</span> {}</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> r <span class="kw">in</span> rows:</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>    groups.setdefault(r[<span class="st">&quot;condition&quot;</span>], []).append(<span class="bu">float</span>(r[<span class="st">&quot;measurement&quot;</span>]))</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>means <span class="op">=</span> {k: <span class="bu">float</span>(np.mean(v)) <span class="cf">for</span> k, v <span class="kw">in</span> groups.items()}</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>dose <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">1.0</span>, <span class="fl">2.0</span>])</span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>response <span class="op">=</span> np.array([means[<span class="st">&quot;control&quot;</span>], means[<span class="st">&quot;treatment_low&quot;</span>], means[<span class="st">&quot;treatment_high&quot;</span>]])</span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(models.linear_fit(dose, response))</span></code></pre></div>
 <h2 data-number="29.6" id="reflection-10"><span
 class="header-section-number">29.6</span> Reflection</h2>
 <ol type="1">
@@ -888,17 +890,17 @@ class="math inline">\(2.375\)</span>, and <span
 class="math inline">\(R^2\approx0.9501\)</span>. The fourth point
 reduces the slope because it lies below the original extrapolation; it
 does not establish a saturation mechanism.</p>
-<div class="sourceCode" id="cb37"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
-<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>three <span class="op">=</span> models.linear_fit(np.array([<span class="fl">0.</span>, <span class="fl">1.</span>, <span class="fl">2.</span>]), np.array([<span class="fl">2.2</span>, <span class="fl">3.5</span>, <span class="fl">4.95</span>]))</span>
-<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a>four <span class="op">=</span> models.linear_fit(np.array([<span class="fl">0.</span>, <span class="fl">1.</span>, <span class="fl">2.</span>, <span class="fl">3.</span>]), np.array([<span class="fl">2.2</span>, <span class="fl">3.5</span>, <span class="fl">4.95</span>, <span class="fl">5.3</span>]))</span>
-<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(three.slope <span class="op">-</span> <span class="fl">1.375</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span>
-<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(<span class="bu">float</span>(three.predict(<span class="fl">3.</span>)) <span class="op">-</span> <span class="fl">6.3</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span>
-<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(four.slope <span class="op">-</span> <span class="fl">1.075</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span>
-<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(four.intercept <span class="op">-</span> <span class="fl">2.375</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span>
-<span id="cb37-10"><a href="#cb37-10" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="fl">.95</span> <span class="op">&lt;</span> four.r_squared <span class="op">&lt;</span> <span class="fl">.951</span></span></code></pre></div>
+<div class="sourceCode" id="cb25"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>three <span class="op">=</span> models.linear_fit(np.array([<span class="fl">0.</span>, <span class="fl">1.</span>, <span class="fl">2.</span>]), np.array([<span class="fl">2.2</span>, <span class="fl">3.5</span>, <span class="fl">4.95</span>]))</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>four <span class="op">=</span> models.linear_fit(np.array([<span class="fl">0.</span>, <span class="fl">1.</span>, <span class="fl">2.</span>, <span class="fl">3.</span>]), np.array([<span class="fl">2.2</span>, <span class="fl">3.5</span>, <span class="fl">4.95</span>, <span class="fl">5.3</span>]))</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(three.slope <span class="op">-</span> <span class="fl">1.375</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(<span class="bu">float</span>(three.predict(<span class="fl">3.</span>)) <span class="op">-</span> <span class="fl">6.3</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(four.slope <span class="op">-</span> <span class="fl">1.075</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(four.intercept <span class="op">-</span> <span class="fl">2.375</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="fl">.95</span> <span class="op">&lt;</span> four.r_squared <span class="op">&lt;</span> <span class="fl">.951</span></span></code></pre></div>
 <p>The intercept agreement is a useful arithmetic check within the
 fixture. Neither fit is an established description of an empirical
 system: the data are bundled teaching material and the fourth condition

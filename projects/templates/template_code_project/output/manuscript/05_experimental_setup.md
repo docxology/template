@@ -1,45 +1,42 @@
 # Experimental Setup {#sec:experimental_setup}
 
-This section details the complete experimental configuration used to generate the results in this study. Every parameter value below is injected programmatically from `config.yaml` and the analysis pipeline — no value is hardcoded in the manuscript source.
+The default experiment is a small deterministic scalar quadratic. The configuration and generated outputs supply the numeric values for this study.
 
 ## Problem Definition
 
 The optimization target is the quadratic objective function defined in [@eq:quadratic_objective]:
 
-\begin{equation}
-\label{eq:quadratic_objective}
+$$
 f(x) = \frac{1}{2} x^T A x - b^T x
-\end{equation}
+$$ {#eq:quadratic_objective}
 
 with $A = [(1.0,)]$ and $b = [1.0]$, yielding the analytical optimum at $x^* = 1.0$ with $f(x^*) = -0.5$.
 
 ## Parameter Space
 
-The experiment systematically varies the gradient descent step size across 6 values:
+The experiment systematically varies the gradient descent step size across 4 values:
 
-- $\alpha = 0.01$ (conservative)
-- $\alpha = 0.1$ (conservative)
-- $\alpha = 0.5$ (near-optimal)
+- $\alpha = 0.25$ (conservative)
 - $\alpha = 1.0$ (near-optimal)
 - $\alpha = 1.5$ (aggressive)
 - $\alpha = 2.5$ (divergent (expected unstable for H = I))
 
-All runs start from the initial point $x_0 = 0.0$ and use a convergence tolerance of $\|{\nabla f}\| < 10^{-8}$ with a maximum iteration limit of $N_{\max} = 1000$.
+The configured step-size comparison starts from the initial point $x_0 = 0.0$ and uses a convergence tolerance of $\|{\nabla f}\| < 10^{-8}$ with a maximum iteration limit of $N_{\max} = 80$.
 
 ## Numerical Stability Grid
 
-To validate robustness, the optimizer is exercised across a grid of 8 starting points and 6 step sizes, producing 48 total evaluations. This finite sweep measures sensitivity to the selected initial points and step sizes; it does not establish convergence outside the contractive region or before every iteration cap. The stability metric is computed for the `quadratic_function` objective via `infrastructure.scientific.stability.check_numerical_stability()`.
+To validate robustness, the optimizer is exercised across a grid of 3 starting points and 3 step sizes, producing 9 total evaluations. This finite sweep measures sensitivity to the selected initial points and step sizes; it does not establish convergence outside the contractive region or before every iteration cap. The stability metric is computed for the `quadratic_function` objective via `infrastructure.scientific.stability.check_numerical_stability()`.
 
 ## Dimensional Scaling
 
-Performance benchmarking spans problem dimensions $d \in \{1, 2, 5, 10, 20, 50\}$, from the scalar case ($d = 1$) to moderate dimensionality ($d = 50$), using identity-Hessian quadratics to isolate algorithmic scaling from problem conditioning effects. The tracked `output/reports/performance_benchmark.json` records fixed inputs, exact objective values, and validation checks. Wall-clock timing is retained only as a runtime diagnostic because host load and hardware make microsecond values unsuitable as pinned reproducibility claims.
+Performance benchmarking spans problem dimensions $d \in \{1, 2, 5\}$, from the scalar case ($d = 1$) to moderate dimensionality ($d = 5$), using identity-Hessian quadratics to isolate algorithmic scaling from problem conditioning effects. The tracked `output/reports/performance_benchmark.json` records fixed inputs, exact objective values, and validation checks. Wall-clock timing is retained only as a runtime diagnostic because host load and hardware make microsecond values unsuitable as pinned reproducibility claims.
 
 ## Computational Environment
 
 - **Python**: 3.14.10
-- **NumPy**: 2.5.4
+- **NumPy**: 2.5.5
 - **Platform**: Linux x86_64
-- **Generated**: 2026-11-18T18:55:15Z
+- **Generated**: 2026-12-02T03:13:48Z
 
 ## Pipeline ordering
 
@@ -56,9 +53,9 @@ PDF compilation then reads from `output/manuscript/` so that figure paths and nu
 | Figure ([@sec:results]) | Primary inputs |
 |--------------------|------------------|
 | Convergence trajectories | `experiment.step_sizes`, `initial_point`, `tolerance`, `max_iterations` |
-| Step-size sensitivity | Dense $\alpha$ sweep internal to `generate_step_size_sensitivity_plot()` |
+| Step-size sensitivity | Stable step sizes in `src/template_code_project/core/sweeps.py` and the configured iteration cap |
 | Convergence rate | Same trajectories as above; tolerance line uses `convergence_tolerance` |
-| Complexity quad panel | One bar chart per row of `optimization_results.csv` |
+| Complexity diagnostic | Iteration counts and objective errors from the configured sweep, plus theoretical curves |
 | Stability heatmap | `stability_starting_points` $\times$ `stability_step_sizes` |
 | Dimensional benchmark | `benchmark_dimensions`, fixed $\alpha=0.1$, internal tol $10^{-10}$ |
 

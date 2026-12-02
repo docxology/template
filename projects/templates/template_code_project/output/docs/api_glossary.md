@@ -31,6 +31,7 @@
 | `template_code_project.core.invariants` | `convergence_invariants` | function | For every step size α with ``α < 2/λ_max(A)``: gradient descent must converge to ``x* = A^{-1} b`` and the objective history must be monotone non-increasing. |
 | `template_code_project.core.invariants` | `gradient_consistency_invariants` | function | Numerical-vs-analytical gradient agreement to floating tolerance. |
 | `template_code_project.core.invariants` | `trajectory_invariants` | function | ``simulate_trajectory`` is monotone for every stable step size. |
+| `template_code_project.core.manuscript_variables` | `RequiredAnalysisInputUnavailable` | class | The strict manuscript generator reached its missing or empty analysis input. |
 | `template_code_project.core.manuscript_variables` | `generate_variables` | function | Generate all manuscript variables from config and analysis outputs. |
 | `template_code_project.core.manuscript_variables` | `save_variables` | function | Persist *variables* as JSON for downstream rendering and debugging. |
 | `template_code_project.core.optimizer` | `OptimizationResult` | class | Result container from :func:`gradient_descent`. |
@@ -46,7 +47,7 @@
 | `template_code_project.core.sweeps` | `AlphaSweepConfig` | class | Knobs for :func:`run_alpha_sweep`. |
 | `template_code_project.core.sweeps` | `AlphaSweepResult` | class | Numerical payload for an α sweep. |
 | `template_code_project.core.sweeps` | `run_alpha_sweep` | function | Run gradient descent for each α and collect convergence diagnostics. |
-| `template_code_project.core.sweeps` | `sensitivity_sweep` | function | α sweep for the step-size sensitivity figure (fixed stable α grid). |
+| `template_code_project.core.sweeps` | `sensitivity_sweep` | function | Sweep the stable α grid using the experiment cap unless overridden. |
 | `template_code_project.core.sweeps` | `stability_error_matrix` | function | Build log₁₀|f(x) − f(x*)| matrix (rows=starting points, cols=step sizes). |
 | `template_code_project.dashboard.dashboard` | `build_dashboard_html` | function | Build the dashboard with config defaults and write HTML to ``output/web/``. |
 | `template_code_project.dashboard.dashboard` | `cli_main` | function | Build dashboard artifacts from CLI arguments. |
@@ -70,6 +71,6 @@
 | `template_code_project.figures.scientific_complexity` | `profile_stable_region` | function | Return ``(alpha_min, alpha_max)`` of the strictly stable step-size interval. |
 | `template_code_project.figures.scientific_stability` | `generate_benchmark_visualization` | function | Generate a deterministic dimensional-work benchmark figure. |
 | `template_code_project.figures.scientific_stability` | `generate_stability_visualization` | function | Generate heatmap of optimizer accuracy across starting points and step sizes. |
-| `template_code_project.figures.sensitivity` | `generate_step_size_sensitivity_plot` | function | Generate step size sensitivity analysis with expanded range. |
+| `template_code_project.figures.sensitivity` | `generate_step_size_sensitivity_plot` | function | Plot termination iterations and objective values across the sensitivity grid. |
 | `template_code_project.figures.viz_config` | `agency_category` | function | Classify step size α into agency category for H=I quadratic. |
 | `template_code_project.figures.viz_config` | `apply_visualization_style` | function | Apply global matplotlib style for publication-quality, accessible figures. |

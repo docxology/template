@@ -832,21 +832,22 @@ statement and branch coverage, with an explicit negative control per
 domain distinguishing the real kernel from a deliberately-wrong one.</p>
 <h3 data-number="1.1" id="generation-pipeline"><span
 class="header-section-number">1.1</span> Generation pipeline</h3>
-<pre class="mermaid"><code>flowchart LR
-    G[Grammar\nconfig.yaml] --&gt; E[Expand\nseed → Spec]
-    E --&gt; M[Materialize\nSpec → Child]
-    M --&gt; V[Verify\ntree-hash check]
-    V --&gt; S[Seal\nQR provenance]</code></pre>
+<figure>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0001_ff729a67c0bb.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
+src="../figures/mermaid_inline/web/inline_mermaid_0001_ff729a67c0bb.png"
+style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
+data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Mermaid diagram</figcaption>
+</figure>
 <h3 data-number="1.2" id="grammar-product-space"><span
 class="header-section-number">1.2</span> Grammar product space</h3>
-<pre class="mermaid"><code>%% noqa: docs-lint — {{...}} tokens are manuscript-variable placeholders
-%% (src/template_autopoiesis/manuscript/manuscript_variables.py) injected at render time, not literal mermaid
-flowchart TB
-    A[primitive_domain: 5] --&gt; EP[Effective product: 45 cells]
-    T[track: 3] --&gt; EP
-    S[section_set: 3] --&gt; EP
-    EP --&gt; TP[Total product: 360 cells]
-    R[3 reserved slots, 2 options each] --&gt; TP</code></pre>
+<figure>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0002_5b54068ab929.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
+src="../figures/mermaid_inline/web/inline_mermaid_0002_5b54068ab929.png"
+style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
+data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Mermaid diagram</figcaption>
+</figure>
 <ul>
 <li><strong>Domain count</strong>: 5</li>
 <li><strong>Effective product size</strong>: 45</li>

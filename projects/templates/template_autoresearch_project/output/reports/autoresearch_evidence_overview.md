@@ -17,7 +17,7 @@
 
 - Entries: 23
 - Tiers: `{"conference_proceeding": 2, "organizational_announcement": 1, "peer_reviewed_article": 6, "scholarly_preprint": 14}`
-- Checked-age buckets: `{"0-180d": 23}`
+- Checked-age buckets: `{"181-365d": 23}`
 - Issues: `0`
 
 ## Benchmark Boundary

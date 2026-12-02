@@ -12,10 +12,9 @@ Scientific engineering requires mathematical accuracy combined with software rel
 
 This implementation of gradient descent algorithms for solving optimization problems is used as the vehicle to demonstrate these pillars. The theoretical problem stated in [@eq:optimization_problem] is mapped programmatically inside the [optimizer module](https://github.com/docxology/template/blob/main/projects/templates/template_code_project/src/template_code_project/core/optimizer.py):
 
-\begin{equation}
-\label{eq:optimization_problem}
+$$
 \min_{x \in \mathbb{R}^n} f(x)
-\end{equation}
+$$ {#eq:optimization_problem}
 
 where $f: \mathbb{R}^n \rightarrow \mathbb{R}$ is a continuously differentiable objective function.
 
@@ -31,10 +30,9 @@ Rather than existing as isolated scripts, this project extensively leverages the
 
 The reference gradient descent algorithm iteratively updates the solution using the rule shown in [@eq:gradient_descent_update]:
 
-\begin{equation}
-\label{eq:gradient_descent_update}
+$$
 x_{k+1} = x_k - \alpha \nabla f(x_k)
-\end{equation}
+$$ {#eq:gradient_descent_update}
 
 where $\alpha > 0$ is the step size (learning rate) and $\nabla f(x_k)$ is the gradient of the objective function at iteration $k$.
 
@@ -57,4 +55,4 @@ As the representative project for the repository, this implementation explicitly
 
 ## Why a quadratic model
 
-Restricting $f$ to a quadratic with known $(A,b)$ keeps the optimum, gradient, and spectral data explicit. For $A = I$ and $b = \mathbf{1}$, the optimal point is $x^\ast = \mathbf{1}$ and gradient descent with fixed $\alpha$ reduces to a linear iteration in the error (see [@eq:scalar_linear_update] in the results section). That simplicity isolates step-size effects and makes divergent choices ($\alpha \geq 2$ in 1D) visible in both plots and CSV rows without requiring trust-region or line-search fixes—those extensions are left to future work ([@sec:scope]).
+Restricting $f$ to a quadratic with known $(A,b)$ keeps the optimum, gradient, and spectral data explicit. For $A = I$ and $b = \mathbf{1}$, the optimal point is $x^\ast = \mathbf{1}$ and gradient descent with fixed $\alpha$ reduces to a linear iteration in the error (see [@eq:scalar_linear_update] in the results section). That simplicity isolates step-size effects and makes noncontracting choices ($\alpha \geq 2$ in this unit-Hessian example) visible in both plots and CSV rows without requiring trust-region or line-search fixes—those extensions are left to future work ([@sec:scope]).

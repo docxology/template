@@ -5,7 +5,8 @@
   <meta name="generator" content="pandoc 3.11" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
-  <title>_combined_manuscript</title>
+  <meta name="description" content="Systems, Models, and Reproducible Research" />
+  <title>The Template Textbook</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -257,6 +258,7 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
+  
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
 window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
@@ -850,16 +852,16 @@ increasing <span class="math inline">\(r\)</span> changes the curve
 without changing where it ends.</p>
 <h2 data-number="22.5" id="computational-workflow-3"><span
 class="header-section-number">22.5</span> Computational Workflow</h2>
-<div class="sourceCode" id="cb28"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
-<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>t <span class="op">=</span> np.arange(<span class="dv">0</span>, <span class="dv">13</span>, <span class="fl">1.0</span>)</span>
-<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> r <span class="kw">in</span> (<span class="fl">0.4</span>, <span class="fl">0.8</span>, <span class="fl">1.2</span>):</span>
-<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>    N <span class="op">=</span> models.logistic_growth(t, r<span class="op">=</span>r, carrying_capacity<span class="op">=</span><span class="fl">100.0</span>, initial<span class="op">=</span><span class="fl">5.0</span>)</span>
-<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>    t_half <span class="op">=</span> t[np.argmax(N <span class="op">&gt;</span> <span class="dv">50</span>)]</span>
-<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;r=</span><span class="sc">{</span>r<span class="sc">}</span><span class="ss">: N(12)=</span><span class="sc">{</span>N[<span class="op">-</span><span class="dv">1</span>]<span class="sc">:.1f}</span><span class="ss">, first t with N&gt;50 is t=</span><span class="sc">{</span>t_half<span class="sc">:.0f}</span><span class="ss">&quot;</span>)</span>
-<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">&quot;  stats:&quot;</span>, models.descriptive_statistics(N))</span></code></pre></div>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>t <span class="op">=</span> np.arange(<span class="dv">0</span>, <span class="dv">13</span>, <span class="fl">1.0</span>)</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> r <span class="kw">in</span> (<span class="fl">0.4</span>, <span class="fl">0.8</span>, <span class="fl">1.2</span>):</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    N <span class="op">=</span> models.logistic_growth(t, r<span class="op">=</span>r, carrying_capacity<span class="op">=</span><span class="fl">100.0</span>, initial<span class="op">=</span><span class="fl">5.0</span>)</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    t_half <span class="op">=</span> t[np.argmax(N <span class="op">&gt;</span> <span class="dv">50</span>)]</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;r=</span><span class="sc">{</span>r<span class="sc">}</span><span class="ss">: N(12)=</span><span class="sc">{</span>N[<span class="op">-</span><span class="dv">1</span>]<span class="sc">:.1f}</span><span class="ss">, first t with N&gt;50 is t=</span><span class="sc">{</span>t_half<span class="sc">:.0f}</span><span class="ss">&quot;</span>)</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">&quot;  stats:&quot;</span>, models.descriptive_statistics(N))</span></code></pre></div>
 <h2 data-number="22.6" id="reflection-3"><span
 class="header-section-number">22.6</span> Reflection</h2>
 <ol type="1">
@@ -901,16 +903,16 @@ class="math inline">\(rt+\ln[N_0/(K-N_0)]\)</span>. Fit this transform
 against time for the generated trajectory; its slope recovers the known
 rate. This exact instructional case has no measurement error, so it does
 not establish the reliability of fitting noisy observations.</p>
-<div class="sourceCode" id="cb29"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
-<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>t <span class="op">=</span> np.arange(<span class="fl">0.</span>, <span class="fl">13.</span>)</span>
-<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> models.logistic_growth(t, r<span class="op">=</span><span class="fl">.8</span>, carrying_capacity<span class="op">=</span><span class="fl">100.</span>, initial<span class="op">=</span><span class="fl">5.</span>)</span>
-<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>transformed <span class="op">=</span> np.log(N <span class="op">/</span> (<span class="fl">100.</span> <span class="op">-</span> N))</span>
-<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>recovered <span class="op">=</span> models.linear_fit(t, transformed)</span>
-<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(recovered.slope <span class="op">-</span> <span class="fl">.8</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span>
-<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(recovered.intercept <span class="op">+</span> np.log(<span class="fl">19.</span>)) <span class="op">&lt;</span> <span class="fl">1e-12</span></span></code></pre></div>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>t <span class="op">=</span> np.arange(<span class="fl">0.</span>, <span class="fl">13.</span>)</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> models.logistic_growth(t, r<span class="op">=</span><span class="fl">.8</span>, carrying_capacity<span class="op">=</span><span class="fl">100.</span>, initial<span class="op">=</span><span class="fl">5.</span>)</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>transformed <span class="op">=</span> np.log(N <span class="op">/</span> (<span class="fl">100.</span> <span class="op">-</span> N))</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>recovered <span class="op">=</span> models.linear_fit(t, transformed)</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(recovered.slope <span class="op">-</span> <span class="fl">.8</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(recovered.intercept <span class="op">+</span> np.log(<span class="fl">19.</span>)) <span class="op">&lt;</span> <span class="fl">1e-12</span></span></code></pre></div>
 <p>The carrying capacity sets the asymptote under the model assumptions.
 The trajectory remains below that value because its denominator is
 greater than one. Overshoot followed by decline would contradict this
