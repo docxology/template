@@ -158,11 +158,11 @@ def qualify_native_loader_tool(
         )
         compiled = compile_native_loader(compiler)
     runtime._crossref_timing(purpose, "prebaseline-custody-enter")
-    with owner._verification_guard(reader, run_id=runtime.run_id, deadline=runtime.deadline):
-        runtime._crossref_timing(purpose, "compiled-loader-verification")
-        if crossref_pair is not None:
-            crossref_pair._verify_data()
-        compiled._verify_data(deadline=runtime.deadline)
+    remaining(runtime.deadline)
+    runtime._crossref_timing(purpose, "compiled-loader-verification")
+    if crossref_pair is not None:
+        crossref_pair._verify_data()
+    compiled._verify_data(deadline=runtime.deadline)
     runtime._crossref_timing(purpose, "prebaseline-custody-returned")
     baseline = runtime.tool(
         name,
@@ -184,7 +184,7 @@ def qualify_native_loader_tool(
         leaf = compiled.directory / ("callbacks-" + purpose)
         create_private_native_directory(runtime.root, leaf)
         deadline = min(runtime.deadline, time.monotonic() + NATIVE_OBSERVATION_CEILING_SECONDS)
-        observer = NativeLoaderObservation(compiled, leaf, purpose=purpose, deadline=deadline)
+        observer = NativeLoaderObservation(compiled, leaf, purpose=purpose, deadline=deadline, _enclosing_guard=True)
     else:
         observer = crossref_pair.parent_loader
         deadline = crossref_pair.deadline

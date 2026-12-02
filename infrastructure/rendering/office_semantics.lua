@@ -42,6 +42,55 @@ local function comment_description(raw)
   return body:match('^%s*alt:%s*(.-)%s*$')
 end
 
+local function alt_comment(block)
+  if block and block.t == 'RawBlock' and block.format == 'html' then
+    local description = comment_description(block.text)
+    if description then return description:gsub('%s+', ' ') end
+  end
+end
+
+local function standalone_image(block)
+  if block and block.t == 'Figure' then
+    if #block.content ~= 1 then return nil end
+    block = block.content[1]
+  end
+  if not block or (block.t ~= 'Plain' and block.t ~= 'Para') or #block.content ~= 1 then
+    return nil
+  end
+  local image = block.content[1]
+  if image.t == 'Image' then return image end
+end
+
+local function authored_alternative(image, block)
+  local alt = image.attributes['alt']
+  if alt and alt:match('%S') then return alt end
+  -- The Markdown reader moves an explicit alt attribute into Image.caption
+  -- when it creates an implicit Figure, while retaining the visible caption.
+  if block and block.t == 'Figure' then
+    local description = pandoc.utils.stringify(image.caption)
+    local caption = pandoc.utils.stringify(block.caption.long)
+    if description:match('%S') and description ~= caption then return description end
+  end
+end
+
+local function trailing_alternatives(blocks)
+  local trailing, consumed = {}, {}
+  for index, block in ipairs(blocks) do
+    local description = alt_comment(block)
+    local previous = description and standalone_image(blocks[index - 1])
+    if previous then
+      local previous_has_prefix = alt_comment(blocks[index - 2]) and not consumed[index - 2]
+      local following = standalone_image(blocks[index + 1])
+      local following_needs_prefix = authored_alternative(previous, blocks[index - 1])
+        and following and not authored_alternative(following, blocks[index + 1])
+      if not previous_has_prefix and not following_needs_prefix then
+        trailing[index - 1], consumed[index] = description, true
+      end
+    end
+  end
+  return trailing, consumed
+end
+
 local function move_inline_mermaid_label(admitted_targets)
   return function(div)
     if #div.content ~= 1 or not div.identifier:match('^fig:.+') or div.classes:includes('subfigures') then return nil end
@@ -92,19 +141,23 @@ function Pandoc(doc)
   end
   if not retained_alternatives then doc = doc:walk({Div=move_inline_mermaid_label(admitted_targets)}) end
   local source_alternatives = pandoc.List()
+  local trailing, consumed = {}, {}
+  if not retained_alternatives then trailing, consumed = trailing_alternatives(doc.blocks) end
   local image_index = 0
   doc.meta['template-office-source-alternatives'] = nil
   local function append(block)
     if compact then compact:insert(block) else result:insert(block) end
   end
-  for _, block in ipairs(doc.blocks) do
-    if block.t == 'RawBlock' and block.format == 'html' then
-      local description = comment_description(block.text)
+  for index, block in ipairs(doc.blocks) do
+    if not retained_alternatives and not consumed[index] then
+      local description = alt_comment(block)
       if description then
         if alternative then error('native Office source alt has no following image') end
-        alternative = description:gsub('%s+', ' ')
+        alternative = description
       end
     end
+    local standalone = not retained_alternatives and standalone_image(block)
+    local authored = standalone and authored_alternative(standalone, block)
     block = block:walk({Image=function(image)
       image_index = image_index + 1
       if retained_alternatives then
@@ -119,7 +172,11 @@ function Pandoc(doc)
           image.caption = pandoc.Inlines{pandoc.Str(description)}
         end
         alternative = nil
-      elseif alternative then image.attributes['alt'] = alternative; alternative = nil end
+      else
+        local description = authored or authored_alternative(image) or trailing[index] or alternative
+        if description then image.attributes['alt'] = description end
+        alternative = nil
+      end
       source_alternatives:insert(pandoc.MetaString(image.attributes['alt'] or ''))
       return image
     end})

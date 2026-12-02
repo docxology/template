@@ -2055,25 +2055,13 @@
       "active": true,
       "checked_at": "2026-08-14T14:20:53Z",
       "kind": "section",
-      "source": "manuscript/00_abstract.md",
+      "source": "manuscript/06_discussion.md",
       "source_field": "",
-      "source_path": "manuscript/00_abstract.md",
+      "source_path": "manuscript/06_discussion.md",
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "sec:abstract"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-08-14T14:20:53Z",
-      "kind": "section",
-      "source": "manuscript/01_introduction.md",
-      "source_field": "",
-      "source_path": "manuscript/01_introduction.md",
-      "source_tier": "artifact",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "sec:introduction"
+      "value": "sec:discussion"
     },
     {
       "active": true,
@@ -2091,6 +2079,18 @@
       "active": true,
       "checked_at": "2026-08-14T14:20:53Z",
       "kind": "section",
+      "source": "manuscript/01_introduction.md",
+      "source_field": "",
+      "source_path": "manuscript/01_introduction.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "sec:introduction"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-08-14T14:20:53Z",
+      "kind": "section",
       "source": "manuscript/99_references.md",
       "source_field": "",
       "source_path": "manuscript/99_references.md",
@@ -2103,18 +2103,6 @@
       "active": true,
       "checked_at": "2026-08-14T14:20:53Z",
       "kind": "section",
-      "source": "manuscript/06_discussion.md",
-      "source_field": "",
-      "source_path": "manuscript/06_discussion.md",
-      "source_tier": "artifact",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "sec:discussion"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-08-14T14:20:53Z",
-      "kind": "section",
       "source": "manuscript/05_deviations.md",
       "source_field": "",
       "source_path": "manuscript/05_deviations.md",
@@ -2122,6 +2110,18 @@
       "stale": false,
       "tolerance": 0.0,
       "value": "sec:deviations"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-08-14T14:20:53Z",
+      "kind": "section",
+      "source": "manuscript/00_abstract.md",
+      "source_field": "",
+      "source_path": "manuscript/00_abstract.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "sec:abstract"
     },
     {
       "active": true,
