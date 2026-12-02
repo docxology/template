@@ -174,7 +174,7 @@ def test_build_dockerfile_binds_selected_python(version: str) -> None:
     text = build_dockerfile(DockerfileConfig(project_name="x", python_version=version))
     assert f"UV_PYTHON={version}" in text
     assert "UV_UNMANAGED_INSTALL=/usr/local/bin" in text
-    assert "uv 0.13.0" in text
+    assert f"uv {DEFAULT_UV_VERSION}" in text
     assert "--proto '=https' --tlsv1.2" in text
 
 

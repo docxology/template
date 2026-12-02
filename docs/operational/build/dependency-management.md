@@ -28,9 +28,9 @@ The template uses `uv` for fast and reliable dependency management. The `uv` too
     uv_installer="$(mktemp)"
     trap 'rm -f "$uv_installer"' EXIT
     curl --proto '=https' --tlsv1.2 -fsSL \
-        https://github.com/astral-sh/uv/releases/download/0.13.0/uv-installer.sh \
+        https://github.com/astral-sh/uv/releases/download/0.13.12/uv-installer.sh \
         -o "$uv_installer"
-    uv_installer_sha=283cbef4bdaca819bd896b0dacb8a085c4c05dbc880642aa5001d97bc4db74ba
+    uv_installer_sha=7652f135d4710dcc40f4b243598d94a72b4f13bad3115ce560d66240fb6681a5
     if command -v shasum >/dev/null; then
         printf '%s  %s\n' "$uv_installer_sha" "$uv_installer" | shasum -a 256 -c -
     else

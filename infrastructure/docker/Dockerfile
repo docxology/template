@@ -28,13 +28,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
     && apt-get clean
 
-# Install the immutable official uv 0.13.0 release after verifying its checksum.
+# Install the immutable official uv 0.13.12 release after verifying its checksum.
 RUN curl --proto '=https' --tlsv1.2 -fsSL \
-      https://github.com/astral-sh/uv/releases/download/0.13.0/uv-installer.sh -o /tmp/uv-install.sh \
-    && echo '283cbef4bdaca819bd896b0dacb8a085c4c05dbc880642aa5001d97bc4db74ba  /tmp/uv-install.sh' | sha256sum -c - \
+      https://github.com/astral-sh/uv/releases/download/0.13.12/uv-installer.sh -o /tmp/uv-install.sh \
+    && echo '7652f135d4710dcc40f4b243598d94a72b4f13bad3115ce560d66240fb6681a5  /tmp/uv-install.sh' | sha256sum -c - \
     && UV_UNMANAGED_INSTALL=/usr/local/bin sh /tmp/uv-install.sh \
     && rm -f /tmp/uv-install.sh \
-    && test "$(uv --version | cut -d ' ' -f 1-2)" = 'uv 0.13.0'
+    && test "$(uv --version | cut -d ' ' -f 1-2)" = 'uv 0.13.12'
 
 # Create non-root user
 RUN useradd --create-home --shell /bin/bash research && \
@@ -55,7 +55,7 @@ COPY --chown=research:research . .
 
 # Install project in editable mode with dev dependencies
 RUN uv sync --frozen \
-    && test "$(uv --version | cut -d ' ' -f 1-2)" = 'uv 0.13.0' \
+    && test "$(uv --version | cut -d ' ' -f 1-2)" = 'uv 0.13.12' \
     && python -c "import pathlib, re, sys; pins = [line.split('#', 1)[0].strip() for line in pathlib.Path('.python-version').read_text().splitlines() if line.split('#', 1)[0].strip()]; assert len(pins) == 1 and re.fullmatch(r'3\.\d+(?:\.\d+)?', pins[0]); expected = tuple(map(int, pins[0].split('.'))); assert sys.version_info[:len(expected)] == expected, (sys.version_info, expected)"
 
 # Create volume mount point for data persistence
