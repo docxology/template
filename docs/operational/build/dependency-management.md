@@ -23,16 +23,26 @@ The template uses `uv` for fast and reliable dependency management. The `uv` too
 **macOS/Linux:**
 
 ```bash
-curl -fsSL https://astral.sh/uv/0.12.0/install.sh -o uv-install.sh
-echo 'b67e385074fddc9b99cd152b838fd91046d9fbc261b2c45f448a983ad23b8764  uv-install.sh' | shasum -a 256 -c -
-sh uv-install.sh
-rm uv-install.sh
+(
+    set -e
+    uv_installer="$(mktemp)"
+    trap 'rm -f "$uv_installer"' EXIT
+    curl --proto '=https' --tlsv1.2 -fsSL \
+        https://github.com/astral-sh/uv/releases/download/0.13.0/uv-installer.sh \
+        -o "$uv_installer"
+    uv_installer_sha=283cbef4bdaca819bd896b0dacb8a085c4c05dbc880642aa5001d97bc4db74ba
+    if command -v shasum >/dev/null; then
+        printf '%s  %s\n' "$uv_installer_sha" "$uv_installer" | shasum -a 256 -c -
+    else
+        printf '%s  %s\n' "$uv_installer_sha" "$uv_installer" | sha256sum -c -
+    fi
+    sh "$uv_installer"
+)
 ```
 
-The installer is pinned to uv `0.12.0`; the SHA-256 line is mandatory before
-execution. If `shasum` is unavailable on Linux, use
-`sha256sum` with the same expected digest. The repository's automatic shell
-bootstrap performs the same version and digest check.
+The installer version and digest match the explicit shell setup. CI pins the
+same uv release. [Shell setup](../../../scripts/shell/bash_utils.sh) ·
+[CI setup](../../../.github/actions/setup-python-env/action.yml)
 
 **Windows:**
 
@@ -93,11 +103,11 @@ uv run python scripts/pipeline/stage_03_render.py --project templates/template_c
 
 ### Shell Entrypoint Bootstrap
 
-Root shell entrypoints such as `./run.sh` and `./secure_run.sh` source
-[`scripts/shell/shell_bootstrap.sh`](../../../scripts/shell/shell_bootstrap.sh), which
-checks for `uv` and sets up the repository command environment before handing
-off to the Python orchestration layer. Direct documentation examples should
-still use `uv run python` or `uv run pytest`.
+Root shell entry points such as `./run.sh` and `./secure_run.sh` source
+[`scripts/shell/shell_bootstrap.sh`](../../../scripts/shell/shell_bootstrap.sh)
+to launch the prepared root Python environment. Follow the preparation
+instructions if the interpreter is missing. Run direct Python and test
+commands through `uv run python` or `uv run pytest`.
 
 Install `uv` first for development and CI parity.
 
