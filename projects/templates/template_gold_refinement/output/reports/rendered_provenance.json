@@ -44,7 +44,7 @@
     },
     {
       "rendered_path": "output/manuscript/06_reproducibility.md",
-      "rendered_sha256": "ee55e2c64425e1f466e4614671d1f5024dac4f9f580c2e84c1bea15ea491db39",
+      "rendered_sha256": "76aff5b9b58c1bf5936e27c9ea152c68bfd64150ac184ef4563f2b18fc33513f",
       "source_path": "manuscript/06_reproducibility.md",
       "source_sha256": "9160d7cf011ca7feb015ae49daa17536ef93d6bf359e887d27dc357499d4d0dc"
     },
@@ -76,22 +76,22 @@
   "evidence_files": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "5e072a6de9e86933aa7909acc5504e3fddef8d5e9ac791b8cb4cae1bc658fbeb",
+      "sha256": "331d01818dedda9705f95b76d82a02a995e4127525f7c9371655d440b1d293a5",
       "size_bytes": 24134
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
-      "sha256": "81b6ebaf361141c34f91214665adedf52c01562f549f8bb7293f8e70a0f585b3",
+      "sha256": "397f463fa7fdd0683432b5621766b49ffc58e9fa52e2ec7c368c68eb1da15f32",
       "size_bytes": 106854
     },
     "composition_manifest": {
       "path": "output/reports/manuscript_composition.json",
-      "sha256": "af3f14c3dfd7d6950137b01962777530f395e615617dad2298ed7f2f32a93c8a",
+      "sha256": "453537b9b488199036194d808d57f6b2d0f2be287ef9c6d1d2f477471c4c6164",
       "size_bytes": 2942
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "f2aae1835fa05113331a706560d8831f95117f278dbf4f547e35a2f4c04459a7",
+      "sha256": "678be4c05db6672bb3e1cd2cea92be33f6eda15a61d7e3bff4be83d1d1fd832d",
       "size_bytes": 13003
     }
   },
@@ -103,7 +103,7 @@
     },
     "output": {
       "file_count": 74,
-      "sha256": "ae52ff895ee2577322aa853fad3229d386e2cf4dc9cac265e573310225941145"
+      "sha256": "d24121514a118883d2431ce3128bc1128a468f6e07f1381b1ae645b372cf4508"
     },
     "source": {
       "file_count": 46,
@@ -111,7 +111,7 @@
     },
     "stage": {
       "file_count": 1789,
-      "sha256": "d24742bfc8d600f6ccac046861b259aa48b2f1f33896ffa4f5649c78116376f7"
+      "sha256": "0c095c7598954fa0ba3740f34965bbee0135382eaa65279d5cfdb904b9855110"
     }
   },
   "project": "templates/template_gold_refinement",

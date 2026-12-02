@@ -247,16 +247,16 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 5.289223670959473
+      "total_size_mb": 5.290571212768555
     },
     "figures": {
       "files": 9,
-      "size_mb": 0.4010000228881836
+      "size_mb": 0.40135955810546875
     },
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 7,
-      "size_mb": 1.3818979263305664
+      "size_mb": 1.3825502395629883
     },
     "stable_inventory": {
       "categories": {
@@ -266,15 +266,15 @@
         },
         "figures": {
           "files": 9,
-          "size_bytes": 420479
+          "size_bytes": 420856
         },
         "pdf": {
           "files": 7,
-          "size_bytes": 1449025
+          "size_bytes": 1449709
         },
         "pptx": {
           "files": 6,
-          "size_bytes": 1288301
+          "size_bytes": 1288653
         },
         "release_bundle": {
           "files": 3,
@@ -295,7 +295,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 163,
-      "total_size_bytes": 5546153
+      "total_size_bytes": 5547566
     }
   },
   "recommendations": [],
@@ -306,11 +306,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-02T03:13:48Z",
+  "timestamp": "2026-12-02T06:49:00Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "59d40f43461de074b7aeb9272dec8e93e7d6cf200e61ad1c8112dcf79b3d449a",
+      "sha256": "5bd14d1d761dbc0a914e24843afbbd291d91cec9f1239d0bb78f41c414226c16",
       "size_bytes": 55914
     },
     "combined_manuscript": {
@@ -374,7 +374,7 @@
       },
       "output": {
         "file_count": 163,
-        "sha256": "0767ad211ec4a8b92c3b3f8265ea79f81ec774281f286cf1e74d692541e3efb0"
+        "sha256": "3a6ffff7f2855f7217617ef568314984c81f5083fcc0bc3b63e1218c30e3e991"
       },
       "source": {
         "file_count": 34,
@@ -382,7 +382,7 @@
       },
       "stage": {
         "file_count": 1789,
-        "sha256": "d24742bfc8d600f6ccac046861b259aa48b2f1f33896ffa4f5649c78116376f7"
+        "sha256": "0c095c7598954fa0ba3740f34965bbee0135382eaa65279d5cfdb904b9855110"
       }
     },
     "project": "templates/template_pitch_deck",

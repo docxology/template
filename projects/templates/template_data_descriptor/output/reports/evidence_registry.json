@@ -2377,15 +2377,15 @@
     },
     {
       "active": true,
-      "checked_at": "2026-12-02T03:13:48Z",
+      "checked_at": "2026-12-02T06:49:00Z",
       "kind": "section",
-      "source": "manuscript/01_introduction.md",
+      "source": "manuscript/99_references.md",
       "source_field": "",
-      "source_path": "manuscript/01_introduction.md",
+      "source_path": "manuscript/99_references.md",
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "sec:introduction"
+      "value": "sec:references"
     },
     {
       "active": true,
@@ -2403,13 +2403,13 @@
       "active": true,
       "checked_at": "2026-12-02T03:13:48Z",
       "kind": "section",
-      "source": "manuscript/06_usage_notes.md",
+      "source": "manuscript/01_introduction.md",
       "source_field": "",
-      "source_path": "manuscript/06_usage_notes.md",
+      "source_path": "manuscript/01_introduction.md",
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "sec:usage"
+      "value": "sec:introduction"
     }
   ],
   "schema": "template-evidence-registry-report-v1",

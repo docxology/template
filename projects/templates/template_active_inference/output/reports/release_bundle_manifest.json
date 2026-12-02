@@ -2,7 +2,7 @@
   "all_copied_outputs_match_or_deferred": true,
   "all_required_sources_present": true,
   "artifact_count": 36,
-  "bundle_hash": "0b812a4555d255bd3e37178b0685af170214dc59ec2563c4786f3b7d160ca805",
+  "bundle_hash": "1d873e0e8401441264c3d2c545c909b6bc0be20d5ef8dd422bcee252bd7c7ba6",
   "copied_output_parity": {
     "all_copied_outputs_match": false,
     "all_copied_outputs_match_or_deferred": true,
@@ -681,7 +681,7 @@
       "hash_cycle_excluded": false,
       "required_deliverable": true,
       "source_exists": true,
-      "source_sha256": "83ec0b08db4b50926c12fc25438c2bc72608bbbdd798c0679d74f63e7501f3c9"
+      "source_sha256": "40f442d5411cf6f0f27f6b9238e16bed7b3c32129294a76b94ac42191968d599"
     },
     {
       "artifact": "output/figures/semantic_gluing_graph.png",
@@ -780,7 +780,7 @@
       "hash_cycle_excluded": false,
       "required_deliverable": true,
       "source_exists": true,
-      "source_sha256": "d101028f6bf63ab9a18209955056363026173d5c8dfea491dbb1a863f24f2c9e"
+      "source_sha256": "506c65b54d540b527fa237b54bc541bbb405ea3ef497326f65accbcf91a91f7c"
     },
     {
       "artifact": "output/data/proof_extraction_index.json",
