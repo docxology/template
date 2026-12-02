@@ -98,7 +98,7 @@
     "STRIDE",
     "MITRE_ATT&CK_T1195"
   ],
-  "generated_at": "2026-12-02T06:49:00+00:00",
+  "generated_at": "2026-12-02T13:13:05+00:00",
   "not_external_signing": true,
   "not_network_security_assessment": true,
   "not_runtime_monitoring": true,
