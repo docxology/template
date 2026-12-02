@@ -33,6 +33,57 @@ def test_cli_validate_strict_flags_missing_fields(tmp_path: Path):
     assert result.returncode == 1
 
 
+def test_cli_validate_strict_accepts_editor_only_and_author_only_books(tmp_path: Path):
+    valid_bib = tmp_path / "books_ok.bib"
+    valid_bib.write_text(
+        "@book{naur_randell1969, editor={Peter Naur and Brian Randell}, title={Software Engineering}, year={1969}}\n"
+        "@book{swebok2024, editor={Washizaki, Hironori}, title={SWEBOK v4}, year={2024}}\n"
+        "@book{knuth1997, author={Donald E. Knuth}, title={The Art of Computer Programming}, year={1997}}\n",
+        encoding="utf-8",
+    )
+    ok = _run(["validate", str(valid_bib), "--strict"])
+    assert ok.returncode == 0, ok.stderr
+
+    no_creator = tmp_path / "book_missing_creator.bib"
+    no_creator.write_text(
+        "@book{empty_creator, title={Anonymous}, year={2024}}\n",
+        encoding="utf-8",
+    )
+    res_no_creator = _run(["validate", str(no_creator), "--strict"])
+    assert res_no_creator.returncode == 1
+    assert "author or editor" in (res_no_creator.stdout + res_no_creator.stderr)
+
+    blank_creator = tmp_path / "book_blank_creator.bib"
+    blank_creator.write_text(
+        "@book{blank_creator, author={   }, editor={}, title={Blank}, year={2024}}\n",
+        encoding="utf-8",
+    )
+    res_blank = _run(["validate", str(blank_creator), "--strict"])
+    assert res_blank.returncode == 1
+    assert "author or editor" in (res_blank.stdout + res_blank.stderr)
+
+    missing_title = tmp_path / "book_missing_title.bib"
+    missing_title.write_text(
+        "@book{no_title, editor={Jane Doe}, year={2024}}\n",
+        encoding="utf-8",
+    )
+    assert _run(["validate", str(missing_title), "--strict"]).returncode == 1
+
+    missing_year = tmp_path / "book_missing_year.bib"
+    missing_year.write_text(
+        "@book{no_year, editor={Jane Doe}, title={Edited Book}}\n",
+        encoding="utf-8",
+    )
+    assert _run(["validate", str(missing_year), "--strict"]).returncode == 1
+
+    article_editor_only = tmp_path / "article_editor_only.bib"
+    article_editor_only.write_text(
+        "@article{ed_art, editor={Jane Doe}, title={Article Title}, year={2024}}\n",
+        encoding="utf-8",
+    )
+    assert _run(["validate", str(article_editor_only), "--strict"]).returncode == 1
+
+
 def test_cli_format_round_trips(tmp_path: Path):
     src = tmp_path / "in.bib"
     src.write_text(
