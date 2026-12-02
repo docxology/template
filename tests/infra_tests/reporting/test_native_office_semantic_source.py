@@ -19,7 +19,7 @@ from tests.infra_tests.validation._rendered_provenance_helpers import _green_pro
 PROJECT = "templates/template_sia"
 
 
-def _admitted_project(root: Path) -> Path:
+def _admitted_project(root: Path, *, cross_chapter_figure: bool = False, numbered_equation: bool = False) -> Path:
     """Bind an invented source fixture under an actual admitted public identity."""
     from infrastructure.rendering.manuscript_composition import write_manuscript_composition
     from infrastructure.validation.rendered_snapshot import build_current_rendered_snapshot
@@ -30,7 +30,26 @@ def _admitted_project(root: Path) -> Path:
     project = original.with_name("template_sia")
     original.rename(project)
     methods = "# Methods\n\nMeasured $n+1$ [@invented].\n\n| Quantity | Measured |\n|---|---|\n| Offset | -3.25 mV |\n"
-    bibliography = "@article{invented, author={Doe, Jane}, title={Invented measurement}, year={2020}, journal={Invented Journal}}\n"
+    bibliography = (
+        "@article{invented, author={Doe, Jane}, title={Invented measurement}, year={2020}, "
+        "journal={Invented Journal}}\n"
+    )
+    if numbered_equation:
+        methods += "\nSee [@eq:source-only-model].\n\n$$\ny = x + 1\n$$ {#eq:source-only-model}\n"
+    if cross_chapter_figure:
+        from PIL import Image
+
+        figure = Image.new("RGB", (40, 30), "blue")
+        methods += "\nSee [source figure](#fig:source-reference).\n"
+        for relative in ("manuscript", "output/manuscript"):
+            manuscript = project / relative
+            figure.save(manuscript / "source-figure.png")
+            abstract = manuscript / "00_abstract.md"
+            abstract.write_text(
+                abstract.read_text(encoding="utf-8").rstrip() + "\n\n![Source-only caption.](source-figure.png)"
+                '{#fig:source-reference alt="A separate alternative."}\n',
+                encoding="utf-8",
+            )
     for relative in ("manuscript", "output/manuscript"):
         (project / relative / "01_methods.md").write_text(methods)
         (project / relative / "references.bib").write_text(bibliography)

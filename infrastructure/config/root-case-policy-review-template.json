@@ -118,7 +118,7 @@
     },
     {
       "path": "tests/infra_tests/autoresearch/test_autoresearch_cli.py",
-      "source_sha256": "869ce32dac503e79af8b6eeba1e7668655aa03d9c88a4d74f64ceca25d2a0462",
+      "source_sha256": "f2a75f7126404d1632bb3c4cece3fd5b23845f3029deaa21213714f9218a6b3d",
       "families": [
         "tests/infra_tests/autoresearch/test_autoresearch_cli.py::test_build_parser_has_subcommand",
         "tests/infra_tests/autoresearch/test_autoresearch_cli.py::test_invalid_stage_declaration_has_invocation_exit_two",
@@ -129,7 +129,7 @@
         "tests/infra_tests/autoresearch/test_autoresearch_cli.py::test_main_validate_returns_zero_or_one",
         "tests/infra_tests/autoresearch/test_autoresearch_cli.py::test_malformed_yaml_and_missing_plan_are_invalid_invocations"
       ],
-      "family_observations_sha256": "6f452a21c63462b986e7400382caa0e5b3c123fb8a5979632e7a4030851c8c18",
+      "family_observations_sha256": "d6742185980eaafc1b0727d07a70889e7c116fdab2f74a880433380552cf29d5",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -139,21 +139,21 @@
         {
           "line": 1,
           "path": "tests/infra_tests/autoresearch/test_autoresearch_cli.py",
-          "source_sha256": "869ce32dac503e79af8b6eeba1e7668655aa03d9c88a4d74f64ceca25d2a0462"
+          "source_sha256": "f2a75f7126404d1632bb3c4cece3fd5b23845f3029deaa21213714f9218a6b3d"
         }
       ]
     },
     {
       "path": "tests/infra_tests/autoresearch/test_autoresearch_cli_overlay.py",
-      "source_sha256": "ee782d1d2e148bbcbf98f1d9b71f04a32c5af974ad692d88a013970e91e46fa7",
+      "source_sha256": "9fa76a27c6a9c874b62a09eb1d724a9d8b97cabfda9e1db6b297d96b3a8de448",
       "families": [
         "tests/infra_tests/autoresearch/test_autoresearch_cli_overlay.py::test_cli_plan_review_summarize_and_benchmark_write_declared_artifacts",
         "tests/infra_tests/autoresearch/test_autoresearch_cli_overlay.py::test_cli_validate_writes_report_and_fails_on_strict_issues",
-        "tests/infra_tests/autoresearch/test_autoresearch_cli_overlay.py::test_validate_autoresearch_overlay_reports_failures_gracefully",
+        "tests/infra_tests/autoresearch/test_autoresearch_cli_overlay.py::test_validate_autoresearch_overlay_rejects_invalid_project_pipeline",
         "tests/infra_tests/autoresearch/test_autoresearch_cli_overlay.py::test_validate_autoresearch_overlay_returns_empty_without_marker",
         "tests/infra_tests/autoresearch/test_autoresearch_cli_overlay.py::test_validate_autoresearch_overlay_surfaces_errors_and_writes_report"
       ],
-      "family_observations_sha256": "e7b7749c00b9ab2001e2d570863004b35d63cbf750b7bd3b590701b2bebac220",
+      "family_observations_sha256": "deebf7caea8f88ee91e1aab250850fe212ea53d9097404fdc08e973a3a55df11",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -163,7 +163,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/autoresearch/test_autoresearch_cli_overlay.py",
-          "source_sha256": "ee782d1d2e148bbcbf98f1d9b71f04a32c5af974ad692d88a013970e91e46fa7"
+          "source_sha256": "9fa76a27c6a9c874b62a09eb1d724a9d8b97cabfda9e1db6b297d96b3a8de448"
         }
       ]
     },
@@ -197,10 +197,11 @@
     },
     {
       "path": "tests/infra_tests/autoresearch/test_autoresearch_plan_validation.py",
-      "source_sha256": "705dd0d55a955bab5b552c1780cedbd85b4421ac896a0da83b932408da0d1677",
+      "source_sha256": "42f670f44e0592c0a188bb200c2cb6f5f4da5da105a7c6858d6f69cc37f79154",
       "families": [
         "tests/infra_tests/autoresearch/test_autoresearch_plan_validation.py::test_autoresearch_rejects_mode_mismatch_and_git_ignored_manifest_entry",
         "tests/infra_tests/autoresearch/test_autoresearch_plan_validation.py::test_build_plan_composes_pipeline_and_project_overlays",
+        "tests/infra_tests/autoresearch/test_autoresearch_plan_validation.py::test_build_plan_honors_project_pipeline_override",
         "tests/infra_tests/autoresearch/test_autoresearch_plan_validation.py::test_external_method_contract_validation_passes_with_declared_artifacts",
         "tests/infra_tests/autoresearch/test_autoresearch_plan_validation.py::test_external_method_contract_validation_reports_invariant_issues",
         "tests/infra_tests/autoresearch/test_autoresearch_plan_validation.py::test_review_validation_blocks_generated_self_approval",
@@ -210,7 +211,7 @@
         "tests/infra_tests/autoresearch/test_autoresearch_plan_validation.py::test_validation_phase_all_matches_combined_checks",
         "tests/infra_tests/autoresearch/test_autoresearch_plan_validation.py::test_validation_reports_invalid_stage_and_missing_artifact"
       ],
-      "family_observations_sha256": "c221e9c4502221ed6dd74627a8ffb710bc557c90f19790eead257e713cf3c49d",
+      "family_observations_sha256": "13192bf5bc08cd82764395d19039294dade3393b12f829480a2dc511f95bfc2c",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -220,7 +221,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/autoresearch/test_autoresearch_plan_validation.py",
-          "source_sha256": "705dd0d55a955bab5b552c1780cedbd85b4421ac896a0da83b932408da0d1677"
+          "source_sha256": "42f670f44e0592c0a188bb200c2cb6f5f4da5da105a7c6858d6f69cc37f79154"
         }
       ]
     },
@@ -3064,7 +3065,7 @@
     },
     {
       "path": "tests/infra_tests/core/test_ci_contracts.py",
-      "source_sha256": "76d94e9cfdcd2e903bec11c45968a53800af71ae85d2ea8657e4e325b08e614e",
+      "source_sha256": "675de0c2ef20c6059b6444dc6ba6ae8909f5f42ade9e60a0e13241dab3064c74",
       "families": [
         "tests/infra_tests/core/test_ci_contracts.py::test_acceptance_workflow_never_calls_python_before_the_readiness_action",
         "tests/infra_tests/core/test_ci_contracts.py::test_actual_deep_owner_cannot_be_moved_back_into_smoke_or_omitted",
@@ -3076,7 +3077,7 @@
         "tests/infra_tests/core/test_ci_contracts.py::test_paper_source_changes_retain_both_compiler_contracts",
         "tests/infra_tests/core/test_ci_contracts.py::test_readiness_action_creates_its_interpreter_before_deriving_cache_scopes"
       ],
-      "family_observations_sha256": "6dfa7a356e35347677509c4ceb3110fa68e84679a63adc58d39a2acb71282a22",
+      "family_observations_sha256": "9351f3a297c0963df617bd87943de1b9669df2657d6c05195905ade34f0ccc40",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -3108,7 +3109,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/core/test_ci_contracts.py",
-          "source_sha256": "76d94e9cfdcd2e903bec11c45968a53800af71ae85d2ea8657e4e325b08e614e"
+          "source_sha256": "675de0c2ef20c6059b6444dc6ba6ae8909f5f42ade9e60a0e13241dab3064c74"
         }
       ]
     },
@@ -5320,7 +5321,7 @@
     },
     {
       "path": "tests/infra_tests/core/test_implementation_custody.py",
-      "source_sha256": "9b30ae2253617d510f4ae3f74e03062070cd6273ac8390167118aa9da9a71604",
+      "source_sha256": "f500daf8431ff7491a2fb841753f3254081fe7e7105197e4af435ae2814d7e94",
       "families": [
         "tests/infra_tests/core/test_implementation_custody.py::test_actual_installed_record_or_source_violation_is_rejected",
         "tests/infra_tests/core/test_implementation_custody.py::test_actual_installed_source_record_and_fresh_bytecode_are_bound",
@@ -5344,7 +5345,7 @@
         "tests/infra_tests/core/test_implementation_custody.py::test_source_directory_links_are_rejected_before_python_suffix_selection",
         "tests/infra_tests/core/test_implementation_custody.py::test_source_only_platform_identity_is_checked_without_distribution_metadata"
       ],
-      "family_observations_sha256": "d124369ff014d0a9e7fab22e12da561f4f345eb0eea0ea786463e12c20099ddc",
+      "family_observations_sha256": "e207a525b9c2bcb2f05ba13ff0b30688fbecc4e9bc553fdeacc7a1a3b6243f33",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -5354,7 +5355,7 @@
         {
           "line": 28,
           "path": "tests/infra_tests/core/test_implementation_custody.py",
-          "source_sha256": "9b30ae2253617d510f4ae3f74e03062070cd6273ac8390167118aa9da9a71604"
+          "source_sha256": "f500daf8431ff7491a2fb841753f3254081fe7e7105197e4af435ae2814d7e94"
         }
       ]
     },
@@ -5457,11 +5458,11 @@
     },
     {
       "path": "tests/infra_tests/core/test_local_review_bytecode.py",
-      "source_sha256": "60f5d407456d75578bd6efe4d74775a29f984a344456ae6432e69198b2d7d0ae",
+      "source_sha256": "4dc4c408d4abb90c4bdfef4781c228eed3e6dbfe7b13204c25c8a25cbe09d0bc",
       "families": [
         "tests/infra_tests/core/test_local_review_bytecode.py::test_real_prose_launcher_ignores_timestamp_valid_poisoned_project_bytecode"
       ],
-      "family_observations_sha256": "b7e8b1708cba3ef6003bd7898f1a72f6cd8af267928defe6412b602579be5ea6",
+      "family_observations_sha256": "fb060279dae518052269361e55c9dd289becbf470f5fed8318c0f8958d03fd63",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -5471,7 +5472,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/core/test_local_review_bytecode.py",
-          "source_sha256": "60f5d407456d75578bd6efe4d74775a29f984a344456ae6432e69198b2d7d0ae"
+          "source_sha256": "4dc4c408d4abb90c4bdfef4781c228eed3e6dbfe7b13204c25c8a25cbe09d0bc"
         }
       ]
     },
@@ -7416,7 +7417,7 @@
     },
     {
       "path": "tests/infra_tests/core/test_setup_checks.py",
-      "source_sha256": "059340f490afcdeb4d8a970acbd876bbc53c87f98dc1edea67e9a6a72def6b91",
+      "source_sha256": "786debeb875aae659f0ef11657d39bd1c1794f907dfce0f4f95c957f2188850e",
       "families": [
         "tests/infra_tests/core/test_setup_checks.py::test_check_summary_preserves_preparation_and_failure",
         "tests/infra_tests/core/test_setup_checks.py::test_declared_nonregular_hook_without_manifest_is_refused",
@@ -7425,11 +7426,13 @@
         "tests/infra_tests/core/test_setup_checks.py::test_malformed_declared_dependencies_are_failure_not_unavailable",
         "tests/infra_tests/core/test_setup_checks.py::test_malformed_hook_metadata_is_structural_refusal",
         "tests/infra_tests/core/test_setup_checks.py::test_prepared_packages_check_actual_distribution_version",
+        "tests/infra_tests/core/test_setup_checks.py::test_setup_requires_tex_only_for_selected_render_formats",
+        "tests/infra_tests/core/test_setup_checks.py::test_tex_setup_honors_the_configured_pandoc",
         "tests/infra_tests/core/test_setup_checks.py::test_valid_preferred_hook_cannot_hide_malformed_fallback",
         "tests/infra_tests/core/test_setup_checks.py::test_valid_project_discovery_and_missing_structure",
         "tests/infra_tests/core/test_setup_checks.py::test_whole_check_registry_never_syncs_or_runs_hook"
       ],
-      "family_observations_sha256": "05e163a6953338796b6d12b189e56e7728baf72097539d573c3fb7b26bf0dc32",
+      "family_observations_sha256": "ec52cd2bece1d81d7b6f8f8748a091b83f91b27c718cc544d4ba1d789cb2ec69",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -7439,7 +7442,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/core/test_setup_checks.py",
-          "source_sha256": "059340f490afcdeb4d8a970acbd876bbc53c87f98dc1edea67e9a6a72def6b91"
+          "source_sha256": "786debeb875aae659f0ef11657d39bd1c1794f907dfce0f4f95c957f2188850e"
         }
       ]
     },
@@ -8730,7 +8733,7 @@
     },
     {
       "path": "tests/infra_tests/documentation/test_publication_records.py",
-      "source_sha256": "4670261e2b01312f245ffa9d25f38fb1ace6c8cabe5568fa233994daaf480576",
+      "source_sha256": "61932422b5f08f77bc2f438b708260f969756fa9fe381563411d9b5d373ff20c",
       "families": [
         "tests/infra_tests/documentation/test_publication_records.py::test_check_publication_records_doc_accepts_refreshed_external_columns",
         "tests/infra_tests/documentation/test_publication_records.py::test_check_publication_records_doc_reports_source_owned_drift",
@@ -8742,7 +8745,7 @@
         "tests/infra_tests/documentation/test_publication_records.py::test_replace_github_readme_publication_block",
         "tests/infra_tests/documentation/test_publication_records.py::test_standalone_publication_block_inserts_and_updates_idempotently"
       ],
-      "family_observations_sha256": "4c1896263db8b60ed5ad9fd229e2dd585f2e7bce3e5b99dd3b6f46faaf30c9f4",
+      "family_observations_sha256": "3e2585435e30e8cedacb0f860b74e72f00265eef24d858b19046bad1e4fb46ef",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -8752,7 +8755,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/documentation/test_publication_records.py",
-          "source_sha256": "4670261e2b01312f245ffa9d25f38fb1ace6c8cabe5568fa233994daaf480576"
+          "source_sha256": "61932422b5f08f77bc2f438b708260f969756fa9fe381563411d9b5d373ff20c"
         }
       ]
     },
@@ -8836,7 +8839,7 @@
     },
     {
       "path": "tests/infra_tests/documentation/test_publication_records_workflow.py",
-      "source_sha256": "d86d4567d30675b19b1995f178dffe3dd408a8ee2991099619c312782ed4b4df",
+      "source_sha256": "0f651d5cecb09628c048fb60dd99a063cc4f18bd6f2a8bfc01b57e8d3d39ca66",
       "families": [
         "tests/infra_tests/documentation/test_publication_records_workflow.py::test_check_accepts_in_sync_repo",
         "tests/infra_tests/documentation/test_publication_records_workflow.py::test_check_reports_missing_github_readme",
@@ -8881,7 +8884,7 @@
         "tests/infra_tests/documentation/test_publication_records_workflow.py::test_write_updates_github_readme_block",
         "tests/infra_tests/documentation/test_publication_records_workflow.py::test_write_writes_generated_markdown_without_readme"
       ],
-      "family_observations_sha256": "0f31ad331e0a44eebc0447954425712e463e555f9d628d9fda8e335f1916e0d4",
+      "family_observations_sha256": "e4f34a3ce29b8e591b353bcdc3d194a92836535e7e12b8fae9cffb10efeed71c",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -8891,7 +8894,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/documentation/test_publication_records_workflow.py",
-          "source_sha256": "d86d4567d30675b19b1995f178dffe3dd408a8ee2991099619c312782ed4b4df"
+          "source_sha256": "0f651d5cecb09628c048fb60dd99a063cc4f18bd6f2a8bfc01b57e8d3d39ca66"
         }
       ]
     },
@@ -12581,7 +12584,7 @@
     },
     {
       "path": "tests/infra_tests/project/test_copy_exemplar.py",
-      "source_sha256": "8c32795c7dae9246ed59015c907ba7b035493aa8537e92eaa77db7746706a1b4",
+      "source_sha256": "7493ef41d9feae582f87614e7ffb69e19d91af844f12e081f54747cd9912b53e",
       "families": [
         "tests/infra_tests/project/test_copy_exemplar.py::test_clean_copy_excludes_local_artifacts_and_preserves_binaries",
         "tests/infra_tests/project/test_copy_exemplar.py::test_containment_guard_rejects_escaping_target",
@@ -12612,7 +12615,7 @@
         "tests/infra_tests/project/test_copy_exemplar.py::test_rejects_unsafe_new_name_values",
         "tests/infra_tests/project/test_copy_exemplar.py::test_rename_text_preserves_unrelated_tokens"
       ],
-      "family_observations_sha256": "ee333973e13c27943c2ea05b2c9fc5a4ca7259a9a81e0a13b2686905384f8890",
+      "family_observations_sha256": "a0d6da3913aa6bc21375b132a0de49fc35f2c4da6feec593a786df961d749b8d",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -12680,7 +12683,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/project/test_copy_exemplar.py",
-          "source_sha256": "8c32795c7dae9246ed59015c907ba7b035493aa8537e92eaa77db7746706a1b4"
+          "source_sha256": "7493ef41d9feae582f87614e7ffb69e19d91af844f12e081f54747cd9912b53e"
         }
       ]
     },
@@ -12856,7 +12859,7 @@
     },
     {
       "path": "tests/infra_tests/project/test_drift_pyproject_publication.py",
-      "source_sha256": "dd1d2af23124779b99f154d2ddd1b82a776fe018636a1064da7d3e31210b0926",
+      "source_sha256": "1de858ffae5e221e2c3fb00c872243b36b5db7a5f0f8b19045b44b924717176a",
       "families": [
         "tests/infra_tests/project/test_drift_pyproject_publication.py::test_all_intended_public_versions_match_their_source_metadata",
         "tests/infra_tests/project/test_drift_pyproject_publication.py::test_author_name_comparison_ignores_case_and_spacing",
@@ -12876,7 +12879,7 @@
         "tests/infra_tests/project/test_drift_pyproject_publication.py::test_unreleased_historical_metadata_drift_still_fails",
         "tests/infra_tests/project/test_drift_pyproject_publication.py::test_unreleased_version_keeps_historical_sidecar_binding"
       ],
-      "family_observations_sha256": "2cc2ed220b747b61aabcdb2b8aa3d28ccb2b7aa85788d528a1141e2899a0a939",
+      "family_observations_sha256": "d7c71b0fe3361782dd0d83892acf8e698399c36a044d5ea3147f8e7341791e94",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -12886,7 +12889,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/project/test_drift_pyproject_publication.py",
-          "source_sha256": "dd1d2af23124779b99f154d2ddd1b82a776fe018636a1064da7d3e31210b0926"
+          "source_sha256": "1de858ffae5e221e2c3fb00c872243b36b5db7a5f0f8b19045b44b924717176a"
         }
       ]
     },
@@ -14575,7 +14578,7 @@
         {
           "line": 86,
           "path": "infrastructure/reporting/release_readiness_snapshot.py",
-          "source_sha256": "5997d458fe7896b8460849318b642f3caeba8667e1c15b8fdec791fbf2626777"
+          "source_sha256": "a30a5f76740621ee9f4d3419efa63c28a32f672cb12fbb88c4b5cb9c0fdb67bc"
         }
       ]
     },
@@ -14768,7 +14771,7 @@
     },
     {
       "path": "tests/infra_tests/project/test_public_capabilities.py",
-      "source_sha256": "dd6e8a68237347de3594c810913ee322f3eafe208ceb7f8562657dbd884a4fac",
+      "source_sha256": "79d349710ca87b19bbbc63f972379eda4f764b70c2981bc77fac2b513da39ec8",
       "families": [
         "tests/infra_tests/project/test_public_capabilities.py::test_analysis_allowlist_fails_closed_on_escaping_entrypoint",
         "tests/infra_tests/project/test_public_capabilities.py::test_analysis_allowlist_retains_missing_producer_diagnostic",
@@ -14777,6 +14780,7 @@
         "tests/infra_tests/project/test_public_capabilities.py::test_ci_python_floor_must_include_every_canonical_version",
         "tests/infra_tests/project/test_public_capabilities.py::test_disabled_formats_and_no_hydrator_are_valid_without_live_tokens",
         "tests/infra_tests/project/test_public_capabilities.py::test_document_font_archive_cache_refuses_corruption_before_use",
+        "tests/infra_tests/project/test_public_capabilities.py::test_document_preparation_binds_external_converter_source",
         "tests/infra_tests/project/test_public_capabilities.py::test_document_preparation_rejects_invalid_mode_before_setup",
         "tests/infra_tests/project/test_public_capabilities.py::test_document_preparation_requires_locked_python_for_native_or_linux",
         "tests/infra_tests/project/test_public_capabilities.py::test_hydration_entrypoint_must_be_confined_without_symlinks",
@@ -14798,7 +14802,7 @@
         "tests/infra_tests/project/test_public_capabilities.py::test_skip_decorator_requires_a_reason",
         "tests/infra_tests/project/test_public_capabilities.py::test_skipif_condition_is_not_mistaken_for_a_reason"
       ],
-      "family_observations_sha256": "e029f9b492b6e7b685ec1fed4475b669e1b0be9d5af864813ef25c0c3a7f43fe",
+      "family_observations_sha256": "9dfee3a67228468f5f190f010ee20b67c3584854f139889c81ef358485634a88",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -14808,7 +14812,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/project/test_public_capabilities.py",
-          "source_sha256": "dd6e8a68237347de3594c810913ee322f3eafe208ceb7f8562657dbd884a4fac"
+          "source_sha256": "79d349710ca87b19bbbc63f972379eda4f764b70c2981bc77fac2b513da39ec8"
         }
       ]
     },
@@ -14892,7 +14896,7 @@
     },
     {
       "path": "tests/infra_tests/project/test_public_reference.py",
-      "source_sha256": "1dd7322c447f6a5c22c1ea1c4cf646f8e50bf51352bc7e51d82b55eb3bb774ae",
+      "source_sha256": "673b88a7c1eff0cd734c4dec9a27defdfd43a8063ac8ee1b044997f3ff9a85ec",
       "families": [
         "tests/infra_tests/project/test_public_reference.py::test_actual_committed_submodule_declaration_is_not_ambient_routing_authority",
         "tests/infra_tests/project/test_public_reference.py::test_actual_git_control_metadata_is_separate_from_public_source_data",
@@ -14911,7 +14915,7 @@
         "tests/infra_tests/project/test_public_reference.py::test_plain_archive_and_partial_explicit_bindings_cannot_invent_git_custody",
         "tests/infra_tests/project/test_public_reference.py::test_real_private_filename_open_control_is_live_before_guarded_admission"
       ],
-      "family_observations_sha256": "e1051839d3110d6ed694fd536e125963eec3f134e41222931f888e2762649d87",
+      "family_observations_sha256": "e0036e256b898ca203d206f10d042ec317133e1f403a5fee451925d8db76791e",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -14934,32 +14938,32 @@
         {
           "line": 26,
           "path": "tests/infra_tests/project/test_public_reference.py",
-          "source_sha256": "1dd7322c447f6a5c22c1ea1c4cf646f8e50bf51352bc7e51d82b55eb3bb774ae"
+          "source_sha256": "673b88a7c1eff0cd734c4dec9a27defdfd43a8063ac8ee1b044997f3ff9a85ec"
         },
         {
           "line": 53,
           "path": "tests/infra_tests/project/test_public_reference.py",
-          "source_sha256": "1dd7322c447f6a5c22c1ea1c4cf646f8e50bf51352bc7e51d82b55eb3bb774ae"
+          "source_sha256": "673b88a7c1eff0cd734c4dec9a27defdfd43a8063ac8ee1b044997f3ff9a85ec"
         },
         {
           "line": 87,
           "path": "tests/infra_tests/project/test_public_reference.py",
-          "source_sha256": "1dd7322c447f6a5c22c1ea1c4cf646f8e50bf51352bc7e51d82b55eb3bb774ae"
+          "source_sha256": "673b88a7c1eff0cd734c4dec9a27defdfd43a8063ac8ee1b044997f3ff9a85ec"
         },
         {
           "line": 88,
           "path": "tests/infra_tests/project/test_public_reference.py",
-          "source_sha256": "1dd7322c447f6a5c22c1ea1c4cf646f8e50bf51352bc7e51d82b55eb3bb774ae"
+          "source_sha256": "673b88a7c1eff0cd734c4dec9a27defdfd43a8063ac8ee1b044997f3ff9a85ec"
         },
         {
           "line": 340,
           "path": "tests/infra_tests/project/test_public_reference.py",
-          "source_sha256": "1dd7322c447f6a5c22c1ea1c4cf646f8e50bf51352bc7e51d82b55eb3bb774ae"
+          "source_sha256": "673b88a7c1eff0cd734c4dec9a27defdfd43a8063ac8ee1b044997f3ff9a85ec"
         },
         {
           "line": 594,
           "path": "tests/infra_tests/project/test_public_reference.py",
-          "source_sha256": "1dd7322c447f6a5c22c1ea1c4cf646f8e50bf51352bc7e51d82b55eb3bb774ae"
+          "source_sha256": "673b88a7c1eff0cd734c4dec9a27defdfd43a8063ac8ee1b044997f3ff9a85ec"
         }
       ]
     },
@@ -14975,7 +14979,7 @@
         "tests/infra_tests/project/test_public_reference_session.py::test_real_path_git_forgery_executes_but_bound_pitch_uses_original_admitted_counts",
         "tests/infra_tests/project/test_public_reference_session.py::test_unbound_development_and_partial_configuration_are_distinct"
       ],
-      "family_observations_sha256": "2487cfb0bb01dfd670037e4109478a0b28d76afd5c236db2ce2b3f0805044fbe",
+      "family_observations_sha256": "5e850945aaaae8b5437bc0baba716edcb3aaf2f6bc4e1260ce720b0f2441efca",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -14998,12 +15002,12 @@
         {
           "line": 87,
           "path": "tests/infra_tests/project/test_public_reference.py",
-          "source_sha256": "1dd7322c447f6a5c22c1ea1c4cf646f8e50bf51352bc7e51d82b55eb3bb774ae"
+          "source_sha256": "673b88a7c1eff0cd734c4dec9a27defdfd43a8063ac8ee1b044997f3ff9a85ec"
         },
         {
           "line": 88,
           "path": "tests/infra_tests/project/test_public_reference.py",
-          "source_sha256": "1dd7322c447f6a5c22c1ea1c4cf646f8e50bf51352bc7e51d82b55eb3bb774ae"
+          "source_sha256": "673b88a7c1eff0cd734c4dec9a27defdfd43a8063ac8ee1b044997f3ff9a85ec"
         },
         {
           "line": 22,
@@ -15725,7 +15729,7 @@
     },
     {
       "path": "tests/infra_tests/project/test_scientific_reference_replay.py",
-      "source_sha256": "c2ee0687d006a2c20ac1bd6dc34e52bf6d86975042234a6ab0cd742a8b79bb05",
+      "source_sha256": "de81d282180cd41640361319393091393b1d7cf4050378e8a4a06c0a6d5848a6",
       "families": [
         "tests/infra_tests/project/test_scientific_reference_replay.py::test_deleted_owner_runtime_archive_and_producer_replay_requires_launch_custody",
         "tests/infra_tests/project/test_scientific_reference_replay.py::test_fresh_reader_source_compilation_requires_original_launch_custody",
@@ -15740,7 +15744,7 @@
         "tests/infra_tests/project/test_scientific_reference_replay.py::test_rehashed_original_artifact_tamper_refused",
         "tests/infra_tests/project/test_scientific_reference_replay.py::test_unsupported_original_source_nodes_remain_visible_blockers"
       ],
-      "family_observations_sha256": "934f525b4799d3fd980e69a0235a318c72d4c03e1fb078cb8d5af26bae6617a4",
+      "family_observations_sha256": "736aefb368a3d51de4d60810e45f5b48bdf2e1ceb251f42dab0e54224f4565b4",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -15791,7 +15795,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/project/test_scientific_reference_replay.py",
-          "source_sha256": "c2ee0687d006a2c20ac1bd6dc34e52bf6d86975042234a6ab0cd742a8b79bb05"
+          "source_sha256": "de81d282180cd41640361319393091393b1d7cf4050378e8a4a06c0a6d5848a6"
         }
       ]
     },
@@ -15945,7 +15949,7 @@
     },
     {
       "path": "tests/infra_tests/project/test_working_render.py",
-      "source_sha256": "6e39fc019699c7775cdbe95c1c0bd56437668ce76fb72158c85bebb4ec2476b5",
+      "source_sha256": "b4e9232c4c3f0ebd33de5c40c96956019b5900605b7ed703cc7884f73b53ff5b",
       "families": [
         "tests/infra_tests/project/test_working_render.py::test_audit_project_empty_results_gives_fail",
         "tests/infra_tests/project/test_working_render.py::test_audit_project_failing_stage_propagates",
@@ -15966,9 +15970,11 @@
         "tests/infra_tests/project/test_working_render.py::test_failure_category_maps_tests",
         "tests/infra_tests/project/test_working_render.py::test_failure_category_none_returns_pipeline",
         "tests/infra_tests/project/test_working_render.py::test_failure_category_unrecognized_falls_back_to_pipeline",
+        "tests/infra_tests/project/test_working_render.py::test_filesystem_audit_accepts_docs_manuscript_layout",
         "tests/infra_tests/project/test_working_render.py::test_first_failure_returns_first_bad_stage",
         "tests/infra_tests/project/test_working_render.py::test_has_manuscript_false_when_dir_missing_or_empty",
         "tests/infra_tests/project/test_working_render.py::test_has_manuscript_true_when_markdown_present",
+        "tests/infra_tests/project/test_working_render.py::test_has_manuscript_uses_docs_when_legacy_directory_only_has_config",
         "tests/infra_tests/project/test_working_render.py::test_list_working_projects_empty_when_missing",
         "tests/infra_tests/project/test_working_render.py::test_list_working_projects_includes_symlinks",
         "tests/infra_tests/project/test_working_render.py::test_list_working_projects_skips_dotfiles",
@@ -15986,7 +15992,7 @@
         "tests/infra_tests/project/test_working_render.py::test_write_audit_report_log_path_in_markdown",
         "tests/infra_tests/project/test_working_render.py::test_write_audit_report_writes_json_and_markdown"
       ],
-      "family_observations_sha256": "b0188509ca8a8122a8eabb2c6f3cff372956f263edb04bbc465ee2beec7fbb51",
+      "family_observations_sha256": "6d5e5247d6c05b74cc5e038c9404f1fd9739ddb52a8480aec93527b8d5fdf480",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -15996,7 +16002,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/project/test_working_render.py",
-          "source_sha256": "6e39fc019699c7775cdbe95c1c0bd56437668ce76fb72158c85bebb4ec2476b5"
+          "source_sha256": "b4e9232c4c3f0ebd33de5c40c96956019b5900605b7ed703cc7884f73b53ff5b"
         }
       ]
     },
@@ -16279,7 +16285,7 @@
     },
     {
       "path": "tests/infra_tests/prose/test_quality.py",
-      "source_sha256": "00de4b7648c7482dfa50bcd9b68c94a39de247d5195794fcc4927dc46a0f3089",
+      "source_sha256": "98c3fdb6e9ef73e28f15093ee765fa06fa4ddb2631f6861a528d7bb06bde34b8",
       "families": [
         "tests/infra_tests/prose/test_quality.py::TestAnalyzeQualityAggregate::test_combined",
         "tests/infra_tests/prose/test_quality.py::TestAnalyzeQualityAggregate::test_empty",
@@ -16289,6 +16295,7 @@
         "tests/infra_tests/prose/test_quality.py::TestCitationExtraction::test_bracketed",
         "tests/infra_tests/prose/test_quality.py::TestCitationExtraction::test_crossref_excluded_from_citations",
         "tests/infra_tests/prose/test_quality.py::TestCitationExtraction::test_crossref_mixed_with_citations_in_brackets",
+        "tests/infra_tests/prose/test_quality.py::TestCitationExtraction::test_every_registered_cross_reference_is_excluded",
         "tests/infra_tests/prose/test_quality.py::TestCitationExtraction::test_multi_keys",
         "tests/infra_tests/prose/test_quality.py::TestCitationExtraction::test_no_citations",
         "tests/infra_tests/prose/test_quality.py::TestCitationExtraction::test_no_duplicates",
@@ -16302,7 +16309,7 @@
         "tests/infra_tests/prose/test_quality.py::TestPassiveDetection::test_basic_passive",
         "tests/infra_tests/prose/test_quality.py::TestPassiveDetection::test_multiple_sentences"
       ],
-      "family_observations_sha256": "53059f6ff24a6ba6f4bd61cb304b612f3e44704d1e8b0177608cf9ea805a337e",
+      "family_observations_sha256": "0dddd5ec2481e48fbd6ef9bc33823f98218d81a8bb16080e97ef82db53f29f3b",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -16312,7 +16319,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/prose/test_quality.py",
-          "source_sha256": "00de4b7648c7482dfa50bcd9b68c94a39de247d5195794fcc4927dc46a0f3089"
+          "source_sha256": "98c3fdb6e9ef73e28f15093ee765fa06fa4ddb2631f6861a528d7bb06bde34b8"
         }
       ]
     },
@@ -17288,13 +17295,14 @@
     },
     {
       "path": "tests/infra_tests/publishing/test_metadata_export.py",
-      "source_sha256": "f460c9883c026d75ead6318a238507ce83a204fa773f4883b30620ad0e853e4b",
+      "source_sha256": "a3faa4679515061565ef5d21689ad4a3b0790b402b8d68f7d1fe60a79d40afd4",
       "families": [
         "tests/infra_tests/publishing/test_metadata_export.py::test_book_title_fallback_for_booklength_projects",
         "tests/infra_tests/publishing/test_metadata_export.py::test_book_version_and_year_fallback_for_booklength_projects",
         "tests/infra_tests/publishing/test_metadata_export.py::test_build_metadata_with_full_config",
         "tests/infra_tests/publishing/test_metadata_export.py::test_cli_main_returns_one_for_missing_config",
         "tests/infra_tests/publishing/test_metadata_export.py::test_cli_main_writes_files_with_repo_override",
+        "tests/infra_tests/publishing/test_metadata_export.py::test_config_path_separates_manuscript_and_software_dois",
         "tests/infra_tests/publishing/test_metadata_export.py::test_empty_doi_is_omitted_everywhere",
         "tests/infra_tests/publishing/test_metadata_export.py::test_metadata_output_is_deterministic",
         "tests/infra_tests/publishing/test_metadata_export.py::test_missing_license_falls_back_to_cc_by",
@@ -17306,7 +17314,7 @@
         "tests/infra_tests/publishing/test_metadata_export.py::test_write_metadata_files_writes_three_files",
         "tests/infra_tests/publishing/test_metadata_export.py::test_write_metadata_for_config_path_uses_load_config"
       ],
-      "family_observations_sha256": "31218d6f6934ba734ba728662177e7402f02a6012b1a6d3e0b55bb3b6fecb264",
+      "family_observations_sha256": "b5828654e390a1eebabbf9a3f86a6351448f1fa9ea201fa7f0bf9d811eeb3f21",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -17316,7 +17324,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/publishing/test_metadata_export.py",
-          "source_sha256": "f460c9883c026d75ead6318a238507ce83a204fa773f4883b30620ad0e853e4b"
+          "source_sha256": "a3faa4679515061565ef5d21689ad4a3b0790b402b8d68f7d1fe60a79d40afd4"
         }
       ]
     },
@@ -17488,7 +17496,7 @@
     },
     {
       "path": "tests/infra_tests/publishing/test_publication_refresh.py",
-      "source_sha256": "04bc85fa4816f72b344c6f282f431742f294612c0c0db04050391e1547c507c1",
+      "source_sha256": "5781c1edc0c2cc684554e1b48a8a6e8d402143b69c40ed3efb8d4056398d58c5",
       "families": [
         "tests/infra_tests/publishing/test_publication_refresh.py::test_actual_candidate_commit_preserves_base_and_only_declared_generated_paths",
         "tests/infra_tests/publishing/test_publication_refresh.py::test_actual_manifested_addition_refuses_changed_bytes_links_and_modes",
@@ -17499,8 +17507,11 @@
         "tests/infra_tests/publishing/test_publication_refresh.py::test_actual_source_inventory_excludes_authored_manuscripts",
         "tests/infra_tests/publishing/test_publication_refresh.py::test_actual_unowned_or_incomplete_footprints_refuse",
         "tests/infra_tests/publishing/test_publication_refresh.py::test_arbitrary_real_zero_exits_cannot_replace_the_two_publication_gates",
+        "tests/infra_tests/publishing/test_publication_refresh.py::test_autoresearch_refresh_runs_current_loop_before_rendering",
         "tests/infra_tests/publishing/test_publication_refresh.py::test_coordinated_run_keeps_actual_prepare_failure_terminal",
         "tests/infra_tests/publishing/test_publication_refresh.py::test_coordinated_run_refuses_bad_workers_before_creating_any_evidence",
+        "tests/infra_tests/publishing/test_publication_refresh.py::test_dashboard_refresh_binds_current_analysis_before_rendering",
+        "tests/infra_tests/publishing/test_publication_refresh.py::test_dashboard_refresh_refuses_incomplete_or_reordered_analysis",
         "tests/infra_tests/publishing/test_publication_refresh.py::test_declared_provider_escape_and_cycle_refuse",
         "tests/infra_tests/publishing/test_publication_refresh.py::test_dependent_analysis_refuses_missing_tracked_producer_or_input",
         "tests/infra_tests/publishing/test_publication_refresh.py::test_dependent_analysis_refuses_omitted_or_reordered_canonical_consumers",
@@ -17518,10 +17529,11 @@
         "tests/infra_tests/publishing/test_publication_refresh.py::test_rebind_only_refuses_actual_tracked_figure_compiled_or_nested_report_changes",
         "tests/infra_tests/publishing/test_publication_refresh.py::test_refresh_does_not_treat_missing_publication_copy_as_unchanged_output",
         "tests/infra_tests/publishing/test_publication_refresh.py::test_refuses_stale_sha_or_version_before_generation",
+        "tests/infra_tests/publishing/test_publication_refresh.py::test_search_refresh_requires_offline_source_configuration",
         "tests/infra_tests/publishing/test_publication_refresh.py::test_stored_receipt_rejects_json_boolean_or_float_original_success",
         "tests/infra_tests/publishing/test_publication_refresh.py::test_unsafe_shared_account_workers_refuse_before_any_plan_or_producer"
       ],
-      "family_observations_sha256": "43163c45cfe6ae0765ef6cdd5581ecd90b38acd76fc092233e1eee312156b584",
+      "family_observations_sha256": "87283140047c992ac41eebb866cf8e2d88fa994a8ef8f098cb92f54e9171c682",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -17557,33 +17569,33 @@
         {
           "line": 138,
           "path": "tests/infra_tests/publishing/test_publication_refresh.py",
-          "source_sha256": "04bc85fa4816f72b344c6f282f431742f294612c0c0db04050391e1547c507c1"
+          "source_sha256": "5781c1edc0c2cc684554e1b48a8a6e8d402143b69c40ed3efb8d4056398d58c5"
         },
         {
           "line": 359,
           "path": "tests/infra_tests/publishing/test_publication_refresh.py",
-          "source_sha256": "04bc85fa4816f72b344c6f282f431742f294612c0c0db04050391e1547c507c1"
+          "source_sha256": "5781c1edc0c2cc684554e1b48a8a6e8d402143b69c40ed3efb8d4056398d58c5"
         },
         {
           "line": 486,
           "path": "tests/infra_tests/publishing/test_publication_refresh.py",
-          "source_sha256": "04bc85fa4816f72b344c6f282f431742f294612c0c0db04050391e1547c507c1"
+          "source_sha256": "5781c1edc0c2cc684554e1b48a8a6e8d402143b69c40ed3efb8d4056398d58c5"
         },
         {
           "line": 584,
           "path": "tests/infra_tests/publishing/test_publication_refresh.py",
-          "source_sha256": "04bc85fa4816f72b344c6f282f431742f294612c0c0db04050391e1547c507c1"
+          "source_sha256": "5781c1edc0c2cc684554e1b48a8a6e8d402143b69c40ed3efb8d4056398d58c5"
         },
         {
           "line": 642,
           "path": "tests/infra_tests/publishing/test_publication_refresh.py",
-          "source_sha256": "04bc85fa4816f72b344c6f282f431742f294612c0c0db04050391e1547c507c1"
+          "source_sha256": "5781c1edc0c2cc684554e1b48a8a6e8d402143b69c40ed3efb8d4056398d58c5"
         }
       ]
     },
     {
       "path": "tests/infra_tests/publishing/test_publication_tree.py",
-      "source_sha256": "d476f5151e536e1c4183a2c367ba0f6c5c5a21e44c234a9c16ed01188b4ca8d4",
+      "source_sha256": "b1202c592b0cd7588628b9f4552040fb5c6ccdf192a94cfc2f9613ec6dcf74d7",
       "families": [
         "tests/infra_tests/publishing/test_publication_tree.py::test_actual_child_destination_drift_refuses_promotion",
         "tests/infra_tests/publishing/test_publication_tree.py::test_actual_tree_limits_refuse_work_before_source_changes",
@@ -17596,12 +17608,17 @@
         "tests/infra_tests/publishing/test_publication_tree.py::test_previously_owned_immutable_publication_evidence_is_retained",
         "tests/infra_tests/publishing/test_publication_tree.py::test_real_pages_post_commit_pushurl_change_cannot_publish_unreviewed_remote",
         "tests/infra_tests/publishing/test_publication_tree.py::test_real_pages_rejects_unreviewed_stale_source_then_preserves_history_on_removal",
+        "tests/infra_tests/publishing/test_publication_tree.py::test_resource_scope_preserves_other_files_and_historical_ownership",
+        "tests/infra_tests/publishing/test_publication_tree.py::test_resource_scope_receipt_survives_full_sync_and_can_be_refreshed",
+        "tests/infra_tests/publishing/test_publication_tree.py::test_resource_scope_refuses_empty_or_invalid_provider_selection",
+        "tests/infra_tests/publishing/test_publication_tree.py::test_resource_scope_refuses_unowned_collisions_and_changed_preimages",
+        "tests/infra_tests/publishing/test_publication_tree.py::test_resource_scope_requires_review_for_selected_removal",
         "tests/infra_tests/publishing/test_publication_tree.py::test_reviewed_removal_has_exact_export_parity_and_verified_rollback",
         "tests/infra_tests/publishing/test_publication_tree.py::test_rollback_refuses_concurrent_target_and_tampered_backup",
         "tests/infra_tests/publishing/test_publication_tree.py::test_unreviewed_stale_files_refuse_parity_and_keep_ownership",
         "tests/infra_tests/publishing/test_publication_tree.py::test_unsafe_ownership_or_ancestors_never_follow_outside_bytes"
       ],
-      "family_observations_sha256": "1b90728aac7248d937c05c386089a01c7383c044fa9c980315114a29c897c054",
+      "family_observations_sha256": "5ffa2afe97ef2e1e1e2bdd0ede5303017069ee99a371c33b5e40d11bb5f945e6",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -17611,7 +17628,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/publishing/test_publication_tree.py",
-          "source_sha256": "d476f5151e536e1c4183a2c367ba0f6c5c5a21e44c234a9c16ed01188b4ca8d4"
+          "source_sha256": "b1202c592b0cd7588628b9f4552040fb5c6ccdf192a94cfc2f9613ec6dcf74d7"
         }
       ]
     },
@@ -17861,7 +17878,7 @@
     },
     {
       "path": "tests/infra_tests/publishing/test_publishing_preflight.py",
-      "source_sha256": "bb3a2a47b75e0a16d115d848203fa693a93d49be1fcddd1581e592170171b190",
+      "source_sha256": "c15b3074b1079c06b04353fc5bb693b7ed05bd47ffa14b6e4d1bf219cec5b74f",
       "families": [
         "tests/infra_tests/publishing/test_publishing_preflight.py::test_manifest_rejects_changed_payload_after_preflight",
         "tests/infra_tests/publishing/test_publishing_preflight.py::test_manifest_rejects_duplicate_or_traversal_entries",
@@ -17876,10 +17893,13 @@
         "tests/infra_tests/publishing/test_publishing_preflight.py::test_preflight_refuses_payload_outside_project",
         "tests/infra_tests/publishing/test_publishing_preflight.py::test_preflight_refuses_repository_target_collision",
         "tests/infra_tests/publishing/test_publishing_preflight.py::test_preflight_refuses_symlinked_payload_even_when_target_is_inside",
+        "tests/infra_tests/publishing/test_publishing_preflight.py::test_preflight_refuses_symlinked_standalone_config",
         "tests/infra_tests/publishing/test_publishing_preflight.py::test_preflight_refuses_untrusted_credential_label_that_could_leak_a_secret",
-        "tests/infra_tests/publishing/test_publishing_preflight.py::test_preflight_requires_declared_repository_for_github_release"
+        "tests/infra_tests/publishing/test_publishing_preflight.py::test_preflight_requires_declared_repository_for_github_release",
+        "tests/infra_tests/publishing/test_publishing_preflight.py::test_preflight_uses_canonical_manuscript_config",
+        "tests/infra_tests/publishing/test_publishing_preflight.py::test_resolve_publication_config_path_accepts_relative_project_root"
       ],
-      "family_observations_sha256": "872eac850e358a1d04e39372daba7d760ebdecbae598cdeb7bfeb6d158b9fa3f",
+      "family_observations_sha256": "06a06a6d4f8f901866b29e21a6a3c46d81f8357ea01dc575094492ce4493f149",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -17889,7 +17909,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/publishing/test_publishing_preflight.py",
-          "source_sha256": "bb3a2a47b75e0a16d115d848203fa693a93d49be1fcddd1581e592170171b190"
+          "source_sha256": "c15b3074b1079c06b04353fc5bb693b7ed05bd47ffa14b6e4d1bf219cec5b74f"
         }
       ]
     },
@@ -18428,19 +18448,19 @@
     },
     {
       "path": "tests/infra_tests/publishing/test_release_reserve_first_series.py",
-      "source_sha256": "7916e6914af8a52cfdc287ec0111635acf53fc7cb7a9d7b8e974e7c487ede51e",
+      "source_sha256": "beef32c7680ac7e5140b052b9c3dd05b0e10912f284ad455ddb4617c8f7f0516",
       "families": [
         "tests/infra_tests/publishing/test_release_reserve_first_series.py::test_changed_final_pdf_cannot_reach_github_or_a_success_receipt",
+        "tests/infra_tests/publishing/test_release_reserve_first_series.py::test_changed_standalone_target_refuses_after_render_before_upload",
         "tests/infra_tests/publishing/test_release_reserve_first_series.py::test_existing_cli_accepts_explicit_standalone_commit",
         "tests/infra_tests/publishing/test_release_reserve_first_series.py::test_existing_series_final_pdf_matches_both_uploaded_and_retrieved_bytes",
         "tests/infra_tests/publishing/test_release_reserve_first_series.py::test_existing_series_invalid_reservation_never_renders_or_uploads",
         "tests/infra_tests/publishing/test_release_reserve_first_series.py::test_existing_series_skip_rerender_refuses_before_reservation",
         "tests/infra_tests/publishing/test_release_reserve_first_series.py::test_explicit_series_route_requires_full_standalone_commit_before_reservation",
         "tests/infra_tests/publishing/test_release_reserve_first_series.py::test_github_only_preserves_main_default_when_reserve_flag_is_dormant",
-        "tests/infra_tests/publishing/test_release_reserve_first_series.py::test_missing_final_standalone_target_refuses_after_render_before_upload",
         "tests/infra_tests/publishing/test_release_reserve_first_series.py::test_render_failure_keeps_the_new_draft_unpublished"
       ],
-      "family_observations_sha256": "15c4011336b40a6acd21cc6dfc1f21e84b7714d87ab6d03d3fd973138400beb6",
+      "family_observations_sha256": "b41e6cacdebe20a2dad9899af7ba405c16be8f7c0744d285a0ba8aeb8ee2913f",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -18458,19 +18478,20 @@
         {
           "line": 1,
           "path": "tests/infra_tests/publishing/test_release_reserve_first_series.py",
-          "source_sha256": "7916e6914af8a52cfdc287ec0111635acf53fc7cb7a9d7b8e974e7c487ede51e"
+          "source_sha256": "beef32c7680ac7e5140b052b9c3dd05b0e10912f284ad455ddb4617c8f7f0516"
         }
       ]
     },
     {
       "path": "tests/infra_tests/publishing/test_release_workflow.py",
-      "source_sha256": "36bbfba61fa2f9ac9d3b4434ce9570d29a0f76b1ff0cd04019967148567eb685",
+      "source_sha256": "4873007e43021b4b75fa562fcd2bf2c8d32e653066635698add9e4e8b1b243f4",
       "families": [
         "tests/infra_tests/publishing/test_release_workflow.py::TestConfigDoi::test_invalid_doi_raises",
         "tests/infra_tests/publishing/test_release_workflow.py::TestConfigDoi::test_preserves_header_comments",
         "tests/infra_tests/publishing/test_release_workflow.py::TestConfigDoi::test_preserves_inline_comments_on_replace",
         "tests/infra_tests/publishing/test_release_workflow.py::TestConfigDoi::test_split_zenodo_fields_keep_concept_doi",
         "tests/infra_tests/publishing/test_release_workflow.py::TestConfigDoi::test_update_and_read_round_trip",
+        "tests/infra_tests/publishing/test_release_workflow.py::TestMetadataFromConfig::test_keeps_metadata_inside_conventional_project_named_docs",
         "tests/infra_tests/publishing/test_release_workflow.py::TestMetadataFromConfig::test_load_publication_release_context_single_parse",
         "tests/infra_tests/publishing/test_release_workflow.py::TestMetadataFromConfig::test_loads_from_config_and_abstract",
         "tests/infra_tests/publishing/test_release_workflow.py::TestMetadataFromConfig::test_loads_hydrated_abstract_from_config",
@@ -18481,14 +18502,16 @@
         "tests/infra_tests/publishing/test_release_workflow.py::TestReleaseWorkflow::test_new_version_branch",
         "tests/infra_tests/publishing/test_release_workflow.py::TestReleaseWorkflow::test_prepare_release_bundle_includes_deposit_metadata",
         "tests/infra_tests/publishing/test_release_workflow.py::TestReleaseWorkflow::test_prepare_release_bundle_missing_pdf",
+        "tests/infra_tests/publishing/test_release_workflow.py::TestReleaseWorkflow::test_prepare_release_bundle_uses_docs_manuscript",
         "tests/infra_tests/publishing/test_release_workflow.py::TestReleaseWorkflow::test_reserve_doi_first_rerenders_before_upload",
+        "tests/infra_tests/publishing/test_release_workflow.py::TestReleaseWorkflow::test_reserve_first_new_version_refuses_missing_github_target_before_http",
         "tests/infra_tests/publishing/test_release_workflow.py::TestReleaseWorkflow::test_resolve_combined_pdf_prefers_output_tree",
         "tests/infra_tests/publishing/test_release_workflow.py::TestReleaseWorkflow::test_resolve_combined_pdf_rejects_traversal_project_name",
         "tests/infra_tests/publishing/test_release_workflow.py::TestReleaseWorkflow::test_resolve_combined_pdf_supports_qualified_project_name",
         "tests/infra_tests/publishing/test_release_workflow.py::TestReleaseWorkflow::test_transmission_bookends_updated_on_dry_run",
         "tests/infra_tests/publishing/test_release_workflow.py::TestReleaseWorkflow::test_validate_release_tag_rejects_spaces"
       ],
-      "family_observations_sha256": "9599d0a8292c2ac9070d3ce1cec146f2ea8278ae767291e2f2a4155bd5699a4e",
+      "family_observations_sha256": "e473f78d98f4039334cb21df707f257b9a49ff136bf1c8cfe052d77296b6e90f",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -18498,7 +18521,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/publishing/test_release_workflow.py",
-          "source_sha256": "36bbfba61fa2f9ac9d3b4434ce9570d29a0f76b1ff0cd04019967148567eb685"
+          "source_sha256": "4873007e43021b4b75fa562fcd2bf2c8d32e653066635698add9e4e8b1b243f4"
         }
       ]
     },
@@ -18904,7 +18927,7 @@
     },
     {
       "path": "tests/infra_tests/publishing/test_standalone_mirror.py",
-      "source_sha256": "e86dc54db5ef05bc231b02673d9c0c34d6057fd0cfe944decf1e72f25d4f1713",
+      "source_sha256": "6e788dd97ec6cfb0856e1ab61dbb394bcc74feca16b74d765a85fc4d2d8f6140",
       "families": [
         "tests/infra_tests/publishing/test_standalone_mirror.py::test_actual_commit_cli_binds_retrieved_managed_bytes_to_full_source_head",
         "tests/infra_tests/publishing/test_standalone_mirror.py::test_actual_commit_cli_blocks_unreviewed_removal_with_plan_and_remote_unchanged",
@@ -18915,6 +18938,7 @@
         "tests/infra_tests/publishing/test_standalone_mirror.py::test_actual_pools_mirror_transfers_and_retrieves_complete_canonical_export",
         "tests/infra_tests/publishing/test_standalone_mirror.py::test_actual_post_commit_sibling_change_refuses_pools_push",
         "tests/infra_tests/publishing/test_standalone_mirror.py::test_actual_post_commit_source_or_destination_change_refuses_push",
+        "tests/infra_tests/publishing/test_standalone_mirror.py::test_actual_resource_only_sync_preserves_project_and_original_export",
         "tests/infra_tests/publishing/test_standalone_mirror.py::test_bound_export_refuses_hidden_platform_metadata_change",
         "tests/infra_tests/publishing/test_standalone_mirror.py::test_bound_export_rejects_assume_unchanged_dirty_provider_bytes",
         "tests/infra_tests/publishing/test_standalone_mirror.py::test_bound_infrastructure_dependency_keeps_layer_one_output_source",
@@ -18933,13 +18957,15 @@
         "tests/infra_tests/publishing/test_standalone_mirror.py::test_mirror_refuses_unadmitted_project",
         "tests/infra_tests/publishing/test_standalone_mirror.py::test_pools_export_refuses_nonpublic_resource_provider",
         "tests/infra_tests/publishing/test_standalone_mirror.py::test_populate_reports_files_written",
+        "tests/infra_tests/publishing/test_standalone_mirror.py::test_preserve_active_manuscript_layout",
         "tests/infra_tests/publishing/test_standalone_mirror.py::test_repository_citation_link_cannot_read_private_bytes",
         "tests/infra_tests/publishing/test_standalone_mirror.py::test_repository_citation_rejects_noncanonical_urls",
+        "tests/infra_tests/publishing/test_standalone_mirror.py::test_resource_refresh_receipt_is_stable_after_destination_advances",
         "tests/infra_tests/publishing/test_standalone_mirror.py::test_sync_admission_rejects_source_identity_before_clone",
         "tests/infra_tests/publishing/test_standalone_mirror.py::test_sync_is_update_only_and_preserves_mirror_only_files",
         "tests/infra_tests/publishing/test_standalone_mirror.py::test_tracked_paths_exclude_gitignored_output"
       ],
-      "family_observations_sha256": "caa96e3d966676b96c4e73944ad252c69b1875b0400c0cb0048e00e82dc73e3c",
+      "family_observations_sha256": "f2d1e6ce75a7ba777b46e5ff43f269ddb924c0033f7695fa4aafd191bae356ce",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -18951,13 +18977,13 @@
         {
           "line": 1,
           "path": "tests/infra_tests/publishing/test_standalone_mirror.py",
-          "source_sha256": "e86dc54db5ef05bc231b02673d9c0c34d6057fd0cfe944decf1e72f25d4f1713"
+          "source_sha256": "6e788dd97ec6cfb0856e1ab61dbb394bcc74feca16b74d765a85fc4d2d8f6140"
         }
       ]
     },
     {
       "path": "tests/infra_tests/publishing/test_static_site.py",
-      "source_sha256": "6a0b23195ed630f6f06180390e90a0f7e8f65072d5181cdb5f979e79d650e340",
+      "source_sha256": "95b347b5462fe217490538aa6349de90e417f2d77b6eba13adc7ebf9d7e83593",
       "families": [
         "tests/infra_tests/publishing/test_static_site.py::test_cloudflare_pages_dry_run",
         "tests/infra_tests/publishing/test_static_site.py::test_cloudflare_pages_dry_run_extra_contains_wrangler_cmd",
@@ -18980,7 +19006,9 @@
         "tests/infra_tests/publishing/test_static_site.py::test_netlify_dry_run_prod_flag_in_extra",
         "tests/infra_tests/publishing/test_static_site.py::test_pages_askpass_real_git_credential_fill_is_scoped_and_removed",
         "tests/infra_tests/publishing/test_static_site.py::test_pages_branch_discovery_failure_never_creates_orphan",
+        "tests/infra_tests/publishing/test_static_site.py::test_pages_copy_accepts_web_mermaid_sidecars_without_readers",
         "tests/infra_tests/publishing/test_static_site.py::test_pages_copy_refuses_unsafe_site_content",
+        "tests/infra_tests/publishing/test_static_site.py::test_pages_copy_selects_web_mermaid_readers",
         "tests/infra_tests/publishing/test_static_site.py::test_pages_copy_stages_sibling_figures_and_repairs_references",
         "tests/infra_tests/publishing/test_static_site.py::test_pages_copy_without_sibling_figures_is_unchanged",
         "tests/infra_tests/publishing/test_static_site.py::test_pages_git_ignores_inherited_helper_path",
@@ -18997,7 +19025,7 @@
         "tests/infra_tests/publishing/test_static_site.py::test_static_site_adapters_registry_completeness",
         "tests/infra_tests/publishing/test_static_site.py::test_static_site_adapters_values_are_adapter_classes"
       ],
-      "family_observations_sha256": "8b48b843190e3f0692cba3068caba6928a3030e525237f64002a02b4de1050e6",
+      "family_observations_sha256": "0f95c80780988ac539179ed42a286f2848ce8f01e09e248ec3c28b8de336e775",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -19057,25 +19085,28 @@
         {
           "line": 53,
           "path": "tests/infra_tests/publishing/test_static_site.py",
-          "source_sha256": "6a0b23195ed630f6f06180390e90a0f7e8f65072d5181cdb5f979e79d650e340"
+          "source_sha256": "95b347b5462fe217490538aa6349de90e417f2d77b6eba13adc7ebf9d7e83593"
         }
       ]
     },
     {
       "path": "tests/infra_tests/publishing/test_status_report.py",
-      "source_sha256": "f930fb8826ad539cc94f8592492c5d580c864d19cfd376a948d0d0698e5ee8bb",
+      "source_sha256": "70dc38f06b82b301fb2ca6abbd33ff0fe08b0af977021d4a64a2caf4d866fb9e",
       "families": [
         "tests/infra_tests/publishing/test_status_report.py::test_caller_published_overrides_config",
         "tests/infra_tests/publishing/test_status_report.py::test_cli_print_mode",
         "tests/infra_tests/publishing/test_status_report.py::test_cli_published_override_marks_platform",
         "tests/infra_tests/publishing/test_status_report.py::test_cli_write_then_check",
         "tests/infra_tests/publishing/test_status_report.py::test_compile_extracts_durable_metadata",
+        "tests/infra_tests/publishing/test_status_report.py::test_compile_keeps_conventional_source_precedence_and_config_override",
         "tests/infra_tests/publishing/test_status_report.py::test_compile_lists_every_registry_platform",
+        "tests/infra_tests/publishing/test_status_report.py::test_compile_uses_documentation_manuscript_when_conventional_source_is_empty",
         "tests/infra_tests/publishing/test_status_report.py::test_config_published_artifacts_mark_platforms",
         "tests/infra_tests/publishing/test_status_report.py::test_missing_config_falls_back_to_project_name",
         "tests/infra_tests/publishing/test_status_report.py::test_published_override_upgrades_platform",
         "tests/infra_tests/publishing/test_status_report.py::test_render_block_wraps_markers",
         "tests/infra_tests/publishing/test_status_report.py::test_render_markdown_contains_metadata_and_table",
+        "tests/infra_tests/publishing/test_status_report.py::test_rendered_footer_identifies_checkout_and_project_directory",
         "tests/infra_tests/publishing/test_status_report.py::test_reserved_zenodo_doi_is_not_published",
         "tests/infra_tests/publishing/test_status_report.py::test_unreleased_draft_repository_does_not_establish_a_published_release",
         "tests/infra_tests/publishing/test_status_report.py::test_unreleased_version_keeps_historical_links_without_claiming_new_publication",
@@ -19087,7 +19118,7 @@
         "tests/infra_tests/publishing/test_status_report.py::test_version_record_backfills_from_doi",
         "tests/infra_tests/publishing/test_status_report.py::test_zenodo_and_github_are_published_rest_available"
       ],
-      "family_observations_sha256": "f21d6fc38e7ae99e7e5c2efe72069b2b84663d73cf63dfaa48ffdb85f4bdb153",
+      "family_observations_sha256": "ccf80ffc7cac5c686dbc4c6c5abebd91e5d9a1d42956655aab02bbf938b113e8",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -19097,13 +19128,13 @@
         {
           "line": 1,
           "path": "tests/infra_tests/publishing/test_status_report.py",
-          "source_sha256": "f930fb8826ad539cc94f8592492c5d580c864d19cfd376a948d0d0698e5ee8bb"
+          "source_sha256": "70dc38f06b82b301fb2ca6abbd33ff0fe08b0af977021d4a64a2caf4d866fb9e"
         }
       ]
     },
     {
       "path": "tests/infra_tests/publishing/test_testpypi_custody.py",
-      "source_sha256": "c1d59122aee0df78bd4287af65b7f72a79ccd3a222b55d67cd318a76f5c4954c",
+      "source_sha256": "50911e2e1717ebdfff53e3d9fa8e213117b56a2285e98947477e2de4c08119a3",
       "families": [
         "tests/infra_tests/publishing/test_testpypi_custody.py::test_actual_child_interruption_preserves_130",
         "tests/infra_tests/publishing/test_testpypi_custody.py::test_actual_retrieved_bytes_reject_forged_new_hash_and_wrong_identity",
@@ -19111,13 +19142,14 @@
         "tests/infra_tests/publishing/test_testpypi_custody.py::test_cli_missing_original_identity_cannot_contact_index",
         "tests/infra_tests/publishing/test_testpypi_custody.py::test_explicit_wheel_verifier_rejects_original_hash_before_runtime",
         "tests/infra_tests/publishing/test_testpypi_custody.py::test_genuine_uv_build_admits_metadata_and_source_sdist_with_negative_control",
+        "tests/infra_tests/publishing/test_testpypi_custody.py::test_installed_probe_runs_large_body_from_private_payload",
         "tests/infra_tests/publishing/test_testpypi_custody.py::test_invalid_deadline_refuses_before_execution",
         "tests/infra_tests/publishing/test_testpypi_custody.py::test_missing_credentials_and_production_contract_are_blocked",
         "tests/infra_tests/publishing/test_testpypi_custody.py::test_real_child_both_channels_and_error_redact_credentials",
         "tests/infra_tests/publishing/test_testpypi_custody.py::test_real_child_exit_codes_are_retained",
         "tests/infra_tests/publishing/test_testpypi_custody.py::test_source_snapshot_preserves_existing_dist_and_rejects_real_mutation"
       ],
-      "family_observations_sha256": "d76db496c7b43c7ea67436efbd63f607d76de80c72310ae519b681d99ef1b295",
+      "family_observations_sha256": "cb6de0ac0f5d8a31be0dce0de54bac3d8a1c54cef6e8f63e1fb1451e41bff1a2",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -19129,7 +19161,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/publishing/test_testpypi_custody.py",
-          "source_sha256": "c1d59122aee0df78bd4287af65b7f72a79ccd3a222b55d67cd318a76f5c4954c"
+          "source_sha256": "50911e2e1717ebdfff53e3d9fa8e213117b56a2285e98947477e2de4c08119a3"
         }
       ]
     },
@@ -19228,13 +19260,14 @@
     },
     {
       "path": "tests/infra_tests/publishing/test_upload_runner.py",
-      "source_sha256": "4d8ee63990239534025748716fbf1470bef3faf3e715b63bba65fbf6340b0226",
+      "source_sha256": "0c4520bdf867d7fcc60f575156a759638db92c0ebd594c5cd4910445b71a8960",
       "families": [
         "tests/infra_tests/publishing/test_upload_runner.py::test_real_github_pages_uploader_dry_run_no_network",
         "tests/infra_tests/publishing/test_upload_runner.py::test_real_github_pages_uploader_errors_without_site_dir",
         "tests/infra_tests/publishing/test_upload_runner.py::test_real_github_uploader_dry_run_no_network",
         "tests/infra_tests/publishing/test_upload_runner.py::test_real_huggingface_uploader_dry_run_no_network",
         "tests/infra_tests/publishing/test_upload_runner.py::test_real_pinata_uploader_dry_run_no_network",
+        "tests/infra_tests/publishing/test_upload_runner.py::test_registered_netlify_stages_admitted_reader_files_without_network",
         "tests/infra_tests/publishing/test_upload_runner.py::test_run_uploads_captures_errors_without_aborting",
         "tests/infra_tests/publishing/test_upload_runner.py::test_run_uploads_commit_mode_label",
         "tests/infra_tests/publishing/test_upload_runner.py::test_run_uploads_github_pages_uses_github_credential_contract",
@@ -19248,7 +19281,7 @@
         "tests/infra_tests/publishing/test_upload_runner.py::test_select_jobs_only_filter",
         "tests/infra_tests/publishing/test_upload_runner.py::test_upload_osf_threads_node_id_for_idempotency"
       ],
-      "family_observations_sha256": "3a08c547d90a94fd8a249c948b6ddf22d9320f69e9eef8e25145cc3126afa303",
+      "family_observations_sha256": "adfe7fba2040799168849bac3fd1579f85d1c11f6a98ebf87e3863b573838eba",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -19258,13 +19291,13 @@
         {
           "line": 1,
           "path": "tests/infra_tests/publishing/test_upload_runner.py",
-          "source_sha256": "4d8ee63990239534025748716fbf1470bef3faf3e715b63bba65fbf6340b0226"
+          "source_sha256": "0c4520bdf867d7fcc60f575156a759638db92c0ebd594c5cd4910445b71a8960"
         }
       ]
     },
     {
       "path": "tests/infra_tests/publishing/test_zenodo_client.py",
-      "source_sha256": "06677ab32f0cb027d39c2d9e2a2901f65c6d7f875b455f8ff37ee0c8ea5b8296",
+      "source_sha256": "54bd1633a0307878b63a3aad8d2fbddc6741f08225cb82048b145c5f2f663572",
       "families": [
         "tests/infra_tests/publishing/test_zenodo_client.py::TestDepositionMetadataDict::test_maps_creators_publication_date_version_and_related",
         "tests/infra_tests/publishing/test_zenodo_client.py::TestDepositionMetadataDict::test_omits_placeholder_orcid_from_creators",
@@ -19287,14 +19320,17 @@
         "tests/infra_tests/publishing/test_zenodo_client.py::TestZenodoVersioning::test_resolve_deposition_id_falls_back_to_conceptdoi",
         "tests/infra_tests/publishing/test_zenodo_client.py::TestZenodoVersioning::test_resolve_deposition_id_from_doi",
         "tests/infra_tests/publishing/test_zenodo_client.py::TestZenodoVersioning::test_resolve_deposition_id_from_doi_list_response",
+        "tests/infra_tests/publishing/test_zenodo_client.py::test_deposit_preview_keeps_placeholders_and_honors_description_override",
+        "tests/infra_tests/publishing/test_zenodo_client.py::test_description_guard_uses_the_effective_zenodo_environment",
         "tests/infra_tests/publishing/test_zenodo_client.py::test_explicit_bearer_ignores_netrc_on_success_and_http_error",
         "tests/infra_tests/publishing/test_zenodo_client.py::test_invalid_zenodo_date_refuses_before_any_http_request",
         "tests/infra_tests/publishing/test_zenodo_client.py::test_new_version_rejects_invalid_latest_draft",
         "tests/infra_tests/publishing/test_zenodo_client.py::test_new_version_rejects_wrong_identity_or_published_draft",
         "tests/infra_tests/publishing/test_zenodo_client.py::test_new_version_returns_latest_draft_not_original_action_resource",
+        "tests/infra_tests/publishing/test_zenodo_client.py::test_unresolved_production_description_refuses_before_http",
         "tests/infra_tests/publishing/test_zenodo_client.py::test_zenodo_date_mapping_preserves_full_date_and_omits_citation_year"
       ],
-      "family_observations_sha256": "497b8e3111e49dde28ac7157acd8b57251037c0eb0ebe3b0686f5f6bfc1641ac",
+      "family_observations_sha256": "7f58a97c1f451f36085f059e100b2cfbeae1f7a273fbc721765b8289b79069c0",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -19304,7 +19340,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/publishing/test_zenodo_client.py",
-          "source_sha256": "06677ab32f0cb027d39c2d9e2a2901f65c6d7f875b455f8ff37ee0c8ea5b8296"
+          "source_sha256": "54bd1633a0307878b63a3aad8d2fbddc6741f08225cb82048b145c5f2f663572"
         }
       ]
     },
@@ -19977,6 +20013,31 @@
       ]
     },
     {
+      "path": "tests/infra_tests/rendering/test_docx_mermaid_occurrence_layout.py",
+      "source_sha256": "71ba8d2cfe6680fd71aaa1b391d4aff0b61aa168a124b895278dfbecbe7ff917",
+      "families": [
+        "tests/infra_tests/rendering/test_docx_mermaid_occurrence_layout.py::test_docx_invalid_layout_does_not_publish_the_intermediate_package",
+        "tests/infra_tests/rendering/test_docx_mermaid_occurrence_layout.py::test_docx_keeps_digest_only_layout_for_existing_callers",
+        "tests/infra_tests/rendering/test_docx_mermaid_occurrence_layout.py::test_docx_only_sizes_the_generated_mermaid_occurrence"
+      ],
+      "family_observations_sha256": "61c22e978aa02d0b18a731c8ec6a694c7f1a38ac5e7cc95ccf634961d1d4aa49",
+      "decision": {
+        "lane": "core",
+        "obligations": [
+          "pandoc",
+          "pandoc-crossref"
+        ]
+      },
+      "exceptions": [],
+      "evidence": [
+        {
+          "line": 1,
+          "path": "tests/infra_tests/rendering/test_docx_mermaid_occurrence_layout.py",
+          "source_sha256": "71ba8d2cfe6680fd71aaa1b391d4aff0b61aa168a124b895278dfbecbe7ff917"
+        }
+      ]
+    },
+    {
       "path": "tests/infra_tests/rendering/test_docx_renderer.py",
       "source_sha256": "2bbc569d3af633b07ec9a6db631a1d8747c1e432640a46fb8899658882b1ddf1",
       "families": [
@@ -20167,6 +20228,32 @@
           "line": 1,
           "path": "tests/infra_tests/rendering/test_epub_fallbacks.py",
           "source_sha256": "2629c59ff90f1fcd9749645bf771e389d6be90eb1a24025fff0578aa3edf2a2f"
+        }
+      ]
+    },
+    {
+      "path": "tests/infra_tests/rendering/test_epub_figure_links.py",
+      "source_sha256": "9752000c09416fe7c966e0ae5eb6eaa7400065e1037c065e532484a1c1c9a2b3",
+      "families": [
+        "tests/infra_tests/rendering/test_epub_figure_links.py::test_package_rejects_unresolved_figure_links_without_guessing",
+        "tests/infra_tests/rendering/test_epub_figure_links.py::test_package_rewrites_only_live_bare_links_to_the_unique_figure",
+        "tests/infra_tests/rendering/test_epub_figure_links.py::test_render_epub_keeps_prior_output_when_a_figure_target_is_missing",
+        "tests/infra_tests/rendering/test_epub_figure_links.py::test_render_epub_links_to_native_figures_across_chapters"
+      ],
+      "family_observations_sha256": "35d2c4b02e019eeb405db8bb16ba0e5ae2e26f3444d612fc8d3d5eb0ed47ce13",
+      "decision": {
+        "lane": "core",
+        "obligations": [
+          "pandoc",
+          "pandoc-crossref"
+        ]
+      },
+      "exceptions": [],
+      "evidence": [
+        {
+          "line": 1,
+          "path": "tests/infra_tests/rendering/test_epub_figure_links.py",
+          "source_sha256": "9752000c09416fe7c966e0ae5eb6eaa7400065e1037c065e532484a1c1c9a2b3"
         }
       ]
     },
@@ -20498,6 +20585,34 @@
           "line": 32,
           "path": "tests/infra_tests/rendering/test_formalism_filter.py",
           "source_sha256": "42485f5e7ef5b8ba6e56978731e01215cc980947fbfec811d9e6f8ff793e26e2"
+        }
+      ]
+    },
+    {
+      "path": "tests/infra_tests/rendering/test_formalism_kinds.py",
+      "source_sha256": "01c295e2f2151421d9a507f1daa38904b28b142c6aa68e8a56b8498e4f2fcd8e",
+      "families": [
+        "tests/infra_tests/rendering/test_formalism_kinds.py::test_an_undeclared_reference_still_fails_in_the_filter_path",
+        "tests/infra_tests/rendering/test_formalism_kinds.py::test_every_formalism_kind_the_issue_named_is_registered",
+        "tests/infra_tests/rendering/test_formalism_kinds.py::test_every_formalism_prefix_is_one_the_filter_can_claim",
+        "tests/infra_tests/rendering/test_formalism_kinds.py::test_every_registered_kind_numbers_and_resolves",
+        "tests/infra_tests/rendering/test_formalism_kinds.py::test_kind_table_comparison_detects_drift",
+        "tests/infra_tests/rendering/test_formalism_kinds.py::test_prefix_groups_are_disjoint_and_complete",
+        "tests/infra_tests/rendering/test_formalism_kinds.py::test_registry_matches_the_filter_kind_table"
+      ],
+      "family_observations_sha256": "4b1157eed7e6314e3decb21f734c7317c873ba71ed668e394647a9fac9b5e862",
+      "decision": {
+        "lane": "core",
+        "obligations": [
+          "pandoc"
+        ]
+      },
+      "exceptions": [],
+      "evidence": [
+        {
+          "line": 1,
+          "path": "tests/infra_tests/rendering/test_formalism_kinds.py",
+          "source_sha256": "01c295e2f2151421d9a507f1daa38904b28b142c6aa68e8a56b8498e4f2fcd8e"
         }
       ]
     },
@@ -20918,18 +21033,25 @@
     },
     {
       "path": "tests/infra_tests/rendering/test_literature_hydration.py",
-      "source_sha256": "76175514f7a52189e0f3f73c2cedae09e45dac7c190352d65f028bbf794b8df0",
+      "source_sha256": "f5ec8cbc17453fa621cb85d1a8081574ddd360f198ace367118f8b3b7f1c70cd",
       "families": [
         "tests/infra_tests/rendering/test_literature_hydration.py::test_actual_enabled_renderer_bookends_remain_owned_by_the_render_stage",
         "tests/infra_tests/rendering/test_literature_hydration.py::test_actual_hydration_dry_run_stale_sections_and_strict_failure_preserve_source",
         "tests/infra_tests/rendering/test_literature_hydration.py::test_actual_hydration_refuses_source_and_destination_links",
         "tests/infra_tests/rendering/test_literature_hydration.py::test_actual_project_context_refuses_other_owner_before_writing",
+        "tests/infra_tests/rendering/test_literature_hydration.py::test_hydration_rejects_raw_config_tokens_before_home_normalization",
         "tests/infra_tests/rendering/test_literature_hydration.py::test_large_unicode_ownership_manifest_roundtrips_real_files",
         "tests/infra_tests/rendering/test_literature_hydration.py::test_late_actual_stale_edit_survives_after_prepared_write",
         "tests/infra_tests/rendering/test_literature_hydration.py::test_manifest_cannot_remove_edited_or_unrelated_output",
+        "tests/infra_tests/rendering/test_literature_hydration.py::test_portability_normalization_precedes_hydration_ownership_hashes",
+        "tests/infra_tests/rendering/test_literature_hydration.py::test_prior_stale_plan_cannot_remove_restored_current_source",
+        "tests/infra_tests/rendering/test_literature_hydration.py::test_stale_hydration_paths_do_not_create_output_without_prior_ownership",
+        "tests/infra_tests/rendering/test_literature_hydration.py::test_stale_hydration_paths_match_actual_writer_membership",
+        "tests/infra_tests/rendering/test_literature_hydration.py::test_stale_hydration_paths_refuse_linked_authority_without_writes",
+        "tests/infra_tests/rendering/test_literature_hydration.py::test_stale_membership_rechecks_source_before_return_or_write",
         "tests/infra_tests/rendering/test_literature_hydration.py::test_unowned_numbered_render_input_is_preserved_and_refused"
       ],
-      "family_observations_sha256": "37890935ea51189386be5bd1bcf7a276226fdf8f5b5c5ac614b02f2fe7848727",
+      "family_observations_sha256": "b925e80646eb3abf3de26632388dc5c19b43ea653522e242ee4b4f76044e5cb9",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -20986,7 +21108,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/rendering/test_literature_hydration.py",
-          "source_sha256": "76175514f7a52189e0f3f73c2cedae09e45dac7c190352d65f028bbf794b8df0"
+          "source_sha256": "f5ec8cbc17453fa621cb85d1a8081574ddd360f198ace367118f8b3b7f1c70cd"
         }
       ]
     },
@@ -21275,12 +21397,12 @@
         {
           "line": 17,
           "path": "infrastructure/rendering/_mermaid_v122.py",
-          "source_sha256": "ba138ef4e7aa302bcb8f3e44c1800d080c14a0a677bda522693cd78ec3b43dad"
+          "source_sha256": "bd3c5aa8588b0c9ee54529bf4552b1219f3f382d495b4c77b914c04bdb9d01a0"
         },
         {
           "line": 51,
           "path": "infrastructure/rendering/_mermaid_v122.py",
-          "source_sha256": "ba138ef4e7aa302bcb8f3e44c1800d080c14a0a677bda522693cd78ec3b43dad"
+          "source_sha256": "bd3c5aa8588b0c9ee54529bf4552b1219f3f382d495b4c77b914c04bdb9d01a0"
         }
       ]
     },
@@ -21390,15 +21512,65 @@
       ]
     },
     {
+      "path": "tests/infra_tests/rendering/test_normalize_latex_crossrefs_filter.py",
+      "source_sha256": "dc694ae13bf4b9289dd57bd69d14a39e25e6e446caf40abaadc192903923069d",
+      "families": [
+        "tests/infra_tests/rendering/test_normalize_latex_crossrefs_filter.py::test_duplicate_or_wrong_type_targets_and_occupied_alias_use_fallback",
+        "tests/infra_tests/rendering/test_normalize_latex_crossrefs_filter.py::test_opaque_raw_html_preserves_existing_anchor_and_disables_normalization",
+        "tests/infra_tests/rendering/test_normalize_latex_crossrefs_filter.py::test_resolves_native_heading_and_figure_with_legacy_heading_alias"
+      ],
+      "family_observations_sha256": "be7a6ff2371195d80dc907cecd69365d7b747f42af7a4cc02d3949ab3600daae",
+      "decision": {
+        "lane": "core",
+        "obligations": [
+          "pandoc",
+          "pandoc-crossref"
+        ]
+      },
+      "exceptions": [],
+      "evidence": [
+        {
+          "line": 1,
+          "path": "tests/infra_tests/rendering/test_normalize_latex_crossrefs_filter.py",
+          "source_sha256": "dc694ae13bf4b9289dd57bd69d14a39e25e6e446caf40abaadc192903923069d"
+        }
+      ]
+    },
+    {
+      "path": "tests/infra_tests/rendering/test_office_mermaid_crossrefs.py",
+      "source_sha256": "e53d86cd68e0d964756e12973c7d7152ff0b0d283fa248bbab4cbf1d73f9b5c2",
+      "families": [
+        "tests/infra_tests/rendering/test_office_mermaid_crossrefs.py::test_office_mermaid_reference_projection_leaves_other_source_blocks_alone",
+        "tests/infra_tests/rendering/test_office_mermaid_crossrefs.py::test_projected_mermaid_figure_resolves_in_docx_and_epub"
+      ],
+      "family_observations_sha256": "1781e3a41d60bf626917e7a8258a7e5a9fc9adec2ba72931bdfd3de0d6397b7d",
+      "decision": {
+        "lane": "core",
+        "obligations": [
+          "pandoc",
+          "pandoc-crossref"
+        ]
+      },
+      "exceptions": [],
+      "evidence": [
+        {
+          "line": 1,
+          "path": "tests/infra_tests/rendering/test_office_mermaid_crossrefs.py",
+          "source_sha256": "e53d86cd68e0d964756e12973c7d7152ff0b0d283fa248bbab4cbf1d73f9b5c2"
+        }
+      ]
+    },
+    {
       "path": "tests/infra_tests/rendering/test_pandoc_args.py",
-      "source_sha256": "d02520a2dfddc4babd634b9cabbcd41e0a741645fce39234b8055c7d3b459f6b",
+      "source_sha256": "86cc14caeea3b3c250f9cd641074e578155276d3f92eac66c72d20d3da6af770",
       "families": [
         "tests/infra_tests/rendering/test_pandoc_args.py::test_combined_lanes_carry_full_resource_path_triple",
         "tests/infra_tests/rendering/test_pandoc_args.py::test_combined_pandoc_args_emits_contract_order",
         "tests/infra_tests/rendering/test_pandoc_args.py::test_combined_pandoc_args_warns_by_edition_without_crossref",
-        "tests/infra_tests/rendering/test_pandoc_args.py::test_combined_pandoc_args_without_bibliographies_omits_citeproc"
+        "tests/infra_tests/rendering/test_pandoc_args.py::test_combined_pandoc_args_without_bibliographies_omits_citeproc",
+        "tests/infra_tests/rendering/test_pandoc_args.py::test_portable_equation_references_link_to_numbered_target"
       ],
-      "family_observations_sha256": "ba11b0e83547b99c2ad0d97448e19ede71c1e805514f9e0d7f4ad207b994eb66",
+      "family_observations_sha256": "91572e256e785f797f24ca1920d64a496bfe7d4e2de8f68eeccecd491b0121a0",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -21408,7 +21580,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/rendering/test_pandoc_args.py",
-          "source_sha256": "d02520a2dfddc4babd634b9cabbcd41e0a741645fce39234b8055c7d3b459f6b"
+          "source_sha256": "86cc14caeea3b3c250f9cd641074e578155276d3f92eac66c72d20d3da6af770"
         }
       ]
     },
@@ -21538,7 +21710,7 @@
     },
     {
       "path": "tests/infra_tests/rendering/test_pdf_combined_renderer.py",
-      "source_sha256": "5ac3c44bddaa7a493ab3c0681c7ec3a372b0b258410e68c3c1f721f6856271ff",
+      "source_sha256": "c44c1e82c37d3dfe50798ab7ace62ebcaaced9b0b2766a0da28b27c9c6b9e746",
       "families": [
         "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestFlattenManuscriptVars::test_bool_values",
         "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestFlattenManuscriptVars::test_deeply_nested",
@@ -21550,12 +21722,19 @@
         "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestFlattenManuscriptVars::test_non_dict_root",
         "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestFlattenManuscriptVars::test_none_values",
         "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestFlattenManuscriptVars::test_with_prefix",
+        "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestInjectBibliography::test_automatic_heading_retains_original_terminal_insertion",
         "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestInjectBibliography::test_before_end_transmission_inserts_bibliography_before_end_section",
+        "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestInjectBibliography::test_combiner_marks_only_the_break_before_terminal_source",
         "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestInjectBibliography::test_discover_manuscript_bib_paths_sorted",
         "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestInjectBibliography::test_existing_bibliography_with_clearpage",
         "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestInjectBibliography::test_existing_bibliography_without_clearpage",
+        "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestInjectBibliography::test_explicit_bibliography_keeps_its_placement",
         "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestInjectBibliography::test_explicit_references_section_keeps_bibliography_with_its_heading",
         "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestInjectBibliography::test_inject_rewrites_bibliography_stems",
+        "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestInjectBibliography::test_inline_bibliography_precedes_renderer_owned_terminal_break",
+        "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestInjectBibliography::test_inline_bibliography_respects_authored_break",
+        "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestInjectBibliography::test_legacy_terminal_heading_preserves_insertion_after_page_break",
+        "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestInjectBibliography::test_malformed_transmission_does_not_use_terminal_break_as_a_bookend",
         "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestInjectBibliography::test_missing_bibliography_inserted",
         "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestInjectBibliography::test_no_bib_file",
         "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestInjectLatexPreamble::test_fallback_theorem_declarations_define_shared_counter_first",
@@ -21596,6 +21775,7 @@
         "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestPreprocessCombinedMarkdown::test_multiple_mermaid_blocks_without_manuscript_dir_are_not_stripped",
         "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestPreprocessCombinedMarkdown::test_no_manuscript_dir",
         "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestPreprocessCombinedMarkdown::test_no_mermaid",
+        "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestPreprocessCombinedMarkdown::test_preserves_prose_inline_code_and_fenced_figure_literals",
         "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestPreprocessCombinedMarkdown::test_scalar_areas_do_not_create_undeclared_count_fields",
         "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestPrevalidateMarkdown::test_missing_file",
         "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestPrevalidateMarkdown::test_unbalanced_braces",
@@ -21620,7 +21800,7 @@
         "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestVerifyFigureReferences::test_similar_files_logged",
         "tests/infra_tests/rendering/test_pdf_combined_renderer.py::TestVerifyFigureReferences::test_with_options"
       ],
-      "family_observations_sha256": "29bb4d95ab3a6a52be8b38afc64e64052a3490fec0abe403c92b94e394c4e448",
+      "family_observations_sha256": "6dcf9324d78cc8b0ebbf9d41f48d488f29dde2d3b62b663e7845e73f964dd64c",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -21630,7 +21810,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/rendering/test_pdf_combined_renderer.py",
-          "source_sha256": "5ac3c44bddaa7a493ab3c0681c7ec3a372b0b258410e68c3c1f721f6856271ff"
+          "source_sha256": "c44c1e82c37d3dfe50798ab7ace62ebcaaced9b0b2766a0da28b27c9c6b9e746"
         }
       ]
     },
@@ -21910,10 +22090,12 @@
     },
     {
       "path": "tests/infra_tests/rendering/test_pdf_mermaid.py",
-      "source_sha256": "44a5f71a91f71c88c30dffacabb6eb0784bb7a63c58c2c0d6928158d93e8a39f",
+      "source_sha256": "be3f1accba0281d5d1dbf7ca56207860ff6f87d4bc161aa042b41d297773a116",
       "families": [
+        "tests/infra_tests/rendering/test_pdf_mermaid.py::test_class_mermaid_png_is_stable_across_fresh_productions",
         "tests/infra_tests/rendering/test_pdf_mermaid.py::test_inline_mermaid_regenerates_changed_profile_cache",
         "tests/infra_tests/rendering/test_pdf_mermaid.py::test_inline_mermaid_regenerates_foreign_tooling_cache",
+        "tests/infra_tests/rendering/test_pdf_mermaid.py::test_inline_mermaid_uses_project_figure_directory",
         "tests/infra_tests/rendering/test_pdf_mermaid.py::test_replace_inline_mermaid_falls_back_on_empty_source",
         "tests/infra_tests/rendering/test_pdf_mermaid.py::test_replace_inline_mermaid_falls_back_when_no_chrome_resolves",
         "tests/infra_tests/rendering/test_pdf_mermaid.py::test_replace_inline_mermaid_preserves_repo_puppeteer_config_and_authored_alt",
@@ -21924,7 +22106,7 @@
         "tests/infra_tests/rendering/test_pdf_mermaid.py::test_resolve_chrome_uses_system_candidates_then_none",
         "tests/infra_tests/rendering/test_pdf_mermaid.py::test_unprofiled_mermaid_executable_is_refused_before_execution"
       ],
-      "family_observations_sha256": "be92d94f8118ac996abada8622ee7df6e23919126d479d2b9cbbf5d407a4e92d",
+      "family_observations_sha256": "4c56cab3b51aec84af3eba8bcd0d26c1ecc21d3caf6fca599055715ed69efebd",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -21974,87 +22156,87 @@
         {
           "line": 294,
           "path": "tests/infra_tests/rendering/test_pdf_mermaid.py",
-          "source_sha256": "44a5f71a91f71c88c30dffacabb6eb0784bb7a63c58c2c0d6928158d93e8a39f"
+          "source_sha256": "be3f1accba0281d5d1dbf7ca56207860ff6f87d4bc161aa042b41d297773a116"
         },
         {
           "line": 321,
           "path": "tests/infra_tests/rendering/test_pdf_mermaid.py",
-          "source_sha256": "44a5f71a91f71c88c30dffacabb6eb0784bb7a63c58c2c0d6928158d93e8a39f"
+          "source_sha256": "be3f1accba0281d5d1dbf7ca56207860ff6f87d4bc161aa042b41d297773a116"
         },
         {
           "line": 221,
           "path": "tests/infra_tests/rendering/test_pdf_mermaid.py",
-          "source_sha256": "44a5f71a91f71c88c30dffacabb6eb0784bb7a63c58c2c0d6928158d93e8a39f"
+          "source_sha256": "be3f1accba0281d5d1dbf7ca56207860ff6f87d4bc161aa042b41d297773a116"
         },
         {
           "line": 196,
           "path": "tests/infra_tests/rendering/test_pdf_mermaid.py",
-          "source_sha256": "44a5f71a91f71c88c30dffacabb6eb0784bb7a63c58c2c0d6928158d93e8a39f"
+          "source_sha256": "be3f1accba0281d5d1dbf7ca56207860ff6f87d4bc161aa042b41d297773a116"
         },
         {
           "line": 173,
           "path": "tests/infra_tests/rendering/test_pdf_mermaid.py",
-          "source_sha256": "44a5f71a91f71c88c30dffacabb6eb0784bb7a63c58c2c0d6928158d93e8a39f"
+          "source_sha256": "be3f1accba0281d5d1dbf7ca56207860ff6f87d4bc161aa042b41d297773a116"
         },
         {
           "line": 245,
           "path": "tests/infra_tests/rendering/test_pdf_mermaid.py",
-          "source_sha256": "44a5f71a91f71c88c30dffacabb6eb0784bb7a63c58c2c0d6928158d93e8a39f"
+          "source_sha256": "be3f1accba0281d5d1dbf7ca56207860ff6f87d4bc161aa042b41d297773a116"
         },
         {
           "line": 39,
           "path": "tests/infra_tests/rendering/test_pdf_mermaid.py",
-          "source_sha256": "44a5f71a91f71c88c30dffacabb6eb0784bb7a63c58c2c0d6928158d93e8a39f"
+          "source_sha256": "be3f1accba0281d5d1dbf7ca56207860ff6f87d4bc161aa042b41d297773a116"
         },
         {
           "line": 82,
           "path": "tests/infra_tests/rendering/test_pdf_mermaid.py",
-          "source_sha256": "44a5f71a91f71c88c30dffacabb6eb0784bb7a63c58c2c0d6928158d93e8a39f"
+          "source_sha256": "be3f1accba0281d5d1dbf7ca56207860ff6f87d4bc161aa042b41d297773a116"
         },
         {
           "line": 54,
           "path": "tests/infra_tests/rendering/test_pdf_mermaid.py",
-          "source_sha256": "44a5f71a91f71c88c30dffacabb6eb0784bb7a63c58c2c0d6928158d93e8a39f"
+          "source_sha256": "be3f1accba0281d5d1dbf7ca56207860ff6f87d4bc161aa042b41d297773a116"
         },
         {
           "line": 111,
           "path": "tests/infra_tests/rendering/test_pdf_mermaid.py",
-          "source_sha256": "44a5f71a91f71c88c30dffacabb6eb0784bb7a63c58c2c0d6928158d93e8a39f"
+          "source_sha256": "be3f1accba0281d5d1dbf7ca56207860ff6f87d4bc161aa042b41d297773a116"
         },
         {
           "line": 269,
           "path": "tests/infra_tests/rendering/test_pdf_mermaid.py",
-          "source_sha256": "44a5f71a91f71c88c30dffacabb6eb0784bb7a63c58c2c0d6928158d93e8a39f"
+          "source_sha256": "be3f1accba0281d5d1dbf7ca56207860ff6f87d4bc161aa042b41d297773a116"
         },
         {
           "line": 126,
           "path": "tests/infra_tests/rendering/test_pdf_mermaid.py",
-          "source_sha256": "44a5f71a91f71c88c30dffacabb6eb0784bb7a63c58c2c0d6928158d93e8a39f"
+          "source_sha256": "be3f1accba0281d5d1dbf7ca56207860ff6f87d4bc161aa042b41d297773a116"
         },
         {
           "line": 141,
           "path": "tests/infra_tests/rendering/test_pdf_mermaid.py",
-          "source_sha256": "44a5f71a91f71c88c30dffacabb6eb0784bb7a63c58c2c0d6928158d93e8a39f"
+          "source_sha256": "be3f1accba0281d5d1dbf7ca56207860ff6f87d4bc161aa042b41d297773a116"
         },
         {
           "line": 25,
           "path": "tests/infra_tests/rendering/test_pdf_mermaid.py",
-          "source_sha256": "44a5f71a91f71c88c30dffacabb6eb0784bb7a63c58c2c0d6928158d93e8a39f"
+          "source_sha256": "be3f1accba0281d5d1dbf7ca56207860ff6f87d4bc161aa042b41d297773a116"
         },
         {
           "line": 479,
           "path": "infrastructure/rendering/_pdf_mermaid.py",
-          "source_sha256": "66e03858b04cc1d570b122c08b19df6703d842f42c860eb9740cf41acd734a18"
+          "source_sha256": "a02962963b1d53a831be49e83b0393e196bcf8e916ecb8c23b717c7dbac12197"
         },
         {
           "line": 63,
           "path": "infrastructure/rendering/_pdf_mermaid.py",
-          "source_sha256": "66e03858b04cc1d570b122c08b19df6703d842f42c860eb9740cf41acd734a18"
+          "source_sha256": "a02962963b1d53a831be49e83b0393e196bcf8e916ecb8c23b717c7dbac12197"
         },
         {
           "line": 46,
           "path": "infrastructure/rendering/_mermaid_v122.py",
-          "source_sha256": "ba138ef4e7aa302bcb8f3e44c1800d080c14a0a677bda522693cd78ec3b43dad"
+          "source_sha256": "bd3c5aa8588b0c9ee54529bf4552b1219f3f382d495b4c77b914c04bdb9d01a0"
         }
       ]
     },
@@ -22241,7 +22423,7 @@
     },
     {
       "path": "tests/infra_tests/rendering/test_pdf_renderer_combined.py",
-      "source_sha256": "92ee56cc99833475930660e45a2705785dce945626145fa92556b83f80a67c7d",
+      "source_sha256": "d7262cb9e4bc21cb690d2feed7b41124e616e8d486d46ca38094e1a84a4be0b8",
       "families": [
         "tests/infra_tests/rendering/test_pdf_renderer_combined.py::TestCombinedPDFRendering::test_combined_pdf_includes_preamble_commands",
         "tests/infra_tests/rendering/test_pdf_renderer_combined.py::TestCombinedPDFRendering::test_combined_pdf_title_page_commands_order",
@@ -22264,7 +22446,7 @@
         "tests/infra_tests/rendering/test_pdf_renderer_combined.py::test_tagged_combined_pdf_requires_lualatex",
         "tests/infra_tests/rendering/test_pdf_renderer_combined.py::test_tagged_pdf_rejects_cover_without_alt_before_replacing_existing_pdf"
       ],
-      "family_observations_sha256": "f1f1e27b947fdb2bb97d4e0881f0b03f32f9088e1793ff2263e016ef8a3dfe80",
+      "family_observations_sha256": "69c3a281478d0b66149cd57a1898ed4532e5eccf6f2aea801ddfa8cd4ef04fcf",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -22282,7 +22464,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/rendering/test_pdf_renderer_combined.py",
-          "source_sha256": "92ee56cc99833475930660e45a2705785dce945626145fa92556b83f80a67c7d"
+          "source_sha256": "d7262cb9e4bc21cb690d2feed7b41124e616e8d486d46ca38094e1a84a4be0b8"
         }
       ]
     },
@@ -22875,8 +23057,9 @@
     },
     {
       "path": "tests/infra_tests/rendering/test_pipeline_manuscript_resolution.py",
-      "source_sha256": "95cdbfd950118a4ac1a10860aff4ecd233df504f501c0a689034f3cdcf68e870",
+      "source_sha256": "3285b738333163a4666ec9ac1a758972a4262ed4dbceae30076834a06654d5df",
       "families": [
+        "tests/infra_tests/rendering/test_pipeline_manuscript_resolution.py::test_auxiliary_refresh_preserves_project_config_and_verbatim_bibliographies",
         "tests/infra_tests/rendering/test_pipeline_manuscript_resolution.py::test_is_project_resolved_false_for_plain_injected_config",
         "tests/infra_tests/rendering/test_pipeline_manuscript_resolution.py::test_is_project_resolved_false_when_injected_still_holds_the_token",
         "tests/infra_tests/rendering/test_pipeline_manuscript_resolution.py::test_is_project_resolved_preserves_generated_ordering_branch",
@@ -22897,7 +23080,7 @@
         "tests/infra_tests/rendering/test_pipeline_manuscript_resolution.py::test_unresolved_config_tokens_missing_file",
         "tests/infra_tests/rendering/test_pipeline_manuscript_resolution.py::test_unresolved_config_tokens_reports_sorted_unique_tokens"
       ],
-      "family_observations_sha256": "759a7ae060f78d455d9e6a51cf2cecd9270c6fe0341277e8dc55fd3c38166c38",
+      "family_observations_sha256": "50b2cdcc6f566cbf3bbb66ce095c2b65442c9e92d23f9556790a0ec638ccbc43",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -22907,7 +23090,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/rendering/test_pipeline_manuscript_resolution.py",
-          "source_sha256": "95cdbfd950118a4ac1a10860aff4ecd233df504f501c0a689034f3cdcf68e870"
+          "source_sha256": "3285b738333163a4666ec9ac1a758972a4262ed4dbceae30076834a06654d5df"
         }
       ]
     },
@@ -23095,6 +23278,32 @@
       ]
     },
     {
+      "path": "tests/infra_tests/rendering/test_portable_mermaid_literal_fences.py",
+      "source_sha256": "7590e001b3b72a541afd2cd381efc3bef5e4b46e71a72bd7e6c47b5ea3e0f488",
+      "families": [
+        "tests/infra_tests/rendering/test_portable_mermaid_literal_fences.py::test_only_known_literal_mermaid_examples_are_excluded_from_portable_projection",
+        "tests/infra_tests/rendering/test_portable_mermaid_literal_fences.py::test_portable_projection_keeps_mermaid_tutorial_literal_and_native_ordinals",
+        "tests/infra_tests/rendering/test_portable_mermaid_literal_fences.py::test_unclosed_commonmark_fence_does_not_claim_a_portable_literal_range"
+      ],
+      "family_observations_sha256": "b0ac9a7b20ac21f2d763e40244742a7839ccc835c5ece01c7f13b0aeb7ebcc6a",
+      "decision": {
+        "lane": "core",
+        "obligations": [
+          "chrome-renderer",
+          "mermaid",
+          "node"
+        ]
+      },
+      "exceptions": [],
+      "evidence": [
+        {
+          "line": 1,
+          "path": "tests/infra_tests/rendering/test_portable_mermaid_literal_fences.py",
+          "source_sha256": "7590e001b3b72a541afd2cd381efc3bef5e4b46e71a72bd7e6c47b5ea3e0f488"
+        }
+      ]
+    },
+    {
       "path": "tests/infra_tests/rendering/test_pptx_deck.py",
       "source_sha256": "401bd19c5e199d4f783594b87872b4549480e4cbfb7fec75c961ab11f8fe8d78",
       "families": [
@@ -23234,10 +23443,11 @@
     },
     {
       "path": "tests/infra_tests/rendering/test_render_combined_outputs.py",
-      "source_sha256": "ef221b9f9c5b9807e7e0434b487385a4ad29bb64c7eb0d5c3155c1a8402bf03e",
+      "source_sha256": "e731f5de660c10201010a6b630dd178db3d2333bdfcb14f51b417f730d44262d",
       "families": [
         "tests/infra_tests/rendering/test_render_combined_outputs.py::test_accessible_combined_pdf_failure_removes_first_pass_pair",
         "tests/infra_tests/rendering/test_render_combined_outputs.py::test_accessible_final_aux_refresh_overflow_remains_fail_closed",
+        "tests/infra_tests/rendering/test_render_combined_outputs.py::test_portable_inline_mermaid_with_pdf_disabled",
         "tests/infra_tests/rendering/test_render_combined_outputs.py::test_render_combined_outputs_aux_refresh_is_idempotent",
         "tests/infra_tests/rendering/test_render_combined_outputs.py::test_render_combined_outputs_docx_is_independent_of_pdf",
         "tests/infra_tests/rendering/test_render_combined_outputs.py::test_render_combined_outputs_epub_is_independent_of_pdf",
@@ -23255,7 +23465,7 @@
         "tests/infra_tests/rendering/test_render_combined_outputs.py::test_render_combined_outputs_removes_failed_refresh_deck",
         "tests/infra_tests/rendering/test_render_combined_outputs.py::test_render_combined_outputs_strict_post_pandoc_refs_remove_unresolved_deck"
       ],
-      "family_observations_sha256": "ad4f13f87ecefd452540b2fb4938d353960abb72588b4487e9063265027e3bca",
+      "family_observations_sha256": "97f32299c2c360cdc8c0a237c211c34b912054a493917709413d390876dc37b8",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -23265,7 +23475,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/rendering/test_render_combined_outputs.py",
-          "source_sha256": "ef221b9f9c5b9807e7e0434b487385a4ad29bb64c7eb0d5c3155c1a8402bf03e"
+          "source_sha256": "e731f5de660c10201010a6b630dd178db3d2333bdfcb14f51b417f730d44262d"
         }
       ]
     },
@@ -23722,6 +23932,33 @@
           "line": 1,
           "path": "tests/infra_tests/rendering/test_slides_accessibility_security.py",
           "source_sha256": "4c2d6161b8f4c863c0cb3958cc228580e6173df14da221e52f84b0e1b114049b"
+        }
+      ]
+    },
+    {
+      "path": "tests/infra_tests/rendering/test_slides_archive_ast_ceiling.py",
+      "source_sha256": "cf5fbf870fe69a29cad56715f43c471a81588bf99081d7ed7dd53b15234a9aba",
+      "families": [
+        "tests/infra_tests/rendering/test_slides_archive_ast_ceiling.py::test_archive_ceiling_admits_a_tree_the_accessible_ceiling_refuses",
+        "tests/infra_tests/rendering/test_slides_archive_ast_ceiling.py::test_archive_ceiling_is_finite_and_above_the_accessible_ceiling",
+        "tests/infra_tests/rendering/test_slides_archive_ast_ceiling.py::test_archive_ceiling_still_refuses_beyond_its_bound",
+        "tests/infra_tests/rendering/test_slides_archive_ast_ceiling.py::test_node_ceiling_cannot_be_disabled_or_raised_past_the_archive_bound",
+        "tests/infra_tests/rendering/test_slides_archive_ast_ceiling.py::test_real_pandoc_archive_source_admits_a_book_scale_chapter",
+        "tests/infra_tests/rendering/test_slides_archive_ast_ceiling.py::test_real_pandoc_archive_source_refuses_beyond_the_archive_ceiling_and_cleans_up"
+      ],
+      "family_observations_sha256": "4cca97dd52b3f23bcd2a70a4c946f891edf571a50f3c32121a52f88c60d438df",
+      "decision": {
+        "lane": "core",
+        "obligations": [
+          "pandoc"
+        ]
+      },
+      "exceptions": [],
+      "evidence": [
+        {
+          "line": 1,
+          "path": "tests/infra_tests/rendering/test_slides_archive_ast_ceiling.py",
+          "source_sha256": "cf5fbf870fe69a29cad56715f43c471a81588bf99081d7ed7dd53b15234a9aba"
         }
       ]
     },
@@ -24989,13 +25226,14 @@
     },
     {
       "path": "tests/infra_tests/rendering/test_web_combined.py",
-      "source_sha256": "0bd40c733400d199e7f37c69f4e43295a2addae01a783e347b9a9479ba8139c0",
+      "source_sha256": "746c7931385ce22ab1dca20cfc6fc7d9bf49c3660d3428ba0ec309baad6bd03d",
       "families": [
         "tests/infra_tests/rendering/test_web_combined.py::TestCombinedHtmlRendering::test_render_combined_creates_index_html",
         "tests/infra_tests/rendering/test_web_combined.py::TestCombinedHtmlRendering::test_render_combined_resolves_bibliographic_citations",
+        "tests/infra_tests/rendering/test_web_combined.py::TestCombinedHtmlRendering::test_render_combined_uses_book_metadata_for_html_title",
         "tests/infra_tests/rendering/test_web_combined.py::TestCombinedHtmlRendering::test_render_manager_combined_web"
       ],
-      "family_observations_sha256": "fcf59730dae857da92e46259e987367d684e8325c929e23b2f3dddd5f36409d8",
+      "family_observations_sha256": "f76021f2a37975a83ebc3fb361bc438c6ec156904bc0d08f6c2565061c486168",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -25005,7 +25243,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/rendering/test_web_combined.py",
-          "source_sha256": "0bd40c733400d199e7f37c69f4e43295a2addae01a783e347b9a9479ba8139c0"
+          "source_sha256": "746c7931385ce22ab1dca20cfc6fc7d9bf49c3660d3428ba0ec309baad6bd03d"
         }
       ]
     },
@@ -25117,12 +25355,13 @@
     },
     {
       "path": "tests/infra_tests/rendering/test_web_mathjax.py",
-      "source_sha256": "30075d53c841d3cd3e820c39085998326ef00fd5b873413bb1bdbbbe8b8682fb",
+      "source_sha256": "fefdecbff1440c6eddb7b47d8f9bdb12b7b5c5d3ff738a9b306e239ca6590f3a",
       "families": [
         "tests/infra_tests/rendering/test_web_mathjax.py::TestMathJaxIntegration::test_harden_mathjax_script_adds_sri_to_pinned_url",
+        "tests/infra_tests/rendering/test_web_mathjax.py::TestMathJaxIntegration::test_harden_mathjax_script_is_byte_stable",
         "tests/infra_tests/rendering/test_web_mathjax.py::TestMathJaxIntegration::test_harden_mathjax_script_overwrites_wrong_sri_and_removes_duplicate_loader"
       ],
-      "family_observations_sha256": "cafe8fc3daade3b6514c87387fa8782e44d83ec1ddd6c2ab74749d1ad0344650",
+      "family_observations_sha256": "4cb53220df909b6650aaf00d8964baa2275831f8a61a7df0ac828f1ee3d82ae9",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -25132,7 +25371,61 @@
         {
           "line": 1,
           "path": "tests/infra_tests/rendering/test_web_mathjax.py",
-          "source_sha256": "30075d53c841d3cd3e820c39085998326ef00fd5b873413bb1bdbbbe8b8682fb"
+          "source_sha256": "fefdecbff1440c6eddb7b47d8f9bdb12b7b5c5d3ff738a9b306e239ca6590f3a"
+        }
+      ]
+    },
+    {
+      "path": "tests/infra_tests/rendering/test_web_mermaid_source.py",
+      "source_sha256": "1210591df106b73206cc071b1e4efbb4423156bb3fec3937eb752a0d41c71721",
+      "families": [
+        "tests/infra_tests/rendering/test_web_mermaid_source.py::test_prefixed_fence_and_literal_example_remain_source",
+        "tests/infra_tests/rendering/test_web_mermaid_source.py::test_refuses_a_source_position_parse_from_different_bytes",
+        "tests/infra_tests/rendering/test_web_mermaid_source.py::test_refuses_other_raster_uris",
+        "tests/infra_tests/rendering/test_web_mermaid_source.py::test_repeat_assets_and_fallbacks_remain_distinct",
+        "tests/infra_tests/rendering/test_web_mermaid_source.py::test_uses_exact_position_when_literal_example_has_the_same_dsl"
+      ],
+      "family_observations_sha256": "136177ebf7bc0221571c8cea7c67f36ac85ae83ed56608e1b93bb0260c075ebd",
+      "decision": {
+        "lane": "core",
+        "obligations": [
+          "pandoc"
+        ]
+      },
+      "exceptions": [],
+      "evidence": [
+        {
+          "line": 1,
+          "path": "tests/infra_tests/rendering/test_web_mermaid_source.py",
+          "source_sha256": "1210591df106b73206cc071b1e4efbb4423156bb3fec3937eb752a0d41c71721"
+        }
+      ]
+    },
+    {
+      "path": "tests/infra_tests/rendering/test_web_mermaid_writer.py",
+      "source_sha256": "76936a1bd2fb119ea0085139aa410ac3549c0410ab0acf9f0cca053e4eecc1a5",
+      "families": [
+        "tests/infra_tests/rendering/test_web_mermaid_writer.py::test_trusted_web_projects_a_fresh_actual_native_raster",
+        "tests/infra_tests/rendering/test_web_mermaid_writer.py::test_trusted_web_refuses_a_linked_raster_namespace",
+        "tests/infra_tests/rendering/test_web_mermaid_writer.py::test_trusted_web_without_mermaid_cli_leaves_the_author_source",
+        "tests/infra_tests/rendering/test_web_mermaid_writer.py::test_untrusted_web_keeps_its_existing_source_only_path"
+      ],
+      "family_observations_sha256": "fe8aeffe1b22775857aefb1f7c589c80665843c36efc7f3644587d451def065d",
+      "decision": {
+        "lane": "core",
+        "obligations": [
+          "chrome-renderer",
+          "mermaid",
+          "node",
+          "pandoc"
+        ]
+      },
+      "exceptions": [],
+      "evidence": [
+        {
+          "line": 1,
+          "path": "tests/infra_tests/rendering/test_web_mermaid_writer.py",
+          "source_sha256": "76936a1bd2fb119ea0085139aa410ac3549c0410ab0acf9f0cca053e4eecc1a5"
         }
       ]
     },
@@ -25163,7 +25456,7 @@
     },
     {
       "path": "tests/infra_tests/rendering/test_web_renderer_core.py",
-      "source_sha256": "e7fde8483c5f253460dd41b052d5e9f2622c5e531a0fdd07fa13d538c2d4a548",
+      "source_sha256": "c9f156b2b195b5b99d1f975f34d6eb73582513b8875135c5e018c541797b5266",
       "families": [
         "tests/infra_tests/rendering/test_web_renderer_core.py::TestHtmlRendering::test_render_html",
         "tests/infra_tests/rendering/test_web_renderer_core.py::TestHtmlRendering::test_render_html_uses_configured_web_dir",
@@ -25171,11 +25464,12 @@
         "tests/infra_tests/rendering/test_web_renderer_core.py::test_distinct_sources_retain_their_own_published_pages",
         "tests/infra_tests/rendering/test_web_renderer_core.py::test_individual_render_preserves_existing_page_permissions",
         "tests/infra_tests/rendering/test_web_renderer_core.py::test_nested_manuscript_figures_keep_registry_identity_and_literal_paths",
+        "tests/infra_tests/rendering/test_web_renderer_core.py::test_normalize_figure_paths_preserves_literal_output_paths",
         "tests/infra_tests/rendering/test_web_renderer_core.py::test_render_cleans_private_source_after_pandoc_failure",
         "tests/infra_tests/rendering/test_web_renderer_core.py::test_render_preserves_planted_temporary_symlink",
         "tests/infra_tests/rendering/test_web_renderer_core.py::test_render_source_io_failure_keeps_rendering_error_contract"
       ],
-      "family_observations_sha256": "5a1e9a7d2247199f1447167fd019f5f43d77df0db6dde8f04c29840c72b94aa3",
+      "family_observations_sha256": "443f0e813f3ceeb089ab80e4c6c2e0131b830b5b98a317ec2d8d0c8b96686b55",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -25238,64 +25532,69 @@
         {
           "line": 23,
           "path": "tests/infra_tests/rendering/test_web_renderer_core.py",
-          "source_sha256": "e7fde8483c5f253460dd41b052d5e9f2622c5e531a0fdd07fa13d538c2d4a548"
+          "source_sha256": "c9f156b2b195b5b99d1f975f34d6eb73582513b8875135c5e018c541797b5266"
         },
         {
           "line": 34,
           "path": "tests/infra_tests/rendering/test_web_renderer_core.py",
-          "source_sha256": "e7fde8483c5f253460dd41b052d5e9f2622c5e531a0fdd07fa13d538c2d4a548"
+          "source_sha256": "c9f156b2b195b5b99d1f975f34d6eb73582513b8875135c5e018c541797b5266"
         },
         {
           "line": 44,
           "path": "tests/infra_tests/rendering/test_web_renderer_core.py",
-          "source_sha256": "e7fde8483c5f253460dd41b052d5e9f2622c5e531a0fdd07fa13d538c2d4a548"
+          "source_sha256": "c9f156b2b195b5b99d1f975f34d6eb73582513b8875135c5e018c541797b5266"
         },
         {
           "line": 67,
           "path": "tests/infra_tests/rendering/test_web_renderer_core.py",
-          "source_sha256": "e7fde8483c5f253460dd41b052d5e9f2622c5e531a0fdd07fa13d538c2d4a548"
+          "source_sha256": "c9f156b2b195b5b99d1f975f34d6eb73582513b8875135c5e018c541797b5266"
         },
         {
           "line": 122,
           "path": "tests/infra_tests/rendering/test_web_renderer_core.py",
-          "source_sha256": "e7fde8483c5f253460dd41b052d5e9f2622c5e531a0fdd07fa13d538c2d4a548"
+          "source_sha256": "c9f156b2b195b5b99d1f975f34d6eb73582513b8875135c5e018c541797b5266"
         },
         {
           "line": 127,
           "path": "tests/infra_tests/rendering/test_web_renderer_core.py",
-          "source_sha256": "e7fde8483c5f253460dd41b052d5e9f2622c5e531a0fdd07fa13d538c2d4a548"
+          "source_sha256": "c9f156b2b195b5b99d1f975f34d6eb73582513b8875135c5e018c541797b5266"
         },
         {
           "line": 179,
           "path": "tests/infra_tests/rendering/test_web_renderer_core.py",
-          "source_sha256": "e7fde8483c5f253460dd41b052d5e9f2622c5e531a0fdd07fa13d538c2d4a548"
+          "source_sha256": "c9f156b2b195b5b99d1f975f34d6eb73582513b8875135c5e018c541797b5266"
         },
         {
           "line": 180,
           "path": "tests/infra_tests/rendering/test_web_renderer_core.py",
-          "source_sha256": "e7fde8483c5f253460dd41b052d5e9f2622c5e531a0fdd07fa13d538c2d4a548"
+          "source_sha256": "c9f156b2b195b5b99d1f975f34d6eb73582513b8875135c5e018c541797b5266"
         },
         {
           "line": 203,
           "path": "tests/infra_tests/rendering/test_web_renderer_core.py",
-          "source_sha256": "e7fde8483c5f253460dd41b052d5e9f2622c5e531a0fdd07fa13d538c2d4a548"
+          "source_sha256": "c9f156b2b195b5b99d1f975f34d6eb73582513b8875135c5e018c541797b5266"
         },
         {
           "line": 215,
           "path": "tests/infra_tests/rendering/test_web_renderer_core.py",
-          "source_sha256": "e7fde8483c5f253460dd41b052d5e9f2622c5e531a0fdd07fa13d538c2d4a548"
+          "source_sha256": "c9f156b2b195b5b99d1f975f34d6eb73582513b8875135c5e018c541797b5266"
         },
         {
           "line": 230,
           "path": "tests/infra_tests/rendering/test_web_renderer_core.py",
-          "source_sha256": "e7fde8483c5f253460dd41b052d5e9f2622c5e531a0fdd07fa13d538c2d4a548"
+          "source_sha256": "c9f156b2b195b5b99d1f975f34d6eb73582513b8875135c5e018c541797b5266"
         }
       ]
     },
     {
       "path": "tests/infra_tests/rendering/test_web_repository_links.py",
-      "source_sha256": "a4e3bc3a6992ac5b24e26b0909eecaf0842887976be423f5ab5e22f7b40ab21c",
+      "source_sha256": "192547d6ec514ac6562900803cb39b65222acd2742e4b0719afb29644a615a50",
       "families": [
+        "tests/infra_tests/rendering/test_web_repository_links.py::test_combined_html_leaves_other_srcset_formats_to_the_browser",
+        "tests/infra_tests/rendering/test_web_repository_links.py::test_combined_html_rejects_missing_images_and_directories",
+        "tests/infra_tests/rendering/test_web_repository_links.py::test_combined_html_requires_generated_mobile_figure",
+        "tests/infra_tests/rendering/test_web_repository_links.py::test_combined_html_requires_local_images",
+        "tests/infra_tests/rendering/test_web_repository_links.py::test_combined_html_uses_first_actual_image_src",
         "tests/infra_tests/rendering/test_web_repository_links.py::test_deployed_web_link_issues_accepts_safe_sibling_figure_assets",
         "tests/infra_tests/rendering/test_web_repository_links.py::test_deployed_web_link_issues_rejects_unsupported_img_schemes",
         "tests/infra_tests/rendering/test_web_repository_links.py::test_deployed_web_link_issues_reports_missing_local_img_sources",
@@ -25308,7 +25607,7 @@
         "tests/infra_tests/rendering/test_web_repository_links.py::test_repository_link_rewrite_resolves_authored_links_from_injected_copies",
         "tests/infra_tests/rendering/test_web_repository_links.py::test_repository_link_rewrite_resolves_manuscript_paths_and_preserves_web_pages"
       ],
-      "family_observations_sha256": "58d485cf7aee853b0a982c8eb0aacf7627415151acf7576e53f28755fad8d090",
+      "family_observations_sha256": "ab28a131e21ea7e52522e132978ffc698e68e9a307f17ce737b30f9bd505f114",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -25318,7 +25617,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/rendering/test_web_repository_links.py",
-          "source_sha256": "a4e3bc3a6992ac5b24e26b0909eecaf0842887976be423f5ab5e22f7b40ab21c"
+          "source_sha256": "192547d6ec514ac6562900803cb39b65222acd2742e4b0719afb29644a615a50"
         }
       ]
     },
@@ -25742,7 +26041,7 @@
         "tests/infra_tests/reporting/test_evidence_class_composition.py::test_unavailable_stage_closure_refuses_instead_of_widening",
         "tests/infra_tests/reporting/test_evidence_class_composition.py::test_unknown_kind_is_not_silently_narrowed"
       ],
-      "family_observations_sha256": "7d13550be9f7a8ffb9362791b5d0045734afa2812abc4f496871cf302a473642",
+      "family_observations_sha256": "2a59f676d29df7992714f4a4b32db46703ab4b839b23ea84946faaa7e6074cc9",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -25759,17 +26058,17 @@
         {
           "line": 53,
           "path": "tests/infra_tests/project/test_public_reference.py",
-          "source_sha256": "1dd7322c447f6a5c22c1ea1c4cf646f8e50bf51352bc7e51d82b55eb3bb774ae"
+          "source_sha256": "673b88a7c1eff0cd734c4dec9a27defdfd43a8063ac8ee1b044997f3ff9a85ec"
         },
         {
           "line": 87,
           "path": "tests/infra_tests/project/test_public_reference.py",
-          "source_sha256": "1dd7322c447f6a5c22c1ea1c4cf646f8e50bf51352bc7e51d82b55eb3bb774ae"
+          "source_sha256": "673b88a7c1eff0cd734c4dec9a27defdfd43a8063ac8ee1b044997f3ff9a85ec"
         },
         {
           "line": 88,
           "path": "tests/infra_tests/project/test_public_reference.py",
-          "source_sha256": "1dd7322c447f6a5c22c1ea1c4cf646f8e50bf51352bc7e51d82b55eb3bb774ae"
+          "source_sha256": "673b88a7c1eff0cd734c4dec9a27defdfd43a8063ac8ee1b044997f3ff9a85ec"
         },
         {
           "line": 42,
@@ -25830,7 +26129,7 @@
         "tests/infra_tests/reporting/test_evidence_class_composition_gate.py::test_tampered_class_binding_is_refused",
         "tests/infra_tests/reporting/test_evidence_class_composition_gate.py::test_unrelated_scope_change_keeps_evidence_current"
       ],
-      "family_observations_sha256": "2a1677f35540328bc46dacc74fc5743fb92f31c56751b7c0554bf7f0d083a603",
+      "family_observations_sha256": "baa9e5192285b08ce3ff1cc574acf365a8ec88f3e58d0ecbbb5bc5dd05699115",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -25847,17 +26146,17 @@
         {
           "line": 53,
           "path": "tests/infra_tests/project/test_public_reference.py",
-          "source_sha256": "1dd7322c447f6a5c22c1ea1c4cf646f8e50bf51352bc7e51d82b55eb3bb774ae"
+          "source_sha256": "673b88a7c1eff0cd734c4dec9a27defdfd43a8063ac8ee1b044997f3ff9a85ec"
         },
         {
           "line": 87,
           "path": "tests/infra_tests/project/test_public_reference.py",
-          "source_sha256": "1dd7322c447f6a5c22c1ea1c4cf646f8e50bf51352bc7e51d82b55eb3bb774ae"
+          "source_sha256": "673b88a7c1eff0cd734c4dec9a27defdfd43a8063ac8ee1b044997f3ff9a85ec"
         },
         {
           "line": 88,
           "path": "tests/infra_tests/project/test_public_reference.py",
-          "source_sha256": "1dd7322c447f6a5c22c1ea1c4cf646f8e50bf51352bc7e51d82b55eb3bb774ae"
+          "source_sha256": "673b88a7c1eff0cd734c4dec9a27defdfd43a8063ac8ee1b044997f3ff9a85ec"
         },
         {
           "line": 34,
@@ -26245,7 +26544,7 @@
     },
     {
       "path": "tests/infra_tests/reporting/test_interactive_dashboard.py",
-      "source_sha256": "fbdc5e77a3f005582a7498b08dddccff0c67d57d34f1436b7129f0aeee883b38",
+      "source_sha256": "b69f8594639a6aaeec4246c861b56b57741666621f392670e365697caa5b746d",
       "families": [
         "tests/infra_tests/reporting/test_interactive_dashboard.py::TestBuilderControls::test_add_dropdown",
         "tests/infra_tests/reporting/test_interactive_dashboard.py::TestBuilderControls::test_add_slider",
@@ -26306,12 +26605,13 @@
         "tests/infra_tests/reporting/test_interactive_dashboard.py::TestToJsonable::test_path_to_string",
         "tests/infra_tests/reporting/test_interactive_dashboard.py::TestToJsonable::test_primitives",
         "tests/infra_tests/reporting/test_interactive_dashboard.py::TestWriteRoundTrip::test_creates_parent_dirs",
+        "tests/infra_tests/reporting/test_interactive_dashboard.py::TestWriteRoundTrip::test_exports_honor_source_date_epoch",
         "tests/infra_tests/reporting/test_interactive_dashboard.py::TestWriteRoundTrip::test_html_json_invariants_summary",
         "tests/infra_tests/reporting/test_interactive_dashboard.py::TestWriteRoundTrip::test_html_only",
         "tests/infra_tests/reporting/test_interactive_dashboard.py::TestWriteRoundTrip::test_html_shares_design_tokens",
         "tests/infra_tests/reporting/test_interactive_dashboard.py::test_reporting_package_exposes_dashboard_symbols"
       ],
-      "family_observations_sha256": "137daac710fd53eda6d78f42a3e3c0d45e7cf4f1eb2eb7e70b5ac8396b0eeab4",
+      "family_observations_sha256": "6fd69ecb92e5a130bda70fd91c0903581403d608fc250b9f46df0da49e09e7a9",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -26329,7 +26629,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/reporting/test_interactive_dashboard.py",
-          "source_sha256": "fbdc5e77a3f005582a7498b08dddccff0c67d57d34f1436b7129f0aeee883b38"
+          "source_sha256": "b69f8594639a6aaeec4246c861b56b57741666621f392670e365697caa5b746d"
         }
       ]
     },
@@ -26932,14 +27232,14 @@
     },
     {
       "path": "tests/infra_tests/reporting/test_native_code_consumed_value_join.py",
-      "source_sha256": "392c6c0739107a7715305daf819eab51a23c3033f79e81dafc9b817cf6286e88",
+      "source_sha256": "1c1943b0235677a0ab2686c27c6a8ebf1bd0ee05dd364f2227b5bd01d2ee40b3",
       "families": [
         "tests/infra_tests/reporting/test_native_code_consumed_value_join.py::test_changed_output_interval_fails_the_exact_held_payload_hash",
         "tests/infra_tests/reporting/test_native_code_consumed_value_join.py::test_missing_completed_write_retains_conditional_origin_residual",
         "tests/infra_tests/reporting/test_native_code_consumed_value_join.py::test_selected_key_retains_every_authored_occurrence_and_other_equal_value_residual",
         "tests/infra_tests/reporting/test_native_code_consumed_value_join.py::test_selected_scalar_configuration_preserves_source_model_and_refuses_missing_grid"
       ],
-      "family_observations_sha256": "0ec28d64727ce6c92865e657b10e0c0366864c6d66470d9ee7bc1f2d81d8a6fd",
+      "family_observations_sha256": "1286bbb1af733d21f9e0fba19cc110d75b7f5cde0dbd5be064b1d5348bb05348",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -26949,13 +27249,13 @@
         {
           "line": 1,
           "path": "tests/infra_tests/reporting/test_native_code_consumed_value_join.py",
-          "source_sha256": "392c6c0739107a7715305daf819eab51a23c3033f79e81dafc9b817cf6286e88"
+          "source_sha256": "1c1943b0235677a0ab2686c27c6a8ebf1bd0ee05dd364f2227b5bd01d2ee40b3"
         }
       ]
     },
     {
       "path": "tests/infra_tests/reporting/test_native_code_contextual_compare.py",
-      "source_sha256": "5e14208c26c512e1d5a3fbbdfa72fc8a87eeda70b0834c688268677dfb6b05f6",
+      "source_sha256": "3f1489fcc3aa48ff18901b4cfc511a5626da19f39a571d0a02d9e1df24c16466",
       "families": [
         "tests/infra_tests/reporting/test_native_code_contextual_compare.py::test_complete_source_reconstruction_canonicalizes_context_and_all_later_offsets",
         "tests/infra_tests/reporting/test_native_code_contextual_compare.py::test_complete_source_reconstruction_retains_scientific_payload_drift",
@@ -26963,7 +27263,7 @@
         "tests/infra_tests/reporting/test_native_code_contextual_compare.py::test_prior_body_and_temporal_fields_keep_their_exact_unproven_meaning",
         "tests/infra_tests/reporting/test_native_code_contextual_compare.py::test_unproven_or_scientific_body_differences_are_never_normalized"
       ],
-      "family_observations_sha256": "029446250658cb9d90af68ae4e8e6ce363404277c929b2815e915faf2550a598",
+      "family_observations_sha256": "035ec4a6caba79ad306ab1397cc0ace353412db73602f3ea51368a8008aaaa3f",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -26973,21 +27273,25 @@
         {
           "line": 1,
           "path": "tests/infra_tests/reporting/test_native_code_contextual_compare.py",
-          "source_sha256": "5e14208c26c512e1d5a3fbbdfa72fc8a87eeda70b0834c688268677dfb6b05f6"
+          "source_sha256": "3f1489fcc3aa48ff18901b4cfc511a5626da19f39a571d0a02d9e1df24c16466"
         }
       ]
     },
     {
       "path": "tests/infra_tests/reporting/test_native_code_figure_domains.py",
-      "source_sha256": "c029e9e67a38427de8bd1b735edb7afcd339dd5d39aed834a443fbf80d876159",
+      "source_sha256": "4801cd1332d2b24f3e31929e7514d202f8555825dc0fcfddd64653a854bd49ff",
       "families": [
+        "tests/infra_tests/reporting/test_native_code_figure_domains.py::test_actual_managed_save_records_its_png_density",
         "tests/infra_tests/reporting/test_native_code_figure_domains.py::test_independent_payloads_keep_exact_stability_and_benchmark_roles",
         "tests/infra_tests/reporting/test_native_code_figure_domains.py::test_real_artist_capture_retains_image_bar_and_annotation_coordinates",
         "tests/infra_tests/reporting/test_native_code_figure_domains.py::test_real_convergence_artists_detect_selected_domain_mutants",
+        "tests/infra_tests/reporting/test_native_code_figure_domains.py::test_sensitivity_rejects_a_bare_return",
+        "tests/infra_tests/reporting/test_native_code_figure_domains.py::test_sensitivity_requires_the_bound_source_grid_and_cap",
+        "tests/infra_tests/reporting/test_native_code_figure_domains.py::test_source_owned_sensitivity_cap_and_archived_figure_meaning",
         "tests/infra_tests/reporting/test_native_code_figure_domains.py::test_unknown_actual_collection_cannot_disappear_from_capture",
         "tests/infra_tests/reporting/test_native_code_figure_domains.py::test_unqualified_source_domains_do_not_gain_a_figure_meaning"
       ],
-      "family_observations_sha256": "eba15f64374b087c431293d446263450b562a4e1b19fb8812c00338dbdad3998",
+      "family_observations_sha256": "8539749386227860fa534d87a1d52f28b34f5e6ffc161fbe916f769fccf7d702",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -26997,7 +27301,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/reporting/test_native_code_figure_domains.py",
-          "source_sha256": "c029e9e67a38427de8bd1b735edb7afcd339dd5d39aed834a443fbf80d876159"
+          "source_sha256": "4801cd1332d2b24f3e31929e7514d202f8555825dc0fcfddd64653a854bd49ff"
         }
       ]
     },
@@ -27053,7 +27357,7 @@
     },
     {
       "path": "tests/infra_tests/reporting/test_native_code_native_endpoints.py",
-      "source_sha256": "204f47e548bb3d53683f374349a83a4f9f7a213b71c62b51190655a5c8333acf",
+      "source_sha256": "a9c2b060252edafcbdd97c45697dcdc0309d1cb98303aed63c60fcbcf296f6de",
       "families": [
         "tests/infra_tests/reporting/test_native_code_native_endpoints.py::test_changed_payload_binding_cannot_use_same_source_key_ordinal_endpoint",
         "tests/infra_tests/reporting/test_native_code_native_endpoints.py::test_complete_literal_members_keep_code_and_nested_link_identity",
@@ -27068,7 +27372,7 @@
         "tests/infra_tests/reporting/test_native_code_native_endpoints.py::test_unbound_ast_intervals_refuse",
         "tests/infra_tests/reporting/test_native_code_native_endpoints.py::test_whole_table_interval_requires_every_actual_literal_and_math_cell"
       ],
-      "family_observations_sha256": "f67abc562c9d6e678bea50f3d1012fc4c24592106bc37fd9c43c6ba8e05477c9",
+      "family_observations_sha256": "3ec7ac9f2aa5dc5b26f7b27be6725d205e678e1426ea054c16d934a11021cee7",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -27086,48 +27390,48 @@
         {
           "line": 64,
           "path": "tests/infra_tests/reporting/test_native_code_native_endpoints.py",
-          "source_sha256": "204f47e548bb3d53683f374349a83a4f9f7a213b71c62b51190655a5c8333acf"
+          "source_sha256": "a9c2b060252edafcbdd97c45697dcdc0309d1cb98303aed63c60fcbcf296f6de"
         },
         {
           "line": 233,
           "path": "tests/infra_tests/reporting/test_native_code_native_endpoints.py",
-          "source_sha256": "204f47e548bb3d53683f374349a83a4f9f7a213b71c62b51190655a5c8333acf"
+          "source_sha256": "a9c2b060252edafcbdd97c45697dcdc0309d1cb98303aed63c60fcbcf296f6de"
         },
         {
           "line": 263,
           "path": "tests/infra_tests/reporting/test_native_code_native_endpoints.py",
-          "source_sha256": "204f47e548bb3d53683f374349a83a4f9f7a213b71c62b51190655a5c8333acf"
+          "source_sha256": "a9c2b060252edafcbdd97c45697dcdc0309d1cb98303aed63c60fcbcf296f6de"
         },
         {
           "line": 267,
           "path": "tests/infra_tests/reporting/test_native_code_native_endpoints.py",
-          "source_sha256": "204f47e548bb3d53683f374349a83a4f9f7a213b71c62b51190655a5c8333acf"
+          "source_sha256": "a9c2b060252edafcbdd97c45697dcdc0309d1cb98303aed63c60fcbcf296f6de"
         },
         {
           "line": 281,
           "path": "tests/infra_tests/reporting/test_native_code_native_endpoints.py",
-          "source_sha256": "204f47e548bb3d53683f374349a83a4f9f7a213b71c62b51190655a5c8333acf"
+          "source_sha256": "a9c2b060252edafcbdd97c45697dcdc0309d1cb98303aed63c60fcbcf296f6de"
         },
         {
           "line": 282,
           "path": "tests/infra_tests/reporting/test_native_code_native_endpoints.py",
-          "source_sha256": "204f47e548bb3d53683f374349a83a4f9f7a213b71c62b51190655a5c8333acf"
+          "source_sha256": "a9c2b060252edafcbdd97c45697dcdc0309d1cb98303aed63c60fcbcf296f6de"
         },
         {
           "line": 305,
           "path": "tests/infra_tests/reporting/test_native_code_native_endpoints.py",
-          "source_sha256": "204f47e548bb3d53683f374349a83a4f9f7a213b71c62b51190655a5c8333acf"
+          "source_sha256": "a9c2b060252edafcbdd97c45697dcdc0309d1cb98303aed63c60fcbcf296f6de"
         },
         {
           "line": 335,
           "path": "tests/infra_tests/reporting/test_native_code_native_endpoints.py",
-          "source_sha256": "204f47e548bb3d53683f374349a83a4f9f7a213b71c62b51190655a5c8333acf"
+          "source_sha256": "a9c2b060252edafcbdd97c45697dcdc0309d1cb98303aed63c60fcbcf296f6de"
         }
       ]
     },
     {
       "path": "tests/infra_tests/reporting/test_native_code_scalar_domains.py",
-      "source_sha256": "2617102efc25631a34ee0ee6cb1652538fedd995a26aac935e4a36fa090365b8",
+      "source_sha256": "1039a27c73c738c8e85826ba7236af36d475343fe39337dc95cb34a8418f9d82",
       "families": [
         "tests/infra_tests/reporting/test_native_code_scalar_domains.py::test_all_thirty_six_selected_domains_keep_actual_field_and_cell_dependencies",
         "tests/infra_tests/reporting/test_native_code_scalar_domains.py::test_complete_csv_and_independent_variable_mutations_fail",
@@ -27137,7 +27441,7 @@
         "tests/infra_tests/reporting/test_native_code_scalar_domains.py::test_selected_authored_metadata_payload_drift_fails",
         "tests/infra_tests/reporting/test_native_code_scalar_domains.py::test_unknown_runtime_and_report_values_never_become_supported_domains"
       ],
-      "family_observations_sha256": "41dd902b9e51263bf259faa645a320ccee72b74ae7b8d3e6899479cbc4005593",
+      "family_observations_sha256": "c94709e26c878b12549ba7a48b7db867187e934d1311611b5ddf95003665a9b7",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -27147,7 +27451,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/reporting/test_native_code_scalar_domains.py",
-          "source_sha256": "2617102efc25631a34ee0ee6cb1652538fedd995a26aac935e4a36fa090365b8"
+          "source_sha256": "1039a27c73c738c8e85826ba7236af36d475343fe39337dc95cb34a8418f9d82"
         }
       ]
     },
@@ -27445,7 +27749,7 @@
         "tests/infra_tests/reporting/test_native_hosted_credentials.py::test_hosted_environment_commits_exact_job_input_and_rejects_rewritten_data",
         "tests/infra_tests/reporting/test_native_hosted_credentials.py::test_hosted_launch_refuses_arbitrary_preparation_without_a_real_factory"
       ],
-      "family_observations_sha256": "a7e10080b5ca12f54cb7226c62efbd10e158c2b0305ed374dc4624fc753e0959",
+      "family_observations_sha256": "4925982b35db176097f90b2ef9ffdc3e5530d3043024001c6306a62b095b0ea6",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -27464,12 +27768,12 @@
         {
           "line": 87,
           "path": "tests/infra_tests/project/test_public_reference.py",
-          "source_sha256": "1dd7322c447f6a5c22c1ea1c4cf646f8e50bf51352bc7e51d82b55eb3bb774ae"
+          "source_sha256": "673b88a7c1eff0cd734c4dec9a27defdfd43a8063ac8ee1b044997f3ff9a85ec"
         },
         {
           "line": 88,
           "path": "tests/infra_tests/project/test_public_reference.py",
-          "source_sha256": "1dd7322c447f6a5c22c1ea1c4cf646f8e50bf51352bc7e51d82b55eb3bb774ae"
+          "source_sha256": "673b88a7c1eff0cd734c4dec9a27defdfd43a8063ac8ee1b044997f3ff9a85ec"
         },
         {
           "line": 31,
@@ -27510,7 +27814,7 @@
     },
     {
       "path": "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py",
-      "source_sha256": "47d1b15cebd2c96296ba7ed171c6eda8a23423ec1ff3400a88dcbead48a0f824",
+      "source_sha256": "2ded4e3cac02bbcf8665f15a56e2a5bf4af303d32c1e5f18d8a17281eadbfb58",
       "families": [
         "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py::test_annotated_whole_html_context_preserves_real_reference_and_table_consumers",
         "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py::test_explicit_alt_override_does_not_acquire_alias_permission",
@@ -27528,6 +27832,7 @@
         "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py::test_modern_figure_semantics_keep_caption_math_and_rich_alt_obligation",
         "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py::test_nonalias_math_alternative_cannot_borrow_visible_caption_model",
         "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py::test_projected_alt_change_is_not_qualified_by_original_alias",
+        "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py::test_real_mermaid_writer_keeps_complete_hydration_ordinals_and_raw_original",
         "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py::test_real_source_projection_retains_owned_definitions_and_global_reference_values",
         "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py::test_real_table_ordinals_follow_owned_projection_not_repeated_values",
         "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py::test_table_endpoint_uses_filtered_identity_and_retains_original_complete_roster",
@@ -27535,7 +27840,7 @@
         "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py::test_unknown_empty_or_rich_nonmodel_caption_alternatives_stay_obligated",
         "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py::test_unknown_figure_descendant_is_not_silently_ignored"
       ],
-      "family_observations_sha256": "fb5c680ef8ace86fe86cb4b8fc25ba49d91711556a3420ed1725bc9ab472be15",
+      "family_observations_sha256": "ee4c9a63cf15636bd61181a3588aac3f5b764489d5102b92505a150d93b02f6c",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -27567,74 +27872,84 @@
         {
           "line": 59,
           "path": "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py",
-          "source_sha256": "47d1b15cebd2c96296ba7ed171c6eda8a23423ec1ff3400a88dcbead48a0f824"
+          "source_sha256": "2ded4e3cac02bbcf8665f15a56e2a5bf4af303d32c1e5f18d8a17281eadbfb58"
         },
         {
           "line": 72,
           "path": "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py",
-          "source_sha256": "47d1b15cebd2c96296ba7ed171c6eda8a23423ec1ff3400a88dcbead48a0f824"
+          "source_sha256": "2ded4e3cac02bbcf8665f15a56e2a5bf4af303d32c1e5f18d8a17281eadbfb58"
         },
         {
           "line": 88,
           "path": "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py",
-          "source_sha256": "47d1b15cebd2c96296ba7ed171c6eda8a23423ec1ff3400a88dcbead48a0f824"
+          "source_sha256": "2ded4e3cac02bbcf8665f15a56e2a5bf4af303d32c1e5f18d8a17281eadbfb58"
         },
         {
           "line": 143,
           "path": "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py",
-          "source_sha256": "47d1b15cebd2c96296ba7ed171c6eda8a23423ec1ff3400a88dcbead48a0f824"
+          "source_sha256": "2ded4e3cac02bbcf8665f15a56e2a5bf4af303d32c1e5f18d8a17281eadbfb58"
         },
         {
           "line": 169,
           "path": "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py",
-          "source_sha256": "47d1b15cebd2c96296ba7ed171c6eda8a23423ec1ff3400a88dcbead48a0f824"
+          "source_sha256": "2ded4e3cac02bbcf8665f15a56e2a5bf4af303d32c1e5f18d8a17281eadbfb58"
         },
         {
           "line": 192,
           "path": "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py",
-          "source_sha256": "47d1b15cebd2c96296ba7ed171c6eda8a23423ec1ff3400a88dcbead48a0f824"
+          "source_sha256": "2ded4e3cac02bbcf8665f15a56e2a5bf4af303d32c1e5f18d8a17281eadbfb58"
         },
         {
           "line": 215,
           "path": "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py",
-          "source_sha256": "47d1b15cebd2c96296ba7ed171c6eda8a23423ec1ff3400a88dcbead48a0f824"
+          "source_sha256": "2ded4e3cac02bbcf8665f15a56e2a5bf4af303d32c1e5f18d8a17281eadbfb58"
         },
         {
           "line": 241,
           "path": "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py",
-          "source_sha256": "47d1b15cebd2c96296ba7ed171c6eda8a23423ec1ff3400a88dcbead48a0f824"
+          "source_sha256": "2ded4e3cac02bbcf8665f15a56e2a5bf4af303d32c1e5f18d8a17281eadbfb58"
         },
         {
           "line": 261,
           "path": "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py",
-          "source_sha256": "47d1b15cebd2c96296ba7ed171c6eda8a23423ec1ff3400a88dcbead48a0f824"
+          "source_sha256": "2ded4e3cac02bbcf8665f15a56e2a5bf4af303d32c1e5f18d8a17281eadbfb58"
         },
         {
           "line": 270,
           "path": "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py",
-          "source_sha256": "47d1b15cebd2c96296ba7ed171c6eda8a23423ec1ff3400a88dcbead48a0f824"
+          "source_sha256": "2ded4e3cac02bbcf8665f15a56e2a5bf4af303d32c1e5f18d8a17281eadbfb58"
         },
         {
           "line": 446,
           "path": "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py",
-          "source_sha256": "47d1b15cebd2c96296ba7ed171c6eda8a23423ec1ff3400a88dcbead48a0f824"
+          "source_sha256": "2ded4e3cac02bbcf8665f15a56e2a5bf4af303d32c1e5f18d8a17281eadbfb58"
         }
       ]
     },
     {
       "path": "tests/infra_tests/reporting/test_native_hydration_reconstruction.py",
-      "source_sha256": "8c32818b4997017169aa273ff129c3b8e8513e97798668cfcca71df9301517a5",
+      "source_sha256": "4645473e814692361a7acae6de4af5a5cb7eadf2e21104ad15a0e4450ce802ea",
       "families": [
         "tests/infra_tests/reporting/test_native_hydration_reconstruction.py::test_actual_source_order_is_not_collapsed_or_selected_by_content_equality",
         "tests/infra_tests/reporting/test_native_hydration_reconstruction.py::test_changed_sign_unit_omitted_or_repeated_consumed_body_is_refused",
+        "tests/infra_tests/reporting/test_native_hydration_reconstruction.py::test_equal_normalized_output_cannot_rebind_original_authored_token_offsets_or_hash",
+        "tests/infra_tests/reporting/test_native_hydration_reconstruction.py::test_legacy_writer_keeps_home_bytes_and_converts_only_authored_newlines",
+        "tests/infra_tests/reporting/test_native_hydration_reconstruction.py::test_normalization_across_token_start_and_end_keeps_exact_resulting_intervals",
+        "tests/infra_tests/reporting/test_native_hydration_reconstruction.py::test_normalization_cannot_hide_an_unresolved_token_or_promote_an_empty_replacement",
+        "tests/infra_tests/reporting/test_native_hydration_reconstruction.py::test_normalization_crossing_both_token_boundaries_retains_every_raw_ordinal",
+        "tests/infra_tests/reporting/test_native_hydration_reconstruction.py::test_normalized_consumed_mutation_omission_and_duplication_still_refuse",
+        "tests/infra_tests/reporting/test_native_hydration_reconstruction.py::test_normalized_offsets_reach_complete_html_and_shared_pdf_office_parser_bytes",
         "tests/infra_tests/reporting/test_native_hydration_reconstruction.py::test_pdf_mermaid_transform_stays_unqualified_without_original_renderer",
         "tests/infra_tests/reporting/test_native_hydration_reconstruction.py::test_pdf_recomposition_uses_actual_pdf_algorithm_even_when_last_composition_is_web",
+        "tests/infra_tests/reporting/test_native_hydration_reconstruction.py::test_raw_copy_normalization_keeps_utf8_newlines_and_exact_source_identity",
+        "tests/infra_tests/reporting/test_native_hydration_reconstruction.py::test_real_ownership_writer_normalizes_after_replacement_without_touching_authored_bytes",
         "tests/infra_tests/reporting/test_native_hydration_reconstruction.py::test_real_shared_writer_and_composer_match_complete_unicode_occurrences",
         "tests/infra_tests/reporting/test_native_hydration_reconstruction.py::test_repeated_unicode_occurrences_keep_exact_original_and_output_offsets",
         "tests/infra_tests/reporting/test_native_hydration_reconstruction.py::test_serialized_hydration_data_cannot_create_an_original_or_reader_operation",
+        "tests/infra_tests/reporting/test_native_hydration_reconstruction.py::test_source_writer_grammars_are_not_selected_by_equal_output_or_a_serialized_flag",
         "tests/infra_tests/reporting/test_native_hydration_reconstruction.py::test_unresolved_source_token_cannot_be_promoted_by_equal_consumed_bytes"
       ],
-      "family_observations_sha256": "a661bf8ead58c49aeb7d1dc2cc3c779daaf497fda7c229baba160962661dc1ac",
+      "family_observations_sha256": "b9611769f6b56bb037907106f273370a92486977e9732254bf0395b44d925b2b",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -27644,7 +27959,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/reporting/test_native_hydration_reconstruction.py",
-          "source_sha256": "8c32818b4997017169aa273ff129c3b8e8513e97798668cfcca71df9301517a5"
+          "source_sha256": "4645473e814692361a7acae6de4af5a5cb7eadf2e21104ad15a0e4450ce802ea"
         }
       ]
     },
@@ -27794,20 +28109,21 @@
     },
     {
       "path": "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py",
-      "source_sha256": "5bf6ca8f2b83972b5c80b3bd5b9f250a495c5b10c90ac7a68c19e328548db348",
+      "source_sha256": "71590889ff73d4c3e9ebbb32d9ae082f3ae2512d3102edfbf86c38d6d0b6e401",
       "families": [
         "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py::test_actual_private_adapter_loader_rejects_changed_packaged_asset",
         "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py::test_actual_root_profile_binds_locked_node24_and_current_mermaid_source",
         "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py::test_actual_single_and_ordered_sdk_adapters_match_current_source_bytes",
         "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py::test_current122_cannot_borrow_legacy_or_malformed_render_profiles",
         "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py::test_current122_literal_request_keeps_its_distinct_fixed_native_namespace",
+        "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py::test_current122_standalone_retains_seed_and_caller_viewport",
         "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py::test_historical12_cannot_borrow_current_licensed_live_report_gate",
         "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py::test_historical_office_cli_keeps_current_api_profile_explicitly_unsupported",
         "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py::test_licensed_live_report_data_namespace_is_bound_to_exact_version",
         "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py::test_matching_foreign_root_and_lock_engine_cannot_enter_current_profile",
         "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py::test_missing_or_disagreeing_locked_root_engine_refuses"
       ],
-      "family_observations_sha256": "0f2f8914b3947a26f9084f480c01745e1d4f3453b0052a8021500ad9b1f95c11",
+      "family_observations_sha256": "4f59cf42783865f6e09db821a7a196fa059aa7a9a02353d0011bda136c0de07b",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -27817,57 +28133,57 @@
         {
           "line": 91,
           "path": "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py",
-          "source_sha256": "5bf6ca8f2b83972b5c80b3bd5b9f250a495c5b10c90ac7a68c19e328548db348"
+          "source_sha256": "71590889ff73d4c3e9ebbb32d9ae082f3ae2512d3102edfbf86c38d6d0b6e401"
         },
         {
           "line": 40,
           "path": "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py",
-          "source_sha256": "5bf6ca8f2b83972b5c80b3bd5b9f250a495c5b10c90ac7a68c19e328548db348"
+          "source_sha256": "71590889ff73d4c3e9ebbb32d9ae082f3ae2512d3102edfbf86c38d6d0b6e401"
         },
         {
           "line": 76,
           "path": "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py",
-          "source_sha256": "5bf6ca8f2b83972b5c80b3bd5b9f250a495c5b10c90ac7a68c19e328548db348"
+          "source_sha256": "71590889ff73d4c3e9ebbb32d9ae082f3ae2512d3102edfbf86c38d6d0b6e401"
         },
         {
           "line": 114,
           "path": "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py",
-          "source_sha256": "5bf6ca8f2b83972b5c80b3bd5b9f250a495c5b10c90ac7a68c19e328548db348"
+          "source_sha256": "71590889ff73d4c3e9ebbb32d9ae082f3ae2512d3102edfbf86c38d6d0b6e401"
         },
         {
           "line": 124,
           "path": "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py",
-          "source_sha256": "5bf6ca8f2b83972b5c80b3bd5b9f250a495c5b10c90ac7a68c19e328548db348"
+          "source_sha256": "71590889ff73d4c3e9ebbb32d9ae082f3ae2512d3102edfbf86c38d6d0b6e401"
         },
         {
           "line": 180,
           "path": "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py",
-          "source_sha256": "5bf6ca8f2b83972b5c80b3bd5b9f250a495c5b10c90ac7a68c19e328548db348"
+          "source_sha256": "71590889ff73d4c3e9ebbb32d9ae082f3ae2512d3102edfbf86c38d6d0b6e401"
         },
         {
           "line": 186,
           "path": "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py",
-          "source_sha256": "5bf6ca8f2b83972b5c80b3bd5b9f250a495c5b10c90ac7a68c19e328548db348"
+          "source_sha256": "71590889ff73d4c3e9ebbb32d9ae082f3ae2512d3102edfbf86c38d6d0b6e401"
         },
         {
           "line": 142,
           "path": "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py",
-          "source_sha256": "5bf6ca8f2b83972b5c80b3bd5b9f250a495c5b10c90ac7a68c19e328548db348"
+          "source_sha256": "71590889ff73d4c3e9ebbb32d9ae082f3ae2512d3102edfbf86c38d6d0b6e401"
         },
         {
           "line": 52,
           "path": "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py",
-          "source_sha256": "5bf6ca8f2b83972b5c80b3bd5b9f250a495c5b10c90ac7a68c19e328548db348"
+          "source_sha256": "71590889ff73d4c3e9ebbb32d9ae082f3ae2512d3102edfbf86c38d6d0b6e401"
         },
         {
           "line": 64,
           "path": "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py",
-          "source_sha256": "5bf6ca8f2b83972b5c80b3bd5b9f250a495c5b10c90ac7a68c19e328548db348"
+          "source_sha256": "71590889ff73d4c3e9ebbb32d9ae082f3ae2512d3102edfbf86c38d6d0b6e401"
         },
         {
           "line": 32,
           "path": "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py",
-          "source_sha256": "5bf6ca8f2b83972b5c80b3bd5b9f250a495c5b10c90ac7a68c19e328548db348"
+          "source_sha256": "71590889ff73d4c3e9ebbb32d9ae082f3ae2512d3102edfbf86c38d6d0b6e401"
         },
         {
           "line": 38,
@@ -27882,12 +28198,12 @@
         {
           "line": 35,
           "path": "infrastructure/rendering/_mermaid_v122.py",
-          "source_sha256": "ba138ef4e7aa302bcb8f3e44c1800d080c14a0a677bda522693cd78ec3b43dad"
+          "source_sha256": "bd3c5aa8588b0c9ee54529bf4552b1219f3f382d495b4c77b914c04bdb9d01a0"
         },
         {
           "line": 51,
           "path": "infrastructure/rendering/_mermaid_v122.py",
-          "source_sha256": "ba138ef4e7aa302bcb8f3e44c1800d080c14a0a677bda522693cd78ec3b43dad"
+          "source_sha256": "bd3c5aa8588b0c9ee54529bf4552b1219f3f382d495b4c77b914c04bdb9d01a0"
         },
         {
           "line": 143,
@@ -28146,16 +28462,19 @@
     },
     {
       "path": "tests/infra_tests/reporting/test_native_office_reference.py",
-      "source_sha256": "adad543c19d78632cff04f0fd753c1c53df6d68d8edeaccc5674b0950b5e4fed",
+      "source_sha256": "e7fc0b5d51463b2735fd9e3c2ca3ec023fbbc8c509b8b896e165162c7c0d7639",
       "families": [
         "tests/infra_tests/reporting/test_native_office_reference.py::test_actual_source_only_package_and_readback_preserve_unresolved_coverage",
+        "tests/infra_tests/reporting/test_native_office_reference.py::test_actual_source_reference_links_numbered_equation",
         "tests/infra_tests/reporting/test_native_office_reference.py::test_bounded_predictors_preserve_actual_pdf_decoder_bytes",
         "tests/infra_tests/reporting/test_native_office_reference.py::test_compressed_native_image_rejects_before_unbounded_expansion",
+        "tests/infra_tests/reporting/test_native_office_reference.py::test_office_semantics_preserves_admitted_mermaid_identity_across_frozen_assets",
         "tests/infra_tests/reporting/test_native_office_reference.py::test_predictor_rejects_oversized_row_before_allocation",
         "tests/infra_tests/reporting/test_native_office_reference.py::test_raster_dimension_guard_precedes_pixel_decode",
-        "tests/infra_tests/reporting/test_native_office_reference.py::test_real_full_native_page_reference_rejects_valid_mutants"
+        "tests/infra_tests/reporting/test_native_office_reference.py::test_real_full_native_page_reference_rejects_valid_mutants",
+        "tests/infra_tests/reporting/test_native_office_reference.py::test_source_reference_epub_repairs_cross_chapter_figure_before_finalization"
       ],
-      "family_observations_sha256": "3c40b61b06b39b73b37167d209b1b56a3dbc3a6335001aeaed37a183410989b2",
+      "family_observations_sha256": "27acddf97241f504da7b23bb2924e7e30c95a037904923ddb0902c9262d6d50c",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -28205,7 +28524,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/reporting/test_native_office_reference.py",
-          "source_sha256": "adad543c19d78632cff04f0fd753c1c53df6d68d8edeaccc5674b0950b5e4fed"
+          "source_sha256": "e7fc0b5d51463b2735fd9e3c2ca3ec023fbbc8c509b8b896e165162c7c0d7639"
         }
       ]
     },
@@ -28234,12 +28553,12 @@
     },
     {
       "path": "tests/infra_tests/reporting/test_native_office_semantic_source.py",
-      "source_sha256": "5330842925f434052288811531d921b470cf0623bd5d8b13fb2a56c3aa6dd069",
+      "source_sha256": "bc87408c8b07659b9602311fbca17277a675f7eb04aff694b08167ed1d8bece6",
       "families": [
         "tests/infra_tests/reporting/test_native_office_semantic_source.py::test_actual_combined_source_parser_preserves_hydrated_occurrences",
         "tests/infra_tests/reporting/test_native_office_semantic_source.py::test_source_parser_rejects_stale_hydration_before_native_command"
       ],
-      "family_observations_sha256": "f934d6fb6e4a85000945c693d16ea32113b25cc1aac7a650fdb4bfae564c41b2",
+      "family_observations_sha256": "c101b29a84fc30aa7c72031b60e93a8f90c7129e963c8cb6c8ea945c031487e0",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -28257,7 +28576,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/reporting/test_native_office_semantic_source.py",
-          "source_sha256": "5330842925f434052288811531d921b470cf0623bd5d8b13fb2a56c3aa6dd069"
+          "source_sha256": "bc87408c8b07659b9602311fbca17277a675f7eb04aff694b08167ed1d8bece6"
         }
       ]
     },
@@ -28318,19 +28637,24 @@
     },
     {
       "path": "tests/infra_tests/reporting/test_native_original_launch_correctness.py",
-      "source_sha256": "f75390dc61096e074ac2255819bf1d0d3c7a215db014a7d4c1666c25c6f0b039",
+      "source_sha256": "2cfa70dec6e018c662ee2c88814ab21f1d5342ba358144a82caa4e26d95c9d94",
       "families": [
         "tests/infra_tests/reporting/test_native_original_launch_correctness.py::test_actual_cold_selected_root_runtime_overrides_missing_or_wrong_ambient_nomination",
         "tests/infra_tests/reporting/test_native_original_launch_correctness.py::test_actual_popen_environment_matches_held_source_commitment_and_refuses_changed_digest",
+        "tests/infra_tests/reporting/test_native_original_launch_correctness.py::test_crossref_timing_preserves_the_admitted_deadline_and_is_scoped",
+        "tests/infra_tests/reporting/test_native_original_launch_correctness.py::test_distribution_identity_preserves_standard_header_parsing",
         "tests/infra_tests/reporting/test_native_original_launch_correctness.py::test_genuine_pandoc_terminal_success_and_fail_closed_controls",
         "tests/infra_tests/reporting/test_native_original_launch_correctness.py::test_missing_root_nomination_still_blocks_actual_prepared_runtime",
         "tests/infra_tests/reporting/test_native_original_launch_correctness.py::test_native_observation_budget_has_one_finite_ceiling_and_refuses_expired_time",
         "tests/infra_tests/reporting/test_native_original_launch_correctness.py::test_paired_filter_leg_accepts_transport_order_but_refuses_changed_commitment",
+        "tests/infra_tests/reporting/test_native_original_launch_correctness.py::test_public_reference_inventory_combined_ls_files_rejects_flags_and_drift",
+        "tests/infra_tests/reporting/test_native_original_launch_correctness.py::test_runtime_identity_fast_header_matches_importlib_metadata",
+        "tests/infra_tests/reporting/test_native_original_launch_correctness.py::test_source_crossref_pandoc_defers_pair_deadline_until_after_archive_observation",
         "tests/infra_tests/reporting/test_native_original_launch_correctness.py::test_stage_launch_keeps_existing_phase_ceiling_with_a_later_original_deadline",
         "tests/infra_tests/reporting/test_native_original_launch_correctness.py::test_stage_launch_retains_exact_nearer_or_expired_original_deadline",
         "tests/infra_tests/reporting/test_native_original_launch_correctness.py::test_terminal_roster_refuses_unclosed_or_aliased_images"
       ],
-      "family_observations_sha256": "b60fb0583410052dce8cc228f4ca3361c02cb37e736db804d4dcaf1b04d7cf5d",
+      "family_observations_sha256": "cdf89bff4b5f15b2ea16ba59d3a26894930c6fc186b1f2d1f7d2ed5362a48077",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -28350,12 +28674,12 @@
         {
           "line": 99,
           "path": "tests/infra_tests/reporting/test_native_original_launch_correctness.py",
-          "source_sha256": "f75390dc61096e074ac2255819bf1d0d3c7a215db014a7d4c1666c25c6f0b039"
+          "source_sha256": "2cfa70dec6e018c662ee2c88814ab21f1d5342ba358144a82caa4e26d95c9d94"
         },
         {
           "line": 667,
           "path": "tests/infra_tests/reporting/test_native_original_launch_correctness.py",
-          "source_sha256": "f75390dc61096e074ac2255819bf1d0d3c7a215db014a7d4c1666c25c6f0b039"
+          "source_sha256": "2cfa70dec6e018c662ee2c88814ab21f1d5342ba358144a82caa4e26d95c9d94"
         }
       ]
     },
@@ -28852,7 +29176,7 @@
       "families": [
         "tests/infra_tests/reporting/test_native_pdfium_runtime_guard.py::test_genuine_pdfium_runtime_guard"
       ],
-      "family_observations_sha256": "152fe5bff76719db9239c3bec89f28822d6fed1dcbbb5e054ce47d89c52e6fb9",
+      "family_observations_sha256": "d14aab90f329bf83ae93bbebb380428e093e9cfe6c544be9f94d14cf3af3922b",
       "decision": {
         "lane": "external-fixture",
         "obligations": [
@@ -28874,7 +29198,7 @@
       "families": [
         "tests/infra_tests/reporting/test_native_pdfium_verify_current.py::test_genuine_pdfium_use_time_guard"
       ],
-      "family_observations_sha256": "0c2e5c866797c481dda2af860e0e7410d7184a7d5c0cffd382013be0bec5424d",
+      "family_observations_sha256": "cde0b7d02f2c42d6ad112ba9e67ea3eab7a0dee01d1d8d6e67fc53676b2b6b59",
       "decision": {
         "lane": "external-fixture",
         "obligations": [
@@ -28886,12 +29210,12 @@
         {
           "line": 87,
           "path": "tests/infra_tests/project/test_public_reference.py",
-          "source_sha256": "1dd7322c447f6a5c22c1ea1c4cf646f8e50bf51352bc7e51d82b55eb3bb774ae"
+          "source_sha256": "673b88a7c1eff0cd734c4dec9a27defdfd43a8063ac8ee1b044997f3ff9a85ec"
         },
         {
           "line": 88,
           "path": "tests/infra_tests/project/test_public_reference.py",
-          "source_sha256": "1dd7322c447f6a5c22c1ea1c4cf646f8e50bf51352bc7e51d82b55eb3bb774ae"
+          "source_sha256": "673b88a7c1eff0cd734c4dec9a27defdfd43a8063ac8ee1b044997f3ff9a85ec"
         },
         {
           "line": 43,
@@ -29180,7 +29504,7 @@
         "tests/infra_tests/reporting/test_native_project_provider_batch.py::test_native_directory_identity_keeps_confined_search_only_witnesses",
         "tests/infra_tests/reporting/test_native_project_provider_batch.py::test_provider_batch_refuses_context_free_inputs_without_source_authority"
       ],
-      "family_observations_sha256": "65c0dff841307c5c60a8151855551aaed36513bda7987467b9176d6cd07880e9",
+      "family_observations_sha256": "365bad4a0dbd07ed1b1f3370c5f052cef08a8805e14507f9333925f31fb5477b",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -29205,12 +29529,12 @@
         {
           "line": 87,
           "path": "tests/infra_tests/project/test_public_reference.py",
-          "source_sha256": "1dd7322c447f6a5c22c1ea1c4cf646f8e50bf51352bc7e51d82b55eb3bb774ae"
+          "source_sha256": "673b88a7c1eff0cd734c4dec9a27defdfd43a8063ac8ee1b044997f3ff9a85ec"
         },
         {
           "line": 88,
           "path": "tests/infra_tests/project/test_public_reference.py",
-          "source_sha256": "1dd7322c447f6a5c22c1ea1c4cf646f8e50bf51352bc7e51d82b55eb3bb774ae"
+          "source_sha256": "673b88a7c1eff0cd734c4dec9a27defdfd43a8063ac8ee1b044997f3ff9a85ec"
         },
         {
           "line": 59,
@@ -29718,7 +30042,7 @@
       "families": [
         "tests/infra_tests/reporting/test_native_source_wheel_guard.py::test_genuine_source_wheel_single_guard"
       ],
-      "family_observations_sha256": "26121553fef76426264c09bba5d62d03a95bc245292a2c8eab47187d42bcf643",
+      "family_observations_sha256": "3fda6fac681293e54194338b1b4b54eb5aee65230af55501c9aad22ce232b36c",
       "decision": {
         "lane": "external-fixture",
         "obligations": [
@@ -29730,12 +30054,12 @@
         {
           "line": 87,
           "path": "tests/infra_tests/project/test_public_reference.py",
-          "source_sha256": "1dd7322c447f6a5c22c1ea1c4cf646f8e50bf51352bc7e51d82b55eb3bb774ae"
+          "source_sha256": "673b88a7c1eff0cd734c4dec9a27defdfd43a8063ac8ee1b044997f3ff9a85ec"
         },
         {
           "line": 88,
           "path": "tests/infra_tests/project/test_public_reference.py",
-          "source_sha256": "1dd7322c447f6a5c22c1ea1c4cf646f8e50bf51352bc7e51d82b55eb3bb774ae"
+          "source_sha256": "673b88a7c1eff0cd734c4dec9a27defdfd43a8063ac8ee1b044997f3ff9a85ec"
         },
         {
           "line": 103,
@@ -30049,6 +30373,26 @@
           "line": 72,
           "path": "tests/infra_tests/reporting/test_native_worker_execution_diagnostics.py",
           "source_sha256": "0029612a950bbf881193386e156a6d72300813622a4888c4fa144bfc8f479baf"
+        }
+      ]
+    },
+    {
+      "path": "tests/infra_tests/reporting/test_native_worker_failure_prefix.py",
+      "source_sha256": "7f116c0b4d17ff5dd2725e663d7d45212c0adc648a19dcddb722884dc22520e0",
+      "families": [
+        "tests/infra_tests/reporting/test_native_worker_failure_prefix.py::test_genuine_failed_stage_prefix_and_changed_capture_preserve_primary_closing_diagnostics"
+      ],
+      "family_observations_sha256": "f4eeaf72545f16f1dae40cb8c52290e3dfc7be2b15c1f7dd05c563117726a7fd",
+      "decision": {
+        "lane": "core",
+        "obligations": []
+      },
+      "exceptions": [],
+      "evidence": [
+        {
+          "line": 1,
+          "path": "tests/infra_tests/reporting/test_native_worker_failure_prefix.py",
+          "source_sha256": "7f116c0b4d17ff5dd2725e663d7d45212c0adc648a19dcddb722884dc22520e0"
         }
       ]
     },
@@ -31174,7 +31518,7 @@
     },
     {
       "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-      "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2",
+      "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de",
       "families": [
         "tests/infra_tests/reporting/test_readiness_snapshot.py::test_artifact_references_cannot_escape_public_scope",
         "tests/infra_tests/reporting/test_readiness_snapshot.py::test_every_public_project_and_output_scope_retains_real_file_custody",
@@ -31191,6 +31535,7 @@
         "tests/infra_tests/reporting/test_readiness_snapshot.py::test_snapshot_batch_closes_real_directories_and_held_inventory",
         "tests/infra_tests/reporting/test_readiness_snapshot.py::test_snapshot_batches_reobserve_file_clocks_and_empty_inventory",
         "tests/infra_tests/reporting/test_readiness_snapshot.py::test_snapshot_cap_cannot_disable_the_original_global_ceiling",
+        "tests/infra_tests/reporting/test_readiness_snapshot.py::test_snapshot_closure_rereads_bytes_when_file_identity_matches",
         "tests/infra_tests/reporting/test_readiness_snapshot.py::test_snapshot_traversal_bounds_live_handles_and_closes_failed_paths",
         "tests/infra_tests/reporting/test_readiness_snapshot.py::test_snapshot_traversal_does_not_depend_on_python_recursion_depth",
         "tests/infra_tests/reporting/test_readiness_snapshot.py::test_snapshot_traversal_refuses_fifo_without_opening_it",
@@ -31202,7 +31547,7 @@
         "tests/infra_tests/reporting/test_readiness_snapshot.py::test_stable_pdf_mutation_invalidates_but_private_tree_is_not_consumed",
         "tests/infra_tests/reporting/test_readiness_snapshot.py::test_symlink_swap_cannot_replace_an_observed_artifact"
       ],
-      "family_observations_sha256": "82fe72a94dfb2e8df9c900eb3c5f1ee68f743b6f35edc555ccd29ba01119aa5b",
+      "family_observations_sha256": "09a47e2d7e3fc4b26d3a122ec0f40c3f2a23e4a76b0f617b0a874ba98711823d",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -31212,127 +31557,127 @@
         {
           "line": 154,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 28,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 202,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 121,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 557,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 532,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 570,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 243,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 174,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 62,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 44,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 256,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 380,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 433,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 272,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 483,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 466,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 519,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 299,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 342,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 370,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 321,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 355,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 188,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 159,
           "path": "tests/infra_tests/reporting/test_readiness_snapshot.py",
-          "source_sha256": "f19313066e4670335edfc57c177bc8a7ba08944d0cc904b685ac4926c9c4aaf2"
+          "source_sha256": "c78e0e375ea34970de307836e9cf7d9733cba0c1d8495add16f86472f45685de"
         },
         {
           "line": 12,
@@ -31342,18 +31687,18 @@
         {
           "line": 86,
           "path": "infrastructure/reporting/release_readiness_snapshot.py",
-          "source_sha256": "5997d458fe7896b8460849318b642f3caeba8667e1c15b8fdec791fbf2626777"
+          "source_sha256": "a30a5f76740621ee9f4d3419efa63c28a32f672cb12fbb88c4b5cb9c0fdb67bc"
         },
         {
           "line": 100,
           "path": "infrastructure/reporting/release_readiness_snapshot.py",
-          "source_sha256": "5997d458fe7896b8460849318b642f3caeba8667e1c15b8fdec791fbf2626777"
+          "source_sha256": "a30a5f76740621ee9f4d3419efa63c28a32f672cb12fbb88c4b5cb9c0fdb67bc"
         }
       ]
     },
     {
       "path": "tests/infra_tests/reporting/test_readiness_source_traversal.py",
-      "source_sha256": "3b24136f262ad86ba1f1771c957349436425c5ebac1687fa38337f7cb41519db",
+      "source_sha256": "322af3307086be444f7e60c116911c5bd7125e1f963f39b5af9f21a4ccf0e1b3",
       "families": [
         "tests/infra_tests/reporting/test_readiness_source_traversal.py::test_authored_add_delete_and_rename_remain_bound",
         "tests/infra_tests/reporting/test_readiness_source_traversal.py::test_bounded_digest_refuses_symlink_after_warm_observation",
@@ -31369,10 +31714,11 @@
         "tests/infra_tests/reporting/test_readiness_source_traversal.py::test_public_inventory_and_fingerprint_match_explicit_path_oracle",
         "tests/infra_tests/reporting/test_readiness_source_traversal.py::test_public_source_inventory_never_traverses_exact_runtime_boundary",
         "tests/infra_tests/reporting/test_readiness_source_traversal.py::test_real_directory_mutation_during_filtered_traversal_is_rejected",
+        "tests/infra_tests/reporting/test_readiness_source_traversal.py::test_reference_observation_preserves_fingerprint_and_rechecks_deliverable_bytes",
         "tests/infra_tests/reporting/test_readiness_source_traversal.py::test_undeclared_or_arbitrary_nested_lake_remains_authored_source",
         "tests/infra_tests/reporting/test_readiness_source_traversal.py::test_unexcluded_symlinks_are_still_rejected"
       ],
-      "family_observations_sha256": "bd170a9800c2e4ce0520ce0b4e3f8bfcc66be5a4a0b1fb6beffeda1caad66679",
+      "family_observations_sha256": "a3b3e746c431a67206c98fc84b07dd39875b84b872b4d238acb838950077c323",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -31390,7 +31736,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/reporting/test_readiness_source_traversal.py",
-          "source_sha256": "3b24136f262ad86ba1f1771c957349436425c5ebac1687fa38337f7cb41519db"
+          "source_sha256": "322af3307086be444f7e60c116911c5bd7125e1f963f39b5af9f21a4ccf0e1b3"
         }
       ]
     },
@@ -35182,7 +35528,7 @@
     },
     {
       "path": "tests/infra_tests/test_check_template_drift_publication.py",
-      "source_sha256": "4c7978028ce396720d7d2f49774f73f1aa02014e9031dc1e8a28636d0fc70361",
+      "source_sha256": "bf3f8825a3219268140d2f4b259e3d478017965e4716b9114b98fed1aa60e589",
       "families": [
         "tests/infra_tests/test_check_template_drift_publication.py::test_docs_hardcoded_counts_exempts_the_explicit_backlog_history_file",
         "tests/infra_tests/test_check_template_drift_publication.py::test_docs_hardcoded_counts_flags_bare_test_total",
@@ -35203,9 +35549,9 @@
         "tests/infra_tests/test_check_template_drift_publication.py::test_metadata_export_flags_corrupt_json_without_crashing",
         "tests/infra_tests/test_check_template_drift_publication.py::test_metadata_export_flags_unparseable_config_without_crashing",
         "tests/infra_tests/test_check_template_drift_publication.py::test_metadata_export_ignores_version_only_differences",
+        "tests/infra_tests/test_check_template_drift_publication.py::test_metadata_export_legacy_bare_orcid_is_not_drift",
         "tests/infra_tests/test_check_template_drift_publication.py::test_metadata_export_negative_control_planted_author_mismatch_fires",
         "tests/infra_tests/test_check_template_drift_publication.py::test_metadata_export_skips_when_no_derived_files",
-        "tests/infra_tests/test_check_template_drift_publication.py::test_metadata_export_url_form_orcid_is_not_drift",
         "tests/infra_tests/test_check_template_drift_publication.py::test_project_src_boundary_errors_on_standalone_infra_import",
         "tests/infra_tests/test_check_template_drift_publication.py::test_project_src_boundary_respects_layer_contract",
         "tests/infra_tests/test_check_template_drift_publication.py::test_publishing_status_block_accepts_current_block",
@@ -35215,7 +35561,7 @@
         "tests/infra_tests/test_check_template_drift_publication.py::test_publishing_status_block_skips_project_without_config",
         "tests/infra_tests/test_check_template_drift_publication.py::test_publishing_status_block_skips_project_without_readme"
       ],
-      "family_observations_sha256": "169d41b6a91811bee608eba89fa99e68994ec097df394bbd4d86027f39897941",
+      "family_observations_sha256": "6d661bf7c9a97aa2c5fa11d8c94521b1e32cb8260c2523d83bbf4792c630b808",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -35240,52 +35586,52 @@
         {
           "line": 48,
           "path": "tests/infra_tests/test_check_template_drift_publication.py",
-          "source_sha256": "4c7978028ce396720d7d2f49774f73f1aa02014e9031dc1e8a28636d0fc70361"
+          "source_sha256": "bf3f8825a3219268140d2f4b259e3d478017965e4716b9114b98fed1aa60e589"
         },
         {
           "line": 74,
           "path": "tests/infra_tests/test_check_template_drift_publication.py",
-          "source_sha256": "4c7978028ce396720d7d2f49774f73f1aa02014e9031dc1e8a28636d0fc70361"
+          "source_sha256": "bf3f8825a3219268140d2f4b259e3d478017965e4716b9114b98fed1aa60e589"
         },
         {
           "line": 228,
           "path": "tests/infra_tests/test_check_template_drift_publication.py",
-          "source_sha256": "4c7978028ce396720d7d2f49774f73f1aa02014e9031dc1e8a28636d0fc70361"
+          "source_sha256": "bf3f8825a3219268140d2f4b259e3d478017965e4716b9114b98fed1aa60e589"
         },
         {
           "line": 361,
           "path": "tests/infra_tests/test_check_template_drift_publication.py",
-          "source_sha256": "4c7978028ce396720d7d2f49774f73f1aa02014e9031dc1e8a28636d0fc70361"
+          "source_sha256": "bf3f8825a3219268140d2f4b259e3d478017965e4716b9114b98fed1aa60e589"
         },
         {
           "line": 459,
           "path": "tests/infra_tests/test_check_template_drift_publication.py",
-          "source_sha256": "4c7978028ce396720d7d2f49774f73f1aa02014e9031dc1e8a28636d0fc70361"
+          "source_sha256": "bf3f8825a3219268140d2f4b259e3d478017965e4716b9114b98fed1aa60e589"
         },
         {
           "line": 462,
           "path": "tests/infra_tests/test_check_template_drift_publication.py",
-          "source_sha256": "4c7978028ce396720d7d2f49774f73f1aa02014e9031dc1e8a28636d0fc70361"
+          "source_sha256": "bf3f8825a3219268140d2f4b259e3d478017965e4716b9114b98fed1aa60e589"
         },
         {
           "line": 565,
           "path": "tests/infra_tests/test_check_template_drift_publication.py",
-          "source_sha256": "4c7978028ce396720d7d2f49774f73f1aa02014e9031dc1e8a28636d0fc70361"
+          "source_sha256": "bf3f8825a3219268140d2f4b259e3d478017965e4716b9114b98fed1aa60e589"
         },
         {
           "line": 566,
           "path": "tests/infra_tests/test_check_template_drift_publication.py",
-          "source_sha256": "4c7978028ce396720d7d2f49774f73f1aa02014e9031dc1e8a28636d0fc70361"
+          "source_sha256": "bf3f8825a3219268140d2f4b259e3d478017965e4716b9114b98fed1aa60e589"
         },
         {
           "line": 610,
           "path": "tests/infra_tests/test_check_template_drift_publication.py",
-          "source_sha256": "4c7978028ce396720d7d2f49774f73f1aa02014e9031dc1e8a28636d0fc70361"
+          "source_sha256": "bf3f8825a3219268140d2f4b259e3d478017965e4716b9114b98fed1aa60e589"
         },
         {
-          "line": 618,
+          "line": 615,
           "path": "tests/infra_tests/test_check_template_drift_publication.py",
-          "source_sha256": "4c7978028ce396720d7d2f49774f73f1aa02014e9031dc1e8a28636d0fc70361"
+          "source_sha256": "bf3f8825a3219268140d2f4b259e3d478017965e4716b9114b98fed1aa60e589"
         }
       ]
     },
@@ -35430,7 +35776,7 @@
     },
     {
       "path": "tests/infra_tests/test_docs_discovery_consistency.py",
-      "source_sha256": "6d40473665e34ab52efa99ff157dc76e437adb8344e694e859910d01abca6e04",
+      "source_sha256": "c523f1c51997bb900b687eda4b02848554fa0eb21915a6e7a7a3173687544ccf",
       "families": [
         "tests/infra_tests/test_docs_discovery_consistency.py::test_active_projects_doc_matches_discovery",
         "tests/infra_tests/test_docs_discovery_consistency.py::test_api_reference_publish_to_zenodo_return_type",
@@ -35453,7 +35799,7 @@
         "tests/infra_tests/test_docs_discovery_consistency.py::test_root_agents_is_public_repo_contract_not_personal_memory",
         "tests/infra_tests/test_docs_discovery_consistency.py::test_top_level_docs_do_not_claim_stale_public_exemplar_counts"
       ],
-      "family_observations_sha256": "febcb8ea4f85c234f60140d84a3ade9ba2a73466444cb6952073e41ef124d97a",
+      "family_observations_sha256": "6cb92385f8b99bed8222c7040284c062995e0a0659d516eb0ce957bb645034b3",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -35478,7 +35824,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/test_docs_discovery_consistency.py",
-          "source_sha256": "6d40473665e34ab52efa99ff157dc76e437adb8344e694e859910d01abca6e04"
+          "source_sha256": "c523f1c51997bb900b687eda4b02848554fa0eb21915a6e7a7a3173687544ccf"
         }
       ]
     },
@@ -35956,7 +36302,7 @@
     },
     {
       "path": "tests/infra_tests/validation/docs/test_cross_link_lint.py",
-      "source_sha256": "607f3cb0c61677f2c8e89a37d865f0702765f09938d56bfb963bb44ff76caf09",
+      "source_sha256": "6288c560ba0ec902727b9aa6207c6fb200c498e5bb7cd82187670961905d3bfc",
       "families": [
         "tests/infra_tests/validation/docs/test_cross_link_lint.py::test_anchor_gate_accepts_resolving_cross_file_fragment",
         "tests/infra_tests/validation/docs/test_cross_link_lint.py::test_anchor_gate_honours_explicit_html_id",
@@ -35987,7 +36333,7 @@
         "tests/infra_tests/validation/docs/test_cross_link_lint.py::test_find_broken_links_skips_missing_nonpublic_project_links",
         "tests/infra_tests/validation/docs/test_cross_link_lint.py::test_find_broken_links_skips_public_project_generated_output"
       ],
-      "family_observations_sha256": "946c9e255508acebd30439e115f332b07875b96b1c26b8267b71f67b50010b5e",
+      "family_observations_sha256": "cadb4f23eba8926d6b6287064f9ba0cb0e88f4f36a59f94e53fd0647204cbd21",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -35997,7 +36343,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/validation/docs/test_cross_link_lint.py",
-          "source_sha256": "607f3cb0c61677f2c8e89a37d865f0702765f09938d56bfb963bb44ff76caf09"
+          "source_sha256": "6288c560ba0ec902727b9aa6207c6fb200c498e5bb7cd82187670961905d3bfc"
         }
       ]
     },
@@ -36528,7 +36874,7 @@
     },
     {
       "path": "tests/infra_tests/validation/test_cli.py",
-      "source_sha256": "ae86c28aa8b68214cb449dd1cb15a354ea64e4dc05e9b3fc315cb68daa1d8827",
+      "source_sha256": "5edf3691ba202cd93da953846bbe67a89906e2fb40099e9fc5a57f9c46e35463",
       "families": [
         "tests/infra_tests/validation/test_cli.py::TestCLIMain::test_no_command_prints_help",
         "tests/infra_tests/validation/test_cli.py::TestValidateMarkdownCommand::test_markdown_dir_not_found_exits",
@@ -36554,7 +36900,7 @@
         "tests/infra_tests/validation/test_cli.py::TestVerifyIntegrityCommand::test_valid_output_dir_verbose",
         "tests/infra_tests/validation/test_cli.py::test_evidence_cli_uses_stable_local_inventory_for_managed_working_project"
       ],
-      "family_observations_sha256": "910a9de1a23ba90a7e6d84b73752d4ff1e84dc3511221fa5f4af26b36da11d78",
+      "family_observations_sha256": "d6b8fff6be675e032b620900bac62601dc0d4ddb77f32cf01b8ba35e0fbc1e2f",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -36564,7 +36910,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/validation/test_cli.py",
-          "source_sha256": "ae86c28aa8b68214cb449dd1cb15a354ea64e4dc05e9b3fc315cb68daa1d8827"
+          "source_sha256": "5edf3691ba202cd93da953846bbe67a89906e2fb40099e9fc5a57f9c46e35463"
         }
       ]
     },
@@ -37097,7 +37443,7 @@
     },
     {
       "path": "tests/infra_tests/validation/test_evidence_registry.py",
-      "source_sha256": "85532d6471b506d1f28fd0bda0e6f034317f8a7cc32a62328ce58eabd84705ef",
+      "source_sha256": "db85dfea543e234f02f54863e0c45539ebe25b70cead0c736fb2caaa097108cf",
       "families": [
         "tests/infra_tests/validation/test_evidence_registry.py::test_build_project_registry_bounds_raw_json_arrays_but_keeps_scalar_summaries",
         "tests/infra_tests/validation/test_evidence_registry.py::test_build_project_registry_collects_config_reports_and_nested_run_artifacts",
@@ -37124,6 +37470,7 @@
         "tests/infra_tests/validation/test_evidence_registry.py::test_registry_accepts_numeric_variants_and_preserves_provenance",
         "tests/infra_tests/validation/test_evidence_registry.py::test_registry_detects_sentence_final_number_before_period",
         "tests/infra_tests/validation/test_evidence_registry.py::test_registry_does_not_ignore_non_padded_numeric_table_claims",
+        "tests/infra_tests/validation/test_evidence_registry.py::test_registry_does_not_infer_numbers_from_root_manuscript_report",
         "tests/infra_tests/validation/test_evidence_registry.py::test_registry_flags_unsupported_numbers_and_citations",
         "tests/infra_tests/validation/test_evidence_registry.py::test_registry_ignores_cryptographic_algorithm_identifiers",
         "tests/infra_tests/validation/test_evidence_registry.py::test_registry_ignores_inline_and_fenced_code_examples",
@@ -37143,7 +37490,7 @@
         "tests/infra_tests/validation/test_evidence_registry.py::test_write_evidence_registry_report",
         "tests/infra_tests/validation/test_evidence_registry.py::test_write_evidence_registry_report_preserves_stable_fact_timestamps"
       ],
-      "family_observations_sha256": "f8051db5d658957cf6a09cd89848995ee3f03062a99bf43ad284b583d40fde31",
+      "family_observations_sha256": "ff8825357a99b2de957ff8e43ddc6f19fbf80bbbba38b59824112be80de075e9",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -37175,37 +37522,37 @@
         {
           "line": 344,
           "path": "tests/infra_tests/validation/test_evidence_registry.py",
-          "source_sha256": "85532d6471b506d1f28fd0bda0e6f034317f8a7cc32a62328ce58eabd84705ef"
+          "source_sha256": "db85dfea543e234f02f54863e0c45539ebe25b70cead0c736fb2caaa097108cf"
         },
         {
           "line": 383,
           "path": "tests/infra_tests/validation/test_evidence_registry.py",
-          "source_sha256": "85532d6471b506d1f28fd0bda0e6f034317f8a7cc32a62328ce58eabd84705ef"
+          "source_sha256": "db85dfea543e234f02f54863e0c45539ebe25b70cead0c736fb2caaa097108cf"
         },
         {
           "line": 443,
           "path": "tests/infra_tests/validation/test_evidence_registry.py",
-          "source_sha256": "85532d6471b506d1f28fd0bda0e6f034317f8a7cc32a62328ce58eabd84705ef"
+          "source_sha256": "db85dfea543e234f02f54863e0c45539ebe25b70cead0c736fb2caaa097108cf"
         },
         {
           "line": 497,
           "path": "tests/infra_tests/validation/test_evidence_registry.py",
-          "source_sha256": "85532d6471b506d1f28fd0bda0e6f034317f8a7cc32a62328ce58eabd84705ef"
+          "source_sha256": "db85dfea543e234f02f54863e0c45539ebe25b70cead0c736fb2caaa097108cf"
         },
         {
           "line": 514,
           "path": "tests/infra_tests/validation/test_evidence_registry.py",
-          "source_sha256": "85532d6471b506d1f28fd0bda0e6f034317f8a7cc32a62328ce58eabd84705ef"
+          "source_sha256": "db85dfea543e234f02f54863e0c45539ebe25b70cead0c736fb2caaa097108cf"
         },
         {
           "line": 525,
           "path": "tests/infra_tests/validation/test_evidence_registry.py",
-          "source_sha256": "85532d6471b506d1f28fd0bda0e6f034317f8a7cc32a62328ce58eabd84705ef"
+          "source_sha256": "db85dfea543e234f02f54863e0c45539ebe25b70cead0c736fb2caaa097108cf"
         },
         {
           "line": 535,
           "path": "tests/infra_tests/validation/test_evidence_registry.py",
-          "source_sha256": "85532d6471b506d1f28fd0bda0e6f034317f8a7cc32a62328ce58eabd84705ef"
+          "source_sha256": "db85dfea543e234f02f54863e0c45539ebe25b70cead0c736fb2caaa097108cf"
         }
       ]
     },
@@ -38103,6 +38450,34 @@
       ]
     },
     {
+      "path": "tests/infra_tests/validation/test_pdf_page_bounds.py",
+      "source_sha256": "a748563a8387f683018635865ca2cd0e1ed8b48aa164bf1774d7ca4403d9683b",
+      "families": [
+        "tests/infra_tests/validation/test_pdf_page_bounds.py::test_clean_pdf_passes_page_bounds",
+        "tests/infra_tests/validation/test_pdf_page_bounds.py::test_detects_off_bottom_clipped_body_line",
+        "tests/infra_tests/validation/test_pdf_page_bounds.py::test_detects_off_page_equation_destination_and_accepts_in_bounds",
+        "tests/infra_tests/validation/test_pdf_page_bounds.py::test_detects_right_edge_clipped_table_text",
+        "tests/infra_tests/validation/test_pdf_page_bounds.py::test_preserves_beamer_first_page_navigation_and_catches_overflow",
+        "tests/infra_tests/validation/test_pdf_page_bounds.py::test_stage04_validate_pdfs_rejects_out_of_bounds_manuscript_pdf",
+        "tests/infra_tests/validation/test_pdf_page_bounds.py::test_xelatex_includefoot_fixes_off_crop_running_page_number"
+      ],
+      "family_observations_sha256": "8bba34c81238979ebc4088e1f256ff5a96fcf617399819b65b6cc50556da0400",
+      "decision": {
+        "lane": "core",
+        "obligations": [
+          "latex"
+        ]
+      },
+      "exceptions": [],
+      "evidence": [
+        {
+          "line": 1,
+          "path": "tests/infra_tests/validation/test_pdf_page_bounds.py",
+          "source_sha256": "a748563a8387f683018635865ca2cd0e1ed8b48aa164bf1774d7ca4403d9683b"
+        }
+      ]
+    },
+    {
       "path": "tests/infra_tests/validation/test_pdf_validator.py",
       "source_sha256": "e9b86484851b1bde7eb6d7979675ae935bd6f734c6fe100483af73896819cbd2",
       "families": [
@@ -38238,7 +38613,7 @@
     },
     {
       "path": "tests/infra_tests/validation/test_publication_audit.py",
-      "source_sha256": "bd72924026665d9bef72eeeffc33c48a6108d39b788991aa72d76520d6db26dd",
+      "source_sha256": "b8b991ce75f780f01d51079dbd3af9c89fbed2cad71796e159956ca059ec5c39",
       "families": [
         "tests/infra_tests/validation/test_publication_audit.py::test_advanced_audit_has_no_missing_static_contracts",
         "tests/infra_tests/validation/test_publication_audit.py::test_advanced_literature_review_is_in_public_scope",
@@ -38256,10 +38631,11 @@
         "tests/infra_tests/validation/test_publication_audit.py::test_publication_audit_json_stream_is_machine_readable",
         "tests/infra_tests/validation/test_publication_audit.py::test_publication_audit_rendered_mode_requires_reports",
         "tests/infra_tests/validation/test_publication_audit.py::test_publication_audit_requires_alt_for_tagged_pdf_cover",
+        "tests/infra_tests/validation/test_publication_audit.py::test_publication_audit_review_names_canonical_docs_manuscript",
         "tests/infra_tests/validation/test_publication_audit.py::test_strict_rendered_audit_accepts_stage_zero_snapshot_with_current_receipt",
         "tests/infra_tests/validation/test_publication_audit.py::test_strict_rendered_audit_rejects_stage_zero_snapshot_without_current_receipt"
       ],
-      "family_observations_sha256": "9d0e741e7ae966ef50d8f500642292b43b9c5e1d1b29eb70fc9ccd2cbca45441",
+      "family_observations_sha256": "6b2bafd149a07c77eff07bde76bf93928a58a795ea91591cf6949f7b57e6d144",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -38269,7 +38645,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/validation/test_publication_audit.py",
-          "source_sha256": "bd72924026665d9bef72eeeffc33c48a6108d39b788991aa72d76520d6db26dd"
+          "source_sha256": "b8b991ce75f780f01d51079dbd3af9c89fbed2cad71796e159956ca059ec5c39"
         }
       ]
     },
@@ -38412,10 +38788,12 @@
     },
     {
       "path": "tests/infra_tests/validation/test_render_formats_stage4_html_pdf.py",
-      "source_sha256": "3e0d2bb5d24567aa1b07ac165d1cb831f4a273326b1ae7ebb5bfb59d77a6927b",
+      "source_sha256": "4cea0d5c76110bdedbc76e1d89ecf0cf03216ddff35447e7a65296e6dbdf2903",
       "families": [
         "tests/infra_tests/validation/test_render_formats_stage4_html_pdf.py::test_enabled_pdf_cannot_be_gitignored_publication_evidence",
         "tests/infra_tests/validation/test_render_formats_stage4_html_pdf.py::test_managed_external_project_accepts_valid_ignored_local_pdf",
+        "tests/infra_tests/validation/test_render_formats_stage4_html_pdf.py::test_native_html_gates_check_citations_after_optional_end_tags",
+        "tests/infra_tests/validation/test_render_formats_stage4_html_pdf.py::test_native_html_gates_require_linked_bibliography_entries",
         "tests/infra_tests/validation/test_render_formats_stage4_html_pdf.py::test_public_template_blanket_ignore_cannot_downgrade_shippable_gate",
         "tests/infra_tests/validation/test_render_formats_stage4_html_pdf.py::test_stage4_html_only_accepts_clean_tree",
         "tests/infra_tests/validation/test_render_formats_stage4_html_pdf.py::test_stage4_html_only_detailed_structure_does_not_invent_pdf",
@@ -38423,7 +38801,7 @@
         "tests/infra_tests/validation/test_render_formats_stage4_html_pdf.py::test_stage4_html_only_rejects_stale_disabled_pdf",
         "tests/infra_tests/validation/test_render_formats_stage4_html_pdf.py::test_stage4_pdf_requires_canonical_combined_pdf"
       ],
-      "family_observations_sha256": "7f46da225f824e367d1ab0b88830b1ffe439044e088d2020315e4d1f316a0f91",
+      "family_observations_sha256": "20887ca8f510d0f2ef5a9d6b842a878ae55e5ec298cb0fe69d371e8ddef4a406",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -38461,7 +38839,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/validation/test_render_formats_stage4_html_pdf.py",
-          "source_sha256": "3e0d2bb5d24567aa1b07ac165d1cb831f4a273326b1ae7ebb5bfb59d77a6927b"
+          "source_sha256": "4cea0d5c76110bdedbc76e1d89ecf0cf03216ddff35447e7a65296e6dbdf2903"
         }
       ]
     },
@@ -38607,12 +38985,13 @@
     },
     {
       "path": "tests/infra_tests/validation/test_rendered_provenance_placeholder_scan.py",
-      "source_sha256": "8d0a43efefa7ba67ea0cbbe75b3958b1013577e1e083ac493a9f638d6be23b19",
+      "source_sha256": "c8c88bdc50bb1d4b851af9ee9ed7f7dccb7694a3341e08a612bd804921ee76e3",
       "families": [
+        "tests/infra_tests/validation/test_rendered_provenance_placeholder_scan.py::test_placeholder_scan_exempts_every_registered_cross_reference",
         "tests/infra_tests/validation/test_rendered_provenance_placeholder_scan.py::test_rendered_placeholder_scan_covers_grammar_without_duplicate_propagation",
         "tests/infra_tests/validation/test_rendered_provenance_placeholder_scan.py::test_source_publication_mode_permits_declared_hydratable_tokens"
       ],
-      "family_observations_sha256": "dd2e45da81f3741dfb22d9dad6e5fece00901c60ea5b9c25674c4c23793fa84c",
+      "family_observations_sha256": "df93f9c6cfc6cf37c597a2246406af183885dc6f8e12922b93213171c961000f",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -38622,7 +39001,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/validation/test_rendered_provenance_placeholder_scan.py",
-          "source_sha256": "8d0a43efefa7ba67ea0cbbe75b3958b1013577e1e083ac493a9f638d6be23b19"
+          "source_sha256": "c8c88bdc50bb1d4b851af9ee9ed7f7dccb7694a3341e08a612bd804921ee76e3"
         }
       ]
     },
@@ -39581,7 +39960,7 @@
     },
     {
       "path": "tests/infra_tests/validation/test_validation_output_pipeline.py",
-      "source_sha256": "e7532303eebc1ac1ca3a9dd8d633ecc6eb8ca2d200bef2fa874bcffcc1161bee",
+      "source_sha256": "dfe67f6403649af9a7a25e3a178640f7f37f2cb70356f91f2755e56127047f90",
       "families": [
         "tests/infra_tests/validation/test_validation_output_pipeline.py::TestClaimVerificationGate::test_enabled_via_config_adds_claim_verification_summary",
         "tests/infra_tests/validation/test_validation_output_pipeline.py::TestExecuteValidationPipeline::test_docs_manuscript_figure_references_reach_registry_validation",
@@ -39632,6 +40011,7 @@
         "tests/infra_tests/validation/test_validation_output_pipeline.py::TestVerifyOutputsExist::test_returns_tuple_for_nonexistent_project",
         "tests/infra_tests/validation/test_validation_output_pipeline.py::TestVerifyOutputsExist::test_valid_structure",
         "tests/infra_tests/validation/test_validation_output_pipeline.py::TestVerifyOutputsExist::test_verify_outputs_resolves_wip_project",
+        "tests/infra_tests/validation/test_validation_output_pipeline.py::TestVerifyOutputsExist::test_verify_outputs_uses_registered_basename",
         "tests/infra_tests/validation/test_validation_output_pipeline.py::test_generated_deep_markdown_uses_consumed_root_context",
         "tests/infra_tests/validation/test_validation_output_pipeline.py::test_generated_figure_references_reject_selected_but_not_residue",
         "tests/infra_tests/validation/test_validation_output_pipeline.py::test_generated_markdown_diagnostics_exclude_undeclared_residue",
@@ -39639,7 +40019,7 @@
         "tests/infra_tests/validation/test_validation_output_pipeline.py::test_validate_project_design_includes_autoresearch_when_configured",
         "tests/infra_tests/validation/test_validation_output_pipeline.py::test_validation_stage_resolves_project_beside_entrypoint_with_independent_sdk"
       ],
-      "family_observations_sha256": "c9c19b8e4690c618f3205c0362f16e85939c728a5a2052046ff1f529e7aec170",
+      "family_observations_sha256": "b0b90fdb33b81335fc03bfd8af0def018c50620b29288a64997ea34dd408cf81",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -39657,59 +40037,63 @@
         {
           "line": 28,
           "path": "tests/infra_tests/validation/test_validation_output_pipeline.py",
-          "source_sha256": "e7532303eebc1ac1ca3a9dd8d633ecc6eb8ca2d200bef2fa874bcffcc1161bee"
+          "source_sha256": "dfe67f6403649af9a7a25e3a178640f7f37f2cb70356f91f2755e56127047f90"
         },
         {
           "line": 55,
           "path": "tests/infra_tests/validation/test_validation_output_pipeline.py",
-          "source_sha256": "e7532303eebc1ac1ca3a9dd8d633ecc6eb8ca2d200bef2fa874bcffcc1161bee"
+          "source_sha256": "dfe67f6403649af9a7a25e3a178640f7f37f2cb70356f91f2755e56127047f90"
         },
         {
           "line": 81,
           "path": "tests/infra_tests/validation/test_validation_output_pipeline.py",
-          "source_sha256": "e7532303eebc1ac1ca3a9dd8d633ecc6eb8ca2d200bef2fa874bcffcc1161bee"
+          "source_sha256": "dfe67f6403649af9a7a25e3a178640f7f37f2cb70356f91f2755e56127047f90"
         },
         {
           "line": 99,
           "path": "tests/infra_tests/validation/test_validation_output_pipeline.py",
-          "source_sha256": "e7532303eebc1ac1ca3a9dd8d633ecc6eb8ca2d200bef2fa874bcffcc1161bee"
+          "source_sha256": "dfe67f6403649af9a7a25e3a178640f7f37f2cb70356f91f2755e56127047f90"
         },
         {
           "line": 135,
           "path": "tests/infra_tests/validation/test_validation_output_pipeline.py",
-          "source_sha256": "e7532303eebc1ac1ca3a9dd8d633ecc6eb8ca2d200bef2fa874bcffcc1161bee"
+          "source_sha256": "dfe67f6403649af9a7a25e3a178640f7f37f2cb70356f91f2755e56127047f90"
         },
         {
           "line": 139,
           "path": "tests/infra_tests/validation/test_validation_output_pipeline.py",
-          "source_sha256": "e7532303eebc1ac1ca3a9dd8d633ecc6eb8ca2d200bef2fa874bcffcc1161bee"
+          "source_sha256": "dfe67f6403649af9a7a25e3a178640f7f37f2cb70356f91f2755e56127047f90"
         },
         {
-          "line": 161,
+          "line": 169,
           "path": "tests/infra_tests/validation/test_validation_output_pipeline.py",
-          "source_sha256": "e7532303eebc1ac1ca3a9dd8d633ecc6eb8ca2d200bef2fa874bcffcc1161bee"
+          "source_sha256": "dfe67f6403649af9a7a25e3a178640f7f37f2cb70356f91f2755e56127047f90"
         },
         {
-          "line": 676,
+          "line": 684,
           "path": "tests/infra_tests/validation/test_validation_output_pipeline.py",
-          "source_sha256": "e7532303eebc1ac1ca3a9dd8d633ecc6eb8ca2d200bef2fa874bcffcc1161bee"
+          "source_sha256": "dfe67f6403649af9a7a25e3a178640f7f37f2cb70356f91f2755e56127047f90"
         }
       ]
     },
     {
       "path": "tests/infra_tests/validation/test_validator_citations.py",
-      "source_sha256": "ac0f035cf20cd7f99f6b76808beb7f7823217d734971b29d3890218db7c02a2f",
+      "source_sha256": "dd9c44264a2ae48bc72c88c5e8465b5c74dd1d0fdd96448f6b60294d232405bc",
       "families": [
         "tests/infra_tests/validation/test_validator_citations.py::test_a_genuinely_missing_key_is_still_reported",
+        "tests/infra_tests/validation/test_validator_citations.py::test_a_plain_missing_key_still_fails_beside_formalism_references",
         "tests/infra_tests/validation/test_validator_citations.py::test_bracketed_and_multi_key_citations_still_parse",
         "tests/infra_tests/validation/test_validator_citations.py::test_email_addresses_are_not_citations",
+        "tests/infra_tests/validation/test_validator_citations.py::test_every_formalism_reference_passes_the_prerender_gate",
         "tests/infra_tests/validation/test_validator_citations.py::test_internal_punctuation_is_kept",
         "tests/infra_tests/validation/test_validator_citations.py::test_sentence_final_in_text_citation_is_accepted",
         "tests/infra_tests/validation/test_validator_citations.py::test_single_letter_key_is_still_matched",
+        "tests/infra_tests/validation/test_validator_citations.py::test_the_prefix_colon_is_load_bearing",
         "tests/infra_tests/validation/test_validator_citations.py::test_trailing_period_at_end_of_input",
-        "tests/infra_tests/validation/test_validator_citations.py::test_trailing_period_is_not_part_of_the_key"
+        "tests/infra_tests/validation/test_validator_citations.py::test_trailing_period_is_not_part_of_the_key",
+        "tests/infra_tests/validation/test_validator_citations.py::test_validator_accepts_every_registered_cross_reference_prefix"
       ],
-      "family_observations_sha256": "dd513ebc6fb242815decfb7562b3663fad420b965da7573a26416f913b98b33a",
+      "family_observations_sha256": "cd43ab1498b9f9e324a107469d98a024c836de64445493f4558ab86b70b6f498",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -39719,7 +40103,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/validation/test_validator_citations.py",
-          "source_sha256": "ac0f035cf20cd7f99f6b76808beb7f7823217d734971b29d3890218db7c02a2f"
+          "source_sha256": "dd9c44264a2ae48bc72c88c5e8465b5c74dd1d0fdd96448f6b60294d232405bc"
         }
       ]
     },

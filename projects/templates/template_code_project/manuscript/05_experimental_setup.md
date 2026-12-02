@@ -1,15 +1,14 @@
 # Experimental Setup {#sec:experimental_setup}
 
-This section details the complete experimental configuration used to generate the results in this study. Every parameter value below is injected programmatically from `config.yaml` and the analysis pipeline — no value is hardcoded in the manuscript source.
+The default experiment is a small deterministic scalar quadratic. The configuration and generated outputs supply the numeric values for this study.
 
 ## Problem Definition
 
 The optimization target is the quadratic objective function defined in [@eq:quadratic_objective]:
 
-\begin{equation}
-\label{eq:quadratic_objective}
+$$
 f(x) = \frac{1}{2} x^T A x - b^T x
-\end{equation}
+$$ {#eq:quadratic_objective}
 
 with $A = {{CONFIG_QUADRATIC_A}}$ and $b = {{CONFIG_QUADRATIC_B}}$, yielding the analytical optimum at $x^* = {{RESULT_OPTIMUM_X}}$ with $f(x^*) = {{RESULT_OPTIMUM_F}}$.
 
@@ -19,7 +18,7 @@ The experiment systematically varies the gradient descent step size across {{CON
 
 {{CONFIG_STEP_SIZES_BULLETS}}
 
-All runs start from the initial point $x_0 = {{CONFIG_INITIAL_POINT}}$ and use a convergence tolerance of $\|{\nabla f}\| < {{CONFIG_CONVERGENCE_TOL}}$ with a maximum iteration limit of $N_{\max} = {{CONFIG_MAX_ITERATIONS}}$.
+The configured step-size comparison starts from the initial point $x_0 = {{CONFIG_INITIAL_POINT}}$ and uses a convergence tolerance of $\|{\nabla f}\| < {{CONFIG_TOLERANCE}}$ with a maximum iteration limit of $N_{\max} = {{CONFIG_MAX_ITERATIONS}}$.
 
 ## Numerical Stability Grid
 
@@ -51,9 +50,9 @@ PDF compilation then reads from `output/manuscript/` so that figure paths and nu
 | Figure ([@sec:results]) | Primary inputs |
 |--------------------|------------------|
 | Convergence trajectories | `experiment.step_sizes`, `initial_point`, `tolerance`, `max_iterations` |
-| Step-size sensitivity | Dense $\alpha$ sweep internal to `generate_step_size_sensitivity_plot()` |
+| Step-size sensitivity | Stable step sizes in `src/template_code_project/core/sweeps.py` and the configured iteration cap |
 | Convergence rate | Same trajectories as above; tolerance line uses `convergence_tolerance` |
-| Complexity quad panel | One bar chart per row of `optimization_results.csv` |
+| Complexity diagnostic | Iteration counts and objective errors from the configured sweep, plus theoretical curves |
 | Stability heatmap | `stability_starting_points` $\times$ `stability_step_sizes` |
 | Dimensional benchmark | `benchmark_dimensions`, fixed $\alpha=0.1$, internal tol $10^{-10}$ |
 

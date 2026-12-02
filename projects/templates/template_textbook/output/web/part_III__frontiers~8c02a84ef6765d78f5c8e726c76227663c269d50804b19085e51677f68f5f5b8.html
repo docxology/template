@@ -5,7 +5,8 @@
   <meta name="generator" content="pandoc 3.11" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
-  <title>_combined_manuscript</title>
+  <meta name="description" content="Systems, Models, and Reproducible Research" />
+  <title>The Template Textbook</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -257,6 +258,7 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
+  
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
 window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
@@ -961,14 +963,14 @@ zero, one half and one. A constant collection has no nonzero range, so
 the tested function explicitly returns zeros. That convention prevents
 division by zero; it does not manufacture variation or an interpretable
 physical distance.</p>
-<div class="sourceCode" id="cb23"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook.models <span class="im">import</span> normalize_unit_interval</span>
-<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>z <span class="op">=</span> normalize_unit_interval([<span class="fl">10.0</span>, <span class="fl">20.0</span>, <span class="fl">30.0</span>])</span>
-<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.allclose(z, [<span class="fl">0.0</span>, <span class="fl">0.5</span>, <span class="fl">1.0</span>])</span>
-<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.allclose(normalize_unit_interval([<span class="fl">7.0</span>, <span class="fl">7.0</span>]), [<span class="fl">0.0</span>, <span class="fl">0.0</span>])</span>
-<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(z)</span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook.models <span class="im">import</span> normalize_unit_interval</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>z <span class="op">=</span> normalize_unit_interval([<span class="fl">10.0</span>, <span class="fl">20.0</span>, <span class="fl">30.0</span>])</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.allclose(z, [<span class="fl">0.0</span>, <span class="fl">0.5</span>, <span class="fl">1.0</span>])</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.allclose(normalize_unit_interval([<span class="fl">7.0</span>, <span class="fl">7.0</span>]), [<span class="fl">0.0</span>, <span class="fl">0.0</span>])</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(z)</span></code></pre></div>
 <p>The equation is evaluated by the tested
 <code>textbook.models.normalize_unit_interval</code>. The assertions
 above are independent expectations for this designed example; the
@@ -984,12 +986,13 @@ collection; fitting bounds on training data and applying them to future
 data requires a separately declared transformation. A visually neat
 scale can conceal these differences unless original units and bounds are
 retained.</p>
-<pre class="mermaid"><code>flowchart LR
-  Q[Question and observation rule] --&gt; I[Declared inputs and units]
-  I --&gt; M[Tested model]
-  M --&gt; P[Predicted quantities]
-  P --&gt; C[Independent comparison]
-  C --&gt;|record a revision| Q</code></pre>
+<figure>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0012_cfd4b27bda2f.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
+src="../figures/mermaid_inline/web/inline_mermaid_0012_cfd4b27bda2f.png"
+style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
+data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Mermaid diagram</figcaption>
+</figure>
 <p>This diagram records the direction of a modeling workflow. An arrow
 names a relationship to specify; it does not add an unimplemented
 physical mechanism. Keep the original prediction when making the

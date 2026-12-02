@@ -802,18 +802,16 @@ mjx-container[display="true"] {
 <main id="main-content" tabindex="-1">
 <h1 data-number="6" id="sec:experimental_setup"><span
 class="header-section-number">6</span> Experimental Setup</h1>
-<p>This section details the complete experimental configuration used to
-generate the results in this study. Every parameter value below is
-injected programmatically from <code>config.yaml</code> and the analysis
-pipeline — no value is hardcoded in the manuscript source.</p>
+<p>The default experiment is a small deterministic scalar quadratic. The
+configuration and generated outputs supply the numeric values for this
+study.</p>
 <h2 data-number="6.1" id="problem-definition"><span
 class="header-section-number">6.1</span> Problem Definition</h2>
 <p>The optimization target is the quadratic objective function defined
-in eq. <strong>¿eq:quadratic_objective?</strong>:</p>
-<p><span class="math display">\[\begin{equation}
-\label{eq:quadratic_objective}
+in eq. <a href="#eq:quadratic_objective">8</a>:</p>
+<p><span id="eq:quadratic_objective"><span class="math display">\[
 f(x) = \frac{1}{2} x^T A x - b^T x
-\end{equation}\]</span></p>
+\qquad{(8)}\]</span></span></p>
 <p>with <span class="math inline">\(A = [(1.0,)]\)</span> and <span
 class="math inline">\(b = [1.0]\)</span>, yielding the analytical
 optimum at <span class="math inline">\(x^* = 1.0\)</span> with <span
@@ -821,29 +819,25 @@ class="math inline">\(f(x^*) = -0.5\)</span>.</p>
 <h2 data-number="6.2" id="parameter-space"><span
 class="header-section-number">6.2</span> Parameter Space</h2>
 <p>The experiment systematically varies the gradient descent step size
-across 6 values:</p>
+across 4 values:</p>
 <ul>
-<li><span class="math inline">\(\alpha = 0.01\)</span>
+<li><span class="math inline">\(\alpha = 0.25\)</span>
 (conservative)</li>
-<li><span class="math inline">\(\alpha = 0.1\)</span>
-(conservative)</li>
-<li><span class="math inline">\(\alpha = 0.5\)</span>
-(near-optimal)</li>
 <li><span class="math inline">\(\alpha = 1.0\)</span>
 (near-optimal)</li>
 <li><span class="math inline">\(\alpha = 1.5\)</span> (aggressive)</li>
 <li><span class="math inline">\(\alpha = 2.5\)</span> (divergent
 (expected unstable for H = I))</li>
 </ul>
-<p>All runs start from the initial point <span class="math inline">\(x_0
-= 0.0\)</span> and use a convergence tolerance of <span
-class="math inline">\(\|{\nabla f}\| &lt; 10^{-8}\)</span> with a
-maximum iteration limit of <span class="math inline">\(N_{\max} =
-1000\)</span>.</p>
+<p>The configured step-size comparison starts from the initial point
+<span class="math inline">\(x_0 = 0.0\)</span> and uses a convergence
+tolerance of <span class="math inline">\(\|{\nabla f}\| &lt;
+10^{-8}\)</span> with a maximum iteration limit of <span
+class="math inline">\(N_{\max} = 80\)</span>.</p>
 <h2 data-number="6.3" id="numerical-stability-grid"><span
 class="header-section-number">6.3</span> Numerical Stability Grid</h2>
-<p>To validate robustness, the optimizer is exercised across a grid of 8
-starting points and 6 step sizes, producing 48 total evaluations. This
+<p>To validate robustness, the optimizer is exercised across a grid of 3
+starting points and 3 step sizes, producing 9 total evaluations. This
 finite sweep measures sensitivity to the selected initial points and
 step sizes; it does not establish convergence outside the contractive
 region or before every iteration cap. The stability metric is computed
@@ -852,11 +846,11 @@ for the <code>quadratic_function</code> objective via
 <h2 data-number="6.4" id="dimensional-scaling"><span
 class="header-section-number">6.4</span> Dimensional Scaling</h2>
 <p>Performance benchmarking spans problem dimensions <span
-class="math inline">\(d \in \{1, 2, 5, 10, 20, 50\}\)</span>, from the
-scalar case (<span class="math inline">\(d = 1\)</span>) to moderate
-dimensionality (<span class="math inline">\(d = 50\)</span>), using
-identity-Hessian quadratics to isolate algorithmic scaling from problem
-conditioning effects. The tracked
+class="math inline">\(d \in \{1, 2, 5\}\)</span>, from the scalar case
+(<span class="math inline">\(d = 1\)</span>) to moderate dimensionality
+(<span class="math inline">\(d = 5\)</span>), using identity-Hessian
+quadratics to isolate algorithmic scaling from problem conditioning
+effects. The tracked
 <code>output/reports/performance_benchmark.json</code> records fixed
 inputs, exact objective values, and validation checks. Wall-clock timing
 is retained only as a runtime diagnostic because host load and hardware
@@ -865,9 +859,9 @@ make microsecond values unsuitable as pinned reproducibility claims.</p>
 class="header-section-number">6.5</span> Computational Environment</h2>
 <ul>
 <li><strong>Python</strong>: 3.14.10</li>
-<li><strong>NumPy</strong>: 2.5.4</li>
+<li><strong>NumPy</strong>: 2.5.5</li>
 <li><strong>Platform</strong>: Linux x86_64</li>
-<li><strong>Generated</strong>: 2026-11-18T18:55:15Z</li>
+<li><strong>Generated</strong>: 2026-12-02T06:49:00Z</li>
 </ul>
 <h2 data-number="6.6" id="pipeline-ordering"><span
 class="header-section-number">6.6</span> Pipeline ordering</h2>
@@ -909,8 +903,9 @@ class="header-section-number">6.7</span> Relation to figures</h2>
 </tr>
 <tr>
 <td>Step-size sensitivity</td>
-<td>Dense <span class="math inline">\(\alpha\)</span> sweep internal to
-<code>generate_step_size_sensitivity_plot()</code></td>
+<td>Stable step sizes in
+<code>src/template_code_project/core/sweeps.py</code> and the configured
+iteration cap</td>
 </tr>
 <tr>
 <td>Convergence rate</td>
@@ -918,8 +913,9 @@ class="header-section-number">6.7</span> Relation to figures</h2>
 <code>convergence_tolerance</code></td>
 </tr>
 <tr>
-<td>Complexity quad panel</td>
-<td>One bar chart per row of <code>optimization_results.csv</code></td>
+<td>Complexity diagnostic</td>
+<td>Iteration counts and objective errors from the configured sweep,
+plus theoretical curves</td>
 </tr>
 <tr>
 <td>Stability heatmap</td>

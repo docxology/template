@@ -814,8 +814,8 @@ and hydrated into the manuscript through
 <code>scripts/z_generate_manuscript_variables.py</code>, so tables and
 prose track <code>output/data/optimization_results.csv</code> after
 every pipeline run.</p>
-<p>We evaluate 6 step sizes from <span class="math inline">\(\alpha =
-0.01\)</span> to <span class="math inline">\(\alpha = 2.5\)</span>,
+<p>We evaluate 4 step sizes from <span class="math inline">\(\alpha =
+0.25\)</span> to <span class="math inline">\(\alpha = 2.5\)</span>,
 spanning conservative, near-optimal, aggressive, and divergent regimes
 for a unit Hessian model. The build chain exercises template
 infrastructure end-to-end: scientific helpers
@@ -823,29 +823,26 @@ infrastructure end-to-end: scientific helpers
 <code>infrastructure.scientific.benchmarking</code>), validation,
 rendering (<code>infrastructure/rendering/pdf_renderer.py</code>), and
 reporting. Accessibility-oriented plotting defaults (colourblind-safe
-palette, 300 dpi exports) are centralized in
+palette, 150 dpi exports) are centralized in
 <code>src/template_code_project/figures/</code> and
 <code>src/template_code_project/analysis/</code>.</p>
 <p>Contributions are <strong>methodological</strong> and
 <strong>architectural</strong>. On the methods side, we relate empirical
 iteration counts and error decay to the scalar contraction factor <span
 class="math inline">\(\rho(\alpha) = |1-\alpha|\)</span> and document
-cases where runs hit <span class="math inline">\(N_{\max} =
-1000\)</span> before meeting the gradient tolerance. On the architecture
-side, we demonstrate a zero-mock test suite on project <code>src/</code>
-(see <a
+cases where runs hit <span class="math inline">\(N_{\max} = 80\)</span>
+before meeting the gradient tolerance. On the architecture side, we
+demonstrate a zero-mock test suite on project <code>src/</code> (see <a
 href="https://github.com/docxology/template/blob/main/projects/templates/template_code_project/tests/core/test_optimizer.py">test_optimizer.py</a>),
 automated six-figure analysis, and reproducibility metadata
 (configuration hash, artifact counts) injected into sec. <a
 href="manuscript__06_reproducibility.html#sec:reproducibility">7</a>.</p>
-<p><strong>Results (this configuration):</strong> 4 of 6 grid points
-report <code>converged=True</code> in the CSV; non-convergent rows flag
-either slow progress at small <span
-class="math inline">\(\alpha\)</span> under the iteration cap or
-instability when <span class="math inline">\(|1-\alpha| \geq 1\)</span>.
-The analytical minimizer remains <span class="math inline">\(x^\ast =
-1.0\)</span> with <span class="math inline">\(f(x^\ast) = -0.5\)</span>
-for the configured <span class="math inline">\((A,b)\)</span>.</p>
+<p><strong>Results (this configuration).</strong> 3 of 4 runs met the
+configured gradient tolerance. The CSV records the termination reason
+for every step size. The analytical minimizer is <span
+class="math inline">\(x^\ast = 1.0\)</span> with <span
+class="math inline">\(f(x^\ast) = -0.5\)</span> for the configured <span
+class="math inline">\((A,b)\)</span>.</p>
 <p><strong>Keywords:</strong> optimization algorithms, gradient descent,
 convergence analysis, numerical methods, mathematical programming,
 reproducible research, infrastructure automation</p>

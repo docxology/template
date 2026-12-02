@@ -232,21 +232,24 @@ def review_gate_table(review_decisions: dict[str, Any]) -> str:
 
 
 def benchmark_score_table(benchmark_scores: dict[str, Any]) -> str:
-    """Process benchmark score table."""
-    rows = [
-        (
-            string_value(row.get("id", "N/A")),
-            string_value(row.get("status", "N/A")),
-            string_value(row.get("score", "N/A")),
-            f"`{string_value(row.get('grading_output_path', 'N/A'))}`",
-        )
-        for row in mapping_list(benchmark_scores.get("tasks"))
-    ]
-    return markdown_table(
-        ("Benchmark task", "Status", "Score", "Grading output"),
+    """Keep benchmark scores and their full report paths readable in every edition."""
+    rows = []
+    reports = []
+    for row in mapping_list(benchmark_scores.get("tasks")):
+        task = string_value(row.get("id", "N/A"))
+        rows.append((task, string_value(row.get("status", "N/A")), string_value(row.get("score", "N/A"))))
+        path = string_value(row.get("grading_output_path", "N/A"))
+        if path not in {"", "N/A"}:
+            reports.append(f"- `{task}` — `{path}`")
+
+    table = markdown_table(
+        ("Benchmark task", "Status", "Score"),
         rows,
         "Benchmark grading table from `output/data/benchmark_scores.json`. {#tbl:benchmark-scores}",
     )
+    if reports:
+        return "\n\n".join((table, "Grading report paths", "\n".join(reports)))
+    return table
 
 
 def classification_diagnostics_table(classification: dict[str, Any]) -> str:

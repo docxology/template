@@ -7,14 +7,19 @@ SDK report meaning, never a project plotting callback or companion pass bit.
 
 from __future__ import annotations
 
+import ast
 import math
-from dataclasses import replace
+from dataclasses import dataclass, replace
+from io import BytesIO
 from typing import Any
 
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_code_stability_domain import validate_sdk_stability_report
 from infrastructure.reporting.native_code_value_predicate import (
+    MAX_ITERATIONS,
+    MAX_STEPS,
     ScalarQuadraticConfig,
+    _authored_float,
     _objective,
     _result,
     validate_scalar_csv,
@@ -35,6 +40,95 @@ PROFILES = (
     ("Moderate cond. (H=5I)", 5.0),
     ("Ill-conditioned (H=10I)", 10.0),
 )
+
+
+@dataclass(frozen=True)
+class SensitivitySettings:
+    """The bounded grid and cap read from the admitted sensitivity Source."""
+
+    step_sizes: tuple[float, ...]
+    max_iterations: int
+    uses_experiment_cap: bool
+
+
+def _source_function(module: ast.Module, name: str) -> ast.FunctionDef:
+    matches = [node for node in module.body if isinstance(node, ast.FunctionDef) and node.name == name]
+    if len(matches) != 1:
+        raise ValueError(f"Code sensitivity Source requires one {name} definition")
+    return matches[0]
+
+
+def sensitivity_settings(
+    sweeps_source: bytes, plot_source: bytes, *, experiment_cap: int, deadline: float
+) -> SensitivitySettings:
+    """Read the actual literal sweep and recognize its two supported cap modes."""
+    remaining(deadline)
+    if not 0 < len(sweeps_source) <= 64 * 1024 or not 0 < len(plot_source) <= 64 * 1024:
+        raise ValueError("Code sensitivity Source exceeds its fixed source bound")
+    try:
+        sweeps = ast.parse(sweeps_source)
+        plot = ast.parse(plot_source)
+    except SyntaxError as exc:
+        raise ValueError("Code sensitivity Source is not parseable Python") from exc
+    grid = [
+        node.value
+        for node in sweeps.body
+        if isinstance(node, ast.AnnAssign)
+        and isinstance(node.target, ast.Name)
+        and node.target.id == "DEFAULT_SENSITIVITY_ALPHAS"
+    ]
+    if len(grid) != 1 or not isinstance(grid[0], ast.Tuple) or not 0 < len(grid[0].elts) <= MAX_STEPS:
+        raise ValueError("Code sensitivity Source requires a complete bounded literal alpha tuple")
+    steps = []
+    for node in grid[0].elts:
+        if not isinstance(node, ast.Constant):
+            raise ValueError("Code sensitivity Source requires literal alpha values")
+        steps.append(_authored_float(node.value, "sensitivity alpha"))
+    if any(step <= 0 for step in steps) or len(set(steps)) != len(steps):
+        raise ValueError("Code sensitivity Source alphas must be positive and unique")
+
+    sweep = _source_function(sweeps, "sensitivity_sweep")
+    args = sweep.args
+    if (
+        [arg.arg for arg in args.args] != ["cfg"]
+        or args.posonlyargs
+        or args.defaults
+        or args.vararg
+        or args.kwarg
+        or [arg.arg for arg in args.kwonlyargs] != ["max_iter"]
+        or len(args.kw_defaults) != 1
+        or not isinstance(args.kw_defaults[0], ast.Constant)
+    ):
+        raise ValueError("Code sensitivity Source changed its supported sweep inputs")
+    default = args.kw_defaults[0].value
+    configured = default is None
+    cap = experiment_cap if configured else default
+    if type(cap) is not int or not 0 < cap <= MAX_ITERATIONS or (not configured and len(steps) < 5):
+        raise ValueError("Code sensitivity Source has an invalid cap or legacy annotation roster")
+    cap_expression = "cfg.max_iterations if max_iter is None else max_iter" if configured else "max_iter"
+    expected = ast.parse(
+        "run_alpha_sweep(AlphaSweepConfig(alphas=DEFAULT_SENSITIVITY_ALPHAS, A=cfg.A_array(), "
+        f"b=cfg.b_array(), initial_point=cfg.x0(), max_iterations={cap_expression}, tolerance=float(cfg.tolerance)))",
+        mode="eval",
+    ).body
+    body = sweep.body[1:] if ast.get_docstring(sweep, clean=False) is not None else sweep.body
+    if (
+        len(body) != 1
+        or not isinstance(body[0], ast.Return)
+        or not isinstance(body[0].value, ast.Call)
+        or ast.dump(body[0].value) != ast.dump(expected)
+    ):
+        raise ValueError("Code sensitivity Source changed the independent sweep contract")
+    producer = _source_function(plot, "generate_step_size_sensitivity_plot")
+    calls = [
+        node
+        for node in ast.walk(producer)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "sensitivity_sweep"
+    ]
+    if len(calls) != 1 or ast.dump(calls[0]) != ast.dump(ast.parse("sensitivity_sweep(cfg)", mode="eval").body):
+        raise ValueError("Code sensitivity Source producer must use the bound sweep cap without overriding it")
+    remaining(deadline)
+    return SensitivitySettings(tuple(steps), cap, configured)
 
 
 def _history(cfg: ScalarQuadraticConfig, alpha: float, deadline: float) -> list[float]:
@@ -122,6 +216,7 @@ def expected_figure_payloads(
     stability_report: dict[str, Any],
     *,
     deadline: float,
+    sensitivity: SensitivitySettings | None = None,
 ) -> dict[str, dict[str, Any]]:
     """Compute exactly the configured series/panels used by the existing Source."""
     validate_scalar_csv(cfg, csv, deadline=deadline)
@@ -180,35 +275,45 @@ def expected_figure_payloads(
         ],
     )
     rate["ylim"] = [1e-12, 1e4]
-    swept = [_result(replace(cfg, max_iterations=500), alpha, deadline) for alpha in GRID]
+    sweep_settings = sensitivity or SensitivitySettings(GRID, 500, False)
+    grid = sweep_settings.step_sizes
+    compact = sweep_settings.uses_experiment_cap
+    swept = [_result(replace(cfg, max_iterations=sweep_settings.max_iterations), alpha, deadline) for alpha in grid]
     sweep_iterations = [row.iterations for row in swept]
     sweep_objectives = [row.objective for row in swept]
-    sensitivity = [
+    marks = (0, len(grid) // 2 if compact else 4, len(grid) - 1)
+    termination_lines = [_line(grid, sweep_iterations)]
+    if compact:
+        termination_lines.append(_horizontal(sweep_settings.max_iterations, "Iteration cap"))
+    sensitivity_axes = [
         _axis(
-            "Convergence Speed vs Step Size\nIterations decrease geometrically with α",
+            "Termination vs Step Size"
+            if compact
+            else "Convergence Speed vs Step Size\nIterations decrease geometrically with α",
             "Step Size (α)",
-            "Iterations to Convergence",
+            "Iterations at Termination" if compact else "Iterations to Convergence",
             xscale="log",
             yscale="log",
-            lines=[_line(GRID, sweep_iterations)],
-            texts=[
-                _text(str(sweep_iterations[i]), 0, 10, [GRID[i], sweep_iterations[i]]) for i in (0, 4, len(GRID) - 1)
-            ],
+            lines=termination_lines,
+            texts=[_text(str(sweep_iterations[i]), 0, 10, [grid[i], sweep_iterations[i]]) for i in marks],
+            legend=["Iteration cap"] if compact else None,
         ),
         _axis(
-            f"Solution Quality vs Step Size\nAll stable step sizes reach f(x*)={f_star:.4g}",
+            "Final Objective by Step Size"
+            if compact
+            else f"Solution Quality vs Step Size\nAll stable step sizes reach f(x*)={f_star:.4g}",
             "Step Size (α)",
             "Final Objective Value",
             xscale="log",
             lines=[
-                _line(GRID, sweep_objectives, "Achieved f(x)"),
+                _line(grid, sweep_objectives, "Achieved f(x)"),
                 _horizontal(f_star, f"Optimal f(x*) = {f_star:.4g}"),
                 _horizontal(0, "Initial f(x₀) = 0"),
             ],
             legend=["Achieved f(x)", f"Optimal f(x*) = {f_star:.4g}", "Initial f(x₀) = 0"],
         ),
     ]
-    sensitivity[1]["ylim"] = [f_star - 0.1, 0.1]
+    sensitivity_axes[1]["ylim"] = [f_star - 0.1, 0.1]
     log_tol = math.log10(tolerance)
     widths = [2 / scale for _, scale in PROFILES]
     optimal = [1 / scale for _, scale in PROFILES]
@@ -361,7 +466,9 @@ def expected_figure_payloads(
         axis["xticklabels"] = [str(dimension) for dimension in cfg.benchmark_dimensions]
     expected_figures: dict[str, dict[str, Any]] = {
         name: {"axes": axes, "figure_texts": []}
-        for name, axes in zip(SELECTED, ([first], [rate], sensitivity, complexity, stability, benchmark), strict=True)
+        for name, axes in zip(
+            SELECTED, ([first], [rate], sensitivity_axes, complexity, stability, benchmark), strict=True
+        )
     }
     expected_figures["algorithm_complexity.png"]["figure_texts"] = [
         {
@@ -409,11 +516,38 @@ def _equal(actual: Any, expected: Any, *, deadline: float) -> None:
         raise ValueError("Code figure labels/scales/geometry differ from complete selected Source meaning")
 
 
-def validate_figure_payload(name: str, observed: dict[str, Any], expected: dict[str, Any], *, deadline: float) -> None:
-    """Check every selected scientific artist; retained placement stays native-owned."""
+def validate_figure_payload(
+    name: str, observed: dict[str, Any], expected: dict[str, Any], *, png: bytes, deadline: float
+) -> None:
+    """Check the saved density and every selected scientific artist."""
     if name not in SELECTED or set(observed) != {"producer", "save", "png", "axes", "figure_texts"}:
         raise ValueError("Code figure observation differs from the fixed actual selected Source fields")
-    if observed["save"] != {"dpi": 300, "bbox_inches": "tight", "facecolor": "white", "edgecolor": "none"}:
+    save = observed["save"]
+    dpi = save.get("dpi") if isinstance(save, dict) else None
+    if (
+        not isinstance(dpi, int)
+        or dpi not in (150, 300)
+        or save != {"dpi": dpi, "bbox_inches": "tight", "facecolor": "white", "edgecolor": "none"}
+    ):
         raise ValueError("Code actual figure save changed its Source flags")
+
+    from PIL import Image
+
+    # PNG pHYs stores an integer density in pixels/metre. Read the header
+    # without decoding the raster and allow half of its rounding interval.
+    try:
+        with Image.open(BytesIO(png), formats=("PNG",)) as image:
+            density = image.info.get("dpi")
+    except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as error:
+        raise ValueError("Code actual figure save did not return a readable PNG header") from error
+    if (
+        not isinstance(density, tuple)
+        or len(density) != 2
+        or not all(
+            isinstance(value, (int, float)) and math.isclose(value, dpi, rel_tol=0.0, abs_tol=0.0127)
+            for value in density
+        )
+    ):
+        raise ValueError("Code actual PNG density differs from its Source save DPI")
     _equal(observed["axes"], expected["axes"], deadline=deadline)
     _equal(observed["figure_texts"], expected["figure_texts"], deadline=deadline)

@@ -14,7 +14,12 @@ from pytest_httpserver import HTTPServer
 from werkzeug.wrappers import Response
 
 from infrastructure.core.exceptions import PublishingError
-from infrastructure.publishing.config_doi import read_publication_doi, read_publication_version_doi
+from infrastructure.publishing.config_doi import (
+    read_publication_doi,
+    read_publication_version_doi,
+    update_publication_version_doi,
+)
+from infrastructure.publishing.github.release import create_github_release
 from infrastructure.publishing.release.release_cli import build_release_parser
 from infrastructure.publishing.release.release_workflow import ReleaseRequest, run_release_workflow
 
@@ -180,21 +185,18 @@ def _request(root: Path, server: HTTPServer, **kwargs) -> ReleaseRequest:
     )
 
 
-def test_existing_series_final_pdf_matches_both_uploaded_and_retrieved_bytes(tmp_path, series_http):
+@pytest.mark.parametrize("split", [False, True], ids=["combined", "split"])
+def test_existing_series_final_pdf_matches_both_uploaded_and_retrieved_bytes(tmp_path, series_http, split):
     server, state = series_http
     config, pdf = _project(tmp_path)
-    request = _request(tmp_path, server)
-    request.github_target_commit = None
+    request = _request(tmp_path, server, skip_github=split)
+    destination = tmp_path / "standalone"
+    final = b"%PDF final version DOI " + VERSION.encode()
 
-    def render(_root, _project):
-        assert read_publication_doi(config) == CONCEPT
-        assert read_publication_version_doi(config) == VERSION
-        state["events"].append("render")
-        pdf.write_bytes(b"%PDF final version DOI " + VERSION.encode())
-        destination = tmp_path / "standalone"
+    def commit_standalone(config_bytes: bytes) -> str:
         destination.mkdir()
-        (destination / "config.yaml").write_bytes(config.read_bytes())
-        (destination / "final.pdf").write_bytes(pdf.read_bytes())
+        (destination / "config.yaml").write_bytes(config_bytes)
+        (destination / "final.pdf").write_bytes(final)
         subprocess.run(["git", "init", "--quiet"], cwd=destination, check=True)
         subprocess.run(["git", "add", "--", "config.yaml", "final.pdf"], cwd=destination, check=True)
         subprocess.run(
@@ -212,13 +214,47 @@ def test_existing_series_final_pdf_matches_both_uploaded_and_retrieved_bytes(tmp
             cwd=destination,
             check=True,
         )
-        request.github_target_commit = subprocess.run(
+        return subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=destination, capture_output=True, text=True, check=True
         ).stdout.strip()
+
+    if split:
+        request.github_target_commit = None
+    else:
+        accepted_config = tmp_path / "accepted-config.yaml"
+        accepted_config.write_bytes(config.read_bytes())
+        update_publication_version_doi(accepted_config, VERSION)
+        request.github_target_commit = commit_standalone(accepted_config.read_bytes())
+    accepted_commit = request.github_target_commit
+
+    def render(_root, _project):
+        assert request.github_target_commit == accepted_commit
+        assert read_publication_doi(config) == CONCEPT
+        assert read_publication_version_doi(config) == VERSION
+        state["events"].append("render")
+        pdf.write_bytes(final)
+        if split:
+            request.github_target_commit = commit_standalone(config.read_bytes())
+        assert (destination / "config.yaml").read_bytes() == config.read_bytes()
+        assert (destination / "final.pdf").read_bytes() == pdf.read_bytes()
         return 0
 
     result = run_release_workflow(request, render_fn=render)
-    final = pdf.read_bytes()
+    receipt = json.loads(result.receipt_path.read_text())
+    if split:
+        assert result.github_release_url is None and state["uploads"] == {"zenodo": final}
+        assert request.github_target_commit is not None and request.github_token is not None
+        create_github_release(
+            request.tag,
+            "Final Series Paper",
+            "Publish the already accepted standalone commit.",
+            [Path(receipt["pdf_path"])],
+            request.github_token,
+            request.github_repo,
+            base_url=request.github_api_base_url,
+            target_commitish=request.github_target_commit,
+        )
+
     assert result.doi == VERSION and result.concept_doi == CONCEPT and result.render_exit_code == 0
     assert (
         state["events"].index("delete-old-file")
@@ -234,7 +270,6 @@ def test_existing_series_final_pdf_matches_both_uploaded_and_retrieved_bytes(tmp
     assert state["files"] == [] and state["github_payload"]["target_commitish"] == request.github_target_commit
     expected = hashlib.sha256(final).hexdigest()
     assert result.pdf_sha256 == expected
-    receipt = json.loads(result.receipt_path.read_text())
     assert receipt["final_rendered_pdf_sha256"] == receipt["pdf_sha256"] == expected
     assert receipt["github_target_commit"] == request.github_target_commit
     for provider in ("zenodo", "github"):
@@ -269,31 +304,45 @@ def test_existing_series_skip_rerender_refuses_before_reservation(tmp_path, seri
     assert config.read_bytes() == before and state["events"] == []
 
 
-@pytest.mark.parametrize("commit", ["main", "a" * 39])
+@pytest.mark.parametrize("commit", [None, "main", "a" * 39])
 def test_explicit_series_route_requires_full_standalone_commit_before_reservation(tmp_path, series_http, commit):
     server, state = series_http
-    _project(tmp_path)
+    config, pdf = _project(tmp_path)
+    before = config.read_bytes(), pdf.read_bytes()
     request = _request(tmp_path, server)
     request.github_target_commit = commit
     with pytest.raises(PublishingError, match="standalone"):
         run_release_workflow(request)
-    assert state["events"] == []
+    assert state["events"] == [] and (config.read_bytes(), pdf.read_bytes()) == before
 
 
-def test_missing_final_standalone_target_refuses_after_render_before_upload(tmp_path, series_http):
+@pytest.mark.parametrize(
+    "attribute, value",
+    [
+        ("github_target_commit", None),
+        ("github_target_commit", "main"),
+        ("github_target_commit", "a" * 39),
+        ("github_target_commit", "b" * 40),
+        ("github_repo", "testuser/otherrepo"),
+        ("tag", "v2.0.1"),
+    ],
+)
+def test_changed_standalone_target_refuses_after_render_before_upload(tmp_path, series_http, attribute, value):
     server, state = series_http
     _config, pdf = _project(tmp_path)
     request = _request(tmp_path, server)
-    request.github_target_commit = None
 
     def render(_root, _project):
+        assert request.github_target_commit == COMMIT
         state["events"].append("render")
         pdf.write_bytes(b"%PDF final " + VERSION.encode())
+        setattr(request, attribute, value)
         return 0
 
     with pytest.raises(PublishingError, match="after render"):
         run_release_workflow(request, render_fn=render)
-    assert "render" in state["events"] and not state["uploads"] and "publish" not in state["events"]
+    assert state["events"].index("reserve-metadata") < state["events"].index("render")
+    assert not state["uploads"] and "publish" not in state["events"] and "github-release" not in state["events"]
 
 
 def test_render_failure_keeps_the_new_draft_unpublished(tmp_path, series_http):

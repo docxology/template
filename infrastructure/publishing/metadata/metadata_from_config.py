@@ -85,9 +85,22 @@ def _author_records_from_config(config: dict[str, Any]) -> tuple[list[str], list
     return authors, records
 
 
+def _config_project_root(config_path: Path) -> Path:
+    """Find the owning project for registered and conventional manuscript configs."""
+    project_root = config_path.parent.parent
+    if (
+        config_path.parent.name == "manuscript"
+        and project_root.name == "docs"
+        and _repo_root_and_qualified_name(project_root) is None
+        and _repo_root_and_qualified_name(project_root.parent) is not None
+    ):
+        return project_root.parent
+    return project_root
+
+
 def _default_variables_path(config_path: Path) -> Path | None:
     """Return generated manuscript variables next to or above a project config."""
-    project_root = config_path.parent.parent
+    project_root = _config_project_root(config_path)
     candidates = [project_root / "output" / "data" / "manuscript_variables.json"]
     if config_path.parent.name == "manuscript":
         resolved = _repo_root_and_qualified_name(project_root)
@@ -102,7 +115,7 @@ def _default_variables_path(config_path: Path) -> Path | None:
 
 def _default_abstract_path(config_path: Path) -> Path:
     """Prefer hydrated output abstract when a config belongs to a project tree."""
-    project_root = config_path.parent.parent
+    project_root = _config_project_root(config_path)
     source_abstract = config_path.parent / "00_abstract.md"
     numbered_abstract = source_abstract.with_name("01_abstract.md")
     if not source_abstract.is_file() and numbered_abstract.is_file():

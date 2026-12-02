@@ -7,10 +7,18 @@ real platform uploaders are run in dry-run mode (no network) against a temp PDF.
 
 from __future__ import annotations
 
+from hashlib import sha256
 from pathlib import Path
+from urllib.parse import urljoin, urlsplit
 
 import pytest
 
+from infrastructure.publishing.preflight import PublicationPayloadManifest
+from infrastructure.publishing.static_site._site_payload import (
+    manuscript_site_sources,
+    stage_manuscript_site,
+    validate_staged_manuscript_site,
+)
 from infrastructure.publishing.upload_runner import (
     CORE_UPLOADERS,
     UploadTargets,
@@ -19,6 +27,7 @@ from infrastructure.publishing.upload_runner import (
     upload_github,
     upload_github_pages,
     upload_huggingface,
+    upload_netlify,
     upload_osf,
     upload_pinata,
 )
@@ -267,3 +276,65 @@ def test_real_github_pages_uploader_errors_without_site_dir(tmp_path: Path) -> N
     result = upload_github_pages(_targets(tmp_path), False, {"GITHUB_REPO": "owner/repo"})
     assert result["status"] == "error"
     assert "does not exist" in (result["error"] or "")
+
+
+def test_registered_netlify_stages_admitted_reader_files_without_network(tmp_path: Path) -> None:
+    targets = _safety_targets(tmp_path)
+    web = targets.web_dir
+    figure_dir = web.parent / "figures"
+    mermaid_dir = figure_dir / "mermaid_inline" / "web"
+    mermaid_dir.mkdir(parents=True)
+    index = b'<img src="../figures/alpha.png"><code>../figures/alpha.png</code>'
+    page = b'<img src="../../figures/alpha.png"><link rel="stylesheet" href="style.css">'
+    files = {
+        "index.html": index,
+        "nested/read.html": page,
+        "nested/style.css": b"body { color: black; }",
+    }
+    for relative, content in files.items():
+        path = web / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+    png = bytes.fromhex(
+        "89504e470d0a1a0a0000000d4948445200000001000000010804000000b51c0c"
+        "020000000b49444154789c6360f80f000102010042bebc680000000049454e44"
+        "ae426082"
+    )
+    figure = figure_dir / "alpha.png"
+    figure.write_bytes(png)
+    mermaid_name = "inline_mermaid_0001_123456789abc"
+    (mermaid_dir / f"{mermaid_name}.png").write_bytes(png)
+    (mermaid_dir / f"{mermaid_name}.mmd").write_text("flowchart TD\nA --> B\n", encoding="utf-8")
+    (mermaid_dir / f"{mermaid_name}.mermaid-process.json").write_text("{}", encoding="utf-8")
+    (web.parent / "outside.txt").write_text("outside the site", encoding="utf-8")
+
+    run = run_uploads(targets, jobs={"netlify": upload_netlify}, commit=False, env={})
+    assert run.results == {"netlify": {"status": "dry-run", "url": None, "error": None}}
+    assert run.preflight is not None
+    manifest = PublicationPayloadManifest.from_dict(run.preflight)
+    payload = {entry.path: entry.sha256 for entry in manifest.payload}
+    assert set(payload) == {
+        "output/pdf/paper.pdf",
+        "output/web/index.html",
+        "output/web/nested/read.html",
+        "output/web/nested/style.css",
+        "output/figures/alpha.png",
+        f"output/figures/mermaid_inline/web/{mermaid_name}.png",
+        f"output/figures/mermaid_inline/web/{mermaid_name}.mmd",
+    }
+    assert payload["output/figures/alpha.png"] == sha256(png).hexdigest()
+
+    staged = tmp_path / "netlify-root"
+    staged.mkdir()
+    sources = manuscript_site_sources(web)
+    stage_manuscript_site(web, staged, sources)
+    validate_staged_manuscript_site(staged, sources, targets.project_root, run.preflight)
+    for relative, content in files.items():
+        assert (staged / relative).read_bytes() == (web / relative).read_bytes() == content
+    for reader, href in (("index.html", "../figures/alpha.png"), ("nested/read.html", "../../figures/alpha.png")):
+        route = urlsplit(urljoin(f"https://fixture.netlify.app/{reader}", href)).path
+        assert (staged / route.lstrip("/")).read_bytes() == png
+    assert not (staged / "figures" / "mermaid_inline" / "web" / f"{mermaid_name}.mermaid-process.json").exists()
+    (staged / "figures" / "alpha.png").write_bytes(b"changed staged bytes")
+    with pytest.raises(ValueError, match="content changed after preflight"):
+        validate_staged_manuscript_site(staged, sources, targets.project_root, run.preflight)

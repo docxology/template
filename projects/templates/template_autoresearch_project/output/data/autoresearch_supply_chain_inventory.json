@@ -33,7 +33,7 @@
       "id": "generated-004",
       "path": "output/data/benchmark_scores.json",
       "required": true,
-      "sha256": "7a71267972d9e2938c7e384e6f9daa89cac3b6ce9622397735ac0f0f98fd8060",
+      "sha256": "d40939434e6aed8f9ea1f680f8c2e2a683aec4ec231226bc2186be6bc4045162",
       "size_bytes": 621
     },
     {
@@ -41,7 +41,7 @@
       "id": "generated-005",
       "path": "output/data/idea_ledger.json",
       "required": true,
-      "sha256": "ac9bb13978260afddfd34f0439f82234568fe089e662cc5a89b9690c8db51057",
+      "sha256": "f6787ff2af365a590d494d3d2e9a8f90a0a848dad607125c9494820149db6430",
       "size_bytes": 5306
     },
     {
@@ -81,7 +81,7 @@
       "id": "generated-010",
       "path": "output/data/ml_candidate_ledger.json",
       "required": true,
-      "sha256": "9a0daf04b7bcf958e9c0d2af6b12994f88b1e789dc44232a51c9ef1b06f5babf",
+      "sha256": "369ee21006848ce9552596843bf0c98ce32358d34305f24c95e3e39085e2ba94",
       "size_bytes": 570872
     },
     {
@@ -225,7 +225,7 @@
       "id": "generated-028",
       "path": "output/data/review_decisions.json",
       "required": true,
-      "sha256": "71ef95d9f66dcadbc540bf977cbcd494b5ec22f63866df3427b61c25889834a6",
+      "sha256": "8270ad0924119eb15ae62f8ff9f80169dc5f2e94544ef1f338ae0a6afef209d7",
       "size_bytes": 669
     },
     {
@@ -261,23 +261,23 @@
       "size_bytes": 1687
     }
   ],
-  "generated_at": "2026-11-18T18:55:15+00:00",
+  "generated_at": "2026-12-02T06:49:00+00:00",
   "inputs": [
     {
       "exists": true,
       "id": "root_pyproject",
       "path": "<home>/work/template/template/pyproject.toml",
       "required": false,
-      "sha256": "c03b2250c72220a458886e4d83dcee651a13106b53fcf1fe11b4a914abf6ebc6",
-      "size_bytes": 24348
+      "sha256": "0503be31b319f7cd66f11edf6a2b97100351f182b5ec5cf8e979320c7c44950e",
+      "size_bytes": 24450
     },
     {
       "exists": true,
       "id": "root_uv_lock",
       "path": "<home>/work/template/template/uv.lock",
       "required": false,
-      "sha256": "4cde862fe700836761a0ee609186d2cf6e72c703c3a7469a79cabc6e3453aecc",
-      "size_bytes": 703863
+      "sha256": "121e7877640b3667bfb3c4a5229e68a14c5caa0d03efc26f5f69d9158e06204f",
+      "size_bytes": 701602
     },
     {
       "exists": true,
@@ -292,8 +292,8 @@
       "id": "project_uv_lock",
       "path": "uv.lock",
       "required": false,
-      "sha256": "d06bf0be84a081e7251e803ae1b42445f7e1014cdb79a76cff1af872cc7d1c0b",
-      "size_bytes": 132749
+      "sha256": "21cf5ecfccbcc6c45d740d06868f069dd9556051941a287165ec9efa201239bf",
+      "size_bytes": 138606
     },
     {
       "exists": true,

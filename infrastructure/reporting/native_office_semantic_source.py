@@ -248,6 +248,12 @@ def observe_office_semantic_source(
     # JSON parsing is evidence for this declared native target. Pandoc's native
     # writer applies the same first filter before crossref and citeproc.
     args.append(f"--metadata=office-native-target:{artifact.format}")
+    admitted_mermaid_targets = (
+        [row["image_target"] for row in plan.mermaid["occurrences"]] if plan.mermaid is not None else []
+    )
+    args.append(
+        f"--metadata=office-admitted-mermaid-targets:{json.dumps(admitted_mermaid_targets, separators=(',', ':'))}"
+    )
     for ordinal, path in enumerate(filter_paths):
         original = sdk_reader.read(Path(path).relative_to(sdk_root).as_posix())
         copied = directory / f"office-semantic-filter-{ordinal}.lua"
@@ -273,7 +279,7 @@ def observe_office_semantic_source(
             digest = hashlib.file_digest(handle, "sha256").hexdigest()
         crossref_before = {"path": str(runtime_path), "sha256": digest, "bytes": size}
         crossref = str(runtime_path)
-        args.extend(["--filter", crossref])
+        args.extend(["--metadata=linkReferences:true", "--filter", crossref])
     bibliographies = []
     if plan.bibliographies:
         args.append("--citeproc")

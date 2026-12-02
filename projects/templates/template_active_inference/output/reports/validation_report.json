@@ -14,7 +14,7 @@
   "output_statistics": {
     "data": {
       "files": 48,
-      "size_mb": 2.8173599243164062
+      "size_mb": 2.8173484802246094
     },
     "detailed_validation": {
       "directories": {
@@ -227,7 +227,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 17.685389518737793
+      "total_size_mb": 17.684880256652832
     },
     "figures": {
       "files": 27,
@@ -236,7 +236,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 3.913576126098633
+      "size_mb": 3.9130783081054688
     },
     "stable_inventory": {
       "categories": {
@@ -246,7 +246,7 @@
         },
         "data": {
           "files": 48,
-          "size_bytes": 2954216
+          "size_bytes": 2954204
         },
         "figures": {
           "files": 27,
@@ -258,7 +258,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 4103682
+          "size_bytes": 4103160
         },
         "reports": {
           "files": 33,
@@ -271,7 +271,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 178,
-      "total_size_bytes": 18544475
+      "total_size_bytes": 18543941
     }
   },
   "recommendations": [],
@@ -282,11 +282,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-11-20T23:45:17Z",
+  "timestamp": "2026-12-02T06:49:00Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "ec0d94a26f2439ba7006b84c13a81928adfd9a86a9e8e871c8f93691f1e6062c",
+      "sha256": "c2ff8b16f575b3ed3927c06d0061f3b96223234a049ccf19ccf4ed865c14d423",
       "size_bytes": 58789
     },
     "combined_manuscript": {
@@ -412,19 +412,19 @@
     "fingerprints": {
       "config": {
         "file_count": 27,
-        "sha256": "1970ecdf57678ef618f62ab1311d1692bc88e3fb33bedc0f198510b3d79a0f7a"
+        "sha256": "6542821f6ef399456a2368a2915f062632f99fcd5ee37d1a7d361bee7cb540f7"
       },
       "output": {
         "file_count": 178,
-        "sha256": "55aaaa4950d41240a1ce837ae6db86fe70722b5c3fd84393e80958b8e52ab273"
+        "sha256": "0e90b55b855fe0b6d6b9e8eab7ce553bfca94ba860cc4836bdbf7e55d718e500"
       },
       "source": {
         "file_count": 283,
         "sha256": "8e3d5a0b613659bd49860a43ece5356081568aef508eebdf7e96f86a8f982cb5"
       },
       "stage": {
-        "file_count": 1774,
-        "sha256": "e56a574f33eb919ef8282217ef6782567de9dcc18cc26a103d970b1ae23f029d"
+        "file_count": 1789,
+        "sha256": "0c095c7598954fa0ba3740f34965bbee0135382eaa65279d5cfdb904b9855110"
       }
     },
     "project": "templates/template_active_inference",

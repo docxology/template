@@ -3,7 +3,7 @@
     "all_inputs_evaluated": true,
     "all_objective_values_finite": true
   },
-  "diagnostic_iterations_per_input": 50,
+  "diagnostic_iterations_per_input": 5,
   "function_name": "quadratic_function",
   "input_count": 3,
   "observations": [

@@ -41,8 +41,11 @@ def compile_html_config_metadata(relative: str, content: bytes) -> dict[str, Any
     if not isinstance(config, dict):
         raise ValueError("HTML config metadata source must be a YAML mapping")
     paper = config.get("paper") or {}
+    book = config.get("book") or {}
     if not isinstance(paper, dict):
         raise ValueError("HTML paper metadata must be a YAML mapping")
+    if not isinstance(book, dict):
+        raise ValueError("HTML book metadata must be a YAML mapping")
     records: list[dict[str, Any]] = []
     blockers: list[str] = []
     args = ["--metadata=linkReferences:true"]
@@ -68,28 +71,49 @@ def compile_html_config_metadata(relative: str, content: bytes) -> dict[str, Any
         if any(char in text for char in ('"', "'")):
             blockers.append(f"{identity}: smart-quote metadata requires an authenticated source AST witness")
 
-    title, subtitle = paper.get("title"), paper.get("subtitle")
-    description = paper.get("description") or subtitle
+    title_source = "paper.title" if paper.get("title") else "book.title"
+    title = paper.get("title") or book.get("title")
+    subtitle_source = "paper.subtitle" if paper.get("subtitle") else "book.subtitle"
+    subtitle = paper.get("subtitle") or book.get("subtitle")
+    if paper.get("description"):
+        description, description_source = paper.get("description"), "paper.description"
+    elif book.get("description"):
+        description, description_source = book.get("description"), "book.description"
+    else:
+        description, description_source = subtitle, subtitle_source
     if title:
-        add("title", title, "paper.title", native="title_block")
-        add("pagetitle", title, "paper.title", native="title")
+        add("title", title, title_source, native="title_block")
+        add("pagetitle", title, title_source, native="title")
     if subtitle:
-        add("subtitle", subtitle, "paper.subtitle")
+        add("subtitle", subtitle, subtitle_source)
     if description:
-        add("description", description, "paper.description" if paper.get("description") else "paper.subtitle")
+        add("description", description, description_source)
     authors = config.get("authors") or []
     if not isinstance(authors, list):
         raise ValueError("HTML authors must have a finite ordered YAML list")
     if len(authors) > 256:
         raise ValueError("HTML author metadata exceeds the finite occurrence budget")
+    author_added = False
     for index, author in enumerate(authors):
         if isinstance(author, dict) and author.get("name"):
             add("author", author["name"], f"authors.{index}.name")
+            author_added = True
         elif isinstance(author, str) and author:
             add("author", author, f"authors.{index}")
+            author_added = True
+    if not author_added and book.get("author"):
+        add("author", book["author"], "book.author")
     metadata = config.get("metadata")
-    language = str(metadata.get("language") or "en") if isinstance(metadata, dict) else "en"
-    add("lang", language, "metadata.language")
+    if isinstance(metadata, dict) and metadata.get("language"):
+        language = str(metadata["language"])
+        language_source = "metadata.language"
+    elif book.get("language"):
+        language = str(book["language"])
+        language_source = "book.language"
+    else:
+        language = "en"
+        language_source = "metadata.language"
+    add("lang", language, language_source)
     if not re.fullmatch(r"[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*", language):
         blockers.append(f"config:{relative}:metadata.language: unsupported HTML language declaration")
     # Repeated --metadata author semantics must be proven by an authenticated

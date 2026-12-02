@@ -803,11 +803,8 @@ mjx-container[display="true"] {
 <h1 data-number="7" id="sec:reproducibility"><span
 class="header-section-number">7</span> Reproducibility
 Certification</h1>
-<p>This section provides a machine-verifiable reproducibility
-certificate for the complete study. Every metric below is computed by
-the analysis pipeline and injected into the manuscript at render time —
-establishing a cryptographic chain of custody from configuration to
-publication.</p>
+<p>This section records the configuration, generated artifacts, and
+numerical checks used for reproduction.</p>
 <h2 data-number="7.1" id="configuration-provenance"><span
 class="header-section-number">7.1</span> Configuration Provenance</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
@@ -824,7 +821,7 @@ class="header-section-number">7.1</span> Configuration Provenance</h2>
 <tbody>
 <tr>
 <td>Config hash (SHA-256, truncated)</td>
-<td><code>5698652ccb6dafdb</code></td>
+<td><code>b15071895bb7c2a2</code></td>
 </tr>
 <tr>
 <td>Paper version</td>
@@ -842,9 +839,10 @@ infrastructure automation</td>
 </tr>
 </tbody>
 </table></div>
-<p>The configuration hash changes whenever any parameter in
-<code>config.yaml</code> is modified, ensuring that every rendered PDF
-is traceable to a specific configuration state.</p>
+<p>The configuration hash identifies the YAML read by manuscript
+hydration. Re-run <code>scripts/optimization_analysis.py</code> before
+hydrating after an experiment change. Strict hydration checks that the
+CSV follows the configured step-size order and iteration cap.</p>
 <h2 data-number="7.2" id="generated-artifact-registry"><span
 class="header-section-number">7.2</span> Generated Artifact
 Registry</h2>
@@ -882,26 +880,26 @@ class="header-section-number">7.3</span> Numerical Validation
 Summary</h2>
 <h3 data-number="7.3.1" id="convergence-verification"><span
 class="header-section-number">7.3.1</span> Convergence Verification</h3>
-<p>Within the configured grid, <strong>4</strong> of <strong>6</strong>
+<p>Within the configured grid, <strong>3</strong> of <strong>4</strong>
 runs satisfied <code>gradient_descent()</code> convergence
 (<code>No</code> indicates whether every row in
 <code>optimization_results.csv</code> converged).</p>
 <ul>
-<li>Converged step sizes: 0.1, 0.5, 1.0, 1.5</li>
-<li>Non-convergent or hit-iteration-cap step sizes: 0.01, 2.5</li>
+<li>Converged step sizes: 0.25, 1.0, 1.5</li>
+<li>Non-convergent or hit-iteration-cap step sizes: 2.5</li>
 <li>Smallest recorded iteration count: 1 (at <span
 class="math inline">\(\alpha = 1.0\)</span>)</li>
-<li>Largest recorded iteration count: 1000 (at <span
-class="math inline">\(\alpha = 0.01\)</span>)</li>
-<li>Mean iterations across all rows: 351</li>
+<li>Largest recorded iteration count: 80 (at <span
+class="math inline">\(\alpha = 2.5\)</span>)</li>
+<li>Mean iterations across all rows: 43</li>
 </ul>
 <h3 data-number="7.3.2" id="numerical-stability"><span
 class="header-section-number">7.3.2</span> Numerical Stability</h3>
 <p>Stability score from
 <code>infrastructure.scientific.stability</code>: <strong>1.00</strong>
 (out of 1.00)</p>
-<p>The stability analysis tested 48 parameter combinations (8 starting
-points <span class="math inline">\(\times\)</span> 6 step sizes),
+<p>The stability analysis tested 9 parameter combinations (3 starting
+points <span class="math inline">\(\times\)</span> 3 step sizes),
 recording termination accuracy across this finite gradient-descent grid.
 This is distinct from the reported stability score, which checks scalar
 objective evaluations and does not certify convergence of every
@@ -924,9 +922,8 @@ diagnostic, but it is not serialized into tracked evidence.</p>
 <h2 data-number="7.4" id="madlib-injection-verification"><span
 class="header-section-number">7.4</span> Madlib Injection
 Verification</h2>
-<p>This manuscript demonstrates the template’s “madlib” capability:
-every quantitative claim is injected from computed data at render time.
-The substitution system processed the following variables:</p>
+<p>The manuscript uses generated variables for measured outcomes. The
+formulas and methods come from the authored source.</p>
 <ul>
 <li><strong>Configuration variables</strong>: Drawn from
 <code>manuscript/config.yaml</code> (<code>experiment:</code>
@@ -938,10 +935,9 @@ section)</li>
 <li><strong>Provenance variables</strong>: Generated at substitution
 time (timestamps, hashes, versions)</li>
 </ul>
-<p>To verify: modifying any value in <code>config.yaml</code> and
-re-running the pipeline will automatically update every corresponding
-claim in this document. No manual transcription is required or
-permitted.</p>
+<p>After changing an experiment setting, regenerate the analysis and
+hydrate the manuscript from those outputs before running the reader and
+publication checks.</p>
 </main>
 </body>
 </html>

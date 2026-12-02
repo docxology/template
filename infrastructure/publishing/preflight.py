@@ -11,6 +11,7 @@ from pathlib import PurePosixPath
 from typing import Mapping, Sequence, cast
 
 from infrastructure.core.config.loader import load_config
+from infrastructure.core.project_paths import resolve_source_manuscript_dir
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
 
 _GITHUB_REPOSITORY = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
@@ -185,10 +186,21 @@ def _normalize_github_repository(value: object, *, source: str) -> str:
     return slug.lower()
 
 
+def resolve_publication_config_path(project_root: Path) -> Path:
+    """Resolve the canonical source config within a confined project root."""
+    project_root = project_root.absolute()
+    manuscript_dir = resolve_source_manuscript_dir(
+        project_root,
+        check_candidate=lambda path: _reject_symlink_components(project_root, path),
+    )
+    config_path = manuscript_dir / "config.yaml"
+    _reject_symlink_components(project_root, config_path)
+    return config_path
+
+
 def _declared_github_repository(project_root: Path) -> str:
     """Read the state-changing GitHub target from manuscript configuration."""
-    config_path = project_root / "manuscript" / "config.yaml"
-    config = load_config(config_path)
+    config = load_config(resolve_publication_config_path(project_root))
     publication = config.get("publication") if isinstance(config, Mapping) else None
     declared = publication.get("github_repository") if isinstance(publication, Mapping) else None
     if declared is None:
@@ -340,4 +352,5 @@ __all__ = [
     "PublicationPayloadEntry",
     "PublicationPayloadManifest",
     "publishing_preflight",
+    "resolve_publication_config_path",
 ]

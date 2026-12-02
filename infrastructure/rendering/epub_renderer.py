@@ -23,6 +23,7 @@ from pathlib import Path, PurePosixPath
 from infrastructure.core.exceptions import RenderingError
 from infrastructure.core.logging.utils import get_logger
 from infrastructure.rendering._epub_cover_accessibility import apply_epub_cover_accessibility
+from infrastructure.rendering._epub_figure_links import apply_epub_figure_links
 from infrastructure.rendering._epub_reflow import apply_epub_reflow
 from infrastructure.rendering._epub_xhtml_sanitizer import sanitize_epub_xhtml
 from infrastructure.rendering._epub_package_validation import (
@@ -304,7 +305,7 @@ def render_epub(
 
     The EPUB package identifier is a deterministic UUIDv5 over the effective
     package's canonical member names and uncompressed bytes after Pandoc,
-    cover-accessibility, and responsive-layout processing, with only the
+    cover-accessibility, responsive-layout, and figure-link processing, with only the
     OPF/NCX identifier fields normalized out. A valid caller ``SOURCE_DATE_EPOCH``
     controls Pandoc's OPF
     modification time and therefore participates in package identity; absent
@@ -456,10 +457,9 @@ def render_epub(
             if cover_image is not None:
                 apply_epub_cover_accessibility(rendered_path, normalized_cover_alt)
             apply_epub_reflow(rendered_path)
-            # Re-run the complete package contract after accessibility/layout
-            # processing and before canonicalization reads effective payloads.
-            with zipfile.ZipFile(rendered_path) as archive:
-                validate_epub_package(archive)
+            # Check the package structure and complete its figure destinations
+            # before canonicalization reads the effective chapter bytes.
+            apply_epub_figure_links(rendered_path)
             finalized_identifier = _normalize_epub_archive(
                 rendered_path,
                 source_date_epoch=source_date_epoch,

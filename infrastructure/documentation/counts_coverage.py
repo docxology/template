@@ -159,13 +159,13 @@ class ExemplarSnapshot:
 
 
 EXEMPLAR_SNAPSHOT: tuple[ExemplarSnapshot, ...] = (
-    ExemplarSnapshot("template_active_inference", "91.14 %"),
+    ExemplarSnapshot("template_active_inference", "91.16 %"),
     ExemplarSnapshot("template_advanced_literature_review", "94.12 %"),
     ExemplarSnapshot("template_autopoiesis", "91.43 %"),
-    ExemplarSnapshot("template_autoresearch_project", "96.04 %"),
+    ExemplarSnapshot("template_autoresearch_project", "95.99 %"),
     ExemplarSnapshot("template_autoscientists", "93.39 %"),
-    ExemplarSnapshot("template_code_project", "94.04 %"),
-    ExemplarSnapshot("template_data_descriptor", "96.26 %"),
+    ExemplarSnapshot("template_code_project", "93.63 %"),
+    ExemplarSnapshot("template_data_descriptor", "96.27 %"),
     ExemplarSnapshot("template_eda_notebook", "91.01 %"),
     ExemplarSnapshot("template_experiment_tree", "91.85 %"),
     ExemplarSnapshot("template_formal", "90.15 %"),

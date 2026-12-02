@@ -269,10 +269,17 @@ def test_canonical_exemplars_pass_the_new_check():
     assert report.findings == [], [f"{f.project}: {f.rule}" for f in report.findings]
 
 
-def test_unreleased_version_keeps_historical_sidecar_binding(tmp_path: Path) -> None:
+@pytest.mark.parametrize("manuscript_path", ["manuscript", "docs/manuscript"])
+def test_unreleased_version_keeps_historical_sidecar_binding(tmp_path: Path, manuscript_path: str) -> None:
     root = _scaffold(tmp_path, pyproject='[project]\nversion = "2.0.0"\n', cff_version="1.0.1")
-    (root / "manuscript").mkdir()
-    (root / "manuscript/config.yaml").write_text(
+    manuscript = root / manuscript_path
+    manuscript.mkdir(parents=True)
+    (manuscript / "01_methods.md").write_text("# Methods\n", encoding="utf-8")
+    if manuscript_path == "docs/manuscript":
+        (root / "manuscript").mkdir()
+        (root / "manuscript/config.yaml").write_text("publication: {}\n", encoding="utf-8")
+    config = manuscript / "config.yaml"
+    config.write_text(
         'paper:\n  version: "2.0.0"\npublication:\n  release_status: unreleased\n'
         '  intended_version: "2.0.0"\n  last_published_version: "1.0.1"\n',
         encoding="utf-8",
@@ -280,7 +287,6 @@ def test_unreleased_version_keeps_historical_sidecar_binding(tmp_path: Path) -> 
     report = Report()
     check_pyproject_publication_consistency(root, report, "templates/fake_project")
     assert not report.findings
-    config = root / "manuscript/config.yaml"
     config.write_text(
         config.read_text().replace('intended_version: "2.0.0"', 'intended_version: "3.0.0"'), encoding="utf-8"
     )

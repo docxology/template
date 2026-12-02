@@ -108,7 +108,12 @@ def build_office_source_reference(
         yaml.safe_dump(metadata, allow_unicode=True, sort_keys=False).encode(),
         mode=0o600,
     )
+    document["meta"].pop("office-admitted-mermaid-targets", None)
     document["meta"].update({key: office_reference_metadata(value) for key, value in metadata.items()})
+    admitted_mermaid_targets = (
+        {row["image_target"] for row in source["mermaid"]["occurrences"]} if source["mermaid"] else set()
+    )
+    admitted_frozen_mermaid: list[str] = []
     figures: list[dict[str, Any]] = []
     pending = [document["blocks"]]
     total = len(ast)
@@ -155,6 +160,8 @@ def build_office_source_reference(
                     raise ValueError("Office source reference exceeds finite input-byte budget")
                 frozen = directory / f"source-figure-{len(figures)}{original.suffix}"
                 atomic_write_bytes_confined(root, frozen, snapshot.content, mode=0o600)
+                if target in admitted_mermaid_targets:
+                    admitted_frozen_mermaid.append(str(frozen))
                 image[2][0] = str(frozen)
                 figures.append(
                     {
@@ -173,6 +180,8 @@ def build_office_source_reference(
             pending.extend(reversed(list(value.values())))
         elif isinstance(value, list):
             pending.extend(reversed(value))
+    if admitted_frozen_mermaid:
+        document["meta"]["office-admitted-mermaid-targets"] = office_reference_metadata(admitted_frozen_mermaid)
     reference_ast = directory / "source-reference-ast.json"
     atomic_write_bytes_confined(
         root,
@@ -193,7 +202,7 @@ def build_office_source_reference(
     for binding in source["filters"]:
         args.extend(["--lua-filter", str(root / binding["consumed"]["path"])])
     if source["crossref_runtime"]:
-        args.extend(["--filter", source["crossref_runtime"]["path"]])
+        args.extend(["--metadata=linkReferences:true", "--filter", source["crossref_runtime"]["path"]])
     if source["bibliographies"]:
         args.append("--citeproc")
         for binding in source["bibliographies"]:
@@ -258,6 +267,7 @@ def build_office_source_reference(
     if tool["original_exit_code"] != 0 or tool["exit_code"] != 0:
         raise ValueError("actual Office source reference writer failed")
     if artifact.format == "epub":
+        from infrastructure.rendering._epub_figure_links import apply_epub_figure_links
         from infrastructure.rendering._epub_xhtml_sanitizer import sanitize_epub_xhtml
         from infrastructure.rendering.epub_renderer import _normalize_epub_archive
 
@@ -270,6 +280,7 @@ def build_office_source_reference(
             apply_epub_cover_accessibility(package, str(cover_alt))
         if source_epoch is None:
             raise ValueError("Office EPUB reference has no frozen writer epoch")
+        apply_epub_figure_links(package)
         _normalize_epub_archive(package, source_date_epoch=source_epoch)
     else:
         from infrastructure.rendering.office_native_projection import (

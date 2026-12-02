@@ -805,93 +805,22 @@ mjx-container[display="true"] {
 class="header-section-number">6</span> Pipeline Internals</h1>
 <p>This section documents the artefacts produced by the prose-review
 run.</p>
-<pre class="mermaid"><code>flowchart TB
-    P[projects/templates/template_prose_project/]
-    P --&gt; M[manuscript/]
-    P --&gt; OUT[output/&lt;br/&gt;tracked public artifacts · regenerable]
-
-    M --&gt; M_CFG[config.yaml&lt;br/&gt;single source of truth]
-    M --&gt; M_PRE[preamble.md&lt;br/&gt;LaTeX preamble]
-    M --&gt; M_SEC[00_abstract → 04_conclusion ·&lt;br/&gt;05_pipeline_internals · 06_reproducibility]
-    M --&gt; M_BIB[references.bib&lt;br/&gt;read-only · validated by pipeline]
-
-    OUT --&gt; O_REP[manuscript_report.json&lt;br/&gt;ManuscriptReport JSON]
-    OUT --&gt; O_CK[checks.json&lt;br/&gt;list of CheckResult]
-    OUT --&gt; O_RR[review_report.md&lt;br/&gt;final markdown report]
-    OUT --&gt; O_DATA[data/manuscript_variables.json]
-    OUT --&gt; O_FIG[figures/&lt;br/&gt;section_word_counts.png ·&lt;br/&gt;readability_metrics.png ·&lt;br/&gt;citation_density.png]
-    OUT --&gt; O_RS[run_summary.json]
-
-    classDef d fill:#0f172a,stroke:#0f172a,color:#fff
-    classDef src fill:#1e3a8a,stroke:#0f172a,color:#fff
-    classDef gen fill:#0f766e,stroke:#0f172a,color:#fff
-    class P,M,OUT d
-    class M_CFG,M_PRE,M_SEC,M_BIB src
-    class O_REP,O_CK,O_RR,O_DATA,O_FIG,O_RS gen</code></pre>
+<figure>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0001_2bd3f746e2eb.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
+src="../figures/mermaid_inline/web/inline_mermaid_0001_2bd3f746e2eb.png"
+style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
+data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Mermaid diagram</figcaption>
+</figure>
 <h2 data-number="6.1" id="data-structures"><span
 class="header-section-number">6.1</span> Data structures</h2>
-<pre class="mermaid"><code>classDiagram
-    class ManuscriptReport {
-        +list~FileReport~ files
-        +int total_words
-        +int total_sentences
-        +int total_paragraphs
-        +float avg_flesch_reading_ease
-        +float avg_flesch_kincaid_grade
-        +float avg_gunning_fog
-        +list~str~ citation_keys
-    }
-
-    class FileReport {
-        +str name
-        +ProseMetrics metrics
-        +StructureReport structure
-        +QualityReport quality
-    }
-
-    class ProseMetrics {
-        +int word_count
-        +int sentence_count
-        +int paragraph_count
-        +float flesch_reading_ease
-        +float flesch_kincaid_grade
-        +float gunning_fog
-    }
-
-    class StructureReport {
-        +list~Heading~ headings
-        +list~Section~ sections
-        +int max_depth
-        +bool has_h1
-        +bool has_skipped_level
-    }
-
-    class QualityReport {
-        +int passive_count
-        +int hedge_count
-        +int citation_count
-        +int long_sentence_count
-        +float citation_density_per_1000
-    }
-
-    class CheckResult {
-        +str name
-        +bool passed
-        +str message
-    }
-
-    class ProseRunArtifacts {
-        +ManuscriptReport manuscript_report
-        +list~CheckResult~ checks
-        +bool all_passed
-    }
-
-    ManuscriptReport --&gt; &quot;*&quot; FileReport
-    FileReport --&gt; ProseMetrics
-    FileReport --&gt; StructureReport
-    FileReport --&gt; QualityReport
-    ProseRunArtifacts --&gt; ManuscriptReport
-    ProseRunArtifacts --&gt; &quot;*&quot; CheckResult</code></pre>
+<figure>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0002_e1277c0f292c.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
+src="../figures/mermaid_inline/web/inline_mermaid_0002_e1277c0f292c.png"
+style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
+data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Mermaid diagram</figcaption>
+</figure>
 </main>
 </body>
 </html>

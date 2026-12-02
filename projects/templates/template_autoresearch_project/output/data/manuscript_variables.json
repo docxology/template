@@ -40,7 +40,7 @@
   "BENCHMARK_BOUNDARY_PATH": "output/data/benchmark_boundary.json",
   "BENCHMARK_SCORE": "1",
   "BENCHMARK_SCORES_PATH": "output/data/benchmark_scores.json",
-  "BENCHMARK_SCORE_TABLE": "| Benchmark task | Status | Score | Grading output |\n| --- | --- | --- | --- |\n| readiness-smoke | graded | 1 | `output/reports/benchmark_readiness_smoke.json` |\n| ml-loop-score | graded | 1 | `output/reports/ml_benchmark_score.json` |\n\n: Benchmark grading table from `output/data/benchmark_scores.json`. {#tbl:benchmark-scores}",
+  "BENCHMARK_SCORE_TABLE": "| Benchmark task | Status | Score |\n| --- | --- | --- |\n| readiness-smoke | graded | 1 |\n| ml-loop-score | graded | 1 |\n\n: Benchmark grading table from `output/data/benchmark_scores.json`. {#tbl:benchmark-scores}\n\nGrading report paths\n\n- `readiness-smoke` \u2014 `output/reports/benchmark_readiness_smoke.json`\n- `ml-loop-score` \u2014 `output/reports/ml_benchmark_score.json`",
   "BENCHMARK_TASK_IDS": "readiness-smoke, ml-loop-score",
   "BEST_ACCURACY": "89.4%",
   "BOOTSTRAP_ACCURACY_INTERVAL": "86.4% to 92.0%",

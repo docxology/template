@@ -37,10 +37,10 @@
         },
         "figures": {
           "exists": true,
-          "file_count": 10,
+          "file_count": 14,
           "largest_file": "readability_metrics.png",
           "largest_file_path": "figures/readability_metrics.png",
-          "size_mb": "0.47"
+          "size_mb": "0.63"
         },
         "llm": {
           "exists": false,
@@ -64,7 +64,7 @@
           "file_count": 1,
           "largest_file": "template_prose_project_combined.pdf",
           "largest_file_path": "pdf/template_prose_project_combined.pdf",
-          "size_mb": "0.30"
+          "size_mb": "0.31"
         },
         "release": {
           "exists": true,
@@ -109,7 +109,7 @@
       },
       "file_counts": {
         "data": 3,
-        "figures": 10,
+        "figures": 14,
         "manuscript": 13,
         "pdf": 1,
         "release": 2,
@@ -130,7 +130,7 @@
           "combined_pdf": {
             "exists": true,
             "readable": true,
-            "size_mb": 0.3
+            "size_mb": 0.31
           },
           "data": {
             "exists": true,
@@ -156,11 +156,11 @@
           },
           "figures": {
             "exists": true,
-            "files": 10,
+            "files": 14,
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 0.47
+            "size_mb": 0.63
           },
           "llm": {
             "exists": false,
@@ -190,7 +190,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 0.3
+            "size_mb": 0.31
           },
           "release": {
             "exists": true,
@@ -247,16 +247,16 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 3.2820005416870117
+      "total_size_mb": 3.433328628540039
     },
     "figures": {
-      "files": 10,
-      "size_mb": 0.4719219207763672
+      "files": 14,
+      "size_mb": 0.6251745223999023
     },
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 0.30382728576660156
+      "size_mb": 0.3051300048828125
     },
     "stable_inventory": {
       "categories": {
@@ -265,8 +265,8 @@
           "size_bytes": 1691
         },
         "figures": {
-          "files": 10,
-          "size_bytes": 494846
+          "files": 14,
+          "size_bytes": 655543
         },
         "manuscript": {
           "files": 13,
@@ -274,7 +274,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 318586
+          "size_bytes": 319952
         },
         "release": {
           "files": 2,
@@ -294,12 +294,12 @@
         },
         "web": {
           "files": 12,
-          "size_bytes": 2255452
+          "size_bytes": 2252068
         }
       },
       "mode": "stable-shippable-output-v1",
-      "total_files": 58,
-      "total_size_bytes": 3441427
+      "total_files": 62,
+      "total_size_bytes": 3600106
     }
   },
   "recommendations": [],
@@ -310,12 +310,12 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-11-20T23:45:17Z",
+  "timestamp": "2026-12-02T06:49:00Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "a1f65a3d566fb6fb8ed610d0787b1800244b0c05bfc749a4381a803d9a587df9",
-      "size_bytes": 18980
+      "sha256": "9fb0b54687ad2a413d633b51fc880331268b2bc462bf25e6625cea9615e26ba4",
+      "size_bytes": 20411
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
@@ -392,19 +392,19 @@
     "fingerprints": {
       "config": {
         "file_count": 16,
-        "sha256": "984ad5747c9722c82238fdb7b0620bce9e2b7321f23b9d27cfc13a3a2ab9fe51"
+        "sha256": "9af9179d5d68f5de845816765efc144c2337e6515fac33d213f45ecb07f92158"
       },
       "output": {
-        "file_count": 58,
-        "sha256": "b42742f42bf029e0b07409eb97ef8d0454008c99392788f5b9526433ce3e2beb"
+        "file_count": 62,
+        "sha256": "b4ab1ba8eb08c2376dc5a66e1383e9ad8a3aebfa19c1640d3d88c220bde602c8"
       },
       "source": {
         "file_count": 33,
         "sha256": "8a5611c1b9f923cb128f2aab3e08b963ba784f04e0911054869d8434707fff2a"
       },
       "stage": {
-        "file_count": 1774,
-        "sha256": "e56a574f33eb919ef8282217ef6782567de9dcc18cc26a103d970b1ae23f029d"
+        "file_count": 1789,
+        "sha256": "0c095c7598954fa0ba3740f34965bbee0135382eaa65279d5cfdb904b9855110"
       }
     },
     "project": "templates/template_prose_project",

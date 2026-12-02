@@ -37,10 +37,10 @@
         },
         "figures": {
           "exists": true,
-          "file_count": 8,
+          "file_count": 12,
           "largest_file": "inline_mermaid_0001_e0b519d89719.png",
           "largest_file_path": "figures/mermaid_inline/inline_mermaid_0001_e0b519d89719.png",
-          "size_mb": "0.16"
+          "size_mb": "0.24"
         },
         "llm": {
           "exists": false,
@@ -88,7 +88,7 @@
       },
       "file_counts": {
         "data": 2,
-        "figures": 8,
+        "figures": 12,
         "pdf": 1,
         "reports": 3,
         "slides": 7,
@@ -132,11 +132,11 @@
           },
           "figures": {
             "exists": true,
-            "files": 8,
+            "files": 12,
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 0.16
+            "size_mb": 0.24
           },
           "llm": {
             "exists": false,
@@ -199,16 +199,16 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 3.7644338607788086
+      "total_size_mb": 3.8456497192382812
     },
     "figures": {
-      "files": 8,
-      "size_mb": 0.15894317626953125
+      "files": 12,
+      "size_mb": 0.24064064025878906
     },
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 0.5825185775756836
+      "size_mb": 0.5825099945068359
     },
     "stable_inventory": {
       "categories": {
@@ -217,12 +217,12 @@
           "size_bytes": 1744
         },
         "figures": {
-          "files": 8,
-          "size_bytes": 166664
+          "files": 12,
+          "size_bytes": 252330
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 610815
+          "size_bytes": 610806
         },
         "reports": {
           "files": 3,
@@ -234,12 +234,12 @@
         },
         "web": {
           "files": 11,
-          "size_bytes": 2506483
+          "size_bytes": 2505987
         }
       },
       "mode": "stable-shippable-output-v1",
-      "total_files": 32,
-      "total_size_bytes": 3947295
+      "total_files": 36,
+      "total_size_bytes": 4032456
     }
   },
   "recommendations": [],
@@ -250,12 +250,12 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-11-20T23:45:17Z",
+  "timestamp": "2026-12-02T06:49:00Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "b9bf3dd89baee68073d234cab11b457ac97fa823947bd9442d682284d1b6a0a5",
-      "size_bytes": 10699
+      "sha256": "68c02659b10b5d522d86edb1040501733fd4c0195004e1237e0307ec128675ac",
+      "size_bytes": 12127
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
@@ -314,19 +314,19 @@
     "fingerprints": {
       "config": {
         "file_count": 15,
-        "sha256": "3236428ab277586cd34bfbea1ac2018d6858a611d528223f88f598813cfb38a5"
+        "sha256": "1e23789f918f746b3556daf3b071ccde85163991c3bc9ad25d71cb9c95c5ef38"
       },
       "output": {
-        "file_count": 32,
-        "sha256": "22c34ffbb15d0bb30bb9e577085faeebe3ecd67e5c89279e507bc7e67b84a46f"
+        "file_count": 36,
+        "sha256": "fc4d5ce91f80ae03cd371852da6b409c05288c974295a34bcf0d45380b5ac6f8"
       },
       "source": {
         "file_count": 61,
         "sha256": "b2c12f05226978436882d796781aefaf4e86d1e75d419dec9a06b24f4ee10310"
       },
       "stage": {
-        "file_count": 1774,
-        "sha256": "e56a574f33eb919ef8282217ef6782567de9dcc18cc26a103d970b1ae23f029d"
+        "file_count": 1789,
+        "sha256": "0c095c7598954fa0ba3740f34965bbee0135382eaa65279d5cfdb904b9855110"
       }
     },
     "project": "templates/template_formal",

@@ -86,7 +86,7 @@ def build_citation_cff(
         "type": "software",
     }
 
-    normalized_doi = _normalize_doi(_mapping(config.get("publication")).get("doi"))
+    normalized_doi = _software_doi(_mapping(config.get("publication")))
     if normalized_doi:
         citation["doi"] = normalized_doi
 
@@ -131,7 +131,7 @@ def build_codemeta(
         "version": _string_or_default(work.version, "0.0.0"),
     }
 
-    normalized_doi = _normalize_doi(_mapping(config.get("publication")).get("doi"))
+    normalized_doi = _software_doi(_mapping(config.get("publication")))
     if normalized_doi:
         codemeta["identifier"] = normalized_doi
 
@@ -173,7 +173,8 @@ def build_zenodo(config: dict[str, Any]) -> dict[str, Any]:
     work = _work_metadata(config)
     publication = _mapping(config.get("publication"))
     title = _string_or_default(work.title, "Untitled Research")
-    normalized_doi = _normalize_doi(publication.get("doi"))
+    manuscript_doi = _normalize_doi(publication.get("doi"))
+    software_doi = _software_doi(publication)
     publication_year = _string_or_none(publication.get("year"))
     description = f"Source code for {title}"
     if publication_year:
@@ -189,14 +190,11 @@ def build_zenodo(config: dict[str, Any]) -> dict[str, Any]:
         "license": _license_from_config(config),
         "keywords": _keywords_from_config(config),
     }
-    if normalized_doi:
-        zenodo["related_identifiers"] = [
-            {
-                "relation": "isVersionOf",
-                "identifier": normalized_doi,
-                "scheme": "doi",
-            }
-        ]
+    if manuscript_doi:
+        relation = "isVersionOf"
+        if "software_doi" in publication and manuscript_doi != software_doi:
+            relation = "isSupplementTo"
+        zenodo["related_identifiers"] = [{"relation": relation, "identifier": manuscript_doi, "scheme": "doi"}]
     return zenodo
 
 
@@ -339,7 +337,7 @@ def _citation_author(author: _ParsedAuthor) -> dict[str, str]:
     if author.given_names:
         citation_author["given-names"] = author.given_names
     if author.orcid:
-        citation_author["orcid"] = author.orcid
+        citation_author["orcid"] = _orcid_url(author.orcid)
     if author.affiliation:
         citation_author["affiliation"] = author.affiliation
     return citation_author
@@ -382,6 +380,15 @@ def _split_name(name: str) -> tuple[str, str]:
 def _resolve_repo_url(config: dict[str, Any]) -> str | None:
     publication = _mapping(config.get("publication"))
     return normalized_repository_url(publication)
+
+
+def _software_doi(publication: dict[str, Any]) -> str | None:
+    """Resolve the software DOI with a compatibility fallback.
+
+    An explicit publication.software_doi separates software metadata from the
+    manuscript DOI. Set it to null before a software DOI has been assigned.
+    """
+    return _normalize_doi(publication.get("software_doi", publication.get("doi")))
 
 
 def _normalize_doi(value: object) -> str | None:

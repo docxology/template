@@ -67,51 +67,47 @@ Illustrative subset of tokens defined in `src/template_code_project/core/manuscr
 
 **CONFIG_* — Derived from `manuscript/config.yaml`**
 
-| Token | Value (default config) | Source |
-|---|---|---|
-| `{{CONFIG_STEP_SIZES_CSV}}` | `0.01, 0.1, 0.5, 1.0, 1.5, 2.5` | `experiment.step_sizes` |
-| `{{CONFIG_STEP_SIZES_BULLETS}}` | Markdown bullet list of step sizes | `experiment.step_sizes` |
-| `{{CONFIG_NUM_STEP_SIZES}}` | `6` | `len(experiment.step_sizes)` |
-| `{{CONFIG_MIN_STEP_SIZE}}` | `0.01` | `min(experiment.step_sizes)` |
-| `{{CONFIG_MAX_STEP_SIZE}}` | `2.5` | `max(experiment.step_sizes)` |
-| `{{CONFIG_MAX_ITERATIONS}}` | `1000` | `experiment.max_iterations` |
-| `{{CONFIG_TOLERANCE}}` | `1e-08` | `experiment.tolerance` |
-| `{{CONFIG_CONVERGENCE_TOL}}` | `1e-08` | `experiment.convergence_tolerance` |
-| `{{CONFIG_INITIAL_POINT}}` | `0.0` | `experiment.initial_point` |
-| `{{CONFIG_QUADRATIC_A}}` | `[[1.0]]` | `experiment.quadratic_A` |
-| `{{CONFIG_QUADRATIC_B}}` | `[1.0]` | `experiment.quadratic_b` |
-| `{{CONFIG_NUM_STABILITY_STARTS}}` | `8` | `len(experiment.stability_starting_points)` |
-| `{{CONFIG_NUM_STABILITY_STEPS}}` | `6` | `len(experiment.stability_step_sizes)` |
-| `{{CONFIG_STABILITY_CELLS}}` | `48` | starts × steps |
-| `{{CONFIG_STABILITY_MIN_STEP}}` | `0.01` | `min(experiment.stability_step_sizes)` |
-| `{{CONFIG_STABILITY_MAX_STEP}}` | `0.9` | `max(experiment.stability_step_sizes)` |
-| `{{CONFIG_BENCHMARK_DIMS}}` | `1, 2, 5, 10, 20, 50` | `experiment.benchmark_dimensions` |
-| `{{CONFIG_BENCHMARK_MIN_DIM}}` | `1` | `min(experiment.benchmark_dimensions)` |
-| `{{CONFIG_BENCHMARK_MAX_DIM}}` | `50` | `max(experiment.benchmark_dimensions)` |
-| `{{CONFIG_VERSION}}` | `2.5.2` | `paper.version` |
-| `{{CONFIG_FIRST_AUTHOR}}` | First author name | `authors[0].name` |
-| `{{CONFIG_KEYWORDS}}` | `"optimization algorithms, gradient descent, …"` (comma-joined) | `", ".join(keywords)` |
-| `{{CONFIG_HASH}}` | SHA-256 of config.yaml (truncated) | Computed |
+| Token | Source |
+|---|---|
+| `{{CONFIG_STEP_SIZES_CSV}}` | `experiment.step_sizes` |
+| `{{CONFIG_STEP_SIZES_BULLETS}}` | `experiment.step_sizes` |
+| `{{CONFIG_NUM_STEP_SIZES}}` | `len(experiment.step_sizes)` |
+| `{{CONFIG_MIN_STEP_SIZE}}` | `min(experiment.step_sizes)` |
+| `{{CONFIG_MAX_STEP_SIZE}}` | `max(experiment.step_sizes)` |
+| `{{CONFIG_MAX_ITERATIONS}}` | `experiment.max_iterations` |
+| `{{CONFIG_TOLERANCE}}` | `experiment.tolerance` |
+| `{{CONFIG_CONVERGENCE_TOL}}` | `experiment.convergence_tolerance` |
+| `{{CONFIG_INITIAL_POINT}}` | `experiment.initial_point` |
+| `{{CONFIG_QUADRATIC_A}}` | `experiment.quadratic_A` |
+| `{{CONFIG_QUADRATIC_B}}` | `experiment.quadratic_b` |
+| `{{CONFIG_NUM_STABILITY_STARTS}}` | `len(experiment.stability_starting_points)` |
+| `{{CONFIG_NUM_STABILITY_STEPS}}` | `len(experiment.stability_step_sizes)` |
+| `{{CONFIG_STABILITY_CELLS}}` | starts × steps |
+| `{{CONFIG_STABILITY_MIN_STEP}}` | `min(experiment.stability_step_sizes)` |
+| `{{CONFIG_STABILITY_MAX_STEP}}` | `max(experiment.stability_step_sizes)` |
+| `{{CONFIG_BENCHMARK_DIMS}}` | `experiment.benchmark_dimensions` |
+| `{{CONFIG_BENCHMARK_MIN_DIM}}` | `min(experiment.benchmark_dimensions)` |
+| `{{CONFIG_BENCHMARK_MAX_DIM}}` | `max(experiment.benchmark_dimensions)` |
+| `{{CONFIG_VERSION}}` | `paper.version` |
+| `{{CONFIG_FIRST_AUTHOR}}` | `authors[0].name` |
+| `{{CONFIG_KEYWORDS}}` | `", ".join(keywords)` |
+| `{{CONFIG_HASH}}` | Computed |
 
 **RESULT_* — Derived from `output/data/optimization_results.csv`**
 
 | Token | Description | Depends on analysis outputs |
 |---|---|---|
-| `{{RESULT_OPTIMUM_X}}` | Analytical optimum $x^* = A^{-1}b$ | No (computed from config) |
-| `{{RESULT_OPTIMUM_F}}` | Objective at optimum $f(x^*)$ | No (computed from config) |
-| `{{RESULT_MIN_ITERATIONS}}` | Minimum iterations across converged step sizes | Yes |
+| `{{RESULT_OPTIMUM_X}}` | Analytical optimum $x^* = A^{-1}b$ | Yes. Derived from config when result rows exist. |
+| `{{RESULT_OPTIMUM_F}}` | Objective at optimum $f(x^*)$ | Yes. Derived from config when result rows exist. |
+| `{{RESULT_MIN_ITERATIONS}}` | Minimum iterations across all rows | Yes |
 | `{{RESULT_MAX_ITERATIONS}}` | Maximum iterations across all step sizes | Yes |
 | `{{RESULT_AVG_ITERATIONS}}` | Mean iterations across all step sizes | Yes |
 | `{{RESULT_BEST_STEP_SIZE}}` | Step size achieving minimum iterations | Yes |
 | `{{RESULT_NUM_CONVERGED}}` | Count of step sizes with `converged=True` | Yes |
 | `{{RESULT_ALL_CONVERGED}}` | `Yes`/`No` — whether every row in `optimization_results.csv` converged | Yes |
 | `{{RESULT_CONVERGED_STEP_SIZES}}` | CSV of step sizes whose runs converged | Yes |
-| `{{RESULT_DIVERGED_STEP_SIZES}}` | CSV of step sizes whose runs diverged | Yes |
-| `{{RESULT_WORST_STEP_SIZE}}` | Step size with the slowest converged run | Yes |
-| `{{RESULT_ALL_CONVERGED}}` | `Yes`/`No` — whether every row in `optimization_results.csv` converged | Yes |
-| `{{RESULT_CONVERGED_STEP_SIZES}}` | CSV of step sizes whose runs converged | Yes |
-| `{{RESULT_DIVERGED_STEP_SIZES}}` | CSV of step sizes whose runs diverged | Yes |
-| `{{RESULT_WORST_STEP_SIZE}}` | Step size with the slowest converged run | Yes |
+| `{{RESULT_DIVERGED_STEP_SIZES}}` | CSV of step sizes whose runs did not converge | Yes |
+| `{{RESULT_WORST_STEP_SIZE}}` | Step size with the largest recorded iteration count | Yes |
 | `{{RESULT_TABLE_ROWS}}` | Formatted markdown table rows for `03_results.md`, including vector-safe solutions and termination reasons | Yes |
 | `{{RESULT_CONVERGENCE_FACTORS}}` | Formatted convergence factor table | Yes |
 
@@ -177,10 +173,9 @@ For inline code referencing file paths, use single backticks: `projects/template
 When writing tables in the manuscript, place the caption below the table using Pandoc syntax. The `\label{}` must be inside the caption line:
 
 ```markdown
-| Step Size | Iterations | Converged |
-|-----------|------------|-----------|
-| 0.01      | 1000       | No        |
-| 1.00      | 1          | Yes       |
+| Step Size (α) | Final Solution | Objective Value | Iterations | Converged | Termination |
+|---------------|----------------|-----------------|------------|-----------|-------------|
+{{RESULT_TABLE_ROWS}}
 
 : Gradient descent outcomes per step size. {#tbl:opt_results}
 ```
@@ -209,12 +204,9 @@ To add a figure that appears in `03_results.md`:
 
 Use `$...$` for inline math and `$$...$$` for display equations. Pandoc converts these to LaTeX automatically.
 
-For numbered, referable equations, either attach a Pandoc-crossref anchor
-with `{#eq:label}` directly after the closing `$$`, or use a LaTeX
-`\begin{equation}...\label{eq:label}...\end{equation}` block (the
-manuscript's 02_methodology.md and 03_results.md use this latter form for
-`eq:` labels). Both forms are recognised by Pandoc-crossref; reference either
-with `[@eq:label]`.
+For numbered equations, place a Pandoc-crossref anchor `{#eq:label}`
+directly after the closing `$$` and cite it with `[@eq:label]`. Code Project
+uses this form so the HTML reader can link to the equation.
 
 ```markdown
 $$

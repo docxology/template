@@ -17,18 +17,20 @@ producer. A tracked `output/manuscript/config.yaml` identifies a materialized
 publication copy, not whether that project's rendered products depend on the
 current renderer. Projects without that copy must also acquire current global
 HTML semantics, mathematics and applicable EPUB styling through real generation.
-The default refresh runs canonical Stage 02 before rendering for two projects.
-Pitch reads COUNTS and version facts to regenerate its charts and decks.
-Autoresearch runs its deterministic loop and hydration in order to produce
-current research-object evidence for Stage 03. There is no implicit
-unchanged-output complement. Provider dependencies finish before their consumers,
+The default refresh runs canonical Stage 02 before rendering for Pitch,
+Autoresearch, Code and Search. Pitch reads COUNTS and version facts to
+regenerate its charts and decks. Autoresearch runs its deterministic loop and
+hydration in order to produce current research-object evidence for Stage 03.
+Code and Search build their dashboards from current analysis results. Search uses
+the tracked local corpus with enrichment, LLM synthesis and deep search disabled.
+Provider dependencies finish before their consumers,
 with exactly one project worker per wave. The shared execution account uses
 strict same-UID process observation: concurrent project producers can appear in
 each other's final census, so both `run` and `generate` refuse `--jobs` values
 other than `1` before any phase or producer. The CLI and workflow default to
-that single worker. A project owns one sequential command chain, so Pitch
-analysis and refresh never race. A nonzero or
-unaccepted analysis result is terminal; it cannot fall through to refresh.
+that single worker. Each dependent project runs analysis and refresh in one
+sequential command chain. A nonzero or unaccepted analysis result ends the
+chain before refresh.
 
 Before generation, the workflow prepares the exact locked Root and own project
 environments and checks the actual SDK version and source origin. The existing
@@ -52,9 +54,12 @@ The v4 plan binds each fixed dependent project and its Stage 02 selection to
 the exact Source commit. The Pitch plan includes its canonical subject and
 COUNTS/version inputs, and requires chart generation before deck rendering.
 The Autoresearch plan binds its configuration, loop and hydration producers,
-and requires the loop to run before hydration. Private or unknown subjects,
-missing producers and changed inputs
-refuse before generation. This declaration grants no additional output paths.
+and requires the loop to run before hydration. The Code and Search plans bind
+their configurations, complete ordered script selections and shared dashboard
+producers. Search also binds its corpus, review configuration and bibliography.
+Unknown subjects, missing producers and mismatched Source inputs refuse before
+generation. Generated ownership continues to come from the tracked and
+manifested paths below.
 
 Capture freezes the base-tracked canonical output inventory in mode 100644 and
 the immutable blob identities of its tracked canonical artifact manifests.
@@ -80,7 +85,7 @@ The runner commits its generated candidate in the disposable checkout. Both
 existing strict all-public publication gates and the unchanged all-project
 exemplar-config guard then run on that committed tree.
 Only success of all three commands and every actual canonical generation command
-(including Pitch and Autoresearch analysis) admits the review artifact: an exact
+(including the four dependent Stage 02 commands) admits the review artifact: an exact
 full-index binary patch from the dispatched base, the base/result commits and
 trees, a changed-path/blob/SHA-256 manifest, original producer and gate bytes/exits,
 and checksums. The v4 change records identify `A`, `M` and `D` explicitly;
@@ -99,9 +104,9 @@ publication validation and exact-SHA required acceptance remain the separate
 
 ## Coverage import and unchanged-output rebind
 
-The default mode is `refresh`: regenerate all canonical public projects and run
-the genuine dependent Pitch analysis before its refresh. A coverage import
-changes semantic Pitch inputs as well as the shared stage fingerprint.
+Default `refresh` mode regenerates all canonical public projects and runs Stage 02
+for the four dependent projects before their renders. A coverage import changes
+semantic Pitch inputs as well as the shared stage fingerprint.
 Regenerate those outputs before using `rebind-only`; unchanged bytes alone do not
 prove current displayed measurements or renderer behavior. The requested mode is
 frozen in the Source-derived plan, preparation and generation records, checked
@@ -126,7 +131,7 @@ Use this sequence after final metadata and genuine publication generation settle
    measurements and compare every project/support identity with C.
 4. Produce publication candidate Q through the actual complete Source-owned
    regeneration chain. Default refresh regenerates every canonical public project
-   and includes Pitch's genuine Stage 02 before its rendering.
+   and runs canonical Stage 02 for each dependent project before its render.
    Check its complete footprint and strict committed-tree gates. If any project
    source, compiled manuscript or measured support input changes, remeasure that
    affected input after it settles; never keep a mismatched C identity.

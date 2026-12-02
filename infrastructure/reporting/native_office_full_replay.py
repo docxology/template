@@ -224,7 +224,13 @@ def _current_source(
             "source_coverage"
         ] != office_coverage_obligations(inventory.content):
             raise ValueError("portable Office pre-filter census does not match original actual parser bytes")
-        original_args = [*base, f"--metadata=office-native-target:{artifact.format}"]
+        admitted_mermaid_targets = (
+            [row["image_target"] for row in source["mermaid"]["occurrences"]] if source["mermaid"] is not None else []
+        )
+        admitted_targets_arg = (
+            f"--metadata=office-admitted-mermaid-targets:{json.dumps(admitted_mermaid_targets, separators=(',', ':'))}"
+        )
+        original_args = [*base, f"--metadata=office-native-target:{artifact.format}", admitted_targets_arg]
         current_pandoc = shutil.which("pandoc", path=env.get("PATH"))
         if not current_pandoc:
             raise ValueError("portable Office source replay requires current actual Pandoc")
@@ -235,6 +241,7 @@ def _current_source(
             str(local_source),
             *base[1:],
             f"--metadata=office-native-target:{artifact.format}",
+            admitted_targets_arg,
         ]
         filters = source.get("filters")
         current_filters = (office_semantics_filter_path(), formalism_filter_path())
@@ -259,8 +266,8 @@ def _current_source(
             current_crossref = shutil.which("pandoc-crossref", path=env.get("PATH"))
             if not current_crossref:
                 raise ValueError("portable Office source replay requires declared current actual crossref")
-            original_args.extend(["--filter", source["crossref_runtime"]["path"]])
-            current_args.extend(["--filter", current_crossref])
+            original_args.extend(["--metadata=linkReferences:true", "--filter", source["crossref_runtime"]["path"]])
+            current_args.extend(["--metadata=linkReferences:true", "--filter", current_crossref])
         bibliographies = source.get("bibliographies")
         if not isinstance(bibliographies, list) or len(bibliographies) != len(plan.bibliographies):
             raise ValueError("portable Office source bibliography set differs")
@@ -469,7 +476,12 @@ def replay_office_full_source(
         office_reference_metadata,
     )
 
+    document["meta"].pop("office-admitted-mermaid-targets", None)
     document["meta"].update({key: office_reference_metadata(value) for key, value in expected_metadata.items()})
+    admitted_mermaid_targets = (
+        {row["image_target"] for row in source["mermaid"]["occurrences"]} if source["mermaid"] else set()
+    )
+    admitted_frozen_mermaid: list[str] = []
     pending = [document["blocks"]]
     image_index = 0
     figures = []
@@ -512,12 +524,17 @@ def replay_office_full_source(
                     )
                 if target_path is None or target_path.resolve(strict=True) != original.path.resolve(strict=True):
                     raise ValueError("portable Office frozen asset is not the production-selected source figure")
-                value["c"][2][0] = str(producer_path(custody, root, frozen.path))
+                consumed_target = str(producer_path(custody, root, frozen.path))
+                if target in admitted_mermaid_targets:
+                    admitted_frozen_mermaid.append(consumed_target)
+                value["c"][2][0] = consumed_target
                 figures.append(frozen.content)
                 image_index += 1
             pending.extend(reversed(list(value.values())))
         elif isinstance(value, list):
             pending.extend(reversed(value))
+    if admitted_frozen_mermaid:
+        document["meta"]["office-admitted-mermaid-targets"] = office_reference_metadata(admitted_frozen_mermaid)
     if image_index != len(reference["figures"]) or document != json.loads(reference_ast.content):
         raise ValueError("portable Office source-only writer AST contains altered or dropped source")
     args = [
@@ -537,7 +554,7 @@ def replay_office_full_source(
             ]
         )
     if source["crossref_runtime"]:
-        args.extend(["--filter", source["crossref_runtime"]["path"]])
+        args.extend(["--metadata=linkReferences:true", "--filter", source["crossref_runtime"]["path"]])
     if source["bibliographies"]:
         args.append("--citeproc")
         args.extend(
