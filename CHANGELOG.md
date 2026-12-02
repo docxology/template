@@ -76,7 +76,7 @@ Advanced Literature Review `pypdf`, and root dev-group pins (`ruff`, `numpy`,
   cheap gates, instead of repeating its cold compiler build in every prepared
   infrastructure job. Restore complete original store registrations and trust
   metadata, then reverify each consumer's pinned tools. Keep independent project
-  feedback, the producer's 75-minute transport-inclusive envelope, all test
+  feedback, the producer's 135-minute transport-inclusive envelope, all test
   selections and execution clocks, and the complete blocking `CI Gate`.
 - Bind Root-policy preparation and all four collectors directly to the immutable
   workflow-dispatch SHA. Keep the explicit caller-SHA equality assertion without
