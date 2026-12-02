@@ -1335,25 +1335,13 @@
       "active": true,
       "checked_at": "2026-08-08T23:12:32Z",
       "kind": "figure",
-      "source": "manuscript/02_introduction.md",
+      "source": "manuscript/03_pools.md",
       "source_field": "",
-      "source_path": "manuscript/02_introduction.md",
+      "source_path": "manuscript/03_pools.md",
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "fig:architecture"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-08-08T23:12:32Z",
-      "kind": "figure",
-      "source": "manuscript/05_tools.md",
-      "source_field": "",
-      "source_path": "manuscript/05_tools.md",
-      "source_tier": "artifact",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "fig:toolcontract"
+      "value": "fig:taxonomy"
     },
     {
       "active": true,
@@ -1407,6 +1395,18 @@
       "active": true,
       "checked_at": "2026-08-08T23:12:32Z",
       "kind": "figure",
+      "source": "manuscript/02_introduction.md",
+      "source_field": "",
+      "source_path": "manuscript/02_introduction.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "fig:architecture"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-08-08T23:12:32Z",
+      "kind": "figure",
       "source": "manuscript/04_rules.md",
       "source_field": "",
       "source_path": "manuscript/04_rules.md",
@@ -1419,13 +1419,13 @@
       "active": true,
       "checked_at": "2026-08-08T23:12:32Z",
       "kind": "figure",
-      "source": "manuscript/03_pools.md",
+      "source": "manuscript/05_tools.md",
       "source_field": "",
-      "source_path": "manuscript/03_pools.md",
+      "source_path": "manuscript/05_tools.md",
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "fig:taxonomy"
+      "value": "fig:toolcontract"
     },
     {
       "active": true,
@@ -1647,13 +1647,13 @@
       "active": true,
       "checked_at": "2026-08-08T23:12:32Z",
       "kind": "section",
-      "source": "manuscript/05_tools.md",
+      "source": "manuscript/03_pools.md",
       "source_field": "",
-      "source_path": "manuscript/05_tools.md",
+      "source_path": "manuscript/03_pools.md",
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "sec:tools"
+      "value": "sec:pools"
     },
     {
       "active": true,
@@ -1695,13 +1695,13 @@
       "active": true,
       "checked_at": "2026-08-08T23:12:32Z",
       "kind": "section",
-      "source": "manuscript/03_pools.md",
+      "source": "manuscript/05_tools.md",
       "source_field": "",
-      "source_path": "manuscript/03_pools.md",
+      "source_path": "manuscript/05_tools.md",
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "sec:pools"
+      "value": "sec:tools"
     },
     {
       "active": true,
