@@ -20,20 +20,37 @@ from infrastructure.core.logging.utils import get_logger
 from infrastructure.reference.citation.bibtex_parser import BibParseError, parse_bibfile
 from infrastructure.reference.citation.bibtex_writer import render_database, write_bibfile
 from infrastructure.reference.citation.converter import paper_to_bibentry
-from infrastructure.reference.citation.models import BibDatabase
+from infrastructure.reference.citation.models import BibDatabase, BibEntry
 
 logger = get_logger(__name__)
 
 # Minimum required fields per BibTeX entry type (advisory, not strict).
 _REQUIRED_FIELDS: dict[str, frozenset[str]] = {
     "article": frozenset({"title", "author", "year"}),
-    "book": frozenset({"title", "author", "year"}),
+    "book": frozenset({"title", "year"}),
     "inproceedings": frozenset({"title", "author", "booktitle", "year"}),
     "incollection": frozenset({"title", "author", "booktitle", "year"}),
     "phdthesis": frozenset({"title", "author", "year"}),
     "techreport": frozenset({"title", "author", "year"}),
     "misc": frozenset({"title"}),
 }
+
+
+def _has_nonblank_field(entry: BibEntry, name: str) -> bool:
+    """Return True when the named field exists with non-whitespace content."""
+    value = entry.get(name)
+    return value is not None and bool(value.strip())
+
+
+def _missing_required_fields(entry: BibEntry) -> list[str]:
+    """Return sorted required-field violations for a BibTeX entry."""
+    required = _REQUIRED_FIELDS.get(entry.entry_type, frozenset())
+    missing = [f for f in required if not entry.has(f)]
+    if entry.entry_type == "book" and not (
+        _has_nonblank_field(entry, "author") or _has_nonblank_field(entry, "editor")
+    ):
+        missing.append("author or editor")
+    return sorted(missing)
 
 
 def _cmd_validate(args: argparse.Namespace) -> int:
@@ -46,8 +63,7 @@ def _cmd_validate(args: argparse.Namespace) -> int:
 
     issues = 0
     for entry in db.entries:
-        required = _REQUIRED_FIELDS.get(entry.entry_type, frozenset())
-        missing = sorted(f for f in required if not entry.has(f))
+        missing = _missing_required_fields(entry)
         if missing:
             issues += 1
             logger.warning(

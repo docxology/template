@@ -28,7 +28,8 @@ Advanced Literature Review `pypdf`, and root dev-group pins (`ruff`, `numpy`,
   converter calls in `setup-acceptance-documents` to the pinned Template checkout
   and its prepared Python environment (#331).
 - Accept every `formalism.lua` fenced-block label prefix during pre-render
-  citation validation (#341).
+  citation validation (#341), and accept a nonblank `author` or `editor` on
+  `@book` entries in strict BibTeX validation (#415).
 - Add `infrastructure/reporting/native_document_preparation.py` to Ruff's
   explicit `T201` CLI/human-report per-file ignore list in `pyproject.toml`.
 - Integrate manuscript figure-destination rewriting (#397), `book.*` HTML

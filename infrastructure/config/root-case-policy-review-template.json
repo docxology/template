@@ -19427,16 +19427,17 @@
     },
     {
       "path": "tests/infra_tests/reference/test_cli.py",
-      "source_sha256": "970cb53fc67b4fd6e3a3ad3192a6e64c282710d18afe14e8d1c30129ebf3d0db",
+      "source_sha256": "24c439e4b0a710097f77ee2410c2134ac8872878d59b39f4d47aadb19938f6a1",
       "families": [
         "tests/infra_tests/reference/test_cli.py::test_cli_convert_emits_bibtex",
         "tests/infra_tests/reference/test_cli.py::test_cli_convert_to_stdout",
         "tests/infra_tests/reference/test_cli.py::test_cli_format_round_trips",
         "tests/infra_tests/reference/test_cli.py::test_cli_schema_emits_valid_json",
         "tests/infra_tests/reference/test_cli.py::test_cli_validate_passes_on_exemplar",
+        "tests/infra_tests/reference/test_cli.py::test_cli_validate_strict_accepts_editor_only_and_author_only_books",
         "tests/infra_tests/reference/test_cli.py::test_cli_validate_strict_flags_missing_fields"
       ],
-      "family_observations_sha256": "e186c023617040388b0272ab048197a4e77670859a95d2819004e3bbefd734cd",
+      "family_observations_sha256": "6f7ba2e36e2617d3b7bb54927da0aad8d74ea7cd2e33bac96896a8faf89ccde5",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -19446,7 +19447,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/reference/test_cli.py",
-          "source_sha256": "970cb53fc67b4fd6e3a3ad3192a6e64c282710d18afe14e8d1c30129ebf3d0db"
+          "source_sha256": "24c439e4b0a710097f77ee2410c2134ac8872878d59b39f4d47aadb19938f6a1"
         }
       ]
     },
