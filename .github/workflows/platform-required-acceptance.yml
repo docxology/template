@@ -40,6 +40,11 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Prepare selected locked environment
         run: uv sync --locked --inexact --group dev --group installed-build --group active-inference --group timeseries-bench --group rendering-pptx --python '${{ matrix.python }}'
+      - name: Prepare the genuine locked Active coverage environment
+        timeout-minutes: 10
+        run: |
+          .venv/bin/python -m venv --copies --without-pip projects/templates/template_active_inference/.venv
+          uv sync --project projects/templates/template_active_inference --locked --extra dev --python .venv/bin/python
       - name: Prepare exact Source-locked PDFium wheel fixture
         shell: bash
         run: |
@@ -418,7 +423,9 @@ jobs:
       max-parallel: 4
       matrix: ${{ fromJSON(needs.auxiliary-plan.outputs.matrix) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ matrix.formal && 110 || 90 }}
+    # Cold document preparation took 93 minutes. The auxiliary command retains
+    # its 30-minute limit, with time for other setup and evidence retention.
+    timeout-minutes: ${{ matrix.formal && 170 || 150 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

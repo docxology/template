@@ -148,7 +148,7 @@ GitHub Release observation is recorded above.
 Before the next root release, reconcile these surfaces together:
 
 For the metadata preparation in step 1, use
-`scripts/maintenance/coordinated_release.py --repo-root . plan --from-version <current> --to-version <next-patch>`.
+`uv run --no-sync --offline python scripts/maintenance/coordinated_release.py --repo-root . plan --from-version <current> --to-version <next-patch>`.
 Patch remains the default. For an explicit minor release, use
 `... plan --from-version <current> --to-version <next-minor>.0 --release-kind minor`.
 The major stays fixed, the minor increments exactly once and patch becomes zero;
@@ -156,8 +156,9 @@ major transitions and skipped minor versions are refused. The selected kind is
 bound into the reviewed plan and reconstructed by check/apply. Both paths retain
 all exemplar own versions, third-party locks and the same follow-up requirements;
 metadata preparation does not authorize publication.
-Review the canonical JSON and its SHA256, then run `check` and `apply` with that
-exact plan, `--reviewed-sha256` and a fresh private `--journal` outside the checkout.
+Review the canonical JSON and its SHA-256. Run `check --plan <plan>`, then run
+`apply --plan <plan> --reviewed-sha256 <sha256> --journal <path>` with a fresh
+private journal outside the checkout.
 The transaction binds package/lock inputs and every canonical manuscript
 publication binding. It preserves exemplar own versions and third-party lock
 records, and retains exact compensating rollback bytes. Concurrent metadata
