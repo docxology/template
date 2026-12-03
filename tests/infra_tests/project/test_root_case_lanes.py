@@ -236,6 +236,37 @@ def genuine_lane(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, dict[s
     return root, census, bundle
 
 
+def test_original_coordinator_retains_safe_diagnostic_on_source_plan_refusal(tmp_path: Path) -> None:
+    root = tmp_path.resolve()
+    (root / "infrastructure/config").mkdir(parents=True)
+    (root / "pyproject.toml").write_text(
+        "[tool.template.root_acceptance]\nschema_version=3\n"
+        'policy="infrastructure/config/root-case-policy.json"\n'
+        'prerequisites="infrastructure/config/root-case-prerequisites.json"\n',
+        encoding="utf-8",
+    )
+    (root / "infrastructure/config/root-case-policy.json").write_text("{}", encoding="utf-8")
+    directory = root / "output/readiness/refused-coordinator"
+    bundle = _epoch_call(
+        produce_root_lane,
+        root,
+        directory,
+        census_bundle={},
+        lane="core",
+        timeout_seconds=60,
+    )
+    assert bundle == {
+        "role": "actual-root-lane",
+        "exit_code": 2,
+        "coordinator_artifact": bundle["coordinator_artifact"],
+        "diagnostic": "Root lane coordinator could not admit the source-owned launch contract or census",
+    }
+    native = json.loads((root / bundle["coordinator_artifact"]["path"]).read_bytes())
+    assert native["original_returncode"] == native["returncode"] == 2
+    assert native["bundle_artifact"] is None
+    assert not (directory / "lane-process.json").exists()
+
+
 @pytest.mark.parametrize("action_name", ["complete", "case-deadline", "cancel-removed"])
 def test_actual_thread_deadline_composes_with_native_guard_and_refuses_expiry_or_tamper(
     genuine_lane: tuple[Path, dict[str, Any], dict[str, Any]], tmp_path: Path, action_name: str

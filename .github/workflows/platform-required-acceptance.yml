@@ -64,6 +64,24 @@ jobs:
       - uses: ./.github/actions/setup-acceptance-model
       - uses: ./.github/actions/setup-ci-execution-user
         if: runner.os == 'Linux'
+      - name: Prepare the locked macOS 3.15 Root collection fixture cache
+        if: matrix.host == 'darwin' && matrix.python == '3.15'
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          interpreter="$PWD/.venv/bin/python"
+          fixture=$(mktemp -d "$RUNNER_TEMP/template-root-collection-cache.XXXXXX")
+          trap 'rm -r -- "$fixture"' EXIT
+          unset UV_FROZEN UV_OFFLINE UV_NO_SYNC VIRTUAL_ENV
+          UV_CACHE_DIR=$(uv cache dir)
+          export UV_CACHE_DIR
+          common=(--project "$PWD" --locked --no-python-downloads
+            --only-group dev --no-install-project --no-install-package desloppify
+            --python "$interpreter")
+          UV_PROJECT_ENVIRONMENT="$fixture/prepare" uv sync "${common[@]}"
+          UV_PROJECT_ENVIRONMENT="$fixture/verify" uv sync "${common[@]}" --offline
+          echo "UV_CACHE_DIR=$UV_CACHE_DIR" >> "$GITHUB_ENV"
       - name: Original complete Root observation
         continue-on-error: true
         env:

@@ -65,14 +65,24 @@ class _AdmissionError(ValueError):
     """Source-owned configuration refused before any actual test worker."""
 
 
+_ADMISSION_DIAGNOSTICS = {
+    "specification": "Root lane coordinator could not read or authenticate its original specification",
+    "source-plan": "Root lane coordinator could not admit the source-owned launch contract or census",
+    "worker-environment": "Root lane coordinator could not prepare the admitted worker environment",
+}
+
+
 def _coordinate(root: Path, snapshot_path: Path, expected: str) -> int:
     started = time.monotonic()
+    stage = "specification"
     try:
         reader = SnapshotReader(root)
         snapshot = reader.read(snapshot_path.relative_to(root).as_posix())
         if snapshot.sha256 != expected:
             raise ValueError("Root lane specification changed before actual coordinator admission")
+        stage = "source-plan"
         spec, admitted = admission(reader, snapshot)
+        stage = "worker-environment"
         directory = root / spec["directory"]
         deadline = started + spec["timeout_seconds"]
         command = lane_command(root, snapshot)
@@ -80,7 +90,7 @@ def _coordinate(root: Path, snapshot_path: Path, expected: str) -> int:
     except MissingRootCasePolicy:
         raise
     except (OSError, ValueError, TypeError, KeyError) as error:
-        raise _AdmissionError("Root lane source-owned admission refused") from error
+        raise _AdmissionError(_ADMISSION_DIAGNOSTICS[stage]) from error
     admitted_duration = time.monotonic() - started
     remaining = math.floor(spec["timeout_seconds"] - admitted_duration)
     if remaining < 1:
@@ -277,6 +287,10 @@ def produce_root_lane(
         and elapsed < timeout_seconds
     ):
         code = 2  # The source-owned coordinator refused configuration before case launch.
+        # Keep only an exact source-owned message in the failure bundle.
+        diagnostic = observed.stderr.strip()
+        if diagnostic in _ADMISSION_DIAGNOSTICS.values():
+            result["diagnostic"] = diagnostic
     if time.monotonic() - started >= timeout_seconds and code != 130:
         code = 124
     return {**result, "role": "actual-root-lane", "exit_code": code, "coordinator_artifact": native_binding}
@@ -299,7 +313,8 @@ def main(argv: list[str] | None = None) -> int:
         return 130
     except TimeoutError:
         return 124
-    except _AdmissionError:
+    except _AdmissionError as error:
+        print(error, file=sys.stderr)
         return 2
     except (OSError, ValueError, TypeError, KeyError, RuntimeError):
         return 1

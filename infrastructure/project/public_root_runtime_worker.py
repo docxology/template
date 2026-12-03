@@ -72,6 +72,7 @@ def coordinate(root: Path, spec_path: Path, expected_hash: str) -> int:
     portable_after = None
     codes: list[int] = []
     measured = measurement(root)
+    refused_operation = "census collection"
     try:
         limit = min(spec["census_timeout_seconds"], remaining(deadline, time.monotonic()))
         census_bundle = produce_root_census(root, directory / "census", timeout_seconds=limit)
@@ -80,6 +81,7 @@ def coordinate(root: Path, spec_path: Path, expected_hash: str) -> int:
             original = census_bundle.get("exit_code")
             codes.append(original if original in {124, 130, 75} else 1)
             raise _CensusStopped("original whole census did not succeed")
+        refused_operation = "census admission and portable origin verification"
         admitted = admit_plan(reader, census_bundle)
         from infrastructure.project.public_root_portable import observe_origin
 
@@ -100,6 +102,7 @@ def coordinate(root: Path, spec_path: Path, expected_hash: str) -> int:
         if not selected_units:
             codes.append(75)
             raise MissingRootCasePolicy("Root selected mode/host has no nonempty required applicability unit")
+        refused_operation = "applicability unit execution and readback"
         for index, unit in enumerate(units):
             blockers = lane_blockers(admitted, unit.id, spec["mode"])
             attempted = unit.id in selected_units
@@ -157,14 +160,18 @@ def coordinate(root: Path, spec_path: Path, expected_hash: str) -> int:
             records.append(row)
             if code in {124, 130}:
                 break
+        refused_operation = "coverage retention"
         if len(records) != len(units):
             diagnostic = "Root runtime stopped before its entire declared unit inventory was observed"
         elif precedence(codes) == 0:
             coverage_binding = write(root, directory / "coverage.json", report(measured), identity)
+        refused_operation = "runtime execution verification"
         verify_runtime_execution(root, root=root, scope="root")
+        refused_operation = "portable custody verification"
         portable_after = observe_origin(reader, original_census_spec, original_census_receipt["cases"])
         if portable_before != portable_after:
             raise ValueError("original portable custody changed during actual Root cases")
+        refused_operation = "final source, deliverables, runtime and root identity verification"
         current = RuntimeScope(root, "root")
         if (
             current.source_identity() != spec["source_identity"]
@@ -187,7 +194,7 @@ def coordinate(root: Path, spec_path: Path, expected_hash: str) -> int:
         diagnostic = "Required source-owned Root execution prerequisite is unavailable"
     except (OSError, ValueError, TypeError, KeyError, RuntimeError):
         codes.append(1)
-        diagnostic = "Original Root census, unit execution or independent readback refused"
+        diagnostic = f"Original Root {refused_operation} refused"
     code = precedence(codes)
     if time.monotonic() >= deadline and code != 130:
         code = 124
