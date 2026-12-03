@@ -13,7 +13,7 @@ import time
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from infrastructure.core.testing._ci_execution_files import MAX_BYTES
 from infrastructure.project.public_acceptance_evidence import MissingAuxiliaryProvider, write_json
@@ -158,7 +158,7 @@ def read_group(reader: SnapshotReader, binding: Any, gate: str, fingerprint: str
         raise ValueError("literature group omitted its original interpreter identity")
     requirements, faults = required_profile(reader.root, reader, fingerprint)
     _reader_time(reader)
-    if faults or plan["selection"] != selection(requirements, Path(scope).name):
+    if faults or plan["selection"] != selection(requirements, Path(cast(str, scope)).name):
         raise ValueError("literature group differs from the complete current Source cell")
     return plan
 
@@ -188,7 +188,7 @@ def completed_meta_prefix(native: dict[str, Any]) -> bool:
         and all(isinstance(result, dict) and result.get("status") == "passed" for result in results.values())
         and type(duration) in (int, float)
         and type(ceiling) is int
-        and 0 <= duration < ceiling <= 600
+        and 0 <= cast(int | float, duration) < ceiling <= 600
     )
 
 
