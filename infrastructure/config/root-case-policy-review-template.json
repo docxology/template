@@ -15365,7 +15365,7 @@
     },
     {
       "path": "tests/infra_tests/project/test_root_case_lanes.py",
-      "source_sha256": "81ac3369d1bb1062f374fada2e1d416ca572fa7b311d5739810415ee048e2384",
+      "source_sha256": "49674c29c18a795c2ade4bfd834e82609db95764abf4e9f33647716c107045e4",
       "families": [
         "tests/infra_tests/project/test_root_case_lanes.py::test_actual_case_timer_is_typed_and_early_callback_or_failure_text_is_not_timeout",
         "tests/infra_tests/project/test_root_case_lanes.py::test_actual_independent_external_chunks_overlap_and_refuse_rehashed_excess_concurrency",
@@ -15375,12 +15375,13 @@
         "tests/infra_tests/project/test_root_case_lanes.py::test_actual_source_owned_policy_and_prerequisites_cannot_be_replaced",
         "tests/infra_tests/project/test_root_case_lanes.py::test_actual_thread_deadline_composes_with_native_guard_and_refuses_expiry_or_tamper",
         "tests/infra_tests/project/test_root_case_lanes.py::test_consistently_rehashed_original_lane_evidence_cannot_waive_contract",
+        "tests/infra_tests/project/test_root_case_lanes.py::test_original_coordinator_retains_safe_diagnostic_on_source_plan_refusal",
         "tests/infra_tests/project/test_root_case_lanes.py::test_real_case_cannot_redirect_coverage_evidence_outside_confined_run",
         "tests/infra_tests/project/test_root_case_lanes.py::test_real_case_exit_without_receipt_cannot_pass",
         "tests/infra_tests/project/test_root_case_lanes.py::test_real_case_physical_root_replacement_refuses_writes_with_identical_source_bytes",
         "tests/infra_tests/project/test_root_case_lanes.py::test_required_live_lane_stays_blocked_without_execution"
       ],
-      "family_observations_sha256": "015afb4359c5b3654ffe4cc0e7bb41816bef1c821c40eda498f54e70b25ee781",
+      "family_observations_sha256": "4f918a0545c1a6f944f78f47a2784ddec84940295cc71d4cc7018dc805aea3e2",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -15390,7 +15391,12 @@
         {
           "line": 1,
           "path": "tests/infra_tests/project/test_root_case_lanes.py",
-          "source_sha256": "81ac3369d1bb1062f374fada2e1d416ca572fa7b311d5739810415ee048e2384"
+          "source_sha256": "49674c29c18a795c2ade4bfd834e82609db95764abf4e9f33647716c107045e4"
+        },
+        {
+          "path": "tests/infra_tests/project/test_root_case_lanes.py",
+          "source_sha256": "49674c29c18a795c2ade4bfd834e82609db95764abf4e9f33647716c107045e4",
+          "line": 239
         }
       ]
     },
@@ -28666,10 +28672,12 @@
     },
     {
       "path": "tests/infra_tests/reporting/test_native_original_launch_correctness.py",
-      "source_sha256": "2cfa70dec6e018c662ee2c88814ab21f1d5342ba358144a82caa4e26d95c9d94",
+      "source_sha256": "47c73006fd2952bdd1fd90423e9ed3a0de7cac010f5d2eb5f2abe2f3a3d3fbd0",
       "families": [
         "tests/infra_tests/reporting/test_native_original_launch_correctness.py::test_actual_cold_selected_root_runtime_overrides_missing_or_wrong_ambient_nomination",
         "tests/infra_tests/reporting/test_native_original_launch_correctness.py::test_actual_popen_environment_matches_held_source_commitment_and_refuses_changed_digest",
+        "tests/infra_tests/reporting/test_native_original_launch_correctness.py::test_citation_tool_cannot_use_the_pair_ceiling_by_claiming_the_renderer_purpose",
+        "tests/infra_tests/reporting/test_native_original_launch_correctness.py::test_crossref_pair_ceiling_is_scoped_to_the_combined_renderer",
         "tests/infra_tests/reporting/test_native_original_launch_correctness.py::test_crossref_timing_preserves_the_admitted_deadline_and_is_scoped",
         "tests/infra_tests/reporting/test_native_original_launch_correctness.py::test_distribution_identity_preserves_standard_header_parsing",
         "tests/infra_tests/reporting/test_native_original_launch_correctness.py::test_genuine_pandoc_terminal_success_and_fail_closed_controls",
@@ -28683,7 +28691,7 @@
         "tests/infra_tests/reporting/test_native_original_launch_correctness.py::test_stage_launch_retains_exact_nearer_or_expired_original_deadline",
         "tests/infra_tests/reporting/test_native_original_launch_correctness.py::test_terminal_roster_refuses_unclosed_or_aliased_images"
       ],
-      "family_observations_sha256": "cdf89bff4b5f15b2ea16ba59d3a26894930c6fc186b1f2d1f7d2ed5362a48077",
+      "family_observations_sha256": "1056083da350af6ef03e694a3d4045e5ffff8d87290e7e6ff29cba696ae73886",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -28701,14 +28709,24 @@
       ],
       "evidence": [
         {
-          "line": 99,
+          "line": 100,
           "path": "tests/infra_tests/reporting/test_native_original_launch_correctness.py",
-          "source_sha256": "2cfa70dec6e018c662ee2c88814ab21f1d5342ba358144a82caa4e26d95c9d94"
+          "source_sha256": "47c73006fd2952bdd1fd90423e9ed3a0de7cac010f5d2eb5f2abe2f3a3d3fbd0"
         },
         {
-          "line": 667,
+          "line": 692,
           "path": "tests/infra_tests/reporting/test_native_original_launch_correctness.py",
-          "source_sha256": "2cfa70dec6e018c662ee2c88814ab21f1d5342ba358144a82caa4e26d95c9d94"
+          "source_sha256": "47c73006fd2952bdd1fd90423e9ed3a0de7cac010f5d2eb5f2abe2f3a3d3fbd0"
+        },
+        {
+          "path": "tests/infra_tests/reporting/test_native_original_launch_correctness.py",
+          "source_sha256": "47c73006fd2952bdd1fd90423e9ed3a0de7cac010f5d2eb5f2abe2f3a3d3fbd0",
+          "line": 215
+        },
+        {
+          "path": "tests/infra_tests/reporting/test_native_original_launch_correctness.py",
+          "source_sha256": "47c73006fd2952bdd1fd90423e9ed3a0de7cac010f5d2eb5f2abe2f3a3d3fbd0",
+          "line": 211
         }
       ]
     },

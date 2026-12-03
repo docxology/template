@@ -105,7 +105,15 @@ def prepare(root: Path) -> dict[str, Any]:
             or result.custody_refused
             or result.command_error
         ):
-            raise ValueError("original native asset download did not complete successfully")
+            # Hosted runners retain the exception even if their local process receipt disappears.
+            # Keep raw subprocess output in the confined receipt because it can describe local routing.
+            raise ValueError(
+                f"original native asset download did not complete successfully for {name} "
+                f"(exit_code={result.returncode}, original_exit_code={result.original_returncode}, "
+                f"timed_out={result.timed_out}, custody_refused={result.custody_refused}, "
+                f"command_error_present={bool(result.command_error)}, "
+                f"process_receipt_sha256={process['sha256']})"
+            )
         verify_archive(path, row["integrity"])
         observations[name] = {
             **row,
