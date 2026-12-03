@@ -617,10 +617,11 @@ jobs:
           export = Path(os.environ["TEMPLATE_CI_ARTIFACT_DIRECTORY"])
           original = export / "auxiliary-linux" / CELL
 
-          def read_json(path, max_bytes=2 * 1024 * 1024):
+          def read_json(path, max_bytes=2 * 1024 * 1024, *, wrap_attempts=False):
               try:
                   content = read_bytes_confined(export, path, max_bytes=max_bytes)
-                  return json_object_from_bytes(content), hashlib.sha256(content).hexdigest()
+                  document = b'{"attempts":' + content + b'}' if wrap_attempts else content
+                  return json_object_from_bytes(document), hashlib.sha256(content).hexdigest()
               except (OSError, ValueError, RecursionError):
                   return {}, None
 
@@ -674,6 +675,23 @@ jobs:
                   "bounded configured OpenAlex discovery retained no citation-complete records": "openalex-no-complete-citations",
                   "none of the bounded retrieved candidates supplied identity-bound CC-BY-4.0 full text": "no-licensed-fulltext",
                   "source or consumed artifact changed during acceptance": "source-or-consumed-evidence-changed",
+                  **dict.fromkeys((
+                      "LiteratureFailed: PMC ID Converter did not return one exact DOI record",
+                      "LiteratureFailed: PMC ID Converter returned a malformed DOI record",
+                      "LiteratureFailed: PMC ID Converter record does not identify the selected DOI",
+                      "LiteratureFailed: PMC ID Converter returned a malformed PMCID",
+                  ), "pmc-id-binding-invalid"),
+                  **dict.fromkeys((
+                      "LiteratureFailed: PMC Open Archives returned unsafe or malformed XML",
+                      "LiteratureFailed: PMC Open Archives response is not OAI-PMH",
+                      "LiteratureFailed: PMC Open Archives did not return one record",
+                      "LiteratureFailed: PMC Open Archives header does not identify the selected PMCID",
+                      "LiteratureFailed: PMC Open Archives metadata does not contain one JATS article",
+                      "LiteratureFailed: PMC Open Archives JATS article lacks unique article metadata",
+                      "LiteratureFailed: PMC Open Archives JATS article does not identify the selected PMCID",
+                      "LiteratureFailed: PMC Open Archives JATS article does not identify the selected DOI",
+                      "LiteratureFailed: PMC Open Archives JATS article lacks a unique body",
+                  ), "pmc-oai-record-invalid"),
               }
               issues = as_list(native.get("issues"))
               results = as_object(native.get("producer_results"))
@@ -690,7 +708,35 @@ jobs:
               }
               summary["literature"] = literature
               files = as_object(custody.get("files"))
-              http_path = re.compile(r"(phase_[0-2]_retrieval(?:_doi_[0-2])?|fulltext_[0-2]_(?:[0-9]{1,2}|lookup|xml))/http\.json")
+              attempts_member = "fulltext_attempts.json"
+              if attempts_member in files:
+                  attempt_document, digest = read_json(
+                      retained / attempts_member, max_bytes=64 * 1024, wrap_attempts=True
+                  )
+                  if digest is not None and digest == as_object(files[attempts_member]).get("sha256"):
+                      pmc_attempt_codes = {
+                          "PMC ID Converter returned no record for the selected DOI": "pmc-id-unavailable",
+                          "PMC ID Converter returned no PMCID for the selected DOI": "pmc-id-unavailable",
+                          "PMC Open Archives supplied no full-text record for the selected PMCID": "pmc-oai-unavailable",
+                          "PMC Open Archives record is deleted": "pmc-oai-unavailable",
+                          "full-text XML does not supply explicit CC-BY-4.0 license evidence": "pmc-oai-license-missing",
+                          "unpaid worker unavailable or deadline exceeded; execution.json retains diagnostics":
+                              "pmc-worker-unavailable-or-timeout",
+                      }
+                      for row in as_list(attempt_document.get("attempts"))[:15]:
+                          attempt = as_object(row)
+                          reason = attempt.get("reason")
+                          if (
+                              attempt.get("provider") == "ncbi-pmc-oai"
+                              and attempt.get("status") == "blocked"
+                              and isinstance(reason, str)
+                          ):
+                              code = pmc_attempt_codes.get(reason)
+                              if code and code not in literature["issue_codes"]:
+                                  literature["issue_codes"].append(code)
+              http_path = re.compile(
+                  r"(phase_[0-2]_retrieval(?:_doi_[0-2])?|fulltext_[0-2]_(?:[0-9]{1,2}|lookup|xml|pmc_id|pmc_oai))/http\.json"
+              )
               matching = [name for name in sorted(files) if http_path.fullmatch(name)]
               for name in matching[:40]:
                   http, digest = read_json(retained / name, max_bytes=64 * 1024)

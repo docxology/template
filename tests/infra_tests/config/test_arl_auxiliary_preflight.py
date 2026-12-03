@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import shlex
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -122,6 +126,111 @@ def test_auxiliary_carriers_preserve_hidden_pipeline_originals_in_the_exact_expo
     assert export["if"] == "always()"
     assert "infrastructure.core.testing.ci_execution_user export" in export["run"]
     assert steps.index(export) < steps.index(upload)
+
+
+def test_failed_arl_summary_preserves_only_bounded_pmc_diagnostics(tmp_path: Path) -> None:
+    from infrastructure.project.public_acceptance_literature_group import CELL
+
+    workflow = _workflow("platform-required-acceptance.yml")
+    steps = workflow["jobs"]["auxiliary-original"]["steps"]
+    step = next(step for step in steps if step.get("id") == "arl_diagnostic")
+    source = step["run"].split("<<'PYTHON'\n", 1)[1].removesuffix("\nPYTHON\n")
+
+    export = tmp_path / "export"
+    target = tmp_path / "runner"
+    target.mkdir()
+    original = export / "auxiliary-linux" / CELL
+    gate = original / "002"
+    retained = gate / "literature-originals"
+    retained.mkdir(parents=True)
+
+    def write(path: Path, value: object) -> str:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        data = json.dumps(value).encode()
+        path.write_bytes(data)
+        return hashlib.sha256(data).hexdigest()
+
+    sentinel = "https://provider-content.invalid/PRIVATE-PROVIDER-RESPONSE"
+    write(original / "receipt.json", {"exit_code": 75, "source_current": True})
+    native_digest = write(
+        retained / "receipt.json",
+        {
+            "status": "blocked",
+            "issues": [
+                "LiteratureFailed: PMC Open Archives JATS article does not identify the selected DOI",
+                sentinel,
+            ],
+        },
+    )
+    attempts_member = "fulltext_attempts.json"
+    files = {
+        attempts_member: {
+            "sha256": write(
+                retained / attempts_member,
+                [
+                    {
+                        "provider": "ncbi-pmc-oai",
+                        "status": "blocked",
+                        "reason": "PMC ID Converter returned no record for the selected DOI",
+                        "url": sentinel,
+                    },
+                    {
+                        "provider": "ncbi-pmc-oai",
+                        "status": "blocked",
+                        "reason": "full-text XML does not supply explicit CC-BY-4.0 license evidence",
+                        "body": sentinel,
+                    },
+                    {"provider": "ncbi-pmc-oai", "status": "blocked", "reason": sentinel},
+                ],
+            )
+        }
+    }
+    for operation, status, code in (
+        ("fulltext_0_pmc_id", "passed", 200),
+        ("fulltext_0_pmc_oai", "blocked", 503),
+        ("fulltext_3_pmc_oai", "passed", 200),
+        ("fulltext_1_pmc_oai", "passed", 200),
+    ):
+        path = f"{operation}/http.json"
+        digest = write(
+            retained / path,
+            {"status": status, "status_code": code, "requested_url": sentinel, "diagnostic": sentinel},
+        )
+        files[path] = {"sha256": "0" * 64 if operation == "fulltext_1_pmc_oai" else digest}
+    write(gate / "literature-originals.json", {"original_receipt": {"sha256": native_digest}, "files": files})
+
+    subprocess.run(
+        [sys.executable, "-B", "-c", source],
+        cwd=ROOT,
+        env={
+            "TEMPLATE_CI_ARTIFACT_DIRECTORY": str(export),
+            "RUNNER_TEMP": str(target),
+            "GITHUB_RUN_ID": "123",
+            "GITHUB_RUN_ATTEMPT": "1",
+            "GITHUB_SHA": "a" * 40,
+        },
+        check=True,
+        timeout=20,
+    )
+    compact = (target / "template-failed-auxiliary-summary.json").read_text()
+    assert sentinel not in compact
+    report = json.loads(compact)
+    assert report["release_acceptance_granted"] is False
+    literature = report["literature"]
+    assert literature["issue_codes"] == ["pmc-oai-record-invalid", "pmc-id-unavailable", "pmc-oai-license-missing"]
+    assert literature["http"] == [
+        {
+            "operation": operation,
+            "status": status,
+            "http_status": code,
+            "attempt_http_statuses": [],
+            "publisher_challenge": None,
+        }
+        for operation, status, code in (
+            ("fulltext_0_pmc_id", "passed", 200),
+            ("fulltext_0_pmc_oai", "blocked", 503),
+        )
+    ]
 
 
 def test_downloaded_original_mode_is_exclusive_same_sha_and_read_only() -> None:
