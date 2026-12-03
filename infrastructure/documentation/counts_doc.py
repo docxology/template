@@ -35,6 +35,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -148,19 +149,24 @@ def _exemplar_collected_count(repo_root: Path, name: str) -> int:
     # path and survive checkout moves, while the resolved interpreter remains
     # usable; routing through the module therefore makes counts derivation
     # relocation-safe without deleting or repairing a user environment.
-    command = build_project_pytest_command(
-        project_root,
-        ["tests/", "--collect-only", "-q", "--no-cov"],
-    )
-    proc = subprocess.run(  # noqa: S603 - resolved uv executable, fixed arguments
-        command,
-        cwd=project_root,
-        env=environment,
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=300,
-    )
+    scratch_parent = Path(tempfile.gettempdir()).resolve()
+    if scratch_parent.is_relative_to(repo_root.resolve()):
+        raise ValueError("Exemplar collection scratch must be outside the repository")
+    # pytest-benchmark initializes file storage even during collection.
+    with tempfile.TemporaryDirectory(prefix="template-counts-collection-", dir=scratch_parent) as scratch:
+        command = build_project_pytest_command(
+            project_root,
+            ["tests/", "--collect-only", "-q", "--no-cov", f"--template-benchmark-storage={scratch}"],
+        )
+        proc = subprocess.run(  # noqa: S603 - selected interpreter, fixed arguments
+            command,
+            cwd=project_root,
+            env=environment,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=300,
+        )
     if proc.returncode != 0:
         raise RuntimeError(
             f"could not collect exemplar {name} (exit {proc.returncode}):\n"
