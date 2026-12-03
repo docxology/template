@@ -56,6 +56,30 @@ def _project(tmp_path: Path, config_text: str = CONFIG_YAML) -> Path:
     return root
 
 
+def test_experiment_tree_status_uses_the_audited_source_tree(tmp_path: Path) -> None:
+    from infrastructure.core.project_paths import find_repo_root
+
+    relative = Path("projects/templates/template_experiment_tree")
+    checked_in = find_repo_root() / relative
+    reference = tmp_path / "source-reference"
+    copied = reference / relative
+    marker = Path("infrastructure/core/project_paths.py")
+    (reference / marker).parent.mkdir(parents=True)
+    (reference / marker).write_bytes((find_repo_root() / marker).read_bytes())
+
+    standalone = tmp_path / "standalone" / relative
+    for project in (copied, standalone):
+        (project / "manuscript").mkdir(parents=True)
+        (project / "manuscript/config.yaml").write_bytes((checked_in / "manuscript/config.yaml").read_bytes())
+
+    readme = (checked_in / "README.md").read_text(encoding="utf-8")
+    assert status_report_is_current(readme, compile_publishing_status(copied))
+
+    standalone_report = compile_publishing_status(standalone)
+    assert not standalone_report.draft_source_url
+    assert "Repository: [docxology/template_experiment_tree]" in render_status_markdown(standalone_report)
+
+
 def test_compile_lists_every_registry_platform(tmp_path: Path) -> None:
     report = compile_publishing_status(_project(tmp_path))
     assert len(report.platforms) == len(PLATFORM_REGISTRY)

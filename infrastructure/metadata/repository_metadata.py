@@ -26,23 +26,34 @@ def normalized_repository_url(publication: Mapping[str, object] | None) -> str |
     return None
 
 
-def draft_source_repository_url(publication: Mapping[str, object], project_root: Path, repo_root: Path) -> str:
+def draft_source_repository_url(
+    publication: Mapping[str, object], project_root: Path, repo_root: Path | None = None
+) -> str:
     """Locate the public source for the canonical Experiment Tree draft.
 
     Its standalone repository is a planned destination. This guide route stays
     with the generator so manuscript configuration and compiled outputs agree.
+    Without an explicit repository root, identify the monorepo containing this
+    project. An installed worker can read a different Source tree than its own.
     """
     source_path = Path("projects/templates/template_experiment_tree")
     release_status = str(publication.get("release_status") or "").strip()
     status = str(publication.get("status") or "").strip().lower()
     if (
-        release_status == "unreleased"
-        and status == "draft"
-        and publication.get("github_repository") == "docxology/template_experiment_tree"
-        and project_root.resolve() == repo_root.resolve() / source_path
+        release_status != "unreleased"
+        or status != "draft"
+        or publication.get("github_repository") != "docxology/template_experiment_tree"
     ):
-        return f"https://github.com/docxology/template/tree/main/{source_path.as_posix()}"
-    return ""
+        return ""
+
+    project = project_root.resolve()
+    if repo_root is None:
+        repo_root = project.parent.parent.parent
+        if not (repo_root / "infrastructure" / "core" / "project_paths.py").is_file():
+            return ""
+    if project != repo_root.resolve() / source_path:
+        return ""
+    return f"https://github.com/docxology/template/tree/main/{source_path.as_posix()}"
 
 
 def github_release_tag(url: str | None, repository: str | None) -> str:
