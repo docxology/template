@@ -534,6 +534,7 @@ jobs:
           --auxiliary-workers 1
           --timeout-seconds 1800 --evidence-dir "output/readiness/auxiliary-linux/${{ matrix.cell }}"
       - name: Fail promptly for any unpassed project auxiliary obligation
+        id: auxiliary_outcome
         if: always()
         run: >-
           .venv/bin/python -m infrastructure.core.testing.ci_execution_user run
@@ -594,6 +595,134 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
+      - name: Summarize the failed literature original without provider contents
+        id: arl_diagnostic
+        if: ${{ !cancelled() && matrix.cell == 'template_advanced_literature_review' && steps.auxiliary_outcome.outcome == 'failure' && (steps.auxiliary.outcome == 'success' || steps.auxiliary.outcome == 'failure') }}
+        continue-on-error: true
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          .venv/bin/python -B - <<'PYTHON'
+          import hashlib
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          from infrastructure.core.files.secure_write import atomic_write_text_confined, read_bytes_confined
+          from infrastructure.project.public_acceptance_literature_group import CAPABILITIES, CELL, GATES, SCOPE
+          from infrastructure.reporting.release_readiness_snapshot import json_object_from_bytes
+
+          gate_names = (f"{SCOPE}:pipeline", f"{SCOPE}:domain", *GATES)
+          export = Path(os.environ["TEMPLATE_CI_ARTIFACT_DIRECTORY"])
+          original = export / "auxiliary-linux" / CELL
+
+          def read_json(path, max_bytes=2 * 1024 * 1024):
+              try:
+                  content = read_bytes_confined(export, path, max_bytes=max_bytes)
+                  return json_object_from_bytes(content), hashlib.sha256(content).hexdigest()
+              except (OSError, ValueError, RecursionError):
+                  return {}, None
+
+          def as_object(value):
+              return value if isinstance(value, dict) else {}
+
+          def as_list(value):
+              return value if isinstance(value, list) else []
+
+          def as_choice(value, allowed):
+              return value if type(value) is type(allowed[0]) and value in allowed else None
+
+          def http_status(value):
+              return value if type(value) is int and 100 <= value <= 599 else None
+
+          report, receipt_digest = read_json(original / "receipt.json")
+          report_gates = as_object(report.get("gates"))
+          summary = {
+              "schema_version": "template-failed-auxiliary-summary-v1",
+              "run_id": int(os.environ["GITHUB_RUN_ID"]),
+              "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+              "source_commit": os.environ["GITHUB_SHA"],
+              "cell": CELL,
+              "original_receipt_sha256": receipt_digest,
+              "exit_code": as_choice(report.get("exit_code"), (0, 1, 75)),
+              "source_current": as_choice(report.get("source_current"), (True, False)),
+              "deadline_exhausted": as_choice(report.get("deadline_exhausted"), (True, False)),
+              "release_acceptance_granted": False,
+              "gates": [],
+          }
+          for index, name in enumerate(gate_names):
+              member = original / f"{index:03d}" / "gate.json"
+              gate, digest = read_json(member)
+              reference = as_object(report_gates.get(name))
+              matched = digest is not None and gate.get("gate") == name and digest == reference.get("artifact_sha256")
+              details = as_object(gate.get("details")) if matched else {}
+              summary["gates"].append({
+                  "gate": name,
+                  "status": as_choice(reference.get("status"), ("pass", "fail", "blocked")),
+                  "gate_sha256": digest if matched else None,
+                  "execution_exit_code": as_choice(details.get("execution_exit_code"), (0, 1, 75, 124)),
+              })
+
+          gate_directory = original / f"{gate_names.index(GATES[0]):03d}"
+          retained = gate_directory / "literature-originals"
+          custody, _ = read_json(gate_directory / "literature-originals.json")
+          native, native_digest = read_json(retained / "receipt.json")
+          if native_digest is not None and native_digest == as_object(custody.get("original_receipt")).get("sha256"):
+              issue_codes = {
+                  "unpaid worker unavailable or deadline exceeded; execution.json retains diagnostics": "worker-unavailable-or-timeout",
+                  "bounded configured OpenAlex discovery retained no citation-complete records": "openalex-no-complete-citations",
+                  "none of the bounded retrieved candidates supplied identity-bound CC-BY-4.0 full text": "no-licensed-fulltext",
+                  "source or consumed artifact changed during acceptance": "source-or-consumed-evidence-changed",
+              }
+              issues = as_list(native.get("issues"))
+              results = as_object(native.get("producer_results"))
+              literature = {
+                  "original_receipt_sha256": native_digest,
+                  "status": as_choice(native.get("status"), ("passed", "failed", "blocked")),
+                  "issues_count": len(issues),
+                  "issue_codes": [issue_codes[issue] for issue in issues[:8] if isinstance(issue, str) and issue in issue_codes],
+                  "producer_statuses": {
+                      name: as_choice(as_object(results.get(name)).get("status"), ("passed", "failed", "blocked"))
+                      for name in CAPABILITIES
+                  },
+                  "http": [],
+              }
+              summary["literature"] = literature
+              files = as_object(custody.get("files"))
+              http_path = re.compile(r"(phase_[0-2]_retrieval(?:_doi_[0-2])?|fulltext_[0-2]_(?:[0-9]{1,2}|lookup|xml))/http\.json")
+              matching = [name for name in sorted(files) if http_path.fullmatch(name)]
+              for name in matching[:40]:
+                  http, digest = read_json(retained / name, max_bytes=64 * 1024)
+                  if digest is None or digest != as_object(files[name]).get("sha256"):
+                      continue
+                  literature["http"].append({
+                      "operation": name.split("/")[0],
+                      "status": as_choice(http.get("status"), ("passed", "incomplete", "blocked")),
+                      "http_status": http_status(http.get("status_code")),
+                      "attempt_http_statuses": [
+                          http_status(as_object(item).get("status_code")) for item in as_list(http.get("attempts"))[:3]
+                      ],
+                      "publisher_challenge": as_choice(http.get("diagnostic"), (
+                          "publisher requires a JavaScript client challenge", "publisher requires a Radware browser CAPTCHA",
+                      )),
+                  })
+
+          report_bytes = json.dumps(summary, indent=2, sort_keys=True, allow_nan=False) + "\n"
+          if len(report_bytes.encode()) > 64 * 1024:
+              raise SystemExit("Auxiliary diagnostic exceeds its byte budget.")
+          target = Path(os.environ["RUNNER_TEMP"])
+          atomic_write_text_confined(target, target / "template-failed-auxiliary-summary.json", report_bytes, mode=0o600)
+          PYTHON
+      - name: Retain the small literature failure summary
+        if: ${{ !cancelled() && steps.arl_diagnostic.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: failed-auxiliary-summary-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.cell }}
+          path: ${{ runner.temp }}/template-failed-auxiliary-summary.json
+          if-no-files-found: error
+          retention-days: 7
 
   # Historical roster-wide diagnostics remain available with sharding disabled.
   # A full roster has not been qualified within this single launcher clock.
