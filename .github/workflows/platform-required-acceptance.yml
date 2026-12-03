@@ -62,10 +62,7 @@ jobs:
         timeout-minutes: 10
         uses: ./.github/actions/setup-native-loader-fixture
       - uses: ./.github/actions/setup-acceptance-model
-      - uses: ./.github/actions/setup-ci-execution-user
-        if: runner.os == 'Linux'
-      - name: Prepare the locked macOS 3.15 Root collection fixture cache
-        if: matrix.host == 'darwin' && matrix.python == '3.15'
+      - name: Populate the locked Root collection fixture cache
         timeout-minutes: 10
         shell: bash
         run: |
@@ -76,12 +73,30 @@ jobs:
           unset UV_FROZEN UV_OFFLINE UV_NO_SYNC VIRTUAL_ENV
           UV_CACHE_DIR=$(uv cache dir)
           export UV_CACHE_DIR
-          common=(--project "$PWD" --locked --no-python-downloads
-            --only-group dev --no-install-project --no-install-package desloppify
-            --python "$interpreter")
-          UV_PROJECT_ENVIRONMENT="$fixture/prepare" uv sync "${common[@]}"
-          UV_PROJECT_ENVIRONMENT="$fixture/verify" uv sync "${common[@]}" --offline
+          UV_PROJECT_ENVIRONMENT="$fixture/prepare" uv sync --project "$PWD" --locked --no-python-downloads \
+            --only-group dev --no-install-project --no-install-package desloppify --python "$interpreter"
           echo "UV_CACHE_DIR=$UV_CACHE_DIR" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/setup-ci-execution-user
+        if: runner.os == 'Linux'
+      - name: Verify the locked Root collection fixture offline
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          verify_command=(bash -s)
+          if [ "$RUNNER_OS" = Linux ]; then
+            verify_command=(.venv/bin/python -m infrastructure.core.testing.ci_execution_user run
+              --state "$RUNNER_TEMP/template-ci-execution/state.json" -- "${verify_command[@]}")
+          fi
+          "${verify_command[@]}" <<'VERIFY_ROOT_CACHE'
+          set -euo pipefail
+          fixture=$(mktemp -d "$RUNNER_TEMP/template-root-collection-cache.XXXXXX")
+          trap 'rm -r -- "$fixture"' EXIT
+          unset UV_FROZEN VIRTUAL_ENV
+          .venv/bin/python -m venv --without-pip --symlinks "$fixture/verify"
+          UV_PROJECT_ENVIRONMENT="$fixture/verify" uv sync --project "$PWD" --locked --offline --no-python-downloads \
+            --only-group dev --no-install-project --no-install-package desloppify --python "$fixture/verify/bin/python"
+          VERIFY_ROOT_CACHE
       - name: Original complete Root observation
         continue-on-error: true
         env:
