@@ -293,6 +293,7 @@ class SourceCrossrefPair:
         self.deadline = filters[0].deadline
         self.environment = dict(filters[0].environment)
         self.completed: list[dict[str, str]] = []
+        self._observed_parent_tool: dict[str, str] | None = None
         if _enclosing_guard:
             self._verify_data()
         else:
@@ -307,7 +308,24 @@ class SourceCrossrefPair:
             self._verify_data()
 
     def _verify_data(self) -> None:
-        """Check both fixed filter records within one fresh Source interval."""
+        """Verify the live loader selection or the authenticated closed parent."""
+        self._verify_source_data()
+        if self._observed_parent_tool is None:
+            loader = self.reader.read(self.declaration["path"]).json_object()["parent_loader"]
+            if loader != _parent_loader_selection(self.parent_loader):
+                raise ValueError("paired filter changed its exact Source-selected parent audit overlay")
+        else:
+            from infrastructure.reporting.native_format_acceptance_evidence import _file
+
+            process = _file(self._observed_parent_tool, self.reader).json_object()
+            validate_pair_parent_environment(
+                {"declaration": self.declaration, "launcher": self.launcher, "slot": 1},
+                process,
+                self.reader,
+            )
+
+    def _verify_source_data(self) -> None:
+        """Check the fixed Source, compiler, declaration and filter records."""
         remaining(self.deadline)
         if (
             self.owner is None
@@ -329,9 +347,6 @@ class SourceCrossrefPair:
         ):
             raise ValueError("paired filter lost its concrete Source parent loader")
         self.parent_loader.compiled._verify_data(deadline=self.deadline)
-        loader = self.reader.read(self.declaration["path"]).json_object()["parent_loader"]
-        if loader != _parent_loader_selection(self.parent_loader):
-            raise ValueError("paired filter changed its exact Source-selected parent audit overlay")
         for item in self.filters:
             item._verify_data()
 
@@ -347,10 +362,18 @@ class SourceCrossrefPair:
         if owner is None:
             raise ValueError("paired filter lost its genuine live Source owner")
         with owner._verification_guard(self.reader, run_id=owner.run_id, deadline=self.deadline):
-            self._verify_data()
             if slot != len(self.completed) or slot not in (0, 1):
                 raise ValueError("paired filter cannot repeat or substitute a completed actual parent")
-            self.completed.append(self.filters[slot]._finish_data(parent_tool))
+            if slot == 0:
+                self._verify_data()
+            else:
+                # ToolAPI has reaped the observed parent and released its loader
+                # descriptor. Admit the actual ToolAPI record before closing.
+                self._verify_source_data()
+            completed = self.filters[slot]._finish_data(parent_tool)
+            if slot == 1:
+                self._observed_parent_tool = dict(parent_tool)
+            self.completed.append(completed)
             self._verify_data()
 
 
