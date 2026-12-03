@@ -287,11 +287,12 @@ class TestFindConfigFile:
     def test_lookup_rejects_traversal_project_name(self, tmp_path):
         assert find_config_file(tmp_path, "../outside") is None
 
-    def test_infer_project_name_covers_published_and_other_parents(self, tmp_path):
-        """projects/published/ and projects/other/ configs infer their project:
-        with a strict loader, a per-project schema extension for the inferred
-        name is applied without an explicit project_name, and unknown keys
-        still fail when the layout does not match a known parent."""
+    @pytest.mark.parametrize(
+        ("manuscript_dir", "project_name"),
+        [("manuscript", "demo"), ("docs/manuscript", "demo"), ("manuscript", "docs")],
+    )
+    def test_infer_project_name_covers_recognized_lifecycle_parents(self, tmp_path, manuscript_dir, project_name):
+        """Both manuscript layouts apply project keys only under known parents."""
         import yaml
 
         from infrastructure.core.config.loader import load_config
@@ -300,10 +301,10 @@ class TestFindConfigFile:
             register_project_schema_extension,
         )
 
-        register_project_schema_extension("demo", {"custom_demo_key": dict})
+        register_project_schema_extension(project_name, {"custom_demo_key": dict})
         try:
-            for parent in ("published", "other"):
-                config_file = tmp_path / "repo" / "projects" / parent / "demo" / "manuscript" / "config.yaml"
+            for parent in ("working", "published", "other"):
+                config_file = tmp_path / "repo" / "projects" / parent / project_name / manuscript_dir / "config.yaml"
                 config_file.parent.mkdir(parents=True)
                 config_file.write_text(
                     yaml.safe_dump({"custom_demo_key": {"k": "v"}}),
@@ -315,7 +316,7 @@ class TestFindConfigFile:
 
             # Negative control: an unrecognized parent breaks the inference,
             # so the extension is not applied and strict validation fails.
-            config_file = tmp_path / "repo" / "projects" / "elsewhere" / "demo" / "manuscript" / "config.yaml"
+            config_file = tmp_path / "repo" / "projects" / "elsewhere" / project_name / manuscript_dir / "config.yaml"
             config_file.parent.mkdir(parents=True)
             config_file.write_text(
                 yaml.safe_dump({"custom_demo_key": {"k": "v"}}),
