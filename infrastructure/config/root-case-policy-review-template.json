@@ -362,8 +362,9 @@
     },
     {
       "path": "tests/infra_tests/benchmark/test_template_benchmark_harness.py",
-      "source_sha256": "3b7c14494d786a38af4ce3058312578918603246f7a5e28ac648e147f7ccbde4",
+      "source_sha256": "d133262f360a1a2cf5a54253ad501691238c157f319847317f455f60a4c9564c",
       "families": [
+        "tests/infra_tests/benchmark/test_template_benchmark_harness.py::test_benchmark_evidence_grounding_checks_scoped_manuscript_identity",
         "tests/infra_tests/benchmark/test_template_benchmark_harness.py::test_checked_in_smoke_manifest_projects_resolve_on_disk",
         "tests/infra_tests/benchmark/test_template_benchmark_harness.py::test_load_benchmark_manifest",
         "tests/infra_tests/benchmark/test_template_benchmark_harness.py::test_load_benchmark_manifest_rejects_non_string_sequences",
@@ -381,7 +382,7 @@
         "tests/infra_tests/benchmark/test_template_benchmark_harness.py::test_weighted_manifest_score_applies_rubric_weights",
         "tests/infra_tests/benchmark/test_template_benchmark_harness.py::test_write_default_manifest_is_roster_complete_and_uses_compatible_rubric"
       ],
-      "family_observations_sha256": "ed1f836ae521b02ef80a5804193f4dbbd841ca0912435ea831120f3f7a96286c",
+      "family_observations_sha256": "35bb561741286498b3ec2d5f6d28da5fbab3b58407b03b58a4539652b68c1e24",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -391,7 +392,12 @@
         {
           "line": 1,
           "path": "tests/infra_tests/benchmark/test_template_benchmark_harness.py",
-          "source_sha256": "3b7c14494d786a38af4ce3058312578918603246f7a5e28ac648e147f7ccbde4"
+          "source_sha256": "d133262f360a1a2cf5a54253ad501691238c157f319847317f455f60a4c9564c"
+        },
+        {
+          "path": "tests/infra_tests/benchmark/test_template_benchmark_harness.py",
+          "source_sha256": "d133262f360a1a2cf5a54253ad501691238c157f319847317f455f60a4c9564c",
+          "line": 384
         }
       ]
     },
@@ -37466,7 +37472,7 @@
     },
     {
       "path": "tests/infra_tests/validation/test_evidence_registry.py",
-      "source_sha256": "1dddb2946767359300883ee07e815fafd4fe9369548a216f5bb1e6d202b38bde",
+      "source_sha256": "c90d3e8ecb62d8461610047bb3081cf8da0474814704aea76d907cbd57851e67",
       "families": [
         "tests/infra_tests/validation/test_evidence_registry.py::test_build_project_registry_bounds_raw_json_arrays_but_keeps_scalar_summaries",
         "tests/infra_tests/validation/test_evidence_registry.py::test_build_project_registry_collects_config_reports_and_nested_run_artifacts",
@@ -37508,6 +37514,7 @@
         "tests/infra_tests/validation/test_evidence_registry.py::test_registry_validates_internal_section_and_equation_references",
         "tests/infra_tests/validation/test_evidence_registry.py::test_registry_validates_supported_numbers_and_citations",
         "tests/infra_tests/validation/test_evidence_registry.py::test_scoped_claim_ledger_authorizes_verified_occurrence_and_rejects_copies_or_bare_integers",
+        "tests/infra_tests/validation/test_evidence_registry.py::test_scoped_number_requires_both_coordinates_and_excludes_unrelated_facts",
         "tests/infra_tests/validation/test_evidence_registry.py::test_stale_fact_fails_closed_in_strict_zone",
         "tests/infra_tests/validation/test_evidence_registry.py::test_stale_fact_tolerated_in_lenient_zone",
         "tests/infra_tests/validation/test_evidence_registry.py::test_strict_zones_fail_but_introduction_numbers_warn",
@@ -37517,7 +37524,7 @@
         "tests/infra_tests/validation/test_evidence_registry.py::test_write_evidence_registry_report",
         "tests/infra_tests/validation/test_evidence_registry.py::test_write_evidence_registry_report_preserves_stable_fact_timestamps"
       ],
-      "family_observations_sha256": "9d64ac4ce85ca8fa93e04f4f9d0d42ac6bc833cf88b6bc753f7b11f64b2142a7",
+      "family_observations_sha256": "417f126f676fcad91ed24f45ba7e7fc7a41e5fb52dcd345502cb1022f3a32e90",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -37549,37 +37556,42 @@
         {
           "line": 344,
           "path": "tests/infra_tests/validation/test_evidence_registry.py",
-          "source_sha256": "1dddb2946767359300883ee07e815fafd4fe9369548a216f5bb1e6d202b38bde"
+          "source_sha256": "c90d3e8ecb62d8461610047bb3081cf8da0474814704aea76d907cbd57851e67"
         },
         {
           "line": 383,
           "path": "tests/infra_tests/validation/test_evidence_registry.py",
-          "source_sha256": "1dddb2946767359300883ee07e815fafd4fe9369548a216f5bb1e6d202b38bde"
+          "source_sha256": "c90d3e8ecb62d8461610047bb3081cf8da0474814704aea76d907cbd57851e67"
         },
         {
           "line": 443,
           "path": "tests/infra_tests/validation/test_evidence_registry.py",
-          "source_sha256": "1dddb2946767359300883ee07e815fafd4fe9369548a216f5bb1e6d202b38bde"
+          "source_sha256": "c90d3e8ecb62d8461610047bb3081cf8da0474814704aea76d907cbd57851e67"
         },
         {
           "line": 497,
           "path": "tests/infra_tests/validation/test_evidence_registry.py",
-          "source_sha256": "1dddb2946767359300883ee07e815fafd4fe9369548a216f5bb1e6d202b38bde"
+          "source_sha256": "c90d3e8ecb62d8461610047bb3081cf8da0474814704aea76d907cbd57851e67"
         },
         {
           "line": 514,
           "path": "tests/infra_tests/validation/test_evidence_registry.py",
-          "source_sha256": "1dddb2946767359300883ee07e815fafd4fe9369548a216f5bb1e6d202b38bde"
+          "source_sha256": "c90d3e8ecb62d8461610047bb3081cf8da0474814704aea76d907cbd57851e67"
         },
         {
           "line": 525,
           "path": "tests/infra_tests/validation/test_evidence_registry.py",
-          "source_sha256": "1dddb2946767359300883ee07e815fafd4fe9369548a216f5bb1e6d202b38bde"
+          "source_sha256": "c90d3e8ecb62d8461610047bb3081cf8da0474814704aea76d907cbd57851e67"
         },
         {
           "line": 535,
           "path": "tests/infra_tests/validation/test_evidence_registry.py",
-          "source_sha256": "1dddb2946767359300883ee07e815fafd4fe9369548a216f5bb1e6d202b38bde"
+          "source_sha256": "c90d3e8ecb62d8461610047bb3081cf8da0474814704aea76d907cbd57851e67"
+        },
+        {
+          "path": "tests/infra_tests/validation/test_evidence_registry.py",
+          "source_sha256": "c90d3e8ecb62d8461610047bb3081cf8da0474814704aea76d907cbd57851e67",
+          "line": 1093
         }
       ]
     },

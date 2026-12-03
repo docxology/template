@@ -126,6 +126,10 @@ def _register_numbers_from_yaml(
         payload = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError):
         return
+    if _is_claim_ledger_path(yaml_path):
+        claims = payload.get("claims", payload) if isinstance(payload, dict) else payload
+        if isinstance(claims, list):
+            claims[:] = [None if isinstance(row, dict) and "manuscript_occurrences" in row else row for row in claims]
     relative = _relative_to_project(yaml_path, project_root)
     for value_path, value in _walk_json(payload):
         if isinstance(value, bool):

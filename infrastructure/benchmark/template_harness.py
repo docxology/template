@@ -304,13 +304,22 @@ def _read_validation_report(project_root: Path) -> dict[str, Any]:
 
 def _check_evidence_grounding(project_root: Path) -> list[str]:
     registry = build_project_evidence_registry(project_root)
-    text = "\n".join(_read_manuscript_markdown(project_root))
-    if not text.strip():
+    manuscripts = _read_manuscript_markdown(project_root)
+    if not any(text.strip() for _, text in manuscripts):
         return ["no manuscript markdown found for evidence grounding"]
-    report = validate_text_against_registry(text, registry)
+    if any(fact.occurrences for fact in registry.facts("number")):
+        root = project_root.resolve()
+        errors = []
+        for path, text in manuscripts:
+            resolved = path.resolve()
+            identity = resolved.relative_to(root).as_posix() if resolved.is_relative_to(root) else None
+            errors.extend(validate_text_against_registry(text, registry, manuscript_path=identity).errors)
+    else:
+        text = "\n".join(text for _, text in manuscripts)
+        errors = validate_text_against_registry(text, registry).errors
     issues: list[str] = []
-    numbers = [issue.value for issue in report.errors if issue.kind == "number"]
-    citations = [issue.value for issue in report.errors if issue.kind == "citation"]
+    numbers = [issue.value for issue in errors if issue.kind == "number"]
+    citations = [issue.value for issue in errors if issue.kind == "citation"]
     if numbers:
         issues.append(f"unsupported numbers: {', '.join(numbers)}")
     if citations:
@@ -461,14 +470,14 @@ def _manifest_to_dict(manifest: BenchmarkManifest) -> dict[str, Any]:
     return payload
 
 
-def _read_manuscript_markdown(project_root: Path) -> list[str]:
+def _read_manuscript_markdown(project_root: Path) -> list[tuple[Path, str]]:
     manuscript_dir = project_root / "manuscript"
     if not manuscript_dir.exists():
         return []
-    texts: list[str] = []
+    texts: list[tuple[Path, str]] = []
     for markdown_path in sorted(manuscript_dir.rglob("*.md")):
         try:
-            texts.append(markdown_path.read_text(encoding="utf-8"))
+            texts.append((markdown_path, markdown_path.read_text(encoding="utf-8")))
         except OSError:
             continue
     return texts

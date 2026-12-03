@@ -1088,3 +1088,40 @@ def test_empty_manuscript_occurrences_fails_closed_and_cli_enforces_paths(tmp_pa
     assert fail_exit.value.code == 1
     report_payload = json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))
     assert report_payload["unsupported_numbers"] == ["7.04"]
+
+
+def test_scoped_number_requires_both_coordinates_and_excludes_unrelated_facts(tmp_path: Path) -> None:
+    path = "manuscript/01_results.md"
+    line = "Reported assets were $7.04 million."
+    digest = hashlib.sha256(line.encode()).hexdigest()
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "claim_ledger.yaml").write_text(
+        json.dumps(
+            {
+                "claims": [
+                    {
+                        "claim_id": "assets",
+                        "kind": "number",
+                        "value": 7.04,
+                        "manuscript_occurrences": [{"path": path, "line_sha256": digest, "count": 1}],
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    registry = build_project_evidence_registry(tmp_path)
+    assert all(fact.source_tier != "configuration" for fact in registry.facts("number"))
+    registry.add(EvidenceFact("number", "7.04", "Unrelated compound result"))
+    assert not registry.has("number", "7.04")
+    assert not registry.has("number", "7.04", line_sha256=digest)
+    assert not registry.has("number", "7.04", manuscript_path=path)
+    assert registry.has("number", "7.04", manuscript_path=path, line_sha256=digest)
+    assert validate_text_against_registry(line, registry, strict=True, manuscript_path=path).errors == []
+    copy = "Another bank recorded $7.04 million."
+    assert unsupported_number_tokens(validate_text_against_registry(copy, registry, strict=True)) == ["7.04"]
+    for alias in ("7.04%", "7.04000001"):
+        assert not VerifiedEvidenceRegistry(
+            [EvidenceFact("number", "7.04", "Scoped ledger", occurrences=(ClaimOccurrence(path, digest),))]
+        ).has("number", alias, manuscript_path=path, line_sha256=digest)

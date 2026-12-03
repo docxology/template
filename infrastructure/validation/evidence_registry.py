@@ -89,7 +89,6 @@ class VerifiedEvidenceRegistry:
 
     def __init__(self, facts: Iterable[EvidenceFact] | None = None) -> None:
         self._facts: dict[str, dict[str, list[EvidenceFact]]] = {}
-        self._has_scoped_numbers = False
         for fact in facts or ():
             self.add(fact)
 
@@ -116,27 +115,12 @@ class VerifiedEvidenceRegistry:
 
     def _add_exact(self, fact: EvidenceFact) -> None:
         normalized = _normalize_number_value(fact.value) if fact.kind == "number" else _normalize_value(fact.value)
-        if fact.kind == "number" and fact.occurrences:
-            self._has_scoped_numbers = True
         self._facts.setdefault(fact.kind, {}).setdefault(normalized, []).append(fact)
 
     def has_scoped(self, kind: str, value: str) -> bool:
         """Return true when ``kind``/``value`` has any occurrence-scoped facts."""
         normalized = _normalize_number_value(value) if kind == "number" else _normalize_value(value)
-        if any(fact.occurrences for fact in self._facts.get(kind, {}).get(normalized, ())):
-            return True
-        if kind != "number" or not self._has_scoped_numbers:
-            return False
-        parsed = _parse_float_token(value)
-        if parsed is None:
-            return False
-        for facts in self._facts.get(kind, {}).values():
-            for fact in facts:
-                if not fact.occurrences:
-                    continue
-                if _float_matches_fact(parsed, fact):
-                    return True
-        return False
+        return any(fact.occurrences for fact in self._facts.get(kind, {}).get(normalized, ()))
 
     def has(
         self,
@@ -184,18 +168,19 @@ class VerifiedEvidenceRegistry:
             return fact.active and not fact.stale
 
         normalized = _normalize_number_value(value) if kind == "number" else _normalize_value(value)
+        scoped_number = kind == "number" and self.has_scoped(kind, value)
         direct = tuple(
             fact
             for fact in self._facts.get(kind, {}).get(normalized, ())
             if (not fresh_only or _fresh(fact))
+            and (not scoped_number or fact.occurrences)
             and _fact_matches_occurrence_context(
                 fact,
                 manuscript_path=manuscript_path,
                 line_sha256=line_sha256,
-                require_context=False,
             )
         )
-        if direct or kind != "number":
+        if direct or kind != "number" or scoped_number:
             return direct
         number = _parse_float_token(value)
         if number is None:
@@ -205,12 +190,7 @@ class VerifiedEvidenceRegistry:
             for fact in facts:
                 if fresh_only and not _fresh(fact):
                     continue
-                if not _fact_matches_occurrence_context(
-                    fact,
-                    manuscript_path=manuscript_path,
-                    line_sha256=line_sha256,
-                    require_context=True,
-                ):
+                if fact.occurrences:
                     continue
                 if _float_matches_fact(number, fact):
                     matches.append(fact)
@@ -369,9 +349,9 @@ def validate_text_against_registry(
         )
         for raw_number in () if bibliographic_table else _NUMBER_RE.findall(claim_line):
             number = _canonical_number_token(raw_number)
-            if _is_always_allowed_number(number):
-                continue
             is_scoped = registry.has_scoped("number", number)
+            if not is_scoped and _is_always_allowed_number(number):
+                continue
             if not is_scoped and number in seen_numbers:
                 continue
             if not is_scoped:
@@ -624,12 +604,11 @@ def _fact_matches_occurrence_context(
     *,
     manuscript_path: str | None,
     line_sha256: str | None,
-    require_context: bool,
 ) -> bool:
     if not fact.occurrences:
         return True
-    if manuscript_path is None and line_sha256 is None:
-        return not require_context
+    if manuscript_path is None or line_sha256 is None:
+        return False
     return any(
         _occurrence_matches(occ, manuscript_path=manuscript_path, line_sha256=line_sha256) for occ in fact.occurrences
     )
