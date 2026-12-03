@@ -76,6 +76,17 @@ jobs:
           UV_PROJECT_ENVIRONMENT="$fixture/prepare" uv sync --project "$PWD" --locked --no-python-downloads \
             --only-group dev --no-install-project --no-install-package desloppify --python "$interpreter"
           echo "UV_CACHE_DIR=$UV_CACHE_DIR" >> "$GITHUB_ENV"
+      - name: Prepare the pinned Lean toolchain for the Root build contract
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/shell/prepare_ci_lean.sh
+          (
+            cd projects/templates/template_active_inference/lean
+            ELAN_HOME="$HOME/.elan" "$HOME/.elan/bin/lake" --version
+          )
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - uses: ./.github/actions/setup-ci-execution-user
         if: runner.os == 'Linux'
       - name: Verify the locked Root collection fixture offline
