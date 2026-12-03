@@ -18,6 +18,17 @@ class StandalonePublicationRecord(Protocol):
     version_doi: str
     version_record: str
     published_artifacts: tuple[tuple[str, str], ...]
+    draft_source_url: str
+
+    @property
+    def github_repo_slug(self) -> str:
+        """Configured standalone destination."""
+        ...
+
+    @property
+    def distinct_github_release(self) -> tuple[str, str]:
+        """Configured GitHub release tag and permalink for a distinct DOI edition."""
+        ...
 
     @property
     def version_display(self) -> str:
@@ -44,11 +55,18 @@ def render_standalone_publication_block(record: StandalonePublicationRecord) -> 
     concept = _link(record.concept_doi, f"https://doi.org/{record.concept_doi}" if record.concept_doi else "")
     version = _link(record.version_doi, record.version_record)
     repository = _link(record.github_display_label, record.github_display_url)
-    extra = (
-        ", ".join(_link(platform, url) for platform, url in record.published_artifacts)
-        if record.published_artifacts
-        else "none declared"
-    )
+    repository_lines = [f"- Standalone repository: {repository}"]
+    if record.draft_source_url:
+        repository_lines = [f"- {repository}"]
+        if record.github_repo_slug:
+            repository_lines.append(f"- Planned standalone repository `{record.github_repo_slug}`")
+    github_tag, github_release = record.distinct_github_release
+    if github_tag:
+        repository_lines.append(f"- GitHub release {_link(github_tag, github_release)}")
+    additional = [
+        (platform, url) for platform, url in record.published_artifacts if not (platform == "github" and github_tag)
+    ]
+    extra = ", ".join(_link(platform, url) for platform, url in additional) if additional else "none declared"
     return "\n".join(
         [
             STANDALONE_BLOCK_BEGIN,
@@ -56,7 +74,7 @@ def render_standalone_publication_block(record: StandalonePublicationRecord) -> 
             "",
             "## Publication identity",
             "",
-            f"- Standalone repository: {repository}",
+            *repository_lines,
             f"- Intended / published version: `{record.version_display}`",
             f"- Stable concept DOI: {concept}",
             f"- Latest deposited version DOI: {version}",

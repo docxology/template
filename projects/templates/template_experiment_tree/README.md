@@ -69,20 +69,20 @@ nodes never change, in this repo or in a fork.
 Intended release: v0.2.0 — unreleased.
 No prior published release is recorded; repository links identify source only.
 
-Repository: [docxology/template_experiment_tree](https://github.com/docxology/template_experiment_tree)
+[Public source](https://github.com/docxology/template/tree/main/projects/templates/template_experiment_tree) | Planned standalone repository `docxology/template_experiment_tree`
 
 Publishing surface — 20 platforms, 0 published for the intended release:
 
 | Platform | Tier | Status | Reference | Credentials |
 | --- | --- | --- | --- | --- |
 | zenodo | first-class | ⚪ available | — | `ZENODO_API_TOKEN` |
-| github | first-class | ⚪ available | [docxology/template_experiment_tree](https://github.com/docxology/template_experiment_tree) | `GITHUB_TOKEN` |
+| github | first-class | ⚪ available | — | `GITHUB_TOKEN` |
 | arxiv | first-class | ⚪ available | — | — |
 | pypi | first-class | ⚪ available | — | `PYPI_TOKEN`, `TESTPYPI_TOKEN` |
 | ipfs_pinata | first-class | ⚪ available | — | `PINATA_JWT` |
 | ipfs_web3storage | first-class | ⚪ available | — | `WEB3_STORAGE_TOKEN` |
 | software_heritage | first-class | ⚪ available | — | — |
-| github_pages | first-class | ⚪ available | [docxology/template_experiment_tree](https://github.com/docxology/template_experiment_tree) | `GITHUB_TOKEN` |
+| github_pages | first-class | ⚪ available | — | `GITHUB_TOKEN` |
 | cloudflare_pages | first-class | ⚪ available | — | `CLOUDFLARE_API_TOKEN` |
 | netlify | first-class | ⚪ available | — | `NETLIFY_AUTH_TOKEN` |
 | huggingface_hub | first-class | ⚪ available | — | `HUGGINGFACE_TOKEN`, `HF_TOKEN` |

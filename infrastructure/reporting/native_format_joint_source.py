@@ -41,6 +41,7 @@ from infrastructure.reporting.native_source_external_admission import (
 from infrastructure.reporting.native_source_provider_bootstrap import (
     CLOSURE_SCHEMA,
     format_selected_sdk_native_bootstrap,
+    native_project_audit_roots,
 )
 from infrastructure.reporting.readiness_receipts import source_fingerprint
 from infrastructure.reporting.release_readiness_profile import required_profile
@@ -567,6 +568,7 @@ def validate_original_joint_launch(
             root / inputs["closure"]["directory"],
             _identity_pair(inputs["closure"]["identity"]),
             specification["deadline_monotonic"],
+            project_audit_roots=native_project_audit_roots(current, original.scope, original_root=root),
         ),
         *args,
     ]
@@ -636,10 +638,13 @@ def validate_retained_sdk_closure(
     inputs = specification["source_inputs"]
     origin_root = Path(observation["current_mirror"]["root"])
     origin_sdk = Path(observation["selected_sdk"]["package_root"])
+    project_roots = native_project_audit_roots(
+        operation.source.bindings.current_root, original.scope, original_root=origin_root
+    )
     prefix = raw.get("prefix")
     if (
         raw.get("selected_sdk_package_root") != str(origin_sdk)
-        or raw.get("source_roots") != [str(origin_sdk), *inputs["provider_roots"]]
+        or raw.get("source_roots") != [str(origin_sdk), *inputs["provider_roots"], *map(str, project_roots)]
         or raw.get("original_operation_deadline") != specification["deadline_monotonic"]
         or not isinstance(prefix, str)
         or not Path(prefix).is_absolute()
@@ -689,6 +694,11 @@ def validate_retained_sdk_closure(
         for key, digest in sdk_files.items()
         if key.startswith("infrastructure/") and key.endswith(".py")
     }
+    for name, kind, digest in operation.source.source_records:
+        if kind == "file" and name.endswith(".py"):
+            path = origin_root / name
+            if any(path.is_relative_to(root) for root in project_roots):
+                expected_sources[str(path)] = digest
     from infrastructure.project.installed_acceptance_artifacts import (
         inspect_wheel_bytes,
     )
@@ -753,7 +763,9 @@ def validate_retained_sdk_closure(
             or filename in seen_sources
             or expected_sources.get(filename) != hashlib.sha256(source).hexdigest()
         ):
-            raise ValueError("native retained executed source differs from independently admitted SDK/provider bytes")
+            raise ValueError(
+                "native retained executed source differs from independently admitted Source/SDK/provider bytes"
+            )
         seen_sources.add(filename)
         runs = row["runs"]
         if not isinstance(runs, list) or not runs:

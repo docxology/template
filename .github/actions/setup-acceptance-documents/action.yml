@@ -410,6 +410,26 @@ runs:
           sudo install -d -m 755 "$fonts"
           sudo tar -xzf "$archive" -C "$fonts"
           sudo fc-cache -f "$fonts"
+          # Native workers discard TTFONTS. The selected TeX installation
+          # must find the verified file-named faces through its own search tree.
+          texmf_local=$(env -u TTFONTS kpsewhich -var-value=TEXMFLOCAL)
+          test "$texmf_local" = /usr/local/share/template-texlive-2025-final/texmf-local
+          tex_fonts="$texmf_local/fonts/truetype/public/template-acceptance-juliamono"
+          test ! -e "$tex_fonts"
+          test ! -L "$tex_fonts"
+          sudo install -d -m 755 "$tex_fonts"
+          juliamono_faces=(JuliaMono-Regular.ttf JuliaMono-Bold.ttf JuliaMono-RegularItalic.ttf JuliaMono-BoldItalic.ttf)
+          for face in "${juliamono_faces[@]}"; do
+            sudo install -m 644 "$fonts/$face" "$tex_fonts/$face"
+          done
+          mktexlsr_tool=$(command -v mktexlsr)
+          test "$mktexlsr_tool" = /usr/local/share/template-texlive-2025-final/bin/x86_64-linux/mktexlsr
+          sudo "$mktexlsr_tool" "$texmf_local"
+          for face in "${juliamono_faces[@]}"; do
+            resolved=$(env -u TTFONTS kpsewhich "$face")
+            test "$resolved" = "$tex_fonts/$face"
+            cmp "$fonts/$face" "$resolved"
+          done
           font_probe_home=$(mktemp -d "$RUNNER_TEMP/template-font-probe.XXXXXX")
           HOME="$font_probe_home" fc-match --format '%{family}\n' JuliaMono | grep -Fx JuliaMono
         else

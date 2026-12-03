@@ -32,6 +32,7 @@ from infrastructure.core.implementation_custody import (
     source_file_bytes,
     verify_implementation_custody,
 )
+from infrastructure.project.public_acceptance_scope import RuntimeScope
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_source_external_admission import (
     NativeSourceContext,
@@ -315,6 +316,21 @@ def format_selected_sdk_native_script(python: str, body: str) -> bytes:
     return ("#!/bin/sh\n'''exec' " + shlex.quote(python) + " -I \"$0\" \"$@\"\n' '''\n" + body).encode()
 
 
+def native_project_audit_roots(
+    current_root: Path, scope: str, *, original_root: Path | None = None
+) -> tuple[Path, ...]:
+    """Project the selected suite's exact Python roots without reopening the original."""
+    selected = RuntimeScope(current_root, scope)
+    if selected.name == "root":
+        raise ValueError("native project audit requires one canonical exemplar")
+    roots = selected.python_roots()
+    if any(path.is_symlink() or not path.is_file() for path in roots[3:]):
+        raise ValueError("native project audit requires exact root Python files")
+    if original_root is None:
+        return roots
+    return tuple(original_root / path.relative_to(selected.root) for path in roots)
+
+
 def format_selected_sdk_native_bootstrap(
     hook_bytes: bytes,
     sdk_package_root: Path,
@@ -326,21 +342,24 @@ def format_selected_sdk_native_bootstrap(
     deadline: float,
     *,
     required_worker_module: str = NATIVE_WORKER_MODULE,
+    project_audit_roots: tuple[Path, ...] = (),
 ) -> str:
     """Pure original command reconstruction from separately admitted hook bytes.
 
-    provider_audit_roots must come from genuine existing runtime-provider
-    admission. Audit coverage itself grants no provider/source authority.
+    Project audit roots come from the selected suite's owned Source paths.
+    Existing runtime-provider admission remains a separate caller obligation.
+    Audit coverage itself grants no provider/source authority.
     Original producer paths are labels here; current readers admit separately.
     """
     _worker_module(required_worker_module)
     worker_keyword = (
         "" if required_worker_module == NATIVE_WORKER_MODULE else f",required_worker_module={required_worker_module!r}"
     )
+    audit_roots = (*provider_audit_roots, *project_audit_roots)
     audit = _format_bytecode_audit_bootstrap(
         hook_bytes,
         sdk_package_root / "core/bytecode_audit.py",
-        (sdk_package_root, *provider_audit_roots),
+        (sdk_package_root, *audit_roots),
         None,
     )
     package_root = str(sdk_package_root)
@@ -414,7 +433,7 @@ def format_selected_sdk_native_bootstrap(
         "retain_selected_sdk_execution_closure\n"
         "   retain_selected_sdk_execution_closure(\n"
         f"    _audit_scope,_audit_bytes,Path({package_root!r}),"
-        f"tuple(Path(root) for root in {tuple(str(root) for root in provider_audit_roots)!r}),\n"
+        f"tuple(Path(root) for root in {tuple(str(root) for root in audit_roots)!r}),\n"
         f"    Path({str(implementation_binding_path)!r}),{externally_bound_implementation_sha256!r},\n"
         f"    Path({str(closure_directory)!r}),{closure_directory_identity!r},"
         f"outcome,deadline={deadline!r}{worker_keyword})\n"
@@ -435,6 +454,7 @@ def selected_sdk_native_command(
     context: NativeSourceContext,
     worker_arguments: tuple[str, ...],
     *,
+    scope: str,
     provider_audit_roots: tuple[Path, ...],
     implementation_binding_path: Path,
     audit_closure_directory: Path,
@@ -495,6 +515,7 @@ def selected_sdk_native_command(
                 audit_closure_directory,
                 closure_identity,
                 deadline,
+                project_audit_roots=native_project_audit_roots(context.bindings.current_root, scope),
             ),
             *worker_arguments,
         )

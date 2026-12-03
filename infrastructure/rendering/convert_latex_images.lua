@@ -2,7 +2,11 @@
 -- This filter handles the conversion of LaTeX image commands that pandoc doesn't automatically convert
 
 -- Helper function to extract caption text from Para content
-local function extract_text_from_inlines(inlines)
+local function is_latex(element)
+  return element.format == "tex" or element.format == "latex"
+end
+
+local function extract_text_from_inlines(inlines, include_latex)
   local text_parts = {}
   for _, inline in ipairs(inlines) do
     if inline.t == "Str" then
@@ -12,7 +16,7 @@ local function extract_text_from_inlines(inlines)
     elseif inline.t == "Math" then
       -- Preserve math as LaTeX for MathJax
       table.insert(text_parts, "\\(" .. inline.text .. "\\)")
-    elseif inline.t == "RawInline" and inline.format == "html" then
+    elseif inline.t == "RawInline" and (inline.format == "html" or (include_latex and is_latex(inline))) then
       table.insert(text_parts, inline.text)
     end
   end
@@ -78,79 +82,104 @@ local function textwidth_to_percent(width_match)
   return width_match
 end
 
--- Para filter to handle figure environments that span a paragraph
-function Para(el)
-  local para_content = extract_text_from_inlines(el.content)
-
-  -- Check if this paragraph contains a figure environment
-  if para_content:match("\\begin{figure}") then
-    -- Extract the image source from any img tag or includegraphics
-    local img_src = nil
-    local img_html = nil
-
-    -- Look for already-converted img tags in the content
-    for _, inline in ipairs(el.content) do
-      if inline.t == "RawInline" and inline.format == "html" then
-        local src = inline.text:match('src="([^"]+)"')
-        if src then
-          img_src = src
-          img_html = inline.text
-          break
-        end
-      end
-    end
-
-    -- If no image found, try to extract from includegraphics
-    if not img_src then
-      local filename = para_content:match("\\includegraphics%[?[^%]]*%]?{([^}]+)}")
-      if filename then
-        -- Clean up filename path and ensure correct relative path from HTML location
-        local clean_filename = filename:gsub("^%.%./output/figures/", "../figures/")
-        clean_filename = clean_filename:gsub("^output/figures/", "../figures/")
-        clean_filename = clean_filename:gsub("^figures/", "../figures/")
-        img_src = clean_filename
-        img_html = string.format('<img src="%s" alt="%s" style="max-width: 80%%; height: auto;" class="figure">',
-                                  clean_filename, clean_filename:gsub("%.%w+$", ""))
-      end
-    end
-
-    -- Extract caption text (between \caption{ and the closing })
-    local caption_text = extract_caption_from_raw(para_content)
-
-    -- If we found an image, create proper HTML figure
-    if img_html then
-      local figure_html
-      if caption_text ~= "" then
-        figure_html = string.format(
-          '<figure class="figure">\n%s\n<figcaption>%s</figcaption>\n</figure>',
-          img_html, caption_text
-        )
-      else
-        figure_html = string.format('<figure class="figure">\n%s\n</figure>', img_html)
-      end
-
-      return pandoc.RawBlock("html", figure_html)
-    end
-
-    -- If no image found but it's still a figure block, try to remove the LaTeX wrappers
-    -- This handles cases where the figure block has issues
-    local cleaned_content = para_content
-    cleaned_content = cleaned_content:gsub("\\begin{figure}%[[^%]]*%]", "")
-    cleaned_content = cleaned_content:gsub("\\begin{figure}", "")
-    cleaned_content = cleaned_content:gsub("\\end{figure}", "")
-    cleaned_content = cleaned_content:gsub("\\centering", "")
-    cleaned_content = cleaned_content:gsub("\\label{[^}]+}", "")
-    cleaned_content = cleaned_content:gsub("\\caption{[^}]+}", "")
-
-    -- If there's meaningful content left, return it
-    cleaned_content = cleaned_content:match("^%s*(.-)%s*$") -- trim
-    if cleaned_content and cleaned_content ~= "" then
-      return pandoc.Para({pandoc.Str(cleaned_content)})
-    end
-
-    -- Otherwise return empty
-    return {}
+local function latex_image(content, inline)
+  local options, filename = content:match("\\includegraphics%s*%[([^%]]*)%]%s*{([^}]+)}")
+  filename = filename or content:match("\\includegraphics%s*{([^}]+)}")
+  if not filename then
+    return nil
   end
+
+  local width_option = options and options:match("width=([^,]+)")
+  local width = width_option and textwidth_to_percent(width_option) or "100%"
+  local path = filename:gsub("^%.%./output/figures/", "../figures/")
+  path = path:gsub("^output/figures/", "../figures/")
+  path = path:gsub("^figures/", "../figures/")
+  local alt = path:gsub("%.%w+$", "")
+  local class = inline and ' class="figure"' or ''
+  return string.format('<img src="%s" alt="%s" style="max-width: %s; height: auto;"%s>', path, alt, width, class)
+end
+
+local seen_figure_ids = {}
+local label_command = "\\label%f[^%a@]"
+
+local function in_figure_environment(content)
+  return content:find("\\begin%s*{figure%*?}") ~= nil
+end
+
+local function has_figure_metadata(content)
+  return content:find("\\caption%f[^%a@]") or content:find(label_command) or in_figure_environment(content)
+end
+
+local function latex_figure(content, image)
+  local _, label_count = content:gsub(label_command, "")
+  if label_count > 1 then
+    error("Multiple authored labels in one LaTeX figure")
+  end
+
+  local id = ''
+  local label = content:match(label_command .. "%s*{(fig:[A-Za-z0-9_.:%-]+)}")
+  if label then
+    if seen_figure_ids[label] then
+      error("Duplicate authored LaTeX figure label: " .. label)
+    end
+    seen_figure_ids[label] = true
+    id = string.format(' id="%s"', label)
+  end
+
+  local caption = extract_caption_from_raw(content)
+  local caption_html = caption ~= "" and string.format('<figcaption>%s</figcaption>', caption) or ''
+  return string.format('<figure%s class="figure">%s%s</figure>', id, image, caption_html)
+end
+
+-- Group figures while their raw inline commands are still available. A complete
+-- inline figure also becomes its own block so it cannot nest inside an HTML p.
+local function convert_figure_paragraph(element)
+  local content = extract_text_from_inlines(element.content, true)
+  local figure_begin = "\\begin%s*{figure%*?}"
+  local _, figure_count = content:gsub(figure_begin, "")
+  if figure_count == 1 and content:find("^%s*" .. figure_begin) and content:find("\\end%s*{figure%*?}%s*$") then
+    for _, inline in ipairs(element.content) do
+      if inline.t == "RawInline" and inline.format == "html" and inline.text:match("^<img%s") then
+        return pandoc.RawBlock("html", latex_figure(content, inline.text))
+      end
+    end
+    local image = latex_image(content, true)
+    if image then
+      return pandoc.RawBlock("html", latex_figure(content, image))
+    end
+    return element
+  end
+
+  local blocks = pandoc.List()
+  local inlines = pandoc.List()
+  local function finish_paragraph()
+    if #inlines > 0 and inlines[#inlines].t == "Space" then
+      inlines:remove()
+    end
+    if #inlines > 0 then
+      blocks:insert(pandoc.Para(inlines))
+    end
+    inlines = pandoc.List()
+  end
+  for _, inline in ipairs(element.content) do
+    local image = inline.t == "RawInline" and is_latex(inline) and has_figure_metadata(inline.text)
+      and latex_image(inline.text, true)
+    if image then
+      finish_paragraph()
+      blocks:insert(pandoc.RawBlock("html", latex_figure(inline.text, image)))
+    elseif inline.t ~= "Space" or #inlines > 0 then
+      inlines:insert(inline)
+    end
+  end
+  if #blocks > 0 then
+    finish_paragraph()
+    return blocks
+  end
+  return element
+end
+
+local function clean_orphan_figure_commands(el)
+  local para_content = extract_text_from_inlines(el.content)
 
   -- Check for standalone LaTeX commands that should be stripped
   local has_figure_commands = para_content:match("\\centering") or
@@ -201,105 +230,34 @@ function Para(el)
   return el
 end
 
-function RawInline(elem)
-  -- Look for \includegraphics commands in raw LaTeX
-  if elem.format == "tex" then
-    local content = elem.text
-
-    -- Pattern to match \includegraphics[options]{filename}
-    local pattern = "\\includegraphics%[([^%]]*)%]%{([^}]+)%}"
-    local options, filename = content:match(pattern)
-
-    if filename then
-      -- Extract width from options if present
-      local width = "100%"
-      if options then
-        local width_match = options:match("width=([^,]+)")
-        if width_match then
-          width = textwidth_to_percent(width_match)
-        end
-      end
-
-      -- Clean up filename path and ensure correct relative path from HTML location
-      local clean_filename = filename:gsub("^%.%./output/figures/", "../figures/")
-      clean_filename = clean_filename:gsub("^output/figures/", "../figures/")
-      clean_filename = clean_filename:gsub("^figures/", "../figures/")
-
-      -- Create HTML img tag
-      local img_html = string.format('<img src="%s" alt="%s" style="max-width: %s; height: auto;" class="figure">',
-                                   clean_filename, clean_filename:gsub("%.%w+$", ""), width)
-
-      -- Limitation: this per-node filter can only attach a caption when
-      -- \caption{...} is present in the same raw TeX node as \includegraphics.
-      local caption_text = extract_caption_from_raw(content)
-      if caption_text ~= "" then
-        local figure_html = string.format(
-          '<figure class="figure">%s<figcaption>%s</figcaption></figure>',
-          img_html,
-          caption_text
-        )
-        return pandoc.RawInline("html", figure_html)
-      end
-
-      -- Return the HTML as raw HTML
-      return pandoc.RawInline("html", img_html)
-    end
+local function convert_raw_inline(element)
+  if not is_latex(element) then
+    return element
   end
-
-  return elem
+  local content = element.text
+  local image = latex_image(content, true)
+  if image then
+    return pandoc.RawInline("html", has_figure_metadata(content) and latex_figure(content, image) or image)
+  end
+  return element
 end
 
-function RawBlock(elem)
-  -- Handle block-level LaTeX commands
-  if elem.format == "tex" then
-    local content = elem.text
-
-    -- Pattern to match \includegraphics[options]{filename}
-    local pattern = "\\includegraphics%[([^%]]*)%]%{([^}]+)%}"
-    local options, filename = content:match(pattern)
-
-    if filename then
-      -- Extract width from options if present
-      local width = "100%"
-      if options then
-        local width_match = options:match("width=([^,]+)")
-        if width_match then
-          width = textwidth_to_percent(width_match)
-        end
-      end
-
-      -- Clean up filename path and ensure correct relative path from HTML location
-      local clean_filename = filename:gsub("^%.%./output/figures/", "../figures/")
-      clean_filename = clean_filename:gsub("^output/figures/", "../figures/")
-      clean_filename = clean_filename:gsub("^figures/", "../figures/")
-
-      local alt_text = clean_filename:gsub("%.%w+$", "")
-      local img_html = string.format(
-        '<img src="%s" alt="%s" style="max-width: %s; height: auto;">',
-        clean_filename,
-        alt_text,
-        width
-      )
-
-      -- Limitation: this per-node filter can only attach a caption when
-      -- \caption{...} is present in the same raw TeX node as \includegraphics.
-      local caption_text = extract_caption_from_raw(content)
-      if caption_text ~= "" then
-        local figure_html = string.format(
-          '<figure class="figure">%s<figcaption>%s</figcaption></figure>',
-          img_html,
-          caption_text
-        )
-        return pandoc.RawBlock("html", figure_html)
-      end
-
-      -- Create HTML img tag wrapped in a div
-      local div_html = string.format('<div class="figure">%s</div>', img_html)
-
-      -- Return the HTML as raw HTML
-      return pandoc.RawBlock("html", div_html)
-    end
+local function convert_raw_block(element)
+  if not is_latex(element) then
+    return element
   end
-
-  return elem
+  local content = element.text
+  local image = latex_image(content, false)
+  if not image then
+    return element
+  end
+  if has_figure_metadata(content) then
+    return pandoc.RawBlock("html", latex_figure(content, image))
+  end
+  return pandoc.RawBlock("html", string.format('<div class="figure">%s</div>', image))
 end
+
+return {
+  { Para = convert_figure_paragraph },
+  { RawInline = convert_raw_inline, RawBlock = convert_raw_block, Para = clean_orphan_figure_commands },
+}

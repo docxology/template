@@ -39,16 +39,16 @@ If your research subject renders as a manuscript instead, start from
 **template_pitch_deck: Reproducible, Validated Pitch-Deck Generation** · intended v2.0.0 (unreleased) · MIT · Daniel Ari Friedman
 
 Intended release: v2.0.0 — unreleased.
-Last published release: v1.0.0. Recorded publication links refer to that release.
+Archived DOI edition v1.0.0.
 
-Concept DOI: [10.5281/zenodo.21281509](https://doi.org/10.5281/zenodo.21281509) | Last published version DOI: [10.5281/zenodo.21281510](https://zenodo.org/records/21281510) | Repository: [docxology/template-pitch-deck](https://github.com/docxology/template-pitch-deck)
+Concept DOI: [10.5281/zenodo.21281509](https://doi.org/10.5281/zenodo.21281509) | Last published version DOI: [10.5281/zenodo.21281510](https://zenodo.org/records/21281510) | GitHub release [v1.0.2](https://github.com/docxology/template-pitch-deck/releases/tag/v1.0.2) | Repository: [docxology/template-pitch-deck](https://github.com/docxology/template-pitch-deck)
 
 Publishing surface — 20 platforms, 0 published for the intended release:
 
 | Platform | Tier | Status | Reference | Credentials |
 | --- | --- | --- | --- | --- |
 | zenodo | first-class | 📚 historical reference | [10.5281/zenodo.21281509](https://doi.org/10.5281/zenodo.21281509) | `ZENODO_API_TOKEN` |
-| github | first-class | 📚 historical reference | [docxology/template-pitch-deck](https://github.com/docxology/template-pitch-deck) | `GITHUB_TOKEN` |
+| github | first-class | 📚 historical reference | [v1.0.2](https://github.com/docxology/template-pitch-deck/releases/tag/v1.0.2) | `GITHUB_TOKEN` |
 | arxiv | first-class | ⚪ available | — | — |
 | pypi | first-class | ⚪ available | — | `PYPI_TOKEN`, `TESTPYPI_TOKEN` |
 | ipfs_pinata | first-class | ⚪ available | — | `PINATA_JWT` |
@@ -70,7 +70,7 @@ Publishing surface — 20 platforms, 0 published for the intended release:
 
 _Keywords: pitch deck, slide generation, reproducible research communication, meta-science infrastructure, science integrity, token validation, PPTX, PDF rendering._
 
-_Status legend: ✅ published (durable identifier recorded in `config.yaml`) · 🔵 reserved (identifier reserved but not yet registered by final publication) · 📚 historical reference (last published release; not intended-version publication evidence) · ⚪ available (adapter implemented and locally verifiable) · 🟡 planned. This block is generated. To update it, edit `manuscript/config.yaml`. From the `docxology/template` checkout, run `uv run python -m infrastructure.publishing.status_report --project "/path/to/project" --write`. Replace `/path/to/project` with the absolute path to the standalone checkout or a directory relative to Template, such as `projects/templates/<name>` for a bundled project._
+_Status legend: ✅ published (durable identifier recorded in `config.yaml`) · 🔵 reserved (identifier reserved but not yet registered by final publication) · 📚 historical reference (prior edition) · ⚪ available (adapter implemented and locally verifiable) · 🟡 planned. This block is generated. To update it, edit `manuscript/config.yaml`. From the `docxology/template` checkout, run `uv run python -m infrastructure.publishing.status_report --project "/path/to/project" --write`. Replace `/path/to/project` with the absolute path to the standalone checkout or a directory relative to Template, such as `projects/templates/<name>` for a bundled project._
 <!-- PUBLISHING-STATUS:END -->
 
 - Canonical renderer: [docxology/template](https://github.com/docxology/template) with `--project templates/template_pitch_deck`
