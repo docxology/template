@@ -14,18 +14,22 @@ import sys
 import time
 from collections.abc import Iterator, Mapping
 from pathlib import Path
+from textwrap import indent
 from uuid import uuid4
 
 import pytest
 
 import infrastructure
-from infrastructure.core.implementation_custody import capture_implementation_custody
+from infrastructure.core.implementation_custody import bytecode_audit_bootstrap, capture_implementation_custody
 from infrastructure.project.copy_exemplar import export_exemplar
 from infrastructure.project.public_acceptance_dependencies import MissingRuntimeProvider
 from infrastructure.project.public_package_dependencies import local_dependency_closure
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
 from infrastructure.reporting.native_project_provider_batch import admitted_native_provider_batch
-from infrastructure.reporting.native_source_provider_bootstrap import selected_sdk_native_command
+from infrastructure.reporting.native_source_provider_bootstrap import (
+    native_project_audit_roots,
+    selected_sdk_native_command,
+)
 from infrastructure.reporting.native_format_joint_source import admitted_native_providers
 from infrastructure.reporting.native_source_external_admission import (
     NativeExternalSourceBindings,
@@ -40,6 +44,52 @@ from tests.infra_tests.project.test_public_reference import (
 )
 
 pytestmark = pytest.mark.timeout(1800)
+
+
+@pytest.mark.parametrize("scope", ("templates/template_formal", "templates/template_prose_project"))
+@pytest.mark.parametrize("case", ("owned", "foreign", "provider-only"))
+def test_native_suite_admits_exact_project_audit_roots(tmp_path: Path, scope: str, case: str) -> None:
+    project = tmp_path / "projects" / scope
+    files = tuple(project / name for name in ("src/owned.py", "scripts/owned.py", "tests/test_owned.py", "conftest.py"))
+    foreign_scope = "templates/template_storybook"
+    foreign = tmp_path / "projects" / foreign_scope / "src/foreign.py"
+    for path in (*files, foreign):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("VALUE = 23\n", encoding="utf-8")
+
+    roots = native_project_audit_roots(tmp_path, scope)
+    assert roots == (project / "src", project / "scripts", project / "tests", project / "conftest.py")
+    origin = tmp_path / "retired-origin"
+    assert native_project_audit_roots(tmp_path, scope, original_root=origin) == tuple(
+        origin / path.relative_to(tmp_path) for path in roots
+    )
+
+    sdk = Path(infrastructure.__file__).resolve().parent
+    audit = bytecode_audit_bootstrap((sdk,) if case == "provider-only" else (sdk, *roots), None)
+    program = (
+        "import runpy,sys,tempfile\nfrom pathlib import Path\n"
+        "with tempfile.TemporaryDirectory() as cache:\n"
+        "    sys.pycache_prefix = str(Path(cache).resolve())\n" + indent(audit, "    ") + "\n"
+        "    sys.path.insert(0, sys.argv[1])\n"
+        "    from infrastructure.project.public_acceptance_evidence import verify_runtime_execution\n"
+        "    root, scope = Path(sys.argv[2]), sys.argv[3]\n"
+        "    for path in sys.argv[4:]:\n"
+        "        assert runpy.run_path(path)['VALUE'] == 23\n"
+        "    verify_runtime_execution(root / 'projects' / scope, root=root, scope=scope)\n"
+        "    assert all(path in sys._template_executed_bytecode_audit['snapshot']() for path in sys.argv[4:])\n"
+    )
+    observed_scope, executed = (foreign_scope, (foreign,)) if case == "foreign" else (scope, files)
+    result = subprocess.run(
+        [sys.executable, "-IB", "-c", program, str(sdk.parent), str(tmp_path), observed_scope, *map(str, executed)],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    if case == "owned":
+        assert result.returncode == 0, result.stderr
+    else:
+        assert result.returncode != 0 and "public source is outside the pre-import audit roots" in result.stderr
 
 
 @pytest.mark.parametrize("control", ("search-only", "symlink", "replacement"))
@@ -186,15 +236,18 @@ def test_genuine_batch_matches_single_factories_and_refuses_changed_source(
     positive_closure = evidence / "selected-sdk-positive-closure"
     positive_closure.mkdir()
     worker_arguments = ("owned-native-construction-control", "--no-child-is-launched")
-    selected_sdk_native_command(
+    command = selected_sdk_native_command(
         interpreter.absolute(),
         context,
         worker_arguments,
+        scope=scopes[0],
         provider_audit_roots=(),
         implementation_binding_path=implementation_input,
         audit_closure_directory=positive_closure,
         deadline=deadline,
     )
+    audit = bytecode_audit_bootstrap((selected_sdk, *native_project_audit_roots(mirror, scopes[0])), None)
+    assert audit.splitlines()[-1] in command[3]
     assert not tuple(positive_closure.iterdir())
     assert context.current_source_reader.unchanged()
     source = scratch / "template_literature_meta_analysis"
@@ -302,6 +355,7 @@ def test_genuine_batch_matches_single_factories_and_refuses_changed_source(
             interpreter.absolute(),
             context,
             hostile_arguments,
+            scope=scopes[0],
             provider_audit_roots=(),
             implementation_binding_path=implementation_input,
             audit_closure_directory=hostile_closure,

@@ -8,8 +8,8 @@ from typing import Any
 
 from infrastructure.core.files.serialization import load_yaml_mapping as _load_yaml_mapping
 from infrastructure.documentation._publication_records_types import PublicationRecord
+from infrastructure.metadata.repository_metadata import draft_source_repository_url, normalized_repository_url
 from infrastructure.project.public_scope import public_project_names
-from infrastructure.metadata.repository_metadata import normalized_repository_url
 
 
 def _load_json_mapping(path: Path) -> dict[str, Any]:
@@ -145,6 +145,7 @@ def load_publication_record(repo_root: Path, project_name: str) -> PublicationRe
         intended_version=str(publication.get("intended_version") or "").strip(),
         last_published_version=last_published_version,
         publication_status=str(publication.get("status") or "published").strip().lower(),
+        draft_source_url=draft_source_repository_url(publication, project_root, repo_root),
         citation_version=str(citation.get("version", "")).strip().strip("'\""),
         citation_doi=str(citation.get("doi", "")).strip(),
         zenodo_json_version=str(zenodo_json.get("version", "")).strip(),

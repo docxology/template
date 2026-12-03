@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
+from pathlib import Path
+from urllib.parse import urlsplit
 
 
 def normalized_repository_url(publication: Mapping[str, object] | None) -> str | None:
@@ -23,4 +26,46 @@ def normalized_repository_url(publication: Mapping[str, object] | None) -> str |
     return None
 
 
-__all__ = ["normalized_repository_url"]
+def draft_source_repository_url(publication: Mapping[str, object], project_root: Path, repo_root: Path) -> str:
+    """Locate the public source for the canonical Experiment Tree draft.
+
+    Its standalone repository is a planned destination. This guide route stays
+    with the generator so manuscript configuration and compiled outputs agree.
+    """
+    source_path = Path("projects/templates/template_experiment_tree")
+    release_status = str(publication.get("release_status") or "").strip()
+    status = str(publication.get("status") or "").strip().lower()
+    if (
+        release_status == "unreleased"
+        and status == "draft"
+        and publication.get("github_repository") == "docxology/template_experiment_tree"
+        and project_root.resolve() == repo_root.resolve() / source_path
+    ):
+        return f"https://github.com/docxology/template/tree/main/{source_path.as_posix()}"
+    return ""
+
+
+def github_release_tag(url: str | None, repository: str | None) -> str:
+    """Extract a Markdown-safe tag from a same-repository GitHub release permalink."""
+    if not url or not repository or re.search(r"\s", url):
+        return ""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return ""
+    path = parts.path.removeprefix("/").split("/")
+    if (
+        parts.scheme == "https"
+        and parts.netloc.lower() == "github.com"
+        and not parts.query
+        and not parts.fragment
+        and len(path) == 5
+        and "/".join(path[:2]).lower() == repository.lower()
+        and path[2:4] == ["releases", "tag"]
+        and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]*", path[4])
+    ):
+        return path[4]
+    return ""
+
+
+__all__ = ["draft_source_repository_url", "github_release_tag", "normalized_repository_url"]

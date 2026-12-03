@@ -36,7 +36,8 @@ from typing import Any, Mapping
 
 import yaml
 
-from infrastructure.core.project_paths import resolve_source_manuscript_dir
+from infrastructure.core.project_paths import find_repo_root, resolve_source_manuscript_dir
+from infrastructure.metadata.repository_metadata import draft_source_repository_url, github_release_tag
 from infrastructure.publishing.config_doi import (
     read_publication_doi,
     read_publication_version_doi,
@@ -104,6 +105,9 @@ class PublishingStatusReport:
     intended_version: str | None = None
     last_published_version: str | None = None
     config_reference: str | None = "manuscript/config.yaml"
+    draft_source_url: str = ""
+    github_tag: str = ""
+    github_release_url: str | None = None
 
     @property
     def published_count(self) -> int:
@@ -230,6 +234,13 @@ def compile_publishing_status(
 
     github_repo = (publication.get("github_repository") or "").strip() or None
     repository_url = (publication.get("repository_url") or "").strip() or None
+    draft_source_url = draft_source_repository_url(publication, project_root, find_repo_root())
+    github_release_url = published.get("github")
+    github_tag = ""
+    if release_status == "unreleased" and version_doi and last_published_version:
+        configured_tag = github_release_tag(github_release_url, github_repo)
+        if configured_tag.removeprefix("v") != last_published_version:
+            github_tag = configured_tag
 
     rows: list[PlatformStatus] = []
     for platform in PLATFORM_REGISTRY:
@@ -237,7 +248,7 @@ def compile_publishing_status(
             platform,
             concept_doi=concept_doi,
             doi_status=doi_status,
-            github_repo=github_repo,
+            github_repo=None if draft_source_url else github_repo,
             repository_url=repository_url,
             published=published,
         )
@@ -245,6 +256,8 @@ def compile_publishing_status(
             # Existing identifiers and receipt URLs cannot establish publication
             # of a new version whose lifecycle still explicitly says unreleased.
             state = PublicationState.HISTORICAL if last_published_version else PublicationState.AVAILABLE
+        if platform.name == "github" and github_tag:
+            label = github_tag
         rows.append(
             PlatformStatus(
                 name=platform.name,
@@ -275,6 +288,9 @@ def compile_publishing_status(
         intended_version=intended_version,
         last_published_version=last_published_version,
         config_reference=config_reference,
+        draft_source_url=draft_source_url,
+        github_tag=github_tag,
+        github_release_url=github_release_url if github_tag else None,
     )
 
 
@@ -306,7 +322,9 @@ def render_status_markdown(report: PublishingStatusReport) -> str:
     lines.append("")
     if report.release_status == "unreleased":
         lines.append(f"Intended release: v{report.intended_version or report.version or 'unspecified'} — unreleased.")
-        if report.last_published_version:
+        if report.last_published_version and report.version_doi and report.github_tag:
+            lines.append(f"Archived DOI edition v{report.last_published_version}.")
+        elif report.last_published_version:
             lines.append(
                 f"Last published release: v{report.last_published_version}. "
                 "Recorded publication links refer to that release."
@@ -324,7 +342,13 @@ def render_status_markdown(report: PublishingStatusReport) -> str:
         id_bits.append(
             f"{doi_label}: {_md_link(report.version_doi, report.version_record or f'https://doi.org/{report.version_doi}')}"
         )
-    if report.github_repo:
+    if report.github_tag:
+        id_bits.append(f"GitHub release {_md_link(report.github_tag, report.github_release_url)}")
+    if report.draft_source_url:
+        id_bits.append(_md_link("Public source", report.draft_source_url))
+        if report.github_repo:
+            id_bits.append(f"Planned standalone repository `{report.github_repo}`")
+    elif report.github_repo:
         id_bits.append(f"Repository: {_md_link(report.github_repo, report.repository_url)}")
     if id_bits:
         lines.append(" | ".join(id_bits))
@@ -356,11 +380,13 @@ def render_status_markdown(report: PublishingStatusReport) -> str:
         if any(p.state is PublicationState.UNREACHABLE for p in report.platforms)
         else ""
     )
-    historical_legend = (
-        "📚 historical reference (last published release; not intended-version publication evidence) · "
-        if any(p.state is PublicationState.HISTORICAL for p in report.platforms)
-        else ""
-    )
+    historical_legend = ""
+    if any(p.state is PublicationState.HISTORICAL for p in report.platforms):
+        historical_legend = (
+            "📚 historical reference (prior edition) · "
+            if report.github_tag
+            else "📚 historical reference (last published release; not intended-version publication evidence) · "
+        )
     config_label = f"`{report.config_reference}`" if report.config_reference else "the supplied `--config` file"
     lines.append(
         "_Status legend: ✅ published (durable identifier recorded in `config.yaml`) · "

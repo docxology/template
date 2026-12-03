@@ -441,6 +441,7 @@ def _run_original_native_cells(
                     pdfium_provider,
                     office_fonts,
                 ),
+                scope=scope,
                 provider_audit_roots=provider_roots,
                 implementation_binding_path=implementation_input.path,
                 audit_closure_directory=closure_directory,
