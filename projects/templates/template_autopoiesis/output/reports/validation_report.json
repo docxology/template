@@ -364,7 +364,7 @@
       },
       "stage": {
         "file_count": 1789,
-        "sha256": "e34d3846971688d7c07f1de34619c876282742d9e290dd3c57f990c111e081fb"
+        "sha256": "f44dd04dfe109089fbd6c5646ad7675efb17a60c13938ffa11ae363aab991a38"
       }
     },
     "project": "templates/template_autopoiesis",

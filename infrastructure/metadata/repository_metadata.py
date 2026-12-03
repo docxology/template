@@ -26,9 +26,7 @@ def normalized_repository_url(publication: Mapping[str, object] | None) -> str |
     return None
 
 
-def draft_source_repository_url(
-    publication: Mapping[str, object], project_root: Path, repo_root: Path
-) -> str:
+def draft_source_repository_url(publication: Mapping[str, object], project_root: Path, repo_root: Path) -> str:
     """Locate the public source for the canonical Experiment Tree draft.
 
     Its standalone repository is a planned destination. This guide route stays
