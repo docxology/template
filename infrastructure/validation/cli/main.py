@@ -26,6 +26,8 @@ from infrastructure.validation.integrity.link_validator import LinkValidator
 from infrastructure.validation.content.markdown_validator import validate_markdown
 from infrastructure.validation.content.pdf_validator import validate_pdf_rendering
 from infrastructure.validation.evidence_registry import (
+    EvidenceIssue,
+    EvidenceValidationReport,
     build_project_evidence_registry,
     unsupported_citation_tokens,
     unsupported_number_tokens,
@@ -234,12 +236,24 @@ def validate_evidence_command(args: argparse.Namespace) -> None:
         project_root,
         output_inventory_mode=output_inventory_mode_for_project(repo_root, project_root),
     )
-    text = "\n".join(
-        path.read_text(encoding="utf-8")
-        for path in discover_manuscript_files(manuscript_dir)
-        if path.is_file() and path.suffix.lower() == ".md"
-    )
-    report = validate_text_against_registry(text, registry)
+    resolved_project_root = project_root.resolve()
+    errors: list[EvidenceIssue] = []
+    warnings: list[EvidenceIssue] = []
+    for path in discover_manuscript_files(manuscript_dir):
+        if not path.is_file() or path.suffix.lower() != ".md":
+            continue
+        try:
+            manuscript_rel = path.resolve().relative_to(resolved_project_root).as_posix()
+        except ValueError:
+            manuscript_rel = path.as_posix()
+        file_report = validate_text_against_registry(
+            path.read_text(encoding="utf-8"),
+            registry,
+            manuscript_path=manuscript_rel,
+        )
+        errors.extend(file_report.errors)
+        warnings.extend(file_report.warnings)
+    report = EvidenceValidationReport(errors=errors, warnings=warnings)
     payload = {
         "unsupported_numbers": unsupported_number_tokens(report),
         "unsupported_citations": unsupported_citation_tokens(report),
