@@ -6,7 +6,8 @@ import io
 import re
 from datetime import date
 from typing import Any
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urlsplit
+from xml.etree.ElementTree import Element
 
 from defusedxml import ElementTree
 
@@ -51,6 +52,12 @@ def polite_pool_identity(email: str | None) -> dict[str, str]:
 
 
 EUROPEPMC_URL = "https://www.ebi.ac.uk/europepmc/webservices/rest"
+PMC_ID_CONVERTER_URL = "https://pmc.ncbi.nlm.nih.gov/tools/idconv/api/v1/articles/"
+PMC_OAI_URL = "https://pmc.ncbi.nlm.nih.gov/api/oai/v1/mh/"
+_PMC_TOOL = "docxology-template"
+_OAI = "{http://www.openarchives.org/OAI/2.0/}"
+_JATS_ARCHIVING = "{https://jats.nlm.nih.gov/ns/archiving/1.4/}"
+_ALI = "{http://www.niso.org/schemas/ali/1.0/}"
 LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/"
 
 
@@ -365,19 +372,135 @@ def parse_licensed_jats(raw: bytes, doi: str) -> tuple[str, str]:
     license_nodes = root.findall(".//license")
     licenses = {value for node in license_nodes for value in node.attrib.values()}
     licenses.update(value for node in license_nodes for child in node.iter() for value in child.attrib.values())
-    valid = {
-        "https://creativecommons.org/licenses/by/4.0/",
-        "http://creativecommons.org/licenses/by/4.0/",
-    }
-    if not licenses & valid:
+    return _licensed_jats_body(root.find(".//body"), licenses), LICENSE_URL
+
+
+def _licensed_jats_body(body: Element | None, licenses: set[str]) -> str:
+    if not licenses & {LICENSE_URL, LICENSE_URL.replace("https:", "http:")}:
         raise LiteratureBlocked("full-text XML does not supply explicit CC-BY-4.0 license evidence")
-    body = root.find(".//body")
     if body is None:
         raise LiteratureFailed("licensed article XML has no full-text body")
     text = " ".join(part.strip() for part in body.itertext() if part.strip())
     if len(text) < 200:
         raise LiteratureFailed("licensed article body is too short to constitute full text")
-    return text, LICENSE_URL
+    return text
+
+
+def _pmc_identifier(raw: bytes, doi: str) -> str:
+    payload = exact_json(raw)
+    records = payload.get("records") if isinstance(payload, dict) else None
+    if not isinstance(records, list) or len(records) > 1:
+        raise LiteratureFailed("PMC ID Converter did not return one exact DOI record")
+    if not records:
+        raise LiteratureBlocked("PMC ID Converter returned no record for the selected DOI")
+    row = records[0]
+    if not isinstance(row, dict):
+        raise LiteratureFailed("PMC ID Converter returned a malformed DOI record")
+    recorded_doi, pmcid = row.get("doi"), row.get("pmcid")
+    if recorded_doi is None and pmcid is None and row.get("status") == "error" and row.get("requested-id") == doi:
+        raise LiteratureBlocked("PMC ID Converter returned no record for the selected DOI")
+    if not isinstance(recorded_doi, str) or recorded_doi.lower() != doi.lower():
+        raise LiteratureFailed("PMC ID Converter record does not identify the selected DOI")
+    if pmcid is None:
+        raise LiteratureBlocked("PMC ID Converter returned no PMCID for the selected DOI")
+    if not isinstance(pmcid, str) or re.fullmatch(r"PMC[0-9]+", pmcid) is None:
+        raise LiteratureFailed("PMC ID Converter returned a malformed PMCID")
+    return pmcid
+
+
+def _pmc_oai_jats(raw: bytes, doi: str, pmcid: str, identifier: str) -> str:
+    try:
+        root = ElementTree.fromstring(raw)
+    except Exception as exc:  # defusedxml rejects DTD/entity attacks as well as malformed XML
+        raise LiteratureFailed("PMC Open Archives returned unsafe or malformed XML") from exc
+    if root.tag != _OAI + "OAI-PMH":
+        raise LiteratureFailed("PMC Open Archives response is not OAI-PMH")
+    responses = root.findall(f"{_OAI}GetRecord")
+    records = root.findall(f"{_OAI}GetRecord/{_OAI}record")
+    errors = root.findall(f"{_OAI}error")
+    if not responses and len(errors) == 1 and errors[0].get("code") in {"idDoesNotExist", "cannotDisseminateFormat"}:
+        raise LiteratureBlocked("PMC Open Archives supplied no full-text record for the selected PMCID")
+    if errors or len(responses) != 1 or len(records) != 1:
+        raise LiteratureFailed("PMC Open Archives did not return one record")
+    headers = records[0].findall(f"{_OAI}header")
+    identifiers = records[0].findall(f"{_OAI}header/{_OAI}identifier")
+    if len(headers) != 1 or len(identifiers) != 1 or identifiers[0].text != identifier:
+        raise LiteratureFailed("PMC Open Archives header does not identify the selected PMCID")
+    if headers[0].get("status") == "deleted":
+        raise LiteratureBlocked("PMC Open Archives record is deleted")
+    metadata = records[0].findall(f"{_OAI}metadata")
+    if len(metadata) != 1 or len(metadata[0]) != 1 or metadata[0][0].tag != _JATS_ARCHIVING + "article":
+        raise LiteratureFailed("PMC Open Archives metadata does not contain one JATS article")
+    article = metadata[0][0]
+    article_meta = article.findall(f"{_JATS_ARCHIVING}front/{_JATS_ARCHIVING}article-meta")
+    if len(article_meta) != 1:
+        raise LiteratureFailed("PMC Open Archives JATS article lacks unique article metadata")
+    ids = article_meta[0].findall(f"{_JATS_ARCHIVING}article-id")
+    for kind, value in (("doi", doi), ("pmcid", pmcid)):
+        matches = ["".join(node.itertext()).strip().lower() for node in ids if node.get("pub-id-type") == kind]
+        if matches != [value.lower()]:
+            raise LiteratureFailed(f"PMC Open Archives JATS article does not identify the selected {kind.upper()}")
+    bodies = article.findall(f"{_JATS_ARCHIVING}body")
+    if len(bodies) != 1:
+        raise LiteratureFailed("PMC Open Archives JATS article lacks a unique body")
+    licenses = {
+        reference.text.strip()
+        for reference in article_meta[0].findall(
+            f"{_JATS_ARCHIVING}permissions/{_JATS_ARCHIVING}license/{_ALI}license_ref"
+        )
+        if reference.text and len(reference) == 0
+    }
+    return _licensed_jats_body(bodies[0], licenses)
+
+
+def _ncbi_pmc_fulltext(
+    session: LiveSession, doi: str, label: str, europepmc_endpoint: str, contact_email: str | None
+) -> tuple[str, dict[str, Any]]:
+    # The existing controlled Europe PMC override selects one loopback fixture
+    # origin for all archive paths. Production calls use the two fixed NCBI URLs.
+    fixture = urlsplit(europepmc_endpoint)
+    controlled = (
+        fixture.scheme == "http"
+        and fixture.hostname in {"localhost", "127.0.0.1", "::1"}
+        and fixture.username is None
+        and fixture.password is None
+    )
+    converter = PMC_ID_CONVERTER_URL
+    oai = PMC_OAI_URL
+    if controlled:
+        origin = f"{fixture.scheme}://{fixture.netloc}"
+        converter = origin + urlsplit(converter).path
+        oai = origin + urlsplit(oai).path
+    params = {"ids": doi, "format": "json", "tool": _PMC_TOOL}
+    email = polite_pool_identity(contact_email).get("mailto")
+    if email is not None:
+        params["email"] = email
+    raw, lookup_metadata = fetch_bytes(
+        session,
+        converter + "?" + urlencode(params),
+        label + "_pmc_id",
+        max_bytes=1024 * 1024,
+        allow_loopback=controlled,
+    )
+    pmcid = _pmc_identifier(raw, doi)
+    identifier = "oai:pubmedcentral.nih.gov:" + pmcid.removeprefix("PMC")
+    url = oai + "?" + urlencode({"verb": "GetRecord", "identifier": identifier, "metadataPrefix": "pmc"})
+    body, fulltext_metadata = fetch_bytes(
+        session, url, label + "_pmc_oai", max_bytes=8 * 1024 * 1024, allow_loopback=controlled
+    )
+    text = _pmc_oai_jats(body, doi, pmcid, identifier)
+    return text, {
+        "provider": "ncbi-pmc-oai",
+        "url": url,
+        "license_url": LICENSE_URL,
+        "license_evidence": "embedded JATS license URL",
+        "doi": doi,
+        "pmcid": pmcid,
+        "oai_identifier": identifier,
+        "source_sha256": sha256(body),
+        "metadata_http": lookup_metadata,
+        "http": fulltext_metadata,
+    }
 
 
 def _europepmc_fulltext(
@@ -443,71 +566,80 @@ def _europepmc_fulltext(
     }
 
 
+def _publisher_fulltext(
+    session: LiveSession,
+    paper: Paper,
+    doi: str,
+    index: int,
+    attempts: list[dict[str, Any]],
+) -> tuple[str, dict[str, Any]] | None:
+    for number, candidate in enumerate(licensed_pdf_candidates(paper.raw)):
+        try:
+            label = f"fulltext_{index}_{number}"
+            raw, metadata = fetch_bytes(session, candidate["url"], label, max_bytes=16 * 1024 * 1024)
+            text = extract_pdf_text(
+                session,
+                session.directory / label / "body.bin",
+                doi,
+                f"pdf_extract_{index}_{number}",
+            )
+            return text, {
+                "provider": "crossref-deposited-publisher-link",
+                "doi": doi,
+                **candidate,
+                "license_evidence": "active deposited license for matching content-version",
+                "source_sha256": sha256(raw),
+                "http": metadata,
+            }
+        except LiteratureBlocked as exc:
+            attempts.append(
+                {
+                    "paper_id": paper.id,
+                    "url": candidate["url"],
+                    "status": "blocked",
+                    "reason": str(exc),
+                }
+            )
+    return None
+
+
 def licensed_fulltext(
     session: LiveSession,
     papers: list[Paper],
     *,
     europepmc_endpoint: str = EUROPEPMC_URL,
+    open_archives_first: bool = False,
+    pmc_contact_email: str | None = None,
 ) -> tuple[Paper, str, dict[str, Any]]:
-    """Select one real reusable text from at most three retrieved candidates.
+    """Select reusable text from at most three retrieved candidates.
 
-    Candidate unavailability is recorded; malformed responding producers fail
-    acceptance immediately. No abstract or synthetic text can replace full text.
+    Publishers come first by default. The open archives option tries PMC Open
+    Archives and then Europe PMC before publisher links for each candidate.
+    Malformed responding producers fail acceptance immediately.
+    No abstract or synthetic text can replace full text.
     """
     attempts: list[dict[str, Any]] = []
+    sources = ("ncbi-pmc-oai", "europepmc", "publisher") if open_archives_first else ("publisher", "europepmc")
     for index, paper in enumerate(papers[:3]):
         if not isinstance(paper.doi, str) or not paper.doi:
             raise LiteratureFailed("full-text candidate requires a real DOI")
-        for number, candidate in enumerate(licensed_pdf_candidates(paper.raw)):
-            try:
-                raw, metadata = fetch_bytes(
-                    session,
-                    candidate["url"],
-                    f"fulltext_{index}_{number}",
-                    max_bytes=16 * 1024 * 1024,
-                )
-                text = extract_pdf_text(
-                    session,
-                    session.directory / f"fulltext_{index}_{number}/body.bin",
-                    paper.doi,
-                    f"pdf_extract_{index}_{number}",
-                )
-                return _persist_fulltext(
-                    session,
-                    paper,
-                    text,
-                    {
-                        "provider": "crossref-deposited-publisher-link",
-                        "doi": paper.doi,
-                        **candidate,
-                        "license_evidence": "active deposited license for matching content-version",
-                        "source_sha256": sha256(raw),
-                        "http": metadata,
-                        "attempts": attempts,
-                    },
-                )
-            except LiteratureBlocked as exc:
-                attempts.append(
-                    {
-                        "paper_id": paper.id,
-                        "url": candidate["url"],
-                        "status": "blocked",
-                        "reason": str(exc),
-                    }
-                )
-        try:
-            text, metadata = _europepmc_fulltext(session, paper, f"fulltext_{index}", europepmc_endpoint)
-            metadata["attempts"] = attempts
-            return _persist_fulltext(session, paper, text, metadata)
-        except LiteratureBlocked as exc:
-            attempts.append(
-                {
-                    "paper_id": paper.id,
-                    "provider": "europepmc",
-                    "status": "blocked",
-                    "reason": str(exc),
-                }
-            )
+        for source in sources:
+            if source == "publisher":
+                result = _publisher_fulltext(session, paper, paper.doi, index, attempts)
+            else:
+                try:
+                    label = f"fulltext_{index}"
+                    if source == "ncbi-pmc-oai":
+                        result = _ncbi_pmc_fulltext(session, paper.doi, label, europepmc_endpoint, pmc_contact_email)
+                    else:
+                        result = _europepmc_fulltext(session, paper, label, europepmc_endpoint)
+                except LiteratureBlocked as exc:
+                    attempts.append({"paper_id": paper.id, "provider": source, "status": "blocked", "reason": str(exc)})
+                    continue
+            if result is not None:
+                text, metadata = result
+                metadata["attempts"] = attempts
+                return _persist_fulltext(session, paper, text, metadata)
     write_json(session.directory / "fulltext_attempts.json", attempts)
     raise LiteratureBlocked("none of the bounded retrieved candidates supplied identity-bound CC-BY-4.0 full text")
 

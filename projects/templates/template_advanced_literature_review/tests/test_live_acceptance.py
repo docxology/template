@@ -39,7 +39,7 @@ def copied_project(tmp_path):
     return root
 
 
-def configure(httpserver, *, wrong_calibration=False, bad_quote=False, status=200):
+def configure(httpserver, *, wrong_calibration=False, bad_quote=False, status=200, offer_publisher=False):
     httpserver.expect_request("/works").respond_with_json(
         {
             "message": {
@@ -67,6 +67,21 @@ def configure(httpserver, *, wrong_calibration=False, bad_quote=False, status=20
         "license": [],
         "link": [],
     }
+    if offer_publisher:
+        record["license"] = [
+            {
+                "URL": "https://creativecommons.org/licenses/by/4.0/",
+                "content-version": "vor",
+                "start": {"date-parts": [[2024, 1, 1]]},
+            }
+        ]
+        record["link"] = [
+            {
+                "URL": "https://127.0.0.1/publisher.pdf",
+                "content-version": "vor",
+                "content-type": "application/pdf",
+            }
+        ]
     httpserver.expect_request("/works/" + DOI).respond_with_json({"message": record})
     expected_queries = []
     for query, minimum in (
@@ -113,6 +128,25 @@ def configure(httpserver, *, wrong_calibration=False, bad_quote=False, status=20
     )
     xml = f'<article><front><article-id pub-id-type="doi">{DOI}</article-id><license href="https://creativecommons.org/licenses/by/4.0/"/></front><body><p>{SOURCE}</p></body></article>'
     httpserver.expect_request("/PMC123/fullTextXML").respond_with_data(xml, content_type="application/xml")
+    httpserver.expect_request(
+        "/tools/idconv/api/v1/articles/",
+        query_string={"ids": DOI, "format": "json", "tool": "docxology-template", "email": CONTACT},
+    ).respond_with_json({"records": [{"doi": DOI, "pmcid": "PMC123"}]})
+    oai_id = "oai:pubmedcentral.nih.gov:123"
+    oai_xml = (
+        '<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/"><GetRecord><record>'
+        f"<header><identifier>{oai_id}</identifier></header>"
+        '<metadata><article xmlns="https://jats.nlm.nih.gov/ns/archiving/1.4/">'
+        f'<front><article-meta><article-id pub-id-type="doi">{DOI}</article-id>'
+        '<article-id pub-id-type="pmcid">PMC123</article-id>'
+        '<permissions><license><ali:license_ref xmlns:ali="http://www.niso.org/schemas/ali/1.0/" '
+        'specific-use="textmining" content-type="ccbylicense">https://creativecommons.org/licenses/by/4.0/'
+        "</ali:license_ref></license></permissions></article-meta></front>"
+        f"<body><p>{SOURCE}</p></body></article></metadata></record></GetRecord></OAI-PMH>"
+    )
+    httpserver.expect_request(
+        "/api/oai/v1/mh/", query_string={"verb": "GetRecord", "identifier": oai_id, "metadataPrefix": "pmc"}
+    ).respond_with_data(oai_xml, content_type="application/xml")
     httpserver.expect_request("/api/tags").respond_with_json({"models": [{"name": "controlled", "digest": "a" * 64}]})
 
     def generation(request):
@@ -174,7 +208,7 @@ def test_copied_protocol_contact_preserves_original_source(tmp_path):
 def test_all_selected_phases_calibration_classification_and_licensed_text_run(tmp_path, httpserver):
     from multi_phase.live_acceptance import run_live
 
-    configure(httpserver)
+    configure(httpserver, offer_publisher=True)
     root = copied_project(tmp_path)
     settings = LiveSettings("controlled", httpserver.url_for("").replace("localhost", "127.0.0.1"))
     path = run_live(
@@ -201,6 +235,9 @@ def test_all_selected_phases_calibration_classification_and_licensed_text_run(tm
     assert receipt["producer_results"]["screening"]["accuracy"] == 1.0
     assert len(receipt["local_generation_calls"]) == 7
     assert receipt["producer_results"]["retrieval"]["selected_provider"] == "openalex-crossref"
+    assert receipt["producer_results"]["licensed-fulltext"]["provider"] == "ncbi-pmc-oai"
+    assert not (path.parent / "fulltext_0_lookup").exists()
+    assert not (path.parent / "fulltext_0_0").exists()
     selection = json.loads((path.parent / "fulltext_selection.json").read_text())
     assert selection["max_candidates"] == 3 and selection["candidate_ids"] == ["doi:" + DOI]
     assert len(selection["phase_eligible_ids"]) == 3

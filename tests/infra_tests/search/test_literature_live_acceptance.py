@@ -46,6 +46,10 @@ from infrastructure.search.literature.models import Paper
 
 SOURCE = "We measured the telescope spectrum and reported uncertainty for every calibrated observation. " * 4
 DOI = "10.1000/example"
+PMC_ID = "PMC123"
+OAI_ID = "oai:pubmedcentral.nih.gov:123"
+PMC_ID_PATH = "/tools/idconv/api/v1/articles/"
+PMC_OAI_PATH = "/api/oai/v1/mh/"
 
 # Each actual worker has a <=60s process deadline. Cases with two workers and
 # source/runtime custody checks need their own finite outer budget under load.
@@ -530,6 +534,229 @@ def test_actual_jats_fulltext_receipt_uses_exact_response_bytes(tmp_path, httpse
     assert receipt["license_url"] == LICENSE_URL and receipt["provider"] == "europepmc"
     assert (run.directory / "fulltext_0_xml/body.bin").read_bytes() == jats()
     assert run.consumed["fulltext.txt"] == receipt["text_sha256"]
+
+
+def paper_with_loopback_publisher():
+    record = item()
+    record["license"][0]["content-version"] = "vor"
+    record["link"] = [
+        {
+            "URL": "https://127.0.0.1/publisher.pdf",
+            "content-version": "vor",
+            "content-type": "application/pdf",
+        }
+    ]
+    return crossref_item_to_paper(record)
+
+
+def pmc_oai(
+    *,
+    identifier=OAI_ID,
+    pmcid=PMC_ID,
+    doi=DOI,
+    license_url=LICENSE_URL,
+    duplicate_article=False,
+    descriptive_license=False,
+):
+    if descriptive_license:
+        permission = (
+            f'<license-p><ext-link xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="{license_url}">'
+            "License information</ext-link></license-p>"
+        )
+    else:
+        permission = (
+            '<ali:license_ref xmlns:ali="http://www.niso.org/schemas/ali/1.0/" '
+            f'specific-use="textmining" content-type="ccbylicense">{license_url}</ali:license_ref>'
+        )
+    article = (
+        '<article xmlns="https://jats.nlm.nih.gov/ns/archiving/1.4/">'
+        f'<front><article-meta><article-id pub-id-type="doi">{doi}</article-id>'
+        f'<article-id pub-id-type="pmcid">{pmcid}</article-id>'
+        f"<permissions><license>{permission}</license></permissions></article-meta></front>"
+        f"<body><p>{SOURCE}</p></body></article>"
+    )
+    return (
+        '<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/"><GetRecord><record>'
+        f"<header><identifier>{identifier}</identifier></header>"
+        f"<metadata>{article * (2 if duplicate_article else 1)}</metadata></record></GetRecord></OAI-PMH>"
+    ).encode()
+
+
+def expect_pmc_archive(httpserver, body):
+    httpserver.expect_request(
+        PMC_ID_PATH, query_string={"ids": DOI, "format": "json", "tool": "docxology-template"}
+    ).respond_with_json({"status": "ok", "records": [{"doi": DOI, "pmcid": PMC_ID}]})
+    httpserver.expect_request(
+        PMC_OAI_PATH, query_string={"verb": "GetRecord", "identifier": OAI_ID, "metadataPrefix": "pmc"}
+    ).respond_with_data(body, content_type="application/xml")
+
+
+def test_pmc_open_archive_precedes_europepmc_and_deposited_publisher(tmp_path, httpserver):
+    raw = pmc_oai()
+    expect_pmc_archive(httpserver, raw)
+    run = session(tmp_path)
+    paper = paper_with_loopback_publisher()
+    selected, text, receipt = licensed_fulltext(
+        run, [paper], europepmc_endpoint=httpserver.url_for(""), open_archives_first=True
+    )
+    assert selected is paper and SOURCE.strip() == text
+    assert receipt["provider"] == "ncbi-pmc-oai" and receipt["license_url"] == LICENSE_URL
+    assert receipt["pmcid"] == PMC_ID and receipt["oai_identifier"] == OAI_ID
+    assert receipt["source_sha256"] == hashlib.sha256(raw).hexdigest()
+    assert receipt["attempts"] == []
+    assert (run.directory / "fulltext_0_pmc_oai/body.bin").read_bytes() == raw
+    assert not (run.directory / "fulltext_0_lookup").exists()
+    assert not (run.directory / "fulltext_0_0").exists()
+
+
+@pytest.mark.parametrize("open_archives_first", [False, True])
+def test_fulltext_source_order_preserves_the_publisher_default(tmp_path, httpserver, open_archives_first):
+    # The deposited link meets metadata requirements but the publisher transport
+    # must reject its loopback address without issuing an HTTP request.
+    httpserver.expect_request(PMC_ID_PATH).respond_with_json({"records": []})
+    httpserver.expect_request("/search").respond_with_json(
+        {"resultList": {"result": [{"doi": DOI, "isOpenAccess": "Y", "pmcid": "PMC123"}]}}
+    )
+    httpserver.expect_request("/PMC123/fullTextXML").respond_with_data(jats(), content_type="application/xml")
+    run = session(tmp_path)
+    paper = paper_with_loopback_publisher()
+    if not open_archives_first:
+        with pytest.raises(LiteratureFailed, match="unpaid worker failed"):
+            licensed_fulltext(run, [paper], europepmc_endpoint=httpserver.url_for(""))
+        execution = exact_json((run.directory / "fulltext_0_0/execution.json").read_bytes())
+        assert execution["returncode"] == 1
+        assert "literature URLs must use public HTTPS" in execution["stdout"]
+        assert not (run.directory / "fulltext_0_pmc_id").exists()
+        assert not (run.directory / "fulltext_0_lookup").exists()
+        return
+
+    selected, text, receipt = licensed_fulltext(
+        run, [paper], europepmc_endpoint=httpserver.url_for(""), open_archives_first=True
+    )
+    assert selected is paper and SOURCE.strip() in text
+    assert receipt["provider"] == "europepmc" and receipt["license_url"] == LICENSE_URL
+    assert [attempt["provider"] for attempt in receipt["attempts"]] == ["ncbi-pmc-oai"]
+    assert (run.directory / "fulltext_0_xml/body.bin").read_bytes() == jats()
+    assert not (run.directory / "fulltext_0_0").exists()
+
+
+@pytest.mark.parametrize("missing_license", [False, True], ids=["no-exact-match", "missing-license"])
+def test_europepmc_unavailability_reaches_the_existing_publisher_fallback(tmp_path, httpserver, missing_license):
+    httpserver.expect_request(PMC_ID_PATH).respond_with_json({"records": []})
+    records = [{"doi": DOI, "isOpenAccess": "Y", "pmcid": "PMC123"}] if missing_license else []
+    httpserver.expect_request("/search").respond_with_json({"resultList": {"result": records}})
+    if missing_license:
+        httpserver.expect_request("/PMC123/fullTextXML").respond_with_data(
+            jats(license_url=""), content_type="application/xml"
+        )
+    run = session(tmp_path)
+    with pytest.raises(LiteratureFailed, match="unpaid worker failed"):
+        licensed_fulltext(
+            run, [paper_with_loopback_publisher()], europepmc_endpoint=httpserver.url_for(""), open_archives_first=True
+        )
+    assert (run.directory / "fulltext_0_lookup/body.bin").is_file()
+    assert (run.directory / "fulltext_0_xml/body.bin").exists() is missing_license
+    execution = exact_json((run.directory / "fulltext_0_0/execution.json").read_bytes())
+    assert execution["returncode"] == 1
+    assert "literature URLs must use public HTTPS" in execution["stdout"]
+    assert not (run.directory / "fulltext.txt").exists()
+
+
+def test_europepmc_wrong_doi_fails_without_publisher_fallback(tmp_path, httpserver):
+    httpserver.expect_request(PMC_ID_PATH).respond_with_json({"records": []})
+    httpserver.expect_request("/search").respond_with_json(
+        {"resultList": {"result": [{"doi": DOI, "isOpenAccess": "Y", "pmcid": "PMC123"}]}}
+    )
+    httpserver.expect_request("/PMC123/fullTextXML").respond_with_data(
+        jats(doi="10.1000/wrong"), content_type="application/xml"
+    )
+    run = session(tmp_path)
+    with pytest.raises(LiteratureFailed, match="full-text XML does not identify the selected DOI"):
+        licensed_fulltext(
+            run, [paper_with_loopback_publisher()], europepmc_endpoint=httpserver.url_for(""), open_archives_first=True
+        )
+    assert not (run.directory / "fulltext_0_0").exists()
+    assert not (run.directory / "fulltext.txt").exists()
+
+
+def test_archive_unavailability_keeps_the_three_candidate_limit_and_blocked_result(tmp_path, httpserver):
+    httpserver.expect_request(PMC_ID_PATH).respond_with_json({"records": []})
+    httpserver.expect_request("/search").respond_with_json({"resultList": {"result": []}})
+    run = session(tmp_path)
+    papers = [Paper(f"doi:10.1000/candidate-{n}", "Article", doi=f"10.1000/candidate-{n}") for n in range(4)]
+    with pytest.raises(LiteratureBlocked, match="none of the bounded retrieved candidates supplied identity-bound"):
+        licensed_fulltext(run, papers, europepmc_endpoint=httpserver.url_for(""), open_archives_first=True)
+    attempts = exact_json((run.directory / "fulltext_attempts.json").read_bytes())
+    assert [(item["paper_id"], item["provider"]) for item in attempts] == [
+        (paper.id, source) for paper in papers[:3] for source in ("ncbi-pmc-oai", "europepmc")
+    ]
+    assert all(item["status"] == "blocked" for item in attempts)
+    assert not (run.directory / "fulltext_3_pmc_id").exists()
+    assert not (run.directory / "fulltext_3_lookup").exists()
+    assert not (run.directory / "fulltext.txt").exists()
+
+
+@pytest.mark.parametrize(
+    "records,message",
+    [
+        ([{"doi": "10.1000/wrong", "pmcid": PMC_ID}], "record does not identify the selected DOI"),
+        ([{"doi": DOI, "pmcid": PMC_ID}] * 2, "did not return one exact DOI record"),
+    ],
+)
+def test_pmc_converter_requires_a_unique_exact_doi(tmp_path, httpserver, records, message):
+    httpserver.expect_request(PMC_ID_PATH).respond_with_json({"records": records})
+    run = session(tmp_path)
+    with pytest.raises(LiteratureFailed, match=message):
+        licensed_fulltext(
+            run, [paper_with_loopback_publisher()], europepmc_endpoint=httpserver.url_for(""), open_archives_first=True
+        )
+    assert not (run.directory / "fulltext_0_pmc_oai").exists()
+    assert not (run.directory / "fulltext_0_lookup").exists()
+    assert not (run.directory / "fulltext_0_0").exists()
+
+
+@pytest.mark.parametrize(
+    "body,message",
+    [
+        (pmc_oai(identifier=OAI_ID + "4"), "header does not identify the selected PMCID"),
+        (pmc_oai(doi="10.1000/wrong"), "JATS article does not identify the selected DOI"),
+        (pmc_oai(pmcid=PMC_ID + "4"), "JATS article does not identify the selected PMCID"),
+        (pmc_oai(duplicate_article=True), "metadata does not contain one JATS article"),
+        (
+            b'<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/"><GetRecord/>'
+            b'<error code="idDoesNotExist"/></OAI-PMH>',
+            "did not return one record",
+        ),
+    ],
+)
+def test_pmc_oai_inconsistent_identity_never_falls_back(tmp_path, httpserver, body, message):
+    expect_pmc_archive(httpserver, body)
+    run = session(tmp_path)
+    with pytest.raises(LiteratureFailed, match=message):
+        licensed_fulltext(
+            run, [paper_with_loopback_publisher()], europepmc_endpoint=httpserver.url_for(""), open_archives_first=True
+        )
+    assert not (run.directory / "fulltext_0_lookup").exists()
+    assert not (run.directory / "fulltext_0_0").exists()
+
+
+@pytest.mark.parametrize(
+    "body",
+    [pmc_oai(license_url="https://example.org/unknown"), pmc_oai(descriptive_license=True)],
+    ids=["different-license", "descriptive-link-only"],
+)
+def test_pmc_oai_without_explicit_license_supplies_no_fulltext(tmp_path, httpserver, body):
+    expect_pmc_archive(httpserver, body)
+    httpserver.expect_request("/search").respond_with_json({"resultList": {"result": []}})
+    run = session(tmp_path)
+    with pytest.raises(LiteratureBlocked, match="none of the bounded retrieved candidates supplied identity-bound"):
+        licensed_fulltext(
+            run, [crossref_item_to_paper(item())], europepmc_endpoint=httpserver.url_for(""), open_archives_first=True
+        )
+    attempts = exact_json((run.directory / "fulltext_attempts.json").read_bytes())
+    assert [item["provider"] for item in attempts] == ["ncbi-pmc-oai", "europepmc"]
+    assert attempts[0]["reason"] == "full-text XML does not supply explicit CC-BY-4.0 license evidence"
+    assert not (run.directory / "fulltext_receipt.json").exists()
 
 
 def test_real_pdf_extraction_and_wrong_identity_control():

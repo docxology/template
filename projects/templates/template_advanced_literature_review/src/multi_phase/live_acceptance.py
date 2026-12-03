@@ -310,7 +310,13 @@ def run_live(
             },
         )
         session.consume(selection_path)
-        _, _, fulltext_receipt = licensed_fulltext(session, candidates, europepmc_endpoint=europepmc_endpoint)
+        _, _, fulltext_receipt = licensed_fulltext(
+            session,
+            candidates,
+            europepmc_endpoint=europepmc_endpoint,
+            open_archives_first=True,
+            pmc_contact_email=contact_email,
+        )
         session.receipt["producer_results"]["licensed-fulltext"] = fulltext_receipt
         return session.finalize("passed")
     except LiteratureBlocked as exc:
