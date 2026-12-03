@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -378,3 +379,44 @@ def test_main_writes_json_and_markdown_for_failing_manifest(tmp_path: Path) -> N
     assert payload["passed"] is False
     assert payload["projects"][0]["checks"]["output_validity"]["passed"] is False
     assert "missing required output" in md_out.read_text(encoding="utf-8")
+
+
+def test_benchmark_evidence_grounding_checks_scoped_manuscript_identity(tmp_path: Path) -> None:
+    project = tmp_path / "projects" / "synthetic"
+    manuscript = project / "manuscript"
+    manuscript.mkdir(parents=True)
+    line = "The synthetic central bank reported $7.04 million."
+    approved = manuscript / "01_results.md"
+    approved.write_text(f"# Results\n{line}\n", encoding="utf-8")
+    ledger = project / "data" / "claim_ledger.json"
+    ledger.parent.mkdir()
+    ledger.write_text(
+        json.dumps(
+            {
+                "claims": [
+                    {
+                        "claim_id": "synthetic-assets",
+                        "kind": "number",
+                        "value": "7.04",
+                        "manuscript_occurrences": [
+                            {
+                                "path": "manuscript/01_results.md",
+                                "line_sha256": sha256(line.encode()).hexdigest(),
+                                "count": 1,
+                            }
+                        ],
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    manifest = BenchmarkManifest("Scope replay", ("synthetic",), checks=("evidence_grounding",))
+    (score,) = run_benchmark_manifest(tmp_path, manifest)
+    assert score.passed
+
+    other = manuscript / "02_results.md"
+    other.write_text(f"# Results\n{line}\n", encoding="utf-8")
+    (score,) = run_benchmark_manifest(tmp_path, manifest)
+    assert not score.passed
+    assert score.issues == ("unsupported numbers: 7.04",)
