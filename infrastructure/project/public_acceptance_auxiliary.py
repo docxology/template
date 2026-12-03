@@ -61,12 +61,12 @@ def _auxiliary_gate_operation(
     literature_group: Any = None,
 ) -> AuxiliaryOperation:
     """Prepare and admit one genuine gate entirely on the controller thread."""
-    from infrastructure.project.public_acceptance_literature_group import GATES, retain_origin
+    from infrastructure.project.public_acceptance_literature_group import retain_origin
 
     gate = requirement.id
-    grouped = literature_group is not None and gate in GATES
+    grouped = literature_group is not None and gate in literature_group.gates
     group_spec = {"literature_group": literature_group.binding} if grouped else {}
-    if grouped and gate != GATES[0]:
+    if grouped and gate != literature_group.gates[0]:
         if literature_group.origin is None:
             raise ValueError("literature projection cannot precede its original terminal observation")
         group_spec["literature_origin"] = literature_group.origin

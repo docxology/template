@@ -21,11 +21,15 @@ from infrastructure.project.public_acceptance_literature_group import (
     CELL,
     GATES,
     GROUP_SCHEMA,
+    META_CAPABILITIES,
+    META_GATES,
+    META_SCOPE,
     ORIGIN_SCHEMA,
     SCOPE,
     LiteratureGroup,
     bound,
     create_group,
+    completed_meta_prefix,
     read_origin,
     retain_origin,
     validate_originals,
@@ -284,11 +288,10 @@ def test_generic_projection_label_cannot_widen_other_live_gates(tmp_path: Path) 
 
 def test_each_capability_executes_its_own_real_failing_checker() -> None:
     root = Path(__file__).resolve().parents[3]
-    for gate in GATES:
+    for gate in (*GATES, *META_GATES):
         script = (
-            "from infrastructure.project.public_acceptance_auxiliary_worker import negative_control; from pathlib import Path; raise SystemExit(negative_control(Path.cwd(), "
-            + repr(gate)
-            + "))"
+            "from infrastructure.project.public_acceptance_auxiliary_worker import negative_control; "
+            "from pathlib import Path; raise SystemExit(negative_control(Path.cwd(), " + repr(gate) + "))"
         )
         process = subprocess.run(
             [sys.executable, "-I", "-B", "-c", script],
@@ -300,6 +303,86 @@ def test_each_capability_executes_its_own_real_failing_checker() -> None:
             check=False,
         )
         assert process.returncode == 23, process.stdout + process.stderr
+
+
+def test_meta_blocked_original_retains_only_checked_prefix(tmp_path: Path) -> None:
+    directory, retained, bodies, native, plan = _packet(tmp_path)
+    bodies = {name: body for name, body in bodies.items() if not name.startswith("model_")}
+    artifacts = {name: _digest(body) for name, body in bodies.items()}
+    native.update(
+        project=Path(META_SCOPE).name,
+        capabilities=list(META_CAPABILITIES),
+        status="blocked",
+        elapsed_seconds=20.5,
+        run_deadline_seconds=600,
+        producer_results={"retrieval": {"status": "passed", "paper_count": 1}},
+        local_generation_calls=[],
+        max_local_generations=2,
+        artifacts=artifacts,
+        consumed_artifacts=artifacts,
+        declared_dependencies={},
+    )
+    plan["scope"] = META_SCOPE
+    native_binding, originals, _ = _seal(tmp_path, directory, retained, bodies, native)
+    checked = validate_originals(SnapshotReader(tmp_path), plan, native_binding, originals)
+    assert completed_meta_prefix(checked)
+    assert set(checked["producer_results"]) == {"retrieval"}
+    for invalid in (
+        {**native, "status": "failed"},
+        {**native, "elapsed_seconds": 600},
+        {**native, "producer_results": {"kg": {"status": "passed"}}},
+        {**native, "declared_dependencies": {"foreign": "unexpected"}},
+        {**native, "producer_results": dict.fromkeys(META_CAPABILITIES[:3], {"status": "passed"})},
+    ):
+        binding, originals, _ = _seal(tmp_path, directory, retained, bodies, invalid)
+        with pytest.raises(ValueError):
+            validate_originals(SnapshotReader(tmp_path), plan, binding, originals)
+
+
+def test_meta_group_uses_five_distinct_capabilities_without_producer_retry(canonical_group_source) -> None:
+    import uuid
+
+    from infrastructure.project.auxiliary_matrix_plan import selection
+    from infrastructure.project.public_acceptance_auxiliary_native import native_execution
+    from infrastructure.project.public_acceptance_literature_group import read_group
+    from infrastructure.reporting.release_readiness_profile import required_profile
+
+    root, fingerprint, _ = canonical_group_source
+    requirements, faults = required_profile(root, SnapshotReader(root), fingerprint)
+    assert not faults
+    selected = selection(requirements, Path(META_SCOPE).name)
+    assert selected["gates"] == [f"{META_SCOPE}:pipeline", f"{META_SCOPE}:domain", *META_GATES]
+    directory = root / "output/readiness" / ("meta-group-predicate-" + uuid.uuid4().hex)
+    deadline = time.monotonic() + 180
+    model = {"model": "refusal-control-only"}
+    group = create_group(root, directory, selected, Path(sys.executable), fingerprint, {META_SCOPE: model}, deadline)
+    assert group is not None and group.gates == META_GATES
+    plan = read_group(SnapshotReader(root), group.binding, META_GATES[0], fingerprint)
+    assert plan["selection"] == selected
+    with pytest.raises(ValueError, match="identity"):
+        read_group(SnapshotReader(root), group.binding, GATES[0], fingerprint)
+
+    first = write_json(
+        root,
+        directory / "002/gate.json",
+        {"gate": META_GATES[0], "source_fingerprint": fingerprint, "status": "blocked", "details": {}},
+    )
+    retain_origin(root, directory, group, META_GATES[0], first)
+    assert group.origin is not None
+    for index, gate in enumerate(META_GATES[1:], start=3):
+        output = directory / f"{index:03d}"
+        with pytest.raises(MissingAuxiliaryProvider, match="original literature producer did not pass"):
+            native_execution(
+                root,
+                gate,
+                30,
+                output,
+                model,
+                operation_deadline=deadline,
+                literature_group=group.binding,
+                literature_origin=group.origin,
+            )
+        assert not (output / "literature-execution.json").exists()
 
 
 @pytest.fixture(scope="module")
