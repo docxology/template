@@ -408,6 +408,17 @@ def _pmc_identifier(raw: bytes, doi: str) -> str:
     return pmcid
 
 
+def _ali_license_in_effect(reference: Element, today: date) -> bool:
+    start = reference.get("start_date")
+    if start is None:
+        return True
+    try:
+        effective = date.fromisoformat(start)
+    except ValueError:
+        return False
+    return effective.isoformat() == start and effective <= today
+
+
 def _pmc_oai_jats(raw: bytes, doi: str, pmcid: str, identifier: str) -> str:
     try:
         root = ElementTree.fromstring(raw)
@@ -443,12 +454,13 @@ def _pmc_oai_jats(raw: bytes, doi: str, pmcid: str, identifier: str) -> str:
     bodies = article.findall(f"{_JATS_ARCHIVING}body")
     if len(bodies) != 1:
         raise LiteratureFailed("PMC Open Archives JATS article lacks a unique body")
+    today = date.today()
     licenses = {
         reference.text.strip()
         for reference in article_meta[0].findall(
             f"{_JATS_ARCHIVING}permissions/{_JATS_ARCHIVING}license/{_ALI}license_ref"
         )
-        if reference.text and len(reference) == 0
+        if reference.text and len(reference) == 0 and _ali_license_in_effect(reference, today)
     }
     return _licensed_jats_body(bodies[0], licenses)
 

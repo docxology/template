@@ -30,6 +30,7 @@ from infrastructure.search.literature.live_contract import (
 from infrastructure.search.literature.live_providers import (
     LICENSE_URL,
     _pdf_text,
+    _pmc_oai_jats,
     licensed_fulltext,
     licensed_pdf_candidates,
     parse_licensed_jats,
@@ -555,6 +556,7 @@ def pmc_oai(
     pmcid=PMC_ID,
     doi=DOI,
     license_url=LICENSE_URL,
+    start_date=None,
     duplicate_article=False,
     descriptive_license=False,
 ):
@@ -564,9 +566,10 @@ def pmc_oai(
             "License information</ext-link></license-p>"
         )
     else:
+        start = "" if start_date is None else f' start_date="{start_date}"'
         permission = (
             '<ali:license_ref xmlns:ali="http://www.niso.org/schemas/ali/1.0/" '
-            f'specific-use="textmining" content-type="ccbylicense">{license_url}</ali:license_ref>'
+            f'specific-use="textmining" content-type="ccbylicense"{start}>{license_url}</ali:license_ref>'
         )
     article = (
         '<article xmlns="https://jats.nlm.nih.gov/ns/archiving/1.4/">'
@@ -592,7 +595,7 @@ def expect_pmc_archive(httpserver, body):
 
 
 def test_pmc_open_archive_precedes_europepmc_and_deposited_publisher(tmp_path, httpserver):
-    raw = pmc_oai()
+    raw = pmc_oai(start_date="2000-02-29")
     expect_pmc_archive(httpserver, raw)
     run = session(tmp_path)
     paper = paper_with_loopback_publisher()
@@ -607,6 +610,28 @@ def test_pmc_open_archive_precedes_europepmc_and_deposited_publisher(tmp_path, h
     assert (run.directory / "fulltext_0_pmc_oai/body.bin").read_bytes() == raw
     assert not (run.directory / "fulltext_0_lookup").exists()
     assert not (run.directory / "fulltext_0_0").exists()
+
+
+@pytest.mark.parametrize(
+    "start_date,active",
+    [
+        (None, True),
+        ("2000-02-29", True),
+        (date.today().isoformat(), True),
+        (date.max.isoformat(), False),
+        ("2024-02-30", False),
+        ("20240101", False),
+        ("", False),
+    ],
+    ids=["undated", "past", "today", "future", "invalid-day", "noncanonical", "empty"],
+)
+def test_pmc_oai_ali_license_requires_an_effective_date(start_date, active):
+    raw = pmc_oai(start_date=start_date)
+    if active:
+        assert _pmc_oai_jats(raw, DOI, PMC_ID, OAI_ID) == SOURCE.strip()
+    else:
+        with pytest.raises(LiteratureBlocked, match="does not supply explicit CC-BY-4.0 license evidence"):
+            _pmc_oai_jats(raw, DOI, PMC_ID, OAI_ID)
 
 
 @pytest.mark.parametrize("open_archives_first", [False, True])
