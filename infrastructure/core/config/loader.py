@@ -219,8 +219,9 @@ def load_config(
 def _infer_project_name_from_path(config_path: Path) -> str:
     """Infer a project name from a config path's layout.
 
-    Looks for a ``…/<parent>/<project_name>/manuscript/config.yaml`` pattern.
-    Returns an empty string when the layout doesn't match. Recognized parents
+    Recognizes ``manuscript/`` and ``docs/manuscript/`` under a project.
+    Direct manuscript paths take precedence when a project is named ``docs``.
+    Returns an empty string for other layouts. Recognized parents
     are ``projects`` itself plus the typed lifecycle subfolders under it
     (``active``, ``working``, ``ongoing``, ``published``, ``archive``, ``other``,
     ``templates``) — e.g. ``projects/active/<name>/manuscript/config.yaml`` or
@@ -237,9 +238,10 @@ def _infer_project_name_from_path(config_path: Path) -> str:
         "other",
         "templates",
     }
-    for idx, part in enumerate(parts):
-        if part in candidates and idx + 2 < len(parts) and parts[idx + 2] == "manuscript":
-            return parts[idx + 1]
+    for directory in (("manuscript",), ("docs", "manuscript")):
+        for idx, part in enumerate(parts):
+            if part in candidates and parts[idx + 2 : idx + 2 + len(directory)] == directory:
+                return parts[idx + 1]
     return ""
 
 

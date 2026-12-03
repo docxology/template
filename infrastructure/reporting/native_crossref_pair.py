@@ -30,7 +30,7 @@ SCHEMA = "template-source-crossref-two-invocation-declaration-v1"
 LEG_SCHEMA = "template-source-owned-crossref-paired-filter-leg-v1"
 PARENT_SCHEMA = "template-source-crossref-paired-parent-v1"
 _KEY = object()
-_COMBINED_RENDER_PAIR_CEILING_SECONDS = 1200.0
+_COMBINED_RENDER_PAIR_CEILING_SECONDS = 1800.0
 
 
 def crossref_pair_ceiling_seconds(purpose: str, output_format: str) -> float:

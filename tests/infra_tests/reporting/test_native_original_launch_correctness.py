@@ -200,8 +200,8 @@ def test_native_observation_budget_has_one_finite_ceiling_and_refuses_expired_ti
 @pytest.mark.parametrize(
     ("purpose", "writer", "expected"),
     [
-        ("source-renderer", "latex", 1200.0),
-        ("source-renderer", "html5", 1200.0),
+        ("source-renderer", "latex", 1800.0),
+        ("source-renderer", "html5", 1800.0),
         ("source-renderer", "docx", 600.0),
         ("source-renderer-pre-crossref-parser", "latex", 600.0),
         ("current-crossref-json", "html5", 600.0),

@@ -282,15 +282,20 @@ def validate_auxiliary_process(gate: str, fingerprint: str, details: dict[str, A
         )
         for stream in negative.get("streams", {}).values():
             artifact(stream)
-    if "literature_group" in spec or "literature_role" in details or "literature_origin" in spec:
+    grouped_literature = "literature_group" in spec or "literature_role" in details or "literature_origin" in spec
+    if grouped_literature:
         from infrastructure.project.public_acceptance_literature_group import validate_group_process
 
         validate_group_process(gate, fingerprint, details, reader, process, spec)
     if details.get("native_artifact"):
         native = artifact(details["native_artifact"]).json_object()
-        if native.get("status") != "passed":
-            raise ValueError("actual native producer failed")
         schema = native.get("schema_version")
+        if native.get("status") != "passed" and not (
+            grouped_literature
+            and schema == "template/literature-unpaid-acceptance/1"
+            and native.get("status") == "blocked"
+        ):
+            raise ValueError("actual native producer failed")
         if schema == "template-auxiliary-source-domain-v1":
             from infrastructure.project.public_acceptance_auxiliary_domains import validate_domain
 

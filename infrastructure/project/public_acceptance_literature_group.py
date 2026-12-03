@@ -1,4 +1,4 @@
-"""One invocation's original ARL producer and independently admitted capability readers.
+"""One invocation's original literature producer and independently admitted capability readers.
 
 Retained DATA nominates an original; its real audited process, source and bytes
 still decide admission. Group state never survives run_auxiliary_acceptance().
@@ -13,7 +13,7 @@ import time
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from infrastructure.core.testing._ci_execution_files import MAX_BYTES
 from infrastructure.project.public_acceptance_evidence import MissingAuxiliaryProvider, write_json
@@ -23,6 +23,11 @@ SCOPE = "templates/template_advanced_literature_review"
 CELL = "template_advanced_literature_review"
 CAPABILITIES = ("retrieval", "screening", "local-classification", "licensed-fulltext")
 GATES = tuple(f"{SCOPE}:live:{name}" for name in CAPABILITIES)
+META_SCOPE = "templates/template_literature_meta_analysis"
+META_CAPABILITIES = ("retrieval", "fulltext", "extraction", "local-model", "kg")
+META_GATES = tuple(f"{META_SCOPE}:live:{name}" for name in META_CAPABILITIES)
+_CELL_SCOPES = {CELL: SCOPE, Path(META_SCOPE).name: META_SCOPE}
+_SCOPE_GATES = {SCOPE: GATES, META_SCOPE: META_GATES}
 GROUP_SCHEMA = "template-literature-capability-group-v2"
 ORIGIN_SCHEMA = "template-literature-capability-origin-v1"
 PROJECTION_SCHEMA = "template-literature-capability-projection-v1"
@@ -42,6 +47,7 @@ class LiteratureGroup:
 
     binding: dict[str, str]
     origin: dict[str, str] | None = None
+    gates: tuple[str, ...] = GATES
 
 
 def create_group(
@@ -53,20 +59,25 @@ def create_group(
     producer_inputs: dict[str, dict[str, Any]] | None,
     deadline: float,
 ) -> LiteratureGroup | None:
-    """Opt in only the exact complete, serial Source-owned ARL matrix cell."""
-    model = (producer_inputs or {}).get(SCOPE, {}).get("model")
-    if matrix_selection is None or matrix_selection.get("cell") != CELL or not python.is_file():
+    """Opt in only a known complete, serial Source-owned literature matrix cell."""
+    if matrix_selection is None or not python.is_file():
         return None
+    cell = matrix_selection.get("cell")
+    scope = _CELL_SCOPES.get(cell) if isinstance(cell, str) else None
+    if scope is None:
+        return None
+    model = (producer_inputs or {}).get(scope, {}).get("model")
     if not isinstance(model, str) or not model.strip():
         return None  # Existing typed missing-model observations still own this refusal.
+    gates = _SCOPE_GATES[scope]
     selected = [gate for gate in matrix_selection["gates"] if ":live:" in gate]
-    if selected != list(GATES) or matrix_selection["timeout_seconds"] != 1800 or matrix_selection["workers"] != 1:
-        raise ValueError("literature grouping requires its exact complete serial ARL selection")
+    if selected != list(gates) or matrix_selection["timeout_seconds"] != 1800 or matrix_selection["workers"] != 1:
+        raise ValueError("literature grouping requires its exact complete serial selection")
     plan = {
         "schema_version": GROUP_SCHEMA,
         "nonce": uuid.uuid4().hex,
-        "scope": SCOPE,
-        "gates": list(GATES),
+        "scope": scope,
+        "gates": list(gates),
         "selection": matrix_selection,
         "directory": directory.relative_to(root).as_posix(),
         "source_fingerprint": fingerprint,
@@ -74,7 +85,7 @@ def create_group(
         "model": model,
         "operation_deadline": deadline,
     }
-    return LiteratureGroup(write_json(root, directory / "literature-group.json", plan))
+    return LiteratureGroup(write_json(root, directory / "literature-group.json", plan), gates=gates)
 
 
 def bound(reader: SnapshotReader, binding: Any, directory: str | None = None) -> ArtifactSnapshot:
@@ -104,6 +115,8 @@ def read_group(reader: SnapshotReader, binding: Any, gate: str, fingerprint: str
     from infrastructure.reporting.release_readiness_profile import required_profile
 
     plan = bound(reader, binding).json_object()
+    scope = plan.get("scope")
+    gates = _SCOPE_GATES.get(scope, ()) if isinstance(scope, str) else ()
     expected_keys = {
         "schema_version",
         "nonce",
@@ -119,9 +132,8 @@ def read_group(reader: SnapshotReader, binding: Any, gate: str, fingerprint: str
     if (
         set(plan) != expected_keys
         or plan["schema_version"] != GROUP_SCHEMA
-        or plan["scope"] != SCOPE
-        or plan["gates"] != list(GATES)
-        or gate not in GATES
+        or plan["gates"] != list(gates)
+        or gate not in gates
         or not isinstance(plan["nonce"], str)
         or re.fullmatch(r"[0-9a-f]{32}", plan["nonce"]) is None
         or plan["source_fingerprint"] != fingerprint
@@ -146,14 +158,14 @@ def read_group(reader: SnapshotReader, binding: Any, gate: str, fingerprint: str
         raise ValueError("literature group omitted its original interpreter identity")
     requirements, faults = required_profile(reader.root, reader, fingerprint)
     _reader_time(reader)
-    if faults or plan["selection"] != selection(requirements, CELL):
+    if faults or plan["selection"] != selection(requirements, Path(cast(str, scope)).name):
         raise ValueError("literature group differs from the complete current Source cell")
     return plan
 
 
 def retain_origin(root: Path, directory: Path, group: LiteratureGroup, gate: str, gate_binding: dict[str, str]) -> None:
     """Retain the first gate's real terminal verdict once, including failed originals."""
-    if gate == GATES[0]:
+    if gate == group.gates[0]:
         if group.origin is not None:
             raise ValueError("literature original cannot be attempted more than once")
         group.origin = write_json(
@@ -161,6 +173,23 @@ def retain_origin(root: Path, directory: Path, group: LiteratureGroup, gate: str
             directory / "literature-origin.json",
             {"schema_version": ORIGIN_SCHEMA, "group": group.binding, "gate_artifact": gate_binding},
         )
+
+
+def completed_meta_prefix(native: dict[str, Any]) -> bool:
+    """A blocked Meta producer may have completed a contiguous, on-time prefix."""
+    results = native.get("producer_results")
+    duration = native.get("elapsed_seconds")
+    ceiling = native.get("run_deadline_seconds")
+    return (
+        native.get("status") == "blocked"
+        and isinstance(results, dict)
+        and 0 < len(results) <= 3
+        and set(results) == set(META_CAPABILITIES[: len(results)])
+        and all(isinstance(result, dict) and result.get("status") == "passed" for result in results.values())
+        and type(duration) in (int, float)
+        and type(ceiling) is int
+        and 0 <= cast(int | float, duration) < ceiling <= 600
+    )
 
 
 def validate_originals(
@@ -171,19 +200,27 @@ def validate_originals(
     native = bound(reader, native_binding, directory).json_object()
     manifest = bound(reader, originals_binding, directory).json_object()
     results = native.get("producer_results")
-    if not isinstance(results, dict) or any(not isinstance(results.get(name), dict) for name in CAPABILITIES):
+    scope = plan.get("scope", SCOPE)
+    if scope not in _SCOPE_GATES:
+        raise ValueError("unknown literature original scope")
+    meta = scope == META_SCOPE
+    capabilities = META_CAPABILITIES if meta else CAPABILITIES
+    partial = meta and completed_meta_prefix(native)
+    if not isinstance(results, dict) or (
+        not partial and any(not isinstance(results.get(name), dict) for name in capabilities)
+    ):
         raise ValueError("literature original capability results are malformed")
     if (
         native.get("schema_version") != "template/literature-unpaid-acceptance/1"
-        or native.get("project") != CELL
+        or native.get("project") != Path(scope).name
         or native.get("execution_mode") != "live-unpaid"
-        or native.get("status") != "passed"
+        or (native.get("status") != "passed" and not partial)
         or native.get("paid_integrations") is not False
         or native.get("source_unchanged") is not True
         or native.get("consumed_unchanged") is not True
         or native.get("loaded_implementation_verified") is not True
-        or native.get("capabilities") != list(CAPABILITIES)
-        or any(results[name].get("status") != "passed" for name in CAPABILITIES)
+        or native.get("capabilities") != list(capabilities)
+        or (not partial and any(results[name].get("status") != "passed" for name in capabilities))
         or manifest.get("acceptance_granted") is not False
         or manifest.get("receipt") != native_binding
     ):
@@ -240,8 +277,67 @@ def validate_originals(
         or manifest.get("bytes") != total
     ):
         raise ValueError("literature receipt differs from its complete retained original")
+    if meta:
+        _validate_meta_calls(native, plan["model"], retained, consumed, partial, reader)
+    else:
+        model_digest = results["local-classification"].get("model_sha256")
+        _validate_model_calls(
+            native.get("local_generation_calls"), plan["model"], model_digest, retained, consumed, reader
+        )
+    for key in ("source_manifest", "runtime_environment", "implementation_custody"):
+        if not isinstance(native.get(key), dict) or not native[key]:
+            raise ValueError("literature original omitted implementation/source/runtime custody")
+    dependencies = native.get("declared_dependencies")
+    if not isinstance(dependencies, dict) or bool(dependencies) == meta:
+        raise ValueError("literature original differs from the scope's declared engine custody")
+    _reader_time(reader)
+    return native
+
+
+def _validate_meta_calls(
+    native: dict[str, Any],
+    model: str,
+    retained: dict[str, ArtifactSnapshot],
+    consumed: dict[str, str],
+    partial: bool,
+    reader: SnapshotReader,
+) -> None:
     calls = native.get("local_generation_calls")
-    model_digest = native["producer_results"]["local-classification"].get("model_sha256")
+    results = native["producer_results"]
+    if (
+        not isinstance(calls, list)
+        or any(not isinstance(row, dict) for row in calls)
+        or [row.get("directory") for row in calls] != [f"model_{index}" for index in range(1, len(calls) + 1)]
+        or native.get("max_local_generations") != 2
+        or len(calls) > 2
+    ):
+        raise ValueError("Meta-analysis original omitted its bounded model calls")
+    if not partial:
+        result = results["local-model"]
+        if len(calls) != 2 or result.get("calls") != calls:
+            raise ValueError("Meta-analysis original omitted its two completed model calls")
+        _validate_model_calls(calls, model, result.get("model_sha256"), retained, consumed, reader)
+        return
+
+    if calls and "fulltext" not in results:
+        raise ValueError("Meta-analysis began model work before admitting licensed full text")
+    completed = calls
+    if calls and calls[-1] == {"directory": f"model_{len(calls)}", "status": "incomplete"}:
+        completed = calls[:-1]
+    if "extraction" in results and not completed:
+        raise ValueError("Meta-analysis extraction omitted its completed model call")
+    if completed:
+        _validate_model_calls(completed, model, completed[0].get("model_sha256"), retained, consumed, reader)
+
+
+def _validate_model_calls(
+    calls: Any,
+    model_name: str,
+    model_digest: Any,
+    retained: dict[str, ArtifactSnapshot],
+    consumed: dict[str, str],
+    reader: SnapshotReader,
+) -> None:
     if (
         not isinstance(calls, list)
         or not 1 <= len(calls) <= 7
@@ -262,13 +358,8 @@ def validate_originals(
         ):
             raise ValueError("literature original omitted exact consumed model bytes")
         request, _, model = [retained[name].json_object() for name in names]
-        if request.get("model") != plan["model"] or model != {"model": plan["model"], "model_sha256": model_digest}:
+        if request.get("model") != model_name or model != {"model": model_name, "model_sha256": model_digest}:
             raise ValueError("literature original belongs to a different selected model")
-    for key in ("source_manifest", "runtime_environment", "implementation_custody", "declared_dependencies"):
-        if not isinstance(native.get(key), dict) or not native[key]:
-            raise ValueError("literature original omitted implementation/dependency/runtime custody")
-    _reader_time(reader)
-    return native
 
 
 def read_origin(
@@ -287,7 +378,8 @@ def read_origin(
     ):
         raise ValueError("literature original group identity changed")
     payload = bound(reader, origin["gate_artifact"], plan["directory"]).json_object()
-    if payload.get("gate") != GATES[0] or payload.get("source_fingerprint") != plan["source_fingerprint"]:
+    first = plan.get("gates", GATES)[0]
+    if payload.get("gate") != first or payload.get("source_fingerprint") != plan["source_fingerprint"]:
         raise ValueError("literature origin is not the first Source-selected capability")
     details = payload.get("details", {})
     if not isinstance(details, dict):
@@ -308,7 +400,7 @@ def read_origin(
         requirements, faults = required_profile(reader.root, reader, plan["source_fingerprint"])
         if faults:
             raise ValueError("literature original Source requirement is unavailable")
-        requirement = next(item for item in requirements if item.id == GATES[0])
+        requirement = next(item for item in requirements if item.id == first)
         _reader_time(reader)
         validate_acceptance(requirement, payload, reader)
     _reader_time(reader)
@@ -341,8 +433,12 @@ def project_origin(
     capability = gate.split(":live:", 1)[1]
     if runtime_before != native["runtime_environment"] or runtime_identity() != runtime_before:
         raise ValueError("literature projection runtime differs from the actual original producer")
-    if native["producer_results"][capability].get("status") != "passed" or not reader.unchanged():
+    if not reader.unchanged():
         raise ValueError("literature original changed during capability projection")
+    if capability not in native["producer_results"] and plan["scope"] == META_SCOPE and completed_meta_prefix(native):
+        raise MissingAuxiliaryProvider(f"original literature producer stopped before {capability}")
+    if native["producer_results"].get(capability, {}).get("status") != "passed":
+        raise ValueError("literature original omitted the projected capability")
     _reader_time(reader)
     execution = {
         "schema_version": PROJECTION_SCHEMA,
@@ -371,9 +467,11 @@ def project_origin(
 
 
 def validate_projection_execution(gate: str, details: dict[str, Any], reader: SnapshotReader) -> None:
-    """Narrow generic live admission to one explicit ARL capability projection."""
-    if gate not in GATES or details.get("literature_role") != "projection":
-        raise ValueError("only the complete ARL group may project actual literature evidence")
+    """Narrow generic live admission to an explicit literature capability projection."""
+    if gate not in _SCOPE_GATES.get(gate.split(":", 1)[0], ()) or details.get("literature_role") != "projection":
+        raise ValueError(
+            "only the complete ARL or Literature Meta-analysis group may project actual literature evidence"
+        )
     raw = bound(reader, details.get("execution_artifact")).json_object()
     expected = {
         "schema_version": PROJECTION_SCHEMA,
@@ -427,7 +525,7 @@ def validate_group_process(
             raise ValueError("literature control changed the group's original operation clock")
     role = details.get("literature_role")
     if role == "original":
-        if gate != GATES[0] or "literature_origin" in spec or "literature_origin" in details:
+        if gate != plan["gates"][0] or "literature_origin" in spec or "literature_origin" in details:
             raise ValueError("literature original acquired a reuse edge or changed its Source gate")
     elif role == "projection":
         if spec.get("literature_origin") != details.get("literature_origin"):
@@ -439,6 +537,8 @@ def validate_group_process(
     else:
         raise ValueError("literature group omitted its explicit original/projection role")
     native = validate_originals(reader, plan, details.get("native_artifact"), details.get("literature_originals"))
+    if native["producer_results"].get(gate.split(":live:", 1)[1], {}).get("status") != "passed":
+        raise ValueError("literature process omitted this completed capability")
     if native["runtime_environment"].get("python_sha256") != plan["interpreter"]["sha256"]:
         raise ValueError("literature original runtime differs from the selected interpreter bytes")
     if role == "projection" and details.get("literature_runtime") != native["runtime_environment"]:
@@ -449,11 +549,14 @@ def validate_group_report(report: dict[str, Any], reader: SnapshotReader, cell: 
     """Consume the enclosing invocation binding; a written group field is not proof."""
     _reader_time(reader)
     binding = report.get("literature_group")
+    gates = _SCOPE_GATES.get(_CELL_SCOPES.get(cell, ""), ())
     if binding is None:
         if report.get("literature_origin") is not None:
             raise ValueError("literature original omitted its enclosing group binding")
-        if cell == CELL:
-            for gate in GATES:
+        if cell == Path(META_SCOPE).name and report.get("exit_code") == 0:
+            raise ValueError("successful Literature Meta-analysis cell omitted its single original group")
+        if gates:
+            for gate in gates:
                 entry = report.get("gates", {}).get(gate, {})
                 packet = bound(
                     reader, {"path": entry.get("artifact"), "sha256": entry.get("artifact_sha256")}
@@ -462,12 +565,12 @@ def validate_group_report(report: dict[str, Any], reader: SnapshotReader, cell: 
                 if any(name in details for name in ("literature_group", "literature_origin", "literature_role")):
                     raise ValueError("grouped literature gate omitted its enclosing invocation binding")
         return  # Historical original-only cells keep their existing contract.
-    if cell != CELL:
-        raise ValueError("only the complete ARL original cell may nominate a literature group")
-    plan = read_group(reader, binding, GATES[0], report["source_fingerprint"])
+    if not gates:
+        raise ValueError("only a complete Source-owned literature cell may nominate a group")
+    plan = read_group(reader, binding, gates[0], report["source_fingerprint"])
     if report.get("auxiliary_selection") != plan["selection"]:
         raise ValueError("literature group differs from its enclosing original selection")
-    original_entry = report["gates"][GATES[0]]
+    original_entry = report["gates"][gates[0]]
     origin_binding = report.get("literature_origin")
     origin = bound(reader, origin_binding, plan["directory"]).json_object()
     if origin.get("group") != binding or origin.get("gate_artifact") != {
@@ -475,7 +578,7 @@ def validate_group_report(report: dict[str, Any], reader: SnapshotReader, cell: 
         "sha256": original_entry["artifact_sha256"],
     }:
         raise ValueError("literature origin is not the enclosing invocation's own first gate")
-    for gate in GATES:
+    for gate in gates:
         entry = report["gates"][gate]
         payload = bound(
             reader, {"path": entry["artifact"], "sha256": entry["artifact_sha256"]}, plan["directory"]
@@ -485,7 +588,7 @@ def validate_group_report(report: dict[str, Any], reader: SnapshotReader, cell: 
         spec = bound(reader, process.get("spec_artifact"), plan["directory"]).json_object()
         if spec.get("literature_group") != binding:
             raise ValueError("literature gate belongs to a different enclosing invocation")
-        if gate != GATES[0] and spec.get("literature_origin") != origin_binding:
+        if gate != gates[0] and spec.get("literature_origin") != origin_binding:
             raise ValueError("literature gate changed the enclosing invocation's exact original")
     _reader_time(reader)
 

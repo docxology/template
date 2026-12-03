@@ -174,22 +174,27 @@ def native_execution(
         settings = LiveSettings(model=model, run_timeout_seconds=min(budget, 600))
         output = project / "output/.pipeline/literature_acceptance" / uuid.uuid4().hex
         if literature_group is not None:
-            from infrastructure.project.public_acceptance_literature_group import GATES, read_group
+            from infrastructure.project.public_acceptance_literature_group import (
+                META_SCOPE,
+                completed_meta_prefix,
+                read_group,
+            )
             from infrastructure.reporting.readiness_receipts import source_fingerprint
             from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
             plan = read_group(
                 SnapshotReader(root, operation_deadline=deadline), literature_group, gate, source_fingerprint(root)
             )
-            if gate != GATES[0] or plan["model"] != model or plan["operation_deadline"] != deadline:
+            if gate != plan["gates"][0] or plan["model"] != model or plan["operation_deadline"] != deadline:
                 raise ValueError("literature original changed its selected first gate/model/deadline")
         receipt = module.run_live(project, output, settings)
         native, bound, originals = retain_literature_originals(root, project, receipt, directory, deadline)
         context = literature_failure_context(native, capability, bound, originals)
-        if native.get("status") == "blocked":
+        partial = literature_group is not None and scope == META_SCOPE and completed_meta_prefix(native)
+        if native.get("status") == "blocked" and not partial:
             raise MissingAuxiliaryProvider(context)
         if (
-            native.get("status") != "passed"
+            (native.get("status") != "passed" and not partial)
             or native.get("source_unchanged") is not True
             or native.get("consumed_unchanged") is not True
             or native.get("producer_results", {}).get(capability, {}).get("status") != "passed"

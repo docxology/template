@@ -27,14 +27,17 @@ one complete ARL original cell through the strict Source requirements. The
 registered native-preflight workflow can dispatch this diagnostic separately;
 it grants no aggregate or release acceptance.
 
-`public_acceptance_literature_group.py` groups only the complete serial ARL
-matrix cell: one actual literature producer, then independently supervised
-capability readers, each with its own executed negative control. Group nonce,
+`public_acceptance_literature_group.py` groups the complete serial Advanced
+Literature Review and Literature Meta-analysis matrix cells. Each uses one
+actual literature producer followed by independently supervised capability
+readers with their own executed negative controls. Group nonce,
 Source selection, source/interpreter/model identity and original operation clock
 are bound in the invocation and worker specs. The hosted reader consumes that
 binding, follows exactly one admitted original edge, and reopens every retained
-original/consumed/model file. Failed attempts remain refused; no projection
-retries providers or reuses evidence across invocations.
+original/consumed/model file. A blocked Meta-analysis producer can support an
+on-time completed prefix with current source and consumed evidence. Missing
+capabilities remain blocked. A failed producer invalidates its projections,
+and each reader uses only the original from its own invocation.
 
 The capability-group v2 interpreter descriptor uses `executable` and `sha256`
 for the original absolute runtime identity. It is not a repository artifact
