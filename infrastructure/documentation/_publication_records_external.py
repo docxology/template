@@ -56,7 +56,9 @@ def refresh_external_records(records: list[PublicationRecord], *, timeout: float
             record.github_latest_release_url = str(release_payload.get("html_url") or "")
             record.github_latest_release_published_at = str(release_payload.get("published_at") or "")
 
-            expected_tag = f"v{record.metadata_version}" if record.metadata_version else ""
+            expected_tag, _ = record.declared_github_release
+            if not expected_tag and record.metadata_version:
+                expected_tag = f"v{record.metadata_version}"
             if expected_tag and record.github_latest_release_tag and record.github_latest_release_tag != expected_tag:
                 findings.append(f"GitHub latest {record.github_latest_release_tag} != config {expected_tag}")
         else:

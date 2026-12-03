@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -105,6 +106,17 @@ def _run_real_multi_cli(root: Path, label: str, *options: str) -> subprocess.Com
         environment[key] = "1"
     directory = root / "cli-observations" / label
     directory.mkdir(parents=True)
+    # The declared fixture stages execute only the selected Python. Keep Git
+    # available for source metadata and leave unrelated document tools outside
+    # this subprocess's path so their binary size cannot set the test runtime.
+    tools = directory / "bin"
+    tools.mkdir()
+    git = shutil.which("git")
+    if git:
+        (tools / "git").symlink_to(Path(git).resolve(strict=True))
+    environment["PATH"] = str(tools)
+    for key in ("PANDOC_PATH", "LATEX_COMPILER", "FORMAL_JAVA_BIN"):
+        environment.pop(key, None)
     command = [
         sys.executable,
         "-B",

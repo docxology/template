@@ -98,3 +98,5 @@ publication:
   github_repository: "docxology/template-pitch-deck"
   repository_url: "https://github.com/docxology/template-pitch-deck"
   repository_label: "docxology/template-pitch-deck"
+  published_artifacts:
+    github: "https://github.com/docxology/template-pitch-deck/releases/tag/v1.0.2"

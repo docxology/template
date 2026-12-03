@@ -6,6 +6,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from infrastructure.metadata.repository_metadata import github_release_tag
+
 README_BLOCK_BEGIN = "<!-- BEGIN:PUBLICATION_RECORDS -->"
 README_BLOCK_END = "<!-- END:PUBLICATION_RECORDS -->"
 
@@ -52,6 +54,7 @@ class PublicationRecord:
     zenodo_record_concept_doi: str = ""
     zenodo_record_doi: str = ""
     external_findings: tuple[str, ...] = ()
+    draft_source_url: str = ""
 
     @property
     def metadata_version(self) -> str:
@@ -64,13 +67,35 @@ class PublicationRecord:
     def version_display(self) -> str:
         """Keep intended local release and published evidence distinct."""
         if self.release_status == "unreleased":
-            historical = (
-                f"; last published {self.last_published_version}"
-                if self.last_published_version
-                else "; unpublished draft"
-            )
+            if self.distinct_github_release[0]:
+                historical = f", archived DOI edition {self.last_published_version}"
+            elif self.last_published_version:
+                historical = f"; last published {self.last_published_version}"
+            else:
+                historical = "; unpublished draft"
             return f"{self.intended_version or self.paper_version} pending{historical}"
         return self.paper_version or "n/a"
+
+    @property
+    def declared_github_release(self) -> tuple[str, str]:
+        """Return the configured same-repository release tag and URL."""
+        url = dict(self.published_artifacts).get("github", "")
+        tag = github_release_tag(url, self.github_repo_slug)
+        return (tag, url) if tag else ("", "")
+
+    @property
+    def distinct_github_release(self) -> tuple[str, str]:
+        """Return the prior GitHub release when its tag differs from the DOI edition."""
+        tag, url = self.declared_github_release
+        if (
+            tag
+            and self.release_status == "unreleased"
+            and self.version_doi
+            and self.last_published_version
+            and tag.removeprefix("v") != self.last_published_version
+        ):
+            return tag, url
+        return "", ""
 
     @property
     def github_repo_slug(self) -> str:
@@ -115,6 +140,8 @@ class PublicationRecord:
     @property
     def github_display_label(self) -> str:
         """Return the GitHub display label."""
+        if self.draft_source_url:
+            return "Public source"
         if self.github_repo_slug:
             return self.github_repo_slug
         if self.is_monorepo_publication_path and self.monorepo_slug:
@@ -124,6 +151,8 @@ class PublicationRecord:
     @property
     def github_display_url(self) -> str:
         """Return the GitHub display url."""
+        if self.draft_source_url:
+            return self.draft_source_url
         if self.github_repo_slug:
             return _github_repo_url(self.github_repo_slug)
         if self.is_monorepo_publication_path:
@@ -164,7 +193,8 @@ class PublicationRecord:
     @property
     def declared_location_count(self) -> int:
         """Count canonical GitHub/Zenodo locations plus extra declared artifacts."""
-        canonical = int(bool(self.github_display_url)) + int(bool(self.concept_doi))
+        public_repository = bool(self.github_display_url) and not self.draft_source_url
+        canonical = int(public_repository) + int(bool(self.concept_doi))
         return canonical + len(self.published_artifacts)
 
 

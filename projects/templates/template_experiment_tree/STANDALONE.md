@@ -5,7 +5,8 @@
 
 ## Publication identity
 
-- Standalone repository: [docxology/template_experiment_tree](https://github.com/docxology/template_experiment_tree)
+- [Public source](https://github.com/docxology/template/tree/main/projects/templates/template_experiment_tree)
+- Planned standalone repository `docxology/template_experiment_tree`
 - Intended / published version: `0.2.0 pending; unpublished draft`
 - Stable concept DOI: n/a
 - Latest deposited version DOI: n/a

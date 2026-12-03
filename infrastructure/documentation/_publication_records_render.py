@@ -27,6 +27,13 @@ def _published_artifact_links(record: PublicationRecord) -> str:
     return "<br>".join(_markdown_link(platform, url) for platform, url in record.published_artifacts)
 
 
+def _github_release_link(record: PublicationRecord) -> str:
+    if record.github_latest_release_tag:
+        return _markdown_link(record.github_latest_release_tag, record.github_latest_release_url)
+    tag, url = record.distinct_github_release
+    return _markdown_link(tag or record.github_release_status, url)
+
+
 def _relative_link(path: Path, repo_root: Path, from_dir: Path) -> str:
     rel = path.relative_to(repo_root)
     target = Path("..") / ".." / rel if from_dir.name == "_generated" else rel
@@ -55,8 +62,8 @@ def render_publication_records_doc(
     lines = [
         "# Publication Records",
         "",
-        "Pending versions are local intentions. DOI and artifact links for them refer to the last published version; "
-        "drafts have no publication receipt.",
+        "Pending versions are local intentions. Version DOI and artifact links identify prior editions. "
+        "Drafts have no publication receipt.",
         "",
         "This file is **generated**. Do not edit by hand.",
         "",
@@ -76,7 +83,7 @@ def render_publication_records_doc(
         "",
         f"- Public exemplars indexed: **{record_count}**.",
         f"- Standalone guides present: **{standalone_count}/{record_count}**.",
-        f"- Standalone GitHub repositories declared: **{github_count}/{record_count}**.",
+        f"- GitHub repositories or public source links declared: **{github_count}/{record_count}**.",
         f"- Concept and version DOI pairs declared: **{doi_pair_count}/{record_count}**.",
         f"- Additional publication locations declared: **{additional_location_count}** across "
         f"**{multi_location_project_count}** exemplars.",
@@ -96,8 +103,7 @@ def render_publication_records_doc(
             else "",
         )
         github = _markdown_link(record.github_display_label, record.github_display_url)
-        release_label = record.github_latest_release_tag or record.github_release_status
-        release = _markdown_link(release_label, record.github_latest_release_url)
+        release = _github_release_link(record)
         concept = _markdown_link(record.concept_doi, _doi_url(record.concept_doi))
         version = _markdown_link(record.version_doi, _doi_url(record.version_doi))
         other_locations = _published_artifact_links(record)
@@ -168,7 +174,8 @@ def render_publication_records_doc(
             "- `publication.doi` is the stable Zenodo concept DOI used for citations and PDF cover pages.",
             "- `publication.version_doi` is the latest immutable Zenodo deposit DOI.",
             "- `publication.version_record` points at the latest immutable Zenodo record page.",
-            "- `publication.github_repository` is the standalone public GitHub repository for the exemplar.",
+            "- `publication.github_repository` identifies the standalone GitHub destination for the exemplar.",
+            "- `publication.source_repository_url` gives readers the public source for an unreleased draft.",
             "- `STANDALONE.md` documents what works outside the monorepo and what still requires "
             "shared infrastructure.",
             "- `publication.published_artifacts` records additional durable locations such as OSF, Software Heritage, "
@@ -196,8 +203,7 @@ def render_github_readme_publication_block(records: list[PublicationRecord]) -> 
             f"../projects/{record.project_name}/STANDALONE.md" if record.standalone_path.is_file() else "",
         )
         github = _markdown_link(record.github_display_label, record.github_display_url)
-        release_label = record.github_latest_release_tag or record.github_release_status
-        release = _markdown_link(release_label, record.github_latest_release_url)
+        release = _github_release_link(record)
         concept = _markdown_link(record.concept_doi, _doi_url(record.concept_doi))
         version = _markdown_link(record.version_doi, _doi_url(record.version_doi))
         other_locations = _published_artifact_links(record)
