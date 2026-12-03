@@ -41,3 +41,23 @@ claims:
     source_tier: generated_metric
     freshness: active
     artifact_path: output/data/ablation.json
+  - claim_id: noise-inflation-ratio-rounded
+    kind: number
+    value: 13
+    source: projects/templates/template_autoscientists/output/data/ablation.json:$.noise_inflation_ratio_without_confirmation (rounded ~13x prose summary of 12.9673)
+    source_tier: generated_metric
+    freshness: active
+    artifact_path: output/data/ablation.json
+    manuscript_occurrences:
+      - path: manuscript/03_results.md
+        line_sha256: 60db2155ab4efd5d37618e30788ebe480667fdb711715d1881541adde1982de6
+        count: 1
+      - path: manuscript/03_results.md
+        line_sha256: 16439f0c1a5813219371d4727d8b20c1da6385ecba76abc500ffcee972f35d83
+        count: 1
+      - path: manuscript/06_scope_and_related_work.md
+        line_sha256: b7bc7ffee418e18f96e6670aaae235d514cddd9e8f1a8581e49effbf2395b28b
+        count: 1
+      - path: manuscript/06_scope_and_related_work.md
+        line_sha256: 6301567c93e225826a1c3391047c8b91a78f6bf5311cbf9d40e36879f1b31023
+        count: 1

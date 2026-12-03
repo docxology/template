@@ -7,7 +7,9 @@ citations, labels, and generated paths before publication.
 
 from __future__ import annotations
 
+import hashlib
 import json
+import math
 import os
 import re
 from dataclasses import asdict, dataclass, field
@@ -28,6 +30,15 @@ def _evidence_checked_at() -> str:
 
 
 @dataclass(frozen=True)
+class ClaimOccurrence:
+    """One verified manuscript occurrence authorizing a claim token."""
+
+    path: str
+    line_sha256: str
+    count: int = 1
+
+
+@dataclass(frozen=True)
 class EvidenceFact:
     """One registered fact with enough provenance to debug drift."""
 
@@ -41,6 +52,7 @@ class EvidenceFact:
     checked_at: str = field(default_factory=_evidence_checked_at)
     active: bool = True
     stale: bool = False
+    occurrences: tuple[ClaimOccurrence, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -77,13 +89,14 @@ class VerifiedEvidenceRegistry:
 
     def __init__(self, facts: Iterable[EvidenceFact] | None = None) -> None:
         self._facts: dict[str, dict[str, list[EvidenceFact]]] = {}
+        self._has_scoped_numbers = False
         for fact in facts or ():
             self.add(fact)
 
     def add(self, fact: EvidenceFact) -> None:
         """Add a fact to the registry."""
         self._add_exact(fact)
-        if fact.kind == "number":
+        if fact.kind == "number" and not fact.occurrences:
             for variant in _number_variants(fact.value):
                 if variant != fact.value:
                     self._add_exact(
@@ -103,17 +116,61 @@ class VerifiedEvidenceRegistry:
 
     def _add_exact(self, fact: EvidenceFact) -> None:
         normalized = _normalize_number_value(fact.value) if fact.kind == "number" else _normalize_value(fact.value)
+        if fact.kind == "number" and fact.occurrences:
+            self._has_scoped_numbers = True
         self._facts.setdefault(fact.kind, {}).setdefault(normalized, []).append(fact)
 
-    def has(self, kind: str, value: str, *, fresh_only: bool = False) -> bool:
+    def has_scoped(self, kind: str, value: str) -> bool:
+        """Return true when ``kind``/``value`` has any occurrence-scoped facts."""
+        normalized = _normalize_number_value(value) if kind == "number" else _normalize_value(value)
+        if any(fact.occurrences for fact in self._facts.get(kind, {}).get(normalized, ())):
+            return True
+        if kind != "number" or not self._has_scoped_numbers:
+            return False
+        parsed = _parse_float_token(value)
+        if parsed is None:
+            return False
+        for facts in self._facts.get(kind, {}).values():
+            for fact in facts:
+                if not fact.occurrences:
+                    continue
+                if _float_matches_fact(parsed, fact):
+                    return True
+        return False
+
+    def has(
+        self,
+        kind: str,
+        value: str,
+        *,
+        fresh_only: bool = False,
+        manuscript_path: str | None = None,
+        line_sha256: str | None = None,
+    ) -> bool:
         """Return true when ``kind`` contains ``value``.
 
         With ``fresh_only`` set, stale or inactive facts (per the claim ledger)
         do not count as support — used to fail closed in strict zones.
         """
-        return bool(self.lookup(kind, value, fresh_only=fresh_only))
+        return bool(
+            self.lookup(
+                kind,
+                value,
+                fresh_only=fresh_only,
+                manuscript_path=manuscript_path,
+                line_sha256=line_sha256,
+            )
+        )
 
-    def lookup(self, kind: str, value: str, *, fresh_only: bool = False) -> tuple[EvidenceFact, ...]:
+    def lookup(
+        self,
+        kind: str,
+        value: str,
+        *,
+        fresh_only: bool = False,
+        manuscript_path: str | None = None,
+        line_sha256: str | None = None,
+    ) -> tuple[EvidenceFact, ...]:
         """Return matching facts for a kind/value pair.
 
         When ``fresh_only`` is true only ``active`` and non-``stale`` facts are
@@ -127,26 +184,35 @@ class VerifiedEvidenceRegistry:
             return fact.active and not fact.stale
 
         normalized = _normalize_number_value(value) if kind == "number" else _normalize_value(value)
-        direct = tuple(self._facts.get(kind, {}).get(normalized, ()))
-        if fresh_only:
-            direct = tuple(f for f in direct if _fresh(f))
+        direct = tuple(
+            fact
+            for fact in self._facts.get(kind, {}).get(normalized, ())
+            if (not fresh_only or _fresh(fact))
+            and _fact_matches_occurrence_context(
+                fact,
+                manuscript_path=manuscript_path,
+                line_sha256=line_sha256,
+                require_context=False,
+            )
+        )
         if direct or kind != "number":
             return direct
-        try:
-            number = float(_canonical_number_token(value).rstrip("%"))
-        except ValueError:
+        number = _parse_float_token(value)
+        if number is None:
             return ()
         matches: list[EvidenceFact] = []
         for facts in self._facts.get(kind, {}).values():
             for fact in facts:
                 if fresh_only and not _fresh(fact):
                     continue
-                try:
-                    candidate = float(fact.value.rstrip("%"))
-                except ValueError:
+                if not _fact_matches_occurrence_context(
+                    fact,
+                    manuscript_path=manuscript_path,
+                    line_sha256=line_sha256,
+                    require_context=True,
+                ):
                     continue
-                tolerance = fact.tolerance or 0.0000001
-                if abs(number - candidate) <= tolerance:
+                if _float_matches_fact(number, fact):
                     matches.append(fact)
         return tuple(matches)
 
@@ -262,6 +328,7 @@ def validate_text_against_registry(
     *,
     strict: bool = False,
     trusted_number_tiers: frozenset[str] | None = None,
+    manuscript_path: str | None = None,
 ) -> EvidenceValidationReport:
     """Validate citation and number tokens in ``text`` against ``registry``.
 
@@ -278,6 +345,7 @@ def validate_text_against_registry(
     warnings: list[EvidenceIssue] = []
     seen_numbers: set[str] = set()
     seen_citations: set[str] = set()
+    remaining_budgets: dict[tuple[int, int], int] = {}
 
     current_zone = "lenient"
     in_code_fence = False
@@ -293,6 +361,7 @@ def validate_text_against_registry(
         line_zone = "strict" if current_zone == "strict" or _looks_strict_line(line) else current_zone
         severity = "error" if strict or line_zone == "strict" else "warning"
         bucket = errors if severity == "error" else warnings
+        line_sha256 = hashlib.sha256(line.encode("utf-8")).hexdigest()
         claim_line = _strip_nonclaim_markdown(raw_line)
         line_citations = _CITATION_RE.findall(claim_line)
         bibliographic_table = line.startswith("|") and any(
@@ -300,14 +369,46 @@ def validate_text_against_registry(
         )
         for raw_number in () if bibliographic_table else _NUMBER_RE.findall(claim_line):
             number = _canonical_number_token(raw_number)
-            if number in seen_numbers or _is_always_allowed_number(number):
+            if _is_always_allowed_number(number):
                 continue
-            seen_numbers.add(number)
+            is_scoped = registry.has_scoped("number", number)
+            if not is_scoped and number in seen_numbers:
+                continue
+            if not is_scoped:
+                seen_numbers.add(number)
             # In strict zones (and strict mode) a stale/inactive fact no longer
             # counts as support: a number backed only by a stale claim-ledger
             # entry fails closed (AI-SPINE-V2). Lenient zones stay tolerant.
             require_fresh = strict or line_zone == "strict"
-            if not registry.has("number", number, fresh_only=require_fresh):
+            facts = registry.lookup(
+                "number",
+                number,
+                fresh_only=require_fresh,
+                manuscript_path=manuscript_path,
+                line_sha256=line_sha256,
+            )
+            eligible_facts = (
+                tuple(fact for fact in facts if fact.source_tier in trusted_number_tiers)
+                if trusted_number_tiers is not None and line_zone == "strict"
+                else facts
+            )
+            supported = False
+            for fact in eligible_facts:
+                if not fact.occurrences:
+                    supported = True
+                    break
+                for occ_index, occ in enumerate(fact.occurrences):
+                    if not _occurrence_matches(occ, manuscript_path=manuscript_path, line_sha256=line_sha256):
+                        continue
+                    budget_key = (id(fact), occ_index)
+                    remaining = remaining_budgets.get(budget_key, occ.count)
+                    if remaining > 0:
+                        remaining_budgets[budget_key] = remaining - 1
+                        supported = True
+                        break
+                if supported:
+                    break
+            if not supported:
                 bucket.append(
                     EvidenceIssue(
                         kind="number",
@@ -317,18 +418,6 @@ def validate_text_against_registry(
                         line_number=line_number,
                     )
                 )
-            elif trusted_number_tiers is not None and line_zone == "strict":
-                facts = registry.lookup("number", number, fresh_only=True)
-                if facts and not any(fact.source_tier in trusted_number_tiers for fact in facts):
-                    bucket.append(
-                        EvidenceIssue(
-                            kind="number",
-                            value=number,
-                            severity=severity,
-                            zone=line_zone,
-                            line_number=line_number,
-                        )
-                    )
         for citation in line_citations:
             if citation in seen_citations:
                 continue
@@ -505,14 +594,84 @@ def _csv_source_field(header: list[str], row_index: int, col_index: int) -> str:
 def _number_to_string(value: int | float) -> str:
     if isinstance(value, int):
         return str(value)
-    return f"{value:g}"
+    return f"{value:.12g}"
+
+
+def _normalize_occurrence_path(path: str) -> str:
+    normalized = path.strip().replace("\\", "/")
+    while normalized.startswith("./"):
+        normalized = normalized[2:]
+    return normalized
+
+
+def _occurrence_matches(
+    occurrence: ClaimOccurrence,
+    *,
+    manuscript_path: str | None,
+    line_sha256: str | None,
+) -> bool:
+    if line_sha256 is not None and occurrence.line_sha256 != line_sha256:
+        return False
+    if manuscript_path is not None and _normalize_occurrence_path(occurrence.path) != _normalize_occurrence_path(
+        manuscript_path
+    ):
+        return False
+    return True
+
+
+def _fact_matches_occurrence_context(
+    fact: EvidenceFact,
+    *,
+    manuscript_path: str | None,
+    line_sha256: str | None,
+    require_context: bool,
+) -> bool:
+    if not fact.occurrences:
+        return True
+    if manuscript_path is None and line_sha256 is None:
+        return not require_context
+    return any(
+        _occurrence_matches(occ, manuscript_path=manuscript_path, line_sha256=line_sha256) for occ in fact.occurrences
+    )
+
+
+def _parse_float_token(value: str) -> float | None:
+    try:
+        parsed = float(_canonical_number_token(value).rstrip("%"))
+    except ValueError:
+        return None
+    return parsed if math.isfinite(parsed) else None
+
+
+def _float_matches_fact(number: float, fact: EvidenceFact) -> bool:
+    candidate = _parse_float_token(fact.value)
+    if candidate is None:
+        return False
+    # Never let a fractional value match a bare integer or vice versa.
+    if number.is_integer() != candidate.is_integer():
+        return False
+    tolerance = fact.tolerance or 0.0000001
+    return abs(number - candidate) <= tolerance
+
+
+def _add_bounded_variant(
+    variants: set[str],
+    candidate: float,
+    formatted: str,
+    *,
+    suffix: str = "",
+) -> None:
+    if not formatted or formatted == "-0":
+        return
+    if not candidate.is_integer() and "." not in formatted:
+        return
+    variants.add(f"{formatted}{suffix}")
 
 
 def _number_variants(value: str) -> tuple[str, ...]:
     variants = {str(value)}
-    try:
-        number = float(_canonical_number_token(str(value)).rstrip("%"))
-    except ValueError:
+    number = _parse_float_token(str(value))
+    if number is None:
         return (str(value),)
     # Manuscripts commonly report small generated measurements to five or
     # more decimal places.  Preserve the evidence link for those ordinary
@@ -521,16 +680,19 @@ def _number_variants(value: str) -> tuple[str, ...]:
     # it covers normal scientific presentation while avoiding an unbounded
     # family of near-equal tokens.
     for digits in range(1, 9):
-        variants.add(f"{number:.{digits}f}".rstrip("0").rstrip("."))
+        _add_bounded_variant(variants, number, f"{number:.{digits}f}".rstrip("0").rstrip("."))
     if 0 < abs(number) <= 1:
         percent = number * 100
-        variants.add(f"{percent:g}")
-        variants.add(f"{percent:g}%")
+        formatted_pct = f"{percent:.10g}"
+        _add_bounded_variant(variants, percent, formatted_pct)
+        _add_bounded_variant(variants, percent, formatted_pct, suffix="%")
         for digits in (1, 2):
-            variants.add(f"{percent:.{digits}f}".rstrip("0").rstrip("."))
-            variants.add(f"{percent:.{digits}f}".rstrip("0").rstrip(".") + "%")
+            rounded_pct = f"{percent:.{digits}f}".rstrip("0").rstrip(".")
+            _add_bounded_variant(variants, percent, rounded_pct)
+            _add_bounded_variant(variants, percent, rounded_pct, suffix="%")
     if abs(number) > 1:
-        variants.add(f"{number / 100:g}")
+        divided = number / 100
+        _add_bounded_variant(variants, divided, f"{divided:g}")
     # A set is useful while constructing the bounded presentation variants, but
     # never expose its hash-dependent iteration order in a persisted registry.
     return tuple(sorted(variants))

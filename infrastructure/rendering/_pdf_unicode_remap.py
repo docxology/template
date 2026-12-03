@@ -151,6 +151,7 @@ _PROSE_GLYPH_REPLACEMENTS: Final[dict[str, str]] = {
     # ── Operators ────────────────────────────────────────────────────────
     "∂": _T(r"\partial", "d"),
     "∫": _T(r"\int", "int"),
+    "∑": _T(r"\sum", "sum"),
     "∇": _T(r"\nabla", "nabla"),
     "∞": _T(r"\infty", "inf"),
     "∝": _T(r"\propto", "propto"),

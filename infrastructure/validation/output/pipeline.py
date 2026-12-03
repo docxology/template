@@ -266,10 +266,20 @@ def validate_evidence_registry(
     warning_issues: list[str] = []
     for source_path in missing_evidence_source_paths(project_root, registry, repo_root=_REPO_ROOT):
         error_issues.append(f"missing evidence source path: {source_path}")
+    resolved_project_root = project_root.resolve()
     for path in markdown_files:
         text = path.read_text(encoding="utf-8", errors="replace")
         strict_file = any(token in path.name.lower() for token in ("claim", "ledger", "results", "table", "caption"))
-        report = validate_text_against_registry(text, registry, strict=strict_file)
+        try:
+            manuscript_rel = path.resolve().relative_to(resolved_project_root).as_posix()
+        except ValueError:
+            manuscript_rel = path.as_posix()
+        report = validate_text_against_registry(
+            text,
+            registry,
+            strict=strict_file,
+            manuscript_path=manuscript_rel,
+        )
         for issue in report.errors:
             error_issues.append(f"{path.name}:{issue.line_number}: unsupported {issue.kind} {issue.value}")
         for issue in report.warnings:
