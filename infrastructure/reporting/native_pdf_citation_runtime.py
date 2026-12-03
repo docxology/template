@@ -40,6 +40,7 @@ from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 if TYPE_CHECKING:
     from infrastructure.reporting.native_tool_process import NativeLiveToolProcess
     from typing import Callable
+    from infrastructure.reporting.native_crossref_pair import SourceCrossrefPair
     from infrastructure.reporting.native_loader_observation import NativeLoaderObservation
 
 DEPENDENCY_SCHEMA = "template-native-citation-dependency-observation-v1"
@@ -140,6 +141,7 @@ class CitationRuntime:
         loader: NativeLoaderObservation | None = None,
         cwd: Path | None = None,
         phase_deadline: float | None = None,
+        _crossref_pair: SourceCrossrefPair | None = None,
         preserve_nominated_launcher: bool = False,
     ) -> dict[str, Any]:
         """Retain direct native OS custody and notify its actual Source owner."""
@@ -148,7 +150,28 @@ class CitationRuntime:
             current_native_producer_operation,
         )
 
-        operation_deadline = min(self.deadline, time.monotonic() + NATIVE_OBSERVATION_CEILING_SECONDS)
+        producer = current_native_producer_operation()
+        observation_ceiling = NATIVE_OBSERVATION_CEILING_SECONDS
+        if _crossref_pair is not None:
+            from infrastructure.reporting.native_crossref_pair import SourceCrossrefPair
+
+            if (
+                type(_crossref_pair) is not SourceCrossrefPair
+                or producer is None
+                or _crossref_pair.owner is not producer
+                or producer.run_id != self.run_id
+                or producer.deadline != self.deadline
+                or name != "pandoc"
+                or phase_deadline != _crossref_pair.deadline
+                or (purpose, loader)
+                not in (
+                    ("baseline-" + _crossref_pair.parent_loader.purpose, None),
+                    (_crossref_pair.parent_loader.purpose, _crossref_pair.parent_loader),
+                )
+            ):
+                raise ValueError("paired Pandoc clock requires the genuine Source qualification role")
+            observation_ceiling = _crossref_pair.observation_ceiling_seconds
+        operation_deadline = min(self.deadline, time.monotonic() + observation_ceiling)
         if phase_deadline is not None:
             budget(phase_deadline)
             if phase_deadline > operation_deadline:
@@ -174,7 +197,6 @@ class CitationRuntime:
                 input_paths = (*input_paths, stdin_path)
         self._crossref_timing(purpose, "tool-input-verification")
         self.unchanged()
-        producer = current_native_producer_operation()
         if self.on_original_tool is not None and producer is None:
             raise ValueError("citation original callback requires the actual live Source owner before launch")
         if producer is not None:

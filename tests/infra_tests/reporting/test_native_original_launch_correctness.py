@@ -22,6 +22,7 @@ from infrastructure.project.locked_dependency_export import normalize_locked_dep
 from infrastructure.reporting.native_crossref_filter import SCHEMA as CROSSREF_FILTER_SCHEMA
 from infrastructure.reporting.native_crossref_pair import (
     SCHEMA as CROSSREF_PAIR_SCHEMA,
+    crossref_pair_ceiling_seconds,
     pair_launcher,
     validate_pair_leg,
 )
@@ -194,6 +195,30 @@ def test_native_observation_budget_has_one_finite_ceiling_and_refuses_expired_ti
     assert budget(time.monotonic() + 1200) == 600.0
     with pytest.raises(TimeoutError, match="exhausted its original finite deadline"):
         budget(time.monotonic() - 1)
+
+
+@pytest.mark.parametrize(
+    ("purpose", "writer", "expected"),
+    [
+        ("source-renderer", "latex", 1200.0),
+        ("source-renderer", "html5", 1200.0),
+        ("source-renderer", "docx", 600.0),
+        ("source-renderer-pre-crossref-parser", "latex", 600.0),
+        ("current-crossref-json", "html5", 600.0),
+        ("baseline-source-renderer", "latex", 600.0),
+    ],
+)
+def test_crossref_pair_ceiling_is_scoped_to_the_combined_renderer(purpose: str, writer: str, expected: float) -> None:
+    assert crossref_pair_ceiling_seconds(purpose, writer) == expected
+
+
+def test_citation_tool_cannot_use_the_pair_ceiling_by_claiming_the_renderer_purpose(tmp_path: Path) -> None:
+    root = tmp_path.resolve()
+    now = time.monotonic()
+    runtime = CitationRuntime(root, root / "output/readiness/timing", env={}, deadline=now + 2000, run_id="timing")
+    with pytest.raises(ValueError, match="phase clock cannot extend the native tool ceiling"):
+        runtime.tool("pandoc", ["--version"], "source-renderer", phase_deadline=now + 1100)
+    assert not runtime.tools
 
 
 def test_crossref_timing_preserves_the_admitted_deadline_and_is_scoped(tmp_path: Path) -> None:

@@ -23,6 +23,16 @@ Resume and incremental reuse are disabled. Canonical analysis, rendering and
 validation targets must execute in order, with every selected stage freshly
 succeeded. Missing tools are blocked; actual failures and timeouts remain failed.
 
+The Linux combined LaTeX and HTML5 Pandoc/Crossref pairs share up to 1,200
+seconds each, capped by the original render-stage deadline.
+In [hosted run 46986616094](https://github.com/docxology/template/actions/runs/46986616094),
+the Data Descriptor and Experiment Tree LaTeX baselines took 376.8 and 380.5
+seconds. Their audited legs had 151.7 and 147.3 seconds remaining on the shared
+600-second clock at launch. Both reached that clock, as did both audited HTML5
+legs. The pair allowance covers both genuine runs, loader and filter
+observations, and closing custody. The pre-Crossref parser, individual tool
+roles, and other pairs keep the standard 600-second ceiling.
+
 The manual `platform-native-preflight.yml` diagnostic is bounded at 12000
 seconds, still below the unchanged 14,400-second whole-operation budget. Two
 hosted 900-second cold runs first measured an older bound below the lifecycle's

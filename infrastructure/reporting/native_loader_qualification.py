@@ -173,6 +173,7 @@ def qualify_native_loader_tool(
         cwd=cwd,
         while_live=None if crossref_pair is None else lambda live: crossref_pair.observe(0, live),
         phase_deadline=None if crossref_pair is None else crossref_pair.deadline,
+        _crossref_pair=crossref_pair,
     )
     baseline_binding = runtime.tools[-1]
     if crossref_pair is not None:
@@ -199,6 +200,7 @@ def qualify_native_loader_tool(
         cwd=cwd,
         loader=observer,
         phase_deadline=deadline,
+        _crossref_pair=crossref_pair,
         while_live=None if crossref_pair is None else lambda live: crossref_pair.observe(1, live),
     )
     observed_binding = runtime.tools[-1]

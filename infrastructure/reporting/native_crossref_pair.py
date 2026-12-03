@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any, Iterator
 from infrastructure.core.files.secure_write import atomic_write_bytes_confined
 from infrastructure.project.public_acceptance_evidence import write_json
 from infrastructure.project.public_reference_git import remaining
+from infrastructure.rendering.combined_native_commands import PANDOC_HTML_WRITER
 from infrastructure.reporting.native_crossref_filter import SourceCrossrefFilter, prepare_source_crossref_filter
 from infrastructure.reporting.native_format_acceptance_contracts import create_private_native_directory
 from infrastructure.reporting.native_environment_custody import loader_environment_injections, value_commitment
@@ -29,6 +30,16 @@ SCHEMA = "template-source-crossref-two-invocation-declaration-v1"
 LEG_SCHEMA = "template-source-owned-crossref-paired-filter-leg-v1"
 PARENT_SCHEMA = "template-source-crossref-paired-parent-v1"
 _KEY = object()
+_COMBINED_RENDER_PAIR_CEILING_SECONDS = 1200.0
+
+
+def crossref_pair_ceiling_seconds(purpose: str, output_format: str) -> float:
+    """Select the finite Linux paired execution budget for this Source role."""
+    from infrastructure.reporting.native_pdf_citation_runtime import NATIVE_OBSERVATION_CEILING_SECONDS
+
+    if purpose == "source-renderer" and output_format in {"latex", PANDOC_HTML_WRITER}:
+        return _COMBINED_RENDER_PAIR_CEILING_SECONDS
+    return NATIVE_OBSERVATION_CEILING_SECONDS
 
 
 def pair_launcher(root: Path, declaration: dict[str, Any], python: str, output_format: str) -> bytes:
@@ -269,6 +280,7 @@ class SourceCrossrefPair:
         *,
         key: object,
         parent_loader: NativeLoaderObservation,
+        observation_ceiling_seconds: float,
         _enclosing_guard: bool = False,
     ) -> None:
         if key is not _KEY:
@@ -276,6 +288,7 @@ class SourceCrossrefPair:
         self.filters, self.reader = filters, reader
         self.declaration, self.launcher = declaration, launcher
         self.parent_loader = parent_loader
+        self.observation_ceiling_seconds = observation_ceiling_seconds
         self.owner = current_native_producer_operation()
         self.deadline = filters[0].deadline
         self.environment = dict(filters[0].environment)
@@ -355,10 +368,7 @@ def prepare_source_crossref_pair(
     purpose: str,
 ) -> Iterator[SourceCrossrefPair]:
     """Prepare both genuine child slots before either actual parent Popen."""
-    from infrastructure.reporting.native_pdf_citation_runtime import (
-        NATIVE_OBSERVATION_CEILING_SECONDS,
-        file_observation,
-    )
+    from infrastructure.reporting.native_pdf_citation_runtime import file_observation
 
     owner = current_native_producer_operation()
     if owner is None:
@@ -393,11 +403,13 @@ def prepare_source_crossref_pair(
                 reader,
                 deadline=owner.deadline,
             )
-    # Stamp the 600s pair execution ceiling after static archive admission so
-    # pre-launch provider custody does not consume the live Pandoc/Crossref clock.
-    pair_deadline = (
-        min(owner.deadline, time.monotonic() + NATIVE_OBSERVATION_CEILING_SECONDS) if deadline is None else deadline
-    )
+    # Start one shared clock after static archive admission. It covers both
+    # actual Pandoc/Crossref legs and the closing custody checks.
+    observation_ceiling = crossref_pair_ceiling_seconds(purpose, output_format)
+    pair_deadline = min(owner.deadline, time.monotonic() + observation_ceiling)
+    if deadline is not None:
+        remaining(deadline)
+        pair_deadline = min(pair_deadline, deadline)
     with ExitStack() as stack:
         leaf = compiled.directory / ("callbacks-" + purpose)
         create_private_native_directory(root, leaf)
@@ -454,6 +466,7 @@ def prepare_source_crossref_pair(
                 launcher,
                 key=_KEY,
                 parent_loader=observer,
+                observation_ceiling_seconds=observation_ceiling,
                 _enclosing_guard=True,
             )
         yield pair
