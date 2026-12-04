@@ -969,7 +969,7 @@ jobs:
   native-original-cell:
     needs: [native-plan, native-linux-documents]
     name: native-original-cell (${{ matrix.cell }})
-    # A failed preparation blocks Search at artifact admission. Other original cells still provide evidence.
+    # A failed preparation blocks the selected consumers at artifact admission. Other original cells still provide evidence.
     if: ${{ !cancelled() && vars.NATIVE_SHARDING_CELLS == 'true' && needs.native-plan.result == 'success' }}
     strategy:
       fail-fast: false
@@ -979,6 +979,9 @@ jobs:
     # 14,400 s launcher clock plus preparation and transport margin. One project
     # measured 10,264.8 s without completing in run 41539538215.
     timeout-minutes: 320
+    env:
+      USE_SAME_RUN_LINUX_STORE: >-
+        ${{ contains(fromJSON('["template_search_project", "template_code_project", "template_madlib", "template_literature_meta_analysis"]'), matrix.cell) && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -989,8 +992,8 @@ jobs:
       - uses: ./.github/actions/setup-python-env
         with:
           python-version: "3.14.4"
-      - name: Verify the exact same-attempt Linux preparation artifact for Search
-        if: matrix.cell == 'template_search_project'
+      - name: Verify the exact same-attempt Linux preparation artifact
+        if: env.USE_SAME_RUN_LINUX_STORE == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           SNAPSHOT_ID: ${{ needs.native-linux-documents.outputs.snapshot-id }}
@@ -1014,8 +1017,8 @@ jobs:
               and (.workflow_run.repository_id | tostring) == env.GITHUB_REPOSITORY_ID
               and (.workflow_run.head_repository_id | tostring) == env.GITHUB_REPOSITORY_ID
               and .workflow_run.head_sha == env.GITHUB_SHA'
-      - name: Retrieve only the admitted same-attempt Linux preparation for Search
-        if: matrix.cell == 'template_search_project'
+      - name: Retrieve only the admitted same-attempt Linux preparation
+        if: env.USE_SAME_RUN_LINUX_STORE == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.native-linux-documents.outputs.snapshot-id }}
@@ -1030,10 +1033,10 @@ jobs:
       - uses: ./.github/actions/setup-native-installed-readiness
         with:
           matrix-cell: ${{ matrix.cell }}
-          nix-store-snapshot: ${{ matrix.cell == 'template_search_project' && format('{0}/template-native-linux-store', runner.temp) || '' }}
-          nix-store-manifest-sha256: ${{ matrix.cell == 'template_search_project' && needs.native-linux-documents.outputs.manifest-sha256 || '' }}
-      - name: Release Search's downloaded preparation copy before native allocation
-        if: matrix.cell == 'template_search_project'
+          nix-store-snapshot: ${{ env.USE_SAME_RUN_LINUX_STORE == 'true' && format('{0}/template-native-linux-store', runner.temp) || '' }}
+          nix-store-manifest-sha256: ${{ env.USE_SAME_RUN_LINUX_STORE == 'true' && needs.native-linux-documents.outputs.manifest-sha256 || '' }}
+      - name: Release the downloaded preparation copy before native allocation
+        if: env.USE_SAME_RUN_LINUX_STORE == 'true'
         shell: bash
         run: |
           set -euo pipefail

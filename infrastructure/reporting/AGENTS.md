@@ -620,3 +620,8 @@ The historical 11.16.0 and 12.0.0 render profiles remain distinct; the current
 profile cannot enter the historical 12 path with weaker font obligations.
 The historical Office CLI observer explicitly refuses 12.2 before creating
 output evidence; current native consumers use the full Source-owned API.
+
+The native manuscript census reports the canonical project and escaped
+repository-relative path if an admitted input exceeds the original size limit
+or differs from its original bytes. Use the reason and path in the same
+original failure receipt when inspecting source and rendered input custody.

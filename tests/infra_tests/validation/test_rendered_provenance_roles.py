@@ -12,6 +12,7 @@ from infrastructure.core.pipeline.artifacts import snapshot_current_artifact_man
 from infrastructure.validation.publication.audit import _build_publication_audit, build_publication_audit
 from infrastructure.validation.publication.rendered_provenance import (
     RECEIPT_RELATIVE_PATH,
+    _clean_index_issues,
     validate_current_rendered_provenance,
     validate_rendered_provenance,
     write_rendered_provenance_receipt,
@@ -37,6 +38,63 @@ def _publish(root: Path, project: Path) -> None:
     _renew(root, project)
     subprocess.run(["git", "add", "."], cwd=root, check=True)
     assert validate_rendered_provenance(root, PROJECT).valid
+
+
+@pytest.mark.parametrize(
+    ("case", "expected"),
+    [
+        ("clean", ()),
+        ("bare", ()),
+        ("uncached", ("not cached: output/data/result.json",)),
+        ("dirty", ("working tree differs from cached evidence: output/data/result.json",)),
+    ],
+)
+def test_working_checkout_uses_its_own_publication_index(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: str, expected: tuple[str, ...]
+) -> None:
+    project = _green_project(tmp_path)
+    working = tmp_path / "projects/working" / project.name
+    working.parent.mkdir()
+    project.rename(working)
+    write_doc(working / RECEIPT_RELATIVE_PATH, "{}\n")
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "add", "--", ".gitignore"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "init", "-q"], cwd=working, check=True)
+    subprocess.run(["git", "add", "--", "output"], cwd=working, check=True)
+    relative = "output/data/result.json"
+    if case == "clean":
+        monkeypatch.setenv("GIT_INDEX_FILE", str(tmp_path / ".git/index"))
+    elif case == "uncached":
+        subprocess.run(["git", "rm", "--cached", "--", relative], cwd=working, check=True)
+        assert (working / relative).is_file()
+    elif case == "dirty":
+        write_doc(working / relative, '{"count": 8}\n')
+
+    name = working.name if case == "bare" else f"working/{working.name}"
+    assert _clean_index_issues(tmp_path, working, name) == expected
+
+
+def test_bundled_index_does_not_follow_a_nested_checkout(tmp_path: Path) -> None:
+    project = _green_project(tmp_path)
+    write_rendered_provenance_receipt(tmp_path, PROJECT)
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "add", "--", "."], cwd=tmp_path, check=True)
+    subprocess.run(["git", "init", "-q"], cwd=project, check=True)
+
+    assert _clean_index_issues(tmp_path, project, PROJECT) == ()
+
+
+def test_working_index_preserves_release_repository_containment(tmp_path: Path) -> None:
+    root = tmp_path / "template"
+    root.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    project = tmp_path / "outside"
+    project.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=project, check=True)
+
+    assert _clean_index_issues(root, project, "working/template_test") == (
+        "project root is outside the release repository",
+    )
 
 
 def test_coherent_derived_output_keeps_published_index_strict(tmp_path: Path) -> None:
