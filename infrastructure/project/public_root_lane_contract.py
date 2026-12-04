@@ -100,6 +100,7 @@ def arguments(root: Path, directory: Path, nodes: tuple[str, ...], timeout: int)
         "--benchmark-storage=" + str(directory / "benchmarks"),
         "-q",
         "--tb=short",
+        *(["--durations=20"] if directory.parent.name == "darwin-root-chunk-pilot" else []),
         *nodes,
     ]
 

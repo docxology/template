@@ -8,6 +8,11 @@ on:
         required: false
         type: string
         default: ""
+      darwin-root-chunk-pilot-source-sha:
+        description: Exact signed non-default branch SHA for the full-cohort Darwin Root diagnostic
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -18,6 +23,7 @@ concurrency:
 
 jobs:
   select:
+    if: inputs.darwin-root-chunk-pilot-source-sha == ''
     name: Source-derived coverage roster
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -50,6 +56,7 @@ jobs:
           PYTHON
 
   coverage:
+    if: inputs.darwin-root-chunk-pilot-source-sha == ''
     name: Own coverage (${{ matrix.name }})
     needs: select
     strategy:
@@ -65,7 +72,7 @@ jobs:
 
   coverage-complete:
     name: Public exemplar coverage complete
-    if: always()
+    if: always() && inputs.darwin-root-chunk-pilot-source-sha == ''
     needs: [select, coverage]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -76,3 +83,87 @@ jobs:
         run: |
           jq -e 'type == "object" and keys == ["coverage", "select"]
             and all(.[]; .result == "success")' <<< "$NEEDS_JSON"
+
+  pilot-plan:
+    if: inputs.darwin-root-chunk-pilot-source-sha != ''
+    name: Admit the Darwin Root diagnostic attempt
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      attempt: ${{ steps.attempt.outputs.attempt }}
+      repository-id: ${{ steps.attempt.outputs.repository-id }}
+      workflow-id: ${{ steps.attempt.outputs.workflow-id }}
+      source-tree: ${{ steps.attempt.outputs.source-tree }}
+    steps:
+      - name: Bind the signed branch dispatch and original attempt
+        id: attempt
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_SOURCE: ${{ inputs.darwin-root-chunk-pilot-source-sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          COVERAGE_PROJECT: ${{ inputs.coverage-project }}
+        run: |
+          set -euo pipefail
+          [[ "$REQUESTED_SOURCE" =~ ^[0-9a-f]{40}$ && "$REQUESTED_SOURCE" = "$GITHUB_SHA" ]]
+          [[ "$GITHUB_REF_TYPE" = branch && "$GITHUB_WORKFLOW_SHA" = "$GITHUB_SHA" ]]
+          [[ "$GITHUB_REPOSITORY" = docxology/template && "$GITHUB_ACTOR" = docxology ]]
+          [[ "$GITHUB_REF_NAME" = diagnostics/root-darwin-dual-minor-b069 ]]
+          [[ -n "$DEFAULT_BRANCH" && "$GITHUB_REF_NAME" != "$DEFAULT_BRANCH" && -z "$COVERAGE_PROJECT" ]]
+          [[ "$GITHUB_RUN_ID" =~ ^[1-9][0-9]*$ && "$GITHUB_RUN_ATTEMPT" = 1 ]]
+          [[ "$GITHUB_TRIGGERING_ACTOR" = docxology ]]
+          source_tree=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" | jq -er --arg sha "$GITHUB_SHA" '
+            select(.sha == $sha and .author.login == "docxology" and .author.id == 6911384
+              and [.parents[].sha] == ["b069e44e7a632e4941c8153ae5be9b51b8c9f2df"]
+              and .commit.verification.verified == true
+              and .commit.verification.reason == "valid")
+            | .commit.tree.sha | select(test("^[0-9a-f]{40}$"))
+          ')
+          metadata=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT" |
+            jq -er --arg repo "$GITHUB_REPOSITORY" --arg branch "$GITHUB_REF_NAME" --arg sha "$GITHUB_SHA" \
+              --argjson run "$GITHUB_RUN_ID" --argjson attempt "$GITHUB_RUN_ATTEMPT" '
+              select(.id == $run and .run_attempt == $attempt and .event == "workflow_dispatch"
+                and .path == ".github/workflows/public-exemplar-coverage.yml"
+                and .repository.full_name == $repo and .head_repository.full_name == $repo
+                and .workflow_id == 386203295 and .repository.id == 1040231275
+                and .actor.login == "docxology" and .actor.id == 6911384
+                and .triggering_actor.login == "docxology" and .triggering_actor.id == 6911384
+                and (.repository.id | type) == "number" and .head_repository.id == .repository.id
+                and .head_branch == $branch and .head_sha == $sha)
+              | [.repository.id, .workflow_id] | select(all(.[]; type == "number" and . > 0)) | @tsv
+            ')
+          IFS=$'\t' read -r repository_id workflow_id <<< "$metadata"
+          printf 'attempt=%s\nrepository-id=%s\nworkflow-id=%s\nsource-tree=%s\n' \
+            "$GITHUB_RUN_ATTEMPT" "$repository_id" "$workflow_id" "$source_tree" >> "$GITHUB_OUTPUT"
+
+  darwin315:
+    name: Darwin 3.15 Root cohort
+    needs: pilot-plan
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/darwin-root-cohort-diagnostic.yml
+    with:
+      minor: "3.15"
+      attempt: ${{ needs.pilot-plan.outputs.attempt }}
+      repository-id: ${{ needs.pilot-plan.outputs.repository-id }}
+      workflow-id: ${{ needs.pilot-plan.outputs.workflow-id }}
+      source-tree: ${{ needs.pilot-plan.outputs.source-tree }}
+
+  darwin314:
+    name: Darwin 3.14 Root cohort
+    needs: [pilot-plan, darwin315]
+    if: always() && needs.pilot-plan.result == 'success'
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/darwin-root-cohort-diagnostic.yml
+    with:
+      minor: "3.14"
+      attempt: ${{ needs.pilot-plan.outputs.attempt }}
+      repository-id: ${{ needs.pilot-plan.outputs.repository-id }}
+      workflow-id: ${{ needs.pilot-plan.outputs.workflow-id }}
+      source-tree: ${{ needs.pilot-plan.outputs.source-tree }}

@@ -11,6 +11,7 @@ import types
 from importlib import import_module
 from collections.abc import Iterator
 import os
+from contextlib import suppress
 import time
 from pathlib import Path
 from typing import Any
@@ -184,6 +185,7 @@ class LaneObserver(RootCaseObserver):
 
 
 def chunk(root: Path, snapshot_path: Path, expected: str, index: int) -> int:
+    started = time.monotonic()
     reader = SnapshotReader(root)
     snapshot = reader.read(snapshot_path.relative_to(root).as_posix())
     if snapshot.sha256 != expected:
@@ -194,6 +196,25 @@ def chunk(root: Path, snapshot_path: Path, expected: str, index: int) -> int:
     if not 0 <= index < len(pieces):
         raise ValueError("Root chunk is outside its exact resolved lane")
     directory = root / spec["directory"] / f"chunk-{index:04d}"
+
+    def retain_progress(phase: str) -> None:
+        with suppress(OSError, ValueError):
+            write(
+                root,
+                directory / "chunk-progress.json",
+                {
+                    "schema_version": "template-root-chunk-progress-v1",
+                    "run_id": spec["run_id"],
+                    "nonce": spec["nonce"],
+                    "spec_artifact": {"path": snapshot.relative, "sha256": snapshot.sha256},
+                    "phase": phase,
+                    "index": index,
+                    "offset_seconds": time.monotonic() - started,
+                },
+                spec["root_identity"],
+            )
+
+    retain_progress("admitted")
     original_bundle = _json(_artifact(reader, spec["census_bundle_artifact"]))
     census_receipt = _json(_artifact(reader, original_bundle["receipt_artifact"]))
     census_spec = _json(_artifact(reader, original_bundle["spec_artifact"]))
@@ -214,11 +235,13 @@ def chunk(root: Path, snapshot_path: Path, expected: str, index: int) -> int:
         measured.start()
         try:
             with external_pytest_scratch(root, token=spec["nonce"]) as scratch:
+                retain_progress("pytest")
                 original = int(
                     pytest.main([*argv, "--basetemp=" + str(scratch / "fixtures")], plugins=[observer, diagnostics])
                 )
         finally:
             measured.stop()
+        retain_progress("result-readback")
         if original in (124, 130):
             code = original
         elif observer.interrupted:
@@ -270,6 +293,7 @@ def chunk(root: Path, snapshot_path: Path, expected: str, index: int) -> int:
     except (OSError, ValueError, RuntimeError) as error:
         diagnostics.caught(error)
         code, diagnostic = 1, "actual Root lane source/outcome contract refused"
+    retain_progress("terminal-retention")
     if observer.interrupted and original not in (124, 130):
         code = 130
     write(

@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import math
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from typing import Any
 
 
 from infrastructure.project.public_acceptance_case_policy import digest
 from infrastructure.project.public_acceptance_scope import RuntimeScope
+from infrastructure.project.public_root_case_admission import RootCaseAdmission
 from infrastructure.project.public_root_case_contract import _artifact, _json
 from infrastructure.project.public_root_case_readback import _within_deadline
 from infrastructure.project.public_root_lane_coverage import measurement, merge, report
@@ -25,7 +26,8 @@ from infrastructure.project.public_root_lane_contract import (
     lane_command,
     selection,
 )
-from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
+from coverage import Coverage
 
 
 def _zero(process: dict[str, Any], command: tuple[str, ...]) -> None:
@@ -40,6 +42,182 @@ def _zero(process: dict[str, Any], command: tuple[str, ...]) -> None:
         or process.get("command") != list(command)
     ):
         raise ValueError("original Root lane process did not complete its exact admitted invocation")
+
+
+@dataclass(frozen=True)
+class RootChunkReadback:
+    """Exact census and runtime inputs held by a lane or a diagnostic reader."""
+
+    snapshot: ArtifactSnapshot
+    spec: dict[str, Any]
+    admitted: RootCaseAdmission
+    cases: list[dict[str, Any]]
+    runtime: dict[str, Any]
+    implementation: dict[str, Any]
+
+
+def prepare_chunk_readback(
+    reader: SnapshotReader, snapshot: ArtifactSnapshot, spec: dict[str, Any], admitted: RootCaseAdmission
+) -> RootChunkReadback:
+    bundle = _json(_artifact(reader, spec["census_bundle_artifact"]))
+    census = _json(_artifact(reader, bundle["receipt_artifact"]))
+    census_spec = _json(_artifact(reader, bundle["spec_artifact"]))
+    return RootChunkReadback(
+        snapshot, spec, admitted, census["cases"], census_spec["runtime"], census_spec["implementation"]
+    )
+
+
+def read_original_chunk(
+    reader: SnapshotReader,
+    context: RootChunkReadback,
+    record: object,
+    index: int,
+    nodes: tuple[str, ...],
+    measured: Coverage,
+    seen: set[str],
+    *,
+    duration: float,
+    deliverables_identity: str,
+    origin: Any = None,
+    require_collected_order: bool = False,
+) -> dict[str, Any]:
+    """Read one original worker and merge its verified source-bound coverage arcs."""
+    snapshot, spec, admitted = context.snapshot, context.spec, context.admitted
+    directory = reader.root / spec["directory"]
+    binding = {"path": snapshot.relative, "sha256": snapshot.sha256}
+    runtime = context.runtime
+    if (
+        not isinstance(record, dict)
+        or set(record) != {"index", "nodes", "receipt_artifact", "process_artifact"}
+        or type(record["index"]) is not int
+        or record["index"] != index
+        or record["nodes"] != list(nodes)
+    ):
+        raise ValueError("Root lane omitted or repeated an exact admitted chunk")
+    chunk_directory = directory / f"chunk-{index:04d}"
+    child_snapshot, native_snapshot = (
+        _artifact(reader, record["receipt_artifact"]),
+        _artifact(reader, record["process_artifact"]),
+    )
+    child, native = _json(child_snapshot), _json(native_snapshot)
+    if child_snapshot.relative in seen or native_snapshot.relative in seen:
+        raise ValueError("Root lane repeats a retained native child artifact")
+    seen.update((child_snapshot.relative, native_snapshot.relative))
+    _zero(native, lane_command(reader.root, snapshot, chunk=index, origin=origin))
+    expected_nodeids = set(nodes)
+    expected_metadata = {case["nodeid"]: case for case in context.cases if case["nodeid"] in expected_nodeids}
+    if (
+        native_snapshot.path != chunk_directory / "process.json"
+        or child_snapshot.path != chunk_directory / "receipt.json"
+        or set(native)
+        != {
+            "schema_version",
+            "command",
+            "run_id",
+            "nonce",
+            "spec_artifact",
+            "index",
+            "receipt_artifact",
+            "returncode",
+            "original_returncode",
+            "timed_out",
+            "custody_refused",
+            "command_error",
+            "remaining_budget_seconds",
+            "launch_offset_seconds",
+            "finish_offset_seconds",
+            "duration_seconds",
+            "output_artifact",
+        }
+        or native["schema_version"] != PROCESS_SCHEMA
+        or native["run_id"] != spec["run_id"]
+        or native["nonce"] != spec["nonce"]
+        or native["spec_artifact"] != binding
+        or native["receipt_artifact"] != record["receipt_artifact"]
+        or type(native["index"]) is not int
+        or native["index"] != index
+        or type(native["remaining_budget_seconds"]) is not int
+        or not 1 <= native["remaining_budget_seconds"] <= spec["timeout_seconds"]
+        or not _within_deadline(native["duration_seconds"], native["remaining_budget_seconds"])
+        or any(
+            type(native[key]) not in (int, float) or not math.isfinite(native[key])
+            for key in ("launch_offset_seconds", "finish_offset_seconds")
+        )
+        or not 0 <= native["launch_offset_seconds"] < native["finish_offset_seconds"] <= duration
+        or native["remaining_budget_seconds"] != math.floor(spec["timeout_seconds"] - native["launch_offset_seconds"])
+        or native["duration_seconds"] != native["finish_offset_seconds"] - native["launch_offset_seconds"]
+        or set(child)
+        != {
+            "schema_version",
+            "role",
+            "run_id",
+            "nonce",
+            "spec_artifact",
+            "index",
+            "lane",
+            "policy_sha256",
+            "census_sha256",
+            "source_identity",
+            "deliverables_identity",
+            "runtime",
+            "original_pytest_exit_code",
+            "exit_code",
+            "interrupted",
+            "timed_out",
+            "coverage_data_artifact",
+            "bytecode_verified",
+            "nodeids",
+            "cases",
+            "reports",
+            "collection_errors",
+            "collection_skips",
+            "deselected",
+            "diagnostic",
+            "diagnostics_artifact",
+        }
+        or child["schema_version"] != CHUNK_SCHEMA
+        or child["role"] != "actual-root-lane-chunk"
+        or child["run_id"] != spec["run_id"]
+        or child["nonce"] != spec["nonce"]
+        or child["spec_artifact"] != binding
+        or type(child["index"]) is not int
+        or child["index"] != index
+        or child["lane"] != spec["lane"]
+        or child["policy_sha256"] != admitted.policy.sha256
+        or child["census_sha256"] != admitted.plan.census_sha256
+        or child["source_identity"] != admitted.plan.source_identity
+        or child["deliverables_identity"] != deliverables_identity
+        or child["runtime"] != runtime
+        or type(child["original_pytest_exit_code"]) is not int
+        or child["original_pytest_exit_code"] != 0
+        or type(child["exit_code"]) is not int
+        or child["exit_code"] != 0
+        or child["interrupted"] is not False
+        or child["timed_out"] is not False
+        or child["bytecode_verified"] is not True
+        or not isinstance(child["nodeids"], list)
+        or len(child["nodeids"]) != len(nodes)
+        or set(child["nodeids"]) != expected_nodeids
+        or (require_collected_order and child["nodeids"] != list(nodes))
+        or not isinstance(child["cases"], list)
+        or len(child["cases"]) != len(nodes)
+        or any(not isinstance(case, dict) or not isinstance(case.get("nodeid"), str) for case in child["cases"])
+        or {case["nodeid"]: case for case in child["cases"]} != expected_metadata
+        or child["reports"]
+        != {node: [["setup", "passed"], ["call", "passed"], ["teardown", "passed"]] for node in nodes}
+        or any(child[key] != [] for key in ("collection_errors", "collection_skips", "deselected"))
+        or child["diagnostic"] != ""
+    ):
+        raise ValueError("Root lane child source, metadata or original setup/call/teardown outcomes are incomplete")
+    read_output(reader, chunk_directory, native["output_artifact"])
+    diagnostics = read_reports(reader, chunk_directory, child["diagnostics_artifact"])
+    if diagnostics["reports"] or diagnostics["exception"] is not None or diagnostics["dropped_reports"]:
+        raise ValueError("Root successful chunk retained unsuccessful original pytest diagnostics")
+    coverage_data = _artifact(reader, child["coverage_data_artifact"])
+    if coverage_data.path != chunk_directory / "coverage-data.json":
+        raise ValueError("Root lane coverage input is outside its original chunk")
+    merge(measured, _json(coverage_data), context.implementation)
+    return native
 
 
 def _read_lane_result(reader: SnapshotReader, bundle: object, *, origin: Any = None) -> dict[str, Any]:
@@ -130,10 +308,7 @@ def _read_lane_result(reader: SnapshotReader, bundle: object, *, origin: Any = N
         or len(result["records"]) != len(groups(selected))
     ):
         raise ValueError("Root lane completion does not match its current complete policy and original native process")
-    original_bundle = _json(_artifact(reader, spec["census_bundle_artifact"]))
-    census = _json(_artifact(reader, original_bundle["receipt_artifact"]))
-    original_spec = _json(_artifact(reader, original_bundle["spec_artifact"]))
-    runtime = original_spec["runtime"]
+    context = prepare_chunk_readback(reader, snapshot, spec, admitted)
     measured = measurement(reader.root)
     if (
         process["duration_seconds"] < process["admission_duration_seconds"]
@@ -144,136 +319,18 @@ def _read_lane_result(reader: SnapshotReader, bundle: object, *, origin: Any = N
     timeline: list[tuple[float, int]] = []
     intervals: list[tuple[float, float]] = []
     for index, (record, nodes) in enumerate(zip(result["records"], groups(selected), strict=True)):
-        if (
-            not isinstance(record, dict)
-            or set(record) != {"index", "nodes", "receipt_artifact", "process_artifact"}
-            or type(record["index"]) is not int
-            or record["index"] != index
-            or record["nodes"] != list(nodes)
-        ):
-            raise ValueError("Root lane omitted or repeated an exact admitted chunk")
-        chunk_directory = directory / f"chunk-{index:04d}"
-        child_snapshot, native_snapshot = (
-            _artifact(reader, record["receipt_artifact"]),
-            _artifact(reader, record["process_artifact"]),
+        native = read_original_chunk(
+            reader,
+            context,
+            record,
+            index,
+            nodes,
+            measured,
+            seen,
+            duration=result["duration_seconds"],
+            deliverables_identity=result["deliverables_identity"],
+            origin=origin,
         )
-        child, native = _json(child_snapshot), _json(native_snapshot)
-        if child_snapshot.relative in seen or native_snapshot.relative in seen:
-            raise ValueError("Root lane repeats a retained native child artifact")
-        seen.update((child_snapshot.relative, native_snapshot.relative))
-        _zero(native, lane_command(reader.root, snapshot, chunk=index, origin=origin))
-        expected_metadata = {case["nodeid"]: case for case in census["cases"] if case["nodeid"] in nodes}
-        if (
-            native_snapshot.path != chunk_directory / "process.json"
-            or child_snapshot.path != chunk_directory / "receipt.json"
-            or set(native)
-            != {
-                "schema_version",
-                "command",
-                "run_id",
-                "nonce",
-                "spec_artifact",
-                "index",
-                "receipt_artifact",
-                "returncode",
-                "original_returncode",
-                "timed_out",
-                "custody_refused",
-                "command_error",
-                "remaining_budget_seconds",
-                "launch_offset_seconds",
-                "finish_offset_seconds",
-                "duration_seconds",
-                "output_artifact",
-            }
-            or native["schema_version"] != PROCESS_SCHEMA
-            or native["run_id"] != spec["run_id"]
-            or native["nonce"] != spec["nonce"]
-            or native["spec_artifact"] != bundle["spec_artifact"]
-            or native["receipt_artifact"] != record["receipt_artifact"]
-            or type(native["index"]) is not int
-            or native["index"] != index
-            or type(native["remaining_budget_seconds"]) is not int
-            or not 1 <= native["remaining_budget_seconds"] <= spec["timeout_seconds"]
-            or not _within_deadline(native["duration_seconds"], native["remaining_budget_seconds"])
-            or any(
-                type(native[key]) not in (int, float) or not math.isfinite(native[key])
-                for key in ("launch_offset_seconds", "finish_offset_seconds")
-            )
-            or not 0 <= native["launch_offset_seconds"] < native["finish_offset_seconds"] <= result["duration_seconds"]
-            or native["remaining_budget_seconds"]
-            != math.floor(spec["timeout_seconds"] - native["launch_offset_seconds"])
-            or native["duration_seconds"] != native["finish_offset_seconds"] - native["launch_offset_seconds"]
-            or set(child)
-            != {
-                "schema_version",
-                "role",
-                "run_id",
-                "nonce",
-                "spec_artifact",
-                "index",
-                "lane",
-                "policy_sha256",
-                "census_sha256",
-                "source_identity",
-                "deliverables_identity",
-                "runtime",
-                "original_pytest_exit_code",
-                "exit_code",
-                "interrupted",
-                "timed_out",
-                "coverage_data_artifact",
-                "bytecode_verified",
-                "nodeids",
-                "cases",
-                "reports",
-                "collection_errors",
-                "collection_skips",
-                "deselected",
-                "diagnostic",
-                "diagnostics_artifact",
-            }
-            or child["schema_version"] != CHUNK_SCHEMA
-            or child["role"] != "actual-root-lane-chunk"
-            or child["run_id"] != spec["run_id"]
-            or child["nonce"] != spec["nonce"]
-            or child["spec_artifact"] != bundle["spec_artifact"]
-            or type(child["index"]) is not int
-            or child["index"] != index
-            or child["lane"] != selected.id
-            or child["policy_sha256"] != admitted.policy.sha256
-            or child["census_sha256"] != admitted.plan.census_sha256
-            or child["source_identity"] != admitted.plan.source_identity
-            or child["deliverables_identity"] != result["deliverables_identity"]
-            or child["runtime"] != runtime
-            or type(child["original_pytest_exit_code"]) is not int
-            or child["original_pytest_exit_code"] != 0
-            or type(child["exit_code"]) is not int
-            or child["exit_code"] != 0
-            or child["interrupted"] is not False
-            or child["timed_out"] is not False
-            or child["bytecode_verified"] is not True
-            or not isinstance(child["nodeids"], list)
-            or len(child["nodeids"]) != len(nodes)
-            or set(child["nodeids"]) != set(nodes)
-            or not isinstance(child["cases"], list)
-            or len(child["cases"]) != len(nodes)
-            or any(not isinstance(case, dict) or not isinstance(case.get("nodeid"), str) for case in child["cases"])
-            or {case["nodeid"]: case for case in child["cases"]} != expected_metadata
-            or child["reports"]
-            != {node: [["setup", "passed"], ["call", "passed"], ["teardown", "passed"]] for node in nodes}
-            or any(child[key] != [] for key in ("collection_errors", "collection_skips", "deselected"))
-            or child["diagnostic"] != ""
-        ):
-            raise ValueError("Root lane child source, metadata or original setup/call/teardown outcomes are incomplete")
-        read_output(reader, chunk_directory, native["output_artifact"])
-        diagnostics = read_reports(reader, chunk_directory, child["diagnostics_artifact"])
-        if diagnostics["reports"] or diagnostics["exception"] is not None or diagnostics["dropped_reports"]:
-            raise ValueError("Root successful chunk retained unsuccessful original pytest diagnostics")
-        coverage_data = _artifact(reader, child["coverage_data_artifact"])
-        if coverage_data.path != chunk_directory / "coverage-data.json":
-            raise ValueError("Root lane coverage input is outside its original chunk")
-        merge(measured, _json(coverage_data), original_spec["implementation"])
         timeline.extend(((native["launch_offset_seconds"], 1), (native["finish_offset_seconds"], -1)))
         intervals.append((native["launch_offset_seconds"], native["finish_offset_seconds"]))
     workers = chunk_workers(selected)
