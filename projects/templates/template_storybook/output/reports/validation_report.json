@@ -254,7 +254,7 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-03T23:43:41Z",
+  "timestamp": "2026-12-04T00:27:13Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
@@ -324,7 +324,7 @@
       },
       "stage": {
         "file_count": 1789,
-        "sha256": "e8a075b9c12cd1a1c7eb93671ee9edbfba825f6958c7db9fa2ec0cc087b7f64d"
+        "sha256": "40aede8759d823ddd635a530749ed18f549a26715587b5a2fdb1b077c982106a"
       }
     },
     "project": "templates/template_storybook",
