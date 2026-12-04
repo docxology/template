@@ -34,8 +34,9 @@ register along the registered-to-executed axis.
 
 ## Reading the register
 
-The register is the mechanism that keeps [Section @sec:results] honest: the
-confirmatory claim is restricted to the registered `primary_score` outcome, and
-the exploratory `secondary_score` endpoint is visible, labelled, and excluded
-from confirmatory interpretation. Forks should extend this ledger — never edit
-the frozen registration — whenever the executed analysis must diverge from plan.
+The register limits the confirmatory claim in [Section @sec:results] to the
+registered `primary_score` outcome. It labels `secondary_score` as exploratory
+and excludes it from confirmatory interpretation.
+
+If the executed analysis diverges from the plan, extend the ledger and preserve
+the frozen registration.
