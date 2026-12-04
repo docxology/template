@@ -76,8 +76,50 @@ jobs:
           UV_PROJECT_ENVIRONMENT="$fixture/prepare" uv sync --project "$PWD" --locked --no-python-downloads \
             --only-group dev --no-install-project --no-install-package desloppify --python "$interpreter"
           echo "UV_CACHE_DIR=$UV_CACHE_DIR" >> "$GITHUB_ENV"
+      - name: Prepare the pinned Lean toolchain for the Root build contract
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/shell/prepare_ci_lean.sh
+          (
+            cd projects/templates/template_active_inference/lean
+            ELAN_HOME="$HOME/.elan" "$HOME/.elan/bin/lake" --version
+          )
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - uses: ./.github/actions/setup-ci-execution-user
         if: runner.os == 'Linux'
+      - name: Nominate the pinned Elan default in the Root execution account
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          select_default=(bash -s)
+          if [ "$RUNNER_OS" = Linux ]; then
+            select_default=(.venv/bin/python -m infrastructure.core.testing.ci_execution_user run
+              --state "$RUNNER_TEMP/template-ci-execution/state.json" -- "${select_default[@]}")
+          fi
+          "${select_default[@]}" <<'SELECT_LEAN_DEFAULT'
+          set -euo pipefail
+          test -z "${ELAN_TOOLCHAIN:-}"
+          pin=$(< projects/templates/template_active_inference/lean/lean-toolchain)
+          test "$pin" = "$(< projects/templates/template_formal/formal/lean/lean-toolchain)"
+          slot=${pin//\//--}
+          slot=${slot//:/---}
+          elan_home=${ELAN_HOME:-$HOME/.elan}
+          compiler="$elan_home/toolchains/$slot"
+          test "$(command -v elan)" = "$elan_home/bin/elan"
+          test -x "$compiler/bin/lean"
+          test -x "$compiler/bin/lake"
+          elan default "$pin"
+          pinless=$(mktemp -d "$RUNNER_TEMP/root-elan-default.XXXXXX")
+          trap 'rm -r -- "$pinless"' EXIT
+          (
+            cd "$pinless"
+            test "$(elan which lean)" = "$compiler/bin/lean"
+            test "$(elan which lake)" = "$compiler/bin/lake"
+          )
+          SELECT_LEAN_DEFAULT
       - name: Verify the locked Root collection fixture offline
         timeout-minutes: 10
         shell: bash

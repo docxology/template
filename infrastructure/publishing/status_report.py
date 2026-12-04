@@ -36,7 +36,7 @@ from typing import Any, Mapping
 
 import yaml
 
-from infrastructure.core.project_paths import find_repo_root, resolve_source_manuscript_dir
+from infrastructure.core.project_paths import resolve_source_manuscript_dir
 from infrastructure.metadata.repository_metadata import draft_source_repository_url, github_release_tag
 from infrastructure.publishing.config_doi import (
     read_publication_doi,
@@ -234,7 +234,7 @@ def compile_publishing_status(
 
     github_repo = (publication.get("github_repository") or "").strip() or None
     repository_url = (publication.get("repository_url") or "").strip() or None
-    draft_source_url = draft_source_repository_url(publication, project_root, find_repo_root())
+    draft_source_url = draft_source_repository_url(publication, project_root)
     github_release_url = published.get("github")
     github_tag = ""
     if release_status == "unreleased" and version_doi and last_published_version:
