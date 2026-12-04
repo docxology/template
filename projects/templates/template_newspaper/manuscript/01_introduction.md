@@ -2,7 +2,7 @@
 
 Most reproducible-research tooling treats a document as a linear stream: a
 manuscript is sections of prose, rendered top to bottom. A newspaper is the
-opposite — a deliberately *non-linear*, spatial artifact, in which a reader's
+opposite — a deliberately *non-linear*, spatial artifact, in which a reader’s
 eye is guided by a hierarchy of headline sizes, by rules and gutters, by the
 placement of a photograph and the interruption of a pull quote. Building one
 programmatically is therefore an unusually demanding test of a layout system,
@@ -22,6 +22,6 @@ copy and, outside a single typography module, names no fonts. Producing a
 different paper — a school gazette, a conference daily, a neighborhood
 broadsheet — is an edit to the data, not the code.
 
-The remainder of this manuscript describes the engine's architecture
+The remainder of this manuscript describes the engine’s architecture
 (Section 2), its typography and figure generation (Section 3), and how the
 artifact is produced and verified reproducibly (Section 4).

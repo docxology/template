@@ -35,14 +35,14 @@ tested library the moment a computation matters.** Concretely:
 
 ## Template architecture context
 
-The project sits on the repository's three pillars:
+The project sits on the repository’s three pillars:
 
 1. **`src/template_eda_notebook/eda/` library**: pure pandas/numpy data transforms — no plotting, no
    file I/O, no `infrastructure` imports. This purity is what makes the library
    forkable and trivially testable.
 2. **`tests/` framework**: a zero-mock suite that exercises the library against
    the shipped CSV and tiny real frames, plus a structural check that the
-   notebook's imports bind to the library's public surface.
+   notebook’s imports bind to the library’s public surface.
 3. **`docs/` knowledge base**: architectural guidelines, the testing
    philosophy, and the operational rules that govern agents editing this tree.
 
@@ -56,7 +56,7 @@ positively on height (a strong, easy-to-see correlation) while resting heart
 rate is only weakly related, and a few cells are left blank to exercise the
 missing-data path honestly.
 
-## Reader's guide to the manuscript
+## Reader’s guide to the manuscript
 
 - **[@sec:methodology]** ties each EDA step to its function in `src/template_eda_notebook/eda/`.
 - **[@sec:results]** is figure-centric: each panel names the figure-data

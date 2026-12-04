@@ -44,6 +44,7 @@ from infrastructure.reporting.native_format_semantic_source import (
 from infrastructure.validation.output.render_formats import render_config_manuscript_dir
 from infrastructure.reporting.native_hydration_reconstruction import (
     observe_native_hydration_reconstruction,
+    shared_hydration_writer_values,
     source_manuscript_hydration_writer,
 )
 from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime, file_observation
@@ -151,7 +152,11 @@ def _selected_occurrences(
     if [row["ordinal"] for row in own_rows] != sorted(row["ordinal"] for row in own_rows):
         raise ValueError("HTML ordinal input order differs from actual Source hydration")
     variables = hydration.get("variables")
-    values = _held(variables, reader).json_object() if variables is not None else {}
+    values = (
+        shared_hydration_writer_values(hydration["scope"], _held(variables, reader).json_object())
+        if variables is not None
+        else {}
+    )
     writer, writer_binding = source_manuscript_hydration_writer(source, hydration["scope"], reader)
     selected, occurrences = [], []
     for index, (row, (path, content)) in enumerate(zip(own_rows, sources, strict=True)):

@@ -32,6 +32,7 @@ from infrastructure.rendering.manuscript_ordinal_anchors import (
 from infrastructure.reporting.native_format_pdf_source import PDFSourceInputs
 from infrastructure.reporting.native_hydration_reconstruction import (
     observe_native_pdf_recomposition,
+    shared_hydration_writer_values,
     source_manuscript_hydration_writer,
 )
 from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime
@@ -138,7 +139,7 @@ def observe_pdf_hydration_ordinals(
         variables_snapshot = reader.read(variable_binding["path"])
         if _binding(variables_snapshot) != variable_binding:
             raise ValueError("ordinal parser changed actual completed hydration variables")
-        variable_values = variables_snapshot.json_object()
+        variable_values = shared_hydration_writer_values(scope, variables_snapshot.json_object())
     writer, writer_binding = source_manuscript_hydration_writer(source, scope, reader)
     for index, (row, (path, content)) in enumerate(zip(rows, inputs.sources, strict=True)):
         snapshot = reader.read(path)

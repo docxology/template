@@ -78,7 +78,7 @@ The analysis was validated through the zero-mock `tests/` suite:
   against the shipped CSV and hand-built frames.
 - **Script test** runs `run_eda()` against a temporary output root and confirms
   real PNG figures and a real summary CSV are written.
-- **Notebook test** confirms the walkthrough notebook binds to the library's
+- **Notebook test** confirms the walkthrough notebook binds to the library’s
   public surface and carries no logic in its cells.
 
 All tests pass with coverage exceeding the 90% project gate, with no mocks.

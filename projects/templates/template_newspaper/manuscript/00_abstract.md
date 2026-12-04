@@ -6,7 +6,7 @@ content. The exemplar edition is *The Triplicate*, a homage to the historic
 newspaper of Crescent City, California (founded 1879). The engine demonstrates
 designed multi-column page layout — nameplate and ears, spanning headlines,
 flowing column frames with an optional rail, drop caps, pull quotes, ruled
-modular boxes, data tables, halftone "engraving" figures and running folios —
+modular boxes, data tables, halftone “engraving” figures and running folios —
 while keeping a strict separation between *content* (data) and *engine* (code):
 a new title is a data edit, never a code change. The layout strategy is a hybrid
 in which fixed *furniture* is drawn directly on the canvas to establish where

@@ -31,6 +31,7 @@ from infrastructure.rendering.manuscript_ordinal_anchors import (
 from infrastructure.reporting.native_format_acceptance_contracts import NativeArtifact, create_private_native_directory
 from infrastructure.reporting.native_hydration_reconstruction import (
     observe_native_pdf_recomposition,
+    shared_hydration_writer_values,
     source_manuscript_hydration_writer,
 )
 from infrastructure.reporting.native_office_semantic_source import office_semantic_source_plan
@@ -147,7 +148,7 @@ def observe_office_hydration_ordinals(
         variable_snapshot = reader.read(variable_binding["path"])
         if _binding(variable_snapshot) != variable_binding:
             raise ValueError("Office ordinal changed complete actual hydration variables")
-        variables = variable_snapshot.json_object()
+        variables = shared_hydration_writer_values(scope, variable_snapshot.json_object())
     writer, writer_binding = source_manuscript_hydration_writer(source, scope, reader)
     held_inputs = []
     for row in (*office_source["filters"], *office_source["bibliographies"]):

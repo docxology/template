@@ -195,10 +195,17 @@ def _validate_stage_launch(
     *,
     require_render: bool = False,
     require_analysis: bool = False,
+    require_validate: bool = False,
     expected_scope: str | None = None,
 ) -> None:
-    if require_render and require_analysis:
-        raise ValueError("native stage admission cannot require both analysis and render roles")
+    if sum((require_render, require_analysis, require_validate)) > 1:
+        raise ValueError("native stage admission requires one exact role")
+    if require_validate and (
+        spec["protocol"] != "stage"
+        or spec["stage_key"] != "validate"
+        or spec["script"]["path"] != "scripts/pipeline/stage_04_validate.py"
+    ):
+        raise ValueError("native validation diagnostics require the exact actual Source validation stage")
     if expected_scope is not None and spec["scope"] != expected_scope:
         raise ValueError("native Mermaid output scope differs from the actual admitted Source stage")
     if require_render or require_analysis:
@@ -213,6 +220,7 @@ def current_native_stage_directory(
     *,
     require_render: bool = False,
     require_analysis: bool = False,
+    require_validate: bool = False,
     expected_scope: str | None = None,
 ) -> Path | None:
     """Return verified child DATA location; a path never admits Source or tools."""
@@ -224,6 +232,7 @@ def current_native_stage_directory(
         context.specification.json_object(),
         require_render=require_render,
         require_analysis=require_analysis,
+        require_validate=require_validate,
         expected_scope=expected_scope,
     )
     return context.directory
