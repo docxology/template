@@ -533,6 +533,7 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_tool_process.py` | Original native tool process observations; no Python audit label for tools. |
 | `native_tool_process_inputs.py` | Bounded native tool input/output observations shared by the real supervisor. |
 | `native_tool_producer.py` | Process-local Source-admitted producer custody, separate from portable readback. |
+| `native_validation_failure.py` | Record bounded diagnostics from the actual Stage 04 validation child, reject stale reports, and preserve the original exit status. |
 | `native_tool_replay.py` | Portable native tool readback authenticated by live original launch custody. |
 | `native_web_mermaid_comparison.py` | Hold and independently replay the authored comparison AST for Web Mermaid. |
 | `native_web_mermaid_projection.py` | Independently reconstruct the exact declared Web writer bytes from held Stage data. |
