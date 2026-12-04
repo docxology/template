@@ -6,6 +6,7 @@ import os
 import shutil
 from pathlib import Path
 import subprocess
+import sys
 
 import pdfplumber
 import pytest
@@ -269,18 +270,25 @@ print("archive-ok; accessible-failed-loud")
     )
     repo_root = Path(__file__).resolve().parents[3]
 
-    # CI exports UV_FROZEN=true; combined with --no-project newer uv turns it
-    # into a fatal "--frozen has no effect" error inside the isolated probe.
-    # The probe env must not inherit it.
-    probe_env = {key: value for key, value in os.environ.items() if key != "UV_FROZEN"}
+    # Exercise the project's locked base install in a fresh environment.
+    # Keep the runner's offline/cache settings and require an actual sync.
+    inherited_project_settings = {"UV_FROZEN", "UV_NO_SYNC", "UV_PROJECT_ENVIRONMENT", "VIRTUAL_ENV"}
+    probe_env = {
+        key: value for key, value in os.environ.items() if key not in inherited_project_settings
+    }
 
     completed = subprocess.run(
         [
             uv,
             "run",
             "--isolated",
-            "--no-project",
-            "--with",
+            "--locked",
+            "--no-default-groups",
+            "--no-editable",
+            "--no-python-downloads",
+            "--python",
+            sys.executable,
+            "--project",
             str(repo_root),
             "python",
             str(probe),
@@ -296,8 +304,6 @@ print("archive-ok; accessible-failed-loud")
     )
 
     assert completed.returncode == 0, completed.stderr
-    # uv prints build progress (Building research-project-template ...) to
-    # stdout before the probe output; the probe's final line is the contract.
     assert "archive-ok; accessible-failed-loud" in completed.stdout
     assert "measured-archive-failed-loud; uninspected-pdf-removed" in completed.stdout
 
