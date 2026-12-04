@@ -14,7 +14,7 @@ property of the code path, not evidence about the world.
 
 ## Why the boundaries are enforced in code
 
-Prose conventions for "confirmatory versus exploratory" are easy to blur once
+Prose conventions for “confirmatory versus exploratory” are easy to blur once
 results are in view. Here the boundary is a function contract:
 `compare_analysis_to_registration` refuses unregistered outcomes without a
 documented deviation, `build_deviation_ledger` assigns a severity to every

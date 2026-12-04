@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.project.public_reference_git import remaining
@@ -24,6 +24,28 @@ from infrastructure.validation.publication.rendered_provenance import validate_c
 SCHEMA = "template-native-current-source-mermaid-fence-census-v1"
 MAX_MANUSCRIPT_BYTES = 64 * 1024 * 1024
 MAX_SOURCE_FENCES = 100
+
+
+class SourceMermaidInputRefusal(ValueError):
+    """An admitted selected manuscript failed the original-byte invariant."""
+
+    def __init__(
+        self,
+        scope: str,
+        source_path: str,
+        reason: Literal["original_size_limit", "byte_mismatch"],
+    ) -> None:
+        self.scope = scope
+        self.source_path = source_path
+        self.reason = reason
+        super().__init__(f"Mermaid manuscript {reason} for {scope!a} at {source_path!a}")
+
+
+def _require_original_manuscript(scope: str, relative: str, original: bytes, consumed: bytes) -> None:
+    if len(original) > MAX_MANUSCRIPT_BYTES:
+        raise SourceMermaidInputRefusal(scope, relative, "original_size_limit")
+    if consumed != original:
+        raise SourceMermaidInputRefusal(scope, relative, "byte_mismatch")
 
 
 @dataclass(frozen=True)
@@ -121,8 +143,7 @@ def collect_current_source_mermaid_fences(source: NativeSourceContext, *, deadli
             relative = path.relative_to(root).as_posix()
             original = source.reference.read(relative)
             snapshot = reader.read(relative)
-            if snapshot.content != original or len(original) > MAX_MANUSCRIPT_BYTES:
-                raise ValueError("Mermaid selected manuscript differs from its actual original Source bytes")
+            _require_original_manuscript(scope, relative, original, snapshot.content)
             inputs.append((relative, snapshot.sha256))
             content = original.decode("utf-8")
             for file_ordinal, match in enumerate(_MERMAID_BLOCK_RE.finditer(content)):

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -10,7 +11,7 @@ from typing import Any
 
 from infrastructure.core.files.secure_write import atomic_write_text_confined
 from infrastructure.core.subprocess_policy import SubprocessPolicy, run_with_policy
-from infrastructure.core.project_paths import resolve_project_root
+from infrastructure.core.project_paths import resolve_project_root, validate_project_name
 from infrastructure.validation.output.artifacts import read_artifact_manifest
 from infrastructure.validation.rendered_snapshot import (
     CurrentRenderedSnapshot,
@@ -255,27 +256,35 @@ def _parse_receipt(payload: Any, project: str) -> RenderedProvenanceReceipt:
 def _clean_index_issues(
     repo_root: Path,
     project_root: Path,
+    project: str,
 ) -> tuple[str, ...]:
-    """Return required release paths absent or different in Git's cached index."""
-    if not (repo_root / ".git").exists():
+    """Return required release paths absent or different in their owning index."""
+    name = validate_project_name(project)
+    working_path = repo_root / "projects" / "working" / name.removeprefix("working/")
+    marker = project_root / ".git"
+    standalone = (
+        (name.startswith("working/") or "/" not in name) and project_root == working_path and os.path.lexists(marker)
+    )
+    index_root = project_root if standalone else repo_root
+    if not standalone and not (repo_root / ".git").exists():
         return ()
-    try:
-        project_prefix = project_root.relative_to(repo_root).as_posix()
-    except ValueError:
+    if not project_root.is_relative_to(repo_root):
         return ("project root is outside the release repository",)
+    if standalone and marker.is_symlink():
+        return ("standalone Git metadata must not be a symlink",)
+
+    project_prefix = project_root.relative_to(index_root)
     manifest = read_artifact_manifest(project_root / "output" / "reports" / "artifact_manifest.json")
-    required = {f"{project_prefix}/{entry.path}" for entry in manifest.entries}
+    required = {(project_prefix / entry.path).as_posix() for entry in manifest.entries}
     required.update(
-        {
-            f"{project_prefix}/{relative.as_posix()}"
-            for relative in (
-                RECEIPT_RELATIVE_PATH,
-                Path("output/reports/artifact_manifest.json"),
-                Path("output/reports/manuscript_composition.json"),
-                Path("output/reports/validation_report.json"),
-                Path("output/web/_combined_manuscript.md"),
-            )
-        }
+        (project_prefix / relative).as_posix()
+        for relative in (
+            RECEIPT_RELATIVE_PATH,
+            Path("output/reports/artifact_manifest.json"),
+            Path("output/reports/manuscript_composition.json"),
+            Path("output/reports/validation_report.json"),
+            Path("output/web/_combined_manuscript.md"),
+        )
     )
     policy = SubprocessPolicy(
         policy_id="git-metadata",
@@ -284,9 +293,22 @@ def _clean_index_issues(
         capture_output=True,
         credential_free=True,
     )
+    git = ["git"]
+    env = None
+    if standalone:
+        # A working checkout must use its registered Git metadata, independent of
+        # repository and index overrides inherited from the invoking shell.
+        env = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+        env.update(GIT_NO_LAZY_FETCH="1", GIT_TERMINAL_PROMPT="0")
+        git.extend(("--no-optional-locks", "-c", "core.fsmonitor=false"))
     try:
-        cached_result = run_with_policy(["git", "ls-files", "--cached", "-z"], cwd=repo_root, env=None, policy=policy)
-        dirty_result = run_with_policy(["git", "diff", "--name-only", "-z"], cwd=repo_root, env=None, policy=policy)
+        if standalone:
+            top = run_with_policy([*git, "rev-parse", "--show-toplevel"], cwd=index_root, env=env, policy=policy)
+            reported = Path(top.stdout.removesuffix("\n"))
+            if top.returncode != 0 or not reported.is_absolute() or reported.resolve() != index_root:
+                return ("standalone Git work tree is not the registered project root",)
+        cached_result = run_with_policy([*git, "ls-files", "--cached", "-z"], cwd=index_root, env=env, policy=policy)
+        dirty_result = run_with_policy([*git, "diff", "--name-only", "-z"], cwd=index_root, env=env, policy=policy)
     except (OSError, ValueError) as exc:
         return (f"Git index is unavailable: {exc}",)
     if cached_result.returncode != 0 or dirty_result.returncode != 0:
@@ -358,7 +380,7 @@ def _validate_rendered_provenance(
             )
         if not issues:
             issues.append(RenderedProvenanceIssue("RECEIPT_DRIFT", "rendered receipt differs from current evidence"))
-    clean_index = _clean_index_issues(root, project_root) if published_snapshot else ()
+    clean_index = _clean_index_issues(root, project_root, project) if published_snapshot else ()
     if clean_index:
         issues.append(
             RenderedProvenanceIssue(

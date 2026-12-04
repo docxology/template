@@ -22,50 +22,50 @@ Benchmark when:
 
 ### Built-in Profiling
 
-**Function-level:** Use the `@monitor_performance(...)` decorator from `infrastructure.core.runtime.function_profiler`
+Use `@monitor_performance(...)` for wall time, process CPU time, and optional
+Python allocations tracked with `tracemalloc`. Read the process-local history
+from `get_code_profiler()`.
 
 ```python
-from infrastructure.core.runtime.function_profiler import monitor_performance
+from infrastructure.core.runtime.function_profiler import get_code_profiler, monitor_performance
 
 
-@monitor_performance("compute_expensive_operation")
-def compute_expensive_operation(data: np.ndarray) -> Result:
-    # This function's time and memory will be tracked
-    return heavy_computation(data)
+@monitor_performance("sum_squares")
+def sum_squares(size: int) -> int:
+    return sum(value * value for value in range(size))
+
+
+sum_squares(100_000)
+print(get_code_profiler().metrics_history[-1].to_dict())
 ```
 
-Profile results appear in pipeline telemetry and can be aggregated.
+### CPython 3.15 sampling
 
----
-
-### Python `cProfile`
-
-For deeper analysis:
+Use the [locked CPython 3.15 sampling recipe](../../maintenance/python-runtime-support.md#profiling-on-cpython-315)
+to profile the PDF validation entry point. Read the generated file with the
+same interpreter and environment.
 
 ```bash
-uv run python -m cProfile -o profile.out scripts/pipeline/stage_02_analysis.py --project template_code_project
-uv run python -m pstats profile.out
+UV_PROJECT_ENVIRONMENT="$profile_dir/venv" uv run --locked --python 3.15 \
+    python -m pstats "$profile_dir/template-cpu.pstats"
 ```
 
-Or use `snakeviz` for visualization:
+Enter `sort cumulative` and `stats 20` at the prompt to examine the leading
+function entries. Wall-mode results estimate time from samples. For work delegated to
+Python child processes, profile the child workload directly or request child
+profiles using the sampler's `--subprocesses` option. Record input, runtime,
+lockfile, and hardware, then use repeated unprofiled runs to measure changes.
 
-```bash
-uv run python -m cProfile -o profile.prof scripts/pipeline/stage_02_analysis.py --project template_code_project
-snakeviz profile.prof
-```
+### Deterministic call profiling
 
----
+Use `cProfile` on the supported runtime when you need call counts for a
+directly executed Python workload. The sampler and call profiler both emit
+files that `pstats` can read.
 
-### Memory Profiling
+### Memory profiling
 
-Use `memray` (optional) for memory allocation tracking:
-
-```bash
-uv run memray run -o memray.bin scripts/pipeline/stage_02_analysis.py --project template_code_project
-uv run memray flamegraph memray.bin
-```
-
----
+Use `tracemalloc` snapshots before and after the same operation to compare
+live Python allocations, or use stage telemetry to inspect stage-end RSS.
 
 ### Timing with `time`
 
@@ -84,68 +84,29 @@ logger.info(f"Computation took {elapsed:.3f}s")
 
 ## 3. Benchmark Structure
 
-The repo's own microbenchmarks live in `tests/infra_tests/benchmark/` (see §12
-for the exact convention: `@pytest.mark.bench`, `pytest-benchmark`, opt-in
-only). Follow the same convention for new project-level benchmarks.
-
-### Example Benchmark Test
-
-```python
-# tests/infra_tests/benchmark/test_optimizer_performance.py
-import pytest
-from template_code_project.core.optimizer import gradient_descent
-
-
-@pytest.mark.bench
-def test_gradient_descent_performance(benchmark):
-    """Benchmark gradient descent convergence speed."""
-    result = benchmark(
-        gradient_descent,
-        initial_point=np.array([5.0, 5.0]),
-        objective_func=quadratic_function,
-        gradient_func=compute_gradient,
-        step_size=0.1,
-        tolerance=1e-6,
-    )
-    assert result.converged
-```
-
-Run with:
-
-```bash
-uv run pytest tests/infra_tests/benchmark/ -m bench --benchmark-only
-```
-
----
+Infrastructure microbenchmarks live under
+[`tests/infra_tests/benchmark/`](../../../tests/infra_tests/benchmark/). Mark
+timed tests with `@pytest.mark.bench` and use the `pytest-benchmark` fixture.
+Apply the same input, seed, and test settings to each revision and verify the
+workload's result. See the [invocation](#invocation) below.
 
 ## 4. Reporting Metrics
 
-Infrastructure automatically tracks:
-
-- **Stage duration** (wall time)
-- **Peak memory** (RSS if psutil available)
-- **CPU usage** (% if psutil available)
-- **Function hotspots** (decorated with `@monitor_performance`)
-
-Metrics appear in:
-
-- `projects/<name>/output/reports/telemetry.json`
-- Multi-project executive summary (`output/multi_project_summary/`)
-
----
+The pipeline writes `reports/telemetry.json` and `reports/telemetry.txt` under
+the project runtime output directory, typically
+`projects/<name>/output/`. The report includes stage wall time and, when
+resource tracking is enabled and available, stage-end RSS and CPU usage.
+Function-level measurements from `@monitor_performance` live in the process-local
+profiler history. [Telemetry configuration and output](../../../infrastructure/core/telemetry/README.md)
 
 ## 5. Performance Standards
 
-| Component | Threshold | Monitoring |
-|-----------|-----------|------------|
-| Infrastructure stage (avg) | <30s | Telemetry stage duration |
-| Project analysis script | <2min | Manual timing |
-| Memory growth | <100MB increase per 1k data points | psutil or memray |
-| Test suite total | <5min (infra), <10min (project) | `pytest --durations=10` |
-
-**Slow Stage Detection:** Pipeline automatically warns if a stage exceeds `slow_stage_multiplier` × the pipeline average duration (configurable in `pipeline.yaml` telemetry section).
-
----
+Use comparable workloads and repeated, unprofiled measurements when setting
+or evaluating a performance target. The telemetry collector reports stages
+whose duration exceeds `slow_stage_multiplier` times the average stage
+duration in the run. The multiplier is configured in the pipeline YAML's
+`telemetry` block. See [Regression Detection](#7-regression-detection) for
+the hosted import-time check.
 
 ## 6. Optimization Checklist
 
@@ -163,52 +124,36 @@ Metrics appear in:
 
 ## 7. Regression Detection
 
-The real CI integration is the `performance:` job in
-[`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) (there is no
-separate `benchmark.yml`). Today it is **informational only, never blocking**:
-a hard import-time threshold check (`MAX_IMPORT_SECONDS = 5.0`, fails the job
-if exceeded) followed by the §12 microbench suite run with `|| true` and
-uploaded as the `bench-results` artifact for manual trend comparison — there
-is no `--benchmark-save`/`--benchmark-compare-fail` gate wired up yet. To add
-a hard regression gate, extend that job with `pytest-benchmark`'s
-`--benchmark-save=baseline` / `--benchmark-compare-fail=mean:10%` flags against
-a committed baseline.
+The `performance` job in [Hardening CI](../../../.github/workflows/hardening.yml)
+checks `infrastructure.core` and the public projects' `src` imports. A
+successfully measured import over five seconds fails the job. The Hardening
+Gate requires that job to succeed. Project measurements include subprocess
+startup. The job logs skipped imports and reports aggregate time for reference.
 
----
+The same job runs the microbenchmarks for trend comparison and uploads
+`bench-results.json` when available. See the [benchmark invocation](#invocation)
+to produce the same JSON locally.
 
 ## 8. Pipeline Bottleneck Analysis
 
-When pipeline slows down:
-
-1. Check `output/<project>/reports/telemetry.json` for slowest stages
-2. Enable verbose logging: `LOG_LEVEL=DEBUG ./run.sh --pipeline`
-3. Profile stage script directly: `uv run python -m cProfile -o stage.prof scripts/pipeline/stage_02_analysis.py`
-4. Look for I/O blocking, large data serialization, or unnecessary re-reads
-
----
+1. Open `reports/telemetry.json` under the pipeline's runtime output directory.
+2. Identify a slow stage, then profile the script or module that performs the
+   work using the [tooling above](#2-tooling).
+3. For analysis subprocess timings, use the [analysis-pipeline benchmarks](#12-project-setup-hook--analysis-pipeline-benchmarks).
+4. Repeat the workload with matching inputs after a change and confirm the
+   resulting outputs agree.
 
 ## 9. Memory Leak Detection
 
-Use `tracemalloc` or `memray` to detect growing allocations:
+Start `tracemalloc` before the operation. Compare snapshots at the same point
+in repeated iterations after warm-up, then inspect growing allocation sites.
+For stage-level RSS, inspect the [telemetry reports](#4-reporting-metrics).
 
-```bash
-uv run python -X tracemalloc=25 scripts/pipeline/stage_02_analysis.py --project template_code_project
-# Or with memray as above
-```
+## 10. Parallel Work
 
-Compare snapshots before/after to find accumulating objects.
-
----
-
-## 10. Distributed/Parallel Considerations
-
-If scaling beyond one machine:
-
-- Use `pytest-xdist` for parallel test execution (`uv run pytest -n auto`)
-- Infrastructure already supports parallel figure generation via `ProcessPoolExecutor`
-- For large data, consider Dask or Ray (add to dependencies)
-
----
+Profile the individual worker workload when deciding where to spend effort.
+For parallel runs, record the worker count and compare elapsed time and results
+at the same workload size.
 
 ## 11. Documentation Changes
 
@@ -230,14 +175,17 @@ When performance characteristics change:
 ### Invocation
 
 ```bash
-uv run pytest tests/infra_tests/benchmark/ -m bench --benchmark-only \
+uv run --locked pytest tests/infra_tests/benchmark/ -m bench --benchmark-only \
     --benchmark-min-rounds=3 --benchmark-json=bench-results.json --timeout=180
 ```
 
-CI (`.github/workflows/ci.yml#performance`) runs this step after the
-import-timer check and uploads `bench-results.json` as the `bench-results`
-artifact. The bench step is informational only (`|| true`); it cannot fail
-the build.
+The Hardening workflow publishes its local JSON as `bench-results` when
+available. The benchmark command's exit status is informational in the
+workflow. [Hardening CI](../../../.github/workflows/hardening.yml)
+
+The single-script analysis case records three measured rounds after a warm-up.
+The five- and twenty-five-script cases each run once from cold. Their 60- and
+180-second caps are timeout budgets. [Benchmark implementation](../../../tests/infra_tests/benchmark/test_analysis_pipeline_bench.py)
 
 ### What each bench measures
 
@@ -251,48 +199,10 @@ the build.
 | E5 | `run_analysis_pipeline` N=5 | Five trivial scripts in sequence |
 | E25 | `run_analysis_pipeline` N=25 | Twenty-five trivial scripts in sequence |
 
-### Expected order of magnitude (macOS, Apple Silicon, Python 3.14)
+### Comparing results
 
-| Bench | Median |
-| --- | --- |
-| `find_setup_hook` (hit) | ~8 µs |
-| `find_setup_hook` (miss) | ~14 µs |
-| `run_project_setup_hook` (no hook) | ~15 µs |
-| `run_project_setup_hook` (trivial hook) | ~25 ms (interpreter startup) |
-| `run_analysis_pipeline` N=1 | ~30 ms |
-| `run_analysis_pipeline` N=5 | ~160 ms |
-| `run_analysis_pipeline` N=25 | ~800 ms |
-
-The setup-hook discovery functions sit comfortably in the µs regime —
-they are not pipeline-startup bottlenecks. The cost of *running* a hook
-or an analysis script is dominated by Python interpreter startup
-(~25 ms per `python script.py` fork). Linux runners typically read 2–3×
-slower for the subprocess-bound benches; the µs-regime discovery
-benches are platform-insensitive within a small constant.
-
-### When to look at the artifact
-
-* PR introduces new work into `find_setup_hook` / `run_project_setup_hook` /
-  `run_analysis_pipeline` / `build_analysis_script_cmd_and_env`.
-* PR changes how analysis-script subprocesses are constructed
-  (PYTHONPATH, env, cmd argv).
-* You suspect a regression in pipeline startup time and want a
-  before/after delta.
-
-Compare medians across runs — `pytest-benchmark` writes the structured
-JSON the artifact preserves; the CLI table prints µs / ms / s with
-`Min / Max / Mean / StdDev / Median / IQR`.
-
----
-
-## 13. Continuous Monitoring
-
-For long-running servers or repeated executions, consider:
-
-- Exporting telemetry to Grafana/Prometheus (future enhancement)
-- Logging stage durations to CSV for trend analysis
-- Setting alerts on memory thresholds
-
----
-
-*Keep this guide updated as performance tools evolve.*
+Record the runtime, operating system, hardware, command, and source revision.
+Compare medians from repeated measurements of the same setup-hook lookup or
+analysis workload. Repeat the single-round cases across independent runs when
+you need a stable comparison. The JSON and CLI output report timing units and
+summary statistics.
