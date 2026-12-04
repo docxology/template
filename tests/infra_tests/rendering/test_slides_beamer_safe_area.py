@@ -273,9 +273,7 @@ print("archive-ok; accessible-failed-loud")
     # Exercise the project's locked base install in a fresh environment.
     # Keep the runner's offline/cache settings and require an actual sync.
     inherited_project_settings = {"UV_FROZEN", "UV_NO_SYNC", "UV_PROJECT_ENVIRONMENT", "VIRTUAL_ENV"}
-    probe_env = {
-        key: value for key, value in os.environ.items() if key not in inherited_project_settings
-    }
+    probe_env = {key: value for key, value in os.environ.items() if key not in inherited_project_settings}
 
     completed = subprocess.run(
         [
