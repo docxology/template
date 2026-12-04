@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-7246ce6c2a2216ecf133e366359dc6aa3eb39d395dc674517ba84a89fed16685-0-start-->
+<!--template-web-source-154df18956b00a93c2dd266bde9926b527783ccdbbed630a4e807adc0b419753-0-start-->
 ```
 
 # Abstract {#sec:abstract}
@@ -26,7 +26,7 @@ give forks a working, auditable skeleton in which planned analyses, frozen
 hypotheses, deviations, and post-run claims are separable and machine-checkable.
 
 ```{=html}
-<!--template-web-source-7246ce6c2a2216ecf133e366359dc6aa3eb39d395dc674517ba84a89fed16685-0-end-->
+<!--template-web-source-154df18956b00a93c2dd266bde9926b527783ccdbbed630a4e807adc0b419753-0-end-->
 ```
 
 
@@ -36,7 +36,7 @@ hypotheses, deviations, and post-run claims are separable and machine-checkable.
 
 
 ```{=html}
-<!--template-web-source-7246ce6c2a2216ecf133e366359dc6aa3eb39d395dc674517ba84a89fed16685-1-start-->
+<!--template-web-source-154df18956b00a93c2dd266bde9926b527783ccdbbed630a4e807adc0b419753-1-start-->
 ```
 
 # Introduction {#sec:introduction}
@@ -77,7 +77,7 @@ executed analysis ([Section @sec:results]), records deviations
 ([Section @sec:discussion]).
 
 ```{=html}
-<!--template-web-source-7246ce6c2a2216ecf133e366359dc6aa3eb39d395dc674517ba84a89fed16685-1-end-->
+<!--template-web-source-154df18956b00a93c2dd266bde9926b527783ccdbbed630a4e807adc0b419753-1-end-->
 ```
 
 
@@ -87,7 +87,7 @@ executed analysis ([Section @sec:results]), records deviations
 
 
 ```{=html}
-<!--template-web-source-7246ce6c2a2216ecf133e366359dc6aa3eb39d395dc674517ba84a89fed16685-2-start-->
+<!--template-web-source-154df18956b00a93c2dd266bde9926b527783ccdbbed630a4e807adc0b419753-2-start-->
 ```
 
 # Preregistered hypotheses {#sec:hypotheses}
@@ -126,7 +126,7 @@ analysis is therefore exploratory and must be recorded in the deviation ledger
 ([Section @sec:deviations]) rather than presented as a confirmatory finding.
 
 ```{=html}
-<!--template-web-source-7246ce6c2a2216ecf133e366359dc6aa3eb39d395dc674517ba84a89fed16685-2-end-->
+<!--template-web-source-154df18956b00a93c2dd266bde9926b527783ccdbbed630a4e807adc0b419753-2-end-->
 ```
 
 
@@ -136,7 +136,7 @@ analysis is therefore exploratory and must be recorded in the deviation ledger
 
 
 ```{=html}
-<!--template-web-source-7246ce6c2a2216ecf133e366359dc6aa3eb39d395dc674517ba84a89fed16685-3-start-->
+<!--template-web-source-154df18956b00a93c2dd266bde9926b527783ccdbbed630a4e807adc0b419753-3-start-->
 ```
 
 # Methods and analysis plan {#sec:methods}
@@ -178,7 +178,7 @@ The analysis plan is fixed before execution:
 
 ## Deterministic demonstration data
 
-Because this is a template, the "data collection" stage is a seeded synthetic
+Because this is a template, the “data collection” stage is a seeded synthetic
 generator (`generate_demo_dataset`), **not** a real study. It draws `n = 24`
 control observations from `Normal(0, 1)` and `n = 24` treatment observations
 from `Normal(0.8, 1)` using a single seeded generator, so the entire dataset is
@@ -193,7 +193,7 @@ Forks replace this generator with genuine data collection while keeping the same
 the frozen plan rather than to post-hoc choices.
 
 ```{=html}
-<!--template-web-source-7246ce6c2a2216ecf133e366359dc6aa3eb39d395dc674517ba84a89fed16685-3-end-->
+<!--template-web-source-154df18956b00a93c2dd266bde9926b527783ccdbbed630a4e807adc0b419753-3-end-->
 ```
 
 
@@ -203,7 +203,7 @@ the frozen plan rather than to post-hoc choices.
 
 
 ```{=html}
-<!--template-web-source-7246ce6c2a2216ecf133e366359dc6aa3eb39d395dc674517ba84a89fed16685-4-start-->
+<!--template-web-source-154df18956b00a93c2dd266bde9926b527783ccdbbed630a4e807adc0b419753-4-start-->
 ```
 
 # Results {#sec:results}
@@ -269,7 +269,7 @@ the sensitivity check is visible in source, tests, review packets, and this
 manuscript — never invented after results are known.
 
 ```{=html}
-<!--template-web-source-7246ce6c2a2216ecf133e366359dc6aa3eb39d395dc674517ba84a89fed16685-4-end-->
+<!--template-web-source-154df18956b00a93c2dd266bde9926b527783ccdbbed630a4e807adc0b419753-4-end-->
 ```
 
 
@@ -279,7 +279,7 @@ manuscript — never invented after results are known.
 
 
 ```{=html}
-<!--template-web-source-7246ce6c2a2216ecf133e366359dc6aa3eb39d395dc674517ba84a89fed16685-5-start-->
+<!--template-web-source-154df18956b00a93c2dd266bde9926b527783ccdbbed630a4e807adc0b419753-5-start-->
 ```
 
 # Deviation register {#sec:deviations}
@@ -318,14 +318,15 @@ register along the registered-to-executed axis.
 
 ## Reading the register
 
-The register is the mechanism that keeps [Section @sec:results] honest: the
-confirmatory claim is restricted to the registered `primary_score` outcome, and
-the exploratory `secondary_score` endpoint is visible, labelled, and excluded
-from confirmatory interpretation. Forks should extend this ledger — never edit
-the frozen registration — whenever the executed analysis must diverge from plan.
+The register limits the confirmatory claim in [Section @sec:results] to the
+registered `primary_score` outcome. It labels `secondary_score` as exploratory
+and excludes it from confirmatory interpretation.
+
+If the executed analysis diverges from the plan, extend the ledger and preserve
+the frozen registration.
 
 ```{=html}
-<!--template-web-source-7246ce6c2a2216ecf133e366359dc6aa3eb39d395dc674517ba84a89fed16685-5-end-->
+<!--template-web-source-154df18956b00a93c2dd266bde9926b527783ccdbbed630a4e807adc0b419753-5-end-->
 ```
 
 
@@ -335,7 +336,7 @@ the frozen registration — whenever the executed analysis must diverge from pla
 
 
 ```{=html}
-<!--template-web-source-7246ce6c2a2216ecf133e366359dc6aa3eb39d395dc674517ba84a89fed16685-6-start-->
+<!--template-web-source-154df18956b00a93c2dd266bde9926b527783ccdbbed630a4e807adc0b419753-6-start-->
 ```
 
 # Discussion {#sec:discussion}
@@ -354,7 +355,7 @@ property of the code path, not evidence about the world.
 
 ## Why the boundaries are enforced in code
 
-Prose conventions for "confirmatory versus exploratory" are easy to blur once
+Prose conventions for “confirmatory versus exploratory” are easy to blur once
 results are in view. Here the boundary is a function contract:
 `compare_analysis_to_registration` refuses unregistered outcomes without a
 documented deviation, `build_deviation_ledger` assigns a severity to every
@@ -385,7 +386,7 @@ departure in the deviation ledger, and never let post-run result prose rewrite
 the preregistered intent.
 
 ```{=html}
-<!--template-web-source-7246ce6c2a2216ecf133e366359dc6aa3eb39d395dc674517ba84a89fed16685-6-end-->
+<!--template-web-source-154df18956b00a93c2dd266bde9926b527783ccdbbed630a4e807adc0b419753-6-end-->
 ```
 
 
@@ -395,7 +396,7 @@ the preregistered intent.
 
 
 ```{=html}
-<!--template-web-source-7246ce6c2a2216ecf133e366359dc6aa3eb39d395dc674517ba84a89fed16685-7-start-->
+<!--template-web-source-154df18956b00a93c2dd266bde9926b527783ccdbbed630a4e807adc0b419753-7-start-->
 ```
 
 # References {#sec:references}
@@ -414,5 +415,5 @@ uv run python -m infrastructure.reference.citation.cli validate \
 ```
 
 ```{=html}
-<!--template-web-source-7246ce6c2a2216ecf133e366359dc6aa3eb39d395dc674517ba84a89fed16685-7-end-->
+<!--template-web-source-154df18956b00a93c2dd266bde9926b527783ccdbbed630a4e807adc0b419753-7-end-->
 ```

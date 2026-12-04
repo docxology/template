@@ -1,9 +1,9 @@
 {
   "algorithm": "web-renderer-source-context-v2",
-  "binding_sha256": "f21cf65ac773bd7a48c9e5fa90fcb286626963188308659a96c70869b6f5b99d",
+  "binding_sha256": "e7615aeebc285fcfeee8d00616c7a8ca4496e8af93e269756e43c3a7428c4be9",
   "combined_path": "output/web/_combined_manuscript.md",
-  "combined_sha256": "38600833590ca67a70e6d04c0d5d86ad3136b5e9ac74cc5d722191c8409b698c",
-  "combined_size_bytes": 20225,
+  "combined_sha256": "171beefe1dd0e475ffa1d59a086f5bc35643fe781873e1479420f7199eb9e94e",
+  "combined_size_bytes": 20146,
   "input_root_kind": "source",
   "ordered_inputs": [
     {
@@ -27,8 +27,8 @@
     {
       "ordinal": 4,
       "path": "manuscript/03_methods.md",
-      "sha256": "8bd073e48890f8182b74058cb7d03dfffdacc0f5fac41ebc592df46200927004",
-      "size_bytes": 3304
+      "sha256": "8099897b9332ac22fd809b95f7ee284829e2ddc208757ff23ebf8844f8d37809",
+      "size_bytes": 3308
     },
     {
       "ordinal": 5,
@@ -39,14 +39,14 @@
     {
       "ordinal": 6,
       "path": "manuscript/05_deviations.md",
-      "sha256": "2d74cb25a15d4d2d50562ad604d638fee0cf0373c4f155d058e0eb8ac41dfb14",
-      "size_bytes": 2701
+      "sha256": "73ec3f7c6650af5ceb4febeca71071adf0dfe42a60057c1f78a0ad666661ec5b",
+      "size_bytes": 2614
     },
     {
       "ordinal": 7,
       "path": "manuscript/06_discussion.md",
-      "sha256": "a0063720b4969d5eea190e11ceb37653783d5cdba656e0fdf65354bd506fbd9d",
-      "size_bytes": 2471
+      "sha256": "12424c8f11a2d7c74e1e4a67436138f820d56c07495ab5fc3954596699fd15d6",
+      "size_bytes": 2475
     },
     {
       "ordinal": 8,
@@ -55,7 +55,7 @@
       "size_bytes": 613
     }
   ],
-  "ordered_inputs_sha256": "303dbea9a4d6f7680cb46de98931f2f9fe227f7c966469c3fe7f09f68fd36cfd",
+  "ordered_inputs_sha256": "b7884c29101d43447f22e9713407ccca4fd449538721d03de16b785d8274da32",
   "project": "templates/template_registered_report",
   "schema_version": "template-manuscript-composition-v1"
 }
