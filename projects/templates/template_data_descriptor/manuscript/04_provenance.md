@@ -1,6 +1,6 @@
 # Provenance {#sec:provenance}
 
-Provenance records *how the release came to be*. The descriptor's `provenance`
+Provenance records *how the release came to be*. The descriptor’s `provenance`
 list is an ordered chain of steps, each naming the agent responsible.
 [@fig:provenance_flow] renders that chain via `provenance_steps()` in
 `src/data_descriptor/figures.py`.
@@ -9,7 +9,7 @@ list is an ordered chain of steps, each naming the agent responsible.
 
 ## Methods: the provenance chain
 
-The provenance chain is this descriptor's methods section — it records the
+The provenance chain is this descriptor’s methods section — it records the
 generation and processing methodology step by step. The shipped descriptor
 declares four steps:
 
@@ -28,9 +28,9 @@ declares four steps:
 ## Why depth matters
 
 The validator treats provenance shorter than two steps as a warning — a release
-that records only "we have the data" but not "how it was produced and checked" is
+that records only “we have the data” but not “how it was produced and checked” is
 thinner than a reusable descriptor should be. The four-step chain here pairs a
 collection origin with an explicit validation and packaging trail, which is the
 minimum a downstream reuser needs to judge whether the dataset was produced the
 way they require. For a real dataset, these steps would cite concrete tools,
-versions, and operators rather than the template's synthetic agents.
+versions, and operators rather than the template’s synthetic agents.

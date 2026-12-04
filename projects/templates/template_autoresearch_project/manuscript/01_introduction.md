@@ -37,8 +37,8 @@ in @sec:results report only what the validated artifacts support.
 ## Process Organization Motif {#sec:process-organization-motif}
 
 The exemplar also treats research orchestration itself as a first-class
-research object. In that limited operational sense, "research for research's
-sake" means that programs, ledgers, evidence registries, validation gates, and
+research object. In that limited operational sense, “research for research’s
+sake” means that programs, ledgers, evidence registries, validation gates, and
 manuscript hydration do more than report a result: they maintain the conditions
 under which the next research step can be inspected, replayed, criticized, and
 extended. This is a process analogy, not a moral claim that software is an end
@@ -63,7 +63,7 @@ store and reports citation accuracy improvements on literature synthesis tasks
 against expert scientific tasks and emphasizes cited answers, contradiction
 detection, and factuality [@skarlinski_paperqa2_2024]. STORM, PaperQA, and GPT
 Researcher are adjacent source-grounded writing systems that motivate this
-project's insistence on citation-backed claims and visible evidence surfaces
+project’s insistence on citation-backed claims and visible evidence surfaces
 [@shao_storm_2024; @lala_paperqa_2023; @gpt_researcher_2026]. The common lesson
 is that automated writing is not enough: claims must remain tied to inspectable
 sources, artifacts, and evaluation records.
@@ -104,7 +104,7 @@ version reports an end-to-end AI research pipeline whose generated manuscript
 passed a workshop peer-review round [@lu_ai_scientist_nature_2026].
 AI Scientist-v2 removes more hand-authored scaffolding and uses agentic tree
 search for broader hypothesis exploration [@yamada_ai_scientist_v2_2025].
-FutureHouse's platform exposes specialized scientific agents for literature
+FutureHouse’s platform exposes specialized scientific agents for literature
 search, deep review, novelty checking, and chemistry planning
 [@futurehouse_platform_2025], while Robin integrates literature and data-analysis
 agents in a lab-in-the-loop discovery workflow [@ghareeb_robin_2026].
@@ -210,7 +210,7 @@ reported with Brier score, negative log likelihood, and chance-corrected
 agreement [@brier1950verification; @cohen1960coefficient].
 
 The process language is borrowed cautiously from teleology and theoretical
-biology. Kant's account of organized beings treats a natural purpose as a whole
+biology. Kant’s account of organized beings treats a natural purpose as a whole
 whose parts and whole mutually condition one another
 [@ginsborg_kant_aesthetics_teleology]. Autopoiesis characterizes living systems
 through self-producing organization [@varela_autopoiesis_1974], and later work
@@ -221,7 +221,7 @@ autonomy emphasizes organizational closure and self-maintenance
 disciplined analogies for configured scientific workflows whose artifacts help
 reproduce, constrain, and evaluate subsequent artifacts.
 
-Security and supply-chain references enter with the same restraint. NIST's
+Security and supply-chain references enter with the same restraint. NIST’s
 zero-trust architecture treats verification as explicit and continuous rather
 than inherited from a trusted perimeter [@nist_sp800_207_zero_trust]. The NIST
 Secure Software Development Framework emphasizes repeatable practices for

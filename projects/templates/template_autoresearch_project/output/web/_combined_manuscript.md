@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-0-start-->
+<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-0-start-->
 ```
 
 ```{=latex}
@@ -59,7 +59,7 @@ Structured manifest: `../data/transmission_manifest.json`
 <!-- BEGINNING OF TRANSMISSION -->
 
 ```{=html}
-<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-0-end-->
+<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-0-end-->
 ```
 
 
@@ -69,7 +69,7 @@ Structured manifest: `../data/transmission_manifest.json`
 
 
 ```{=html}
-<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-1-start-->
+<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-1-start-->
 ```
 
 # Abstract {#sec:abstract}
@@ -101,7 +101,7 @@ readiness status is `passed`, with review gates deferred to a
 human rather than self-approved by the generated run.
 
 ```{=html}
-<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-1-end-->
+<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-1-end-->
 ```
 
 
@@ -111,7 +111,7 @@ human rather than self-approved by the generated run.
 
 
 ```{=html}
-<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-2-start-->
+<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-2-start-->
 ```
 
 # Introduction {#sec:introduction}
@@ -153,8 +153,8 @@ in @sec:results report only what the validated artifacts support.
 ## Process Organization Motif {#sec:process-organization-motif}
 
 The exemplar also treats research orchestration itself as a first-class
-research object. In that limited operational sense, "research for research's
-sake" means that programs, ledgers, evidence registries, validation gates, and
+research object. In that limited operational sense, “research for research’s
+sake” means that programs, ledgers, evidence registries, validation gates, and
 manuscript hydration do more than report a result: they maintain the conditions
 under which the next research step can be inspected, replayed, criticized, and
 extended. This is a process analogy, not a moral claim that software is an end
@@ -179,7 +179,7 @@ store and reports citation accuracy improvements on literature synthesis tasks
 against expert scientific tasks and emphasizes cited answers, contradiction
 detection, and factuality [@skarlinski_paperqa2_2024]. STORM, PaperQA, and GPT
 Researcher are adjacent source-grounded writing systems that motivate this
-project's insistence on citation-backed claims and visible evidence surfaces
+project’s insistence on citation-backed claims and visible evidence surfaces
 [@shao_storm_2024; @lala_paperqa_2023; @gpt_researcher_2026]. The common lesson
 is that automated writing is not enough: claims must remain tied to inspectable
 sources, artifacts, and evaluation records.
@@ -220,7 +220,7 @@ version reports an end-to-end AI research pipeline whose generated manuscript
 passed a workshop peer-review round [@lu_ai_scientist_nature_2026].
 AI Scientist-v2 removes more hand-authored scaffolding and uses agentic tree
 search for broader hypothesis exploration [@yamada_ai_scientist_v2_2025].
-FutureHouse's platform exposes specialized scientific agents for literature
+FutureHouse’s platform exposes specialized scientific agents for literature
 search, deep review, novelty checking, and chemistry planning
 [@futurehouse_platform_2025], while Robin integrates literature and data-analysis
 agents in a lab-in-the-loop discovery workflow [@ghareeb_robin_2026].
@@ -326,7 +326,7 @@ reported with Brier score, negative log likelihood, and chance-corrected
 agreement [@brier1950verification; @cohen1960coefficient].
 
 The process language is borrowed cautiously from teleology and theoretical
-biology. Kant's account of organized beings treats a natural purpose as a whole
+biology. Kant’s account of organized beings treats a natural purpose as a whole
 whose parts and whole mutually condition one another
 [@ginsborg_kant_aesthetics_teleology]. Autopoiesis characterizes living systems
 through self-producing organization [@varela_autopoiesis_1974], and later work
@@ -337,7 +337,7 @@ autonomy emphasizes organizational closure and self-maintenance
 disciplined analogies for configured scientific workflows whose artifacts help
 reproduce, constrain, and evaluate subsequent artifacts.
 
-Security and supply-chain references enter with the same restraint. NIST's
+Security and supply-chain references enter with the same restraint. NIST’s
 zero-trust architecture treats verification as explicit and continuous rather
 than inherited from a trusted perimeter [@nist_sp800_207_zero_trust]. The NIST
 Secure Software Development Framework emphasizes repeatable practices for
@@ -350,7 +350,7 @@ artifact integrity: checksums, inventories, review gates, and explicit
 non-claims, not production deployment certification.
 
 ```{=html}
-<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-2-end-->
+<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-2-end-->
 ```
 
 
@@ -360,7 +360,7 @@ non-claims, not production deployment certification.
 
 
 ```{=html}
-<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-3-start-->
+<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-3-start-->
 ```
 
 # Methodology {#sec:methodology}
@@ -640,7 +640,7 @@ maintained manually.
 \endgroup
 
 ```{=html}
-<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-3-end-->
+<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-3-end-->
 ```
 
 
@@ -650,7 +650,7 @@ maintained manually.
 
 
 ```{=html}
-<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-4-start-->
+<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-4-start-->
 ```
 
 # Results {#sec:results}
@@ -1255,7 +1255,7 @@ recorded as deferred for human review rather than as self-approval.
 : Variable provenance summary from `output/data/manuscript_variable_provenance.json`. {#tbl:variable-provenance}
 
 ```{=html}
-<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-4-end-->
+<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-4-end-->
 ```
 
 
@@ -1265,7 +1265,7 @@ recorded as deferred for human review rather than as self-approval.
 
 
 ```{=html}
-<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-5-start-->
+<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-5-start-->
 ```
 
 # Conclusion {#sec:conclusion}
@@ -1310,7 +1310,7 @@ part of scientific automation that should not be optional: inspectable
 provenance, explicit limits, and human-governed publication judgment.
 
 ```{=html}
-<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-5-end-->
+<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-5-end-->
 ```
 
 
@@ -1320,7 +1320,7 @@ provenance, explicit limits, and human-governed publication judgment.
 
 
 ```{=html}
-<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-6-start-->
+<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-6-start-->
 ```
 
 # References
@@ -1328,7 +1328,7 @@ provenance, explicit limits, and human-governed publication judgment.
 References are managed in `references.bib`.
 
 ```{=html}
-<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-6-end-->
+<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-6-end-->
 ```
 
 
@@ -1338,7 +1338,7 @@ References are managed in `references.bib`.
 
 
 ```{=html}
-<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-7-start-->
+<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-7-start-->
 ```
 
 ```{=latex}
@@ -1369,5 +1369,5 @@ References are managed in `references.bib`.
 <!-- END OF TRANSMISSION -->
 
 ```{=html}
-<!--template-web-source-440caf3d95e2357a29e8deeb89a12f93778fe207dabf566aed2e4423718eb337-7-end-->
+<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-7-end-->
 ```

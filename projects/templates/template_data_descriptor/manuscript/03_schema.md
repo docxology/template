@@ -1,6 +1,6 @@
 # Schema and data dictionary {#sec:schema}
 
-The descriptor's `fields` list is the dataset's **data dictionary**: it names
+The descriptor’s `fields` list is the dataset’s **data dictionary**: it names
 each column of the primary measurement table and declares its type, nullability,
 optional unit, and value constraints. [@fig:schema_overview] renders this
 dictionary directly from the descriptor via `schema_table_rows()` in
@@ -31,8 +31,8 @@ understands:
 sha256 fingerprint over `(name, type, nullable)` triples. Reordering the fields
 leaves the fingerprint unchanged, so two descriptors with the same schema hash
 identically regardless of authoring order — the property is asserted directly in
-the test suite. The fingerprint is what lets a release manifest reference "the
-schema" by a single value that changes if and only if the field contract changes.
+the test suite. The fingerprint is what lets a release manifest reference “the
+schema” by a single value that changes if and only if the field contract changes.
 
 ## Constraint validation
 

@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-10f38c7565b7e45f35b5d18d8cb3ebf1aa4c32effb071ae6e09fbe81d27591e4-0-start-->
+<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-0-start-->
 ```
 
 # Abstract
@@ -9,10 +9,10 @@ file inventory, provenance chain, license boundary, and validation gate are
 treated as first-class research artifacts rather than afterthoughts. It ships a
 small, public, synthetic demonstration dataset (two CSV files under
 `data/fixtures/`) and a machine-readable descriptor
-(`data/example_descriptor.json`) that declares each file's media type, sha256
+(`data/example_descriptor.json`) that declares each file’s media type, sha256
 checksum, and row count alongside a six-field data dictionary with typed
 constraints. A tested validation library (`src/data_descriptor/`) checks the
-descriptor's shape, safety, and completeness; recomputes each declared checksum
+descriptor’s shape, safety, and completeness; recomputes each declared checksum
 and row count against the bytes on disk; and emits a deterministic,
 metadata-only release manifest suitable for pre-publication review. Every figure
 and quantitative claim in this manuscript is produced by that library and
@@ -22,7 +22,7 @@ demonstration dataset: it makes no scientific claim about the data, only about
 how to describe and release a dataset responsibly.
 
 ```{=html}
-<!--template-web-source-10f38c7565b7e45f35b5d18d8cb3ebf1aa4c32effb071ae6e09fbe81d27591e4-0-end-->
+<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-0-end-->
 ```
 
 
@@ -32,7 +32,7 @@ how to describe and release a dataset responsibly.
 
 
 ```{=html}
-<!--template-web-source-10f38c7565b7e45f35b5d18d8cb3ebf1aa4c32effb071ae6e09fbe81d27591e4-1-start-->
+<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-1-start-->
 ```
 
 # Introduction {#sec:introduction}
@@ -76,7 +76,7 @@ binds the descriptor to the bytes it names ([@sec:quality]), and close with
 usage and forking notes ([@sec:usage]).
 
 ```{=html}
-<!--template-web-source-10f38c7565b7e45f35b5d18d8cb3ebf1aa4c32effb071ae6e09fbe81d27591e4-1-end-->
+<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-1-end-->
 ```
 
 
@@ -86,7 +86,7 @@ usage and forking notes ([@sec:usage]).
 
 
 ```{=html}
-<!--template-web-source-10f38c7565b7e45f35b5d18d8cb3ebf1aa4c32effb071ae6e09fbe81d27591e4-2-start-->
+<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-2-start-->
 ```
 
 # Data description {#sec:data}
@@ -103,7 +103,7 @@ The demonstration dataset consists of two comma-separated files under
 
 ## File inventory
 
-The descriptor declares each file's media type, sha256 checksum, and row count.
+The descriptor declares each file’s media type, sha256 checksum, and row count.
 [@fig:file_inventory] shows the declared row counts, read directly from the
 descriptor by `file_inventory_rows()` in `src/data_descriptor/figures.py` and
 plotted by the thin analysis script
@@ -126,7 +126,7 @@ bytes are public and small, so they are shipped alongside the descriptor and use
 to demonstrate end-to-end verification.
 
 ```{=html}
-<!--template-web-source-10f38c7565b7e45f35b5d18d8cb3ebf1aa4c32effb071ae6e09fbe81d27591e4-2-end-->
+<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-2-end-->
 ```
 
 
@@ -136,12 +136,12 @@ to demonstrate end-to-end verification.
 
 
 ```{=html}
-<!--template-web-source-10f38c7565b7e45f35b5d18d8cb3ebf1aa4c32effb071ae6e09fbe81d27591e4-3-start-->
+<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-3-start-->
 ```
 
 # Schema and data dictionary {#sec:schema}
 
-The descriptor's `fields` list is the dataset's **data dictionary**: it names
+The descriptor’s `fields` list is the dataset’s **data dictionary**: it names
 each column of the primary measurement table and declares its type, nullability,
 optional unit, and value constraints. [@fig:schema_overview] renders this
 dictionary directly from the descriptor via `schema_table_rows()` in
@@ -172,8 +172,8 @@ understands:
 sha256 fingerprint over `(name, type, nullable)` triples. Reordering the fields
 leaves the fingerprint unchanged, so two descriptors with the same schema hash
 identically regardless of authoring order — the property is asserted directly in
-the test suite. The fingerprint is what lets a release manifest reference "the
-schema" by a single value that changes if and only if the field contract changes.
+the test suite. The fingerprint is what lets a release manifest reference “the
+schema” by a single value that changes if and only if the field contract changes.
 
 ## Constraint validation
 
@@ -184,7 +184,7 @@ shipped descriptor none of these fire — the data dictionary above is complete,
 the readiness score is unpenalised (see [@sec:quality]).
 
 ```{=html}
-<!--template-web-source-10f38c7565b7e45f35b5d18d8cb3ebf1aa4c32effb071ae6e09fbe81d27591e4-3-end-->
+<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-3-end-->
 ```
 
 
@@ -194,12 +194,12 @@ the readiness score is unpenalised (see [@sec:quality]).
 
 
 ```{=html}
-<!--template-web-source-10f38c7565b7e45f35b5d18d8cb3ebf1aa4c32effb071ae6e09fbe81d27591e4-4-start-->
+<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-4-start-->
 ```
 
 # Provenance {#sec:provenance}
 
-Provenance records *how the release came to be*. The descriptor's `provenance`
+Provenance records *how the release came to be*. The descriptor’s `provenance`
 list is an ordered chain of steps, each naming the agent responsible.
 [@fig:provenance_flow] renders that chain via `provenance_steps()` in
 `src/data_descriptor/figures.py`.
@@ -208,7 +208,7 @@ list is an ordered chain of steps, each naming the agent responsible.
 
 ## Methods: the provenance chain
 
-The provenance chain is this descriptor's methods section — it records the
+The provenance chain is this descriptor’s methods section — it records the
 generation and processing methodology step by step. The shipped descriptor
 declares four steps:
 
@@ -227,15 +227,15 @@ declares four steps:
 ## Why depth matters
 
 The validator treats provenance shorter than two steps as a warning — a release
-that records only "we have the data" but not "how it was produced and checked" is
+that records only “we have the data” but not “how it was produced and checked” is
 thinner than a reusable descriptor should be. The four-step chain here pairs a
 collection origin with an explicit validation and packaging trail, which is the
 minimum a downstream reuser needs to judge whether the dataset was produced the
 way they require. For a real dataset, these steps would cite concrete tools,
-versions, and operators rather than the template's synthetic agents.
+versions, and operators rather than the template’s synthetic agents.
 
 ```{=html}
-<!--template-web-source-10f38c7565b7e45f35b5d18d8cb3ebf1aa4c32effb071ae6e09fbe81d27591e4-4-end-->
+<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-4-end-->
 ```
 
 
@@ -245,7 +245,7 @@ versions, and operators rather than the template's synthetic agents.
 
 
 ```{=html}
-<!--template-web-source-10f38c7565b7e45f35b5d18d8cb3ebf1aa4c32effb071ae6e09fbe81d27591e4-5-start-->
+<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-5-start-->
 ```
 
 # Quality validation {#sec:quality}
@@ -275,7 +275,7 @@ several errors and warnings.
 
 A checksum is only meaningful if something checks it. `verify_descriptor_files()`
 recomputes the sha256 digest and data-row count of every declared file that is
-present on disk and compares them to the descriptor's declarations, reporting each
+present on disk and compares them to the descriptor’s declarations, reporting each
 file as `verified`, `checksum_mismatch`, `row_mismatch`, or `absent`. Files a
 descriptor references but does not bundle are reported as `absent` rather than as
 failures — verification is asserted only for bytes that are actually present, which
@@ -285,17 +285,17 @@ is what makes the metadata-only release boundary honest.
 both files verify, declared and actual row counts agree, and each recomputed
 checksum matches its declaration, so the readiness score is unpenalised.
 
-![Descriptor↔file verification: declared versus recomputed row counts and checksum agreement per file, from `verify_descriptor_files()`. Both shipped fixture files verify against their bytes on disk; the title reports the descriptor's readiness score. If a fixture file were edited without updating the descriptor, the corresponding row would flip to a mismatch status and the test suite would fail.](../output/figures/checksum_verification.png){#fig:checksum_verification}
+![Descriptor↔file verification: declared versus recomputed row counts and checksum agreement per file, from `verify_descriptor_files()`. Both shipped fixture files verify against their bytes on disk; the title reports the descriptor’s readiness score. If a fixture file were edited without updating the descriptor, the corresponding row would flip to a mismatch status and the test suite would fail.](../output/figures/checksum_verification.png){#fig:checksum_verification}
 
 ## Machine-readable release manifest
 
-`build_release_bundle_manifest()` packages the above into a deterministic,
-JSON-ready manifest containing the schema fingerprint, per-file checksums and row
-counts, field-level unit/bounds/enumeration summaries, provenance steps, and the
-readiness verdict — carrying metadata and checksums, never the dataset bytes. The
-thin script
+The release manifest records the schema fingerprint, per-file checksums and row
+counts, field constraints, provenance steps, and the readiness verdict.
+
+`build_release_bundle_manifest()` produces this deterministic JSON-ready record
+without including the dataset bytes. The
 [`scripts/generate_release_artifacts.py`](../scripts/generate_release_artifacts.py)
-writes this manifest (plus the readiness report and constraint summary) under
+script writes the manifest, readiness report, and constraint summary to
 `output/reports/` for pre-publication review.
 
 ## Validation evidence
@@ -307,7 +307,7 @@ an integration test that runs the figure script end to end and asserts real PNGs
 are written. Coverage exceeds the 90% project gate with no mocks.
 
 ```{=html}
-<!--template-web-source-10f38c7565b7e45f35b5d18d8cb3ebf1aa4c32effb071ae6e09fbe81d27591e4-5-end-->
+<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-5-end-->
 ```
 
 
@@ -317,7 +317,7 @@ are written. Coverage exceeds the 90% project gate with no mocks.
 
 
 ```{=html}
-<!--template-web-source-10f38c7565b7e45f35b5d18d8cb3ebf1aa4c32effb071ae6e09fbe81d27591e4-6-start-->
+<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-6-start-->
 ```
 
 # Usage notes {#sec:usage}
@@ -345,7 +345,7 @@ To adapt this template to a real dataset:
 2. Edit `data/example_descriptor.json`: update `name`, `license`, the `files`
    inventory (path, media type, sha256 checksum, row count), the `fields` data
    dictionary, `primary_key`, and the `provenance` chain.
-3. Recompute each file's checksum and row count and record them in the
+3. Recompute each file’s checksum and row count and record them in the
    descriptor. For present files, `verify_descriptor_files()` will confirm the
    descriptor matches the bytes; a mismatch fails the test suite.
 4. Extend field constraints (patterns, enumerations, numeric bounds, units)
@@ -366,7 +366,7 @@ describing a dataset precisely and verifiably, not by over-claiming what the
 dataset shows.
 
 ```{=html}
-<!--template-web-source-10f38c7565b7e45f35b5d18d8cb3ebf1aa4c32effb071ae6e09fbe81d27591e4-6-end-->
+<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-6-end-->
 ```
 
 
@@ -376,7 +376,7 @@ dataset shows.
 
 
 ```{=html}
-<!--template-web-source-10f38c7565b7e45f35b5d18d8cb3ebf1aa4c32effb071ae6e09fbe81d27591e4-7-start-->
+<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-7-start-->
 ```
 
 # References {#sec:references}
@@ -398,5 +398,5 @@ uv run python -m infrastructure.reference.citation.cli validate \
 ```
 
 ```{=html}
-<!--template-web-source-10f38c7565b7e45f35b5d18d8cb3ebf1aa4c32effb071ae6e09fbe81d27591e4-7-end-->
+<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-7-end-->
 ```

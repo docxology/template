@@ -8,6 +8,7 @@ analysis, domain, registry, custom-writer and native-consumption requirements.
 from __future__ import annotations
 
 import hashlib
+import math
 import re
 import tempfile
 from dataclasses import dataclass
@@ -59,6 +60,8 @@ REMAINING = (
     "complete-native-semantic-and-visual-consumption-of-reconstructed-source-occurrences",
 )
 
+_PROSE_SCOPE = "templates/template_prose_project"
+
 _HYDRATED_CALLERS = {
     "templates/template_advanced_literature_review": (
         "scripts/05_inject_variables.py",
@@ -82,10 +85,39 @@ _RESOLVED_CALLERS = frozenset(
         "templates/template_madlib",
         "templates/template_methods_paper",
         "templates/template_pools_rules_tools",
-        "templates/template_prose_project",
+        _PROSE_SCOPE,
         "templates/template_sia",
     }
 )
+
+
+_PROSE_VARIABLE_MODULE = "src/template_prose_project/manuscript/manuscript_variables.py"
+_PROSE_VARIABLE_TYPES = {
+    "config_title": str,
+    "total_words": int,
+    "total_sentences": int,
+    "total_paragraphs": int,
+    "avg_grade_level": float,
+    "avg_reading_ease": float,
+    "avg_gunning_fog": float,
+    "citation_count": int,
+    "files_analysed": int,
+    "longest_section_words": int,
+    "shortest_section_words": int,
+}
+
+
+def shared_hydration_writer_values(scope: str, values: dict[str, Any]) -> dict[str, Any]:
+    """Replay the actual Prose caller's typed projection before shared substitution."""
+    if scope != _PROSE_SCOPE:
+        return values
+    if values.keys() != _PROSE_VARIABLE_TYPES.keys() or any(
+        type(values[key]) is not expected for key, expected in _PROSE_VARIABLE_TYPES.items()
+    ):
+        raise ValueError("Prose hydration needs the exact original typed variables")
+    if any(not math.isfinite(value) for value in values.values() if type(value) is float):
+        raise ValueError("Prose hydration needs finite values for its original readability metrics")
+    return {key.upper(): str(value) for key, value in values.items()}
 
 
 def source_manuscript_hydration_writer(
@@ -105,12 +137,15 @@ def source_manuscript_hydration_writer(
         caller, writer = "scripts/z_generate_manuscript_variables.py", SharedHydrationWriter.RESOLVED_TREE
     else:
         return None, None
-    inputs = []
-    for relative in (
+    input_paths = [
         f"projects/{scope}/{caller}",
         "infrastructure/rendering/manuscript_injection.py",
         "infrastructure/core/files/portability.py",
-    ):
+    ]
+    if scope == _PROSE_SCOPE:
+        input_paths.append(f"projects/{scope}/{_PROSE_VARIABLE_MODULE}")
+    inputs = []
+    for relative in input_paths:
         item = reader.read(relative)
         if item.content != source.reference.read(relative):
             raise ValueError("hydration writer differs from independently admitted complete Source")
@@ -264,8 +299,10 @@ def _reconstruct(
                 project_writer = reader.read(f"projects/{scope}/{PROJECT_WRITERS[scope]}")
                 if source.reference.read(project_writer.relative) != project_writer.content:
                     raise ValueError("custom hydration writer differs from independently admitted complete Source")
-            elif any(not isinstance(key, str) or not isinstance(value, str) for key, value in values.items()):
-                raise ValueError("standard shared hydration needs the exact flat string-valued original variables")
+            else:
+                values = shared_hydration_writer_values(scope, values)
+                if any(not isinstance(key, str) or not isinstance(value, str) for key, value in values.items()):
+                    raise ValueError("standard shared hydration needs the exact flat string-valued original variables")
     bookend_absences: list[Path] = []
     rows = []
     bodies = []
