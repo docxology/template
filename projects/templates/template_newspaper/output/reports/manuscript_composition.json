@@ -1,40 +1,40 @@
 {
   "algorithm": "web-renderer-source-context-v2",
-  "binding_sha256": "28f9b8bb8b51f199c6a3226d3414c7d5d50d36729b1cb26304e73e8dd8f42903",
+  "binding_sha256": "915b6154e0526b242d7d62589a8a4c84dcfeda000a0c2ec0bb299302a7100cdc",
   "combined_path": "output/web/_combined_manuscript.md",
-  "combined_sha256": "93b61144a5f1128c05efb64754f3d077b1e9722b54cd0f98178c2db58655214c",
-  "combined_size_bytes": 12081,
+  "combined_sha256": "2a3bc60dbb3d452584a2356aeb5fb2a61649a6fe1487f8a1eb69ca614303e456",
+  "combined_size_bytes": 12103,
   "input_root_kind": "source",
   "ordered_inputs": [
     {
       "ordinal": 1,
       "path": "manuscript/00_abstract.md",
-      "sha256": "3d4d7073352784a1c5ad9280805546fb7b0cb8e17fbe4aea95830b5fe6c324c6",
-      "size_bytes": 1113
+      "sha256": "0b69a87d8111ca63dd3285fc0c0bcf29752903b7902d4cadb983e6c5680e51b5",
+      "size_bytes": 1117
     },
     {
       "ordinal": 2,
       "path": "manuscript/01_introduction.md",
-      "sha256": "750b02dfd716972dc3edfa0bbecadbf10444bb8fb217fc57b9ee58090a225f15",
-      "size_bytes": 1606
+      "sha256": "c9c7e434fe363828c9e5ef6c1ed26b504e8b9289339bc2ec3682f429ae8291a6",
+      "size_bytes": 1610
     },
     {
       "ordinal": 3,
       "path": "manuscript/02_engine_architecture.md",
-      "sha256": "642f43a84c8519d647c646982fecf037d5cac7d914ab7a376105b6110705c784",
-      "size_bytes": 3980
+      "sha256": "35eaf2519bbede55c22fc52280c7a6c9554da645a5a698477b99f3563594eaf8",
+      "size_bytes": 3984
     },
     {
       "ordinal": 4,
       "path": "manuscript/03_typography_and_figures.md",
-      "sha256": "1bc2f2ef489e40d29f51ace34bbfe80561bbd0b5411f54b32c058a3e34a82d5f",
-      "size_bytes": 1735
+      "sha256": "9f01b3c5870584fdca300f5e1ed8a72908d31d9c4030b9ffd0025f20fb6f4fd3",
+      "size_bytes": 1741
     },
     {
       "ordinal": 5,
       "path": "manuscript/04_reproducibility.md",
-      "sha256": "81fe1f8fb124759af8248d624ae16b8fdc20ab6fba950245dd578c3bbc17ef3b",
-      "size_bytes": 1596
+      "sha256": "a1b6c931056f7fc898cda597828686596c7650c133f0618125b13d69e15e3492",
+      "size_bytes": 1600
     },
     {
       "ordinal": 6,
@@ -43,7 +43,7 @@
       "size_bytes": 621
     }
   ],
-  "ordered_inputs_sha256": "025b24dc1b851d21de55f7551fb225e009454115c980a6511c185c1845f652f8",
+  "ordered_inputs_sha256": "9c239350df0fc4395b511417c23cc0e51c046f175d912fb4143a96751536b32b",
   "project": "templates/template_newspaper",
   "schema_version": "template-manuscript-composition-v1"
 }

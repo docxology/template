@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-0301c3071c24249bb0a0a3429d1dd4148b270a5af66fdb4415d76ea0509810c0-0-start-->
+<!--template-web-source-ece27859c501857e3cfa2690da25899ca8fe0aea19ebbcf329a1170a255c2d6b-0-start-->
 ```
 
 # Abstract
@@ -10,7 +10,7 @@ content. The exemplar edition is *The Triplicate*, a homage to the historic
 newspaper of Crescent City, California (founded 1879). The engine demonstrates
 designed multi-column page layout — nameplate and ears, spanning headlines,
 flowing column frames with an optional rail, drop caps, pull quotes, ruled
-modular boxes, data tables, halftone "engraving" figures and running folios —
+modular boxes, data tables, halftone “engraving” figures and running folios —
 while keeping a strict separation between *content* (data) and *engine* (code):
 a new title is a data edit, never a code change. The layout strategy is a hybrid
 in which fixed *furniture* is drawn directly on the canvas to establish where
@@ -20,7 +20,7 @@ research-template monorepo contract and is discovered and executed by the same
 orchestration pipeline as its code- and prose-focused siblings.
 
 ```{=html}
-<!--template-web-source-0301c3071c24249bb0a0a3429d1dd4148b270a5af66fdb4415d76ea0509810c0-0-end-->
+<!--template-web-source-ece27859c501857e3cfa2690da25899ca8fe0aea19ebbcf329a1170a255c2d6b-0-end-->
 ```
 
 
@@ -30,14 +30,14 @@ orchestration pipeline as its code- and prose-focused siblings.
 
 
 ```{=html}
-<!--template-web-source-0301c3071c24249bb0a0a3429d1dd4148b270a5af66fdb4415d76ea0509810c0-1-start-->
+<!--template-web-source-ece27859c501857e3cfa2690da25899ca8fe0aea19ebbcf329a1170a255c2d6b-1-start-->
 ```
 
 # Introduction
 
 Most reproducible-research tooling treats a document as a linear stream: a
 manuscript is sections of prose, rendered top to bottom. A newspaper is the
-opposite — a deliberately *non-linear*, spatial artifact, in which a reader's
+opposite — a deliberately *non-linear*, spatial artifact, in which a reader’s
 eye is guided by a hierarchy of headline sizes, by rules and gutters, by the
 placement of a photograph and the interruption of a pull quote. Building one
 programmatically is therefore an unusually demanding test of a layout system,
@@ -57,12 +57,12 @@ copy and, outside a single typography module, names no fonts. Producing a
 different paper — a school gazette, a conference daily, a neighborhood
 broadsheet — is an edit to the data, not the code.
 
-The remainder of this manuscript describes the engine's architecture
+The remainder of this manuscript describes the engine’s architecture
 (Section 2), its typography and figure generation (Section 3), and how the
 artifact is produced and verified reproducibly (Section 4).
 
 ```{=html}
-<!--template-web-source-0301c3071c24249bb0a0a3429d1dd4148b270a5af66fdb4415d76ea0509810c0-1-end-->
+<!--template-web-source-ece27859c501857e3cfa2690da25899ca8fe0aea19ebbcf329a1170a255c2d6b-1-end-->
 ```
 
 
@@ -72,7 +72,7 @@ artifact is produced and verified reproducibly (Section 4).
 
 
 ```{=html}
-<!--template-web-source-0301c3071c24249bb0a0a3429d1dd4148b270a5af66fdb4415d76ea0509810c0-2-start-->
+<!--template-web-source-ece27859c501857e3cfa2690da25899ca8fe0aea19ebbcf329a1170a255c2d6b-2-start-->
 ```
 
 # Engine Architecture
@@ -103,7 +103,7 @@ lighthouse and redwood engravings (Pillow), the weather, tide and crab-landings
 charts (Matplotlib), and the colour display-ad graphics. It writes deterministic
 PNGs that `components` later places.
 
-`components` builds the flowables that live *inside* a column: a story's
+`components` builds the flowables that live *inside* a column: a story’s
 headline, byline and body; a raised drop cap; a pull quote; a ruled box; a data
 table; a figure with its cutline. `furniture` draws the elements that are
 *placed* rather than flowed: the nameplate and its ears, the section banner, the
@@ -112,7 +112,7 @@ folio, the hairline column rules, and the spanning lead headline.
 `layout` is the bridge. For each page it draws the furniture (which returns the
 y-coordinate where the column grid begins), constructs the column frames —
 including an optional narrow rail and the room reserved for a spanning headline
-— and pours whole flowables into the frames with ReportLab's `Frame.addFromList`
+— and pours whole flowables into the frames with ReportLab’s `Frame.addFromList`
 without paragraph splitting. Heading-and-opening groups move together to the
 next column. Content that does not fit is returned and reported as an *over-set*
 page rather than silently dropped.
@@ -148,7 +148,7 @@ same edition manifest always yields a byte-identical paper — the reproducibili
 contract verified in `tests/` and described in `04_reproducibility.md`.
 
 ```{=html}
-<!--template-web-source-0301c3071c24249bb0a0a3429d1dd4148b270a5af66fdb4415d76ea0509810c0-2-end-->
+<!--template-web-source-ece27859c501857e3cfa2690da25899ca8fe0aea19ebbcf329a1170a255c2d6b-2-end-->
 ```
 
 
@@ -158,15 +158,15 @@ contract verified in `tests/` and described in `04_reproducibility.md`.
 
 
 ```{=html}
-<!--template-web-source-0301c3071c24249bb0a0a3429d1dd4148b270a5af66fdb4415d76ea0509810c0-3-start-->
+<!--template-web-source-ece27859c501857e3cfa2690da25899ca8fe0aea19ebbcf329a1170a255c2d6b-3-start-->
 ```
 
 # Typography and Figures
 
-A newspaper's voice is its type. The engine registers, when present, the elegant
+A newspaper’s voice is its type. The engine registers, when present, the elegant
 text faces a real paper would license — Didot for the nameplate and display
 headlines, Georgia for body text, and a grotesque sans for kickers and labels —
-and falls back to ReportLab's always-available base-14 fonts when a face is
+and falls back to ReportLab’s always-available base-14 fonts when a face is
 missing. Registration is best-effort and never fatal: a checkout on a machine
 without the macOS supplemental fonts still renders a structurally identical
 paper in Times and Helvetica. Only the typography module names a font; every
@@ -174,7 +174,7 @@ other module refers to three logical roles (display, body, sans, and their bold
 and italic variants), so a change of typeface touches one file.
 
 A subtle lesson is recorded in the code: the bold weight inside a `.ttc` font
-collection is at a face-specific subfont index. Didot's collection orders its
+collection is at a face-specific subfont index. Didot’s collection orders its
 faces Regular, Italic, Bold; an early render produced *italic* headlines because
 the bold index was assumed to be one rather than two. The fix — and the comment
 that now guards it — came from inspecting the rendered raster, not the source.
@@ -189,7 +189,7 @@ they sit naturally beside the type rather than fighting it. A missing image file
 degrades to a clearly labelled placeholder, never a crash.
 
 ```{=html}
-<!--template-web-source-0301c3071c24249bb0a0a3429d1dd4148b270a5af66fdb4415d76ea0509810c0-3-end-->
+<!--template-web-source-ece27859c501857e3cfa2690da25899ca8fe0aea19ebbcf329a1170a255c2d6b-3-end-->
 ```
 
 
@@ -199,7 +199,7 @@ degrades to a clearly labelled placeholder, never a crash.
 
 
 ```{=html}
-<!--template-web-source-0301c3071c24249bb0a0a3429d1dd4148b270a5af66fdb4415d76ea0509810c0-4-start-->
+<!--template-web-source-ece27859c501857e3cfa2690da25899ca8fe0aea19ebbcf329a1170a255c2d6b-4-start-->
 ```
 
 # Reproducibility
@@ -211,7 +211,7 @@ validates; `10_generate_figures.py` writes the halftone scenes and charts to
 `output/figures/`; and `20_render_newspaper.py` renders the twelve pages to
 `output/pdf/the-triplicate.pdf` and emits a machine-readable render report
 (`output/data/render_report.json`) plus a human summary. The render is
-deterministic — the canvas is opened in ReportLab's `invariant` mode and the
+deterministic — the canvas is opened in ReportLab’s `invariant` mode and the
 figures are drawn from fixed procedural recipes — so the same content yields the
 same bytes.
 
@@ -220,7 +220,7 @@ Correctness is established two ways. A `pytest` suite exercises the pure logic
 renders the real edition end-to-end, asserting that the output is a valid PDF of
 exactly twelve pages at the correct trim with no over-set page. Because the
 remaining correctness of a *layout* is visual, the development loop rasterizes
-each page and inspects it; the project's agent guidance makes that visual check
+each page and inspects it; the project’s agent guidance makes that visual check
 mandatory after any layout change. The engine is type-checked with mypy and
 linted with ruff, and the test suite reports roughly ninety-nine percent line
 coverage.
@@ -230,7 +230,7 @@ the figure count — is recorded in `data/claim_ledger.yaml` against the artifac
 that substantiates it, so a reviewer can trace each number to its source.
 
 ```{=html}
-<!--template-web-source-0301c3071c24249bb0a0a3429d1dd4148b270a5af66fdb4415d76ea0509810c0-4-end-->
+<!--template-web-source-ece27859c501857e3cfa2690da25899ca8fe0aea19ebbcf329a1170a255c2d6b-4-end-->
 ```
 
 
@@ -240,7 +240,7 @@ that substantiates it, so a reviewer can trace each number to its source.
 
 
 ```{=html}
-<!--template-web-source-0301c3071c24249bb0a0a3429d1dd4148b270a5af66fdb4415d76ea0509810c0-5-start-->
+<!--template-web-source-ece27859c501857e3cfa2690da25899ca8fe0aea19ebbcf329a1170a255c2d6b-5-start-->
 ```
 
 # References
@@ -257,5 +257,5 @@ The bibliography is maintained in `references.bib`. Key sources:
   rail/well distinction [@garcia].
 
 ```{=html}
-<!--template-web-source-0301c3071c24249bb0a0a3429d1dd4148b270a5af66fdb4415d76ea0509810c0-5-end-->
+<!--template-web-source-ece27859c501857e3cfa2690da25899ca8fe0aea19ebbcf329a1170a255c2d6b-5-end-->
 ```
