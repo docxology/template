@@ -586,7 +586,7 @@ jobs:
       - name: Stop only the owned model daemon and descendants
         if: always()
         shell: bash
-        run: |
+        run: &stop_owned_acceptance_model |
           python - <<'PYTHON'
           import json, os, signal, subprocess, time
           from pathlib import Path
@@ -1054,6 +1054,9 @@ jobs:
           echo "TEMPLATE_SIA_TEST_IMAGE=$image" >> "$GITHUB_ENV"
       - name: Keep the declared capacity before native allocation
         uses: ./.github/actions/reclaim-native-runner-capacity
+      - name: Prepare the pinned local model for the AutoScientists native suite
+        if: matrix.cell == 'template_autoscientists'
+        uses: ./.github/actions/setup-acceptance-model
       - name: Original authenticated installed native format inventory (one project)
         id: native
         run: >-
@@ -1073,6 +1076,10 @@ jobs:
           --current-root "$RUNNER_TEMP/template-native-original-root"
           --scratch "$RUNNER_TEMP/template-native-original-scratch"
           --epubcheck-jar "$TEMPLATE_NATIVE_EPUBCHECK" --java-executable "$TEMPLATE_NATIVE_JAVA"
+      - name: Stop only the owned AutoScientists model daemon and descendants
+        if: always() && matrix.cell == 'template_autoscientists'
+        shell: bash
+        run: *stop_owned_acceptance_model
       - name: Retain exact independently admitted native shards (one project)
         uses: ./.github/actions/upload-readiness-shards
         with:

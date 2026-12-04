@@ -5,10 +5,10 @@ file inventory, provenance chain, license boundary, and validation gate are
 treated as first-class research artifacts rather than afterthoughts. It ships a
 small, public, synthetic demonstration dataset (two CSV files under
 `data/fixtures/`) and a machine-readable descriptor
-(`data/example_descriptor.json`) that declares each file's media type, sha256
+(`data/example_descriptor.json`) that declares each file’s media type, sha256
 checksum, and row count alongside a six-field data dictionary with typed
 constraints. A tested validation library (`src/data_descriptor/`) checks the
-descriptor's shape, safety, and completeness; recomputes each declared checksum
+descriptor’s shape, safety, and completeness; recomputes each declared checksum
 and row count against the bytes on disk; and emits a deterministic,
 metadata-only release manifest suitable for pre-publication review. Every figure
 and quantitative claim in this manuscript is produced by that library and

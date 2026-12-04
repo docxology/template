@@ -14,8 +14,7 @@ project deployed the three foundational pillars:
    cleaning, summary statistics, correlation, and figure-data preparation — with
    no plotting, no file I/O, and no `infrastructure` imports.
 2. **`tests/` integrity**: a zero-mock suite over the shipped dataset and
-   hand-built frames, plus a structural notebook-binding check, all under a ≥90%
-   project coverage gate.
+   hand-built frames, plus a structural notebook-binding check, all subject to a minimum of 90% project coverage.
 3. **`docs/` knowledge operations**: architecture, testing philosophy, and
    operational rules that keep the notebook, script, and manuscript aligned.
 
@@ -25,7 +24,7 @@ project deployed the three foundational pillars:
 
 The hallmark of this exemplar is the discipline it teaches: explore fast in a
 cell, and the moment a computation matters, move it into `src/template_eda_notebook/eda/` behind a
-failing test. The walkthrough notebook imports only the library's public surface
+failing test. The walkthrough notebook imports only the library’s public surface
 and defines no functions of its own, a property the test suite enforces
 structurally so it cannot regress.
 

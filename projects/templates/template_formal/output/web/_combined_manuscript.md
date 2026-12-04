@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-90271e6837b8756b0727a60b8455c38d8bc51d1c340062f53214a8b2d1aff888-0-start-->
+<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-0-start-->
 ```
 
 # Abstract {#sec:abstract}
@@ -9,12 +9,12 @@ an ant-robot colony — as the computational exemplar of the [Research
 Project Template](https://github.com/docxology/template). Each colony
 member is an `Agent` that owns exactly one real, on-disk SQLite database
 and one in-process, fault-injectable protocol endpoint; no agent ever
-touches another agent's storage or network state. The implementation lives
+touches another agent’s storage or network state. The implementation lives
 under `projects/templates/template_formal/src/template_formal/`; the demo
 pipeline is orchestrated by `scripts/02_run_analysis.py`.
 
-The paper's central claim is methodological, not a typing-features
-showcase: static typing's honest value in Python is edit-time/CI-time error
+The paper’s central claim is methodological, not a typing-features
+showcase: static typing’s honest value in Python is edit-time/CI-time error
 prevention on structurally representable invariants, and nothing more.
 Nominal identifiers (`AgentId`, `MessageId`, `TxnId` as distinct `NewType`
 wrappers), a tagged-union `Result[T, E]` ADT with `match`-exhaustiveness,
@@ -30,7 +30,7 @@ explicitly rather than eliding the distinction.
 
 We also frame, without over-claiming, two additional lenses: the per-agent
 storage schema as a functor $\mathrm{Schema} \to \mathbf{Set}$ in the sense
-of @fong2018seven, and each agent's per-tick decision as an approximate
+of @fong2018seven, and each agent’s per-tick decision as an approximate
 minimizer of a closed-form expected-free-energy quantity in the spirit of
 @friston2005theory, bridged to collective organization via the Memory
 Evolutive Systems framework of [@ehresmann2007memory]. Both framings are
@@ -43,19 +43,23 @@ Architecturally: a zero-mock test suite (`tests/`) covering ADT
 exhaustiveness, affine-handle reuse, session-type phase transitions,
 seeded fault injection over a real in-process bus, and a three-agent
 colony integration test exhibiting a real stigmergic positive-feedback
-mechanism (deliberately not overclaimed as "emergence" — see
-@sec:results-discussion). Epistemically: an explicit "What mypy --strict
-proves vs. what is a runtime discipline" section (@sec:honesty-line) that
+mechanism (deliberately not overclaimed as “emergence” — see
+@sec:results-discussion). Epistemically: an explicit “What mypy --strict
+proves vs. what is a runtime discipline” section
+([@sec:honesty-line])
+that
 pins every strong claim to the ISC (Ideal-State Criterion) number of its
 paired negative-control test, so the claim-to-evidence mapping is
 auditable rather than asserted. Empirically: eleven pre-registered analyses
 grouped across three experiment families,
-falsifiable experiments (@sec:results-discussion) — a decay-rate sweep
+falsifiable experiments
+([@sec:results-discussion])
+— a decay-rate sweep
 revealing a real, non-monotonic threshold effect (near-zero convergence
 below decay $\approx 0.35$, a $100\%$ plateau at moderate decay, and a
 measurable decline at total evaporation); a random-choice null-model
-comparison showing the real mechanism's Wilson-bounded convergence rate
-($93.3\%$) does not overlap a chance baseline's ($0.67\%$); and a
+comparison showing the real mechanism’s Wilson-bounded convergence rate
+($93.3\%$) does not overlap a chance baseline’s ($0.67\%$); and a
 heterogeneity-magnitude sweep showing convergence rate decreases strictly
 monotonically as agent preferences spread wider — each stated with its
 falsification criterion before its real, seeded result, using genuinely
@@ -67,7 +71,7 @@ types, category theory, Active Inference, multiagent systems, affine types,
 illegal state unrepresentable.
 
 ```{=html}
-<!--template-web-source-90271e6837b8756b0727a60b8455c38d8bc51d1c340062f53214a8b2d1aff888-0-end-->
+<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-0-end-->
 ```
 
 
@@ -77,7 +81,7 @@ illegal state unrepresentable.
 
 
 ```{=html}
-<!--template-web-source-90271e6837b8756b0727a60b8455c38d8bc51d1c340062f53214a8b2d1aff888-1-start-->
+<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-1-start-->
 ```
 
 # Introduction {#sec:introduction}
@@ -85,20 +89,20 @@ illegal state unrepresentable.
 ## Why ant robots
 
 Ant colonies coordinate at scale without any individual ant holding a
-global view of the colony's state: each ant senses locally, acts locally,
+global view of the colony’s state: each ant senses locally, acts locally,
 and influences its nestmates only indirectly, through shared, persistent
 traces in the environment — a mode of coordination biologists call
 *stigmergy*. This is not a decorative metaphor for this template; it is
-the actual reason the domain was chosen (per the governing ISA's
-Principles: "the ant-robot domain is chosen because bounded local
-computation, local sensing, and stigmergic ... coordination are actually
+the actual reason the domain was chosen (per the governing ISA’s
+Principles: “the ant-robot domain is chosen because bounded local
+computation, local sensing, and stigmergic … coordination are actually
 true of ant colonies and actually motivate per-agent local DB + local
 networking — the domain must earn its place scientifically, not
-decoratively"). A decentralized multiagent simulation with **no shared
+decoratively”). A decentralized multiagent simulation with **no shared
 global state** — each agent owns its own database file and its own network
 endpoint — is a direct computational analogue of that biological
 constraint, and it happens to be exactly the setting where illegal-state
-bugs (a corrupted message reaching the wrong agent's database, a
+bugs (a corrupted message reaching the wrong agent’s database, a
 half-finished handshake silently treated as complete) are both easy to
 introduce and easy to make structurally impossible.
 
@@ -119,7 +123,7 @@ every claim on either side of that line with a test that would fail if the
 claim were false. @sec:type-architecture states that line explicitly;
 @sec:honesty-line pins each strong claim in it to a numbered test.
 
-## Reader's guide to the manuscript
+## Reader’s guide to the manuscript
 
 - **@sec:type-architecture** walks the ADT (`Result[T, E]`), nominal-ID
   (`AgentId`/`MessageId`/`TxnId`), session-typed protocol
@@ -132,12 +136,12 @@ claim were false. @sec:type-architecture states that line explicitly;
   $\mathrm{Schema} \to \mathbf{Set}$, per @fong2018seven and
   @spivak2012ologs, and states plainly that this is a design lens, not a
   machine-checked functoriality proof.
-- **@sec:active-inference** frames each agent's per-tick decision as an
+- **@sec:active-inference** frames each agent’s per-tick decision as an
   approximate expected-free-energy minimization, citing @friston2005theory,
   and connects it to collective biological organization via the Memory
   Evolutive Systems framework of [@ehresmann2007memory].
 - **@sec:results-discussion** reports the multi-agent colony integration
-  test's stigmergic convergence result (honestly scoped as a real
+  test’s stigmergic convergence result (honestly scoped as a real
   mechanism, not yet a claim of emergence), the mypy-oracle
   proof-of-detection results, and discusses what evidence would be needed
   to widen any of these claims.
@@ -145,16 +149,18 @@ claim were false. @sec:type-architecture states that line explicitly;
 
 ## Related empirical grounding
 
-Two further citations anchor the paper's claim that static typing has
+Two further citations anchor the paper’s claim that static typing has
 measurable, non-hypothetical value, and that value has documented limits:
 @gao2017type quantified detectable bug categories in a large corpus of
 JavaScript projects and found a meaningful — but bounded — fraction of
 real-world bugs are the kind a type system would have caught; the Google
-Security Blog's 2024 retrospective (@google2024eliminating) reports a
+Security Blog’s 2024 retrospective
+[@google2024eliminating]
+reports a
 measured drop in memory-safety vulnerabilities in newly-written,
 memory-safe-by-default Android code, evidence from a production codebase
 rather than a benchmark suite. Neither claim licenses an inference that
-*any* particular typed discipline in this template's code prevents *any*
+*any* particular typed discipline in this template’s code prevents *any*
 particular class of bug beyond what its own paired test demonstrates —
 they establish only that the general research question (does typing
 prevent real bugs?) has real, cited, non-anecdotal answers in the
@@ -162,15 +168,15 @@ literature this template draws on.
 
 Finally, @ongaro2014search (Raft) is cited not because this template
 implements distributed consensus — it explicitly does not (see `Out of
-Scope`: "No production consensus/Raft/Paxos implementation") — but because
-the colony's typed shared "pheromone field" substrate
+Scope`: “No production consensus/Raft/Paxos implementation”) — but because
+the colony’s typed shared “pheromone field” substrate
 (`src/template_formal/colony/pheromone.py`) is a deliberately minimal,
 documentary stand-in for the kind of shared-coordination-state problem Raft
 solves in full; the comparison is drawn explicitly, not left implicit, in
 @sec:results-discussion.
 
 ```{=html}
-<!--template-web-source-90271e6837b8756b0727a60b8455c38d8bc51d1c340062f53214a8b2d1aff888-1-end-->
+<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-1-end-->
 ```
 
 
@@ -180,7 +186,7 @@ solves in full; the comparison is drawn explicitly, not left implicit, in
 
 
 ```{=html}
-<!--template-web-source-90271e6837b8756b0727a60b8455c38d8bc51d1c340062f53214a8b2d1aff888-2-start-->
+<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-2-start-->
 ```
 
 # Type Architecture {#sec:type-architecture}
@@ -212,7 +218,8 @@ graph TD
 union of two frozen dataclasses, `Ok[T]` and `Err[E]`, each carrying a
 `Literal["ok"]`/`Literal["err"]` tag field. This is the closest structural
 analogue Python offers to the sum types of ML-family languages
-(@milner1978theory) and to the Curry–Howard "propositions as types"
+[@milner1978theory]
+and to the Curry–Howard “propositions as types”
 reading of a disjoint union as a proof of "either $A$ or $B$"
 (@wadler2015propositions): a function returning `Result[T, E]` documents,
 in its signature, that failure is an ordinary, structurally-typed value —
@@ -229,7 +236,9 @@ runtime, plain `UUID` values — indistinguishable from one another and from
 a bare `UUID`. The distinction exists **only** at the type-checker level:
 `mypy --strict` rejects passing an `AgentId` where a `MessageId` is
 expected, even though nothing about the underlying bytes differs. This is
-Pierce's (@pierce2002types) textbook case for nominal typing over
+Pierce’s
+[@pierce2002types]
+textbook case for nominal typing over
 structural typing where the underlying representation is shared but the
 domain meaning is not.
 
@@ -240,7 +249,7 @@ handshake protocol in the tradition of [@honda1998language]: four distinct
 classes — `IdleSession`, `HandshakingSession`, `EstablishedSession`,
 `ClosedSession` — each parameterizing `SessionEndpoint[PhaseT]` with
 exactly one phase marker from `types/phase.py`. Each phase-transition
-method returns the *next* phase's concrete class (e.g. `IdleSession.open()
+method returns the *next* phase’s concrete class (e.g. `IdleSession.open()
 -> HandshakingSession`), never a union that also includes an illegal
 successor. Data-transfer methods (`send`/`receive`) exist **only** on
 `EstablishedSession` — they are not defined at all on `IdleSession` or
@@ -284,8 +293,9 @@ stateDiagram-v2
 phase machine plus its two fault-injected error edges — dropped frames
 surface as `ProtocolViolation` at the session-method boundary, corrupted
 frames surface as `MalformedMessage` at the wire-decode boundary, and
-neither ever crashes or silently advances the phase (@sec:results-discussion,
-"Fault-injected protocol negative controls").*
+neither ever crashes or silently advances the phase
+([@sec:results-discussion],
+“Fault-injected protocol negative controls”).*
 
 ## Affine-discipline resource handles
 
@@ -307,11 +317,11 @@ protocol-phase classes above are what this paper calls
 **affine-discipline** handles per the definition above: frozen, `__slots__`-restricted objects
 carrying a private consumed flag, checked and raised
 (`ConsumedHandleError`/`SessionConsumedError`) on every consuming method
-call. The term is chosen deliberately over describing Python's guarantee
+call. The term is chosen deliberately over describing Python’s guarantee
 here as compiler-enforced structural linearity of the kind @jung2018rustbelt
-formalize for Rust's ownership/borrowing system: Rust's borrow checker
+formalize for Rust’s ownership/borrowing system: Rust’s borrow checker
 rejects a double-move or a use-after-move **at compile time**, as a type
-error; Python's runtime here rejects a double-commit **at runtime**, as a
+error; Python’s runtime here rejects a double-commit **at runtime**, as a
 raised exception, one call after the type checker has already let the
 program through. Both defend the same invariant — a resource is consumed
 at most once — but by different mechanisms, and this paper is careful
@@ -365,7 +375,7 @@ constructed from a bare `str`/`UUID`, and a structurally-nonconforming
   or structural-conformance surface `src/`-only type-checking cannot see
   because `src/` itself never instantiates that surface with a concrete
   type argument: `good_agent_belief_instantiation.py` asserts
-  `Agent[BeliefState]` (the template's own flagship generic instantiation)
+  `Agent[BeliefState]` (the template’s own flagship generic instantiation)
   type-checks cleanly — it exists because an earlier revision of
   `GaussianBelief` declared its `mean`/`variance` members as plain mutable
   attributes rather than read-only `@property` members, which a
@@ -384,7 +394,7 @@ constructed from a bare `str`/`UUID`, and a structurally-nonconforming
 runtime, by an explicit consumed-flag check or an explicit wire-decode validation, and each is
 exercised by a real fault-injected test (a seeded, reproducible fault sequence through the in-process
 bus, never a fault-free-only happy path). This is the affine-discipline handle of the definition
-above paying off dynamically where Python's static type system structurally cannot.
+above paying off dynamically where Python’s static type system structurally cannot.
 :::
 
 
@@ -413,9 +423,9 @@ above paying off dynamically where Python's static type system structurally cann
 
 **What this section explicitly does not claim:** no sentence in this
 manuscript, and no docstring in `src/template_formal/`, asserts that
-Python's type system enforces resource-affine or resource-structural-linear
+Python’s type system enforces resource-affine or resource-structural-linear
 discipline at compile time, or that it performs the kind of type-level
-proof-obligation checking a proof assistant's value-indexed type theory
+proof-obligation checking a proof assistant’s value-indexed type theory
 performs. Affine-discipline handles here are runtime-guarded, full stop; a
 grep for the two named classes of compile-time guarantee this paragraph
 deliberately does not use, run against this manuscript, returns zero
@@ -424,7 +434,7 @@ exemption, because the template makes neither claim anywhere to
 begin with.
 
 ```{=html}
-<!--template-web-source-90271e6837b8756b0727a60b8455c38d8bc51d1c340062f53214a8b2d1aff888-2-end-->
+<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-2-end-->
 ```
 
 
@@ -434,7 +444,7 @@ begin with.
 
 
 ```{=html}
-<!--template-web-source-90271e6837b8756b0727a60b8455c38d8bc51d1c340062f53214a8b2d1aff888-3-start-->
+<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-3-start-->
 ```
 
 # Storage as a Functor {#sec:storage-functor}
@@ -454,12 +464,12 @@ mechanically checked property.
 
 
 `src/template_formal/storage/schema.py` documents the agent-local SQLite
-schema as an instance of Fong and Spivak's functorial view of databases
+schema as an instance of Fong and Spivak’s functorial view of databases
 (@fong2018seven; see also the Ologs framework of @spivak2012ologs) per the
 definition above. `Column` and `TableSchema` — the
 typed dataclasses this module defines — play the role of that schema
-category's objects: a `Column` is a typed field of a table, and a
-`TableSchema` is a table's full column list plus the SQL DDL it compiles
+category’s objects: a `Column` is a typed field of a table, and a
+`TableSchema` is a table’s full column list plus the SQL DDL it compiles
 to, generated programmatically rather than hand-written at each call site
 (ISC-9).
 
@@ -471,11 +481,11 @@ This is stated here exactly as it is stated in the source docstring: a
 category-theoretic functoriality laws — identity-preservation and
 composition-preservation — against this schema. A forker who wanted that
 stronger guarantee would need a genuine categorical-database library (or a
-proof assistant encoding) checking those laws against the schema's foreign
+proof assistant encoding) checking those laws against the schema’s foreign
 keys; this template does not attempt that, and does not claim to. The
 value the framing does deliver, honestly: it gives the typed query builder
 (`storage/db.py`'s `QueryBuilder[RowT]`, generic over the row type) a
-principled vocabulary for what a "row set" and a "schema" are, and it makes
+principled vocabulary for what a “row set” and a “schema” are, and it makes
 explicit that a schema *is* structured data with morphisms between its
 parts — a genuinely useful design lens for reasoning about foreign-key
 integrity — without over-promising a machine-checked proof the codebase
@@ -483,9 +493,11 @@ does not deliver.
 
 ## Affine-discipline transactions over that instance
 
-Every write to an agent's schema-instance goes through exactly one
+Every write to an agent’s schema-instance goes through exactly one
 `TransactionHandle` per transaction (`storage/transaction.py`), consumed at
-most once (@sec:honesty-line). A real on-disk SQLite file
+most once
+([@sec:honesty-line]).
+A real on-disk SQLite file
 (`tmp_path`-backed, never `:memory:`-only, per ISC-66) is used in every test
 that makes a durability claim, including the rollback test that asserts —
 via a real `SELECT`, not an assumption — that a rolled-back transaction
@@ -498,18 +510,18 @@ errors such as affine-handle reuse.
 
 ## Per-agent isolation
 
-Per the ISA's decentralization framing (`Out of Scope`: "independent local
-DB ... per agent, no shared global state"), each `Agent`
+Per the ISA’s decentralization framing (`Out of Scope`: "independent local
+DB … per agent, no shared global state"), each `Agent`
 (`src/template_formal/agent/agent.py`) opens its own `Database` at
 construction time and never exposes it — there is no public attribute or
 method on `Agent` that returns a `Path`, `sqlite3.Connection`, or
 `Database`, and none that accepts one either. `tests/agent/test_agent_isolation.py`
-confirms this structurally (ISC-30): a second agent's storage file path is
-unreachable through the first agent's public API, not merely unreached in
+confirms this structurally (ISC-30): a second agent’s storage file path is
+unreachable through the first agent’s public API, not merely unreached in
 the tests that happen to exist.
 
 ```{=html}
-<!--template-web-source-90271e6837b8756b0727a60b8455c38d8bc51d1c340062f53214a8b2d1aff888-3-end-->
+<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-3-end-->
 ```
 
 
@@ -519,7 +531,7 @@ the tests that happen to exist.
 
 
 ```{=html}
-<!--template-web-source-90271e6837b8756b0727a60b8455c38d8bc51d1c340062f53214a8b2d1aff888-4-start-->
+<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-4-start-->
 ```
 
 # The Active Inference Framing of the Decision Loop {#sec:active-inference}
@@ -552,18 +564,18 @@ Both terms of @eq:expected-free-energy are ordinary, exactly-computable
 closed forms — the univariate Gaussian KL-divergence and the univariate
 Gaussian differential entropy — and `tests/agent/test_agent_free_energy.py`
 checks the implementation against a hand-derived numeric expectation
-(ISC-29), not merely a "runs without error" smoke assertion.
+(ISC-29), not merely a “runs without error” smoke assertion.
 
 A third adversarial pass (FirstPrinciples and an independent security
 review, converging on the same finding without coordinating) caught a real
-gap here: `BeliefState.variance` — the divisor in @eq:expected-free-energy's
+gap here: `BeliefState.variance` — the divisor in @eq:expected-free-energy’s
 KL term and the argument to $\log$ in its entropy term — carried no
 validation, so
 `BeliefState(mean=0.0, variance=0.0)` constructed silently and only failed
 three calls later with an undocumented `ZeroDivisionError`. `BeliefState`
 now validates `variance` (finite, `> 0.0`) at construction (ISC-81),
-mirroring the same construction-time-guard pattern the storage layer's SQL
-identifiers and the colony harness's `decay`/`sensing_noise_std` already
+mirroring the same construction-time-guard pattern the storage layer’s SQL
+identifiers and the colony harness’s `decay`/`sensing_noise_std` already
 use. `tests/agent/test_agent_free_energy.py` proves the fix is load-bearing:
 the `ValueError` now fires at `BeliefState.__init__`, not deep inside $G$'s
 computation.
@@ -572,15 +584,15 @@ computation.
 
 The general framing — that adaptive behavior can be cast as approximate
 minimization of a variational free energy over beliefs about hidden or
-observed states — traces to @friston2005theory, "A Theory of Cortical
-Responses." That paper establishes the free-energy principle for
+observed states — traces to @friston2005theory, “A Theory of Cortical
+Responses.” That paper establishes the free-energy principle for
 perception; it does not itself present the risk/ambiguity decomposition of
 *expected* free energy used above, which was formalized in later
 active-inference literature building on it. This template borrows only the
 general framing — behavior as free-energy minimization over a belief
 distribution — and states the borrowed formula explicitly in the source
 docstring rather than presenting it as a verbatim reproduction of
-Friston's 2005 equations. What a research-grade active-inference
+Friston’s 2005 equations. What a research-grade active-inference
 implementation would additionally require — hierarchical generative
 models, policy-conditioned rollouts over multi-step futures,
 precision-weighting of prediction errors, and message-passing (variational)
@@ -589,40 +601,44 @@ template and is not claimed to be present.
 
 ## From individual free-energy minimization to collective organization
 
-The colony's convergence behavior (@sec:results-discussion; not claimed as
+The colony’s convergence behavior
+([@sec:results-discussion];
+not claimed as
 emergence in the stronger sense there defined) is not produced by
-any single agent's free-energy calculation; it is produced by many agents
+any single agent’s free-energy calculation; it is produced by many agents
 independently minimizing $G$ against a **shared, environment-mediated**
 substrate — the pheromone field (`src/template_formal/colony/pheromone.py`).
-This is exactly the bridge Ehresmann and Vanbremeersch's Memory Evolutive
-Systems framework (@ehresmann2007memory) is built to describe: a
+This is exactly the bridge Ehresmann and Vanbremeersch’s Memory Evolutive
+Systems framework
+[@ehresmann2007memory]
+is built to describe: a
 hierarchy in which lower-level components (individual agents, each running
 its own local free-energy minimization) interact through a shared
 structure to produce higher-level, emergent organizational patterns,
 formalized category-theoretically as colimits over evolving diagrams of
 interacting sub-systems. This template does not implement or check
-Ehresmann and Vanbremeersch's formal colimit construction — the connection
-drawn here is, like @sec:storage-functor's functorial framing, a
+Ehresmann and Vanbremeersch’s formal colimit construction — the connection
+drawn here is, like @sec:storage-functor’s functorial framing, a
 conceptual bridge from an individual-level computational mechanism
 (expected-free-energy minimization) to a collective-level phenomenon
-(stigmergic convergence), not a claim that this template's code
+(stigmergic convergence), not a claim that this template’s code
 constitutes a formal Memory Evolutive System.
 
 ## Structural boundary the decision loop respects
 
 `Agent.decide` and `Agent.record_observation` never read or write another
-agent's storage file; the type system and the `Agent` class's public
+agent’s storage file; the type system and the `Agent` class’s public
 surface make this structurally true rather than merely conventionally true
 (ISC-30, @sec:storage-functor). The colony coordinator that drives many
-agents through repeated ticks holds references only to each agent's public
+agents through repeated ticks holds references only to each agent’s public
 interface and to the shared `PheromoneField` `Protocol` — never to an
-agent's internal `Database` or protocol `SessionEndpoint` (ISC-34). This
-keeps the "many local free-energy minimizers coordinating through a shared
-environment, with no shared internal state" framing honest at the code
-level, not just at the level of the manuscript's prose.
+agent’s internal `Database` or protocol `SessionEndpoint` (ISC-34). This
+keeps the “many local free-energy minimizers coordinating through a shared
+environment, with no shared internal state” framing honest at the code
+level, not just at the level of the manuscript’s prose.
 
 ```{=html}
-<!--template-web-source-90271e6837b8756b0727a60b8455c38d8bc51d1c340062f53214a8b2d1aff888-4-end-->
+<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-4-end-->
 ```
 
 
@@ -632,7 +648,7 @@ level, not just at the level of the manuscript's prose.
 
 
 ```{=html}
-<!--template-web-source-90271e6837b8756b0727a60b8455c38d8bc51d1c340062f53214a8b2d1aff888-5-start-->
+<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-5-start-->
 ```
 
 # Results and Discussion {#sec:results-discussion}
@@ -646,9 +662,9 @@ code plus the presence of a genuine `error:` line on each (ISC-19, reusing
 a consumed protocol-phase instance, deliberately has **no** fixture here:
 it is a runtime-only discipline, not a static one — see @sec:type-architecture
 — so there is nothing for a static oracle to catch). **Three** known-good
-fixtures are the suite's positive controls, each guarding a generic-API or
+fixtures are the suite’s positive controls, each guarding a generic-API or
 structural-conformance surface `src/` itself never instantiates concretely:
-`good_agent_belief_instantiation.py` (the template's flagship generic
+`good_agent_belief_instantiation.py` (the template’s flagship generic
 instantiation, `Agent[BeliefState]`), `good_bus_wire_message_instantiation.py`
 (`InProcessBus[WireMessage]`), and `good_pheromone_conformance.py`
 (`InMemoryPheromoneField`'s conformance to the `PheromoneField` `Protocol`,
@@ -670,7 +686,7 @@ A cross-vendor audit of this template caught a genuine defect the
 `GaussianBelief` structural `Protocol` (@sec:type-architecture) declared
 its `mean`/`variance` members as plain mutable attributes, which a
 `frozen=True` dataclass can never satisfy under mypy --strict — so
-`Agent[BeliefState]`, the template's own reference instantiation, failed
+`Agent[BeliefState]`, the template’s own reference instantiation, failed
 `mypy --strict` at the one call site that matters, even while the
 `src/`-only gate reported zero errors (because `src/` never itself
 instantiates `Agent` with a concrete type argument). The fix was to
@@ -679,8 +695,8 @@ members instead of plain attributes, and the good-fixture above is the
 permanent regression guard. This episode is recorded here rather than
 quietly fixed and forgotten because it is precisely the failure mode
 @sec:type-architecture warns about in the abstract: a green gate over an
-incomplete scan-set is not the same claim as "the type architecture
-works," and this template's own build process needed a second, adversarial
+incomplete scan-set is not the same claim as “the type architecture
+works,” and this template’s own build process needed a second, adversarial
 pass to catch the gap between the two.
 
 ## Protocol fault-injection negative controls
@@ -688,7 +704,7 @@ pass to catch the gap between the two.
 `tests/network/test_bus.py` and `tests/network/test_handshake_over_bus.py`
 drive a real handshake through the in-process bus (`network/bus.py`) with
 each fault mode enabled independently. With drop-mode enabled, the
-receiving agent's protocol state machine returns a typed
+receiving agent’s protocol state machine returns a typed
 `Result.Err(ProtocolViolation(...))` rather than crashing or silently
 advancing phase (ISC-23). With corrupt-mode enabled — mutating the real,
 serialized wire bytes produced by `encode_wire_message` — the receiver
@@ -717,29 +733,31 @@ real state, not asserted a priori:
    location on tick 0. This is **not** presented as emergence: the three
    agents in this test share an identical preference distribution and a
    deterministic first-wins tie-break, so identical inputs producing an
-   identical decision is expected, not surprising — the test's value is
+   identical decision is expected, not surprising — the test’s value is
    that the *value itself* is read back from three independent real SQLite
    files and a real shared field, not hand-asserted.
 2. That agreement persists every subsequent tick.
-3. The winning location's sensed pheromone concentration strictly
+3. The winning location’s sensed pheromone concentration strictly
    increases tick over tick — a real positive-feedback (stigmergic) loop:
-   each agent's `decide` call reads the field state a prior tick's
+   each agent’s `decide` call reads the field state a prior tick’s
    `record_observation` actually wrote, not an in-memory shortcut.
-4. The losing location's concentration never rises above zero, because no
+4. The losing location’s concentration never rises above zero, because no
    real agent ever chose it.
-5. The winner's share of total concentration is non-decreasing across
+5. The winner’s share of total concentration is non-decreasing across
    ticks and reaches $1.0$ by the final tick — computed from real
    per-agent state.
 
-![The deterministic demo colony's real `concentration_history`
+![The deterministic demo colony’s real `concentration_history`
 (`src/template_formal/colony/demo.py::run_demo_colony`, 3 agents, 2 locations, 5
-ticks). Top: each location's sensed pheromone concentration per tick —
+ticks). Top: each location’s sensed pheromone concentration per tick —
 `south` never leaves zero because no real agent ever chose it, the same
 fact item 4 above states in prose. Bottom: `north`'s share of total
 concentration, constant at $1.0$ from tick 0 because *every* agent resolves
 the identical free-energy tie to `north` on the very first tick (item 1
 above) — this is the mechanism-demonstration run, presented honestly as
-"guaranteed by construction," not as emergence.](../output/figures/colony_demo_convergence.png){#fig:demo-convergence}
+“guaranteed by construction,” not as emergence.](../output/figures/colony_demo_convergence.png){#fig:demo-convergence}
+
+\ifdefined\FloatBarrier\FloatBarrier\fi
 
 What this test demonstrates is a genuine, correctly-wired positive-feedback
 mechanism operating on real per-agent state — the scaffolding a claim about
@@ -748,7 +766,7 @@ stronger sense (a colony-level regularity that is *not* a direct
 consequence of individual agent design): with three identical,
 deterministic agents and a symmetric tie-break, the tick-0 agreement is
 guaranteed by construction, not a discovered regularity. A template that
-wanted to earn the word "emergent" would need heterogeneous agent
+wanted to earn the word “emergent” would need heterogeneous agent
 preferences or a stochastic tie-break and would need to show consensus
 still forms despite that heterogeneity — that is future work relative to
 *this specific test*, but it is exactly the claim the next subsection earns
@@ -760,7 +778,7 @@ with a real N=150 statistical test, not merely asserted here.
 mechanism demonstration above into a *rate* claim under realistic
 variation, using `colony/experiment.py`'s `run_colony_trial` (heterogeneous
 per-agent preferences drawn from a seeded `random.Random`, plus seeded
-Gaussian sensing noise — see @sec:type-architecture's module layout) and
+Gaussian sensing noise — see @sec:type-architecture’s module layout) and
 `colony/stats.py`'s closed-form `wilson_score_interval`:
 
 \begin{hypothesis}[Calibrated-configuration convergence floor]
@@ -781,18 +799,18 @@ own docstring states plainly that `decay=0.46`/`sensing_noise_std=0.5`/
 iterating* until the true rate sat comfortably above $0.8$ — this is not
 an independent configuration chosen blind to the outcome, and the wide
 margin above is partly a mechanical consequence of that search, not solely
-confirmatory evidence of the mechanism's general reliability. This is a
+confirmatory evidence of the mechanism’s general reliability. This is a
 real, disclosed limitation of a single-configuration significance test:
 it answers "does *this* configuration clear $0.8$" honestly, but it does
-**not**, by itself, answer "how does the convergence rate behave as
-configuration parameters vary" — which is precisely the gap
-@sec:results-discussion's "Eight pre-registered analyses" subsection
+**not**, by itself, answer “how does the convergence rate behave as
+configuration parameters vary” — which is precisely the gap
+@sec:results-discussion’s “Eight pre-registered analyses” subsection
 below closes with a real parameter sweep across six independent decay
 values, run and reported without retuning any of them to hit a target.
 Two guards keep the single-point claim honest rather than vacuous: a
 negative control re-running the *original* fully-symmetric, zero-noise
 configuration through this same harness reproduces exact $100\%$
-convergence (the "guaranteed by construction" claim above is a real,
+convergence (the “guaranteed by construction” claim above is a real,
 reproducible fact under the harness that also produces the $>0.8$ claim,
 not a coincidence of two unrelated code paths), and a
 positive-control-that-can-fail — near-total pheromone evaporation
@@ -808,11 +826,11 @@ as a single variable and reports what it alone does to convergence; the
 noise-magnitude axis in isolation (varying `sensing_noise_std` alone at a
 fixed decay) remains untested and is still named explicitly as future work,
 not silently generalized past. A genuine `deposit_amount=0` ablation *is*
-run elsewhere in this section — see Experiment B's zero-deposit condition
+run elsewhere in this section — see Experiment B’s zero-deposit condition
 below — but at the calibrated baseline configuration (`decay=0.46`,
 `sensing_noise_std=0.5`), not at this extreme positive-control
-configuration; it closes the attribution gap for Experiment B's
-real-vs-null comparison specifically, not for this positive control's
+configuration; it closes the attribution gap for Experiment B’s
+real-vs-null comparison specifically, not for this positive control’s
 decay/noise conflation.
 
 **Half of this confound, now closed: does pheromone still matter once decay
@@ -828,7 +846,7 @@ positive-control configuration (\(\text{decay}=0.97\), \(\sigma_{\text{sense}}=4
 \(\texttt{seed\_base}=0\)) converges no differently than the existing full-mechanism
 (\texttt{deposit\_amount=1.0}) positive control at the identical configuration. Falsified by a
 two-sided Fisher's exact test on the pairwise comparison reaching significance at \(\alpha=0.05\),
-together with the full mechanism's Wilson lower bound exceeding the zero-deposit condition's Wilson
+together with the full mechanism’s Wilson lower bound exceeding the zero-deposit condition’s Wilson
 upper bound.
 \end{hypothesis}
 
@@ -839,22 +857,22 @@ upper bound.
 | full mechanism (`deposit_amount=1.0`) | 9/50 | 0.1800 | (0.0977, 0.3080) |
 | zero-deposit (`deposit_amount=0.0`) | 0/50 | 0.0000 | (0.0000, 0.0713) |
 
-A two-sided Fisher's exact test on this pairwise comparison (the correct
-small-sample test here, matching this section's own precedent at the decay
-sweep's $100\%$-boundary dip, since one group sits exactly at $0\%$) gives
-$p = 0.0026$ — significant at $\alpha=0.05$. The full mechanism's Wilson
-lower bound ($0.0977$) also clears the zero-deposit condition's Wilson
+A two-sided Fisher’s exact test on this pairwise comparison (the correct
+small-sample test here, matching this section’s own precedent at the decay
+sweep’s $100\%$-boundary dip, since one group sits exactly at $0\%$) gives
+$p = 0.0026$ — significant at $\alpha=0.05$. The full mechanism’s Wilson
+lower bound ($0.0977$) also clears the zero-deposit condition’s Wilson
 upper bound ($0.0713$), though narrowly. $H_0$ is **rejected**: even at this
 deliberately-defeated configuration, the pheromone/stigmergic channel still
 contributes something real and statistically distinguishable from having
 no pheromone channel at all. This is a real, honestly-reported finding, and
 a modest one, not a strong one — $9/50$ ($18\%$) remains far below the
-$>0.8$ gate the calibrated baseline clears, and the positive control's own
+$>0.8$ gate the calibrated baseline clears, and the positive control’s own
 point stands entirely unchanged (its Wilson upper bound is still well below
 $0.5$; the mechanism is still severely, deliberately defeated by this
 configuration). **What this does and does not establish:** it establishes
 that the near-total collapse the positive control demonstrates is not the
-*whole* story of "noise/decay alone, pheromone irrelevant" — some residual
+*whole* story of “noise/decay alone, pheromone irrelevant” — some residual
 stigmergic signal survives even under decay this close to total evaporation
 and noise this far past the preference-mean signal. It does **not**, by
 itself, decompose how much of the original collapse is attributable to
@@ -866,7 +884,7 @@ result. Gated by
 `test_extreme_zero_deposit_pheromone_channel_still_contributes_under_severe_decay_and_noise`
 in `test_colony_experiments_extended.py`.
 
-![Convergence-tick distribution from this template's own demo statistics
+![Convergence-tick distribution from this template’s own demo statistics
 sweep (`src/template_formal/colony/demo.py::run_statistics_sweep`, $N=40$ trials,
 same real, heterogeneous/noisy configuration as the $N=150$ test above,
 just smaller so the demo script stays fast): 37/40 trials converged
@@ -875,20 +893,20 @@ converged trial reached sustained unanimity, dashed line at the sample
 mean. Right: the same distribution as an empirical CDF. This demo figure
 is illustrative of the *shape* of the real distribution at a smaller,
 faster $N$ — the $N=150$ Wilson-interval numbers quoted above, not this
-$N=40$ run, are what the paper's statistical claim is
+$N=40$ run, are what the paper’s statistical claim is
 bound to.](../output/figures/colony_convergence_tick_distribution.png){#fig:convergence-tick-distribution}
 
 A companion test
 (`test_colony_coordinator_never_touches_an_agents_internal_storage_or_protocol_handle`)
-asserts the coordinator's only reachable surface is each `Agent`'s eight
+asserts the coordinator’s only reachable surface is each `Agent`'s eight
 public members and the `PheromoneField` `Protocol`'s three public methods —
-making ISC-34's "the coordinator cannot reach an agent's internals"
+making ISC-34’s “the coordinator cannot reach an agent’s internals”
 anti-criterion a structural fact about the object graph, not a claim about
 what the test *happened* to do.
 
 The same N=150 batch also feeds `colony/stats.py`'s `pearson_r` in one
 further, deliberately weak, exploratory check: the correlation between each
-converged trial's preference-mean spread and its `consensus_tick` is
+converged trial’s preference-mean spread and its `consensus_tick` is
 $r=0.1648$ — asserted only as finite and not implausibly close to $\pm 1$
 (`-0.99 < r < 0.99`), never hard-bound to a specific sign or magnitude,
 because a single mechanism-level batch is not enough evidence for a precise
@@ -900,11 +918,15 @@ result.
 
 ## Eleven pre-registered analyses across three experiment families
 
+```{=latex}
+\begin{samepage}
+```
+
 The N=150 statistical claim above answers one question — does the real
 mechanism converge reliably at *one* calibrated configuration — and
 deliberately leaves three experiment families open: whether that rate is sensitive to
 the pheromone-evaporation rate, whether the mechanism actually beats a
-random-choice colony with no mechanism at all, and whether heterogeneity's
+random-choice colony with no mechanism at all, and whether heterogeneity’s
 effect is monotonic or something stranger. This section answers all three
 with real, seeded, deterministic experiments — new methodological
 infrastructure (`colony/nullmodel.py`, a random-choice baseline harness, and
@@ -914,6 +936,10 @@ one-off scripts — reported in `tests/colony/test_colony_experiments_extended.p
 whose assertions are pinned to the exact `successes` counts quoted below
 (every run is fully deterministic given its seed sequence, so these are not
 approximate).
+
+```{=latex}
+\end{samepage}
+```
 
 ### Experiment A — does convergence rate vary monotonically with decay?
 
@@ -940,7 +966,7 @@ smaller one.
 $H_0$ is **rejected**: decay $\in \{0.60, 0.80\}$ both reach $100\%$ while
 decay $=1.00$ (total pheromone evaporation every tick) drops back to
 $56/60$ — the two counts at $0.46$ and $1.00$ are identical, $56/60$, so
-this is not simply "more decay is always better." The shape is not a smooth
+this is not simply “more decay is always better.” The shape is not a smooth
 trend at all: it is a **threshold**, not a monotonic slope. Below
 decay $\approx 0.35$ the colony essentially never converges (both `0.10`
 and `0.30` score exactly $0/60$, Wilson upper bound under $0.06$); a finer,
@@ -954,7 +980,7 @@ found the wording above originally overreached, and it is corrected
 here):** the entire non-monotonicity finding formally rests on one
 pairwise gap — $60/60$ at decay $\{0.60,0.80\}$ versus $56/60$ at
 decay $=1.00$ — whose Wilson intervals, $(0.9398, 1.0000)$ and
-$(0.8407, 0.9738)$, overlap heavily. A **Fisher's exact test** on this one
+$(0.8407, 0.9738)$, overlap heavily. A **Fisher’s exact test** on this one
 pair (the correct small-sample test here, not a normal-approximation
 two-proportion $z$, precisely because one group sits exactly at the
 $100\%$ boundary — the same boundary pathology `wilson_score_interval`
@@ -965,9 +991,9 @@ this single seed base, this one pairwise comparison alone does **not**
 clear conventional significance. The honest reason the decline is still
 reported as real, not as this template overreaching its own evidence, is
 that no single pairwise test carries the claim: the $13$-point exploratory
-sweep's monotonically *rising* shape below the plateau, together with the
+sweep’s monotonically *rising* shape below the plateau, together with the
 cross-seed replication of the dip at seed bases $1000$ and $5000$ (@sec:results-discussion,
-"Honesty hedges" below), is where the actual evidentiary weight sits.
+“Honesty hedges” below), is where the actual evidentiary weight sits.
 
 **Ordered-trend test (Cochran–Armitage), now added.** A prior Forge
 cross-vendor pass named a formal trend test across the *full* ordered sweep
@@ -982,7 +1008,7 @@ $\{0.10, 0.30, 0.46, 0.60, 0.80, 1.00\}$ — gives $Z = +14.57$, two-sided
 $p < 10^{-10}$: a strongly significant *overall increasing* association
 between decay and convergence. **This does not overturn the local
 non-monotonicity, and the two results are deliberately reported side by
-side.** Cochran–Armitage and Fisher's exact answer different questions: the
+side.** Cochran–Armitage and Fisher’s exact answer different questions: the
 trend test detects the broad low-decay-floor-to-high-decay-plateau *rise*
 (which dominates the linear signal and swamps the small interior dip),
 while the pairwise Fisher test above isolates the *local* $60/60$-versus-$56/60$
@@ -998,11 +1024,11 @@ positive trend).
 
 **A plausible mechanism, first from trace inspection alone.** Manual
 inspection of individual trial traces at low decay (e.g. decay $=0.10$)
-suggested why: with too little evaporation, both locations' sensed
+suggested why: with too little evaporation, both locations’ sensed
 concentrations grow together, roughly in lockstep, tick over tick, past
 $30$ within thirty ticks — far outside the agents' preference range of
-$(8, 12)$. Once both candidates are similarly far from every agent's
-preference, the free-energy KL term's discriminating signal between them
+$(8, 12)$. Once both candidates are similarly far from every agent’s
+preference, the free-energy KL term’s discriminating signal between them
 shrinks to the same order of magnitude as the sensing noise ($\sigma=0.5$),
 and agents effectively split unpredictably between locations tick to tick
 rather than reinforcing one attractor — visible directly in the trace as
@@ -1016,7 +1042,7 @@ been built.
 \begin{hypothesis}[Sensed-concentration cap recovers low-decay convergence]
 Capping sensed concentration does not improve convergence at low decay (\(\text{decay}=0.10\),
 \(\text{decay}=0.30\)) relative to the uncapped baseline (\(0/60\) at both). Falsified by the capped
-condition's Wilson lower bound clearing the uncapped condition's Wilson upper bound at both decay
+condition’s Wilson lower bound clearing the uncapped condition’s Wilson upper bound at both decay
 values.
 \end{hypothesis}
 
@@ -1028,7 +1054,7 @@ which sets it, reproduces byte-for-byte identically), wired into
 concentration `field.sense(location)` is clipped to at most the cap
 *before* the sensing-noise term is added — a saturating-sensor model, not
 reduced measurement noise. The cap value, $13.0$, is chosen just above the
-preference range's ceiling ($12$) — only $1.0$ above it, two sensing-noise
+preference range’s ceiling ($12$) — only $1.0$ above it, two sensing-noise
 standard deviations ($\sigma=0.5$) — high enough that ordinary within-range
 sensing early in a trial is unaffected, low enough to bound exactly the
 runaway past-preference-range growth the hypothesis describes. This was not
@@ -1060,7 +1086,7 @@ one effect the mechanism identifies (unbounded sensed-concentration growth
 past the preference range), while changing nothing else about decay,
 sensing noise, preferences, or the decision rule, is enough on its own to
 recover convergence. Reported honestly regardless of which way this went
-(per this manuscript's own discipline): had capping left the rate near zero,
+(per this manuscript’s own discipline): had capping left the rate near zero,
 that would have refuted or left unconfirmed the mechanistic account as
 stated, and this section would say so plainly rather than force a positive
 spin — it did not happen here.
@@ -1095,11 +1121,11 @@ mechanism claim is now itself corroborated by a dedicated ablation rather
 than resting on trace inspection alone.
 
 **Gating the dose-response curve itself.** The single cap value ($13.0$)
-above answers "does capping help at all?" but not "how does the effect
-change as the cap is relaxed?" — the previous round's justification
+above answers “does capping help at all?” but not “how does the effect
+change as the cap is relaxed?” — the previous round’s justification
 paragraph named an *informal, ungated probe* for that question ("the
 effect holds essentially unchanged for any cap in $[12.5, 14.0]$ and fades
-out entirely by cap $=20.0$ ... not gated, not quoted as a result"). This
+out entirely by cap $=20.0$ … not gated, not quoted as a result"). This
 round promotes that probe into a real, pre-registered, gated sweep.
 
 \begin{hypothesis}[Sensed-concentration-cap dose-response at low decay]
@@ -1128,23 +1154,23 @@ baseline):
 
 $H_0$ (no variation) is **rejected**: the rate declines monotonically
 (non-increasing at every step — a Cochran–Armitage trend test over the
-full sweep gives $Z=-16.4245$, $p<10^{-10}$; a two-sided Fisher's exact
+full sweep gives $Z=-16.4245$, $p<10^{-10}$; a two-sided Fisher’s exact
 test on the plateau ($13.0$) versus the floor ($20.0$) gives
 $p\approx2.07\times10^{-35}$, the closed-form value for this perfectly
 separated $60/60$-vs-$0/60$ table, $2/\binom{120}{60}$). But **the real
 shape is not the smooth,
-gradual fade the informal probe's phrasing might suggest.** It is a
+gradual fade the informal probe’s phrasing might suggest.** It is a
 plateau (100% at cap $\in\{12.5, 13.0\}$) followed by a steep decline that
 is essentially *complete by cap $=18.0$* (98%+ of the total plateau-to-
 floor decline) — a full $2.0$ cap units *before* the informally-named
-cap $=20.0$ "fade out" point, which merely reconfirms a floor already
+cap $=20.0$ “fade out” point, which merely reconfirms a floor already
 reached two units earlier and reproduces the independently-computed,
-uncapped `decay=0.10` baseline's $0/60$ exactly. The transition is
+uncapped `decay=0.10` baseline’s $0/60$ exactly. The transition is
 front-loaded and largely complete well inside the previously-probed range,
 not a late collapse arriving only near the named endpoint. Cross-checked
-against Experiment A's own already-gated single point: this sweep's
+against Experiment A’s own already-gated single point: this sweep’s
 cap $=13.0$ point (swept over `sensed_concentration_cap` at fixed
-`decay=0.10`) and the single-point ablation's `decay=0.10` point (swept
+`decay=0.10`) and the single-point ablation’s `decay=0.10` point (swept
 over `decay` at fixed `sensed_concentration_cap=13.0`) describe the
 identical underlying configuration and reproduce the identical `60/60`
 exactly, not merely approximately. Gated by eight tests in
@@ -1156,11 +1182,11 @@ The function's two-sided tail used an additive tolerance (`observed_p + 1e-10`),
 `observed_p` is itself around `1e-10` or larger. The plateau ($13.0$) versus floor ($20.0$) table
 here is perfectly separated ($60/60$ vs $0/60$), whose true hypergeometric `observed_p` is
 $\approx10^{-35}$ — the additive `1e-10` term completely swallowed it, degenerating the two-sided
-sum to "every table with probability at most $10^{-10}$" instead of "every table at least as
-extreme as observed," inflating the reported p-value by 24 orders of magnitude (from the true
+sum to "every table with probability at most $10^{-10}$" instead of “every table at least as
+extreme as observed,” inflating the reported p-value by 24 orders of magnitude (from the true
 $2.07\times10^{-35}$ to a wrong $4.31\times10^{-11}$). The scientific conclusion is unchanged under
 both values — the table is overwhelmingly significant either way — but a function this manuscript
-explicitly advertises as "a real hypergeometric computation... not an approximation" owes exactness
+explicitly advertises as “a real hypergeometric computation… not an approximation” owes exactness
 at every magnitude, not just the ones its own five previously-pinned test cases happened to probe
 (all of which had `observed_p` comfortably above $10^{-10}$, so none exercised this failure mode).
 Fixed to a relative tolerance (`observed_p * (1.0 + 1e-9)`), independently re-verified against
@@ -1174,13 +1200,13 @@ two prior audit rounds undetected.
 ### Experiment B — does the real mechanism beat a random-choice baseline?
 
 \begin{hypothesis}[Mechanism beats random-choice baseline]
-The real stigmergic mechanism's convergence rate is no higher than a colony of agents that ignore the
+The real stigmergic mechanism’s convergence rate is no higher than a colony of agents that ignore the
 pheromone field entirely and each pick a location uniformly at random every tick
 (\texttt{colony/nullmodel.py}'s \texttt{run\_null\_model\_trial} — no \texttt{Agent}, no
 \texttt{BeliefState}, no free-energy computation, no pheromone field: literally
 \texttt{random.Random(seed).choice(locations)} per agent per tick, proven structurally isolated from
-the rest of the colony machinery by a source-text grep test). Falsified by the real mechanism's
-Wilson lower bound failing to exceed the null model's Wilson upper bound.
+the rest of the colony machinery by a source-text grep test). Falsified by the real mechanism’s
+Wilson lower bound failing to exceed the null model’s Wilson upper bound.
 \end{hypothesis}
 
 **Real result** ($N=150$ trials each, identical seed sequence
@@ -1192,12 +1218,12 @@ Wilson lower bound failing to exceed the null model's Wilson upper bound.
 | null model (random choice) | 1/150 | 0.0067 | (0.0012, 0.0368) |
 
 $H_0$ is **decisively rejected**: the two Wilson intervals do not overlap
-— the real mechanism's lower bound ($0.8816$) clears the null model's
+— the real mechanism’s lower bound ($0.8816$) clears the null model’s
 upper bound ($0.0368$) by a wide margin. This is the comparison the
 mechanism-demonstration test and the N=150 statistical test above never
-made: neither, on its own, rules out "maybe 93% convergence is just what
-happens with 8 agents and 2 locations regardless of mechanism." It is not.
-The null model's own rate is itself a sanity check on `find_sustained_consensus_tick`'s
+made: neither, on its own, rules out “maybe 93% convergence is just what
+happens with 8 agents and 2 locations regardless of mechanism.” It is not.
+The null model’s own rate is itself a sanity check on `find_sustained_consensus_tick`'s
 definition: with $8$ independent random choosers over $2$ locations for
 $30$ ticks, a back-of-envelope expected count of sustained-consensus
 events is $150 \times 2 \times (1/2)^8 \approx 1.2$ — consistent with the
@@ -1206,7 +1232,7 @@ uninformed random baseline should, not as an accidentally-biased one.
 
 **Confound, honestly disclosed and now closed.** A RedTeam pass (round 4)
 flagged that the comparison above cannot, by itself, attribute the real
-mechanism's 93%-vs-0.7% gap to the pheromone/stigmergic feedback channel
+mechanism’s 93%-vs-0.7% gap to the pheromone/stigmergic feedback channel
 specifically, as opposed to some general noise-robustness of the
 free-energy decision rule that would exist even without a pheromone field.
 The null model is not a controlled ablation of the real mechanism — it has
@@ -1229,7 +1255,7 @@ constructs without error.)
 The real mechanism with pheromone deposit disabled (\texttt{deposit\_amount=0.0} — the identical real
 \texttt{Agent}/\texttt{BeliefState}/free-energy decision loop as the full mechanism above, same seed
 sequence, same everything else) converges no better than the null model. Falsified by this
-zero-deposit condition's Wilson lower bound exceeding the null model's Wilson upper bound.
+zero-deposit condition’s Wilson lower bound exceeding the null model’s Wilson upper bound.
 \end{hypothesis}
 
 **Real result** ($N=150$ trials, identical seed sequence `seed_base=0`,
@@ -1241,26 +1267,26 @@ identical calibrated baseline configuration except `deposit_amount=0.0`):
 | zero-deposit mechanism (`deposit_amount=0.0`) | 0/150 | 0.0000 | (0.0000, 0.0250) |
 | null model (random choice) | 1/150 | 0.0067 | (0.0012, 0.0368) |
 
-$H_0$ **survives**: the zero-deposit condition's Wilson lower bound
-($0.0000$) does not exceed the null model's Wilson upper bound ($0.0368$)
+$H_0$ **survives**: the zero-deposit condition’s Wilson lower bound
+($0.0000$) does not exceed the null model’s Wilson upper bound ($0.0368$)
 — the two intervals overlap, and both are consistent with chance-level
 convergence. This is the confound-closing result, reported honestly
-regardless of which way it went (per this manuscript's own discipline): had
-the zero-deposit condition instead cleared the null model's upper bound,
+regardless of which way it went (per this manuscript’s own discipline): had
+the zero-deposit condition instead cleared the null model’s upper bound,
 that would have been the surprising finding, requiring a different causal
 story (e.g. some residual bias in the free-energy decision rule unrelated
 to stigmergy) — it did not happen. Instead, severing only the pheromone
 deposit channel — while leaving every other part of the real decision loop
 untouched — collapses convergence all the way down to (numerically, even
-slightly below) the null model's own chance-level rate. A second,
+slightly below) the null model’s own chance-level rate. A second,
 confirmatory comparison against the full mechanism makes the attribution
-explicit: the full mechanism's lower bound ($0.8816$) clears the
-zero-deposit condition's upper bound ($0.0250$) by a wide margin, and since
+explicit: the full mechanism’s lower bound ($0.8816$) clears the
+zero-deposit condition’s upper bound ($0.0250$) by a wide margin, and since
 `deposit_amount` is the *only* input changed between the two conditions
 (identical seed sequence, preferences, sensing-noise draws, decay,
 `num_agents`, `locations`, `num_ticks`), it is the single controlled
 variable responsible for the entire gap. Together, the two comparisons are
-the cleanest evidence in this manuscript that the real mechanism's
+the cleanest evidence in this manuscript that the real mechanism’s
 advantage over chance is attributable specifically to the pheromone/
 stigmergic feedback channel, not to some other property of the free-energy
 decision rule that would persist without it. **What this does and does not
@@ -1300,7 +1326,7 @@ step of the sweep ($1.0000 > 0.9333 > 0.2500 > 0.0333$), and the drop from
 points) — heterogeneity does not degrade convergence gently across this
 range; it collapses sharply once agent preferences spread far enough that
 no single location can simultaneously satisfy enough of them. This is a
-genuine monotonic-decrease shape, not merely "the two extremes differ" —
+genuine monotonic-decrease shape, not merely “the two extremes differ” —
 every intermediate step also holds the ordering. A single-statistic
 complement confirms the same shape as one number rather than three pairwise
 comparisons: the **Cochran–Armitage test for trend** (the same new
@@ -1314,15 +1340,15 @@ so this is a confirmatory cross-check, not a second, distinct finding
 (gated by
 `test_cochran_armitage_finds_a_strong_negative_trend_across_the_full_heterogeneity_sweep`).
 
-**A previously uncomputed cross-check: does the mechanism's advantage over
-chance survive at the sweep's most extreme point?** Experiment C above
+**A previously uncomputed cross-check: does the mechanism’s advantage over
+chance survive at the sweep’s most extreme point?** Experiment C above
 establishes only a claim about *shape*: convergence decreases
 monotonically as `preference_mean_range` widens. It never asks the
-different question this cross-check asks: at the sweep's most extreme
-condition, `very-wide` $(2, 18)$, is the real mechanism's convergence rate
-still statistically distinguishable from Experiment B's random-choice null
-model, or has the mechanism's advantage over chance vanished by that point?
-Experiment B's null-model comparison was previously only ever run at the
+different question this cross-check asks: at the sweep’s most extreme
+condition, `very-wide` $(2, 18)$, is the real mechanism’s convergence rate
+still statistically distinguishable from Experiment B’s random-choice null
+model, or has the mechanism’s advantage over chance vanished by that point?
+Experiment B’s null-model comparison was previously only ever run at the
 single calibrated `medium` $(8, 12)$ baseline; it had never been crossed
 with any heterogeneity-sweep condition, `very-wide` included — grep-confirmed:
 no test or manuscript passage anywhere in this project instantiated
@@ -1334,20 +1360,20 @@ so its convergence rate is entirely a function of `num_agents`,
 `locations`, and `num_ticks` — none of which the heterogeneity sweep
 varies — but it is still a function of *seed*, so this experiment matches
 each real-mechanism seed base to a freshly-computed null-model run at the
-identical seed base, following the same "identical seed block" apples-to-
-apples principle Experiment B's own zero-deposit ablation uses, rather than
+identical seed base, following the same “identical seed block” apples-to-
+apples principle Experiment B’s own zero-deposit ablation uses, rather than
 reusing a single null-model figure across different seed blocks.
 
 \begin{hypothesis}[Mechanism advantage over chance at the heterogeneity sweep's extreme]
 The real mechanism's convergence rate at the \texttt{very-wide} $(2, 18)$ heterogeneity
-condition is no higher than the null-random-choice model's rate at the identical
+condition is no higher than the null-random-choice model’s rate at the identical
 \texttt{num\_agents}/\texttt{locations}/\texttt{num\_ticks} and the same seed block. Falsified (at a
 given seed base) by \texttt{very-wide}'s Wilson lower bound exceeding the null model's Wilson upper
 bound AND a two-sided Fisher's exact test on the two counts reaching $p < 0.05$ at that seed base.
 \end{hypothesis}
 
 **Real result** (`n=60` for `very-wide`, `N=150` for the null model, each
-seed base's null-model run freshly computed at that seed base):
+seed base’s null-model run freshly computed at that seed base):
 
 | seed base | `very-wide` successes/n | rate | Wilson 95% CI | null successes/N | null Wilson 95% CI | Fisher $p$ |
 |---|---|---|---|---|---|---|
@@ -1355,33 +1381,37 @@ seed base's null-model run freshly computed at that seed base):
 | 7000 | 5/60 | 0.0833 | (0.0361, 0.1807) | 0/150 | (0.0000, 0.0250) | 0.00168 |
 
 $H_0$ gives a genuinely different answer at the two seed bases, and both
-are reported rather than one being selected as "the" result. At
+are reported rather than one being selected as “the” result. At
 `seed_base=0`, $H_0$ **survives**: the Wilson intervals overlap
 substantially and the Fisher exact test does not clear $p < 0.05$
 ($p = 0.1970$) — at this seed base, `very-wide`'s real-mechanism rate is
 **not** statistically distinguishable from random chance. At the disjoint
 `seed_base=7000`, $H_0$ **is rejected**: the exact test reaches
-$p = 0.00168$ — at this seed base, the mechanism's advantage over chance
+$p = 0.00168$ — at this seed base, the mechanism’s advantage over chance
 **does** survive at the same nominal condition. A scoping check on the
 next-most-heterogeneous condition, `wide` $(5, 15)$, confirms the
-ambiguity is specific to the sweep's single most extreme point: `wide`
+ambiguity is specific to the sweep’s single most extreme point: `wide`
 clears its matching null-model baseline overwhelmingly at both seed bases
 (`15/60` vs `1/150`, $p = 2.14\times10^{-8}$ at `seed_base=0`; `14/60` vs
 `0/150`, $p = 7.26\times10^{-9}$ at `seed_base=7000`).
 
+```{=latex}
+\begin{samepage}
+```
+
 **What this does and does not establish.** It does not contradict
-Experiment C's monotonic-decrease claim about *shape* — that claim is
+Experiment C’s monotonic-decrease claim about *shape* — that claim is
 about the ordering across widths within one seed base, and it replicates
-cleanly at both seed bases tested (Experiment C's own cross-seed
+cleanly at both seed bases tested (Experiment C’s own cross-seed
 replication, above). What this experiment adds is a different, previously
-unasked question — whether the mechanism's real-vs-chance advantage,
-established only at the calibrated baseline, survives at the sweep's most
+unasked question — whether the mechanism’s real-vs-chance advantage,
+established only at the calibrated baseline, survives at the sweep’s most
 extreme point — and the honest answer, at only two seed bases tested, is
-"it depends which seed base you look at." This is not resolved into a
+“it depends which seed base you look at.” This is not resolved into a
 single verdict here: two seed bases are not enough to establish which
-result is "typical," and no such claim is made. It is reported as a
+result is “typical,” and no such claim is made. It is reported as a
 genuine, previously-uncomputed, seed-base-dependent disagreement, directly
-relevant to this manuscript's central honesty discipline — a result that
+relevant to this manuscript’s central honesty discipline — a result that
 does not decompose cleanly is reported as such, not smoothed into whichever
 seed base tells a cleaner story. More seed bases, not a preference for one
 of the two already computed, is what would be needed to settle this
@@ -1390,6 +1420,10 @@ further; that is named as future work, not silently resolved. Gated by
 `test_very_wide_at_seed7000_does_clear_the_null_model_baseline`, and
 `test_wide_condition_clears_the_null_model_baseline_at_both_seed_bases` in
 `test_colony_experiments_extended.py`.
+
+```{=latex}
+\end{samepage}
+```
 
 ### Honesty hedges common to all eleven analyses
 
@@ -1405,7 +1439,7 @@ sweep) is now a **gated** regression test
 (`test_decay_threshold_then_plateau_then_decline_shape_replicates_at_a_disjoint_seed_base`).
 At that disjoint block the successes are $0/60, 0/60, 58/60, 60/60, 60/60,
 53/60$ at decay $\{0.10, 0.30, 0.46, 0.60, 0.80, 1.00\}$ — different exact
-counts from the `seed_base=0` run's $0/60, 0/60, 56/60, 60/60, 60/60, 56/60$,
+counts from the `seed_base=0` run’s $0/60, 0/60, 56/60, 60/60, 60/60, 56/60$,
 as expected for a different seed block, but the identical qualitative shape:
 a near-zero floor at decay $\le 0.30$, a $100\%$ plateau at decay
 $\in \{0.60, 0.80\}$, and a measurable decline at decay $=1.00$ relative to
@@ -1423,7 +1457,7 @@ regression test
 (`test_heterogeneity_strict_ordering_replicates_at_a_disjoint_seed_base`).
 At that disjoint block the strict ordering reproduces with successes
 $60/54/14/5$ (tight/medium/wide/very-wide) — different exact counts from
-the `seed_base=0` run's $60/56/15/2$, as expected for a different seed
+the `seed_base=0` run’s $60/56/15/2$, as expected for a different seed
 block, but the identical monotonic-decrease shape. The exact `successes`
 counts at any given seed base are not claimed to generalize beyond the
 pinned numbers; it is the *ordering* that replicates. The mechanistic account offered for
@@ -1433,8 +1467,8 @@ has a real, non-monotonic causal effect on the rate within this controlled
 simulation; it is now additionally corroborated by a dedicated
 `sensed_concentration_cap` ablation (above) showing that capping alone
 recovers convergence at decay $\in \{0.10, 0.30\}$ — sufficiency evidence
-for the account, not a full mechanistic proof (see that section's "What
-this does and does not establish"). Nothing here establishes these effects analytically (no closed-form model
+for the account, not a full mechanistic proof (see that section’s “What
+this does and does not establish”). Nothing here establishes these effects analytically (no closed-form model
 of convergence rate as a function of decay or heterogeneity width is
 derived or claimed) — every number in this section is an empirical
 measurement from a real, seeded simulation run, not a theoretical
@@ -1443,13 +1477,13 @@ prediction.
 **Why no multiple-comparisons correction (Bonferroni/Holm) is applied
 across these sweeps.** The decay sweep has six points and the
 heterogeneity sweep has four; eyeballing several points across a sweep for
-"the interesting difference" is exactly the kind of selective-inference
+“the interesting difference” is exactly the kind of selective-inference
 exposure a multiple-comparisons correction exists to guard against, so it
 is worth stating plainly why none is applied here rather than leaving the
-omission implicit. First, each sweep's *primary* whole-sequence claim rests
+omission implicit. First, each sweep’s *primary* whole-sequence claim rests
 on a single, pre-specified omnibus test — one Cochran–Armitage trend test
 per sweep (`cochran_armitage_trend_test`, $Z=+14.57$ for decay, $Z=-12.76$
-for heterogeneity, both $p<10^{-10}$) — not on scanning the sweep's points
+for heterogeneity, both $p<10^{-10}$) — not on scanning the sweep’s points
 pairwise for the smallest $p$-value. A single test per sweep has no
 multiple-comparisons problem to correct for. Second, the one genuinely
 exploratory *pairwise* comparison this manuscript does report and
@@ -1457,7 +1491,7 @@ interpret — the decay $\{0.60,0.80\}$-versus-$1.00$ dip, via
 `fisher_exact_test_two_sided` — is already disclosed above as
 **non-significant** ($p=0.1187$, not clearing $\alpha=0.05$) and is
 explicitly not used to support a positive claim on its own: its
-evidentiary weight is stated to rest on the sweep's overall shape and its
+evidentiary weight is stated to rest on the sweep’s overall shape and its
 replication at disjoint seed bases, not on that one comparison clearing a
 significance threshold. A formal correction exists to prevent an
 uncorrected small $p$-value from a scan of many comparisons being
@@ -1466,13 +1500,17 @@ reporting an uncorrected pairwise $p$-value as if it, alone, established
 significance. This manuscript does not do that anywhere: the only pairwise
 test it reports is disclosed as failing to reach significance, and the only
 comparisons it treats as decisive are Wilson-interval-overlap checks
-between two pre-specified conditions (e.g. Experiment B's real-mechanism-
+between two pre-specified conditions (e.g. Experiment B’s real-mechanism-
 versus-null and full-versus-zero-deposit comparisons), not a multiple-testing
 search over many candidate pairs for the one that clears a threshold. A
 correction is the right tool for a different failure mode than the one this
-manuscript's reporting practice actually exhibits.
+manuscript’s reporting practice actually exhibits.
 
 ## The optional formal side-spec: shipped, not cut
+
+```{=latex}
+\begin{samepage}
+```
 
 Per ISC-35/36, this template ships both a Lean 4 model
 (`formal/lean/AntProtocol.lean`) and a TLA+ specification
@@ -1485,11 +1523,15 @@ are excluded from the core pipeline; full unpaid acceptance executes them with
 explicit pinned acquisition and a shared deadline), but neither is decorative: the script fails non-zero if either
 check fails, and both have been executed at least once with captured
 output (recorded in `ISA.md`'s `## Decisions`). This is a deliberately
-different evidentiary register from the rest of this paper's claims —
+different evidentiary register from the rest of this paper’s claims —
 Lean/TLA+ model the *protocol design*, independent of whether this
-template's Python implementation actually conforms to that design; no
+template’s Python implementation actually conforms to that design; no
 claim in this paper conflates a passing Lean/TLA+ check with a proof about
 the Python code in `src/`.
+
+```{=latex}
+\end{samepage}
+```
 
 ## Formal side-spec expansion: what grew, and what still needs wiring
 
@@ -1511,7 +1553,7 @@ independently proven non-vacuous by a permanent negative control (below) rather 
 
 
 
-Both formal side-specs grew since the "shipped, not cut" decision above was
+Both formal side-specs grew since the “shipped, not cut” decision above was
 first recorded, and both expansions were re-verified as real, runnable
 checks rather than taken on faith.
 
@@ -1529,26 +1571,26 @@ send-provenance. This is exactly the same *near-vacuity* failure class already f
 on the Lean side (`no_direct_idle_to_established`, `closed_only_via_known_paths`) — an invariant that
 holds regardless of whether the mechanism it is supposed to gate is correctly implemented.
 
-The fix mirrors this template's own `tests/mypy_fixtures/bad_*.py` negative-control discipline rather
+The fix mirrors this template’s own `tests/mypy_fixtures/bad_*.py` negative-control discipline rather
 than merely reworking the prose: `formal/tla/AntProtocolFaultyNegControl.tla` is a permanent, DELIBERATELY
 BROKEN sibling model — verbatim copy of `AntProtocolFaulty.tla` plus one added action, `ForgeHello`,
 which injects a `[kind |-> "hello", sender |-> "I"]` message onto the channel *without* setting
 `iSentHello` (an unauthenticated/spoofed hello the initiator never actually sent). `scripts/check_formal_specs.sh`
 runs TLC against it with **inverted** pass/fail logic — a reported violation is the expected, correct
-outcome; a clean "no error found" would mean the negative control itself is vacuous. Re-verified: TLC
+outcome; a clean “no error found” would mean the negative control itself is vacuous. Re-verified: TLC
 finds the violation in a 3-state trace (`Init` → `ForgeHello` → `ReceiveHello` establishes `rPhase`
 while `iSentHello` is still `FALSE`), proving `NoFalseEstablishment` genuinely depends on send-provenance
 holding, and clause (iii) above is now worded to the guarantee actually established rather than the
 broader one the original phrasing implied.
 
 **Lean 4** (`formal/lean/AntProtocol.lean`) grew from 3 theorems to 7 audited property theorems (plus 3 reachability-witness theorems used as their preconditions, 10 declarations total), all
-zero-`sorry`, and — per the file's own `#print axioms` lines, re-confirmed
-by a clean `lake build` — depending on no axioms beyond Lean's own kernel:
+zero-`sorry`, and — per the file’s own `#print axioms` lines, re-confirmed
+by a clean `lake build` — depending on no axioms beyond Lean’s own kernel:
 `phase_exhaustive` (the four `Phase` constructors are the only inhabitants
 of the type — a background exhaustiveness fact the earlier revision left
 implicit), `closed_is_terminal` (no `Step` relation has `closed` as its
-source — the direct Lean counterpart of "no outgoing edges from the
-`ClosedSession` phase" in `protocol/session.py`), a minimal affine
+source — the direct Lean counterpart of “no outgoing edges from the
+`ClosedSession` phase” in `protocol/session.py`), a minimal affine
 `SessionToken`/`use` model plus `cannot_reuse_consumed_token` (the
 precondition a second, un-reassigned `use` call would need is
 unsatisfiable — the first Lean counterpart to the runtime
@@ -1568,7 +1610,9 @@ to fix: the theorem `closed_only_via_known_paths` concluded a three-way
 disjunction, and `Reaches idle idle` is unconditionally provable via
 `Reaches.refl` regardless of which run was passed in — so the whole
 disjunction was satisfiable by a fixed proof term that never inspected its
-hypothesis. Rewording the conclusion to reference the run's own extracted
+hypothesis.
+
+Rewording the conclusion to reference the run’s own extracted
 predecessor phase did not escape the trap either, because in this small,
 4-phase state machine every candidate predecessor is trivially reachable
 from `idle` by *some* path independent of the specific run — the
@@ -1588,9 +1632,9 @@ liveness property, `HandshakeEventuallyResolves`
 ($\Box(\text{handshaking} \Rightarrow \Diamond(\text{established} \lor
 \text{closed}))$), which only holds relative to the weak-fairness
 conjuncts (`WF_vars(Ack)`, `WF_vars(AbortHs)`) added to `Spec` — without
-them, TLC's exists-a-behavior semantics would permit a "coward" run that
+them, TLC’s exists-a-behavior semantics would permit a “coward” run that
 stalls in `handshaking` forever via stuttering, making the property
-vacuously unprovable. Re-verified: TLC's temporal-property check over the
+vacuously unprovable. Re-verified: TLC’s temporal-property check over the
 complete state space (5 distinct states) reports **"Model checking
 completed. No error has been found."** Second, a genuinely new model
 shipped alongside the original: `AntProtocolFaulty.tla` (+ `.cfg`) is a
@@ -1599,7 +1643,7 @@ first-class state — not a copy of the single-peer `AntProtocol.tla` — with
 the `Send`, `ReceiveHello`, `ReceiveAck`, `Corrupt`, `DeliverCorrupt`, and
 `Duplicate` actions mirroring `network/bus.py`'s real drop/corrupt/duplicate fault
 modes, checked against `NoFalseEstablishment` (a peer is never
-`established` without the other peer's real message having actually been
+`established` without the other peer’s real message having actually been
 sent, even under arbitrary fault interleaving — the direct TLA+ analogue
 of ISC-23/24). Re-verified: TLC reports **"Model checking completed. No
 error has been found"** over 494 states generated, 92 distinct states.
@@ -1626,11 +1670,11 @@ oracle is non-vacuous.
 
 Nothing in this paper should be read as a claim that `mypy --strict`
 detects every illegal-state bug a determined adversary could construct in
-this codebase, nor that the fault-injection suite's four modes
+this codebase, nor that the fault-injection suite’s four modes
 (drop/reorder/duplicate/corrupt) exhaust the space of network faults a
 production system would face — this template explicitly excludes real
 sockets, multi-process execution, and a message broker (`Out of Scope`).
-The colony integration test's stigmergic convergence result is a genuine,
+The colony integration test’s stigmergic convergence result is a genuine,
 reproducible property of the specific three-agent, two-location,
 five-tick configuration tested; it is not evidence about convergence at
 colony scales, location counts, or tick horizons this template does not
@@ -1649,15 +1693,15 @@ experiments above
 narrow this further, not widen it: they fix `num_agents=8`, two
 `locations`, and `num_ticks=30` throughout, and each experiment varies
 *exactly one* dimension (decay, mechanism-vs-random, heterogeneity width,
-or — for the zero-deposit ablation closing Experiment B's stigmergy-
+or — for the zero-deposit ablation closing Experiment B’s stigmergy-
 attribution confound — `deposit_amount` alone) while holding the others at
 the calibrated baseline. None of them licenses a claim about how decay, the
-mechanism's advantage over chance, heterogeneity, or the deposit-channel
+mechanism’s advantage over chance, heterogeneity, or the deposit-channel
 attribution would behave at a different colony size, location count, or
 tick horizon — only cross-seed robustness supports the narrower claim that
 the *qualitative shape* observed at `seed_base=0` is not an artifact of
 that one specific seed sequence, and that support is uneven by design: the
-heterogeneity ordering's replication at the disjoint `seed_base=7000` is
+heterogeneity ordering’s replication at the disjoint `seed_base=7000` is
 now a gated regression test, whereas the decay threshold, the real-vs-null
 gap, and the zero-deposit ablation are each only established at
 `seed_base=0` (the decay threshold has additional informal spot-checks at
@@ -1666,7 +1710,7 @@ not, and neither is gated by a cross-seed-base regression test the way the
 heterogeneity ordering is).
 
 ```{=html}
-<!--template-web-source-90271e6837b8756b0727a60b8455c38d8bc51d1c340062f53214a8b2d1aff888-5-end-->
+<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-5-end-->
 ```
 
 
@@ -1676,7 +1720,7 @@ heterogeneity ordering is).
 
 
 ```{=html}
-<!--template-web-source-90271e6837b8756b0727a60b8455c38d8bc51d1c340062f53214a8b2d1aff888-6-start-->
+<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-6-start-->
 ```
 
 # References {#sec:references}
@@ -1691,5 +1735,5 @@ uv run python -m infrastructure.reference.citation.cli validate \
 ```
 
 ```{=html}
-<!--template-web-source-90271e6837b8756b0727a60b8455c38d8bc51d1c340062f53214a8b2d1aff888-6-end-->
+<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-6-end-->
 ```

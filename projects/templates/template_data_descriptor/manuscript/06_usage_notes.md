@@ -23,7 +23,7 @@ To adapt this template to a real dataset:
 2. Edit `data/example_descriptor.json`: update `name`, `license`, the `files`
    inventory (path, media type, sha256 checksum, row count), the `fields` data
    dictionary, `primary_key`, and the `provenance` chain.
-3. Recompute each file's checksum and row count and record them in the
+3. Recompute each file’s checksum and row count and record them in the
    descriptor. For present files, `verify_descriptor_files()` will confirm the
    descriptor matches the bytes; a mismatch fails the test suite.
 4. Extend field constraints (patterns, enumerations, numeric bounds, units)

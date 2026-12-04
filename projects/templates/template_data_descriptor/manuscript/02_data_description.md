@@ -12,7 +12,7 @@ The demonstration dataset consists of two comma-separated files under
 
 ## File inventory
 
-The descriptor declares each file's media type, sha256 checksum, and row count.
+The descriptor declares each file’s media type, sha256 checksum, and row count.
 [@fig:file_inventory] shows the declared row counts, read directly from the
 descriptor by `file_inventory_rows()` in `src/data_descriptor/figures.py` and
 plotted by the thin analysis script

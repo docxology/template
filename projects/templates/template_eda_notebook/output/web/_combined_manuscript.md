@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-c6ad2106f7b60c552519b06290ebe4e6bbf97db70e820c4d250d50d81e594c01-0-start-->
+<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-0-start-->
 ```
 
 # Abstract {#sec:abstract}
@@ -32,7 +32,7 @@ test — verified by a zero-mock suite and a structural notebook-binding check
 ([@sec:reproducibility]).
 
 ```{=html}
-<!--template-web-source-c6ad2106f7b60c552519b06290ebe4e6bbf97db70e820c4d250d50d81e594c01-0-end-->
+<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-0-end-->
 ```
 
 
@@ -42,7 +42,7 @@ test — verified by a zero-mock suite and a structural notebook-binding check
 
 
 ```{=html}
-<!--template-web-source-c6ad2106f7b60c552519b06290ebe4e6bbf97db70e820c4d250d50d81e594c01-1-start-->
+<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-1-start-->
 ```
 
 # Introduction {#sec:introduction}
@@ -82,14 +82,14 @@ tested library the moment a computation matters.** Concretely:
 
 ## Template architecture context
 
-The project sits on the repository's three pillars:
+The project sits on the repository’s three pillars:
 
 1. **`src/template_eda_notebook/eda/` library**: pure pandas/numpy data transforms — no plotting, no
    file I/O, no `infrastructure` imports. This purity is what makes the library
    forkable and trivially testable.
 2. **`tests/` framework**: a zero-mock suite that exercises the library against
    the shipped CSV and tiny real frames, plus a structural check that the
-   notebook's imports bind to the library's public surface.
+   notebook’s imports bind to the library’s public surface.
 3. **`docs/` knowledge base**: architectural guidelines, the testing
    philosophy, and the operational rules that govern agents editing this tree.
 
@@ -103,7 +103,7 @@ positively on height (a strong, easy-to-see correlation) while resting heart
 rate is only weakly related, and a few cells are left blank to exercise the
 missing-data path honestly.
 
-## Reader's guide to the manuscript
+## Reader’s guide to the manuscript
 
 - **[@sec:methodology]** ties each EDA step to its function in `src/template_eda_notebook/eda/`.
 - **[@sec:results]** is figure-centric: each panel names the figure-data
@@ -116,7 +116,7 @@ missing-data path honestly.
   mistaken for a general-purpose EDA toolkit.
 
 ```{=html}
-<!--template-web-source-c6ad2106f7b60c552519b06290ebe4e6bbf97db70e820c4d250d50d81e594c01-1-end-->
+<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-1-end-->
 ```
 
 
@@ -126,7 +126,7 @@ missing-data path honestly.
 
 
 ```{=html}
-<!--template-web-source-c6ad2106f7b60c552519b06290ebe4e6bbf97db70e820c4d250d50d81e594c01-2-start-->
+<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-2-start-->
 ```
 
 # Methodology {#sec:methodology}
@@ -196,9 +196,9 @@ The project is governed by a strict zero-mock policy, evaluated by running
 2. **Script test** runs `run_eda()` against a temporary output root and asserts
    that real PNG figures and a real summary CSV are written.
 3. **Notebook test** parses the real `.ipynb` and asserts it is valid nbformat,
-   that every name imported `from src` exists in the library's public surface,
+   that every name imported `from src` exists in the library’s public surface,
    and that no cell defines its own `def`/`class`.
-4. **Coverage gate**: CI enforces a ≥90% statement-coverage gate on
+4. **Coverage gate**: CI enforces a minimum of 90% statement coverage on
 Falling below that floor fails the gate outright (`--cov-fail-under` enforces it).
    `projects/templates/template_eda_notebook/src/`; because the threshold is
    wired through `--cov-fail-under`, any drop below the floor fails the test
@@ -218,7 +218,7 @@ count, value range) so reviewers can navigate from the PDF to the code without
 inferring hidden defaults.
 
 ```{=html}
-<!--template-web-source-c6ad2106f7b60c552519b06290ebe4e6bbf97db70e820c4d250d50d81e594c01-2-end-->
+<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-2-end-->
 ```
 
 
@@ -228,7 +228,7 @@ inferring hidden defaults.
 
 
 ```{=html}
-<!--template-web-source-c6ad2106f7b60c552519b06290ebe4e6bbf97db70e820c4d250d50d81e594c01-3-start-->
+<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-3-start-->
 ```
 
 # Results {#sec:results}
@@ -311,7 +311,7 @@ The analysis was validated through the zero-mock `tests/` suite:
   against the shipped CSV and hand-built frames.
 - **Script test** runs `run_eda()` against a temporary output root and confirms
   real PNG figures and a real summary CSV are written.
-- **Notebook test** confirms the walkthrough notebook binds to the library's
+- **Notebook test** confirms the walkthrough notebook binds to the library’s
   public surface and carries no logic in its cells.
 
 All tests pass with coverage exceeding the 90% project gate, with no mocks.
@@ -328,7 +328,7 @@ regenerated on demand, the prose here describes structure and provenance rather
 than transcribing values that would drift the moment the data changed.
 
 ```{=html}
-<!--template-web-source-c6ad2106f7b60c552519b06290ebe4e6bbf97db70e820c4d250d50d81e594c01-3-end-->
+<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-3-end-->
 ```
 
 
@@ -338,7 +338,7 @@ than transcribing values that would drift the moment the data changed.
 
 
 ```{=html}
-<!--template-web-source-c6ad2106f7b60c552519b06290ebe4e6bbf97db70e820c4d250d50d81e594c01-4-start-->
+<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-4-start-->
 ```
 
 # Conclusion {#sec:conclusion}
@@ -357,8 +357,7 @@ project deployed the three foundational pillars:
    cleaning, summary statistics, correlation, and figure-data preparation — with
    no plotting, no file I/O, and no `infrastructure` imports.
 2. **`tests/` integrity**: a zero-mock suite over the shipped dataset and
-   hand-built frames, plus a structural notebook-binding check, all under a ≥90%
-   project coverage gate.
+   hand-built frames, plus a structural notebook-binding check, all subject to a minimum of 90% project coverage.
 3. **`docs/` knowledge operations**: architecture, testing philosophy, and
    operational rules that keep the notebook, script, and manuscript aligned.
 
@@ -368,7 +367,7 @@ project deployed the three foundational pillars:
 
 The hallmark of this exemplar is the discipline it teaches: explore fast in a
 cell, and the moment a computation matters, move it into `src/template_eda_notebook/eda/` behind a
-failing test. The walkthrough notebook imports only the library's public surface
+failing test. The walkthrough notebook imports only the library’s public surface
 and defines no functions of its own, a property the test suite enforces
 structurally so it cannot regress.
 
@@ -410,7 +409,7 @@ in [@sec:results], wrote `output/data/summary_statistics.csv`, and rendered this
 markdown together with `config.yaml` into PDF.
 
 ```{=html}
-<!--template-web-source-c6ad2106f7b60c552519b06290ebe4e6bbf97db70e820c4d250d50d81e594c01-4-end-->
+<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-4-end-->
 ```
 
 
@@ -420,7 +419,7 @@ markdown together with `config.yaml` into PDF.
 
 
 ```{=html}
-<!--template-web-source-c6ad2106f7b60c552519b06290ebe4e6bbf97db70e820c4d250d50d81e594c01-5-start-->
+<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-5-start-->
 ```
 
 # Experimental Setup {#sec:experimental_setup}
@@ -494,7 +493,7 @@ This table is descriptive documentation only; it is not executed as code during
 the build.
 
 ```{=html}
-<!--template-web-source-c6ad2106f7b60c552519b06290ebe4e6bbf97db70e820c4d250d50d81e594c01-5-end-->
+<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-5-end-->
 ```
 
 
@@ -504,13 +503,13 @@ the build.
 
 
 ```{=html}
-<!--template-web-source-c6ad2106f7b60c552519b06290ebe4e6bbf97db70e820c4d250d50d81e594c01-6-start-->
+<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-6-start-->
 ```
 
 # Reproducibility {#sec:reproducibility}
 
 This section explains how to regenerate every artifact in the study from a clean
-checkout. The exemplar's reproducibility guarantee is structural: each result is
+checkout. The exemplar’s reproducibility guarantee is structural: each result is
 produced by a tested function and a thin script, never transcribed by hand.
 
 ## How to regenerate everything
@@ -560,8 +559,8 @@ source of truth.
 - `generate_measurements()` (`src/template_eda_notebook/eda/generate.py`) regenerates a deterministic
   *sibling* of the dataset from a fixed NumPy seed: the same schema, 120 rows,
   the same missingness pattern, and the same correlation sign structure. The
-  original fixture's exact random draw order is not recoverable, so the
-  generator deliberately reproduces the fixture's documented contract rather
+  original fixture’s exact random draw order is not recoverable, so the
+  generator deliberately reproduces the fixture’s documented contract rather
   than a byte-exact clone.
 
 ## Verification (no hand-transcribed numbers)
@@ -571,11 +570,11 @@ analysis script or registered in `data/claim_ledger.yaml` for evidence-registry
 validation. The manuscript intentionally does not embed volatile values, so
 prose and artifacts cannot disagree. The notebook itself is verified
 structurally by `tests/test_notebook.py`, which confirms it is valid nbformat,
-that its `from src` imports resolve to the library's public surface, and that no
+that its `from src` imports resolve to the library’s public surface, and that no
 cell defines its own logic.
 
 ```{=html}
-<!--template-web-source-c6ad2106f7b60c552519b06290ebe4e6bbf97db70e820c4d250d50d81e594c01-6-end-->
+<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-6-end-->
 ```
 
 
@@ -585,7 +584,7 @@ cell defines its own logic.
 
 
 ```{=html}
-<!--template-web-source-c6ad2106f7b60c552519b06290ebe4e6bbf97db70e820c4d250d50d81e594c01-7-start-->
+<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-7-start-->
 ```
 
 # Scope, Related Work, and Positioning {#sec:scope}
@@ -593,13 +592,13 @@ cell defines its own logic.
 This section situates the exemplar and states explicit boundaries. The goal is
 not to compete with comprehensive treatments of exploratory data analysis
 [@tukey1977eda] or statistical graphics [@wilkinson2005grammar], but to show how
-a minimal, test-backed EDA story fits the template's reproducibility and
+a minimal, test-backed EDA story fits the template’s reproducibility and
 rendering stack [@peng2011reproducible].
 
 ## Exploratory data analysis
 
 The practice of examining a dataset before formal modelling — looking at
-distributions, missingness, and relationships — traces to Tukey's foundational
+distributions, missingness, and relationships — traces to Tukey’s foundational
 work [@tukey1977eda] and is supported in modern practice by the pandas data
 analysis toolkit [@mckinney2010pandas] and the broader scientific-Python
 stack [@harris2020numpy]. The present manuscript restricts attention to a
@@ -641,7 +640,7 @@ verified notebook — remain visible rather than buried under analytical
 complexity.
 
 ```{=html}
-<!--template-web-source-c6ad2106f7b60c552519b06290ebe4e6bbf97db70e820c4d250d50d81e594c01-7-end-->
+<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-7-end-->
 ```
 
 
@@ -651,7 +650,7 @@ complexity.
 
 
 ```{=html}
-<!--template-web-source-c6ad2106f7b60c552519b06290ebe4e6bbf97db70e820c4d250d50d81e594c01-8-start-->
+<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-8-start-->
 ```
 
 # References {#sec:references}
@@ -666,5 +665,5 @@ uv run python -m infrastructure.reference.citation.cli validate \
 ```
 
 ```{=html}
-<!--template-web-source-c6ad2106f7b60c552519b06290ebe4e6bbf97db70e820c4d250d50d81e594c01-8-end-->
+<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-8-end-->
 ```

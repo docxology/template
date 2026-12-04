@@ -27,7 +27,8 @@ graph TD
 union of two frozen dataclasses, `Ok[T]` and `Err[E]`, each carrying a
 `Literal["ok"]`/`Literal["err"]` tag field. This is the closest structural
 analogue Python offers to the sum types of ML-family languages
-(@milner1978theory) and to the Curry–Howard "propositions as types"
+[@milner1978theory]
+and to the Curry–Howard “propositions as types”
 reading of a disjoint union as a proof of "either $A$ or $B$"
 (@wadler2015propositions): a function returning `Result[T, E]` documents,
 in its signature, that failure is an ordinary, structurally-typed value —
@@ -44,7 +45,9 @@ runtime, plain `UUID` values — indistinguishable from one another and from
 a bare `UUID`. The distinction exists **only** at the type-checker level:
 `mypy --strict` rejects passing an `AgentId` where a `MessageId` is
 expected, even though nothing about the underlying bytes differs. This is
-Pierce's (@pierce2002types) textbook case for nominal typing over
+Pierce’s
+[@pierce2002types]
+textbook case for nominal typing over
 structural typing where the underlying representation is shared but the
 domain meaning is not.
 
@@ -55,7 +58,7 @@ handshake protocol in the tradition of [@honda1998language]: four distinct
 classes — `IdleSession`, `HandshakingSession`, `EstablishedSession`,
 `ClosedSession` — each parameterizing `SessionEndpoint[PhaseT]` with
 exactly one phase marker from `types/phase.py`. Each phase-transition
-method returns the *next* phase's concrete class (e.g. `IdleSession.open()
+method returns the *next* phase’s concrete class (e.g. `IdleSession.open()
 -> HandshakingSession`), never a union that also includes an illegal
 successor. Data-transfer methods (`send`/`receive`) exist **only** on
 `EstablishedSession` — they are not defined at all on `IdleSession` or
@@ -99,8 +102,9 @@ stateDiagram-v2
 phase machine plus its two fault-injected error edges — dropped frames
 surface as `ProtocolViolation` at the session-method boundary, corrupted
 frames surface as `MalformedMessage` at the wire-decode boundary, and
-neither ever crashes or silently advances the phase (@sec:results-discussion,
-"Fault-injected protocol negative controls").*
+neither ever crashes or silently advances the phase
+([@sec:results-discussion],
+“Fault-injected protocol negative controls”).*
 
 ## Affine-discipline resource handles
 
@@ -118,11 +122,11 @@ protocol-phase classes above are what this paper calls
 **affine-discipline** handles per the definition above: frozen, `__slots__`-restricted objects
 carrying a private consumed flag, checked and raised
 (`ConsumedHandleError`/`SessionConsumedError`) on every consuming method
-call. The term is chosen deliberately over describing Python's guarantee
+call. The term is chosen deliberately over describing Python’s guarantee
 here as compiler-enforced structural linearity of the kind @jung2018rustbelt
-formalize for Rust's ownership/borrowing system: Rust's borrow checker
+formalize for Rust’s ownership/borrowing system: Rust’s borrow checker
 rejects a double-move or a use-after-move **at compile time**, as a type
-error; Python's runtime here rejects a double-commit **at runtime**, as a
+error; Python’s runtime here rejects a double-commit **at runtime**, as a
 raised exception, one call after the type checker has already let the
 program through. Both defend the same invariant — a resource is consumed
 at most once — but by different mechanisms, and this paper is careful
@@ -172,7 +176,7 @@ constructed from a bare \texttt{str}/\texttt{UUID}, and a structurally-nonconfor
   or structural-conformance surface `src/`-only type-checking cannot see
   because `src/` itself never instantiates that surface with a concrete
   type argument: `good_agent_belief_instantiation.py` asserts
-  `Agent[BeliefState]` (the template's own flagship generic instantiation)
+  `Agent[BeliefState]` (the template’s own flagship generic instantiation)
   type-checks cleanly — it exists because an earlier revision of
   `GaussianBelief` declared its `mean`/`variance` members as plain mutable
   attributes rather than read-only `@property` members, which a
@@ -189,7 +193,7 @@ None of the following is ill-typed under \texttt{mypy --strict}: each is instead
 runtime, by an explicit consumed-flag check or an explicit wire-decode validation, and each is
 exercised by a real fault-injected test (a seeded, reproducible fault sequence through the in-process
 bus, never a fault-free-only happy path). This is the affine-discipline handle of the definition
-above paying off dynamically where Python's static type system structurally cannot.
+above paying off dynamically where Python’s static type system structurally cannot.
 \end{proposition}
 
 **Runtime disciplines only — not type-checker guarantees:**
@@ -216,9 +220,9 @@ above paying off dynamically where Python's static type system structurally cann
 
 **What this section explicitly does not claim:** no sentence in this
 manuscript, and no docstring in `src/template_formal/`, asserts that
-Python's type system enforces resource-affine or resource-structural-linear
+Python’s type system enforces resource-affine or resource-structural-linear
 discipline at compile time, or that it performs the kind of type-level
-proof-obligation checking a proof assistant's value-indexed type theory
+proof-obligation checking a proof assistant’s value-indexed type theory
 performs. Affine-discipline handles here are runtime-guarded, full stop; a
 grep for the two named classes of compile-time guarantee this paragraph
 deliberately does not use, run against this manuscript, returns zero

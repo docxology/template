@@ -65,9 +65,9 @@ The project is governed by a strict zero-mock policy, evaluated by running
 2. **Script test** runs `run_eda()` against a temporary output root and asserts
    that real PNG figures and a real summary CSV are written.
 3. **Notebook test** parses the real `.ipynb` and asserts it is valid nbformat,
-   that every name imported `from src` exists in the library's public surface,
+   that every name imported `from src` exists in the library’s public surface,
    and that no cell defines its own `def`/`class`.
-4. **Coverage gate**: CI enforces a ≥90% statement-coverage gate on
+4. **Coverage gate**: CI enforces a minimum of 90% statement coverage on
 Falling below that floor fails the gate outright (`--cov-fail-under` enforces it).
    `projects/templates/template_eda_notebook/src/`; because the threshold is
    wired through `--cov-fail-under`, any drop below the floor fails the test

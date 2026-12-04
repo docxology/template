@@ -1,9 +1,9 @@
 {
   "algorithm": "web-renderer-source-context-v2",
-  "binding_sha256": "cbe3f7a40119b20d1b995dece8763f824a2236d30403c99ffaecb3cbcb90b6e7",
+  "binding_sha256": "7fc65cfd1cac90437c5f51dfc11d999e6018407684ff1ccc67b056d54c693cde",
   "combined_path": "output/web/_combined_manuscript.md",
-  "combined_sha256": "103793a30c63b25b03a46741c249b1308905a643d0fd8787c40fb9cc6b5bc782",
-  "combined_size_bytes": 30468,
+  "combined_sha256": "b940e1e177f281aaa1278696a747dd5b938ee1c37152611e6d561a3bf1d06593",
+  "combined_size_bytes": 30502,
   "input_root_kind": "source",
   "ordered_inputs": [
     {
@@ -15,26 +15,26 @@
     {
       "ordinal": 2,
       "path": "manuscript/01_introduction.md",
-      "sha256": "0652135f85030044405a1570afe44c6f7929dc565b6b3a157fd84d172b1bbe70",
-      "size_bytes": 3605
+      "sha256": "1cbffd19b22e3b50b16a68c8c0225daa1d5c120b469f964642ed9db1e5db5c57",
+      "size_bytes": 3613
     },
     {
       "ordinal": 3,
       "path": "manuscript/02_methodology.md",
-      "sha256": "aa624378b824cd8cc1dbc9dde6fbf3439343f59ade2453dae692454e890141da",
-      "size_bytes": 5076
+      "sha256": "648a1ad3a87460bfbc613c53e559cc5baf9c1fbce07c5371493f2dad03da1ded",
+      "size_bytes": 5081
     },
     {
       "ordinal": 4,
       "path": "manuscript/03_results.md",
-      "sha256": "c68d843519e0ff495dda4a72abf7005e497b0a303bf1f8ef07fe7a579cd29d0f",
-      "size_bytes": 5429
+      "sha256": "799a600c317952eaab5965fe3d8e9dc6db2d600535c2bf2f0085adc6efcb802d",
+      "size_bytes": 5431
     },
     {
       "ordinal": 5,
       "path": "manuscript/04_conclusion.md",
-      "sha256": "9627351d9fa89fb7c8826cd96e91ce02d9f2b2b05e141ae46805e8b8dfafc97f",
-      "size_bytes": 3168
+      "sha256": "46256a10373d5ce3ef383bfebff77db7960c7ac9ddb927fd95250822f391fed7",
+      "size_bytes": 3175
     },
     {
       "ordinal": 6,
@@ -45,14 +45,14 @@
     {
       "ordinal": 7,
       "path": "manuscript/06_reproducibility.md",
-      "sha256": "817702c4991cbe1cb77d76b2184cb847b5c872916b12bb1f23edef67ed660a31",
-      "size_bytes": 3107
+      "sha256": "63f7e4d9bcf8a90b6d58647684db4689ce8531541b54a5a739f7037dcedbcab1",
+      "size_bytes": 3115
     },
     {
       "ordinal": 8,
       "path": "manuscript/07_scope_and_related_work.md",
-      "sha256": "7ea54cd3a0f06cd527e79ca4c0df08486404bb771203aabdd0deade4fa1fa7bf",
-      "size_bytes": 2635
+      "sha256": "99de6edebb5be13c1b858546a3510219ddddfe024c54ce3221088fc7c357da54",
+      "size_bytes": 2639
     },
     {
       "ordinal": 9,
@@ -61,7 +61,7 @@
       "size_bytes": 616
     }
   ],
-  "ordered_inputs_sha256": "49cf40eda36422b72904f7c2d9c3acf4682696a82e59e9af618a780facba9f36",
+  "ordered_inputs_sha256": "7d4c0b0eeea5b3774d9d1ae81dce84cbda68069c49729b3e030beb22c14570e1",
   "project": "templates/template_eda_notebook",
   "schema_version": "template-manuscript-composition-v1"
 }
