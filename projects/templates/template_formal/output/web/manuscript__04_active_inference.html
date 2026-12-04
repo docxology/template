@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="generator" content="pandoc 3.11" />
+  <meta name="generator" content="pandoc 3.14" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Session Types, Affine Handles, and Machine-Checked Invariants in a Simulated Ant-Robot Colony -- and an Honest Account of Where the Guarantees Stop" />
@@ -13,7 +13,10 @@
     */
     html {
       color: #1a1a1a;
+      color: light-dark(#1a1a1a, #fdfdfd);
       background-color: #fdfdfd;
+      background-color: light-dark(#fdfdfd, #1a1a1a);
+      color-scheme: light dark;
     }
     body {
       margin: 0 auto;
@@ -36,30 +39,11 @@
         font-size: 1.8em;
       }
     }
-    @media print {
-      html {
-        background-color: white;
-      }
-      body {
-        background-color: transparent;
-        color: black;
-      }
-      p, h2, h3 {
-        orphans: 3;
-        widows: 3;
-      }
-      h2, h3, h4 {
-        page-break-after: avoid;
-      }
-    }
     p {
       margin: 1em 0;
     }
-    a {
-      color: #1a1a1a;
-    }
-    a:visited {
-      color: #1a1a1a;
+    a, a:visited {
+      color: inherit;
     }
     img {
       max-width: 100%;
@@ -88,8 +72,11 @@
     blockquote {
       margin: 1em 0 1em 1.7em;
       padding-left: 1em;
-      border-left: 2px solid #e6e6e6;
+      border-left: 2px solid;
+      border-color: #e6e6e6;
+      border-color: light-dark(#e6e6e6, #4c4c4c);
       color: #606060;
+      color: light-dark(#606060, #b6b6b6);
     }
     code {
       white-space: pre-wrap;
@@ -113,7 +100,7 @@
     }
     hr {
       border: none;
-      border-top: 1px solid #1a1a1a;
+      border-top: 1px solid currentColor;
       height: 1px;
       margin: 1em 0;
     }
@@ -130,11 +117,11 @@
     }
     tbody {
       margin-top: 0.5em;
-      border-top: 1px solid #1a1a1a;
-      border-bottom: 1px solid #1a1a1a;
+      border-top: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
     }
     th {
-      border-top: 1px solid #1a1a1a;
+      border-top: 1px solid currentColor;
       padding: 0.25em 0.5em 0.25em 0.5em;
     }
     td {
@@ -157,6 +144,12 @@
       text-decoration: none;
     }
     span.smallcaps{font-variant: small-caps;}
+    em, em em em, em em em em em {
+      font-style: italic;
+    }
+    em em, em em em em {
+      font-style: normal;
+    }
     div.columns{display: flex; gap: 1.5em;}
     div.column{flex: auto;}
     @media screen {
@@ -257,6 +250,26 @@
     }
     div.csl-indent {
       margin-left: 2em;
+    }@media print {
+      html {
+        color-scheme: light only;
+      }
+      html, body, pre, code {
+        background-color: transparent;
+      }
+      body, a, a:visited, blockquote {
+        color: black;
+      }
+      pre, code {
+        padding: 0;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
     }  </style>
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
@@ -824,10 +837,10 @@ ambiguity term over <span class="math inline">\(Q\)</span>, given in .
 <code>Agent.decide</code> selects the candidate action minimizing this
 quantity.</p>
 </div>
-<p><span id="eq:expected-free-energy"><span class="math display">\[
-G(\text{action}) = \mathrm{KL}\!\left[Q(o \mid \text{action}) \,\|\,
-P(o)\right] + \mathrm{H}\!\left[Q(o \mid \text{action})\right]
-\qquad{(1)}\]</span></span></p>
+<p><span id="eq:expected-free-energy"><span
+class="math display">\[G(\text{action}) = \mathrm{KL}\!\left[Q(o \mid
+\text{action}) \,\|\, P(o)\right] + \mathrm{H}\!\left[Q(o \mid
+\text{action})\right]\qquad{(1)}\]</span></span></p>
 <p>Both terms of eq. <a href="#eq:expected-free-energy">1</a> are
 ordinary, exactly-computable closed forms — the univariate Gaussian
 KL-divergence and the univariate Gaussian differential entropy — and
@@ -884,10 +897,10 @@ minimizing <span class="math inline">\(G\)</span> against a
 <strong>shared, environment-mediated</strong> substrate — the pheromone
 field (<code>src/template_formal/colony/pheromone.py</code>). This is
 exactly the bridge Ehresmann and Vanbremeersch’s Memory Evolutive
-Systems framework (<span class="citation"
-data-cites="ehresmann2007memory">Ehresmann and Vanbremeersch (<a
-href="index.html#ref-ehresmann2007memory" role="doc-biblioref">2007</a>)</span>)
-is built to describe: a hierarchy in which lower-level components
+Systems framework <span class="citation"
+data-cites="ehresmann2007memory">(<a href="index.html#ref-ehresmann2007memory"
+role="doc-biblioref">Ehresmann and Vanbremeersch 2007</a>)</span> is
+built to describe: a hierarchy in which lower-level components
 (individual agents, each running its own local free-energy minimization)
 interact through a shared structure to produce higher-level, emergent
 organizational patterns, formalized category-theoretically as colimits
