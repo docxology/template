@@ -1235,7 +1235,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-11-11T08:19:55Z",
+      "checked_at": "2026-12-04T03:31:08Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/reports/manuscript_composition.json:$.combined_size_bytes",
@@ -1244,11 +1244,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "18620"
+      "value": "18588"
     },
     {
       "active": true,
-      "checked_at": "2026-11-11T08:19:55Z",
+      "checked_at": "2026-12-04T03:31:08Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/reports/manuscript_composition.json:$.combined_size_bytes (numeric variant)",
@@ -1257,11 +1257,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "186.2"
+      "value": "185.88"
     },
     {
       "active": true,
-      "checked_at": "2026-08-14T14:20:53Z",
+      "checked_at": "2026-12-04T03:31:08Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/reports/manuscript_composition.json:$.ordered_inputs[0].size_bytes",
@@ -1270,11 +1270,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "1175"
+      "value": "1179"
     },
     {
       "active": true,
-      "checked_at": "2026-08-14T14:20:53Z",
+      "checked_at": "2026-12-04T03:31:08Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/reports/manuscript_composition.json:$.ordered_inputs[0].size_bytes (numeric variant)",
@@ -1283,7 +1283,7 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "11.75"
+      "value": "11.79"
     },
     {
       "active": true,
@@ -1339,7 +1339,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-10-17T02:27:10Z",
+      "checked_at": "2026-12-04T03:31:08Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/reports/manuscript_composition.json:$.ordered_inputs[2].size_bytes",
@@ -1348,11 +1348,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "2095"
+      "value": "2097"
     },
     {
       "active": true,
-      "checked_at": "2026-10-17T02:27:10Z",
+      "checked_at": "2026-12-04T03:31:08Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/reports/manuscript_composition.json:$.ordered_inputs[2].size_bytes (numeric variant)",
@@ -1361,7 +1361,7 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "20.95"
+      "value": "20.97"
     },
     {
       "active": true,
@@ -1391,7 +1391,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-10-17T02:27:10Z",
+      "checked_at": "2026-12-04T03:31:08Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/reports/manuscript_composition.json:$.ordered_inputs[3].size_bytes",
@@ -1400,11 +1400,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "2495"
+      "value": "2503"
     },
     {
       "active": true,
-      "checked_at": "2026-10-17T02:27:10Z",
+      "checked_at": "2026-12-04T03:31:08Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/reports/manuscript_composition.json:$.ordered_inputs[3].size_bytes (numeric variant)",
@@ -1413,7 +1413,7 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "24.95"
+      "value": "25.03"
     },
     {
       "active": true,
@@ -1443,7 +1443,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-10-17T02:27:10Z",
+      "checked_at": "2026-12-04T03:31:08Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/reports/manuscript_composition.json:$.ordered_inputs[4].size_bytes",
@@ -1452,11 +1452,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "2139"
+      "value": "2153"
     },
     {
       "active": true,
-      "checked_at": "2026-10-17T02:27:10Z",
+      "checked_at": "2026-12-04T03:31:08Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/reports/manuscript_composition.json:$.ordered_inputs[4].size_bytes (numeric variant)",
@@ -1465,11 +1465,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "21.39"
+      "value": "21.53"
     },
     {
       "active": true,
-      "checked_at": "2026-10-17T02:27:10Z",
+      "checked_at": "2026-12-04T03:31:08Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/reports/manuscript_composition.json:$.ordered_inputs[5].size_bytes",
@@ -1478,11 +1478,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "3705"
+      "value": "3643"
     },
     {
       "active": true,
-      "checked_at": "2026-10-17T02:27:10Z",
+      "checked_at": "2026-12-04T03:31:08Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/reports/manuscript_composition.json:$.ordered_inputs[5].size_bytes (numeric variant)",
@@ -1491,7 +1491,7 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "37.05"
+      "value": "36.43"
     },
     {
       "active": true,
@@ -1521,7 +1521,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-10-17T02:27:10Z",
+      "checked_at": "2026-12-04T03:31:08Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/reports/manuscript_composition.json:$.ordered_inputs[6].size_bytes",
@@ -1530,11 +1530,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "2099"
+      "value": "2101"
     },
     {
       "active": true,
-      "checked_at": "2026-10-17T02:27:10Z",
+      "checked_at": "2026-12-04T03:31:08Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/reports/manuscript_composition.json:$.ordered_inputs[6].size_bytes (numeric variant)",
@@ -1543,7 +1543,7 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "20.99"
+      "value": "21.01"
     },
     {
       "active": true,
