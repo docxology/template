@@ -11,6 +11,7 @@ from typing import Any, Iterable
 
 import yaml
 
+from infrastructure.core.determinism import is_deterministic_requested
 from infrastructure.core.project_paths import resolve_source_manuscript_dir
 from infrastructure.core.pipeline.artifacts import (
     STABLE_OUTPUT_INVENTORY_MODE,
@@ -24,6 +25,7 @@ from infrastructure.validation.evidence_registry import (
     VerifiedEvidenceRegistry,
     _canonical_number_token,
     _csv_source_field,
+    _evidence_checked_at,
     _is_numeric_cell,
     _normalize_occurrence_path,
     _number_to_string,
@@ -315,10 +317,14 @@ def _register_numbers_from_json(
     except (OSError, json.JSONDecodeError):
         return
     relative = _relative_to_project(json_path, project_root)
+    deterministic = is_deterministic_requested()
+    checked_at = None
     for value_path, value in _walk_json(payload):
         if isinstance(value, bool):
             continue
         if isinstance(value, int | float):
+            if checked_at is None or not deterministic:
+                checked_at = _evidence_checked_at()
             registry.add(
                 EvidenceFact(
                     kind="number",
@@ -327,6 +333,7 @@ def _register_numbers_from_json(
                     source_path=str(relative),
                     source_field=value_path,
                     source_tier="generated_metric" if relative.parts[:1] == ("output",) else "data_source",
+                    checked_at=checked_at,
                 )
             )
 

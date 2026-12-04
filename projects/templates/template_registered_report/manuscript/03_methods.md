@@ -37,7 +37,7 @@ The analysis plan is fixed before execution:
 
 ## Deterministic demonstration data
 
-Because this is a template, the "data collection" stage is a seeded synthetic
+Because this is a template, the “data collection” stage is a seeded synthetic
 generator (`generate_demo_dataset`), **not** a real study. It draws `n = 24`
 control observations from `Normal(0, 1)` and `n = 24` treatment observations
 from `Normal(0.8, 1)` using a single seeded generator, so the entire dataset is
