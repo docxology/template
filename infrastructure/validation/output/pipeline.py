@@ -238,6 +238,7 @@ def validate_evidence_registry(
     project_root: Path,
     manuscript_dir: Path,
     *,
+    repo_root: Path | None = None,
     output_inventory_mode: OutputInventoryMode = STABLE_OUTPUT_INVENTORY_MODE,
 ) -> tuple[bool, list[str]]:
     """Validate manuscript evidence tokens against project artifact provenance."""
@@ -264,7 +265,9 @@ def validate_evidence_registry(
     write_evidence_registry_report(project_root / "output", registry)
     error_issues: list[str] = []
     warning_issues: list[str] = []
-    for source_path in missing_evidence_source_paths(project_root, registry, repo_root=_REPO_ROOT):
+    for source_path in missing_evidence_source_paths(
+        project_root, registry, repo_root=_REPO_ROOT if repo_root is None else repo_root
+    ):
         error_issues.append(f"missing evidence source path: {source_path}")
     resolved_project_root = project_root.resolve()
     for path in markdown_files:
@@ -430,6 +433,7 @@ def execute_validation_pipeline(
         evidence_result, evidence_issues = validate_evidence_registry(
             project_root,
             manuscript_dir,
+            repo_root=repo_root,
             output_inventory_mode=inventory_mode,
         )
         results.append(("Evidence registry", evidence_result))
