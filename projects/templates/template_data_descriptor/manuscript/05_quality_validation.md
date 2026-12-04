@@ -25,7 +25,7 @@ several errors and warnings.
 
 A checksum is only meaningful if something checks it. `verify_descriptor_files()`
 recomputes the sha256 digest and data-row count of every declared file that is
-present on disk and compares them to the descriptor's declarations, reporting each
+present on disk and compares them to the descriptor’s declarations, reporting each
 file as `verified`, `checksum_mismatch`, `row_mismatch`, or `absent`. Files a
 descriptor references but does not bundle are reported as `absent` rather than as
 failures — verification is asserted only for bytes that are actually present, which
@@ -35,17 +35,17 @@ is what makes the metadata-only release boundary honest.
 both files verify, declared and actual row counts agree, and each recomputed
 checksum matches its declaration, so the readiness score is unpenalised.
 
-![Descriptor↔file verification: declared versus recomputed row counts and checksum agreement per file, from `verify_descriptor_files()`. Both shipped fixture files verify against their bytes on disk; the title reports the descriptor's readiness score. If a fixture file were edited without updating the descriptor, the corresponding row would flip to a mismatch status and the test suite would fail.](../output/figures/checksum_verification.png){#fig:checksum_verification}
+![Descriptor↔file verification: declared versus recomputed row counts and checksum agreement per file, from `verify_descriptor_files()`. Both shipped fixture files verify against their bytes on disk; the title reports the descriptor’s readiness score. If a fixture file were edited without updating the descriptor, the corresponding row would flip to a mismatch status and the test suite would fail.](../output/figures/checksum_verification.png){#fig:checksum_verification}
 
 ## Machine-readable release manifest
 
-`build_release_bundle_manifest()` packages the above into a deterministic,
-JSON-ready manifest containing the schema fingerprint, per-file checksums and row
-counts, field-level unit/bounds/enumeration summaries, provenance steps, and the
-readiness verdict — carrying metadata and checksums, never the dataset bytes. The
-thin script
+The release manifest records the schema fingerprint, per-file checksums and row
+counts, field constraints, provenance steps, and the readiness verdict.
+
+`build_release_bundle_manifest()` produces this deterministic JSON-ready record
+without including the dataset bytes. The
 [`scripts/generate_release_artifacts.py`](../scripts/generate_release_artifacts.py)
-writes this manifest (plus the readiness report and constraint summary) under
+script writes the manifest, readiness report, and constraint summary to
 `output/reports/` for pre-publication review.
 
 ## Validation evidence

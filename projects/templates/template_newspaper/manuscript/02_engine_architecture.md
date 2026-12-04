@@ -26,7 +26,7 @@ lighthouse and redwood engravings (Pillow), the weather, tide and crab-landings
 charts (Matplotlib), and the colour display-ad graphics. It writes deterministic
 PNGs that `components` later places.
 
-`components` builds the flowables that live *inside* a column: a story's
+`components` builds the flowables that live *inside* a column: a story’s
 headline, byline and body; a raised drop cap; a pull quote; a ruled box; a data
 table; a figure with its cutline. `furniture` draws the elements that are
 *placed* rather than flowed: the nameplate and its ears, the section banner, the
@@ -35,7 +35,7 @@ folio, the hairline column rules, and the spanning lead headline.
 `layout` is the bridge. For each page it draws the furniture (which returns the
 y-coordinate where the column grid begins), constructs the column frames —
 including an optional narrow rail and the room reserved for a spanning headline
-— and pours whole flowables into the frames with ReportLab's `Frame.addFromList`
+— and pours whole flowables into the frames with ReportLab’s `Frame.addFromList`
 without paragraph splitting. Heading-and-opening groups move together to the
 next column. Content that does not fit is returned and reported as an *over-set*
 page rather than silently dropped.

@@ -71,4 +71,13 @@ This file contains LaTeX packages and commands that are automatically injected i
 % unicode-math falls back to lmroman text font which lacks several glyphs
 % and emits "Missing character" warnings on every \mid in math mode.
 \setmathfont{latinmodern-math.otf}
+
+% Keep the mechanism-demo caption ahead of its interpretation.
+\usepackage{placeins}
+
+% Keep interword gaps distinguishable in the Formal manuscript PDF.
+\AtBeginDocument{%
+  \spaceskip=3.6pt plus 1.5pt\relax
+  \hyphenpenalty=10000\relax
+}
 ```
