@@ -112,8 +112,7 @@ def shared_hydration_writer_values(scope: str, values: dict[str, Any]) -> dict[s
     if scope != _PROSE_SCOPE:
         return values
     if values.keys() != _PROSE_VARIABLE_TYPES.keys() or any(
-        type(values[key]) is not expected
-        for key, expected in _PROSE_VARIABLE_TYPES.items()
+        type(values[key]) is not expected for key, expected in _PROSE_VARIABLE_TYPES.items()
     ):
         raise ValueError("Prose hydration needs the exact original typed variables")
     if any(not math.isfinite(value) for value in values.values() if type(value) is float):
