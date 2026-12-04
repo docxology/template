@@ -8,6 +8,23 @@ on:
         required: false
         type: string
         default: ""
+      root-policy-mode:
+        description: Root review mode for the separately authorized signed review branch
+        type: choice
+        options: ["off", "collect", "author"]
+        default: "off"
+      root-policy-source-sha:
+        description: For Root review only, the exact signed dispatch commit
+        type: string
+        default: ""
+      root-policy-review-template-path:
+        description: Author mode only, the committed Root review template path
+        type: string
+        default: ""
+      root-policy-review-template-sha256:
+        description: Author mode only, the committed review template SHA256
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -17,13 +34,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  root-policy-review:
+    name: Authorized Root policy branch review
+    if: inputs.root-policy-mode == 'collect' || inputs.root-policy-mode == 'author'
+    uses: ./.github/workflows/root-policy-branch-review.yml
+    permissions:
+      contents: read
+    with:
+      source_sha: ${{ inputs.root-policy-source-sha }}
+      mode: ${{ inputs.root-policy-mode }}
+      review_template_path: ${{ inputs.root-policy-review-template-path }}
+      review_template_sha256: ${{ inputs.root-policy-review-template-sha256 }}
+      coverage_project: ${{ inputs.coverage-project }}
+
   select:
+    if: inputs.root-policy-mode == 'off'
     name: Source-derived coverage roster
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       matrix: ${{ steps.roster.outputs.matrix }}
     steps:
+      - name: Reject Root review input on an ordinary coverage dispatch
+        if: inputs.root-policy-source-sha != '' || inputs.root-policy-review-template-path != '' || inputs.root-policy-review-template-sha256 != ''
+        shell: bash
+        run: |
+          echo 'Root review inputs require an explicit Root policy mode' >&2
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -50,6 +87,7 @@ jobs:
           PYTHON
 
   coverage:
+    if: inputs.root-policy-mode == 'off'
     name: Own coverage (${{ matrix.name }})
     needs: select
     strategy:
@@ -65,7 +103,7 @@ jobs:
 
   coverage-complete:
     name: Public exemplar coverage complete
-    if: always()
+    if: always() && inputs.root-policy-mode == 'off'
     needs: [select, coverage]
     runs-on: ubuntu-24.04
     timeout-minutes: 5

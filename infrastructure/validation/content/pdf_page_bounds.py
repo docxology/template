@@ -211,6 +211,49 @@ def _collect_text_findings_pdfplumber(
     return findings
 
 
+def _has_independent_text_runs(page: Any) -> bool:
+    """Use font advances only for single-show text objects without spacing overrides."""
+    contents = page.get_contents()
+    if contents is None:
+        return False
+    shown = False
+    for _, operator in contents.operations:
+        if operator in {b"Do", b"TJ", b"'", b'"', b"Tc", b"Tw", b"Tz", b"Ts", b"Tr", b"W", b"W*"}:
+            return False
+        if operator == b"BT":
+            shown = False
+        elif operator == b"Tj":
+            if shown:
+                return False
+            shown = True
+    return True
+
+
+def _last_glyph_origin_x(
+    text: str, cm: list[float], tm: list[float], font_dict: Any, font_size: float, origin_x: float
+) -> float:
+    """Estimate the last glyph's origin for simple ASCII runs in the pypdf fallback."""
+    from pypdf.generic._font import Font
+
+    run = text.rstrip()
+    if (
+        len(run) < 2
+        or not run.isascii()
+        or not run.isprintable()
+        or font_dict is None
+        or font_dict.get("/Subtype") not in ("/Type1", "/TrueType")
+        or font_dict.get("/Encoding") not in (None, "/StandardEncoding", "/WinAnsiEncoding")
+    ):
+        return origin_x
+    if not math.isclose(cm[1] * tm[0] + cm[3] * tm[1], 0.0, abs_tol=1e-8):
+        return origin_x
+    font = Font.from_font_resource(font_dict)
+    if not all(char in font.character_widths for char in run):
+        return origin_x
+    advance = font.get_text_width(run[:-1]) * font_size / 1000
+    return origin_x + (cm[0] * tm[0] + cm[2] * tm[1]) * advance
+
+
 def _collect_text_findings_pypdf(
     reader: Any,
     page_boxes: list[tuple[float, float, float, float]],
@@ -222,8 +265,9 @@ def _collect_text_findings_pypdf(
     for page_number, page in enumerate(reader.pages, start=1):
         x0, y0, x1, y1 = page_boxes[page_number - 1]
         clipped: list[tuple[str, str]] = []
+        independent_runs = _has_independent_text_runs(page)
 
-        def visitor(text: str, cm: list[float], tm: list[float], _font_dict: Any, _font_size: float) -> None:
+        def visitor(text: str, cm: list[float], tm: list[float], font_dict: Any, font_size: float) -> None:
             if not text or not text.strip():
                 return
             tx = float(tm[4])
@@ -249,6 +293,10 @@ def _collect_text_findings_pypdf(
                 reasons.append(f"y={py:.1f}<{y0:.1f}")
             if py > y1 + tolerance_pt:
                 reasons.append(f"y={py:.1f}>{y1:.1f}")
+            if not reasons and independent_runs:
+                end_x = _last_glyph_origin_x(text, cm, tm, font_dict, font_size, px)
+                if end_x < x0 - tolerance_pt or end_x > x1 + tolerance_pt:
+                    reasons.append(f"last glyph x={end_x:.1f} outside [{x0:.1f}, {x1:.1f}]")
             if reasons:
                 clipped.append((text.strip(), ", ".join(reasons)))
 

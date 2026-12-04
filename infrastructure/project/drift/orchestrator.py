@@ -38,11 +38,12 @@ _ROOT_REUSABLE_HELPER_MIN_FUNCTIONS = 4
 _ROOT_REUSABLE_HELPER_MIN_LINES = 1
 
 
-def _is_skipped_script(path: Path) -> bool:
-    name = path.name
+def _is_skipped_script(relative_path: Path) -> bool:
+    """Recognize exemptions relative to the scanned scripts directory."""
+    name = relative_path.name
     if name.startswith("_") or name == "__init__.py":
         return True
-    parts = path.parts
+    parts = relative_path.parts
     if "fixtures" in parts:
         return True
     return False
@@ -123,8 +124,6 @@ def _is_subprocess_scheduler(path: Path, source: str, *, line_count: int) -> boo
 
 def _analyze_script(path: Path, repo_root: Path) -> tuple[str | None, str | None]:
     """Return (severity, message) if the script violates thin-orchestrator rules."""
-    if _is_skipped_script(path):
-        return None, None
     source = path.read_text(encoding="utf-8")
     try:
         ast.parse(source, filename=str(path))
@@ -182,7 +181,11 @@ def _analyze_script(path: Path, repo_root: Path) -> tuple[str | None, str | None
 def _iter_script_files(scripts_dir: Path) -> list[Path]:
     if not scripts_dir.is_dir():
         return []
-    return sorted(p for p in scripts_dir.rglob("*.py") if p.is_file())
+    return sorted(
+        path
+        for path in scripts_dir.rglob("*.py")
+        if path.is_file() and not _is_skipped_script(path.relative_to(scripts_dir))
+    )
 
 
 def check_project_scripts(

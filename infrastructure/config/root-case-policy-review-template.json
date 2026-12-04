@@ -27212,14 +27212,15 @@
     },
     {
       "path": "tests/infra_tests/reporting/test_native_browser_scientific_structure.py",
-      "source_sha256": "aaa4db17604fc973439c2d10c8d62db699dc4424e3057f3efa9a173be0324e85",
+      "source_sha256": "386e2d9d545ce76e7a436dc7887731ccf1eacd99b55303a76ca89c695dc699f3",
       "families": [
         "tests/infra_tests/reporting/test_native_browser_scientific_structure.py::test_actual_original_source_receipts_and_portable_replay",
         "tests/infra_tests/reporting/test_native_browser_scientific_structure.py::test_actual_source_census_retains_unknown_descendants_and_footnotes",
         "tests/infra_tests/reporting/test_native_browser_scientific_structure.py::test_actual_structure_and_alpha_browser_controls",
-        "tests/infra_tests/reporting/test_native_browser_scientific_structure.py::test_forged_semantic_witness_rejection_needs_original_launch_custody"
+        "tests/infra_tests/reporting/test_native_browser_scientific_structure.py::test_forged_semantic_witness_rejection_needs_original_launch_custody",
+        "tests/infra_tests/reporting/test_native_browser_scientific_structure.py::test_shared_html_figure_sizing_keeps_narrow_figures_proportional"
       ],
-      "family_observations_sha256": "1abac785f1b62811951821af00089b894dc743517cba87bb02bf3afb053a9ecc",
+      "family_observations_sha256": "9dfcb86070f6b9e198b59e179e82ed02fedc7ac2ee17cd1cc726439057c61e8c",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -27244,13 +27245,42 @@
             "chrome-renderer",
             "native-format-python"
           ]
+        },
+        {
+          "id": "tests/infra_tests/reporting/test_native_browser_scientific_structure.py::test_shared_html_figure_sizing_keeps_narrow_figures_proportional",
+          "lane": "core",
+          "obligations": [
+            "pandoc",
+            "chrome-renderer",
+            "native-format-python"
+          ]
         }
       ],
       "evidence": [
         {
           "line": 1,
           "path": "tests/infra_tests/reporting/test_native_browser_scientific_structure.py",
-          "source_sha256": "aaa4db17604fc973439c2d10c8d62db699dc4424e3057f3efa9a173be0324e85"
+          "source_sha256": "386e2d9d545ce76e7a436dc7887731ccf1eacd99b55303a76ca89c695dc699f3"
+        },
+        {
+          "line": 381,
+          "path": "tests/infra_tests/reporting/test_native_browser_scientific_structure.py",
+          "source_sha256": "386e2d9d545ce76e7a436dc7887731ccf1eacd99b55303a76ca89c695dc699f3"
+        },
+        {
+          "line": 395,
+          "path": "tests/infra_tests/reporting/test_native_browser_scientific_structure.py",
+          "source_sha256": "386e2d9d545ce76e7a436dc7887731ccf1eacd99b55303a76ca89c695dc699f3"
+        },
+        {
+          "line": 403,
+          "path": "tests/infra_tests/reporting/test_native_browser_scientific_structure.py",
+          "source_sha256": "386e2d9d545ce76e7a436dc7887731ccf1eacd99b55303a76ca89c695dc699f3"
+        },
+        {
+          "line": 408,
+          "path": "tests/infra_tests/reporting/test_native_browser_scientific_structure.py",
+          "source_sha256": "386e2d9d545ce76e7a436dc7887731ccf1eacd99b55303a76ca89c695dc699f3"
         }
       ]
     },
@@ -29244,7 +29274,7 @@
     },
     {
       "path": "tests/infra_tests/reporting/test_native_pdf_source_witness.py",
-      "source_sha256": "c2f20228a43bf98abbde4824ac7dcbf274c3e317e2f91891790daab63cf675b5",
+      "source_sha256": "9657da96ee13dcda1a0c5ebd4e652e80566af9b068b85ba52cacb00888984fd3",
       "families": [
         "tests/infra_tests/reporting/test_native_pdf_source_witness.py::test_actual_source_positioned_repeated_math_and_changed_equation",
         "tests/infra_tests/reporting/test_native_pdf_source_witness.py::test_actual_valid_pdf_native_source_controls",
@@ -29259,7 +29289,7 @@
         "tests/infra_tests/reporting/test_native_pdf_source_witness.py::test_tex_comments_and_verbatim_do_not_execute_embedded_commands",
         "tests/infra_tests/reporting/test_native_pdf_source_witness.py::test_unknown_tex_command_survives_even_if_reader_would_drop_it"
       ],
-      "family_observations_sha256": "134216571a22b77cc7e8f48a8530b8f1b7e5ec399502f7f008ba184f69c53248",
+      "family_observations_sha256": "df8c7f1941640f3f2706385c378ea897f26d364a3553b341cb837b244855a737",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -29348,7 +29378,22 @@
         {
           "line": 1,
           "path": "tests/infra_tests/reporting/test_native_pdf_source_witness.py",
-          "source_sha256": "c2f20228a43bf98abbde4824ac7dcbf274c3e317e2f91891790daab63cf675b5"
+          "source_sha256": "9657da96ee13dcda1a0c5ebd4e652e80566af9b068b85ba52cacb00888984fd3"
+        },
+        {
+          "line": 272,
+          "path": "tests/infra_tests/reporting/test_native_pdf_source_witness.py",
+          "source_sha256": "9657da96ee13dcda1a0c5ebd4e652e80566af9b068b85ba52cacb00888984fd3"
+        },
+        {
+          "line": 273,
+          "path": "tests/infra_tests/reporting/test_native_pdf_source_witness.py",
+          "source_sha256": "9657da96ee13dcda1a0c5ebd4e652e80566af9b068b85ba52cacb00888984fd3"
+        },
+        {
+          "line": 282,
+          "path": "tests/infra_tests/reporting/test_native_pdf_source_witness.py",
+          "source_sha256": "9657da96ee13dcda1a0c5ebd4e652e80566af9b068b85ba52cacb00888984fd3"
         }
       ]
     },
@@ -38883,7 +38928,7 @@
     },
     {
       "path": "tests/infra_tests/validation/test_pdf_page_bounds.py",
-      "source_sha256": "a748563a8387f683018635865ca2cd0e1ed8b48aa164bf1774d7ca4403d9683b",
+      "source_sha256": "2a933f53a1fb3fc86a580de7ab34229a821fb3943e63c72b288690196e69d6e7",
       "families": [
         "tests/infra_tests/validation/test_pdf_page_bounds.py::test_clean_pdf_passes_page_bounds",
         "tests/infra_tests/validation/test_pdf_page_bounds.py::test_detects_off_bottom_clipped_body_line",
@@ -38891,21 +38936,45 @@
         "tests/infra_tests/validation/test_pdf_page_bounds.py::test_detects_right_edge_clipped_table_text",
         "tests/infra_tests/validation/test_pdf_page_bounds.py::test_preserves_beamer_first_page_navigation_and_catches_overflow",
         "tests/infra_tests/validation/test_pdf_page_bounds.py::test_stage04_validate_pdfs_rejects_out_of_bounds_manuscript_pdf",
+        "tests/infra_tests/validation/test_pdf_page_bounds.py::test_table_text_extent_respects_crop_and_transform",
         "tests/infra_tests/validation/test_pdf_page_bounds.py::test_xelatex_includefoot_fixes_off_crop_running_page_number"
       ],
-      "family_observations_sha256": "8bba34c81238979ebc4088e1f256ff5a96fcf617399819b65b6cc50556da0400",
+      "family_observations_sha256": "3820968da96ba091c719bca647f11bcaa0d45f926676c041183bc7e1154e16e6",
       "decision": {
         "lane": "core",
         "obligations": [
           "latex"
         ]
       },
-      "exceptions": [],
+      "exceptions": [
+        {
+          "id": "tests/infra_tests/validation/test_pdf_page_bounds.py::test_table_text_extent_respects_crop_and_transform",
+          "lane": "core",
+          "obligations": [
+            "python-format-distributions"
+          ]
+        }
+      ],
       "evidence": [
         {
           "line": 1,
           "path": "tests/infra_tests/validation/test_pdf_page_bounds.py",
-          "source_sha256": "a748563a8387f683018635865ca2cd0e1ed8b48aa164bf1774d7ca4403d9683b"
+          "source_sha256": "2a933f53a1fb3fc86a580de7ab34229a821fb3943e63c72b288690196e69d6e7"
+        },
+        {
+          "line": 76,
+          "path": "tests/infra_tests/validation/test_pdf_page_bounds.py",
+          "source_sha256": "2a933f53a1fb3fc86a580de7ab34229a821fb3943e63c72b288690196e69d6e7"
+        },
+        {
+          "line": 88,
+          "path": "tests/infra_tests/validation/test_pdf_page_bounds.py",
+          "source_sha256": "2a933f53a1fb3fc86a580de7ab34229a821fb3943e63c72b288690196e69d6e7"
+        },
+        {
+          "line": 100,
+          "path": "tests/infra_tests/validation/test_pdf_page_bounds.py",
+          "source_sha256": "2a933f53a1fb3fc86a580de7ab34229a821fb3943e63c72b288690196e69d6e7"
         }
       ]
     },

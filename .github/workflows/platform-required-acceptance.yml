@@ -1105,6 +1105,7 @@ jobs:
           repo-root: ${{ github.workspace }}
           directory: ${{ github.workspace }}/output/readiness/failed-native-transport
           kind: failed-native
+          cell: ${{ matrix.cell }}
           # Failure evidence, not a primary acceptance index. Every one of this
           # workflow's 31 failures retained its transport and then expired after
           # one day before anyone read it, so the refusal that blocks every

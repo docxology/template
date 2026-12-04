@@ -70,6 +70,13 @@ figcaption {
   }
 }
 
+@media screen and (max-width: 800px) {
+  /* Keep resized figures proportional when the reading column constrains their width. */
+  figure img:not(table img) {
+    height: auto !important;
+  }
+}
+
 h1, h2, h3, h4, h5, h6 {
   color: #2c3e50;
   border-bottom: 2px solid #3498db;
