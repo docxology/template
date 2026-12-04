@@ -1,78 +1,433 @@
-name: Public exemplar coverage
+name: Bond Utilities original provider rehearsal
 
 on:
   workflow_dispatch:
-    inputs:
-      coverage-project:
-        description: Optional exact public qualified project; empty measures the complete Source roster
-        required: false
-        type: string
-        default: ""
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
-  group: public-exemplar-coverage-${{ github.run_id }}
+  group: bond-utilities-producer-e3b4af7-template-sync-fix
   cancel-in-progress: false
 
 jobs:
-  select:
-    name: Source-derived coverage roster
+  producer:
+    if: >-
+      github.repository == 'docxology/template' &&
+      github.repository_id == '1040231275' &&
+      github.ref == 'refs/heads/review/bond-utilities-producer-e3b4af7-template-sync-fix' &&
+      github.workflow_ref == 'docxology/template/.github/workflows/public-exemplar-coverage.yml@refs/heads/review/bond-utilities-producer-e3b4af7-template-sync-fix' &&
+      github.event_name == 'workflow_dispatch' &&
+      github.actor == 'docxology' &&
+      github.actor_id == '6911384' &&
+      github.triggering_actor == 'docxology' &&
+      github.event.sender.type == 'User' &&
+      github.run_attempt == '1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      matrix: ${{ steps.roster.outputs.matrix }}
+    timeout-minutes: 22
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up stock CPython 3.14.10
+        id: stock
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
         with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup-python-env
-      - run: uv sync --locked
-      - name: Select the exact public Source roster
-        id: roster
-        env:
-          COVERAGE_PROJECT: ${{ inputs.coverage-project }}
-        run: |
-          .venv/bin/python - <<'PYTHON' >> "$GITHUB_OUTPUT"
-          import json, os, re
-          from pathlib import PurePosixPath
-          from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
-          requested = os.environ["COVERAGE_PROJECT"]
-          if requested and requested not in PUBLIC_PROJECT_NAMES:
-              raise SystemExit("coverage-project must be an exact canonical public qualified name")
-          selected = (requested,) if requested else PUBLIC_PROJECT_NAMES
-          rows = [{"name": PurePosixPath(project).name, "project": project} for project in selected]
-          if (not rows or len({row["name"] for row in rows}) != len(rows)
-              or any(re.fullmatch(r"[A-Za-z0-9_-]+", row["name"]) is None for row in rows)):
-              raise SystemExit("public coverage artifact names must be nonempty, unique and path-free")
-          print("matrix=" + json.dumps({"include": rows}, separators=(",", ":")))
-          PYTHON
+          python-version: '3.14.10'
+          architecture: x64
+          check-latest: false
+          token: ''
 
-  coverage:
-    name: Own coverage (${{ matrix.name }})
-    needs: select
-    strategy:
-      fail-fast: false
-      max-parallel: 4
-      matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
-    uses: ./.github/workflows/exemplar-coverage.yml
-    permissions:
-      contents: read
-    with:
-      coverage-project: ${{ matrix.project }}
-      artifact-name: public-exemplar-coverage-${{ matrix.name }}
-
-  coverage-complete:
-    name: Public exemplar coverage complete
-    if: always()
-    needs: [select, coverage]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - name: Require the complete selected matrix
+      - name: Admit the signed source and pinned public tools
+        shell: bash
         env:
-          NEEDS_JSON: ${{ toJson(needs) }}
+          PY314: ${{ steps.stock.outputs.python-path }}
+          GIT_TERMINAL_PROMPT: '0'
+          GIT_CONFIG_GLOBAL: /dev/null
+          GIT_CONFIG_NOSYSTEM: '1'
+          GIT_ALLOW_PROTOCOL: https
+          GIT_NO_LAZY_FETCH: '1'
         run: |
-          jq -e 'type == "object" and keys == ["coverage", "select"]
-            and all(.[]; .result == "success")' <<< "$NEEDS_JSON"
+          set -euo pipefail
+          umask 077
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ && "$GITHUB_WORKFLOW_SHA" == "$GITHUB_SHA" ]]
+          [[ "$GITHUB_ACTOR_ID" == 6911384 && "$GITHUB_RUN_ATTEMPT" == 1 ]]
+          work="$RUNNER_TEMP/bond-utilities-rehearsal"
+          mkdir "$work"
+          mkdir "$work"/{host,provider,bin,home,cache,matplotlib,logs,evidence,diagnostics}
+          base=b069e44e7a632e4941c8153ae5be9b51b8c9f2df
+          source=e3b4af733c714da8fcef96f108c872c9f40f3fc0
+          host=https://github.com/docxology/template.git
+          provider=https://github.com/docxology/bond-utilities.git
+          [[ "$(timeout 25s git ls-remote --refs "$host" refs/heads/main)" == "$base"$'\trefs/heads/main' ]]
+          git -C "$work/host" init --quiet --template=
+          git -C "$work/provider" init --quiet --template=
+          git -C "$work/host" remote add origin "$host"
+          timeout 35s git -C "$work/host" -c protocol.version=2 fetch --quiet --no-tags --depth=1 \
+            --filter=blob:none origin "$GITHUB_SHA:refs/rehearsal/head" "$base:refs/rehearsal/base"
+          timeout 35s git -C "$work/provider" -c protocol.version=2 fetch --quiet --no-tags --depth=1 \
+            "$provider" "$source:refs/rehearsal/provider"
+
+          "$PY314" -I -B - "$work" <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import platform
+          import subprocess
+          import sys
+          from urllib.parse import urlsplit
+          from urllib.request import urlopen
+
+          work = Path(sys.argv[1])
+          base = "b069e44e7a632e4941c8153ae5be9b51b8c9f2df"
+          base_tree = "72f2ab95fe9bb3e82b016cc9ec5bbfd560bccd5e"
+          source = "e3b4af733c714da8fcef96f108c872c9f40f3fc0"
+          source_tree = "4d1fbb8ffe6c1dcd6e6d2698acea20d6c8f583ad"
+          head = os.environ["GITHUB_SHA"]
+          ref = "refs/heads/review/bond-utilities-producer-e3b4af7-template-sync-fix"
+          workflow = ".github/workflows/public-exemplar-coverage.yml"
+          blobs = {
+              "pyproject.toml": "9a2b7d049ab71f80f1f81f247e901e6c16b8c706",
+              "uv.lock": "c5bd54a73db03f054e129a0068d25fc4d84c1ec6",
+              ".python-version": "93a848f9688291c7b2172cf99f133675225ad282",
+              "scripts/z_generate_manuscript_variables.py": "b4cf80a1afbca1c9136ec166b029984e3c56f9d3",
+              "docs/manuscript/config.yaml": "3140ce2e1fda28e12d07d12691157a9b67e0a9a9",
+              "docs/manuscript/03_results.md": "8628167380a2bee0d434accb80cc4f8e816c81a5",
+              "docs/manuscript/references.bib": "8c4c5835e90de91c3a536fcc0659ed0c187622ca",
+          }
+
+          def git_at(location, *args):
+              return subprocess.check_output(["git", "-C", str(work / location), *args], timeout=12).decode().strip()
+
+          def public(path):
+              with urlopen("https://api.github.com/" + path, timeout=14) as response:
+                  assert urlsplit(response.geturl()).hostname == "api.github.com"
+                  body = response.read(128 * 1024 + 1)
+              assert 0 < len(body) <= 128 * 1024
+              return json.loads(body)
+
+          def verified(repo, commit, tree):
+              original = public(f"repos/{repo}/git/commits/{commit}")
+              assert original["sha"] == commit and original["tree"]["sha"] == tree
+              assert original["verification"]["verified"] is True and original["verification"]["reason"] == "valid"
+              return original
+
+          run_id = int(os.environ["GITHUB_RUN_ID"])
+          run = public(f"repos/docxology/template/actions/runs/{run_id}")
+          assert (run["id"], run["run_attempt"], run["event"], run["workflow_id"]) == (run_id, 1, "workflow_dispatch", 386203295)
+          assert (run["repository"]["id"], run["repository"]["full_name"]) == (1040231275, "docxology/template")
+          assert (run["path"], run["head_branch"], run["head_sha"]) == (workflow, ref.removeprefix("refs/heads/"), head)
+          for actor in (run["actor"], run["triggering_actor"]):
+              assert (actor["id"], actor["login"], actor["type"]) == (6911384, "docxology", "User")
+
+          host_tree = git_at("host", "rev-parse", f"{head}^{{tree}}")
+          assert [parent["sha"] for parent in verified("docxology/template", head, host_tree)["parents"]] == [base]
+          assert git_at("host", "rev-parse", f"{base}^{{tree}}") == base_tree
+          assert git_at("host", "rev-parse", f"{base}:{workflow}") == "39af9fac5269a164040a40e0192bd12e3c97e2e2"
+          assert git_at("host", "diff-tree", "-r", "--name-status", "--no-commit-id", base, head) == f"M\t{workflow}"
+          verified("docxology/bond-utilities", source, source_tree)
+          assert git_at("provider", "rev-parse", f"{source}^{{tree}}") == source_tree
+          for path, blob in blobs.items():
+              assert git_at("provider", "rev-parse", f"{source}:{path}") == blob
+          assert not git_at("provider", "ls-tree", source, "manuscript", "output")
+
+          assert (platform.python_implementation(), platform.python_version(), platform.system(), platform.machine()) == (
+              "CPython", "3.14.10", "Linux", "x86_64"
+          )
+          assert sys.implementation.cache_tag == "cpython-314" and "t" not in sys.abiflags
+          with Path(sys.executable).resolve().open("rb") as executable:
+              executable_digest = hashlib.file_digest(executable, "sha256").hexdigest()
+          assert executable_digest == "ee456eb76dd1a7a1b86a41a8002901f24a7b7ae9ca89ea8ceae77dc5a9f94cba"
+          origin = {
+              "host": {"repository": "docxology/template", "run": run_id, "attempt": 1, "workflow_id": 386203295,
+                       "actor_id": 6911384, "source_commit": head, "source_tree": host_tree,
+                       "workflow_blob": git_at("host", "rev-parse", f"{head}:{workflow}")},
+              "provider": {"repository": "docxology/bond-utilities", "commit": source, "tree": source_tree,
+                           "source_blobs": blobs},
+              "python": {"version": platform.python_version(), "executable_sha256": executable_digest,
+                         "role": "stock-3.14-control"},
+              "runner_image": {"os": os.environ.get("ImageOS"), "version": os.environ.get("ImageVersion")},
+          }
+          (work / "origin.json").write_text(json.dumps(origin, sort_keys=True) + "\n", encoding="utf-8")
+          PY
+
+          timeout 25s git -C "$work/provider" -c core.hooksPath=/dev/null checkout --quiet --detach "$source"
+          [[ -d "$work/provider/docs/manuscript" && ! -e "$work/provider/output" ]]
+          curl -qfsSL --retry 1 --proto '=https' --proto-redir '=https' --max-time 30 \
+            --max-filesize 25000000 -o "$work/uv.tar.gz" \
+            https://github.com/astral-sh/uv/releases/download/0.13.12/uv-x86_64-unknown-linux-gnu.tar.gz
+          (
+            cd "$work"
+            sha256sum --check --strict <<'CHECKSUM'
+          0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee  uv.tar.gz
+          CHECKSUM
+            tar -xzf uv.tar.gz --no-same-owner --strip-components=1 -C bin uv-x86_64-unknown-linux-gnu/uv
+          )
+          [[ "$("$work/bin/uv" --version)" == 'uv 0.13.12'* ]]
+
+      - name: Run the native gate and reproduce the four original outputs
+        id: native
+        shell: bash
+        env:
+          PY314: ${{ steps.stock.outputs.python-path }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/bond-utilities-rehearsal"
+          provider="$work/provider"
+          phase=setup
+          report_failure() {
+            printf 'Bond Utilities phase %s exited with status %s\n' "$phase" "$1"
+            "$PY314" -I -B - "$work" "$phase" "$1" <<'PY'
+          import json
+          from pathlib import Path
+          import re
+          import sys
+
+          work, phase, status = Path(sys.argv[1]), sys.argv[2], int(sys.argv[3])
+          expected = {
+              "setup", "provider-sync", "provider-build", "pytest", "isolate-pytest-output", "producer-first",
+              "isolate-first-output", "producer-second", "gate-env-sync", "gate-env-build", "gate-tools",
+              "ruff-check", "ruff-format", "mypy", "seal",
+          }
+          assert phase in expected and 0 < status <= 255
+          log = work / "logs" / phase
+          tail = b""
+          if log.is_file() and log.resolve() == log:
+              with log.open("rb") as stream:
+                  length = stream.seek(0, 2)
+                  start = max(0, length - 256 * 1024)
+                  stream.seek(start)
+                  tail = stream.read(256 * 1024)
+              if start:
+                  tail = tail.partition(b"\n")[2]
+
+          observations = []
+
+          def add(kind, **fields):
+              row = {"kind": kind, **fields}
+              if row not in observations and len(observations) < 10:
+                  observations.append(row)
+
+          if status == 124:
+              add("command_timeout")
+          python_path = r"(?:src|scripts|tests)/[A-Za-z0-9_/-]{1,110}\.py"
+          for line in tail.decode("utf-8", errors="replace").splitlines():
+              if phase in {"provider-sync", "provider-build", "gate-env-sync", "gate-env-build", "gate-tools"}:
+                  option = re.fullmatch(r"error: unexpected argument '(--[a-z][a-z-]{0,49})' found", line)
+                  if option:
+                      add("unsupported_cli_option", option=option[1])
+                  for needle, kind in (
+                      ("no solution found", "dependency_resolution_failed"),
+                      ("lockfile needs to be updated", "lock_needs_refresh"),
+                      ("no compatible wheels", "compatible_wheel_missing"),
+                      ("failed to download", "public_download_failed"),
+                      ("failed to build", "package_build_failed"),
+                      ("hash mismatch", "distribution_hash_mismatch"),
+                  ):
+                      if needle in line.casefold():
+                          add(kind)
+              if phase == "pytest":
+                  failure = re.match(rf"^(FAILED|ERROR) ({python_path}(?:::[A-Za-z_][A-Za-z0-9_]{{0,99}}){{0,2}})", line)
+                  if failure:
+                      add("pytest_node", outcome=failure[1], node=failure[2])
+                  coverage = re.search(r"Required test coverage of 90(?:\.0+)?% not reached\. Total coverage: ([0-9]{1,3}(?:\.[0-9]{1,4})?)%", line)
+                  if coverage:
+                      add("coverage_below_floor", measured_percent=float(coverage[1]))
+              if phase in {"pytest", "producer-first", "producer-second"}:
+                  exception = re.match(r"^(?:E\s+)?(AssertionError|ImportError|ModuleNotFoundError|FileNotFoundError|PermissionError|ValueError):", line)
+                  if exception:
+                      add("python_exception", exception=exception[1])
+              if phase == "ruff-check":
+                  violation = re.match(r"^([A-Z]{1,4}[0-9]{2,4})\s", line)
+                  if violation:
+                      add("ruff_rule", code=violation[1])
+              if phase == "ruff-format":
+                  reformats = re.fullmatch(rf"Would reformat: ({python_path})", line)
+                  if reformats:
+                      add("ruff_format", file=reformats[1])
+              if phase == "mypy":
+                  error = re.fullmatch(rf"({python_path}):([0-9]{{1,6}})(?::[0-9]{{1,6}})?: error: .*?  \[([a-z][a-z-]{{0,49}})\]", line)
+                  if error:
+                      add("mypy_error", file=error[1], line=int(error[2]), code=error[3])
+
+          payload = {
+              "schema": "bond-utilities-native-failure-v1", "phase": phase, "exit_status": status,
+              "log_tail_bytes_examined": len(tail), "observations": observations,
+          }
+          encoded = (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode()
+          assert len(encoded) <= 4096
+          (work / "diagnostics" / "failure.json").write_bytes(encoded)
+          PY
+          }
+          trap 'status=$?; if (( status )); then report_failure "$status" || true; fi; exit "$status"' EXIT
+          cd "$provider"
+          clean=(env -i "HOME=$work/home" "PATH=$work/bin:/usr/bin:/bin" "UV_CACHE_DIR=$work/cache"
+            "UV_PYTHON=$PY314" UV_PYTHON_DOWNLOADS=never UV_DEFAULT_INDEX=https://pypi.org/simple
+            "LD_LIBRARY_PATH=${PY314%/bin/*}/lib" "MPLCONFIGDIR=$work/matplotlib" MPLBACKEND=Agg
+            PYTHONHASHSEED=0 NO_COLOR=1 TZ=UTC LC_ALL=C.UTF-8)
+          run() {
+            timeout --kill-after=10s "$1" "${clean[@]}" "${@:2}" >"$work/logs/$phase" 2>&1
+          }
+
+          # These exact public wheel hashes come from the signed Template base lock.
+          cat >"$work/tool-wheels.txt" <<'WHEELS'
+          ast-serialize @ https://files.pythonhosted.org/packages/c5/fa/da311559dd3dae9af5825cf21660775a929b970f72e3786af3f2cd667944/ast_serialize-0.13.1-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl --hash=sha256:9f99786e0d62082a5b121b3437f3167562133711df22128de1e9886f57f0b226
+          librt @ https://files.pythonhosted.org/packages/50/07/79007d2165f649ea93e08c0962d1d62c70af9cde77965255095bf9d96f9a/librt-0.16.0-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl --hash=sha256:ca8052401c55d7511dda6760719fda7618067e83535d7d0010096d216c34b667
+          mypy @ https://files.pythonhosted.org/packages/16/10/4192a5cea09ebbc41c534f57bd0d8f0fb42a8e810632cda6e37f072c59fd/mypy-2.4.1-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl --hash=sha256:beb254fec368c4e7f7f82a5f310c6470b893ec88a90b66426da971c6826b0453
+          mypy-extensions @ https://files.pythonhosted.org/packages/79/7b/2c79738432f5c924bef5071f933bcc9efd0473bac3b4aa584a6f7c1c8df8/mypy_extensions-1.1.0-py3-none-any.whl --hash=sha256:1be4cccdb0f2482337c4743e60421de3a356cd97508abadd57d47403e94f5505
+          pathspec @ https://files.pythonhosted.org/packages/ef/3c/2c197d226f9ea224a9ab8d197933f9da0ae0aac5b6e0f884e2b8d9c8e9f7/pathspec-1.0.4-py3-none-any.whl --hash=sha256:fb6ae2fd4e7c921a165808a552060e722767cfa526f99ca5156ed2ce45a5c723
+          ruff @ https://files.pythonhosted.org/packages/be/48/3df7d81249fd69ee6a49519b149fb5d11e13118fd7d0e8d65329a237087b/ruff-0.17.6-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl --hash=sha256:aa3b08254a732acba246891089a152c47c5733dc36b8ecb76ce8602f8326e5e4
+          types-pyyaml @ https://files.pythonhosted.org/packages/34/99/7e2c7c7202108220fb664ce4c5ac313a564ab5babb153516a3ac0ad8a681/types_pyyaml-6.0.12.20261030-py3-none-any.whl --hash=sha256:508cc80546918201026a955356222111224e1f4f7deab0b91f2a95933f764e67
+          typing-extensions @ https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8
+          WHEELS
+          printf '%s\n' setuptools==84.2.1 >"$work/build-constraints.txt"
+          # The project sync installs the unchanged locked dependencies. The pip
+          # interface supports pinning the build backend for the local editable.
+          phase=provider-sync
+          run 240s uv sync --locked --extra dev --no-install-project
+          phase=provider-build
+          run 75s uv pip install --python "$provider/.venv/bin/python" --no-deps \
+            --build-constraints "$work/build-constraints.txt" --editable .
+          phase=pytest
+          run 240s uv run --no-sync --offline --extra dev pytest tests/ --cov=src --cov-fail-under=90 \
+            --cov-report=term --cov-report="json:$work/coverage.json" --junitxml="$work/pytest.xml"
+
+          phase=isolate-pytest-output
+          [[ -d output && ! -L output ]]
+          mv output "$work/pytest-output"
+          phase=producer-first
+          run 60s uv run --no-sync --offline python scripts/z_generate_manuscript_variables.py
+          phase=isolate-first-output
+          mv output "$work/producer-first"
+          phase=producer-second
+          run 60s uv run --no-sync --offline python scripts/z_generate_manuscript_variables.py
+
+          phase=gate-env-sync
+          run 90s env "UV_PROJECT_ENVIRONMENT=$work/gate-env" uv sync --locked --offline --extra dev \
+            --no-install-project
+          phase=gate-env-build
+          run 60s uv pip install --offline --python "$work/gate-env/bin/python" --no-deps \
+            --build-constraints "$work/build-constraints.txt" --editable .
+          phase=gate-tools
+          run 90s uv pip install --python "$work/gate-env/bin/python" --no-index --no-deps --only-binary :all: \
+            --require-hashes --requirement "$work/tool-wheels.txt"
+          phase=ruff-check
+          run 30s "$work/gate-env/bin/ruff" check src/ scripts/
+          phase=ruff-format
+          run 30s "$work/gate-env/bin/ruff" format --check src/ scripts/
+          phase=mypy
+          run 90s "$work/gate-env/bin/mypy" src/ scripts/
+
+          phase=seal
+          git diff --exit-code --quiet HEAD
+          [[ "$(git rev-parse HEAD:uv.lock)" == c5bd54a73db03f054e129a0068d25fc4d84c1ec6 ]]
+          "${clean[@]}" .venv/bin/python -I -B - "$work" "$PY314" <<'PY'
+          import hashlib
+          from importlib import metadata
+          import io
+          import json
+          import math
+          from pathlib import Path
+          import subprocess
+          import sys
+          import xml.etree.ElementTree as ET
+
+          from PIL import Image
+
+          work = Path(sys.argv[1])
+          stock = Path(sys.argv[2]).resolve()
+          assert Path(sys._base_executable).resolve() == stock
+          assert sys.version_info[:3] == (3, 14, 10)
+
+          def read(path, limit):
+              assert path.is_file() and path.resolve() == path.absolute()
+              with path.open("rb") as stream:
+                  raw = stream.read(limit + 1)
+              assert 0 < len(raw) <= limit
+              return raw
+
+          coverage = json.loads(read(work / "coverage.json", 1 << 20))["totals"]
+          percent = coverage["percent_covered"]
+          assert type(percent) in (int, float) and math.isfinite(percent) and 90 <= percent <= 100
+          assert coverage["num_statements"] > 0 and coverage["num_branches"] > 0
+          report = ET.fromstring(read(work / "pytest.xml", 1 << 20))
+          tests = report.findall(".//testcase")
+          assert tests and all(test.find("failure") is None and test.find("error") is None for test in tests)
+          skipped = sum(test.find("skipped") is not None for test in tests)
+          passed = {test.attrib["name"] for test in tests if test.find("skipped") is None}
+          assert len(tests) > skipped and {
+              "test_writes_variables_and_figures", "test_figures_anchor_to_project_root_not_cwd", "test_no_figure_flag_renders_no_figures"
+          } <= passed
+
+          members = ("data/manuscript_variables.json", "figures/figure_registry.json",
+                     "figures/letter_frequency.png", "figures/mission_schedule.png")
+          produced = Path.cwd() / "output"
+          first = work / "producer-first"
+          for root in (produced, first):
+              assert set(path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file()) == set(members)
+          files = {name: read(produced / name, 1 << 20) for name in members}
+          assert sum(len(raw) for raw in files.values()) <= (2 << 20)
+          assert all(files[name] == read(first / name, 1 << 20) for name in members)
+          values = json.loads(files[members[0]])
+          assert len(values) == 27 and all(isinstance(value, str) and value for value in values.values())
+          assert (values["MISSION_CODENAME"], values["PACKAGE_VERSION"], values["COVERAGE_GATE_PERCENT"]) == ("Q-BRANCH", "0.3.0", "90")
+          registry = json.loads(files[members[1]])
+          labels = {"fig:freq": "letter_frequency.png", "fig:schedule": "mission_schedule.png"}
+          assert set(registry) == set(labels)
+          results = Path("docs/manuscript/03_results.md").read_text(encoding="utf-8")
+          image_sizes = {}
+          for label, name in labels.items():
+              entry = registry[label]
+              assert entry["filename"] == name and entry["alt_text"].strip()
+              assert entry["generated_by"] == "scripts/z_generate_manuscript_variables.py"
+              assert f"](../../output/figures/{name}){{#{label}" in results
+              with Image.open(io.BytesIO(files[f"figures/{name}"])) as image:
+                  assert image.format == "PNG" and all(16 <= side <= 3000 for side in image.size)
+                  image_sizes[f"output/figures/{name}"] = image.size
+                  image.verify()
+
+          evidence = work / "evidence"
+          receipt = json.loads(read(work / "origin.json", 8192))
+          receipt.update({
+              "schema": "bond-utilities-original-producer-v1",
+              "uv": "0.13.12",
+              "build_constraint": "setuptools==84.2.1",
+              "provider_dependencies": {name: metadata.version(name) for name in (
+                  "bond-utilities", "pytest", "pytest-cov", "coverage", "numpy", "matplotlib", "pyyaml", "pillow"
+              )},
+              "gate_tools": json.loads(subprocess.check_output([
+                  str(work / "gate-env/bin/python"), "-I", "-B", "-c",
+                  "import json; from importlib.metadata import version; print(json.dumps({n:version(n) for n in "
+                  "('ruff','mypy','types-pyyaml','librt','ast-serialize','mypy-extensions','pathspec','typing-extensions')}))",
+              ], timeout=15)),
+              "tool_input_sha256": hashlib.sha256(read(work / "tool-wheels.txt", 4096)).hexdigest(),
+              "gate": {"collected": len(tests), "skipped": skipped, "pytest_exit": 0, "ruff_check_exit": 0,
+                       "ruff_format_exit": 0, "mypy_exit": 0, "coverage_percent": percent, "branch_coverage_enabled": True},
+              "producer": {"passes": 2, "byte_identical": True, "variables": len(values), "png_sizes": image_sizes},
+              "artifacts": [],
+          })
+          for name, raw in files.items():
+              destination = evidence / "output" / name
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              destination.write_bytes(raw)
+              receipt["artifacts"].append({"path": f"output/{name}", "bytes": len(raw),
+                                           "sha256": hashlib.sha256(raw).hexdigest()})
+          manifest = (json.dumps(receipt, indent=2, sort_keys=True) + "\n").encode()
+          assert len(manifest) < 24 * 1024
+          (evidence / "receipt.json").write_bytes(manifest)
+          PY
+
+      - name: Retain the four original outputs and gate receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bond-utilities-e3b4af7-stock-314-originals-attempt-1
+          path: ${{ runner.temp }}/bond-utilities-rehearsal/evidence/
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Retain the bounded native failure receipt
+        if: failure() && steps.native.outcome == 'failure'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bond-utilities-e3b4af7-stock-314-native-failure-attempt-1
+          path: ${{ runner.temp }}/bond-utilities-rehearsal/diagnostics/failure.json
+          if-no-files-found: ignore
+          retention-days: 3
