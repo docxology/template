@@ -1,0 +1,375 @@
+name: Darwin Root cohort diagnostic
+
+on:
+  workflow_call:
+    inputs:
+      minor:
+        required: true
+        type: string
+      attempt:
+        required: true
+        type: string
+      repository-id:
+        required: true
+        type: string
+      workflow-id:
+        required: true
+        type: string
+      source-tree:
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+env:
+  UV_FROZEN: "true"
+  MPLBACKEND: Agg
+  OLLAMA_SKIP_TEST_MODEL_PULL: "1"
+
+jobs:
+  observe:
+    if: >-
+      (inputs.minor == '3.14' || inputs.minor == '3.15') &&
+      github.repository == 'docxology/template' && github.event_name == 'workflow_dispatch' &&
+      github.run_attempt == '1' && github.actor == 'docxology' && github.triggering_actor == 'docxology' &&
+      github.workflow_sha == github.sha &&
+      github.workflow_ref == 'docxology/template/.github/workflows/public-exemplar-coverage.yml@refs/heads/diagnostics/root-darwin-dual-minor-b069'
+    name: Darwin Root assignment ${{ matrix.shard }} (${{ inputs.minor }})
+    runs-on: macos-latest
+    # Keep the signed Darwin outer envelope. The prepared cohort has its own original 7,200-second window.
+    timeout-minutes: 180
+    permissions:
+      actions: read
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          submodules: true
+          persist-credentials: false
+      - uses: ./.github/actions/setup-python-env
+        with:
+          python-version: ${{ inputs.minor }}
+      - name: Prepare selected locked environment
+        env:
+          EXPECTED_MINOR: ${{ inputs.minor }}
+        run: uv sync --locked --inexact --group dev --group installed-build --group active-inference --group timeseries-bench --group rendering-pptx --python "$EXPECTED_MINOR"
+      - name: Bind this original macOS job to the same attempt
+        id: job
+        timeout-minutes: 3
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAN_ATTEMPT: ${{ inputs.attempt }}
+          EXPECTED_HOST: darwin
+          EXPECTED_MINOR: ${{ inputs.minor }}
+          ORIGINAL_ASSIGNMENT: ${{ matrix.shard }}
+        run: |
+          set -euo pipefail
+          [ "$PLAN_ATTEMPT" = "$GITHUB_RUN_ATTEMPT" ]
+          .venv/bin/python -I -B scripts/shell/read_root_cohort_clock.py --bind
+      - name: Prepare the genuine locked Active coverage environment
+        timeout-minutes: 10
+        run: |
+          .venv/bin/python -m venv --copies --without-pip projects/templates/template_active_inference/.venv
+          uv sync --project projects/templates/template_active_inference --locked --extra dev --python .venv/bin/python
+      - name: Prepare and verify the exact Darwin Lean toolchain
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ $(uname -s):$(uname -m) == Darwin:arm64 ]]
+          command -v zstd
+          bash scripts/shell/prepare_ci_lean.sh
+          export PATH="$HOME/.elan/bin:$PATH"
+          [[ $(command -v lake) == "$HOME/.elan/bin/lake" ]]
+          (
+            cd projects/templates/template_active_inference/lean
+            lake --version
+          )
+          printf '%s\n' "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Prepare exact Source-locked PDFium wheel fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          wheel=$(.venv/bin/python -B -m infrastructure.project.pdfium_fixture_preparation \
+            --repo-root "$PWD" --temporary-root "$RUNNER_TEMP")
+          echo "TEMPLATE_TEST_PDFIUM_WHEEL=$wheel" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/setup-acceptance-fixtures
+      - uses: ./.github/actions/setup-docs-lint
+      - uses: ./.github/actions/setup-acceptance-documents
+      - name: Prepare source-locked browser math dependencies
+        run: .venv/bin/python -m infrastructure.reporting.native_dependency_preparation --repo-root .
+      - uses: ./.github/actions/setup-acceptance-model
+      - name: Populate the locked Root collection fixture cache
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          interpreter="$PWD/.venv/bin/python"
+          fixture=$(mktemp -d "$RUNNER_TEMP/template-root-collection-cache.XXXXXX")
+          trap 'rm -r -- "$fixture"' EXIT
+          unset UV_FROZEN UV_OFFLINE UV_NO_SYNC VIRTUAL_ENV
+          UV_CACHE_DIR=$(uv cache dir)
+          export UV_CACHE_DIR
+          UV_PROJECT_ENVIRONMENT="$fixture/prepare" uv sync --project "$PWD" --locked --no-python-downloads \
+            --only-group dev --no-install-project --no-install-package desloppify --python "$interpreter"
+          echo "UV_CACHE_DIR=$UV_CACHE_DIR" >> "$GITHUB_ENV"
+      - name: Nominate the pinned Elan default in the Root execution account
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          select_default=(bash -s)
+          if [ "$RUNNER_OS" = Linux ]; then
+            select_default=(.venv/bin/python -m infrastructure.core.testing.ci_execution_user run
+              --state "$RUNNER_TEMP/template-ci-execution/state.json" -- "${select_default[@]}")
+          fi
+          "${select_default[@]}" <<'SELECT_LEAN_DEFAULT'
+          set -euo pipefail
+          test -z "${ELAN_TOOLCHAIN:-}"
+          pin=$(< projects/templates/template_active_inference/lean/lean-toolchain)
+          test "$pin" = "$(< projects/templates/template_formal/formal/lean/lean-toolchain)"
+          slot=${pin//\//--}
+          slot=${slot//:/---}
+          elan_home=${ELAN_HOME:-$HOME/.elan}
+          compiler="$elan_home/toolchains/$slot"
+          test "$(command -v elan)" = "$elan_home/bin/elan"
+          test -x "$compiler/bin/lean"
+          test -x "$compiler/bin/lake"
+          elan default "$pin"
+          pinless=$(mktemp -d "$RUNNER_TEMP/root-elan-default.XXXXXX")
+          trap 'rm -r -- "$pinless"' EXIT
+          (
+            cd "$pinless"
+            test "$(elan which lean)" = "$compiler/bin/lean"
+            test "$(elan which lake)" = "$compiler/bin/lake"
+          )
+          SELECT_LEAN_DEFAULT
+      - name: Verify the locked Root collection fixture offline
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          verify_command=(bash -s)
+          if [ "$RUNNER_OS" = Linux ]; then
+            verify_command=(.venv/bin/python -m infrastructure.core.testing.ci_execution_user run
+              --state "$RUNNER_TEMP/template-ci-execution/state.json" -- "${verify_command[@]}")
+          fi
+          "${verify_command[@]}" <<'VERIFY_ROOT_CACHE'
+          set -euo pipefail
+          fixture=$(mktemp -d "$RUNNER_TEMP/template-root-collection-cache.XXXXXX")
+          trap 'rm -r -- "$fixture"' EXIT
+          unset UV_FROZEN VIRTUAL_ENV
+          .venv/bin/python -m venv --without-pip --symlinks "$fixture/verify"
+          UV_PROJECT_ENVIRONMENT="$fixture/verify" uv sync --project "$PWD" --locked --offline --no-python-downloads \
+            --only-group dev --no-install-project --no-install-package desloppify --python "$fixture/verify/bin/python"
+          VERIFY_ROOT_CACHE
+      - name: Write immutable prepared Darwin readiness
+        timeout-minutes: 3
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_HOST: darwin
+          EXPECTED_MINOR: ${{ inputs.minor }}
+          ORIGINAL_ASSIGNMENT: ${{ matrix.shard }}
+          ORIGINAL_JOB: ${{ steps.job.outputs.job-id }}
+          READY_FILE: ${{ runner.temp }}/ready.json
+        run: .venv/bin/python -I -B scripts/shell/read_root_cohort_clock.py --publish
+      - name: Publish original prepared Darwin readiness
+        timeout-minutes: 3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: root-prepared-darwin-${{ inputs.minor }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/ready.json
+          if-no-files-found: error
+          overwrite: false
+          retention-days: 30
+      - name: Admit the prepared Darwin Root cohort
+        id: prepared
+        timeout-minutes: 55
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_HOST: darwin
+          EXPECTED_MINOR: ${{ inputs.minor }}
+          ORIGINAL_JOB: ${{ steps.job.outputs.job-id }}
+        run: .venv/bin/python -I -B scripts/shell/read_root_cohort_clock.py
+      - name: Observe and read one original assigned portion of the Root cohort
+        id: observe
+        shell: bash
+        env:
+          PILOT_READY_PROOF: ${{ steps.prepared.outputs.proof }}
+          PILOT_JOB_ID: ${{ steps.job.outputs.job-id }}
+          PILOT_REPOSITORY_ID: ${{ inputs.repository-id }}
+          PILOT_WORKFLOW_ID: ${{ inputs.workflow-id }}
+          PILOT_SOURCE_TREE: ${{ inputs.source-tree }}
+          PILOT_SHARD: ${{ matrix.shard }}
+          EXPECTED_MINOR: ${{ inputs.minor }}
+        run: |
+          set -euo pipefail
+          .venv/bin/python -B - <<'PYTHON'
+          from dataclasses import asdict
+          import json
+          import os
+          from pathlib import Path
+          import time
+          from infrastructure.project.public_acceptance_evidence import evidence_directory
+          from infrastructure.project.public_root_case_admission import load_policy
+          from infrastructure.project.public_root_case_census import produce_root_census
+          from infrastructure.project.public_root_case_contract import _artifact, _json, _root_identity
+          from infrastructure.project.public_root_chunk_pilot import (
+              SHARDS, RootPilotRun, observe_whole_units, produce_root_chunk_pilot, read_root_chunk_pilot,
+          )
+          from infrastructure.project.public_root_lane_contract import write
+          from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+
+          root = Path.cwd().resolve(strict=True)
+          readiness = root / "output/readiness"
+          proof = json.loads(os.environ["PILOT_READY_PROOF"])
+          job, shard = int(os.environ["PILOT_JOB_ID"]), int(os.environ["PILOT_SHARD"])
+          assert proof["platform"] == "darwin" and proof["repository"] == os.environ["GITHUB_REPOSITORY"]
+          assert proof["source_commit"] == os.environ["GITHUB_SHA"]
+          assert proof["run_id"] == int(os.environ["GITHUB_RUN_ID"])
+          assert proof["attempt"] == int(os.environ["GITHUB_RUN_ATTEMPT"])
+          minor = os.environ["EXPECTED_MINOR"]
+          assert minor in {"3.14", "3.15"} and proof["python_version"] == minor
+          assert len(proof["jobs"]) == 5 and proof["jobs"][shard]["job_id"] == job
+          policy, *_ = load_policy(SnapshotReader(root, operation_deadline=time.monotonic() + 20))
+          plan = RootPilotRun(
+              repository=os.environ["GITHUB_REPOSITORY"],
+              repository_id=int(os.environ["PILOT_REPOSITORY_ID"]),
+              workflow_id=int(os.environ["PILOT_WORKFLOW_ID"]),
+              workflow_run=int(os.environ["GITHUB_RUN_ID"]),
+              attempt=int(os.environ["GITHUB_RUN_ATTEMPT"]),
+              source_commit=os.environ["GITHUB_SHA"],
+              source_tree=os.environ["PILOT_SOURCE_TREE"],
+              policy_sha256=policy.sha256,
+              python_version=minor,
+              started_ns=proof["started_ns"],
+          )
+          plan.budget(time.time_ns())
+          admission = evidence_directory(root, readiness / "darwin-root-cohort-admission", fresh=True)
+          write(root, admission / "prepared.json", proof, _root_identity(root))
+          census = produce_root_census(root, readiness / "darwin-root-chunk-census",
+                                       timeout_seconds=min(660, plan.budget(time.time_ns())))
+          if census["exit_code"] != 0:
+              raise SystemExit(census["exit_code"])
+          if shard >= len(SHARDS):
+              binding, code = observe_whole_units(
+                  root, census_bundle=census, plan=plan, job_id=job, assignment=shard - len(SHARDS),
+              )
+              print(f"Original whole-unit assignment {shard}: {binding}, exit {code}")
+              raise SystemExit(code)
+          binding = produce_root_chunk_pilot(root, census_bundle=census, plan=plan, job_id=job, shard=shard)
+          retention_reader = SnapshotReader(root, operation_deadline=time.monotonic() + 20)
+          original = _json(_artifact(retention_reader, binding))
+          if original["exit_code"] != 0:
+              print(f"Original assignment {shard}: {binding}, exit {original['exit_code']}")
+              raise SystemExit(original["exit_code"])
+          reader = SnapshotReader(root, operation_deadline=time.monotonic() + plan.budget(time.time_ns()))
+          verified = read_root_chunk_pilot(reader, binding, plan, job_id=job, shard=shard)
+          plan.budget(time.time_ns())
+          write(root, readiness / "darwin-root-chunk-pilot/readback.json",
+                {"plan": asdict(plan), "job_id": job, "original": binding, "readback": verified},
+                _root_identity(root))
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as summary:
+              summary.write(f"Darwin {minor} original assignment {shard}: {verified['cases']} verified cases.\n")
+              summary.write("Diagnostic evidence only. Complete Root and release acceptance remain separate.\n")
+          PYTHON
+      - name: Stop only the owned model daemon and descendants
+        if: always()
+        shell: bash
+        run: |
+          python - <<'PYTHON'
+          import json, os, signal, subprocess, time
+          from pathlib import Path
+          def members(group):
+              rows = subprocess.check_output(["ps", "-axo", "pid=,pgid=,lstart=,stat="], text=True)
+              result = {}
+              for line in rows.splitlines():
+                  fields = line.split()
+                  if len(fields) >= 8 and int(fields[1]) == group and not fields[7].startswith("Z"):
+                      result[int(fields[0])] = " ".join(fields[2:7])
+              return result
+          directory = os.environ.get("TEMPLATE_ACCEPTANCE_MODEL_DIRECTORY")
+          owner = Path(directory) / "daemon-owner.json" if directory else None
+          if owner is not None and owner.is_file():
+              record = json.loads(owner.read_text())
+              group = record["pid"]
+              known = {int(pid): birth for pid, birth in record["members"].items()}
+              current = members(group)
+              if current:
+                  assert any(current.get(pid) == birth for pid, birth in known.items()), "Refuse an unverified or reused process group"
+                  known.update(current)
+                  os.killpg(group, signal.SIGTERM)
+                  deadline = time.monotonic() + 5
+                  while members(group) and time.monotonic() < deadline:
+                      time.sleep(0.1)
+                  current = members(group)
+                  if current:
+                      assert any(current.get(pid) == birth for pid, birth in known.items()), "Refuse a reused group during cleanup"
+                      os.killpg(group, signal.SIGKILL)
+                      deadline = time.monotonic() + 5
+                      while members(group) and time.monotonic() < deadline:
+                          time.sleep(0.1)
+                  assert not members(group), "Owned daemon descendants remain alive"
+              (Path(directory) / "daemon-cleanup.json").write_text(json.dumps({"owned_group": group, "live_members_remaining": members(group), "original_exit": 0}))
+          PYTHON
+      - name: Export original diagnostic records
+        id: export
+        if: always() && (steps.observe.outcome == 'success' || steps.observe.outcome == 'failure')
+        shell: bash
+        run: |
+          set -euo pipefail
+          .venv/bin/python -B - <<'PYTHON'
+          import os
+          from pathlib import Path
+          import tempfile
+          import time
+          from infrastructure.core.testing._ci_execution_files import _export
+
+          source = Path.cwd().resolve(strict=True) / "output/readiness"
+          temporary = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+          transport = Path(tempfile.mkdtemp(prefix="template-darwin-root-chunk-", dir=temporary))
+          destination = transport / "output/readiness"
+          deadline = time.monotonic() + 120
+          for name in ("darwin-root-cohort-admission", "darwin-root-chunk-census", "darwin-root-chunk-pilot"):
+              if (source / name).is_dir():
+                  target = destination / name
+                  target.mkdir(parents=True)
+                  _export(source / name, target, deadline)
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
+              output.write(f"directory={transport}\n")
+          PYTHON
+      - name: Retain original cohort assignment diagnostic evidence
+        if: always() && steps.export.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: darwin-root-cohort-pilot-${{ inputs.minor }}-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.export.outputs.directory }}/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Original designated macOS process and rendering obligations
+        if: always() && inputs.minor == '3.14' && matrix.shard == 4 && steps.prepared.outcome == 'success'
+        continue-on-error: true
+        run: >-
+          .venv/bin/python -m infrastructure.project.public_acceptance_auxiliary_cli
+          --gate root:macos:process --gate root:macos:rendering
+          --evidence-dir output/readiness/auxiliary-darwin
+      - name: Retain original designated macOS diagnostic audit
+        if: always() && inputs.minor == '3.14' && matrix.shard == 4 && steps.prepared.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: darwin-root-cohort-diagnostic-auxiliary-${{ github.run_id }}-${{ github.run_attempt }}
+          path: output/readiness/auxiliary-darwin/
+          if-no-files-found: error
+          retention-days: 30

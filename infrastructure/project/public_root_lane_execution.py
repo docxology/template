@@ -43,6 +43,8 @@ def _supervise(
     index: int,
     nodes: tuple[str, ...],
     started: float,
+    *,
+    credential_free: bool = False,
 ) -> ChunkObservation:
     # Queue/startup time consumes the same enclosing clock, never a fresh budget.
     launch = time.monotonic() - started
@@ -57,7 +59,7 @@ def _supervise(
             policy_id="root-v3-lane-chunk",
             source_path=__name__,
             timeout_seconds=remaining,
-            credential_free=spec["mode"] == "core",
+            credential_free=credential_free or spec["mode"] == "core",
         ),
     )
     return ChunkObservation(index, nodes, command, observed, remaining, launch, time.monotonic() - started)
