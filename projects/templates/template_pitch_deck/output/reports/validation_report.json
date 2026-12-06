@@ -247,16 +247,16 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 5.182502746582031
+      "total_size_mb": 5.182613372802734
     },
     "figures": {
       "files": 9,
-      "size_mb": 0.3766307830810547
+      "size_mb": 0.37664031982421875
     },
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 7,
-      "size_mb": 1.3558826446533203
+      "size_mb": 1.3558940887451172
     },
     "stable_inventory": {
       "categories": {
@@ -266,15 +266,15 @@
         },
         "figures": {
           "files": 9,
-          "size_bytes": 394926
+          "size_bytes": 394936
         },
         "pdf": {
           "files": 7,
-          "size_bytes": 1421746
+          "size_bytes": 1421758
         },
         "pptx": {
           "files": 6,
-          "size_bytes": 1229026
+          "size_bytes": 1229120
         },
         "release_bundle": {
           "files": 3,
@@ -295,7 +295,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 163,
-      "total_size_bytes": 5434248
+      "total_size_bytes": 5434364
     }
   },
   "recommendations": [],
@@ -310,8 +310,8 @@
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "e2ffe8ee50773384bd44cb4f6681e743e927f5890c4b4c32cd5d7d8c4d2b70a4",
-      "size_bytes": 55750
+      "sha256": "4454588506153f5653966f72d87160bc567be0fb5fc761652736397d06c806b5",
+      "size_bytes": 55913
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
@@ -374,7 +374,7 @@
       },
       "output": {
         "file_count": 163,
-        "sha256": "b65eb82386239ff1c24537d8103d11455f699c6dc1d7ba71f4e773af7472b41e"
+        "sha256": "a1a332bfc9b9b61363740e6d717c69c0f14b5e81db6fd34de3b6e1f508b3c7f1"
       },
       "source": {
         "file_count": 34,
@@ -382,7 +382,7 @@
       },
       "stage": {
         "file_count": 1788,
-        "sha256": "0b37d097389315ae09e43ae610d930335030870cf402e7147b94273b5e3680c3"
+        "sha256": "6a766142c7149c6496e7529da2448472f0aa89960e04ce1a1eca28defb663b14"
       }
     },
     "project": "templates/template_pitch_deck",
