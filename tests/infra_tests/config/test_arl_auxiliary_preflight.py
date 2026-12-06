@@ -106,17 +106,26 @@ def test_diagnostic_executes_the_complete_original_cell_then_a_strict_fresh_cons
     ]
     export = search_steps["Export original Linux readiness bytes for the artifact reader"]
     assert export == steps[export["name"]]
+    helper = search_steps["Pin the confined reader before execution-user handoff"]
     original_upload = search_steps["Retain original Search auxiliary audit"]
     summary = search_steps["Summarize original Search stage observations"]
     summary_upload = search_steps["Retain bounded Search diagnostics"]
     search_names = list(search_steps)
     positions = [search_names.index(step["name"]) for step in (export, original_upload, summary, summary_upload)]
     assert positions == sorted(positions)
-    assert original_upload["if"] == summary["if"]
+    job_steps = jobs["search-auxiliary-diagnostic"]["steps"]
+    handoff = next(step for step in job_steps if step.get("uses") == "./.github/actions/setup-ci-execution-user")
+    assert job_steps.index(helper) < job_steps.index(handoff) < job_steps.index(search_original)
+    assert helper["continue-on-error"] is True and helper["timeout-minutes"] == 1
+    assert 'git show "${GITHUB_SHA}:infrastructure/core/files/secure_write.py"' in helper["run"]
     assert "steps.search_original.outcome == 'failure'" in original_upload["if"]
     assert original_upload.get("continue-on-error", False) is False
     assert original_upload["with"]["include-hidden-files"] is True
     assert original_upload["with"]["retention-days"] == 1
+    assert "steps.search_summary_tools.outcome == 'success'" in summary["if"]
+    assert "steps.search_original.outcome == 'failure'" in summary["if"]
+    assert summary["run"].startswith("/usr/bin/python3 -I -S -B ")
+    assert "from infrastructure" not in summary["run"]
     assert summary["continue-on-error"] is True and summary["timeout-minutes"] == 1
     assert summary_upload["if"] == "${{ !cancelled() && steps.search_summary.outcome == 'success' }}"
     assert summary_upload["continue-on-error"] is True and summary_upload["timeout-minutes"] == 2
