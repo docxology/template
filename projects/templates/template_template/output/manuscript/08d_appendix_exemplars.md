@@ -9,8 +9,8 @@ The full public exemplar roster is: `templates/template_active_inference`, `temp
 
 | Project slug | Purpose | Highlights | Tests | Figures (Stage 02 hint) |
 |--------------|---------|------------|:-----:|:-----------------------|
-| `template_code_project` | Optimization tutorial | Convex demo figures, scripted tables | 258 discovered tests; 90% declared gate | Controlled matplotlib exports |
+| `template_code_project` | Optimization tutorial | Convex demo figures, scripted tables | 260 discovered tests; 90% declared gate | Controlled matplotlib exports |
 | `template_prose_project` | Prose-heavy workflow | Validates narrative-only repos | 165 | Lightweight / optional plots |
-| `template_autoresearch_project` | AutoResearch readiness | Planner + validation CLI | 318 | Readiness reports from Stage 02 |
+| `template_autoresearch_project` | AutoResearch readiness | Planner + validation CLI | 313 | Readiness reports from Stage 02 |
 
-**Meta manuscript location:** introspective study lives in `projects/templates/template_template/` beside the public exemplar set. Discovery now follows the typed `projects/` layout—`projects/templates/**` and `projects/active/**` are discovered/rendered, while `projects/working/**`, `projects/ongoing/**`, and `projects/archive/**` remain non-rendered—see root `CLAUDE.md` for invocation patterns (`resolve_project_root`).
+The meta manuscript lives in `projects/templates/template_template/` beside the public exemplar set. Discovery and rendering include `projects/templates/**` and optional `projects/active/**` by default. The root `AGENTS.md` describes qualified invocations for `projects/working/**`, `projects/ongoing/**`, and `projects/archive/**`.

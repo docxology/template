@@ -8,9 +8,9 @@
 
 ## Quick Start
 
-`run.sh` and `secure_run.sh` do **not** source this file — they bootstrap
-`uv` and delegate to `python -m infrastructure.orchestration`. Use the
-patterns below in backup, health-check, and other operational shell scripts.
+Use these patterns in backup, health-check and other operational scripts that
+source `bash_utils.sh`. The root pipeline wrappers use a prepared Python
+environment and delegate logging to Python orchestration. [Environment setup](../config-wizard.md)
 
 ```bash
 # Source the logging utilities (operational scripts only)
@@ -108,12 +108,15 @@ log_info "This appears in both terminal and log file"
 
 ```bash
 # Standard error handling with troubleshooting
-if ! uv run python scripts/pipeline/stage_03_render.py --project templates/template_code_project; then
-    log_pipeline_error "PDF Rendering" "PDF generation failed" $? \
+if uv run --no-sync python scripts/pipeline/stage_03_render.py --project templates/template_code_project; then
+    log_success "PDF rendering completed"
+else
+    status=$?
+    log_pipeline_error "PDF Rendering" "PDF generation failed" "$status" \
         "Check LaTeX installation" \
         "Verify manuscript files exist" \
         "Check figure references"
-    return 1
+    exit "$status"
 fi
 
 # Success logging with resource tracking
@@ -127,10 +130,10 @@ log_resource_usage "PDF Rendering" "$duration"
 ## Log File Format
 
 **Operational scripts** that source `bash_utils.sh` may write transcripts like the sample below.
-The **pipeline** log contract (stage banners, generic `[i/N]` — e.g. `[1/8]`–`[8/8]` for a core-only run, `[1/10]`–`[10/10]` full — plus Python orchestration output) lives in
-[output-design.md](output-design.md) — not in bash entry points.
+For the Python pipeline's stage banners and orchestration output, see
+[Logging output design](output-design.md).
 
-Example operational-script transcript:
+Example operational-script transcript from December 2025:
 
 ```
 ===========================================================

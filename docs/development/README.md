@@ -6,7 +6,10 @@
 
 ## Purpose
 
-The `development/` directory contains documentation for contributing to the project, understanding development standards, and working with the codebase.
+Start with [Contributing](contributing.md) for a checkout change and the
+[testing guide](testing/testing-guide.md) for a focused local check. The
+[CI guide](ci.md) explains hosted checks. The source-runtime and installed-wheel
+matrices below describe the evidence required for release qualification.
 
 ## Contents
 
@@ -24,6 +27,10 @@ The `development/` directory contains documentation for contributing to the proj
 | [`no-mocks-http-testing.md`](no-mocks-http-testing.md) | No-mocks HTTP testing with `pytest-httpserver` | Developers |
 | [`code-review-checklist.md`](code-review-checklist.md) | Eight-criterion review checklist | Reviewers |
 | [`validation_gates.md`](validation_gates.md) | Validation gate stages and enforcement | Developers |
+| [`ci.md`](ci.md) | Hosted CI and how to interpret its results | Contributors, maintainers |
+| [`public-runtime-matrix.md`](public-runtime-matrix.md) | Exact-source test and coverage acceptance across supported Python minors | Maintainers |
+| [`installed-wheel-matrix.md`](installed-wheel-matrix.md) | Installed Root and exemplar wheel acceptance | Maintainers |
+| [Release boundary](../maintenance/release-boundary.md) | Candidate metadata, required acceptance, tags, and publication | Maintainers |
 
 ## Quick Navigation
 

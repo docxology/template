@@ -73,7 +73,7 @@ For deeper guidance see [`docs/guides/getting-started.md`](docs/guides/getting-s
 
 **Fast local test loop:** after locked preparation, run the high-signal subset (`.venv/bin/python -m pytest tests/infra_tests/git_hook_smoke tests/infra_tests/core/test_pytest_orchestration.py tests/infra_tests/core/test_pipeline.py -q`) — see [`docs/operational/config/performance-optimization.md`](docs/operational/config/performance-optimization.md). Required `CI Gate` owns ordinary PR admission; complete Root/native acceptance is a separate release requirement, not the local edit loop.
 
-**Assistants and editors:** start with [`AGENTS.md`](AGENTS.md) for the repository contract and [`.agents/AGENTS.md`](.agents/AGENTS.md) for shared catalogs, workflows and local memory. [`CLAUDE.md`](CLAUDE.md) remains a command cheat sheet. For routable agent workflows, start at [`docs/prompts/SKILL.md`](docs/prompts/SKILL.md) and the generated skill index [`docs/_generated/skills_index.md`](docs/_generated/skills_index.md).
+**Assistants and editors** start with [`AGENTS.md`](AGENTS.md) for the repository contract and [`.agents/AGENTS.md`](.agents/AGENTS.md) for shared catalogs, workflows and local memory. The [workflow router](docs/prompts/SKILL.md) and [generated skill index](docs/_generated/skills_index.md) point to task-specific workflows.
 
 **Contributors and CI:** GitHub Actions, Dependabot, and PR/issue templates live under [`.github/GITHUB.md`](.github/GITHUB.md) ([agent entry point](.github/GITHUB.md#agent--automation-entry-point), doc map, CI inventory) and [`.github/AGENTS.md`](.github/AGENTS.md) (job names, thresholds, troubleshooting).
 
@@ -592,17 +592,12 @@ server support, persistent model/output volumes, and hot-reload. See
 
 ### Project Metadata Configuration
 
-Two configuration paths exist: edit `projects/{name}/manuscript/config.yaml`
-(recommended) **or** export `AUTHOR_NAME` / `AUTHOR_ORCID` / `AUTHOR_EMAIL` /
-`PROJECT_TITLE` / `DOI` environment variables (env vars override the YAML file).
-The YAML schema (paper title, authors with ORCID, publication DOI, keywords,
-optional LLM translations block) and a worked example are documented once in
-[`CLAUDE.md`](CLAUDE.md#configuration) and
-[`AGENTS.md`](AGENTS.md#configuration-system); both files also list every
-available field. See `projects/{name}/manuscript/config.yaml.example` for the full
-template. Applied configuration drives PDF metadata, LaTeX document properties
-(see [`docs/reference/copypasta.md`](docs/reference/copypasta.md) for preamble
-examples), generated file headers, and cross-reference systems.
+Set the title, authors, DOI, keywords, and output options in `config.yaml`
+beside the manuscript sources. The renderer discovers populated `manuscript/`
+or `docs/manuscript/` directories. The [configuration reference](AGENTS.md#configuration-system)
+describes supported options and runtime overrides. Use the
+[Code Project example](projects/templates/template_code_project/manuscript/config.yaml.example)
+to see how rendering, publication, and optional translation settings fit together.
 
 ### Forking an exemplar
 
@@ -709,7 +704,7 @@ The curated documentation map lives in
 map, not an exhaustive per-file inventory; generated counts and roster facts
 remain source-bound. Top-level entry points:
 
-- **System reference:** [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md), [`docs/AGENTS.md`](docs/AGENTS.md)
+- **System reference** in [`AGENTS.md`](AGENTS.md) and [`docs/AGENTS.md`](docs/AGENTS.md)
 - **Walkthroughs:** [`docs/guides/getting-started.md`](docs/guides/getting-started.md),
   [`docs/core/how-to-use.md`](docs/core/how-to-use.md) (12 skill levels),
   [`docs/reference/quick-start-cheatsheet.md`](docs/reference/quick-start-cheatsheet.md)
@@ -815,7 +810,7 @@ and CI-gated quality. Full benefits + rationale:
 
 | Task | Start here |
 | --- | --- |
-| **Assistants / editors** | [`.agents/AGENTS.md`](.agents/AGENTS.md), [`AGENTS.md`](AGENTS.md#for-assistants-and-automation), [`CLAUDE.md`](CLAUDE.md) |
+| **Assistants / editors** | [`AGENTS.md`](AGENTS.md#for-assistants-and-automation), [`.agents/AGENTS.md`](.agents/AGENTS.md) |
 | Write documents | [`docs/guides/getting-started.md`](docs/guides/getting-started.md), [`docs/usage/markdown-template-guide.md`](docs/usage/markdown-template-guide.md) |
 | Add figures | [`docs/guides/figures-and-analysis.md`](docs/guides/figures-and-analysis.md), [`docs/usage/visualization-guide.md`](docs/usage/visualization-guide.md) |
 | Fix issues | [`docs/operational/troubleshooting/README.md`](docs/operational/troubleshooting/README.md), [`docs/reference/faq.md`](docs/reference/faq.md) |

@@ -6,6 +6,10 @@
 **Host:** Daniel Friedman
 **Paper:** *A `template/` approach to Reproducible Generative Research: Architecture and Ergonomics from Configuration through Publication*
 
+These notes preserve the March 2026 demo commands and measurements. For the
+current setup and pipeline modes, see [Headless deployment](../CLOUD_DEPLOY.md)
+and the [pipeline guide](../RUN_GUIDE.md).
+
 ---
 
 ## Opening overview (first ~60s)

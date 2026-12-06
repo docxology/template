@@ -40,10 +40,16 @@ Package-level `infrastructure/*/AGENTS.md` files remain the in-tree API referenc
 
 ## Key Conventions
 
-- Each per-module guide in `guides/` covers: purpose, API, usage examples, and testing
-- All modules live in `infrastructure/` (Layer 1) and are project-agnostic; project-side examples use [`projects/templates/template_code_project/`](../../projects/templates/template_code_project/), active list → [_generated/active_projects.md](../_generated/active_projects.md)
-- Module development follows `../rules/infrastructure_modules.md` standards
-- 60% minimum test coverage for infrastructure modules
+- Per-module guides route readers to the owning package's README, AGENTS, or
+  skill. See the [infrastructure API reference](../reference/api-reference.md)
+  for generated public exports.
+- Layer 1 houses reusable packages and the
+  [exemplar-support tier](modules-guide.md). Use the
+  [public roster](../_generated/active_projects.md) for project-side examples.
+- Module development follows the
+  [infrastructure module standards](../rules/infrastructure_modules.md).
+- The 60% coverage floor applies to `infrastructure/` as a whole. See
+  [generated counts](../_generated/COUNTS.md) for the coverage gates.
 
 ## See Also
 

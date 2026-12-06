@@ -45,15 +45,13 @@ graph TD
 ### Step 1: Gather Information
 
 ```bash
-# System information
-python --version && uv --version
+# Installed interpreters and tools
+.venv/bin/python --version
+uv --version
 pandoc --version && xelatex --version
 
-# Environment
-env | grep -E "AUTHOR|PROJECT|DOI"
-
-# Dependency status
-uv tree
+# Validate the dependency lock without changing it
+uv lock --check
 ```
 
 ### Step 2: Reproduce the Issue

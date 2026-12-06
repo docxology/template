@@ -72,7 +72,7 @@ def classify_changed_paths(paths: Iterable[str]) -> TestImpactPlan:
             repository_control_changed = True
         if len(path.parts) >= 2 and path.parts[0] in {"fonds", "rules", "tools"} and path.parts[1] == "templates":
             resource_pool_changed = True
-        if path.name in {"AGENTS.md", "README.md", "CLAUDE.md", "TO-DO.md", "TODO.md"}:
+        if path.name in {"AGENTS.md", "README.md", "TO-DO.md", "TODO.md"}:
             documentation_changed = True
         if len(path.parts) >= 2 and path.parts[0] in {"projects", "fonds", "rules", "tools"}:
             if len(path.parts) > 1 and path.parts[1] in {

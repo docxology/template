@@ -5,7 +5,7 @@ Get up and running with the `template_advanced_literature_review` exemplar in ~5
 ## Prerequisites
 
 - Python 3.14 (3.14 and 3.15 are the supported minors)
-- [`uv`](https://github.com/astral-sh/uv) package manager (repo invariant — see the root `CLAUDE.md`)
+- [`uv`](https://github.com/astral-sh/uv) package manager (repo invariant — see the root `AGENTS.md`)
 - Git
 - Network access only if you intend to run `01_multi_phase_search.py` live; the default offline pipeline replays a tracked corpus snapshot
 - *(Optional)* a local [Ollama](https://ollama.com) server with `gemma3:4b` for the knowledge-graph and reproducibility stages

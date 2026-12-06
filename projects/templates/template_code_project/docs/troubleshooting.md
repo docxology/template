@@ -114,7 +114,7 @@ before compilation.
 
 ## `uv` command not found
 
-**Fix.** Install `uv` via the canonical installer (the repo invariant — see root `CLAUDE.md` — is `uv`-only; never bootstrap `uv` through `pip`):
+**Fix.** Install `uv` via the canonical installer (the repo invariant — see root `AGENTS.md` — is `uv`-only; never bootstrap `uv` through `pip`):
 
 ```bash
 # macOS / Linux

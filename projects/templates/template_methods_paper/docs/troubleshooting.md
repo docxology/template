@@ -98,7 +98,7 @@ repository root.
 ## `uv` command not found
 
 **Fix.** Install `uv` via the canonical installer (the repo invariant — see
-root `CLAUDE.md` — is `uv`-only; never bootstrap `uv` through `pip`):
+root `AGENTS.md` — is `uv`-only; never bootstrap `uv` through `pip`):
 
 ```bash
 Follow the [checksum-verified uv installation instructions](../../../../docs/operational/build/dependency-management.md#installing-uv),

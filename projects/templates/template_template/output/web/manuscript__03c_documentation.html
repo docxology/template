@@ -831,10 +831,9 @@ bottleneck; the Documentation Duality standard addresses this by
 providing pre-structured context at every directory level.</p>
 <p>Root <code>AGENTS.md</code> defines shared architectural and testing
 constraints. <code>.agents/</code> supplies generic skills, roles,
-workflows, and confined local state; <code>.agents/AGENTS.md</code>
+workflows, and confined local state. <code>.agents/AGENTS.md</code>
 documents that catalog. Per-directory <code>AGENTS.md</code> adds local
-contracts, and <code>README.md</code> supplies human navigation.
-<code>CLAUDE.md</code> is a client command reference.</p>
+contracts, and <code>README.md</code> supplies human navigation.</p>
 <h2 data-number="3.6" id="agentic-skill-architecture"><span
 class="header-section-number">3.6</span> Agentic Skill Architecture</h2>
 <p>The <a
@@ -923,13 +922,12 @@ encoded directly in version-controlled, co-located skill files that
 evolve with the codebase.</p>
 <h3 data-number="3.6.2" id="module-skill-coverage"><span
 class="header-section-number">3.6.2</span> Module Skill Coverage</h3>
-<p><code>discover_infrastructure_modules()</code> reports the actual
-<code>README.md</code>, <code>AGENTS.md</code>, <code>SKILL.md</code>,
-and <code>PAI.md</code> presence for each enumerated subdirectory.
+<p><code>discover_infrastructure_modules()</code> reports whether each
+enumerated subdirectory has <code>README.md</code>,
+<code>AGENTS.md</code>, and <code>SKILL.md</code>.
 <code>python -m infrastructure.skills</code> maintains the shared
-<code>.agents/skill_manifest.json</code>; module and public-exemplar
-skills participate independently of any editor. <code>PAI.md</code>
-provides an optional integration narrative.</p>
+<code>.agents/skill_manifest.json</code>. Module and public-exemplar
+skills participate independently of any editor.</p>
 <p>Promotion policy: new Layer‑1 directories must ship human +
 machine-readable docs (<code>README.md</code>, <code>AGENTS.md</code>)
 immediately; Tier‑3 SKILL assets follow once APIs stabilize.</p>

@@ -92,7 +92,7 @@ cd template
 
 **Already cloned?** Confirm you are in the repo root:
 ```bash
-ls run.sh AGENTS.md CLAUDE.md infrastructure/ projects/
+ls run.sh AGENTS.md infrastructure/ projects/
 ```
 
 All should exist. If not, `cd` to the repo root first.
@@ -179,7 +179,7 @@ separate; continue with the guide for your task.
 | **Developer** | [`docs/core/architecture.md`](docs/core/architecture.md) + [`docs/core/workflow.md`](docs/core/workflow.md) |
 | **Contributor** | [`docs/development/contributing.md`](docs/development/contributing.md) |
 | **Full system reference** | [`AGENTS.md`](AGENTS.md) |
-| **Command cheatsheet** | [`CLAUDE.md`](CLAUDE.md) |
+| **Command cheatsheet** | [Quick start cheatsheet](docs/reference/quick-start-cheatsheet.md) |
 | **All docs** | [`docs/documentation-index.md`](docs/documentation-index.md) |
 
 ---
@@ -252,4 +252,4 @@ CodeGraph/LEANN local-only wording precedent.
 
 ## Agent orientation ladder
 
-If you are an agent that just arrived: (1) what this is — read the top of this file; (2) what state is it in right now — [STATUS.md](STATUS.md), verified by `uv run python scripts/docgen/status_evidence.py --check`; (3) what to do next — [TO-DO.md](TO-DO.md), the single authoritative backlog, verified by `uv run python scripts/audit/check_backlog.py --strict`; (4) how to verify anything you touch — the commands in [CLAUDE.md](CLAUDE.md) and the doc gates in [docs/AGENTS.md](docs/AGENTS.md). Claims without a verification path in the docs are stale by definition — re-derive or remove.
+Start with the repository [AGENTS.md](AGENTS.md) and the closest `AGENTS.md` for the directory you are changing. Check the current evidence in [STATUS.md](STATUS.md) and work items in [TO-DO.md](TO-DO.md). Use the [run guide](docs/RUN_GUIDE.md) and the [documentation checks](docs/AGENTS.md) to verify your changes against their source.

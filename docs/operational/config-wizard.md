@@ -1,43 +1,24 @@
 # Environment setup
 
-There is no separate `template config wizard` CLI in this repository. Use the steps below for first-time or refreshed setups.
-
-## Baseline
-
-1. **Install [uv](https://docs.astral.sh/uv/)** and Python **3.10+** (see root [`pyproject.toml`](../../pyproject.toml) `requires-python`).
-2. From the repository root:
-
-   ```bash
-   uv sync
-   ```
-
-3. Run pipeline stage 0 (environment validation):
-
-   ```bash
-   uv run python scripts/pipeline/stage_00_setup.py --project template_code_project
-   ```
-
-   Replace `template_code_project` with your [`projects/`](../../projects/) directory name when applicable.
-
-## Configuration files
-
-- **Manuscript metadata:** `projects/{name}/manuscript/config.yaml` — authors, title, optional LLM blocks (see [`CLAUDE.md`](../../CLAUDE.md)).
-- **Example env vars:** [`infrastructure/config/.env.template`](../../infrastructure/config/.env.template) — copy patterns into a local `.env` if you use publishing APIs or secrets (optional).
-
-## Quick health check
+Prepare the workspace from the repository root before running `run.sh` or the environment validation stage. Install uv using the [dependency guide](build/dependency-management.md#installing-uv). The runtime floor and supported versions are in [Python runtime support](../maintenance/python-runtime-support.md).
 
 ```bash
+uv sync --locked
+bash scripts/shell/setup-system-deps.sh --check --prepared-python "$PWD/.venv/bin/python"
+uv run --no-sync python scripts/pipeline/stage_00_setup.py --project templates/template_code_project
 ./run.sh --help
 ```
 
-Shows the available subcommands and flags; confirms `uv` and Python are in place.
+The environment setup script verifies Python, the selected project's structure and prerequisites, and the system tools its render configuration needs. The script name uses the `stage_00` prefix. In the default pipeline it runs after output cleanup. To select a different project, use its qualified name from the [public exemplar roster](../_generated/active_projects.md) or the local project layout.
 
-## Optional tooling
+## Configuration files
 
-- **Docker:** [`docker.md`](docker.md) — compose profiles under `infrastructure/docker/`.
-- **Secure PDF pipeline:** [`secure_run.sh`](../../secure_run.sh) and [`infrastructure/config/secure_config.yaml`](../../infrastructure/config/secure_config.yaml).
+- `projects/<scope>/<name>/manuscript/config.yaml` holds manuscript metadata and rendering settings. See [Configuration](config/configuration.md).
+- Use the [environment variable template](../../infrastructure/config/.env.template) for optional credentials and provider settings. Keep actual values in the local environment or a private `.env` file.
 
-## See also
+## Related guides
 
-- [`RUN_GUIDE.md`](../RUN_GUIDE.md) — pipeline stages and flags.
-- [`runbook.md`](runbook.md) — operational checks.
+- [Headless deployment](../CLOUD_DEPLOY.md) covers system prerequisites and noninteractive runs.
+- [Docker operations](docker.md) covers running with Compose.
+- [Pipeline commands](../RUN_GUIDE.md) lists stages and flags.
+- [Operations runbook](runbook.md) covers operational checks and incident response.

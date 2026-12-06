@@ -1,5 +1,8 @@
 # Template Infrastructure Hardening Handoff
 
+> This handoff records the July 31, 2026 review. See the
+> [root backlog](../../TO-DO.md) for current work and verification commands.
+
 **Date:** 2026-07-31
 **Repository:** `https://github.com/docxology/template.git`
 **Published base commit:** `2dc88a7f6e740717b259b189c0cca10c5d24f501`

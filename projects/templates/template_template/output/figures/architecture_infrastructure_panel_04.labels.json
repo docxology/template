@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "png_sha256": "be98656dfaaf4b526f871f346ae5b5de4cd075738f7816a8e00c23b182fcf7a7",
+  "png_sha256": "86faa0367fb7d5b66c7d63eac420fec9293a021b491da508bd585bc4f4adcaf6",
   "width_px": 1700,
   "height_px": 1500,
   "dpi": 200,
@@ -29,11 +29,11 @@
       "minimum_label_px": 111.11111111111111
     },
     {
-      "text": "10 py\n[ARS\u00b7]",
+      "text": "10 py\n[ARS]",
       "bbox_px": [
-        263.0,
+        278.5,
         704.888889,
-        607.0,
+        591.5,
         927.111111
       ],
       "font_pixels": 111.11111111111111,
@@ -51,11 +51,11 @@
       "minimum_label_px": 111.11111111111111
     },
     {
-      "text": "14 py\n[ARS\u00b7]",
+      "text": "14 py\n[ARS]",
       "bbox_px": [
-        1093.0,
+        1108.5,
         704.888889,
-        1437.0,
+        1421.5,
         927.111111
       ],
       "font_pixels": 111.11111111111111,
@@ -73,7 +73,7 @@
       "minimum_label_px": 111.11111111111109
     },
     {
-      "text": "123 py\n[ARS\u00b7]",
+      "text": "126 py\n[ARS]",
       "bbox_px": [
         243.0,
         34.888889,
@@ -95,11 +95,11 @@
       "minimum_label_px": 111.11111111111109
     },
     {
-      "text": "9 py\n[ARS\u00b7]",
+      "text": "9 py\n[ARS]",
       "bbox_px": [
-        1093.0,
+        1110.5,
         34.888889,
-        1437.0,
+        1419.5,
         257.111111
       ],
       "font_pixels": 111.11111111111111,

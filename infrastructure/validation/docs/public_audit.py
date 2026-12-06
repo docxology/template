@@ -276,7 +276,6 @@ def _advisory_role(path: Path, repo_root: Path) -> str:
         return "inventory"
     if relative.startswith((".github/", "docs/rules/", "docs/security/")) or path.name in {
         "AGENTS.md",
-        "CLAUDE.md",
         "CONTRIBUTING.md",
         "MAINTAINERS.md",
         "SECURITY.md",

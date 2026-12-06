@@ -139,10 +139,9 @@ Query with targeted grep (`grep -A 5 "error" terminals/1.txt`) instead of loadin
 
 Persist learned preferences in a dedicated, reviewable memory file so subsequent
 sessions can retrieve them without silently rewriting governing instructions.
-In this template, use the gitignored
-`.cursor/hooks/state/continual-learning-memory.json` via
-`infrastructure.core.agent_memory`; never append learned rules to `AGENTS.md`,
-`CLAUDE.md`, or other tracked instruction files.
+In this template, use `infrastructure.core.agent_memory` to write local
+preferences to the gitignored `.agents/state/continual-learning-memory.json`.
+Use normal repository review for changes to `AGENTS.md`.
 
 ```python
 def remember_preference(key: str, value: str):

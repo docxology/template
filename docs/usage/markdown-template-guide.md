@@ -8,20 +8,10 @@ The bundled example uses numbered Markdown sections. For a standalone
 repository, keep that structure under `docs/manuscript/` and follow the
 [standalone manuscript contract](../guides/manuscript-semantics.md#standalone-manuscript-contract).
 
-> **Note:** The section file names, section labels (`{#sec:...}`), and the `eq:`/`fig:` labels listed throughout this guide are *illustrative naming patterns*, not the literal contents of any one exemplar. The canonical `template_code_project` ships `00_abstract.md`, `01_introduction.md`, `02_methodology.md`, `03_results.md`, `04_conclusion.md`, `05_experimental_setup.md`, `06_reproducibility.md`, `07_scope_and_related_work.md`, and `99_references.md` (plus `preamble.md`). List the real files for your checkout with `ls projects/templates/template_code_project/manuscript/`.
-
-### Core Sections (illustrative)
-
-1. **`manuscript/preamble.md`** - LaTeX preamble with styling and packages
-2. **`manuscript/00_abstract.md`** - Research overview and key contributions
-3. **`manuscript/01_introduction.md`** - Introduction with section references and overview
-4. **`manuscript/02_methodology.md`** - Mathematical framework with numbered equations
-5. **`manuscript/03_results.md`** - Results with figure and equation references
-6. **`manuscript/04_conclusion.md`** - Conclusion summarizing all contributions
-7. **`manuscript/05_experimental_setup.md`** - Experimental setup and methodology details
-8. **`manuscript/06_reproducibility.md`** - Reproducibility and code availability
-9. **`manuscript/07_scope_and_related_work.md`** - Scope and related work
-10. **`manuscript/99_references.md`** - Bibliography and references
+The [Code exemplar manuscript](../../projects/templates/template_code_project/manuscript/)
+shows the numbered sections, LaTeX preamble, and curated bibliography. Use
+the [numbering guide](manuscript-numbering-system.md) for optional sections,
+supplements, glossaries, and ordering rules. The labels below are examples.
 
 ## Cross-Referencing System
 
@@ -143,18 +133,19 @@ Scripts in the `scripts/` directory are **thin orchestrators** that:
 - **Generate** figures and data outputs
 - **Validate** that `projects/{name}/src/` integration works correctly
 
-**Example integration:**
+An example using the Code exemplar's prepared project environment:
 
 ```python
-# When the script adds its project root to sys.path, import the project package.
-from src.optimizer import compute_gradient, quadratic_function
+import matplotlib.pyplot as plt
+import numpy as np
+
+from template_code_project.core import compute_gradient, quadratic_function
 
 
 def generate_figure():
-    # Use projects/{name}/src/ methods for all computation
     data = [-2.0, -1.0, 0.0, 1.0, 2.0]
-    gradients = [compute_gradient([value])[0] for value in data]
-    objectives = [quadratic_function([value]) for value in data]
+    gradients = [compute_gradient(np.array([value]))[0] for value in data]
+    objectives = [quadratic_function(np.array([value])) for value in data]
 
     # Script handles visualization and output
     fig, ax = plt.subplots()
