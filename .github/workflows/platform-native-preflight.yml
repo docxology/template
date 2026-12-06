@@ -316,6 +316,17 @@ jobs:
       - name: Prepare the declared Java launcher
         run: sudo apt-get -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y --no-install-recommends default-jre-headless
       - uses: ./.github/actions/setup-acceptance-model
+      - name: Pin the confined reader before execution-user handoff
+        id: search_summary_tools
+        continue-on-error: true
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          directory="$RUNNER_TEMP/template-search-summary-tools"
+          mkdir -m 0700 -- "$directory"
+          git show "${GITHUB_SHA}:infrastructure/core/files/secure_write.py" > "$directory/secure_write.py"
       - uses: ./.github/actions/setup-ci-execution-user
         with:
           docker: 'false'
@@ -341,23 +352,32 @@ jobs:
           retention-days: 1
       - name: Summarize original Search stage observations
         id: search_summary
-        if: ${{ !cancelled() && (steps.search_original.outcome == 'success' || steps.search_original.outcome == 'failure') }}
+        if: >-
+          ${{ !cancelled() && steps.search_summary_tools.outcome == 'success'
+          && (steps.search_original.outcome == 'success' || steps.search_original.outcome == 'failure') }}
         continue-on-error: true
         timeout-minutes: 1
         shell: bash
         run: |
-          .venv/bin/python -I -B - <<'PYTHON'
+          /usr/bin/python3 -I -S -B - <<'PYTHON'
           import hashlib
           import json
           import os
           import re
+          import stat
+          import sys
           from pathlib import Path
 
-          from infrastructure.core.files.secure_write import atomic_write_text_confined, read_bytes_confined
-          from infrastructure.reporting.release_readiness_snapshot import json_object_from_bytes
+          temp = Path(os.environ["RUNNER_TEMP"])
+          tools = temp / "template-search-summary-tools"
+          identity = tools.lstat()
+          if not stat.S_ISDIR(identity.st_mode) or stat.S_IMODE(identity.st_mode) != 0o700 or identity.st_uid != os.geteuid():
+              raise SystemExit("Search summary helper must be a runner-owned private directory.")
+          sys.path.insert(0, str(tools))
+          from secure_write import atomic_write_text_confined, read_bytes_confined
 
           cell = "template_search_project"
-          export = Path(os.environ["TEMPLATE_CI_ARTIFACT_DIRECTORY"])
+          export = temp / "template-ci-execution" / "artifacts"
           original = export / "auxiliary-linux" / cell
           receipt_dir = Path("output/readiness/auxiliary-linux") / cell
           capabilities = ("retrieval", "fulltext", "local-synthesis")
@@ -380,13 +400,22 @@ jobs:
               "publisher requires a Radware browser CAPTCHA": "captcha",
           }
 
+          def unique_object(pairs):
+              result = {}
+              for key, value in pairs:
+                  if key in result:
+                      raise ValueError("Search diagnostic refuses duplicate JSON fields.")
+                  result[key] = value
+              return result
+
           def read(path, *, expected=None, limit=2 * 1024 * 1024):
               try:
                   raw = read_bytes_confined(export, path, max_bytes=limit)
                   digest = hashlib.sha256(raw).hexdigest()
                   if expected is not None and digest != expected:
                       return {}, None
-                  return json_object_from_bytes(raw), digest
+                  document = json.loads(raw, object_pairs_hook=unique_object)
+                  return (document, digest) if isinstance(document, dict) else ({}, None)
               except (OSError, ValueError, RecursionError):
                   return {}, None
 
@@ -498,7 +527,6 @@ jobs:
           content = json.dumps(summary, indent=2, sort_keys=True, allow_nan=False) + "\n"
           if len(content.encode()) > 64 * 1024:
               raise SystemExit("Search auxiliary summary exceeds its byte budget.")
-          temp = Path(os.environ["RUNNER_TEMP"])
           atomic_write_text_confined(temp, temp / "search-auxiliary-summary.json", content, mode=0o600)
           print(content, end="")
           PYTHON
