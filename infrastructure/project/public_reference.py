@@ -16,7 +16,6 @@ from infrastructure.core.pipeline.artifacts._inventory import collect_stable_out
 from infrastructure.core.pipeline.fingerprint_files import _relative_name
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.core.project_paths import resolve_source_manuscript_dir
-from infrastructure.project.public_acceptance_scope import RuntimeScope
 from infrastructure.project.public_reference_git import (
     GitReference,
     MAX_FILES,
@@ -166,7 +165,7 @@ class PublicReference:
         for relative, expected in self.directories:
             if _identity(_directory(self.reader, relative)) != expected:
                 raise ValueError("public source DATA directory changed after admission")
-        records, _ = _observe_reference(self.root, fingerprint=False)
+        records = _canonical_inventory(self.root)
         if records != self.records:
             raise ValueError("complete public source DATA inventory changed after admission")
         if inventory(self.root, self.commit, deadline) != self.git:
@@ -218,9 +217,9 @@ def admit_public_reference(
 
     if getattr(infrastructure, "__version__", None) != metadata["project"]["version"]:
         raise ValueError("public reference requires the actual selected SDK to match admitted Source metadata")
-    if RuntimeScope(root, "root").source_identity(path_admission=_path_admission(reader)) != expected_source_identity:
+    records, observed_source_identity = _observe_reference(root, fingerprint=True)
+    if observed_source_identity != expected_source_identity:
         raise ValueError("public reference source differs from its external admitted fingerprint")
-    records = _canonical_inventory(root)
     files = {relative for relative, kind, _ in records if kind in {"file", "deliverable"}}
     for project in PUBLIC_PROJECT_NAMES:
         base = root / "projects" / project
