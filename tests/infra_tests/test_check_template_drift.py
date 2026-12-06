@@ -344,7 +344,7 @@ def test_shared_template_truth_contract_rejects_roster_and_output_policy_drift(d
     templates.mkdir(parents=True)
     write_doc(templates / "AGENTS.md", "Twenty public canonical exemplar projects.\n")
     write_doc(templates / "DESIGN.md", "All eighteen public template exemplars.\n")
-    write_doc(tmp_path / "CLAUDE.md", "Never commit generated outputs to version control.\n")
+    write_doc(tmp_path / "AGENTS.md", "Never commit generated outputs to version control.\n")
 
     rep = drift_module.Report()
     drift_module.check_shared_template_truth_contract(tmp_path, rep)

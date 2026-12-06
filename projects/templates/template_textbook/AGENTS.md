@@ -103,8 +103,7 @@ The scaffold API is a separate authoring tool. Test generated draft outlines in 
   `gallery.py` + `gallery_specs.yaml`); `src/mermaid/` — diagrams.
 
 For monorepo-wide pipeline semantics, CI job names, and the two-layer
-architecture, see the root [`AGENTS.md`](https://github.com/docxology/template/blob/main/AGENTS.md) and
-[`CLAUDE.md`](https://github.com/docxology/template/blob/main/CLAUDE.md).
+architecture, see the root [`AGENTS.md`](https://github.com/docxology/template/blob/main/AGENTS.md).
 
 ## Tracked public exemplar
 

@@ -38,9 +38,9 @@ Module logic:
 
 Outputs (`output/figures/`):
 
-- `architecture_overview.png` — Two-Layer Architecture diagram with file counts and four-layer doc badges
+- `architecture_overview.png` — Two-Layer Architecture diagram with file counts and three-slot documentation badges
 - `pipeline_stages.png` — YAML-declared pipeline flow with stage descriptions
-- `module_inventory.png` — module file counts with graduated colour and [ARSP] badges
+- `module_inventory.png` — module file counts with graduated colour and `[ARS]` badges
 - `comparative_feature_matrix.png` — 14×10 capability heatmap with ✓/◐/— symbols
 
 

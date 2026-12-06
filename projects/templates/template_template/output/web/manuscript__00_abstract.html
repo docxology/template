@@ -813,7 +813,7 @@ and data-versioning tools track artifacts. <code>template/</code>
 combines those concerns with test and provenance gates by applying
 Infrastructure as Code to the research lifecycle. Its Two-Layer
 Architecture separates 31 infrastructure subdirectories (28 importable
-Python packages, ~1355 modules, validated by ~13,093 tests) from
+Python packages, ~1393 modules, validated by ~13,198 tests) from
 self-contained project workspaces. A YAML-declared pipeline (17 stages;
 10 in a default full run) coordinates environment checks, test
 execution, analysis, Pandoc/XeLaTeX rendering, SHA-256 hashing with
@@ -853,13 +853,13 @@ capabilities from versioned interfaces.</p>
 <code>templates/template_template</code>,
 <code>templates/template_textbook</code>) supplies heterogeneous
 control-positive layouts, including optimization
-(<code>template_code_project</code>, 258 discovered tests), prose
+(<code>template_code_project</code>, 260 discovered tests), prose
 (<code>template_prose_project</code>, 165 discovered tests), and
-AutoResearch readiness (<code>template_autoresearch_project</code>, 318
+AutoResearch readiness (<code>template_autoresearch_project</code>, 313
 discovered tests). Each declares the same 90% project-source floor and
 consumes the shared pipeline without project-to-project imports. This
 manuscript adds a reflexive artifact: <code>template_template</code>
-(158 discovered tests) follows the same analysis and render path while
+(155 discovered tests) follows the same analysis and render path while
 injecting repository counters and figures from live introspection. The
 result is a self-documenting build whose quantitative repository claims
 are generated artifacts, whose manuscript claims are checked against an

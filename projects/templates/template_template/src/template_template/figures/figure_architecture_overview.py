@@ -94,7 +94,7 @@ def _architecture_figure(
         infra_top,
         module_rows,
         "Layer 1 · Infrastructure · generic and reusable",
-        f"{len(modules)} directories · {version} · badges: A AGENTS · R README · S SKILL · P PAI · absent = ·",
+        f"{len(modules)} directories · {version} · badges: A AGENTS · R README · S SKILL · absent = ·",
         ARCH_VIZ_COLORS["infra"],
         ARCH_VIZ_COLORS["bg_infra"],
     )
@@ -275,7 +275,7 @@ def generate_architecture_presentation_panels(
             path = output_dir / f"architecture_{layer.lower()}_panel_{number:02d}.png"
             names = ", ".join(item.name for item in selected)
             alt = f"{layer} panel {number} of {panel_count}, {version}: {names}. "
-            alt += "Complete counts; badges A=AGENTS, R=README, S=SKILL, P=PAI, dot=absent."
+            alt += "Complete counts. Badges A=AGENTS, R=README, S=SKILL, dot=absent."
             try:
                 panels.append(save_presentation_panel(fig, path, alt))
             finally:

@@ -14,7 +14,7 @@
 # The Python entry point handles --help, --pipeline, --mode, --resume,
 # --project, --all-projects, the interactive menu, and everything else.
 #
-# Architecture: thin orchestrator pattern (see CLAUDE.md). Tests for the
+# Architecture: thin orchestrator pattern (see AGENTS.md). Tests for the
 # Python orchestrator live in tests/infra_tests/orchestration/.
 ################################################################################
 

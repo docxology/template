@@ -262,7 +262,7 @@ def test_offending_tracked_projects_allows_exemplars(tmp_path: Path) -> None:
 
 def test_offending_tracked_projects_allows_known_nav_docs(tmp_path: Path) -> None:
     _init_git_repo(tmp_path)
-    for doc in ("README.md", "AGENTS.md", "PAI.md", "PROJECTS_PARADIGM.md"):
+    for doc in ("README.md", "AGENTS.md", "PROJECTS_PARADIGM.md"):
         (tmp_path / "projects" / doc).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / "projects" / doc).write_text(f"# {doc}\n")
     subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
@@ -313,10 +313,11 @@ def test_offending_tracked_projects_flags_unknown_toplevel_md(tmp_path: Path) ->
     _init_git_repo(tmp_path)
     (tmp_path / "projects").mkdir(parents=True)
     (tmp_path / "projects" / "secret_roster.md").write_text("# confidential\n")
+    (tmp_path / "projects" / "PAI.md").write_text("# retired instructions\n")
     subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
     subprocess.run(["git", "commit", "-m", "leak"], cwd=tmp_path, check=True)
 
-    assert "projects/secret_roster.md" in offending_tracked_projects(tmp_path)
+    assert set(offending_tracked_projects(tmp_path)) == {"projects/PAI.md", "projects/secret_roster.md"}
 
 
 def test_tracked_generated_artifacts_allows_only_project_local_public_output(tmp_path: Path) -> None:
