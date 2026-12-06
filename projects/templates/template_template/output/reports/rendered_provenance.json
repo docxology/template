@@ -157,7 +157,7 @@
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "df1049cd856cbd67280de2b99c92b7d2eac6983f2cf1d800cd4ba65de5128742",
+      "sha256": "1ea66e701804088178c29c38f641401a64ec08253932a86b427cd395b661a6df",
       "size_bytes": 16823
     }
   },
@@ -165,7 +165,7 @@
   "fingerprints": {
     "config": {
       "file_count": 17,
-      "sha256": "573264c6d7d337e8fec05202e7ff7436616b7b7a902632227701814850186e4c"
+      "sha256": "f35fd1a73b5a01d12ed042f9210548acbf383a9c5f9d57479bbda513dfdf5890"
     },
     "output": {
       "file_count": 164,
