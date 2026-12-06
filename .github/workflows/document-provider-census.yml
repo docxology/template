@@ -1,0 +1,308 @@
+name: Pandoc executable reproducibility diagnostic
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact signed diagnostic branch commit
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pandoc-executable-diagnostic-${{ github.run_id }}
+  cancel-in-progress: false
+
+env:
+  UV_FROZEN: 'true'
+
+jobs:
+  pandoc-diagnostic:
+    if: >-
+      github.repository == 'docxology/template' && github.repository_id == '1040231275'
+      && github.ref == 'refs/heads/diagnostics/pandoc-executable-variance'
+      && github.event_name == 'workflow_dispatch' && github.actor_id == '6911384'
+      && github.actor == 'docxology' && github.triggering_actor == 'docxology'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 105
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        replica: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          submodules: true
+      - name: Admit the exact dispatched Source
+        shell: bash
+        env:
+          REQUESTED_SOURCE: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$REQUESTED_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          test "$REQUESTED_SOURCE" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --quiet HEAD
+      - uses: ./.github/actions/setup-python-env
+        with:
+          dependency-group: installed-build
+      - run: uv sync --locked --group installed-build
+      - name: Run the production converter preparation and its exact body checks
+        id: cold
+        uses: ./.github/actions/setup-acceptance-documents
+        with:
+          mode: converter
+      - name: Observe cold Pandoc and compare exact executable rebuilds at one and two cores
+        id: probe
+        if: ${{ !cancelled() && (steps.cold.outcome == 'success' || steps.cold.outcome == 'failure') }}
+        timeout-minutes: 15
+        shell: bash
+        env:
+          ORIGINAL_OUTCOME: ${{ steps.cold.outcome }}
+          REPLICA: ${{ matrix.replica }}
+        run: |
+          set -euo pipefail
+          umask 077
+          .venv/bin/python -I -B - <<'PYTHON'
+          import hashlib
+          import io
+          import json
+          import os
+          import re
+          import struct
+          import subprocess
+          import sys
+          import tarfile
+          from pathlib import Path
+
+          root = Path(os.environ["GITHUB_WORKSPACE"])
+          temporary = Path(os.environ["RUNNER_TEMP"])
+          evidence = temporary / "pandoc-rebuild-evidence"
+          evidence.mkdir(mode=0o700)
+          sys.path.insert(0, str(root))
+          from infrastructure.reporting.native_document_elf import read_physical_file
+          from infrastructure.reporting.native_document_preparation import _NIX_OPTIONS
+          from infrastructure.reporting.native_document_provider_contracts import MAX_BINARY_BYTES, PIN_SOURCE
+
+          provider = json.loads((root / PIN_SOURCE).read_bytes())["providers"]["Linux-x86_64"]
+          build = provider["build"]
+          pandoc = provider["tools"]["pandoc"]
+          nix = ["/usr/bin/sudo", "-n", "/usr/bin/nix", "--store", "local"]
+          commands = {}
+          summary = {
+              "schema_version": "template-pandoc-executable-variance-v1",
+              "source_commit": os.environ["GITHUB_SHA"],
+              "run_id": int(os.environ["GITHUB_RUN_ID"]),
+              "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+              "replica": int(os.environ["REPLICA"]),
+              "cold_preparation_outcome": os.environ["ORIGINAL_OUTCOME"],
+              "expected_body": {"sha256": pandoc["binary_sha256"], "bytes": pandoc["binary_bytes"]},
+              "commands": commands,
+              "observations": {},
+              "runtime_acceptance": False,
+              "release_acceptance_granted": False,
+          }
+
+          def retain():
+              target = evidence / "summary.json"
+              staged = target.with_suffix(".tmp")
+              staged.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+              staged.replace(target)
+
+          def command(label, argv, seconds, *, require_success=True):
+              record = {"argv": argv, "exit_code": None, "timed_out": False}
+              commands[label] = record
+              stdout = evidence / f"{label}.stdout"
+              try:
+                  with stdout.open("xb") as output, (evidence / f"{label}.stderr").open("xb") as error:
+                      result = subprocess.run(argv, cwd=root, stdin=subprocess.DEVNULL, stdout=output,
+                                              stderr=error, timeout=seconds, check=False)
+                  record["exit_code"] = result.returncode
+              except subprocess.TimeoutExpired:
+                  record["timed_out"] = True
+              finally:
+                  retain()
+              if require_success and record["exit_code"] != 0:
+                  raise SystemExit(f"Required diagnostic command failed: {label}")
+              return stdout
+
+          def sections(body):
+              header = struct.unpack_from("<16sHHIQQQIHHHHHH", body)
+              position, entry_bytes, count, names_index = header[6], header[11], header[12], header[13]
+              if (body[:7] != b"\x7fELF\x02\x01\x01" or header[2] != 62 or entry_bytes != 64
+                  or not 0 < count <= 512 or not 0 < names_index < count or position < 64
+                  or position + entry_bytes * count > len(body)):
+                  raise ValueError("Pandoc ELF section table is unsupported or unbounded")
+              rows = [struct.unpack_from("<IIQQQQIIQQ", body, position + entry_bytes * index)
+                      for index in range(count)]
+              names_at, names_bytes = rows[names_index][4:6]
+              if not 0 < names_bytes <= 65536 or names_at + names_bytes > len(body):
+                  raise ValueError("Pandoc ELF section names exceed their bounds")
+              names = body[names_at:names_at + names_bytes]
+              result = []
+              for index, (name_at, section_type, flags, address, offset, length, *_unused) in enumerate(rows):
+                  end = names.find(b"\0", name_at)
+                  if end < 0 or (section_type != 8 and offset + length > len(body)):
+                      raise ValueError("Pandoc ELF section exceeds its complete body")
+                  result.append({"index": index, "name": names[name_at:end].decode("ascii"),
+                                 "type": section_type, "flags": flags, "address": address,
+                                 "offset": offset, "bytes": length,
+                                 "sha256": None if section_type == 8 else hashlib.sha256(
+                                     memoryview(body)[offset:offset + length]).hexdigest()})
+              return result
+
+          def observe(label, path):
+              body = read_physical_file(path, limit=MAX_BINARY_BYTES, executable=True)
+              digest = hashlib.sha256(body).hexdigest()
+              original = {"path": str(path), "sha256": digest, "bytes": len(body)}
+              if digest != pandoc["binary_sha256"] or len(body) != pandoc["binary_bytes"]:
+                  member = evidence / f"pandoc-{digest}.elf"
+                  if not member.exists():
+                      with member.open("xb") as output:
+                          output.write(body)
+                  original["retained_body"] = member.name
+              summary["observations"][label] = original
+              retain()
+              original["sections"] = sections(body)
+              retain()
+              return digest
+
+          def store_path(value, suffix):
+              pattern = r"/nix/store/[0-9abcdfghijklmnpqrsvwxyz]{32}-pandoc-cli-exe-pandoc-"
+              if not isinstance(value, str) or re.fullmatch(pattern + re.escape(pandoc["version"] + suffix), value) is None:
+                  raise ValueError("Source selected an unexpected Pandoc executable derivation or output")
+              return Path(value)
+
+          def observe_configuration(label, config):
+              record = {"path": str(config), "available": config.is_dir() and not config.is_symlink(), "members": []}
+              summary.setdefault("component_configurations", {})[label] = record
+              retain()
+              if not record["available"]:
+                  return
+              total = 0
+              with tarfile.open(evidence / f"{label}-config-files.tar", "x", format=tarfile.USTAR_FORMAT) as archive:
+                  for member in sorted(config.rglob("*")):
+                      if len(record["members"]) >= 1024:
+                          raise ValueError("Pandoc component configuration exceeds its member budget")
+                      if not member.is_file():
+                          continue
+                      relative = member.relative_to(config).as_posix()
+                      physical = member.resolve(strict=True)
+                      if not physical.is_relative_to("/nix/store"):
+                          raise ValueError("Pandoc component configuration escaped the realised store")
+                      content = (read_physical_file(physical, limit=8 * 1024 * 1024)
+                                 if physical.stat().st_size else b"")
+                      total += len(content)
+                      if total > 32 * 1024 * 1024:
+                          raise ValueError("Pandoc component configuration exceeds its byte budget")
+                      record["members"].append({"path": relative, "physical_path": str(physical), "bytes": len(content),
+                                                "sha256": hashlib.sha256(content).hexdigest()})
+                      info = tarfile.TarInfo(relative)
+                      info.size, info.mode = len(content), 0o600
+                      archive.addfile(info, io.BytesIO(content))
+              retain()
+
+          retain()
+          command("runner-kernel", ["/usr/bin/uname", "-a"], 10, require_success=False)
+          command("runner-cpu", ["/usr/bin/lscpu"], 10, require_success=False)
+          command("client-version", ["/usr/bin/nix", "--version"], 10, require_success=False)
+          standard = [*nix, *_NIX_OPTIONS]
+          evaluation = json.loads(command("evaluation", [
+              *standard, "eval", "--json", "--no-write-lock-file", "--no-update-lock-file",
+              "--file", str(root / build["recipe_path"]), "--apply",
+              "x: {provider_drv=x.provider.drvPath; provider_out=x.provider.outPath; "
+              "pandoc_drv=x.pandoc.drvPath; pandoc_out=x.pandoc.outPath;}"
+          ], 90).read_bytes())
+          if evaluation["provider_drv"] != build["derivation"] or evaluation["provider_out"] != build["output"]:
+              raise SystemExit("Evaluated provider does not match the unmodified Source pin")
+          derivation = store_path(evaluation["pandoc_drv"], ".drv")
+          output = store_path(evaluation["pandoc_out"], "")
+          initial = output / "bin/pandoc"
+          if not initial.is_file():
+              raise SystemExit("Original converter preparation did not leave the realised Pandoc body")
+          first_digest = observe("cold", initial)
+          rows = json.loads(command("pandoc-derivation", [*standard, "derivation", "show", str(derivation)], 30).read_bytes())
+          row = rows.get(str(derivation), rows.get(derivation.name))
+          if not isinstance(row, dict):
+              raise SystemExit("Exact Pandoc executable derivation was not retained")
+          outputs = {name: store_path(record["path"], "" if name == "out" else f"-{name}")
+                     for name, record in row["outputs"].items()}
+          configuration = store_path(row["env"]["configFiles"], "-configFiles")
+          if outputs["out"] != output or outputs["configFiles"] != configuration:
+              raise SystemExit("Pandoc component configuration bindings disagree")
+          try:
+              observe_configuration("cold", configuration)
+          except (OSError, ValueError, tarfile.TarError) as error:
+              summary["component_configurations"]["cold"]["readback_error"] = type(error).__name__
+              retain()
+          command("initial-pandoc-log", [*standard, "log", str(derivation)], 30, require_success=False)
+          command("initial-pandoc-path-info", [*standard, "path-info", "--recursive", "--json", str(output)],
+                  30, require_success=False)
+
+          # Keep the valid store output as the comparison base. Move only the
+          # unregistered comparison directory after retaining its actual bytes.
+          comparisons = {name: path.with_name(path.name + ".check") for name, path in outputs.items()}
+          order = (2, 1) if summary["replica"] == 1 else (1, 2)
+          for cores in order:
+              if any(path.exists() or path.is_symlink() for path in comparisons.values()):
+                  raise SystemExit("A pre-existing Pandoc comparison directory has unknown origin")
+              options = list(_NIX_OPTIONS)
+              options[options.index("cores") + 1] = str(cores)
+              label = f"rebuild-cores-{cores}"
+              command(label, [*nix, *options, "build", "--rebuild", "--keep-failed", "--no-link", "--json",
+                              "--print-build-logs", str(derivation) + "^*"], 240, require_success=False)
+              if commands[label]["timed_out"]:
+                  raise SystemExit("Timed-out Pandoc rebuild has no settled comparison output")
+              candidate_paths = {name: path for name, path in comparisons.items() if path.exists() or path.is_symlink()}
+              for name, comparison in candidate_paths.items():
+                  if comparison.is_symlink() or not comparison.is_dir():
+                      raise SystemExit("Pandoc rebuild returned an unphysical comparison directory")
+                  if name == "out":
+                      observe(label + "-check", comparison / "bin/pandoc")
+                  if name == "configFiles":
+                      try:
+                          observe_configuration(label, comparison)
+                      except (OSError, ValueError, tarfile.TarError) as error:
+                          summary["component_configurations"][label]["readback_error"] = type(error).__name__
+                          retain()
+                  command(f"{label}-{name}-check-nar", [*standard, "hash", "path", str(comparison)], 60,
+                          require_success=False)
+                  parked = temporary / f"pandoc-check-replica-{summary['replica']}-cores-{cores}-{name}"
+                  if parked.exists() or parked.is_symlink():
+                      raise SystemExit("Pandoc comparison destination is already occupied")
+                  command(f"{label}-{name}-park", ["/usr/bin/sudo", "-n", "/usr/bin/mv", "-nT", "--",
+                                                  str(comparison), str(parked)], 60)
+                  if comparison.exists() or comparison.is_symlink() or not parked.is_dir() or parked.is_symlink():
+                      raise SystemExit("Pandoc comparison directory was not isolated after observation")
+              if candidate_paths:
+                  summary["observations"][label] = {"comparison": "retained-check-output",
+                                                     "outputs": sorted(candidate_paths)}
+              elif commands[label]["exit_code"] == 0:
+                  summary["observations"][label] = {"comparison": "nix-reported-equal", "sha256": first_digest}
+              else:
+                  summary["observations"][label] = {"comparison": "no-retained-check-output"}
+              after = read_physical_file(initial, limit=MAX_BINARY_BYTES, executable=True)
+              if hashlib.sha256(after).hexdigest() != first_digest:
+                  raise SystemExit("Pandoc rebuild changed the original realised body")
+              retain()
+          print(json.dumps(summary, sort_keys=True))
+          PYTHON
+      - name: Retain bounded original Pandoc variance observations
+        if: ${{ !cancelled() && (steps.probe.outcome == 'success' || steps.probe.outcome == 'failure') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pandoc-executable-variance-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.replica }}
+          path: |
+            ${{ runner.temp }}/pandoc-rebuild-evidence/*.json
+            ${{ runner.temp }}/pandoc-rebuild-evidence/*.stdout
+            ${{ runner.temp }}/pandoc-rebuild-evidence/*.stderr
+            ${{ runner.temp }}/pandoc-rebuild-evidence/*.elf
+            ${{ runner.temp }}/pandoc-rebuild-evidence/*-config-files.tar
+          compression-level: 1
+          if-no-files-found: error
+          retention-days: 7
