@@ -23,26 +23,52 @@ def test_diagnostic_selection_keeps_native_pr_behavior_and_read_only_credentials
     workflow = _workflow("platform-native-preflight.yml")
     trigger = workflow.get("on", workflow.get(True))
     assert trigger["workflow_dispatch"]["inputs"]["diagnostic_arl_auxiliary"]["default"] is False
+    assert trigger["workflow_dispatch"]["inputs"]["diagnostic_search_auxiliary"]["default"] is False
     assert trigger["pull_request"]["branches"] == ["main"]
     assert workflow["permissions"] == {"contents": "read"}
     assert (
         workflow["jobs"]["native-preflight"]["if"]
         == "inputs.diagnostic_arl_auxiliary != true && inputs.diagnostic_arl_readback != true"
+        " && inputs.diagnostic_search_auxiliary != true"
     )
     job = workflow["jobs"]["arl-auxiliary-diagnostic"]
     assert (
         job["if"]
         == "github.event_name == 'workflow_dispatch' && inputs.diagnostic_arl_auxiliary == true && inputs.diagnostic_arl_readback != true"
+        " && inputs.diagnostic_search_auxiliary != true"
     )
     assert job.get("permissions", workflow["permissions"]) == {"contents": "read"}
     checkout = next(step for step in job["steps"] if step.get("uses", "").startswith("actions/checkout@"))
     assert checkout["with"]["persist-credentials"] is False
     assert checkout["with"]["submodules"] is True
     assert "env" not in job or not any("runner." in str(value) for value in job["env"].values())
+    search = workflow["jobs"]["search-auxiliary-diagnostic"]
+    assert search["if"] == "github.event_name == 'workflow_dispatch' && inputs.diagnostic_search_auxiliary == true"
+    assert search.get("permissions", workflow["permissions"]) == {"contents": "read"}
+    assert search["steps"][0]["env"] == {
+        "ARL_AUXILIARY": "${{ inputs.diagnostic_arl_auxiliary }}",
+        "ARL_READBACK": "${{ inputs.diagnostic_arl_readback }}",
+    }
+    guard = search["steps"][0]["run"]
+    for arl_auxiliary, arl_readback in (("true", "false"), ("false", "true"), ("true", "true")):
+        result = subprocess.run(
+            ["bash", "-c", guard],
+            env={"ARL_AUXILIARY": arl_auxiliary, "ARL_READBACK": arl_readback},
+            capture_output=True,
+            check=False,
+        )
+        assert result.returncode == 1
+    subprocess.run(
+        ["bash", "-c", guard],
+        env={"ARL_AUXILIARY": "false", "ARL_READBACK": "false"},
+        capture_output=True,
+        check=True,
+    )
 
 
 def test_diagnostic_executes_the_complete_original_cell_then_a_strict_fresh_consumer() -> None:
-    job = _workflow("platform-native-preflight.yml")["jobs"]["arl-auxiliary-diagnostic"]
+    jobs = _workflow("platform-native-preflight.yml")["jobs"]
+    job = jobs["arl-auxiliary-diagnostic"]
     steps = {step["name"]: step for step in job["steps"] if "name" in step}
     original = steps["Complete source-owned auxiliary project selection"]
     assert original.get("continue-on-error", False) is False
@@ -72,6 +98,29 @@ def test_diagnostic_executes_the_complete_original_cell_then_a_strict_fresh_cons
     assert (
         "same-SHA required acceptance remains mandatory" in steps["State the selected-cell diagnostic boundary"]["run"]
     )
+    search_steps = {step["name"]: step for step in jobs["search-auxiliary-diagnostic"]["steps"] if "name" in step}
+    search_original = search_steps[original["name"]]
+    assert search_original.get("continue-on-error", False) is False
+    assert shlex.split(search_original["run"]) == [
+        argument.replace("template_advanced_literature_review", "template_search_project") for argument in command
+    ]
+    export = search_steps["Export original Linux readiness bytes for the artifact reader"]
+    assert export == steps[export["name"]]
+    original_upload = search_steps["Retain original Search auxiliary audit"]
+    summary = search_steps["Summarize original Search stage observations"]
+    summary_upload = search_steps["Retain bounded Search diagnostics"]
+    search_names = list(search_steps)
+    positions = [search_names.index(step["name"]) for step in (export, original_upload, summary, summary_upload)]
+    assert positions == sorted(positions)
+    assert original_upload["if"] == summary["if"]
+    assert "steps.search_original.outcome == 'failure'" in original_upload["if"]
+    assert original_upload.get("continue-on-error", False) is False
+    assert original_upload["with"]["include-hidden-files"] is True
+    assert original_upload["with"]["retention-days"] == 1
+    assert summary["continue-on-error"] is True and summary["timeout-minutes"] == 1
+    assert summary_upload["if"] == "${{ !cancelled() && steps.search_summary.outcome == 'success' }}"
+    assert summary_upload["continue-on-error"] is True and summary_upload["timeout-minutes"] == 2
+    assert summary_upload["with"]["retention-days"] == 30
 
 
 def test_diagnostic_uses_the_existing_genuine_preparation_and_owned_model_cleanup() -> None:
@@ -240,9 +289,12 @@ def test_downloaded_original_mode_is_exclusive_same_sha_and_read_only() -> None:
     assert inputs["diagnostic_arl_readback"]["default"] is False
     for key in ("arl_original_run_id", "arl_original_run_attempt", "arl_original_source_sha"):
         assert inputs[key]["type"] == "string" and inputs[key]["default"] == ""
-    assert len(inputs) == 5
+    assert len(inputs) == 6
     job = workflow["jobs"]["arl-transport-readback"]
-    assert job["if"] == "github.event_name == 'workflow_dispatch' && inputs.diagnostic_arl_readback == true"
+    assert (
+        job["if"] == "github.event_name == 'workflow_dispatch' && inputs.diagnostic_arl_readback == true"
+        " && inputs.diagnostic_search_auxiliary != true"
+    )
     assert job["permissions"] == {"contents": "read", "actions": "read"}
     steps = job["steps"]
     named = {step["name"]: step for step in steps if "name" in step}

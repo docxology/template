@@ -11,6 +11,10 @@ on:
         description: "Read one completed same-SHA ARL artifact without new providers/models; exclusive mode"
         type: boolean
         default: false
+      diagnostic_search_auxiliary:
+        description: "Run the complete Search auxiliary cell and retain its stage diagnostics; exclusive mode"
+        type: boolean
+        default: false
       arl_original_run_id:
         description: "Completed genuine ARL producer workflow run ID for readback"
         type: string
@@ -55,7 +59,9 @@ env:
 
 jobs:
   native-preflight:
-    if: inputs.diagnostic_arl_auxiliary != true && inputs.diagnostic_arl_readback != true
+    if: >-
+      inputs.diagnostic_arl_auxiliary != true && inputs.diagnostic_arl_readback != true
+      && inputs.diagnostic_search_auxiliary != true
     # Ubuntu 26.04 has no setup-python build for 3.14.4; this workflow needs the
     # same reviewed Noble image as ci.yml and the required acceptance.
     runs-on: ubuntu-24.04
@@ -145,27 +151,33 @@ jobs:
         run: echo 'Native preflight is diagnostic feedback; complete_release_acceptance=false and publication_authorized=false regardless of this job outcome. Complete same-SHA required acceptance remains mandatory for release.' >> "$GITHUB_STEP_SUMMARY"
 
   arl-auxiliary-diagnostic:
-    if: github.event_name == 'workflow_dispatch' && inputs.diagnostic_arl_auxiliary == true && inputs.diagnostic_arl_readback != true
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.diagnostic_arl_auxiliary == true
+      && inputs.diagnostic_arl_readback != true && inputs.diagnostic_search_auxiliary != true
     name: ARL auxiliary diagnostic
     runs-on: ubuntu-24.04
     timeout-minutes: 110
     env:
       OLLAMA_SKIP_TEST_MODEL_PULL: '1'
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - &auxiliary-diagnostic-checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
           submodules: true
-      - name: Admit the exact dispatched Source revision
+      - &auxiliary-diagnostic-source
+        name: Admit the exact dispatched Source revision
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git diff --quiet HEAD
       - uses: ./.github/actions/setup-acceptance-fixtures
       - uses: ./.github/actions/setup-python-env
-      - name: Prepare the locked auxiliary environment
+      - &auxiliary-diagnostic-environment
+        name: Prepare the locked auxiliary environment
         run: uv sync --locked --inexact --group dev --group installed-build --group active-inference --group timeseries-bench --group rendering-pptx
-      - name: Populate the locked build-tool cache for offline auxiliary fixtures
+      - &auxiliary-diagnostic-build-cache
+        name: Populate the locked build-tool cache for offline auxiliary fixtures
         run: |
           set -euo pipefail
           unset UV_FROZEN
@@ -212,7 +224,8 @@ jobs:
           --receipt output/readiness/auxiliary-linux/template_advanced_literature_review/receipt.json
           --output output/readiness/auxiliary-linux/template_advanced_literature_review/independent-reader.json
           --timeout-seconds 300
-      - name: Stop only the owned model daemon and descendants
+      - &auxiliary-diagnostic-model-cleanup
+        name: Stop only the owned model daemon and descendants
         if: always()
         shell: bash
         run: |
@@ -251,7 +264,8 @@ jobs:
                   assert not members(group), "Owned daemon descendants remain alive"
               (Path(directory) / "daemon-cleanup.json").write_text(json.dumps({"owned_group": group, "live_members_remaining": members(group), "original_exit": 0}))
           PYTHON
-      - name: Export original Linux readiness bytes for the artifact reader
+      - &auxiliary-diagnostic-export
+        name: Export original Linux readiness bytes for the artifact reader
         if: always()
         run: >-
           .venv/bin/python -m infrastructure.core.testing.ci_execution_user export
@@ -270,8 +284,243 @@ jobs:
         if: always()
         run: echo 'This diagnostic checks the complete ARL auxiliary cell; full same-SHA required acceptance remains mandatory for release.' >> "$GITHUB_STEP_SUMMARY"
 
+  search-auxiliary-diagnostic:
+    if: github.event_name == 'workflow_dispatch' && inputs.diagnostic_search_auxiliary == true
+    name: Search auxiliary diagnostic
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      OLLAMA_SKIP_TEST_MODEL_PULL: '1'
+    steps:
+      - name: Require Search-only dispatch
+        env:
+          ARL_AUXILIARY: ${{ inputs.diagnostic_arl_auxiliary }}
+          ARL_READBACK: ${{ inputs.diagnostic_arl_readback }}
+        run: |
+          set -euo pipefail
+          if [[ "$ARL_AUXILIARY" == true || "$ARL_READBACK" == true ]]; then
+            echo "::error::Search diagnostic requires both ARL options to be false."
+            exit 1
+          fi
+      - *auxiliary-diagnostic-checkout
+      - *auxiliary-diagnostic-source
+      - uses: ./.github/actions/setup-acceptance-fixtures
+      - uses: ./.github/actions/setup-python-env
+      - *auxiliary-diagnostic-environment
+      - *auxiliary-diagnostic-build-cache
+      - uses: ./.github/actions/setup-meta-provider
+      - uses: ./.github/actions/setup-docs-lint
+      - uses: ./.github/actions/setup-acceptance-documents
+      - name: Prepare source-locked browser math dependencies
+        run: .venv/bin/python -m infrastructure.reporting.native_dependency_preparation --repo-root .
+      - name: Prepare the declared Java launcher
+        run: sudo apt-get -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y --no-install-recommends default-jre-headless
+      - uses: ./.github/actions/setup-acceptance-model
+      - uses: ./.github/actions/setup-ci-execution-user
+        with:
+          docker: 'false'
+      - name: Complete source-owned auxiliary project selection
+        id: search_original
+        run: >-
+          .venv/bin/python -m infrastructure.core.testing.ci_execution_user run
+          --state "$RUNNER_TEMP/template-ci-execution/state.json" --
+          .venv/bin/python -m infrastructure.project.public_acceptance_auxiliary_cli
+          --matrix-cell template_search_project --local-model smollm2:360m
+          --auxiliary-workers 1 --timeout-seconds 1800
+          --evidence-dir output/readiness/auxiliary-linux/template_search_project
+      - *auxiliary-diagnostic-model-cleanup
+      - *auxiliary-diagnostic-export
+      - name: Retain original Search auxiliary audit
+        if: ${{ !cancelled() && (steps.search_original.outcome == 'success' || steps.search_original.outcome == 'failure') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: auxiliary-preflight-search-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.TEMPLATE_CI_ARTIFACT_DIRECTORY }}/auxiliary-linux/template_search_project/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+      - name: Summarize original Search stage observations
+        id: search_summary
+        if: ${{ !cancelled() && (steps.search_original.outcome == 'success' || steps.search_original.outcome == 'failure') }}
+        continue-on-error: true
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          .venv/bin/python -I -B - <<'PYTHON'
+          import hashlib
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          from infrastructure.core.files.secure_write import atomic_write_text_confined, read_bytes_confined
+          from infrastructure.reporting.release_readiness_snapshot import json_object_from_bytes
+
+          cell = "template_search_project"
+          export = Path(os.environ["TEMPLATE_CI_ARTIFACT_DIRECTORY"])
+          original = export / "auxiliary-linux" / cell
+          receipt_dir = Path("output/readiness/auxiliary-linux") / cell
+          capabilities = ("retrieval", "fulltext", "local-synthesis")
+          operation_path = re.compile(
+              r"(retrieval|fulltext_[0-2]_(?:[0-2]|lookup|xml)|pdf_extract_[0-2]_[0-2]|model_1)/(?:http|execution)\.json"
+          )
+          issues = {
+              "unpaid worker unavailable or deadline exceeded; execution.json retains diagnostics": "worker-unavailable",
+              "keyless retrieval returned no records for the configured query": "no-retrieval-records",
+              "bounded retrieval returned no citation-complete eligible records": "no-complete-citations",
+              "none of the bounded retrieved candidates supplied identity-bound CC-BY-4.0 full text": "no-licensed-fulltext",
+          }
+          connection_failures = {
+              "connection refused": "connection-refused",
+              "literature host cannot be resolved": "dns-unavailable",
+              "certificate verify failed": "tls-verification",
+          }
+          challenges = {
+              "publisher requires a JavaScript client challenge": "javascript-challenge",
+              "publisher requires a Radware browser CAPTCHA": "captcha",
+          }
+
+          def read(path, *, expected=None, limit=2 * 1024 * 1024):
+              try:
+                  raw = read_bytes_confined(export, path, max_bytes=limit)
+                  digest = hashlib.sha256(raw).hexdigest()
+                  if expected is not None and digest != expected:
+                      return {}, None
+                  return json_object_from_bytes(raw), digest
+              except (OSError, ValueError, RecursionError):
+                  return {}, None
+
+          def obj(value):
+              return value if isinstance(value, dict) else {}
+
+          def choice(value, choices):
+              return value if type(value) is type(choices[0]) and value in choices else None
+
+          def stage_rows(retained, files):
+              rows = {}
+              for name in sorted(files):
+                  match = operation_path.fullmatch(name)
+                  if not match:
+                      continue
+                  document, digest = read(retained / name, expected=obj(files[name]).get("sha256") or "", limit=64 * 1024)
+                  if digest is None:
+                      continue
+                  row = rows.setdefault(match[1], {"operation": match[1]})
+                  if name.endswith("/http.json"):
+                      code = document.get("status_code")
+                      row.update(
+                          http_status=code if type(code) is int and 100 <= code <= 599 else None,
+                          http_result=choice(document.get("status"), ("passed", "blocked", "incomplete")),
+                          publisher_challenge=challenges.get(choice(document.get("diagnostic"), tuple(challenges))),
+                      )
+                  else:
+                      output = document.get("stdout")
+                      provider_lines = (
+                          line.lower() for line in output.splitlines() if line.startswith("unpaid provider blocked:")
+                      ) if isinstance(output, str) else ()
+                      row.update(
+                          worker_exit_code=choice(document.get("returncode"), (0, 1, 75, 124)),
+                          worker_timed_out=choice(document.get("timed_out"), (True, False)),
+                          provider_issues=sorted({
+                              code for line in provider_lines for text, code in connection_failures.items() if text in line
+                          }),
+                      )
+              return list(rows.values())
+
+          report, receipt_digest = read(original / "receipt.json")
+          report_gates = obj(report.get("gates"))
+          gates = []
+          for index, capability in enumerate(("pipeline", "domain", *(f"live:{name}" for name in capabilities))):
+              gate_name = f"templates/{cell}:{capability}"
+              expected = obj(report_gates.get(gate_name))
+              directory = original / f"{index:03d}"
+              gate, gate_digest = read(directory / "gate.json", expected=expected.get("artifact_sha256") or "")
+              if gate.get("gate") != gate_name:
+                  gate, gate_digest = {}, None
+              details = obj(gate.get("details"))
+              row = {
+                  "gate": gate_name,
+                  "gate_sha256": gate_digest,
+                  "status": choice(gate.get("status"), ("pass", "blocked", "fail")),
+                  "execution_exit_code": choice(details.get("execution_exit_code"), (0, 1, 75, 124)),
+              }
+              gates.append(row)
+              if not capability.startswith("live:") or gate_digest is None:
+                  continue
+              custody, custody_digest = read(directory / "literature-originals.json")
+              retained = directory / "literature-originals"
+              native, native_digest = read(
+                  retained / "receipt.json", expected=obj(custody.get("original_receipt")).get("sha256") or ""
+              )
+              if custody_digest is None or native_digest is None:
+                  continue
+              relative = receipt_dir / f"{index:03d}"
+              original_binding = obj(details.get("literature_originals"))
+              pointer = (
+                  f"receipt={relative / 'literature-native.json'}@{native_digest}; "
+                  f"originals={relative / 'literature-originals.json'}@{custody_digest};"
+              )
+              blockers = gate.get("blockers", [])
+              reasons = [obj(details.get("original_failure")).get("diagnostic")]
+              if isinstance(blockers, list):
+                  reasons.extend(obj(blocker).get("reason") for blocker in blockers)
+              if original_binding != {
+                  "path": (relative / "literature-originals.json").as_posix(), "sha256": custody_digest,
+              } and not any(isinstance(reason, str) and pointer in reason for reason in reasons):
+                  continue
+              native_issues = native.get("issues", [])
+              producer_results = obj(native.get("producer_results"))
+              row["literature"] = {
+                  "original_receipt_sha256": native_digest,
+                  "status": choice(native.get("status"), ("passed", "blocked", "failed")),
+                  "issues": [
+                      issues[issue] for issue in native_issues[:8] if isinstance(issue, str) and issue in issues
+                  ] if isinstance(native_issues, list) else [],
+                  "producer_statuses": {
+                      name: choice(obj(producer_results.get(name)).get("status"), ("passed", "blocked", "failed"))
+                      for name in capabilities
+                  },
+                  "stages": stage_rows(retained, obj(custody.get("files"))),
+              }
+          summary = {
+              "schema_version": "template-search-auxiliary-diagnostic-v1",
+              "run_id": int(os.environ["GITHUB_RUN_ID"]),
+              "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+              "source_commit": os.environ["GITHUB_SHA"],
+              "cell": cell,
+              "original_receipt_sha256": receipt_digest,
+              "exit_code": choice(report.get("exit_code"), (0, 1, 75, 124)),
+              "source_current": choice(report.get("source_current"), (True, False)),
+              "deadline_exhausted": choice(report.get("deadline_exhausted"), (True, False)),
+              "release_acceptance_granted": False,
+              "gates": gates,
+          }
+          content = json.dumps(summary, indent=2, sort_keys=True, allow_nan=False) + "\n"
+          if len(content.encode()) > 64 * 1024:
+              raise SystemExit("Search auxiliary summary exceeds its byte budget.")
+          temp = Path(os.environ["RUNNER_TEMP"])
+          atomic_write_text_confined(temp, temp / "search-auxiliary-summary.json", content, mode=0o600)
+          print(content, end="")
+          PYTHON
+      - name: Retain bounded Search diagnostics
+        if: ${{ !cancelled() && steps.search_summary.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: auxiliary-preflight-search-summary-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/search-auxiliary-summary.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: State the Search diagnostic boundary
+        if: always()
+        continue-on-error: true
+        run: echo 'This diagnostic checks the complete Search auxiliary cell. Full same-SHA required acceptance remains mandatory for release.' >> "$GITHUB_STEP_SUMMARY"
+
   arl-transport-readback:
-    if: github.event_name == 'workflow_dispatch' && inputs.diagnostic_arl_readback == true
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.diagnostic_arl_readback == true
+      && inputs.diagnostic_search_auxiliary != true
     name: ARL downloaded-original readback
     runs-on: ubuntu-24.04
     timeout-minutes: 30
