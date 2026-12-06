@@ -1,14 +1,14 @@
 {
   "claim_boundary": "Compact evidence summary for manuscript validation; full fact dumps are opt-in debug output.",
-  "fact_count": 25156,
+  "fact_count": 25088,
   "freshness_warnings": [],
   "kind_counts": {
     "artifact": 163,
     "citation": 62,
     "figure": 78,
-    "number": 24853
+    "number": 24785
   },
-  "omitted_fact_count": 24956,
+  "omitted_fact_count": 24888,
   "sample_facts": [
     {
       "active": true,
@@ -129,6 +129,19 @@
     },
     {
       "active": true,
+      "checked_at": "2026-12-04T15:35:39Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/data/metrics.json:$.module_validation_python_file_count",
+      "source_field": "$.module_validation_python_file_count",
+      "source_path": "output/data/metrics.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "90"
+    },
+    {
+      "active": true,
       "checked_at": "2026-07-12T04:08:33+00:00",
       "kind": "number",
       "occurrences": [],
@@ -173,6 +186,19 @@
       "occurrences": [],
       "source": "output/data/metrics.json:$.coverage_floor_project (numeric variant)",
       "source_field": "$.coverage_floor_project",
+      "source_path": "output/data/metrics.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "0.9"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-04T15:35:39Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/data/metrics.json:$.module_validation_python_file_count (numeric variant)",
+      "source_field": "$.module_validation_python_file_count",
       "source_path": "output/data/metrics.json",
       "source_tier": "generated_metric",
       "stale": false,
@@ -2583,32 +2609,6 @@
       "stale": false,
       "tolerance": 0.0,
       "value": "24"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-12-02T23:45:17Z",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/figures/module_inventory_panel_04.labels.json:$.text_measurements[1].bbox_px[0]",
-      "source_field": "$.text_measurements[1].bbox_px[0]",
-      "source_path": "output/figures/module_inventory_panel_04.labels.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "24"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-12-02T23:45:17Z",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/figures/module_inventory_panel_04.labels.json:$.text_measurements[4].bbox_px[0]",
-      "source_field": "$.text_measurements[4].bbox_px[0]",
-      "source_path": "output/figures/module_inventory_panel_04.labels.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "24"
     }
   ],
   "schema": "template-evidence-registry-report-v1",
@@ -2617,6 +2617,6 @@
     "bibliography": 62,
     "claim_ledger": 33,
     "configuration": 39,
-    "generated_metric": 24781
+    "generated_metric": 24713
   }
 }
