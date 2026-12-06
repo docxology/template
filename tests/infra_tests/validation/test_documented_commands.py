@@ -80,17 +80,17 @@ class TestCheckDocumentedCommands:
         assert issues == []
 
     def test_root_agent_docs_scanned(self, tmp_path):
-        """CLAUDE.md, AGENTS.md, and START_HERE.md are scanned for script refs."""
-        for name in ("CLAUDE.md", "AGENTS.md", "START_HERE.md"):
+        """Root guides are scanned for script references."""
+        for name in ("AGENTS.md", "README.md", "START_HERE.md"):
             (tmp_path / name).write_text("Run `scripts/missing.sh` here.\n")
         issues = check_documented_commands(tmp_path, set())
         reported = {i.file for i in issues}
-        assert {"CLAUDE.md", "AGENTS.md", "START_HERE.md"} <= reported
+        assert reported == {"AGENTS.md", "README.md", "START_HERE.md"}
 
     def test_root_agent_docs_valid_script_ok(self, tmp_path):
         (tmp_path / "scripts").mkdir()
         (tmp_path / "scripts" / "run.py").write_text("print('hi')\n")
-        (tmp_path / "CLAUDE.md").write_text("Run `scripts/run.py` to start.\n")
+        (tmp_path / "AGENTS.md").write_text("Run `scripts/run.py` to start.\n")
         issues = check_documented_commands(tmp_path, set())
         assert issues == []
 

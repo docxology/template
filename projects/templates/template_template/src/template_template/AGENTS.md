@@ -22,7 +22,7 @@ Technical specification for the template project's source code package.
 
 ## Data Classes
 
-- **`ModuleInfo`** — name, path, Python file count, documentation status (`has_agents_md`, `has_readme_md`, `has_skill_md`, `has_pai_md`), public symbols
+- **`ModuleInfo`** — name, path, Python file count, documentation status (`has_agents_md`, `has_readme_md`, `has_skill_md`), public symbols. The legacy `has_pai_md` field still describes older workspace layouts.
 - **`ProjectInfo`** — name, chapter count, test/script counts, parsed config
 - **`PipelineStage`** — stage number, human-readable name, script path (used by both introspection and visualization modules)
 - **`CoverageConfig`** — failure tolerances from `config.yaml`
@@ -38,6 +38,6 @@ Technical specification for the template project's source code package.
   `yaml.parser.ParserError` (a subclass of `yaml.YAMLError`, not `ValueError`)
 - Module introspection uses `importlib.import_module` with `try/except` fallback
 - Script-facing logic is imported by thin orchestrators in `projects/templates/template_template/scripts/`
-- Four-layer doc badges (`has_skill_md`, `has_pai_md`) extend standard A+R coverage
+- Documentation badges use `A`, `R`, and `S` for `AGENTS.md`, `README.md`, and `SKILL.md`. A dot marks an absent file.
 - Coverage floors and figure policy values are emitted as manuscript tokens from
   canonical executable sources; do not copy those literals into prose.

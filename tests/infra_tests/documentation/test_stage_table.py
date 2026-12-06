@@ -204,10 +204,10 @@ class TestDefaultStageTableTargets:
 
         assert "AGENTS.md" in DEFAULT_STAGE_TABLE_TARGETS
 
-    def test_contains_claude_md(self) -> None:
-        from infrastructure.documentation.stage_table import DEFAULT_STAGE_TABLE_TARGETS
-
-        assert "CLAUDE.md" in DEFAULT_STAGE_TABLE_TARGETS
+    def test_defaults_reference_existing_hubs(self) -> None:
+        repo_root = Path(__file__).resolve().parents[3]
+        missing = [target for target in DEFAULT_STAGE_TABLE_TARGETS if not (repo_root / target).is_file()]
+        assert not missing
 
 
 def test_refresh_stage_tables_previews_and_writes_real_targets(synthetic_yaml: Path, tmp_path: Path) -> None:
@@ -279,9 +279,7 @@ def test_hub_docs_do_not_hardcode_stale_stage_counts() -> None:
     hubs = (
         "README.md",
         "AGENTS.md",
-        "CLAUDE.md",
         "docs/RUN_GUIDE.md",
-        "docs/PAI.md",
         "infrastructure/core/AGENTS.md",
         "docs/maintenance/stage-10-executable-bundle.md",
         "infrastructure/publishing/archival/README.md",
