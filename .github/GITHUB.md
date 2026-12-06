@@ -56,7 +56,7 @@ Pipelines · Manuscripts · Cryptographic Provenance · AI-Agent Collaboration
 
 ## About this document
 
-This file lives under [`.github/`](.) but serves as the **primary GitHub-rendered entry point** for the repository: badges, architecture diagrams, pipeline reference, documentation map, and CI inventory — optimized for browsing on github.com and for agents that land here first.
+This guide covers Template's GitHub workflows, architecture, pipeline, and documentation. The [repository README](../README.md) is the quickstart displayed on GitHub.
 
 | Document | Use |
 | --- | --- |
@@ -66,7 +66,7 @@ This file lives under [`.github/`](.) but serves as the **primary GitHub-rendere
 | [`ISSUE_TEMPLATE/README.md`](ISSUE_TEMPLATE/README.md) | Issue template inventory |
 | [`../README.md`](../README.md) | Clone-first quickstart and honest positioning |
 | [`../AGENTS.md`](../AGENTS.md) | Full system manual (pipeline semantics, modules, troubleshooting index) |
-| [`../CLAUDE.md`](../CLAUDE.md) | Copy-paste command cheat sheet |
+| [Run guide](../docs/RUN_GUIDE.md) | Pipeline modes, flags, and troubleshooting |
 | [`.agents/AGENTS.md`](../.agents/AGENTS.md) | Shared agent catalogs, workflow routing and local state |
 
 **Ground truth (do not hard-code rotating names or counts):** [`docs/_generated/active_projects.md`](../docs/_generated/active_projects.md) · [`docs/_generated/COUNTS.md`](../docs/_generated/COUNTS.md) · [`STATUS.md`](../STATUS.md) · [`docs/documentation-index.md`](../docs/documentation-index.md)
@@ -107,9 +107,8 @@ Structured routing for coding agents, review bots, and CI automation. **Read in 
 | ---: | --- | --- |
 | 1 | [`AGENTS.md`](../AGENTS.md) | Repository contract, pipeline stages, validation and configuration |
 | 2 | [`.agents/AGENTS.md`](../.agents/AGENTS.md) | Shared agent catalogs, workflows and local state |
-| 3 | [`CLAUDE.md`](../CLAUDE.md) | Shell command cheat sheet and common patterns |
-| 4 | **Directory `AGENTS.md`** | API surfaces for the tree you are editing (`infrastructure/`, `projects/<name>/`, `docs/`, …) |
-| 5 | [`.github/AGENTS.md`](AGENTS.md) | GitHub Actions job names, branch protection, local CI parity |
+| 3 | **Directory `AGENTS.md`** | API surfaces for the tree you are editing (`infrastructure/`, `projects/<name>/`, `docs/`, …) |
+| 4 | [`.github/AGENTS.md`](AGENTS.md) | GitHub Actions job names, branch protection, local CI parity |
 
 ### 2 — Workflow skill router
 
@@ -155,7 +154,7 @@ uv run python -m infrastructure.skills check                     # manifest fres
 pre-commit run --hook-stage pre-push --all-files                 # local CI subset
 ```
 
-Full command matrix: [`CLAUDE.md`](../CLAUDE.md) · [`docs/reference/quick-start-cheatsheet.md`](../docs/reference/quick-start-cheatsheet.md)
+Find additional commands in the [run guide](../docs/RUN_GUIDE.md) and [quick start cheatsheet](../docs/reference/quick-start-cheatsheet.md).
 
 ---
 
@@ -558,29 +557,28 @@ Every permanent directory carries **`README.md`** (human navigation) and **`AGEN
 ```mermaid
 flowchart TB
     GH[".github/GITHUB.md<br/>GitHub entry · CI · doc map"]
-    CL["CLAUDE.md<br/>Commands · CI mirror"]
+    ROOT["Root AGENTS.md<br/>Repository contract"]
     AG["AGENTS.md · per directory<br/>Local APIs · integration"]
     SK["SKILL.md · infrastructure + docs/prompts<br/>Workflow routing"]
     RD["README.md<br/>Quick-start"]
 
-    GH --> CL --> AG
+    GH --> ROOT --> AG
     AG --> SK --> RD
 
     classDef root fill:#0f172a,stroke:#0f172a,color:#fff
     classDef tech fill:#1e3a8a,stroke:#0f172a,color:#fff
     classDef hum fill:#0f766e,stroke:#0f172a,color:#fff
-    class GH,CL root
+    class GH,ROOT root
     class AG,SK tech
     class RD hum
 ```
 
 | Layer | Entry |
 | --- | --- |
-| Workflow skills (14 tasks) | [`docs/prompts/SKILL.md`](../docs/prompts/SKILL.md) · [Agent router](#agent-automation-entry-point) |
+| Workflow skills | [`docs/prompts/SKILL.md`](../docs/prompts/SKILL.md) · [Agent router](#agent-automation-entry-point) |
 | Infrastructure skills | [`infrastructure/SKILL.md`](../infrastructure/SKILL.md) · [`docs/_generated/skills_index.md`](../docs/_generated/skills_index.md) |
 | Editor manifest | [`.agents/skill_manifest.json`](../.agents/skill_manifest.json) — `uv run python -m infrastructure.skills write` |
 | Contributor norms | [`docs/rules/`](../docs/rules/) · [`.agents/AGENTS.md`](../.agents/AGENTS.md) |
-| PAI integration | [`docs/PAI.md`](../docs/PAI.md) |
 | Skill eval harness (synthetic) | [`docs/prompts/_skill-eval/AGENTS.md`](../docs/prompts/_skill-eval/AGENTS.md) |
 
 ---
@@ -872,7 +870,6 @@ Live documentation review and filepath gates.
 | [docs/documentation-index.md](../docs/documentation-index.md) | Full inventory of documentation files (authoritative count) |
 | [docs/RUN_GUIDE.md](../docs/RUN_GUIDE.md) | Complete run guide: modes, flags, troubleshooting |
 | [docs/CLOUD_DEPLOY.md](../docs/CLOUD_DEPLOY.md) | Cloud deployment guide (AWS, GCP, Azure, Docker) |
-| [docs/PAI.md](../docs/PAI.md) | Personal AI Infrastructure integration guide |
 
 ### 🔧 Maintenance (`docs/maintenance/`)
 
@@ -940,7 +937,7 @@ The repo-wide `permissions:` is `contents: read`; every job re-declares its own 
 | 19 | `coverage-infra` | `test-infra` | always | Complete Python 3.14/Linux branch-coverage union; missing/stale/overlapping/tampered selections refuse merge, ≥60% is required |
 | 20 | `ci-gate` | all upstream jobs (`if: always()`) | always | Aggregation gate — fails if any upstream job failed or was cancelled (skipped counts as intentional) |
 
-**Required status checks** for branch protection on `main` are documented in [`AGENTS.md`](AGENTS.md) (the conditional jobs `setup-hook-windows-smoke` / `fep-lean` must NOT be required — they are skipped, not failed, when their project is absent). Reproduce every gate locally with the commands in [`AGENTS.md`](AGENTS.md) → "Local CI parity" and the root [`CLAUDE.md`](../CLAUDE.md) Quick Reference.
+See [the CI guide](AGENTS.md) for `main` branch protection status checks and their local equivalents. The `setup-hook-windows-smoke` and `fep-lean` jobs are conditional on the selected project.
 
 ### Selected Optional Hardening Dependencies (`hardening.yml`)
 
@@ -1118,7 +1115,7 @@ Common issues: [docs/operational/troubleshooting/](../docs/operational/troublesh
 
 <div align="center">
 
-**[🤖 Agent entry](#agent-automation-entry-point)** · **[📖 AGENTS.md](../AGENTS.md)** · **[⌨️ CLAUDE.md](../CLAUDE.md)** · **[🚀 Run Guide](../docs/RUN_GUIDE.md)** · **[📐 Architecture](../docs/architecture/two-layer-architecture.md)** · **[📋 Rules](../docs/rules/)** · **[🔧 CI AGENTS.md](AGENTS.md)** · **[📊 STATUS](../STATUS.md)** · **[🐛 Issues](https://github.com/docxology/template/issues)** · **[💬 Discussions](https://github.com/docxology/template/discussions)**
+**[🤖 Agent entry](#agent-automation-entry-point)** · **[📖 AGENTS.md](../AGENTS.md)** · **[🚀 Run Guide](../docs/RUN_GUIDE.md)** · **[📐 Architecture](../docs/architecture/two-layer-architecture.md)** · **[📋 Rules](../docs/rules/)** · **[🔧 CI AGENTS.md](AGENTS.md)** · **[📊 STATUS](../STATUS.md)** · **[🐛 Issues](https://github.com/docxology/template/issues)** · **[💬 Discussions](https://github.com/docxology/template/discussions)**
 
 *Reproducibility as architecture, not afterthought.*
 

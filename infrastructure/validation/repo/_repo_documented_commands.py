@@ -37,13 +37,12 @@ def check_documented_commands(
     repo_root: Path,
     src_modules: set[str],
 ) -> list[ScanAccuracyIssue]:
-    """Scan README, root agent docs, and docs/*.md for backticked script paths; report missing files."""
+    """Report missing backticked script paths in root guides and docs/*.md."""
     issues: list[ScanAccuracyIssue] = []
 
     md_candidates = [
         repo_root / "README.md",
         repo_root / "START_HERE.md",
-        repo_root / "CLAUDE.md",
         repo_root / "AGENTS.md",
     ]
     docs_dir = repo_root / "docs"

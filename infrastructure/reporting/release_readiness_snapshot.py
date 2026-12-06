@@ -33,7 +33,6 @@ PUBLIC_ROOT_FILES = frozenset(
         "AGENTS.md",
         "CHANGELOG.md",
         "CITATION.cff",
-        "CLAUDE.md",
         "CONTRIBUTING.md",
         "ISA.md",
         "LICENSE",

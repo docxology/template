@@ -37,8 +37,8 @@ that **only** the public canonical exemplars listed in
 [`../../../docs/_generated/active_projects.md`](../../../../docs/_generated/active_projects.md)
 under `projects/` are ever git-tracked. Your fork (`projects/working/my_review_project/`)
 is local-only and won't be pushed to the public repo even if you `git
-add -f` it. Read [`../../../CLAUDE.md`](../../../../CLAUDE.md)
-"CONFIDENTIALITY INVARIANT" for the full fence.
+add -f` it. See the
+[repository confidentiality rules](https://github.com/docxology/template/blob/main/AGENTS.md#confidentiality-invariant-this-is-a-public-repo).
 
 ## What you're forking
 

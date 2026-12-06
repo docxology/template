@@ -67,7 +67,7 @@ first `import matplotlib.pyplot`, and run with `uv run` from the repository root
 ## `uv` command not found
 
 **Fix.** Install `uv` via the canonical installer (the repo invariant — see root
-`CLAUDE.md` — is `uv`-only; never bootstrap `uv` through `pip`):
+`AGENTS.md` — is `uv`-only; never bootstrap `uv` through `pip`):
 
 ```bash
 Follow the [checksum-verified uv installation instructions](https://github.com/docxology/template/blob/main/docs/operational/build/dependency-management.md#installing-uv),

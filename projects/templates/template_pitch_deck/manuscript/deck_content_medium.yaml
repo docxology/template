@@ -70,12 +70,12 @@ slides:
   - kind: diagram
     title: "Two-layer architecture, at a glance"
     figure: "two_layer_architecture.png"
-    source: "CLAUDE.md"
+    source: "AGENTS.md#two-layer-architecture"
 
   - kind: diagram
     title: "The core pipeline, stage by stage"
     figure: "pipeline_stages.png"
-    source: "CLAUDE.md"
+    source: "AGENTS.md#pipeline-stages"
 
   - kind: section
     title: "Proof, not adjectives"

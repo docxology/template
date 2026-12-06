@@ -50,7 +50,7 @@ flowchart TB
 CrossrefBackend(mailto=os.environ.get("CROSSREF_MAILTO", "ops@you.org"))
 ```
 
-## Cache Like a Reproducibility Activist
+## Cache and corpus custody
 
 * **Treat `output/**/cache/` as runtime state.** The public template ignores
   search caches, and cache entries include retrieval-time metadata. Do not
@@ -60,12 +60,13 @@ CrossrefBackend(mailto=os.environ.get("CROSSREF_MAILTO", "ops@you.org"))
   allowlisted source/evidence path (for example `data/curated_corpus.json`),
   record the query, sources, retrieval date, filters, deduplication and
   inclusion decisions, and replay it with `LocalBackend`.
-* **Set TTL only when you mean it.** Default `SearchCache` has none —
-  reading is a pure file op. Add `ttl_seconds` only for live dashboards
-  where freshness > stability.
-* **Cache abstract / fulltext too.** `AbstractFetcher(cache_dir=…)` and
-  `FulltextFetcher(cache_dir=…)` write `<safe_id>.{txt,pdf}`; CI re-runs
-  read directly without re-hitting the network.
+* **Check the cache scope.** `SearchCache` keys on the query fields.
+  Use a fresh cache directory or bypass reads with `--no-cache` when
+  selecting different backends or changing the corpus. Set a TTL when the
+  workflow requires time-based cache expiry.
+* **Inspect enrichment outcomes.** Abstract and full-text fetchers reuse
+  available cached material and may retry missing content. Retain retrieval
+  metadata with the reviewed corpus so an incomplete cache is visible.
 
 ## Choose Backends by Coverage
 
@@ -79,8 +80,9 @@ CrossrefBackend(mailto=os.environ.get("CROSSREF_MAILTO", "ops@you.org"))
   match the review protocol. It is opt-in and does not, by itself, establish
   biomedical or full-text completeness.
 
-Combine backends — `LiteratureClient` deduplicates by DOI / arXiv id so
-the same paper from two sources is one entry.
+`LiteratureClient` merges records matching a normalized DOI, arXiv ID,
+or title and year. Review remaining near-duplicates and record the
+screening decisions for the research question.
 
 ## Write Citation Keys Carefully
 
@@ -97,24 +99,26 @@ update every consumer rather than preserving an error.
 
 ## Curate the Canonical Bibliography
 
-Do not patch a generated `references.bib` silently if the next generator run
-will overwrite it. Put corrections in the curated input/override producer, or
-record a deliberate manual correction and then normalize the canonical file.
-Run:
+Keep the curated `manuscript/references.bib` in version control. Write
+search exports to a candidate file and merge reviewed entries manually or
+through the project's bibliography workflow. The [Search exemplar data flow](../core/literature-data-flow.md)
+shows a generated bibliography and its projection alongside authored references.
+
+To inspect formatting changes before replacing an authored file, create the
+output directory and pass an explicit output path to the formatter:
 
 ```bash
-uv run python -m infrastructure.reference.citation.cli format \
-    projects/<name>/manuscript/references.bib
+mkdir -p output/bibliography
+uv run --no-sync --offline python -m infrastructure.reference.citation.cli format \
+  projects/templates/template_code_project/manuscript/references.bib \
+  --output output/bibliography/formatted.bib
 ```
-
-in a pre-commit hook so style drift cannot mask real semantic conflicts in
-diffs. The writer round-trips byte-stable through the parser.
 
 ## Validate in CI
 
 ```bash
 uv run python -m infrastructure.reference.citation.cli validate \
-    projects/<name>/manuscript/references.bib --strict
+    projects/templates/template_code_project/manuscript/references.bib --strict
 ```
 
 `--strict` exits non-zero when entries are missing required fields per
@@ -147,9 +151,10 @@ if result.errors:
 
 The aggregator records per-backend failures instead of raising them. **You are
 responsible for defining the minimum source coverage before retrieval.** A
-partial result is not evidence that the search was complete. The CLI exits
-non-zero on backend errors unless `--tolerate-errors` is explicitly supplied;
-do not use that flag in a completeness gate without a documented exception.
+partial result is not evidence that the search was complete. The `search`
+command exits nonzero on backend errors unless you pass `--tolerate-errors`.
+The `to-bibtex` command records partial coverage in a comment and still
+returns success. Check that comment before using the generated references.
 
 ## Enrichment Order
 
@@ -187,7 +192,7 @@ so abstracts-first lets you bail out early on bad-quality returns.
 | Same paper appears twice | Mismatched DOI casing | normalised in `_canonical_paper_key`; report a bug if reproducible |
 | `pages={1226-1227}` not normalized | Field passed via raw dict bypassing writer | re-render through `render_database` |
 | Unicode in author crashes LaTeX | Compiling with classic pdfLaTeX | Switch to XeLaTeX (default in this template) |
-| `pypdf unavailable` | Optional dep not installed | `uv sync --group rendering` |
+| `pypdf unavailable` | The selected interpreter lacks the PDF extraction dependency | Prepare the correct runtime. `pypdf` is a Root dependency. |
 | Search returns nothing for valid topic | `query.text` too narrow | drop `year_*` filters; widen to `arxiv,crossref` |
 
 ## See Also

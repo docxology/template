@@ -2,7 +2,7 @@
 
 > Created 2026-05-20. Design document for an opt-in long-horizon artifact path. The stage contract is declared in `pipeline.yaml` for traceability, but `PipelineExecutor` filters `opt_in_tags` (including `bundle` / `archival`) out of default runs; invoke `scripts/runner/bundle_executable.py` directly when intentionally producing this artifact. Addresses World-Threat-Model findings at the 5-15-year horizon where PDF-as-primary-deliverable becomes legacy and executable-artifact-as-primary becomes the norm.
 >
-> **Naming note:** this guide's filename (`stage-10-executable-bundle.md`) is a historical URL. Use the generated `STAGE_TABLE` in `CLAUDE.md` for live YAML indices; refer to this stage by the name **Executable Bundle**.
+> The historical filename preserves existing links. Find **Executable Bundle** in the [generated pipeline table](../RUN_GUIDE.md#core-pipeline-stages--executive-reporting).
 
 ## Why this stage exists
 

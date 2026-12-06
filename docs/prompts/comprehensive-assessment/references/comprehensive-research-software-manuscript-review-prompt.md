@@ -122,7 +122,7 @@ Begin by capturing the baseline:
 
 - repository path, branch, upstream, revision, dirty state, and nested repos;
 - target and template revisions and their compatibility contract;
-- relevant AGENTS.md, README, CLAUDE.md, contribution, manuscript, and release
+- relevant AGENTS.md, README, contribution, manuscript, and release
   instructions;
 - dependency locks, environments, pipeline entry points, generated-artifact
   policy, canonical inputs, current outputs, and release authority.

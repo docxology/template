@@ -51,7 +51,7 @@ canonical exemplars under `projects/templates/` (see
 [`../../../docs/_generated/active_projects.md`](../../../../docs/_generated/active_projects.md)).
 Your fork under `projects/working/my_review/` is local-only and won't be pushed
 even with `git add -f` — `scripts/audit/check_tracked_all.py` blocks it in
-`pre-push-quick`. See the root [`CLAUDE.md`](../../../../CLAUDE.md) "CONFIDENTIALITY INVARIANT".
+`pre-push-quick`. See the [repository confidentiality rules](https://github.com/docxology/template/blob/main/AGENTS.md#confidentiality-invariant-this-is-a-public-repo).
 
 ## The single control surface: `manuscript/config.yaml`
 

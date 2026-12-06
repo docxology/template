@@ -44,7 +44,7 @@ Work through:
 
 4. **Manuscript** — Pandoc-crossref + `.bib` → [`docs/guides/manuscript-semantics.md`](../../guides/manuscript-semantics.md). Registry `labels.yaml` + `[[FIG:]]` → [manuscript-cross-references](../manuscript-cross-references/SKILL.md). Validate markdown; PDF/logs if outputs exist.
 
-5. **Pipeline** — core vs full DAG, optional LLM stages, copy to `output/<name>/` per CLAUDE.md / RUN_GUIDE.
+5. **Pipeline** — core vs full DAG, optional LLM stages, copy to `output/<name>/` as described in the [pipeline run guide](../../RUN_GUIDE.md).
 
 ## Deliverables
 

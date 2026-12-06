@@ -8,22 +8,21 @@ uploads, deployments, account changes, or cleanup of remote resources.
 
 ## Current source contract
 
-The root test configuration registers capability markers such as
-`requires_ollama`, `requires_latex`, `requires_zenodo`, `requires_github`,
-`requires_arxiv`, `requires_network`, and `requires_credentials`. Registration
-does not prove that a collected test currently uses a marker. Check the exact
-checkout before planning a live lane:
+Root registers `network` for tests that require live network access, with
+separate capability markers such as `requires_ollama`, `requires_docker`, and
+`requires_latex`. [`tests/conftest.py`](../../../tests/conftest.py) also registers
+provider-specific selectors such as `requires_zenodo` and `requires_github`.
+Inspect the registered markers and the relevant selection before planning a
+provider run.
 
 ```bash
-uv run pytest tests/ --collect-only -q -m requires_credentials
-uv run pytest tests/ --collect-only -q -m requires_zenodo
-uv run pytest tests/ --collect-only -q -m requires_github
+uv run --no-sync --offline pytest tests/ --markers
+uv run --no-sync --offline pytest tests/ --collect-only --no-cov -q -m network
 ```
 
-A zero-test collection is `not applicable`, not a passed live integration
-test. The authoritative hosted jobs and marker selection are in
-[`../../../.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) and
-[`../../../pyproject.toml`](../../../pyproject.toml).
+Record a zero-test collection as `not applicable`. See
+[`pyproject.toml`](../../../pyproject.toml) for marker definitions and the
+[CI guide](../ci.md) for hosted lane selection.
 
 ## Default credential-free validation
 

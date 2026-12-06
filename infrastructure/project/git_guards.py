@@ -55,7 +55,6 @@ ALLOWED_TOOL_DIRS: tuple[str, ...] = tuple(f"tools/{name}/" for name in PUBLIC_T
 ALLOWED_PROJECTS_TOPLEVEL_FILES: frozenset[str] = frozenset(
     {
         "projects/AGENTS.md",
-        "projects/PAI.md",
         "projects/PROJECTS_PARADIGM.md",
         "projects/README.md",
         "projects/templates/AGENTS.md",

@@ -1,57 +1,15 @@
-# best-practices/ - Best Practices
+# Best practices
 
-> **Best practices, workflows, and project management** guides
+| Guide | Use it to |
+| --- | --- |
+| [Best Practices](best-practices.md) | Apply shared practices for code, tests, and manuscripts. |
+| [Version Control](version-control.md) | Review, stage, and integrate changes while protecting local data and publication history. |
+| [Multi-Project Management](multi-project-management.md) | Work with public exemplar and local lifecycle paths. |
+| [Migration Guide](migration-guide.md) | Move an existing project into the two-layer structure. |
+| [Backup and Recovery](backup-recovery.md) | Protect and restore project work. |
+| [Literature Search](literature-search-best-practices.md) | Choose and record search sources, review results, and maintain citations. |
 
-**Quick Reference:** [Best Practices](best-practices.md) | [Version Control](version-control.md) | [Multi-Project Management](multi-project-management.md)
-
-## Purpose
-
-The `best-practices/` directory contains consolidated best practices, project management guides, and workflow recommendations for using the Research Project Template effectively.
-
-## Contents
-
-| File | Purpose | Audience |
-|------|---------|----------|
-| [`best-practices.md`](best-practices.md) | Consolidated best practices compilation | All users |
-| [`version-control.md`](version-control.md) | Git workflows and version control | Developers |
-| [`multi-project-management.md`](multi-project-management.md) | Managing multiple projects | Developers |
-| [`migration-guide.md`](migration-guide.md) | Migration from other templates | Developers |
-| [`backup-recovery.md`](backup-recovery.md) | Backup strategies and recovery | All users |
-| [`literature-search-best-practices.md`](literature-search-best-practices.md) | Operating the literature search and citation modules | Developers |
-
-## Quick Navigation
-
-### Learning Best Practices
-
-→ Read **[Best Practices](best-practices.md)** - Consolidated practices
-
-### Git Workflows
-
-→ Follow **[Version Control](version-control.md)** - Git best practices
-
-### Managing Multiple Projects
-
-→ Use **[Multi-Project Management](multi-project-management.md)** - Multi-project setup
-
-### Migrating from Another Template
-
-→ Follow **[Migration Guide](migration-guide.md)** - Step-by-step migration
-
-### Backup and Recovery
-
-→ Review **[Backup Recovery](backup-recovery.md)** - Backup strategies
-
-### Literature Search
-
-→ Read **[Literature Search Best Practices](literature-search-best-practices.md)** - Operating `infrastructure.search.literature` and `infrastructure.reference.citation`
-
-## Related Documentation
-
-- **[`../core/workflow.md`](../core/workflow.md)** - Development workflow
-- **[`../development/contributing.md`](../development/contributing.md)** - Contribution guidelines
-- **[`../operational/config/configuration.md`](../operational/config/configuration.md)** - Configuration guide
-
-## See Also
-
-- [`../documentation-index.md`](../documentation-index.md) - documentation index
-- [`../README.md`](../README.md) - Documentation hub overview
+Use the [contribution guide](../development/contributing.md) for this
+repository's pull request workflow and the [release boundary](../maintenance/release-boundary.md)
+for root release requirements. See the [documentation index](../documentation-index.md)
+for other topics.

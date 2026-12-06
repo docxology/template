@@ -1,45 +1,17 @@
-# core/ - Core Documentation
+# Core documentation
 
-> **Essential documentation** for all users
+Start with [How to Use](how-to-use.md) for the learning path from manuscript
+authoring through pipeline customization. For an executable first run, follow
+the [root quickstart](../../README.md#quickstart) and prepare the selected
+project's runtime and rendering tools.
 
-**Quick Reference:** [How To Use](how-to-use.md) | [Architecture](architecture.md) | [Workflow](workflow.md) | [Documentation Index](../documentation-index.md)
+| Guide | Use it to |
+| --- | --- |
+| [How to Use](how-to-use.md) | Choose a guide for any of the 12 skill levels. |
+| [Architecture](architecture.md) | Locate shared infrastructure, project code, and deliverables. |
+| [Workflow](workflow.md) | Follow the development cycle, stages, and validation. |
+| [Literature Data Flow](literature-data-flow.md) | Trace discovery results, cached retrieval, and bibliographies into a manuscript. |
 
-## Purpose
-
-The `core/` directory contains the essential documentation that all users should read to understand and use the Research Project Template effectively.
-
-## Contents
-
-| File | Purpose | Audience |
-|------|---------|----------|
-| [`how-to-use.md`](how-to-use.md) | usage guide from basic to advanced (all 12 levels) | New users, developers |
-| [`architecture.md`](architecture.md) | System design and structure overview | Developers, architects |
-| [`workflow.md`](workflow.md) | Development workflow and best practices | Developers |
-| [`literature-data-flow.md`](literature-data-flow.md) | Literature-search data pipeline and reference flow | Developers, researchers |
-
-## Quick Navigation
-
-### For New Users
-
-1. Start with [`how-to-use.md`](how-to-use.md) - usage guide
-2. Review [`architecture.md`](architecture.md) - Understand system design
-3. Follow [`workflow.md`](workflow.md) - Learn development process
-
-### For Developers
-
-1. Read [`architecture.md`](architecture.md) - System design overview
-2. Study [`workflow.md`](workflow.md) - Development process
-3. Reference [`how-to-use.md`](how-to-use.md) - Usage patterns
-
-## Related Documentation
-
-- **[`../guides/`](../guides/)** - Skill-level specific usage guides
-- **[`../architecture/`](../architecture/)** - Detailed architecture documentation
-- **[`../usage/`](../usage/)** - Usage examples and patterns
-- **[`../reference/`](../reference/)** - Quick reference materials
-
-## See Also
-
-- [`../documentation-index.md`](../documentation-index.md) - documentation index
-- [`../README.md`](../README.md) - Documentation hub overview
-- [`../AGENTS.md`](../AGENTS.md) - Documentation organization guide
+See [run options](../RUN_GUIDE.md), the [public exemplar roster](../_generated/active_projects.md),
+and the [documentation index](../documentation-index.md) for the rest of
+the documentation.

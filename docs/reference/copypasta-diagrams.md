@@ -11,37 +11,37 @@
 ### 🏗️ System Overview
 
 ```mermaid
-graph TB
-    subgraph RPT["Research Project Template"]
-        SRC["projects/{name}/src<br/>Core business logic<br/>Tested"]
-        TESTS["projects/{name}/tests<br/>Test suite<br/>coverage"]
-        SCRIPTS["projects/{name}/scripts<br/>Thin orchestrators<br/>Use src/ methods"]
-        MANUSCRIPT["projects/{name}/manuscript<br/>Research manuscript<br/>Cross-referenced"]
-        PIPE["scripts/<br/><br/>Build pipeline<br/>Stage scripts"]
-        OUTPUT["projects/{name}/output<br/>Generated files<br/>PDFs, figures, data"]
+flowchart TB
+    subgraph L1["Layer 1 · shared infrastructure"]
+        CLI["run.sh → infrastructure.orchestration"]
+        DAG["PipelineExecutor · selected stages from pipeline.yaml"]
+        STAGES["scripts/pipeline/ · stage entry points"]
+        CLI --> DAG --> STAGES
     end
 
-    SRC -->|"provides tested methods"| SCRIPTS
-    SCRIPTS -->|"import and use"| SRC
-    SCRIPTS -->|"generate"| OUTPUT
-    TESTS -->|"validate"| SRC
-
-    subgraph BPL["Build Pipeline"]
-        RENDER["execute_pipeline.py<br/>Pipeline Orchestrator"]
-        RENDER -->|"runs tests"| TESTS
-        RENDER -->|"executes scripts"| SCRIPTS
-        RENDER -->|"builds PDFs"| OUTPUT
+    subgraph L2["Layer 2 · selected project"]
+        SRC["src/ · research code"]
+        TESTS["tests/ · project tests"]
+        SCRIPTS["scripts/ · analysis entry points"]
+        MANUSCRIPT["manuscript/ · source and format configuration"]
+        WORKING["output/ · working artifacts"]
+        TESTS -->|"exercise"| SRC
+        SCRIPTS -->|"import"| SRC
+        SCRIPTS -->|"produce analysis artifacts"| WORKING
     end
 
-    classDef core fill:#e1f5fe,stroke:#01579b,stroke-width:2px
-    classDef pattern fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
-    classDef pipeline fill:#e8f5e8,stroke:#1b5e20,stroke-width:2px
+    STAGES -->|"test"| TESTS
+    STAGES -->|"run"| SCRIPTS
+    STAGES -->|"render"| MANUSCRIPT
+    MANUSCRIPT -->|"rendered files"| WORKING
+    WORKING -->|"validate and copy"| DELIVERY["output/&lt;qualified-name&gt;/ · deliverables"]
+
+    classDef shared fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef project fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
     classDef output fill:#fff3e0,stroke:#e65100,stroke-width:2px
-
-    class SRC,TESTS,SCRIPTS,MANUSCRIPT,PIPE core
-    class SRC,SCRIPTS pattern
-    class RENDER pipeline
-    class OUTPUT output
+    class CLI,DAG,STAGES shared
+    class SRC,TESTS,SCRIPTS,MANUSCRIPT project
+    class WORKING,DELIVERY output
 ```
 
 ### ⚡ Development Workflow
@@ -69,59 +69,33 @@ flowchart TD
 ### 📊 Output Generation Flow
 
 ```mermaid
-graph LR
-    subgraph IN["Input Sources"]
-        SRC["projects/{name}/src/ modules"]
-        MD["Markdown files"]
-        PREAMBLE["LaTeX preamble"]
-    end
-
-    subgraph PROC["Processing Pipeline"]
-        TESTS["Test validation"]
-        SCRIPTS["Script execution"]
-        VALIDATION["Markdown validation"]
-        GLOSSARY["Glossary generation"]
-    end
-
-    subgraph GO["Generated Outputs"]
-        FIGS["Figures"]
-        DATA["Data files"]
-        PDFS["PDFs"]
-        TEX["LaTeX exports"]
-    end
-
-    SRC --> TESTS
-    SRC --> SCRIPTS
-    MD --> VALIDATION
-    SRC --> GLOSSARY
-    SCRIPTS --> FIGS
-    SCRIPTS --> DATA
-    MD --> PDFS
-    MD --> TEX
+flowchart LR
+    SRC["Tested project code"] --> ANALYSIS["Run project analysis"]
+    ANALYSIS --> ARTIFACTS["Figures, data, manuscript variables"]
+    MANUSCRIPT["Manuscript sources and configuration"] --> RENDER["Render configured formats"]
+    ARTIFACTS --> RENDER
+    RENDER --> VALIDATE["Validate working outputs"]
+    VALIDATE --> COPY["Copy deliverables to root output"]
 
     classDef input fill:#e8f5e8,stroke:#2e7d32,stroke-width:2px
     classDef process fill:#e3f2fd,stroke:#1565c0,stroke-width:2px
     classDef output fill:#fff3e0,stroke:#e65100,stroke-width:2px
-
-    class SRC,MD,PREAMBLE input
-    class TESTS,SCRIPTS,VALIDATION,GLOSSARY process
-    class FIGS,DATA,PDFS,TEX output
+    class SRC,MANUSCRIPT input
+    class ANALYSIS,RENDER,VALIDATE process
+    class ARTIFACTS,COPY output
 ```
 
 ---
 
-## 📊 Feature Comparison Table
+## 📊 Template Features
 
-| Feature | Traditional Approach | This Template | Benefit |
-|---------|---------------------|---------------|---------|
-| **Project Structure** | Manual organization | 🏗️ Standardized structure | Consistency across projects |
-| **Testing** | Optional coverage | 🧪 Coverage requirements enforced | Reliable, bug-free code |
-| **Documentation** | Manual updates | 📚 Auto-synchronized | Code-doc always in sync |
-| **PDF Generation** | Manual LaTeX editing | 🚀 Automated from markdown | Save hours of formatting |
-| **Figure Integration** | Manual file management | 🖼️ Automated generation | Seamless figure inclusion |
-| **Cross-referencing** | Manual numbering | 🔗 Automatic system | Professional academic output |
-| **Quality Assurance** | Manual review | ✅ Automated validation | Consistent high quality |
-| **Collaboration** | Ad-hoc workflows | 🤝 Standardized processes | Team efficiency |
+| Feature | What the template provides |
+| --- | --- |
+| Project structure | Shared infrastructure and independent project code, tests, and manuscripts |
+| Testing | Separate infrastructure and project coverage checks |
+| Pipeline | Declared stages for analysis, configured renders, validation, and copying |
+| Figures and cross-references | Figure registries and manuscript labels linked during rendering |
+| Documentation | Generated API, roster, and pipeline tables with drift checks |
 
 ---
 
@@ -143,15 +117,15 @@ graph LR
 ✅ **Cross-referencing system** for equations & figures
 ✅ **Standardized project structure** for consistency
 ✅ **Thin orchestrator pattern** for maintainability
-✅ **Publication-ready outputs** for academic use
+✅ **Configured document outputs** for review and publication workflows
 
 ### 📖 Documentation Navigation
 
 🚀 **[How To Use Guide](../core/how-to-use.md)** — Usage guide from basic to advanced
 🏗️ **[Architecture Guide](../core/architecture.md)** — System design overview
 ⚡ **[Workflow Guide](../core/workflow.md)** — Development process
-📝 **[Markdown Guide](../usage/markdown-template-guide.md)** — Writing & formatting
-🎯 **[Examples Showcase](../usage/examples-showcase.md)** — Real-world usage
+📝 **[Manuscript Semantics](../guides/manuscript-semantics.md)** — Writing and formatting
+🎯 **[Public Exemplar Roster](../_generated/active_projects.md)** — Tracked public examples
 🔧 **[Thin Orchestrator Summary](../architecture/thin-orchestrator-summary.md)** — Pattern implementation
 🗺️ **[Development Roadmap](../development/roadmap.md)** — Future plans
 🤝 **[Contributing Guide](../development/contributing.md)** — How to contribute

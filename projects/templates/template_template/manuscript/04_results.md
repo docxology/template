@@ -40,7 +40,6 @@ All ${module_count} enumerated subdirectories carry Tier‑1/`README.md` and Tie
 | Shared agent guidance | Root `AGENTS.md`, `.agents/` skills, roles, and workflows |
 | Structural | `AGENTS.md` directories |
 | Skills | Optional `SKILL.md` manifests + generated `.agents/skill_manifest.json` |
-| PAI capsule | Repository level `PAI.md` narratives |
 
 `${docs_file_count}+` Markdown shards under `docs/` capture operational knowledge without duplicating auto-generated inventories.
 
@@ -71,7 +70,7 @@ The steganography path exposes metadata injection, SHA-256 hashing, overlay gene
 
 Rendered via `projects/templates/template_template` (`generate_manuscript_metrics.py` → injected tokens such as `${module_count}`). Architecture figures stem from [`template_template.figures.architecture_viz`](../src/template_template/figures/architecture_viz.py)—font sizes constrained by §QA.
 
-![Live rendering of the Two-Layer Architecture from repository introspection: the infrastructure layer (top) holds the `${module_count}` enumerated infrastructure directories, each annotated with its Python file count and a four-slot documentation badge—`A` AGENTS.md, `R` README.md, `S` SKILL.md, `P` PAI.md, with `·` marking an absent file—so a fully documented module reads `[ARSP]`. A YAML DAG arrow connects it to the project layer (bottom) of public exemplars labelled with chapter and test-file counts. The takeaway: documentation-duality coverage is near-uniform across the infrastructure, and every box was placed from the same live data the prose cites.](../output/figures/architecture_overview.png){#fig:template-architecture data-slide-manifest="../output/figures/architecture_overview.panels.json"}
+![Live rendering of the Two-Layer Architecture from repository introspection. The infrastructure layer (top) holds the `${module_count}` enumerated infrastructure directories, each annotated with its Python file count and a three-slot documentation badge. The slots show `A` for AGENTS.md, `R` for README.md, and `S` for SKILL.md. A `·` marks an absent file, so a module with all three files reads `[ARS]`. A YAML DAG arrow connects it to the project layer (bottom) of public exemplars labelled with chapter and test-file counts. Documentation-duality coverage is near-uniform across the infrastructure, and every box was placed from the same live data the prose cites.](../output/figures/architecture_overview.png){#fig:template-architecture data-slide-manifest="../output/figures/architecture_overview.panels.json"}
 
 ![Declared-stage reference with all ${pipeline_stages_declared} YAML stages in reading order, showing complete names and tags (core, LLM, ebook, docxplus, metadata, bundle, archival). Panel order documents declarations; it does not imply a linear dependency chain.](../output/figures/pipeline_stages.png){#fig:template-pipeline-flow data-slide-manifest="../output/figures/pipeline_stages.panels.json"}
 

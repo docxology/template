@@ -12,7 +12,7 @@ The `reference/` directory contains quick reference materials, API documentation
 
 | File | Purpose | Audience |
 |------|---------|----------|
-| [`api-reference.md`](api-reference.md) | API documentation | Developers |
+| [`api-reference.md`](api-reference.md) | Public Layer 1 infrastructure exports | Developers |
 | [`api-project-modules.md`](api-project-modules.md) | Project-side module API reference | Developers |
 | [`glossary.md`](glossary.md) | Terms and definitions | All users |
 | [`faq.md`](faq.md) | Frequently asked questions | All users |
@@ -31,11 +31,15 @@ The `reference/` directory contains quick reference materials, API documentation
 
 ### Looking for a Command?
 
-→ Use **[Quick Start Cheatsheet](quick-start-cheatsheet.md)** - Essential commands
+Follow [Startup and setup](../guides/startup-and-setup.md) to prepare a
+checkout, then use the [Run guide](../RUN_GUIDE.md) for pipeline dispatch.
+The [Orchestration module guide](../modules/guides/orchestration-module.md)
+covers the installed `research-template` command.
 
 ### Need API Details?
 
-→ Reference **[API Reference](api-reference.md)** - API docs
+Use the [Infrastructure API](api-reference.md) for shared packages and the
+[Project API reference](api-project-modules.md) to find an exemplar's own API.
 
 ### Understanding Terms?
 

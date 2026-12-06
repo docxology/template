@@ -1,199 +1,50 @@
 # Repurposing template architectures for research
 
-> **Entry point for:** "Can I repurpose the architectures you're using for
-> research?"
-
-**Yes.** The template's architectures are designed for reuse. Infrastructure
-packages are project-agnostic, but they can depend on other infrastructure
-packages, root dependency groups, and external tools. Reuse the smallest
-documented dependency closure rather than assuming that one copied file is a
-standalone distribution. This page maps each architecture to its contract and
-adoption boundary.
-
-## Quick answer: what can I take?
-
-| Architecture | Module | What it gives you | Adopt in isolation? |
-| --- | --- | --- | --- |
-| Declarative DAG pipeline | `infrastructure.core.pipeline` | A 17-stage pipeline from env setup through archival publication — configured via YAML, not code | Yes — `pipeline.yaml` + `infrastructure.core.pipeline` |
-| Two-layer separation | `infrastructure/` + `projects/` | Generic build tools (Layer 1) never depend on project code (Layer 2); projects import infrastructure, never the reverse | Yes — copy the directory contract |
-| Thin orchestrator pattern | `scripts/` + `infrastructure.orchestration` | Scripts coordinate; business logic lives in importable packages. Public-exemplar drift checks catch known violations; review still owns semantic placement | Yes — adopt the directory and test contract |
-| Multi-format rendering | `infrastructure.rendering` | Pandoc + XeLaTeX pipeline producing PDF, HTML, slides, DOCX, and EPUB from Markdown manuscripts | Yes — `infrastructure.rendering` + pandoc + texlive |
-| Evidence registry | `infrastructure.validation.evidence_registry` | Builds typed, source-attributed evidence records and scans claims against available evidence; project artifacts and strictness determine the covered surface | Yes — copy the validation package and its dependencies |
-| Multi-project discovery | `infrastructure.project` | Discovers tracked `projects/templates/*` and optional `projects/active/*`; lifecycle-qualified working/archive projects remain explicit targets | Yes — adopt discovery, path resolution, and confidentiality rules together |
-| No-stand-ins testing | `scripts/audit/verify_no_mocks.py` + `infrastructure.validation.output` | Blocking lexical mock-framework check plus a separately invoked semantic dependency-replacement inventory | Only with the backing infrastructure package, policy, tests, and gate commands |
-| Cryptographic provenance | `infrastructure.steganography` + `infrastructure.provenance` | SHA-256/512 hash manifests, alpha-channel PDF watermarking, QR codes, metadata embedding | Yes — `infrastructure.steganography` |
-| MCP server | `infrastructure.mcp_server` | Stdio MCP server exposing operation catalogs, pipeline descriptions, and skill routing to any MCP-speaking agent | Yes — `infrastructure.mcp_server` |
-| Publishing stack | `infrastructure.publishing` | Provider adapters with explicit but CLI-specific write boundaries; some runners require `--commit`, while the unified GitHub/Zenodo release command requires `--dry-run` for rehearsal | Yes — adopt the package, authority checks, and each CLI's tested commit semantics |
-| Literature search | `infrastructure.search` | Federated search across arXiv, CrossRef, OpenAlex, Semantic Scholar, Paperclip, with full-text assessment | Yes — `infrastructure.search` |
-| AutoResearch loop | `infrastructure.autoresearch` | Deterministic candidate-evaluation loop: generate, evaluate, rank, and publish ML candidates | Yes — `infrastructure.autoresearch` |
+You can use the full checkout to run and extend a project, or adopt a
+specific pattern or package. Use the package's documented dependencies,
+tests, and native tools to establish what works in your new environment.
 
 ## How to adopt
 
-### Minimal: just the pipeline
+1. Run the public Code exemplar in a [prepared checkout](guides/startup-and-setup.md)
+   to see project tests, analysis, rendering, validation, and copy-out together.
 
-```bash
-# 1. Use this repo as a template
-gh repo create my-research --template docxology/template --private
-cd my-research
+   ```bash
+   ./run.sh --pipeline --project templates/template_code_project --mode core
+   ```
 
-# 2. Install and run
-uv sync
-./run.sh --pipeline --project templates/template_code_project --mode core
-```
+2. Pick an exemplar from the [generated differentiation map](_generated/exemplar_roster.md).
+   Follow the [fork guide](guides/fork-an-exemplar.md) for a source-only copy
+   and the new project's own runtime. The selected exemplar's `STANDALONE.md`
+   describes intentional dependencies and claim boundaries.
+3. For a smaller adoption, start at the package or design below. Trace which
+   other packages, dependency groups, fixtures, and native tools it consumes.
+   Run the owning contract tests against the adopted version and any adapters
+   you replace. See the [optional dependency guide](development/optional-dependencies.md).
 
-The tracked control-positive exemplar is ready to exercise the DAG, tests,
-rendering, and validation. Retarget it through the
-[`guides/fork-an-exemplar.md`](guides/fork-an-exemplar.md) workflow. Adding or
-removing a public exemplar also requires updating the public-scope source and
-regenerating the roster/manifests; do not delete template trees ad hoc and
-assume CI discovery will repair itself.
+## Architectures and entry points
 
-### Partial: import specific modules
+| Pattern | Contract and adoption path |
+| --- | --- |
+| Declarative stage DAG | The [pipeline definition](../infrastructure/core/pipeline/pipeline.yaml) declares dependencies, arguments, and selection tags. The [DAG engine](../infrastructure/core/pipeline/README.md) validates and orders the definition. For mode selection and individual stage commands, see the [Run Guide](RUN_GUIDE.md). |
+| Two layers and thin orchestrators | Put reusable machinery in `infrastructure/` and project algorithms in `src/`. Keep scripts focused on argument parsing, I/O, and calling those APIs. Pair the layout with [project tests and drift checks](architecture/thin-orchestrator-summary.md). |
+| Multi-project discovery | Carry the discovery, qualified-name resolution, and tracking rules together. See the [private project boundary](maintenance/private-projects-repo.md) and [generated public roster](_generated/active_projects.md). |
+| Multi-format manuscripts | Adopt the shared [rendering package](../infrastructure/rendering/README.md), the [manuscript semantics](guides/manuscript-semantics.md), and the tools needed by the selected [output formats](usage/output-formats.md). |
+| Claim and artifact evidence | The [evidence registry](../infrastructure/validation/evidence_registry.py) checks citation and number tokens against available project evidence. Choose the applicable evidence sources and strictness and review claims against their primary sources. |
+| Tests against real behavior | Carry both the prohibited-mock-framework gate and the semantic dependency-replacement inventory. See the [testing strategy](architecture/testing-strategy.md) for policy and commands. |
+| Integrity and provenance | Use the [provenance package](../infrastructure/provenance/README.md) for source and artifact lineage. The [secure research guide](guides/secure-research-guide.md) covers optional PDF integrity features and their verification. |
+| Agent and MCP integration | Keep operation, skill, pipeline, and exemplar inventories connected to their sources. The [capability guide](architecture/capability-surfaces.md) describes the stdio MCP surface and live catalogs. |
+| Literature discovery | Adopt the [search and citation modules](modules/literature-search-and-references.md) with backend selection, reviewed corpus custody, and bibliography validation. |
+| Candidate evaluation | Start with the [AutoResearch package](../infrastructure/autoresearch/README.md) and its exemplar to see the plan, evidence, selection, and outcome boundaries. |
+| Provider publication | Follow the [publication runbook](guides/publication-runbook.md) and verify the tested write and rehearsal options for the selected provider. Root releases follow the [release boundary](maintenance/release-boundary.md). |
 
-Infrastructure packages expose importable APIs, but package-to-package imports
-and optional external tools are real dependencies. Start from the package's
-`README.md` and `SKILL.md`, inspect its imports and optional-dependency matrix,
-and carry the complete tested dependency closure.
+## Customize and verify
 
-```python
-# Example: use only the rendering pipeline
-from infrastructure.rendering import RenderingConfig
-from infrastructure.rendering.pdf_renderer import PDFRenderer
-from infrastructure.rendering.web_renderer import WebRenderer
+For a different pipeline selection, use the [extension guide](guides/extending-and-automation.md)
+and compare your stage order with the [generated stage table](core/workflow.md#canonical-stage-table-generated).
+The default core selection runs local stages. LLM reviews and translations use
+explicit live mode. Other opt-in stages require their own selection and inputs.
 
-# Example: use only the evidence registry
-from infrastructure.validation.evidence_registry import (
-    build_project_evidence_registry,
-    validate_text_against_registry,
-)
-
-# Example: use only the pipeline DAG engine
-from infrastructure.core.pipeline.executor import PipelineExecutor
-```
-
-### Fork an exemplar
-
-Each exemplar ships a 5-minute fork guide:
-[`projects/templates/template_code_project/docs/forking_guide.md`](../projects/templates/template_code_project/docs/forking_guide.md)
-(numerical research) and
-[`projects/templates/template_prose_project/docs/forking_guide.md`](../projects/templates/template_prose_project/docs/forking_guide.md)
-(editorial review).
-
-See also [`guides/fork-an-exemplar.md`](guides/fork-an-exemplar.md) for the
-top-level entry.
-
-## Architecture deep dives
-
-### Declarative DAG pipeline
-
-The pipeline is configured in
-[`infrastructure/core/pipeline/pipeline.yaml`](../infrastructure/core/pipeline/pipeline.yaml).
-Each stage declares a script, tags (core/science/llm/ebook/bundle/archival),
-and a failure mode (hard fail, soft fail, configurable tolerance, skip if
-absent). The executor reads the YAML — no Python code changes needed to add,
-reorder, or skip stages.
-
-```yaml
-# pipeline.yaml excerpt
-- name: Project Tests
-  script: scripts/pipeline/stage_01_test.py
-  tags: [core, tests]
-  failure_mode: configurable_tolerance
-```
-
-Deep dive: [`architecture/adrs/002-declarative-dag-pipeline.md`](architecture/adrs/002-declarative-dag-pipeline.md)
-
-### Two-layer separation
-
-Layer 1 (`infrastructure/`) contains the reusable packages for rendering,
-validation, publishing, search, steganography, and orchestration. Link
-[`_generated/COUNTS.md`](_generated/COUNTS.md) for the current measured package
-inventory rather than copying a count into prose.
-Layer 2 (`projects/{name}/src/`) contains domain-specific research code.
-The boundary is enforced by:
-
-- `scripts/audit/check_tracked_all.py` — rejects private/local paths in git
-- `scripts/audit/check_template_drift.py --strict` — executes the live public-exemplar and repo-level drift registry
-- `scripts/audit/verify_no_mocks.py` — rejects prohibited mock-framework syntax
-- `scripts/audit/verify_no_mocks.py --inventory --max-dependency-replacements 0` — blocks semantic dependency-replacement debt
-- Coverage gates: infrastructure >= 60%, each project `src/` >= 90%
-
-Deep dive: [`architecture/two-layer-architecture.md`](architecture/two-layer-architecture.md)
-
-### Thin orchestrator pattern
-
-Scripts in `scripts/` are thin coordinators — they import from
-`infrastructure/` or `projects/{name}/src/`, handle I/O and orchestration, and
-never implement algorithms. This keeps business logic testable and prevents
-script-level code duplication.
-
-Deep dive: [`architecture/thin-orchestrator-summary.md`](architecture/thin-orchestrator-summary.md)
-
-### Capability surfaces (agent-operable)
-
-The template exposes machine-readable catalogs for agent discovery:
-
-- **Skills**: `infrastructure.skills.discovery` -> `.agents/skill_manifest.json`
-- **Operations**: `infrastructure.skills.operation_registry` -> `.agents/operations_manifest.json`
-- **Pipeline**: `infrastructure.core.pipeline.cli` -> live from `pipeline.yaml`
-- **Templates**: `infrastructure.project.exemplar_roster` -> generated roster
-
-An MCP server (`infrastructure/mcp_server.py`) serves these as MCP tools so any
-MCP-speaking agent can discover and invoke capabilities.
-
-Deep dive: [`architecture/capability-surfaces.md`](architecture/capability-surfaces.md)
-
-### Multi-format rendering
-
-From Markdown manuscripts to PDF, HTML, slides, DOCX, and EPUB via a single
-pipeline. Mermaid diagrams are rendered by real `mmdc` against
-`chrome-headless-shell`. LaTeX is processed by XeLaTeX with conditional package
-loading (`\IfFileExists`) for portability.
-
-Deep dive: [`architecture/adrs/003-multi-format-rendering-and-toggles.md`](architecture/adrs/003-multi-format-rendering-and-toggles.md)
-
-### Evidence registry
-
-When a project supplies claim ledgers and source artifacts, the evidence
-registry builds typed records and checks manuscript text against that available
-evidence. Coverage is project- and artifact-dependent: a clean registry scan
-does not prove that every statement is true, that a citation entails the prose,
-or that the statistical design supports a causal interpretation. Publication
-review still traces important claims to their producer, source, and limitations.
-
-```python
-registry = build_project_evidence_registry(project_dir)
-report = validate_text_against_registry(manuscript_text, registry)
-assert not report.errors  # focused gate for the registry's covered claim surface
-```
-
-Deep dive: [`architecture/adrs/005-decision-memory-and-adversarial-validation.md`](architecture/adrs/005-decision-memory-and-adversarial-validation.md)
-
-## What you don't need to take
-
-The template is **composable** — you can adopt any subset:
-
-- Don't need steganography? Skip `infrastructure.steganography` and
-  `secure_run.sh`.
-- Don't need LLM stages? Run `--mode core` and skip `infrastructure.llm`.
-- Don't need publishing? Skip `infrastructure.publishing` and
-  `scripts/publish/`.
-- Don't need literature search? Skip `infrastructure.search`.
-- Don't want the MCP server? Skip `infrastructure.mcp_server.py`.
-
-The pipeline respects the tags and selection flags in `pipeline.yaml`. The
-default full and `--mode core` selections are documented in
-[`RUN_GUIDE.md`](RUN_GUIDE.md); opt-in science, provenance, ebook, metadata,
-bundle, and archival paths must be selected and configured deliberately.
-
-## See also
-
-- [`guides/new-project-setup.md`](guides/new-project-setup.md) — full checklist
-  for adding a new research project
-- [`guides/extending-and-automation.md`](guides/extending-and-automation.md) —
-  customizing the pipeline and adding CI stages
-- [`best-practices/migration-guide.md`](best-practices/migration-guide.md) —
-  migrating from a flat repo
-- [`architecture/decision-tree.md`](architecture/decision-tree.md) — where does
-  new code go?
-- [`PAI.md`](PAI.md) — Personal AI Infrastructure context
+Use the [migration guide](best-practices/migration-guide.md) when moving an
+existing research repository. The [architecture decision tree](architecture/decision-tree.md)
+maps new code and contracts to their owning layer.

@@ -1,33 +1,22 @@
 # Plans
 
-> Active repo-wide plans and phased correction directives.
+> Repo-wide plans and handoff records.
 
-## Contents
+## Current work
 
-This directory holds active repo-wide plans. Per-project
-plans live under `projects/{name}/docs/` (active) or
-`projects/archive/{name}/docs/` (historical). Historical repo-wide audit
-snapshots were retired from the public docs archive; use git history for
-dated point-in-time reports.
+The [root backlog](../../TO-DO.md) tracks active work, acceptance commands,
+and evidence requirements. Public exemplar plans live with their projects
+under [`projects/templates/`](../../projects/templates/). See the
+[project guide](../../projects/README.md) for the lifecycle directories.
 
-A project-specific review that had been parked in this directory was
-relocated to its own (private) project repository during the May 2026
-hardening pass, so this hub holds only repo-wide plans.
+## Historical records
 
-## Active plans
+- The [July 31, 2026 hardening handoff](2026-07-31-template-hardening-handoff.md)
+  records the checked revision, verification evidence, and work that remained
+  open at the handoff.
+- Dated repo-wide audit snapshots are available in Git history.
 
-- **[2026-07-31-template-hardening-handoff.md](2026-07-31-template-hardening-handoff.md)** —
-  Cross-cutting infrastructure + public-exemplar hardening handoff from the
-  2026-07-31 review session; its canonical backlog continuation is
-  [`../../TO-DO.md`](../../TO-DO.md).
-
-## Quick Navigation
-
-- **Starting a new plan?** — Drop it here as `<topic>.md` with a date
-  header. Project-specific plans belong under `projects/{name}/docs/`,
-  not this directory.
-- **Looking for completed plans?** — Check `projects/{name}/docs/` or
-  the project archive at `projects/archive/{name}/`.
+For repo-wide plan conventions, see [AGENTS.md](AGENTS.md).
 
 ## See Also
 

@@ -1,30 +1,26 @@
 # Best Practices Documentation
 
-## Overview
-
-Technical guide for `docs/best-practices/` — code organization, version control, project management, and migration guides.
-
-## Files
-
 | File | Purpose |
-|------|---------|
-| `best-practices.md` | Consolidated best practices compilation |
-| `version-control.md` | Git workflows and version control |
-| `multi-project-management.md` | Managing multiple projects in the template |
-| `migration-guide.md` | Migrating from other templates |
-| `backup-recovery.md` | Backup strategies and recovery procedures |
-| `literature-search-best-practices.md` | Operating `infrastructure.search.literature` and `infrastructure.reference.citation` |
+| --- | --- |
+| [Best Practices](best-practices.md) | Shared practices for code, tests, and manuscripts. |
+| [Version Control](version-control.md) | Git workflows, public tracking boundaries, and release links. |
+| [Multi-Project Management](multi-project-management.md) | Public exemplar and local lifecycle workflows. |
+| [Migration Guide](migration-guide.md) | Moving existing projects into the two-layer structure. |
+| [Backup and Recovery](backup-recovery.md) | Backup and recovery procedures. |
+| [Literature Search](literature-search-best-practices.md) | Operating `infrastructure.search.literature` and `infrastructure.reference.citation`. |
 
 ## Key Conventions
 
-- **Project paths**: exemplar [`projects/templates/template_code_project/`](../../projects/templates/template_code_project/); authoritative active list → [_generated/active_projects.md](../_generated/active_projects.md).
-- `best-practices.md` consolidates patterns from all other documentation
-- Code organization follows the two-layer architecture (infrastructure / projects)
-- Version control practices follow conventional commits
-- Migration guide provides step-by-step procedures for common template formats
+- Use [template_code_project](../../projects/templates/template_code_project/)
+  for general walkthroughs. Link to the [generated public roster](../_generated/active_projects.md)
+  for the full public scope and the [private projects guide](../maintenance/private-projects-repo.md)
+  for lifecycle mirrors and sidecar ownership.
+- Follow the [two-layer architecture](../architecture/two-layer-architecture.md)
+  for code organization and the [contribution guide](../development/contributing.md)
+  for branch and Conventional Commit examples.
+- Link to the [release boundary](../maintenance/release-boundary.md) for
+  exact-source acceptance and publication requirements. Use the
+  [documentation evidence contract](../AGENTS.md#review-and-evidence-contract)
+  for claims about enforcement and evidence.
 
-## See Also
-
-- [README.md](README.md) — Quick navigation
-- [Architecture](../architecture/two-layer-architecture.md) — Design patterns
-- [Contributing](../development/contributing.md) — Development process
+See the [directory index](README.md) for reader navigation.

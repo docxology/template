@@ -2,8 +2,8 @@
 
 The pipeline contract is the single source of truth in
 ``pipeline.yaml`` (see :mod:`infrastructure.core.pipeline.dag`), but until now
-that contract was only *re-described in prose* across ``CLAUDE.md``,
-``AGENTS.md`` and ``README.md`` — so an agent automating the pipeline had to
+that contract was only *re-described in prose* across the repository's
+guides, so an agent automating the pipeline had to
 either parse YAML itself or trust hand-maintained tables that drift.
 
 This thin CLI derives a machine-readable stage catalog straight from the live

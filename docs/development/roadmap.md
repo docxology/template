@@ -1,21 +1,12 @@
 # Development Roadmap
 
-This roadmap documents the evolution of the Research Project Template
-infrastructure. Architecture details:
-[`architecture.md`](../core/architecture.md) and
-[`workflow.md`](../core/workflow.md).
-
-**Last verified:** 2026-07-17. The current root package/release boundary is
-documented in [`release-boundary.md`](../maintenance/release-boundary.md);
-measured metrics defer to
-[`TO-DO.md`](../../TO-DO.md) and
-[`docs/_generated/COUNTS.md`](../_generated/COUNTS.md)
-unless this file is re-measured.
-
-> **Release-boundary note:** the current checkout is unreleased relative to the
-> `[Unreleased]` notes. The root package/tag boundary is `3.6.0`/`v3.6.0`; the
-> separately published standalone `v1.0.1` entry is not treated as the root
-> package's next release. See [`release-boundary.md`](../maintenance/release-boundary.md).
+This roadmap preserves earlier infrastructure milestones. For the current
+Root candidate and its qualification status, see the
+[release boundary](../maintenance/release-boundary.md) and the
+[versioned release notes](../releases/README.md). For active work, see the
+[Root backlog](../../TO-DO.md). The
+[architecture](../core/architecture.md) and [workflow](../core/workflow.md)
+guides describe the system in this checkout.
 
 ## Completed Releases
 
@@ -134,64 +125,20 @@ packages:
 
 ## Planned
 
-The active planning surface is [`TO-DO.md`](../../TO-DO.md). It is intentionally
-more specific than this roadmap and now groups work as **Minor**, **Medium**,
-and **Major**.
-
-### Ongoing — Hygiene and Backlog Accuracy
-
-- keep `TO-DO.md`, generated facts, release metadata, and public-scope docs
-  synchronized after each release or major verifier pass
-- keep forkability checks and regression pins green, finish the active-inference
-  fixed-point cluster, and only then add new scientific surface
-
-> The GitHub supply-chain hygiene items (SHA-pinned actions, `actionlint`, safe
-> Dependabot automerge) shipped in `v3.2.0`; terminal logging cleanup
-> (LOG-CLEAN-1), the safe markdown-read helper (READFILE-SAFE-1), and the dynamic
-> CI project matrix (CI-MATRIX-DYNAMIC-1) shipped in `v3.3.0`. See Completed
-> Releases above.
-
-### Next (open backlog)
-
-The authoritative open backlog lives in [`TO-DO.md`](../../TO-DO.md). Current
-themes are verifier-first maintenance items: generated-source reconciliation,
-combined public coverage isolation, publication safety, hostile-input handling,
-runtime support, and faster
-deterministic feedback.
-
-### Next Generation (vision)
-
-> The prior vision list — evidence graph (EVIDENCE-GRAPH-1), incremental pipeline
-> (INCREMENTAL-PIPELINE-1), plugin architecture (PLUGIN-STAGES-1), hermetic
-> release bundles (REPRO-BUNDLE-1), and local dashboard (DASHBOARD-1) — **all
-> shipped in `v3.3.0`** (opt-in/default-off). See Completed Releases above. The
-> live follow-up work for these capabilities is tracked in the open backlog
-> above and in [`TO-DO.md`](../../TO-DO.md); new long-horizon vision items should
-> replace this note as they are defined.
-
----
-
-## Next Up
-
-Use [`TO-DO.md`](../../TO-DO.md) as the authoritative future-work backlog and
-[`CHANGELOG.md`](../../CHANGELOG.md) for shipped history. Do not copy a rotating
-list of open IDs into this roadmap: backlog normalization can close, split, or
-rename them without changing this long-horizon document. Before planning work,
-run `uv run python scripts/audit/check_backlog.py` and inspect the current
-source revision.
+The [Root backlog](../../TO-DO.md#active-root-backlog) records active work,
+dependencies, and acceptance commands. The
+[platform roadmap](../maintenance/platform-4-upgrade.md) tracks the wider
+program and dated evidence. Before planning a contribution, inspect the
+current revision and follow the [overlap check](contribution-map.md#first-overlap-check).
 
 ---
 
 ## Quality Metrics
 
-Authoritative counts and gate outputs live in the **Live state snapshot**
-table in [`TO-DO.md`](../../TO-DO.md) (re-baseline there after substantive
-changes). This roadmap avoids duplicating numbers that drift between audits.
-
 | Topic | Where to verify |
-| ----- | ---------------- |
-| mypy / ruff / Bandit / pip-audit / health | [`TO-DO.md`](../../TO-DO.md) |
-| CI wiring | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), [`.github/AGENTS.md`](../../.github/AGENTS.md) |
+| --- | --- |
+| Public roster and measured counts | [Public exemplars](../_generated/active_projects.md), [generated counts](../_generated/COUNTS.md) |
+| Gate definitions and hosted jobs | [Validation gates](validation_gates.md), [CI guide](ci.md) |
 | Coverage gaps | [`coverage-gaps.md`](coverage-gaps.md) |
 
 ---

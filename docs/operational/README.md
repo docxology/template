@@ -35,7 +35,7 @@
 | Resume a failed pipeline | [config/checkpoint-resume.md](config/checkpoint-resume.md) |
 | Optimize performance (config knobs) | [config/performance-optimization.md](config/performance-optimization.md) |
 | Benchmark a function/module | [performance/benchmarking-guide.md](performance/benchmarking-guide.md) |
-| First time setup? | [config-wizard.md](config-wizard.md) · [CLAUDE.md](../../CLAUDE.md) |
+| First time setup? | [Environment setup](config-wizard.md) · [Start here](../../START_HERE.md) |
 | Deploy with Docker? | [docker.md](docker.md) |
 | Incident response? | [runbook.md](runbook.md) |
 | Routine maintenance? | [maintenance.md](maintenance.md) |

@@ -8,7 +8,6 @@ _GUIDE_NAMES = frozenset({"AGENTS.md", "README.md", "DESIGN.md"})
 _ROOT_GUIDES = _GUIDE_NAMES | frozenset(
     {
         "CHANGELOG.md",
-        "CLAUDE.md",
         "CONTRIBUTING.md",
         "MAINTAINERS.md",
         "SECURITY.md",

@@ -190,12 +190,11 @@ def check_docs_hardcoded_counts(repo_root: Path, report: Report) -> None:
             if _include(md):
                 scanned.add(md.resolve())
 
-    # Root agent-instruction files. These are the documents agents are told to
-    # trust for copy-paste commands, so a stale count here propagates furthest.
+    # Additional root guides with copy-paste commands.
     # STATUS.md and TO-DO.md are deliberately excluded: they are dated
     # verification ledgers whose entries describe past runs by design, so every
     # line would need an opt-out annotation.
-    for name in ("CLAUDE.md", "START_HERE.md", "CONTRIBUTING.md", "MAINTAINERS.md"):
+    for name in ("START_HERE.md", "CONTRIBUTING.md", "MAINTAINERS.md"):
         md = repo_root / name
         if md.is_file() and _include(md):
             scanned.add(md.resolve())
@@ -273,7 +272,7 @@ def check_shared_template_truth_contract(repo_root: Path, report: Report) -> Non
             )
 
     for path in (
-        repo_root / "CLAUDE.md",
+        repo_root / "AGENTS.md",
         repo_root / "infrastructure" / "AGENTS.md",
         repo_root / "projects" / "AGENTS.md",
         repo_root / "projects" / "templates" / "AGENTS.md",

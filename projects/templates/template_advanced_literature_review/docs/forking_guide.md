@@ -65,9 +65,8 @@ uv run python scripts/pipeline/stage_03_render.py --project working/my_phased_re
 
 **Confidentiality invariant.** Your fork under `projects/working/my_phased_review/`
 is local-only and won't be pushed even with `git add -f` —
-`scripts/audit/check_tracked_all.py` blocks it in `pre-push-quick`. See the
-root [`CLAUDE.md`](../../../../CLAUDE.md) "CONFIDENTIALITY INVARIANT" and
-`STANDALONE.md` for the public-export path.
+`scripts/audit/check_tracked_all.py` blocks it in `pre-push-quick`. See the local `STANDALONE.md` for the public-export path and the
+[repository confidentiality rules](https://github.com/docxology/template/blob/main/AGENTS.md#confidentiality-invariant-this-is-a-public-repo).
 
 ## Designing your phases: `search_phases`
 

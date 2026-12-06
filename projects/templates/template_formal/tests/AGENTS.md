@@ -45,7 +45,7 @@ uv run pytest tests -q
 # With coverage
 uv run pytest tests -q --cov=src/template_formal --cov-report=term-missing
 
-# From the monorepo root (equivalent, see root CLAUDE.md)
+# From the monorepo root (equivalent, see root AGENTS.md)
 uv run pytest projects/templates/template_formal/tests/ --cov=projects/templates/template_formal/src --cov-fail-under=90
 ```
 

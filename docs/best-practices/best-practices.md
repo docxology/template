@@ -360,82 +360,19 @@ uv run python scripts/pipeline/stage_04_validate.py \
 
 ## Version Control
 
-### Git Workflow
-
-**Use consistent workflow:**
-
-```bash
-# Feature development
-git checkout -b feature/new-feature
-# Make changes
-git commit -m "feat: add feature"
-git push origin feature/new-feature
-
-# Bug fixes
-git checkout -b fix/issue-description
-# Fix bug
-git commit -m "fix: resolve issue"
-git push origin fix/issue-description
-```
-
-**Best Practices:**
-
-- Use descriptive branch names
-- Write clear commit messages
-- Keep commits focused
-- Review before pushing
-
-### Commit Messages
-
-**Follow conventional commits:**
-
-```text
-feat: add feature
-fix: resolve bug
-docs: update documentation
-test: add tests
-refactor: restructure code
-style: format code
-chore: maintenance tasks
-```
-
-**Best Practices:**
-
-- Use present tense
-- Be specific and clear
-- Reference issues when applicable
-- Keep messages concise
-
-### Branching Strategy
-
-**Use feature branches:**
-
-- `main` - Production-ready code
-- `develop` - Integration branch
-- `feature/*` - features
-- `fix/*` - Bug fixes
-- `docs/*` - Documentation updates
+Use the [version control guide](version-control.md) for branch, staging,
+review, and release workflows. Review tracked content against the
+public project and generated-artifact boundaries before pushing.
 
 ## Security
 
 ### Dependency Management
 
-**Keep dependencies updated:**
-
-```bash
-# Regular updates
-uv sync --upgrade
-
-# Check for vulnerabilities
-uv audit
-```
-
-**Best Practices:**
-
-- Update regularly
-- Review dependency changes
-- Use version constraints
-- Monitor security advisories
+Update the dependency in the package or project that owns it. Review its
+lockfile changes and verify the resulting locked environment and tests.
+Use the [Python runtime support guide](../maintenance/python-runtime-support.md#updating-standalone-repositories)
+for uv commands and the [security policy](../development/security.md) for
+the repository's dependency audit.
 
 ### Secrets Management
 

@@ -48,12 +48,12 @@ other opt-in publication lanes. Because the declaration can evolve, use the
 for the current order, tags, and failure modes instead of relying on a copied
 stage count.
 
-Coverage gates: 90% for a project `src/` tree and 60% for `infrastructure/`
-(see [`docs/_generated/COUNTS.md`](../_generated/COUNTS.md)). Full stage
-reference: [`RUN_GUIDE.md`](../RUN_GUIDE.md).
+Core runs focused infrastructure smoke tests and the selected project's tests.
+Use the separate full infrastructure gate for coverage across Root. See the
+[coverage measurements](../_generated/COUNTS.md) and [stage reference](../RUN_GUIDE.md).
 
-Run the public control-positive exemplar:
-`./run.sh pipeline --project templates/template_code_project --mode core`.
+After [preparing the checkout](../guides/startup-and-setup.md), run the public
+Code exemplar with `./run.sh pipeline --project templates/template_code_project --mode core`.
 
 ## Key Principles
 

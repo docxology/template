@@ -24,17 +24,20 @@ The original PDF is preserved; a second `*_steganography.pdf` is created alongsi
 
 ## Quick Start
 
-The simplest way to use steganography is via `secure_run.sh`:
+Prepare the locked environment and system tools before dispatch.
+[Environment setup](../operational/config-wizard.md)
 
 ```bash
-# Full pipeline + steganography
-./secure_run.sh --project template_code_project
+uv sync --locked --group steganography
+
+# Core pipeline and steganography
+./secure_run.sh --project templates/template_code_project
 
 # Same orchestrator CLI from the main thin shell
-./run.sh --secure-run
+./run.sh --secure-run --project templates/template_code_project
 
 # Steganography only (on existing PDFs)
-./secure_run.sh --steganography-only --project template_code_project
+./secure_run.sh --steganography-only --project templates/template_code_project
 ```
 
 ---

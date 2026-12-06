@@ -10,8 +10,8 @@ architecture (Layer 1 = generic infrastructure, Layer 2 = project code).
 * All business logic lives in `infrastructure/` (generic) or
   `projects/<name>/src/` (domain-specific).
 * `scripts/` are thin orchestrators.
-* No mocks; all I/O is real (HTTP via `pytest-httpserver`, files via
-  `tmp_path`).
+* Tests exercise real boundaries with local HTTP servers and temporary
+  files. See the [testing guide](../development/testing/testing-guide.md).
 
 The literature workflow could have collapsed into one mega-module. We
 deliberately split it into **three** along orthogonal dependency lines:
@@ -50,41 +50,35 @@ flowchart TB
 
 ## Why Three Modules
 
-### 1. Different change cadences
+### 1. Ownership
 
-* External APIs change quarterly → `search/`.
-* BibTeX format is frozen by Pandoc → `reference/`.
-* LLM prompts change weekly → project `src/`.
+Search adapters own provider requests and normalize results into `Paper`
+records. Citation utilities convert those records to BibTeX. Project code
+chooses the material to synthesize and supplies prompts to the LLM client.
 
-Splitting along this axis means an arXiv API breaking change cannot
-break BibTeX rendering, and a prompt revision cannot regress search.
+### 2. Test boundaries
 
-### 2. Different test strategies
+* Search backend tests use real local HTTP servers.
+* Citation parsing and formatting can run entirely offline. Reference
+  verification supports cache-only checks and explicit live lookups.
+* Ollama integration tests are marked `requires_ollama`. See the
+  [optional dependency guide](../development/optional-dependencies.md) for setup.
 
-* `search/` needs `pytest-httpserver` for HTTP backends.
-* `reference/` needs zero network — pure data-in / data-out.
-* `llm/` needs an Ollama instance for tests marked `requires_ollama`; the
-  harness starts/pulls a small local model or fails with setup guidance.
+### 3. Dependencies
 
-Putting them together would force every test to bring up an HTTP server.
-
-### 3. Different optional dependencies
-
-* `search/` is stdlib only (`urllib`, `xml.etree`).
-* `reference/` is stdlib only.
-* `llm/` requires `requests` (already optional via the `[llm]` group).
-* `FulltextFetcher` requires `pypdf` (already optional via `[rendering]`).
-
-The split keeps each module installable in isolation.
+[`pyproject.toml`](../../pyproject.toml) declares `defusedxml` for provider XML
+and `pypdf` for PDF text extraction as base dependencies. Ollama integration
+uses `requests`, available in the checkout's `llm` dependency group and the
+installed distribution's `llm` extra.
 
 ## Boundaries
 
 ### `Paper` is the canonical record
 
-Every search backend returns `Paper`; every consumer (BibTeX, LLM,
-manuscript) accepts `Paper`. New backends do not need to know about
-BibTeX. New citation styles do not need to know about HTTP. New LLM
-prompts do not need to know about either.
+The search layer normalizes records into `Paper`. The project converts
+them into `BibEntry` values for the bibliography and selects fields such
+as abstracts or full text for synthesis prompts. Manuscripts cite the
+exported bibliography keys.
 
 ### `BibDatabase` is the export contract
 
@@ -95,8 +89,8 @@ Citation keys are the public API across module boundaries: once a
 ### Errors are values, not exceptions
 
 `SearchResult.errors: dict[str, str]` and `FetchResult.status` make
-partial successes first-class. Callers decide what's fatal. The default
-behaviour is "any data beats no data."
+partial successes visible. The calling project decides which results are
+required to proceed.
 
 ## Layer-2 Responsibility
 
@@ -123,8 +117,8 @@ These would re-couple the modules and undo the split:
 * ❌ An LLM prompt embedded in `search/literature/`.
 * ❌ A `SearchResult` stored as BibTeX text.
 
-If you catch yourself wanting any of these, push the orchestration into
-`projects/<name>/scripts/`.
+Keep composition policy in the project's `src/` code. Project scripts
+pass inputs to that code and write the resulting artifacts.
 
 ## See Also
 

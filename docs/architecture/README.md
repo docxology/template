@@ -6,7 +6,12 @@
 
 ## Purpose
 
-The `architecture/` directory contains detailed documentation about the system architecture, design patterns, and implementation decisions. Examples that need a concrete `projects/{name}/` path should use **`projects/templates/template_code_project/`** only; [`projects/`](../../projects/README.md) is otherwise a rotating set (see [`../_generated/active_projects.md`](../_generated/active_projects.md)).
+Layer 1 provides the reusable pipeline and tools. Layer 2 holds independent
+research projects. The [Code exemplar](../../projects/templates/template_code_project/)
+shows how the layers connect in a public project. See the
+[public exemplar roster](../_generated/active_projects.md) for the tracked
+projects and the [project layout guide](../../projects/README.md) for
+local discovery and lifecycle paths.
 
 ## Contents
 
@@ -28,6 +33,8 @@ The `architecture/` directory contains detailed documentation about the system a
 1. Read [`../core/architecture.md`](../core/architecture.md) - System overview
 2. Study [`two-layer-architecture.md`](two-layer-architecture.md) - architecture guide
 3. Learn [`thin-orchestrator-summary.md`](thin-orchestrator-summary.md) - Pattern details
+4. See the [generated pipeline stages](../core/workflow.md#canonical-stage-table-generated)
+   and [run guide](../RUN_GUIDE.md) for execution order and commands.
 
 ### Making Design Decisions
 → Use [`decision-tree.md`](decision-tree.md) - Code placement guide

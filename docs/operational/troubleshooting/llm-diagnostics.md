@@ -8,6 +8,11 @@ For common issues and solutions, see [llm-review.md](llm-review.md). This docume
 
 Default pytest runs for `tests/infra_tests/llm/` use HTTP stubs, not your daemon; see the “Deterministic tests” section in [llm-review.md](llm-review.md).
 
+Prepare the root environment and render the selected project's PDF before
+running review. The pipeline selects these stages with `--mode live`. Review
+the current stage result and policy-bound receipt before interpreting an exit
+`2` as a skip. [Headless deployment](../../CLOUD_DEPLOY.md)
+
 ---
 
 ## Environment Variables
@@ -38,7 +43,7 @@ export LLM_REVIEW_TIMEOUT=600
 export LLM_MAX_INPUT_LENGTH=100000
 
 # Run with custom settings
-uv run python scripts/pipeline/stage_06_llm_review.py --project template_code_project --reviews-only
+uv run --no-sync python scripts/pipeline/stage_06_llm_review.py --project templates/template_code_project --reviews-only
 ```
 
 ---
@@ -49,7 +54,7 @@ uv run python scripts/pipeline/stage_06_llm_review.py --project template_code_pr
 
 ```bash
 # Basic status check
-curl http://localhost:11434/api/tags
+curl --fail --max-time 5 "${OLLAMA_HOST:-http://localhost:11434}/api/tags"
 
 # List available models
 ollama list
@@ -91,46 +96,39 @@ uv run pytest tests/infra_tests/llm/ -m requires_ollama -v
 ### Check PDF and Text Extraction
 
 ```bash
-# Check PDF exists
-ls -la projects/{name}/output/pdf/{name}_combined.pdf
-
-# Test PDF text extraction
-uv run python -c "
-from pathlib import Path
+# Inspect text extraction on the same combined PDF that review reads
+pdf=projects/templates/template_code_project/output/pdf/template_code_project_combined.pdf
+uv run --no-sync python - "$pdf" <<'PY'
+import sys
 from pypdf import PdfReader
-pdf_path = Path('projects/{name}/output/pdf/{name}_combined.pdf')
-if pdf_path.exists():
-    reader = PdfReader(pdf_path)
-    print(f'Pages: {len(reader.pages)}')
-    print(f'First 200 chars: {reader.pages[0].extract_text()[:200]}')
-else:
-    print('PDF not found')
-"
+
+reader = PdfReader(sys.argv[1])
+print(f"Pages: {len(reader.pages)}")
+print(reader.pages[0].extract_text()[:200])
+PY
 ```
 
 ### Review Generated Files
 
 ```bash
-# Check review outputs
-ls -la projects/{name}/output/llm/
-
-# Review metadata
-cat projects/{name}/output/llm/review_metadata.json
-
-# Check individual reviews
-cat projects/{name}/output/llm/executive_summary.md
-cat projects/{name}/output/llm/quality_review.md
+# List the files produced for the exemplar's configured reviews
+review_dir=projects/templates/template_code_project/output/llm
+ls -la "$review_dir"
+cat "$review_dir/review_metadata.json"
 ```
 
 ### Check Logs
 
 ```bash
-# Enable debug logging
+# Keep the stage exit code even when copying its output to a log
+set -o pipefail
 export LOG_LEVEL=0
-uv run python scripts/pipeline/stage_06_llm_review.py --project templates/template_code_project --reviews-only 2>&1 | tee llm_review.log
+mkdir -p output
+uv run --no-sync python scripts/pipeline/stage_06_llm_review.py \
+  --project templates/template_code_project --reviews-only 2>&1 | tee output/llm_review.log
 
 # Review log file
-cat llm_review.log | grep -i error
+rg -i 'error|skip|blocked' output/llm_review.log
 ```
 
 ---

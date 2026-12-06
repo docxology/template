@@ -1,12 +1,9 @@
 # How to Use the Research Template
 
-> **Canonical copy:** [`docs/core/how-to-use.md`](core/how-to-use.md) — this file is a signpost stub so links from the docs hub resolve correctly.
+Start with the [usage guide](core/how-to-use.md) to choose among the 12 skill
+levels, or follow the [startup and setup guide](guides/startup-and-setup.md)
+to prepare a locked environment and run your first exemplar.
 
-For the full 12-skill-level usage guide, pipeline tables, and troubleshooting, read **[`docs/core/how-to-use.md`](core/how-to-use.md)**.
-
-## Quick links
-
-- [`../AGENTS.md`](../AGENTS.md) — Full system documentation
-- [`../CLAUDE.md`](../CLAUDE.md) — Command cheat sheet and CI parity
-- [`RUN_GUIDE.md`](RUN_GUIDE.md) — Pipeline orchestration reference
-- [`core/architecture.md`](core/architecture.md) — System design overview
+- [Run Guide](RUN_GUIDE.md) covers pipeline targets, modes, and stages.
+- [Architecture](core/architecture.md) explains the infrastructure and project layers.
+- [Agent Guide](../AGENTS.md) gives the repository's operating conventions.
