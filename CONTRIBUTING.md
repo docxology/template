@@ -8,7 +8,7 @@ pointer; the authoritative guides live under `docs/`.
 - **[`docs/development/contributing.md`](docs/development/contributing.md)** — full contribution workflow.
 - **[`docs/development/contribution-map.md`](docs/development/contribution-map.md)** — overlap checks and contribution strategy before building.
 - **[`docs/development/code-review-checklist.md`](docs/development/code-review-checklist.md)** — the merge criteria (authoritative "ready to merge").
-- **[`AGENTS.md`](AGENTS.md)** / **[`CLAUDE.md`](CLAUDE.md)** — system manual and operational rules (apply to humans and AI agents alike).
+- **[`AGENTS.md`](AGENTS.md)** — system manual, testing requirements, and directory guidance.
 - **[`.github/AGENTS.md`](.github/AGENTS.md)** — CI jobs, quality gates, branch-protection requirements.
 
 ## Scope the local test loop

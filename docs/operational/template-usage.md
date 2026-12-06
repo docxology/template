@@ -1,6 +1,6 @@
 # Using This Repository for New Research Projects
 
-This repository combines **Layer 1** (`infrastructure/`)—generic build, validation, rendering, and pipeline tooling—with **Layer 2** (`projects/{name}/`), where research code, manuscripts, and tests live. Nothing here is published as a standalone Layer 1 pip package; infrastructure is meant to stay in-tree with your projects.
+This repository combines reusable **Layer 1** tooling in `infrastructure/` with **Layer 2** research code, manuscripts and tests in project directories. The root `research-project-template` package installs Layer 1 and its console entry point. For independently installable projects, see the [standalone installation guide](../guides/standalone-install-projection.md).
 
 ## Overview
 
@@ -28,13 +28,13 @@ Commit the baseline, then customize `projects/` and manuscripts.
 
 ## Step 2: Add or Customize a Project
 
-Use the stable exemplar [`projects/templates/template_code_project/`](../../projects/templates/template_code_project/) as a structural reference: `src/` for logic, `tests/` with coverage targets per [`CLAUDE.md`](../../CLAUDE.md), `scripts/` as thin wrappers calling `src/`, and `manuscript/` for Markdown sources.
+Use the [code project exemplar](../../projects/templates/template_code_project/) as a structural reference. Keep project logic in `src/`, tests in `tests/`, thin wrappers in `scripts/` and Markdown sources in `manuscript/`. See the [coverage requirements](../guides/testing-and-reproducibility.md#coverage-requirements).
 
 Authoritative discovered names (after you add folders) are listed in [`docs/_generated/active_projects.md`](../_generated/active_projects.md).
 
 ## Step 3: Optional Pruning
 
-Reduce scope by **not installing** optional dependency groups (`uv sync` defaults are documented in [`CLAUDE.md`](../../CLAUDE.md)), or by deleting unused infrastructure subsystems **only after** you remove pipeline references (grep `scripts/` and `infrastructure/core/pipeline/`).
+Choose the [dependency groups](build/dependency-management.md#default-dependency-groups) your project needs. Before pruning an infrastructure subsystem in a fork, reconcile pipeline references, imports and tests.
 
 Examples of optional infrastructure areas projects sometimes drop:
 

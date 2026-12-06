@@ -17,7 +17,7 @@ This document provides documentation for the Research Project Template system, e
 | --- | --- |
 | [`README.md`](README.md) | Onboarding, documentation hub links, exemplar table |
 | [`.agents/AGENTS.md`](.agents/AGENTS.md) | Shared agent catalogs, workflows, roles and local state |
-| [`CLAUDE.md`](CLAUDE.md) | Command cheat sheet, patterns; keep in sync with this file for pipeline wording |
+| [Run guide](docs/RUN_GUIDE.md) | Pipeline modes, flags, commands, and outputs |
 | [`START_HERE.md`](START_HERE.md) | Agent entry point: install, first pipeline run, orientation ladder |
 | [`STATUS.md`](STATUS.md) | Per-subsystem verification ledger (last-verified dates, health) |
 | **This file (`AGENTS.md`)** | Full reference: stages, validation, modules, troubleshooting |
@@ -41,7 +41,9 @@ acceptance handoff before the matching tag and release. Follow the
 [release boundary](docs/maintenance/release-boundary.md); preserve historical tags
 and never infer acceptance or publication from metadata or ordinary CI.
 
-**Read order:** [`README.md`](README.md) → [`CLAUDE.md`](CLAUDE.md) → this file for anything not covered there.
+Use [`README.md`](README.md) to get oriented. This file governs the repository, and the nearest `AGENTS.md` covers the directory you are editing. Keep agent instructions in `AGENTS.md` at the relevant scope.
+
+Prepare Python dependencies with `uv sync --locked`. Follow the [uv installation guide](docs/operational/build/dependency-management.md#installing-uv) when `uv` is missing.
 
 **Ground truth:** Public CI/documentation project names come from [`docs/_generated/active_projects.md`](docs/_generated/active_projects.md) (`infrastructure.project.public_scope`). Runtime `discover_projects()` remains broader for local private symlinked workspaces. Measured numbers for documentation claims belong in [`docs/_generated/COUNTS.md`](docs/_generated/COUNTS.md); avoid inventing statistics.
 
@@ -357,7 +359,7 @@ flowchart TB
     INFRA --> I_DOCKER[docker<br/>Dockerfile · docker-compose.yml]
     INFRA --> I_MODULES[build_verifier.py · figure_manager.py · ...]
 
-    DOCS --> D_FILES[AGENTS.md · README.md ·<br/>CLOUD_DEPLOY.md · PAI.md · RUN_GUIDE.md]
+    DOCS --> D_FILES[AGENTS.md · README.md ·<br/>CLOUD_DEPLOY.md · RUN_GUIDE.md]
 
     CUR --> C_FILES[AGENTS.md · manifests · workflows · state]
 
@@ -767,6 +769,8 @@ semantic inventory are both enforced: dependency replacements must remain at
 zero, while environment/path isolation is classified separately and permitted.
 
 ## Testing Framework
+
+Run each exemplar's pytest tree in its own process. Use `stage_01_test.py --project-only --all-projects --public-projects` for the bounded public matrix or add `--project-workers serial` for a serial diagnostic. Reserve pytest-xdist `-n` for a single outer worker to avoid CPU contention. See the [local CI checks](.github/AGENTS.md#troubleshooting) for the infrastructure coverage command.
 
 ### Mock-framework prohibition and semantic-stand-in inventory
 

@@ -3,38 +3,38 @@
   "panels": [
     {
       "src": "../output/figures/module_inventory_panel_01.png",
-      "alt": "Infrastructure inventory, largest first: reporting: 411 Python files, [ARS\u00b7]; core: 201 Python files, [ARS\u00b7]; rendering: 120 Python files, [ARS\u00b7]; project: 117 Python files, [ARS\u00b7]; validation: 87 Python files, [ARS\u00b7]; publishing: 85 Python files, [ARS\u00b7]",
-      "sha256": "5409042d96accdf265fbfbeb9eafd31a9b8512860617a82506973532dfeaa478",
+      "alt": "Infrastructure inventory, largest first: reporting: 430 Python files, [ARS]; core: 206 Python files, [ARS]; rendering: 134 Python files, [ARS]; project: 126 Python files, [ARS]; publishing: 91 Python files, [ARS]; validation: 90 Python files, [ARS]",
+      "sha256": "0228d9bb2be9aa3d8e1dc4f0259b2eac58f2a64761ead5733f929c2eebd7dcb9",
       "minimum_label_px": 94.44444444444434
     },
     {
       "src": "../output/figures/module_inventory_panel_02.png",
-      "alt": "Infrastructure inventory, largest first: search: 77 Python files, [ARS\u00b7]; llm: 57 Python files, [ARS\u00b7]; documentation: 23 Python files, [ARS\u00b7]; reference: 16 Python files, [ARS\u00b7]; doctor: 14 Python files, [ARS\u00b7]; orchestration: 14 Python files, [ARS\u00b7]",
-      "sha256": "236a2ea7468489e594c1866c7fcb69a494f6594227bad150248f3c4dc4654f62",
+      "alt": "Infrastructure inventory, largest first: search: 77 Python files, [ARS]; llm: 57 Python files, [ARS]; documentation: 23 Python files, [ARS]; reference: 16 Python files, [ARS]; steganography: 15 Python files, [ARS]; doctor: 14 Python files, [ARS]",
+      "sha256": "4c425ca960b548c72abed299166ec767c272fa9e30885f04d654c4fc41378214",
       "minimum_label_px": 94.44444444444434
     },
     {
       "src": "../output/figures/module_inventory_panel_03.png",
-      "alt": "Infrastructure inventory, largest first: steganography: 13 Python files, [ARS\u00b7]; autoresearch: 11 Python files, [ARS\u00b7]; methods: 10 Python files, [ARS\u00b7]; sia: 10 Python files, [ARS\u00b7]; prose: 9 Python files, [ARS\u00b7]; provenance: 9 Python files, [ARS\u00b7]",
-      "sha256": "481283c79a6afc9d22ffa5cbf36b6c1461b3f49c393583699b8244f3ab7e6546",
+      "alt": "Infrastructure inventory, largest first: orchestration: 14 Python files, [ARS]; autoresearch: 11 Python files, [ARS]; methods: 10 Python files, [ARS]; sia: 10 Python files, [ARS]; prose: 9 Python files, [ARS]; provenance: 9 Python files, [ARS]",
+      "sha256": "05f24606b3517b0a2f7ec268390d5d047a3039fd896bc6f25cadd809c83f7495",
       "minimum_label_px": 94.44444444444434
     },
     {
       "src": "../output/figures/module_inventory_panel_04.png",
-      "alt": "Infrastructure inventory, largest first: skills: 8 Python files, [ARS\u00b7]; fonds: 6 Python files, [ARS\u00b7]; rules: 6 Python files, [ARS\u00b7]; tools: 6 Python files, [ARS\u00b7]; transmission: 6 Python files, [ARS\u00b7]; formal_contracts: 5 Python files, [ARS\u00b7]",
-      "sha256": "ebda91cbca48080447bc34442b7d5b866a3a07da6fd217f74edf79f9ff7ac76a",
+      "alt": "Infrastructure inventory, largest first: skills: 8 Python files, [ARS]; fonds: 6 Python files, [ARS]; rules: 6 Python files, [ARS]; tools: 6 Python files, [ARS]; transmission: 6 Python files, [ARS]; formal_contracts: 5 Python files, [ARS]",
+      "sha256": "ec7842bd480333d968fddc37554df12ed4234124cd774c50856c2236bd518b29",
       "minimum_label_px": 94.44444444444434
     },
     {
       "src": "../output/figures/module_inventory_panel_05.png",
-      "alt": "Infrastructure inventory, largest first: benchmark: 4 Python files, [ARS\u00b7]; scientific: 4 Python files, [ARS\u00b7]; metadata: 3 Python files, [ARS\u00b7]; research: 3 Python files, [ARS\u00b7]; config: 0 Python files, [ARS\u00b7]; docker: 0 Python files, [ARS\u00b7]",
-      "sha256": "5a3ce74364ae44bc30fa02119f1cd5f5055596441a1fb6353338cdfeb47164f5",
+      "alt": "Infrastructure inventory, largest first: benchmark: 4 Python files, [ARS]; scientific: 4 Python files, [ARS]; metadata: 3 Python files, [ARS]; research: 3 Python files, [ARS]; config: 0 Python files, [ARS]; docker: 0 Python files, [ARS]",
+      "sha256": "2e8cd5d75afcea2d139417295415e4b53de9ba0084f65b98443a7cd1455b1731",
       "minimum_label_px": 94.44444444444434
     },
     {
       "src": "../output/figures/module_inventory_panel_06.png",
-      "alt": "Infrastructure inventory, largest first: logrotate.d: 0 Python files, [AR\u00b7\u00b7]",
-      "sha256": "422700ba66bddf63e128c43740d280a9f7776b97088ba19900237558add6116a",
+      "alt": "Infrastructure inventory, largest first: logrotate.d: 0 Python files, [AR\u00b7]",
+      "sha256": "ae450913c65a17067f84d1f85820f1ea5eab71c4d51e6e0415edda594ca83bdb",
       "minimum_label_px": 94.44444444444434
     }
   ]

@@ -49,21 +49,21 @@ claims.
 
 ## Quick Self-Check Before Opening a PR
 
-Run the applicable local contracts below. Hosted platform/version matrices and
-external repository settings remain CI/administrator evidence; no single local
-command mirrors those exactly.
+Run the applicable commands from a [prepared checkout](../guides/startup-and-setup.md).
+The [CI guide](ci.md) and [release boundary](../maintenance/release-boundary.md)
+describe hosted checks and the required evidence for a release.
 
 ```bash
 LINT=$(uv run python -m infrastructure.project.public_scope lint-paths)
 SRC=$(uv run python -m infrastructure.project.public_scope source-paths)
 uv run ruff check $LINT
 uv run ruff format --check $LINT
-uv run python scripts/gates/mypy_ratchet.py $SRC
+uv run mypy $SRC
 uv run bandit -c bandit.yaml -r -ll infrastructure/ scripts/ projects/
 uv run python scripts/audit/verify_no_mocks.py
 uv run python scripts/audit/verify_no_mocks.py --inventory --max-dependency-replacements 0
 uv run python scripts/pipeline/stage_01_test.py --infra-only --infra-scope full
-uv run python scripts/pipeline/stage_01_test.py --project templates/<name> --project-only
+uv run python scripts/pipeline/stage_01_test.py --project templates/template_code_project --project-only
 uv run python scripts/audit/lint_docs.py --quiet
 uv run python scripts/audit/check_tracked_all.py
 uv run python scripts/audit/check_tracked_generated_artifacts.py
@@ -104,6 +104,6 @@ documented but not enforced — open an issue tagged `criteria-drift`.
 * [`docs/best-practices/best-practices.md`](../best-practices/best-practices.md) — style and structure
 * [`docs/modules/guides/`](../modules/guides/) — per-module specifics
 * [`.github/AGENTS.md`](../../.github/AGENTS.md) — CI job names + coverage floors
-* [`CLAUDE.md`](../../CLAUDE.md) — copy-paste commands
+* [Run guide](../RUN_GUIDE.md) — pipeline commands and troubleshooting
 
 This file is the **index of expectations**; the linked documents are the **detail**.

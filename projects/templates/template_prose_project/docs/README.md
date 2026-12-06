@@ -58,7 +58,7 @@ flowchart LR
 ## Using this exemplar as a reference for a new project
 
 `template_prose_project` is a **canonical, always-present reference** (root
-`CLAUDE.md`/`AGENTS.md`). Use it two ways:
+`AGENTS.md`). Use it two ways:
 
 **1. As a pattern reference (read, don't copy).** Mirror these invariants —
 they are what the repo's gates enforce:

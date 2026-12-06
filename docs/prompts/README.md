@@ -112,7 +112,7 @@ because ARS is CC-BY-NC-4.0 and this repository is Apache-2.0.
 ## See also
 
 - [`../README.md`](../README.md) — documentation hub
-- [`../../CLAUDE.md`](../../CLAUDE.md) — command cheat sheet
+- [`../../AGENTS.md`](../../AGENTS.md) — repository commands and conventions
 - [`../guides/new-project-one-shot-prompt.md`](../guides/new-project-one-shot-prompt.md) — one-shot LLM scaffold
 
 <!-- foam-orphan-nav:start (hand-maintained: links sub-docs so they are reachable; no generator refreshes or validates this block) -->

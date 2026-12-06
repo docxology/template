@@ -1,28 +1,26 @@
 # Core Documentation
 
-## Overview
-
-Technical guide for `docs/core/` — essential documentation including system architecture, usage guide, and development workflow.
-
-## Files
+This directory explains how to use the Research Project Template, how the
+shared infrastructure and projects fit together, and what the pipeline
+produces.
 
 | File | Purpose |
-|------|---------|
-| `how-to-use.md` | Comprehensive usage guide (all 12 skill levels) |
-| `architecture.md` | System architecture overview (links to detailed docs) |
-| `workflow.md` | Development workflow and pipeline orchestration |
-| `literature-data-flow.md` | Literature discovery → manuscript data flow |
+| --- | --- |
+| [How to Use](how-to-use.md) | Primary navigation guide for all 12 skill levels. |
+| [Architecture](architecture.md) | Overview linking to the detailed [architecture documentation](../architecture/README.md). |
+| [Workflow](workflow.md) | Development process and pipeline stages. |
+| [Literature Data Flow](literature-data-flow.md) | Search, enrichment, bibliography projection, and rendering. |
 
 ## Key Conventions
 
-- **Concrete `projects/` paths in docs**: default to `template_code_project` (see [_generated/active_projects.md](../_generated/active_projects.md) for the full active set).
-- `how-to-use.md` is the primary entry point for all users
-- `architecture.md` is a concise overview — detailed architecture is in `architecture/` folder
-- `workflow.md` documents the development process and build pipeline stages
-- All files cross-reference the detailed documentation in other folders
+- Use [template_code_project](../../projects/templates/template_code_project/)
+  for concrete walkthrough paths and the [generated public roster](../_generated/active_projects.md)
+  for the complete public scope. Use the exemplar that owns the workflow for
+  feature-specific examples.
+- Link to [startup and setup](../guides/startup-and-setup.md) for locked runtime
+  preparation and the [run guide](../RUN_GUIDE.md) for dispatcher flags and
+  stage selection. Keep generated stage blocks tied to their YAML producer.
+- Follow the [documentation evidence contract](../AGENTS.md#review-and-evidence-contract)
+  when documenting what a stage validates, produces, or skips.
 
-## See Also
-
-- [README.md](README.md) — Quick navigation
-- [Architecture Folder](../architecture/) — Detailed architecture documentation
-- [API Reference](../reference/api-reference.md) — Full API docs
+See the [directory index](README.md) and [API reference](../reference/api-reference.md).

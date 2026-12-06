@@ -34,7 +34,7 @@ A maintainer in 2030 should be able to read this guide and know: "ruff is the im
 | **Contract** | Style enforcement (formatting), error detection (linting), zero-config defaults that match community norms. Fast enough to run in pre-commit. |
 | **Current implementation** | `ruff` (Astral). Replaces `black` + `flake8` + `isort` + `pycodestyle`. Used via `uv run ruff check`, `uv run ruff format`. |
 | **Configuration location** | `pyproject.toml` under `[tool.ruff]` |
-| **Migration path** | If `ruff` is succeeded: (a) the rule taxonomy (E, F, W, B, etc.) is mostly stable across linters; (b) the formatter behavior is the harder migration — pin a target style (e.g., "black 2024 compatible") in the migration PR; (c) update `.pre-commit-config.yaml`, `.github/workflows/ci.yml`, `CLAUDE.md` quick-reference. |
+| **Migration path** | If `ruff` is replaced, map its rule IDs and pin a target formatter style in the migration PR. Update the configuration, hooks, workflows and [CI runbook](ci-local.md). |
 
 ## Type checking
 
@@ -44,7 +44,7 @@ A maintainer in 2030 should be able to read this guide and know: "ruff is the im
 | **Current implementation** | `mypy` (community) with a progressive-strictness config and a zero-error gate. Base config sets `disallow_untyped_defs = false`; selected modules opt into `disallow_untyped_defs = true`, and no public package is hidden with `ignore_errors`. Runs over the public CI source set returned by `uv run python -m infrastructure.project.public_scope source-paths` (do not hard-code a file count — it drifts as the tree grows). |
 | **Configuration location** | `pyproject.toml` under `[tool.mypy]` |
 | **Possible successors** | `pyright`/`pylance` (Microsoft, faster but different inference rules), `ty` (Astral, ~2026, faster), `pyrefly` (Meta). |
-| **Migration path** | Type checkers DO NOT have perfectly compatible inference. Migration requires running both old and new for a transition period and fixing the delta in either inference or annotations. Allocate at least one focused day. Update `.pre-commit-config.yaml`, CI, and `CLAUDE.md`. |
+| **Migration path** | Run both type checkers during the transition and reconcile differences in inference or annotations. Update the hooks, workflows and [CI runbook](ci-local.md). |
 
 ## Security scanning
 
@@ -99,7 +99,7 @@ When any of the above tools needs migration:
    - `pyproject.toml` config sections
    - `.pre-commit-config.yaml`
    - `.github/workflows/ci.yml`
-   - `CLAUDE.md` quick-reference table
+   - [Local CI runbook](ci-local.md)
    - `AGENTS.md` system manual
    - This guide (mark the old tool as "succeeded by X" and add the new tool's row)
 5. **Update `STATUS.md`** with the new "last verified" date for the affected subsystem.
@@ -117,4 +117,3 @@ When any of the above tools needs migration:
 - [`ci-local.md`](ci-local.md) — local reproduction via `act`
 - [`regression-testing.md`](regression-testing.md) — the long-term direction for quality binding
 - [`AGENTS.md`](../../AGENTS.md) — full system manual
-- [`CLAUDE.md`](../../CLAUDE.md) — quick-reference table (kept in sync with this guide)

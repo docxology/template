@@ -6,7 +6,7 @@ Produce numerical analysis artifacts or choose the complete manuscript path for
 ## Prerequisites
 
 - Python 3.14 (3.14 and 3.15 are the supported minors)
-- [`uv`](https://github.com/astral-sh/uv) package manager (repo invariant — see the root `CLAUDE.md`)
+- [`uv`](https://github.com/astral-sh/uv) package manager (repo invariant — see the root `AGENTS.md`)
 - Git
 
 ## Setup (One-Time)

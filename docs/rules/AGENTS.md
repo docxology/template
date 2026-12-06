@@ -30,6 +30,7 @@ This directory contains development standards, coding guidelines, and best pract
 | [reporting.md](reporting.md) | Reporting module standards and outputs | Using reporting utilities |
 | [refactoring.md](refactoring.md) | Refactoring and modularization standards | Refactoring code with clean breaks |
 | [memory_and_decision_records.md](memory_and_decision_records.md) | Decision memory, ADRs, local agent memory, and RedTeam negative controls | Capturing rationale without stale parallel ledgers |
+| [public-output-policy.md](public-output-policy.md) | Public output policy and tracking rules | Reviewing tracked output |
 | [evidence_validation.md](evidence_validation.md) | Evidence-validation rule: run logs as evidence, exit status is not a result, truncated output is not evidence of absence | Accepting or citing run-derived claims |
 
 ## Key Principles
@@ -425,7 +426,7 @@ flowchart TB
 
 ### Internal Documentation
 
-- [Root AGENTS.md](../AGENTS.md) - System overview
+- [Root AGENTS.md](../../AGENTS.md) - System overview
 - [Infrastructure AGENTS.md](../../infrastructure/AGENTS.md) - Infrastructure layer
 - [Projects AGENTS.md](../../projects/AGENTS.md) - Projects layer
 - [Documentation Hub](../AGENTS.md) - docs hub guide
@@ -458,6 +459,10 @@ This directory provides modular development standards. Each file covers specific
 | [llm_standards.md](llm_standards.md) | LLM/Ollama patterns | Using local LLMs |
 | [manuscript_style.md](manuscript_style.md) | Manuscript formatting standards | Writing research manuscripts |
 | [reporting.md](reporting.md) | Reporting module standards | Reporting outputs and dashboards |
+| [refactoring.md](refactoring.md) | Refactoring standards | Planning and reviewing refactors |
+| [memory_and_decision_records.md](memory_and_decision_records.md) | Decision records and agent memory | Recording decisions |
+| [public-output-policy.md](public-output-policy.md) | Public output policy | Reviewing tracked output |
+| [evidence_validation.md](evidence_validation.md) | Evidence-validation standards | Verifying claims |
 
 ## Integration with Main Documentation
 
@@ -465,8 +470,8 @@ The `docs/rules/` standards align with and support the main documentation:
 
 | Development Aspect | Rules File | Main Documentation |
 |---|---|---|
-| System Design | [AGENTS.md](AGENTS.md) | [Root AGENTS.md](../AGENTS.md) |
-| Documentation Structure | [folder_structure.md](folder_structure.md) | [Root AGENTS.md](../AGENTS.md) |
+| System Design | [AGENTS.md](AGENTS.md) | [Root AGENTS.md](../../AGENTS.md) |
+| Documentation Structure | [folder_structure.md](folder_structure.md) | [Root AGENTS.md](../../AGENTS.md) |
 | Architecture | [AGENTS.md](AGENTS.md) | [docs/core/architecture.md](../core/architecture.md) |
 | Infrastructure | [infrastructure_modules.md](infrastructure_modules.md) | [infrastructure/AGENTS.md](../../infrastructure/AGENTS.md) |
 | Error Handling | [error_handling.md](error_handling.md) | [docs/operational/error-handling-guide.md](../operational/error-handling-guide.md) |
@@ -577,7 +582,7 @@ When creating a new rules file:
 **Development Standards:**
 
 - [`README.md`](README.md) - Quick reference guide
-- [`../AGENTS.md`](../AGENTS.md) - system documentation
+- [Root AGENTS.md](../../AGENTS.md) - system documentation
 - [`infrastructure/AGENTS.md`](../../infrastructure/AGENTS.md) - Infrastructure layer documentation
 - [`projects/AGENTS.md`](../../projects/AGENTS.md) - Projects layer documentation
 
@@ -592,5 +597,5 @@ When creating a new rules file:
 **Version**: 3.3.1
 **Last Updated**: 2026-06-08
 **Files**: 19 (AGENTS.md + README.md + 17 guideline files)
-**Status**: All 16 guideline files cross-referenced
+**Status**: All 17 guideline files cross-referenced
 **Updates**: All development rules and standards synchronized with docs/

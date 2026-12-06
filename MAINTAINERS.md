@@ -30,7 +30,7 @@ For contribution workflow, see [`CONTRIBUTING.md`](CONTRIBUTING.md). For per-sub
 ## Escalation
 
 1. **Freshness / health** — check [`STATUS.md`](STATUS.md) verification ledger before assuming a subsystem is production-ready.
-2. **Architecture & commands** — [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md), [`.github/AGENTS.md`](.github/AGENTS.md).
+2. **Architecture & commands** — [`AGENTS.md`](AGENTS.md), [run guide](docs/RUN_GUIDE.md), [`.github/AGENTS.md`](.github/AGENTS.md).
 3. **Private or rotating projects** — never commit under `projects/` except the public exemplars listed in [`docs/_generated/active_projects.md`](docs/_generated/active_projects.md); see confidentiality invariant in [`AGENTS.md`](AGENTS.md) and [`docs/maintenance/private-projects-repo.md`](docs/maintenance/private-projects-repo.md).
 
 ## Public vs private scope

@@ -193,7 +193,7 @@ def check_no_oversize_src_files(project_root: Path, report: Report, project: str
 def check_no_blanket_except_in_src(project_root: Path, report: Report, project: str) -> None:
     """``except Exception:`` in ``src/**/*.py`` should be rare and explicitly justified.
 
-    Catches the CLAUDE.md-forbidden pattern of swallowing errors.
+    Catches blanket handlers that may swallow errors.
     """
     src_dir = project_root / "src"
     if not src_dir.is_dir():

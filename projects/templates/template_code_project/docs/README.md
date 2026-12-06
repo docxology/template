@@ -46,7 +46,7 @@ The `docs/` directory contains the behavioral and architectural rules that gover
 ## Using this exemplar as a reference for a new project
 
 `template_code_project` is a **canonical, always-present reference** (see the
-root `CLAUDE.md`/`AGENTS.md`). Other projects and docs are told to default
+root `AGENTS.md`). Other projects and docs are told to default
 their path/layout examples here. Use it two ways:
 
 **1. As a pattern reference (don't copy — read).** When building any

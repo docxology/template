@@ -48,7 +48,7 @@ metadata:
 Read [`START_HERE.md`](../../../START_HERE.md) (3 min, project overview + key principles). Confirm you are in the repo root.
 
 ```bash
-ls run.sh AGENTS.md CLAUDE.md infrastructure/ projects/templates/template_code_project/
+ls run.sh AGENTS.md infrastructure/ projects/templates/template_code_project/
 ```
 
 **Gate:** All paths exist → continue. Missing `run.sh` → not in repo root, abort and navigate there first.
@@ -245,4 +245,4 @@ The repository is fully operational. Next steps:
 | Full health audit | [`../comprehensive-assessment/SKILL.md`](../comprehensive-assessment/SKILL.md) |
 | Understand architecture | [`../../../docs/core/architecture.md`](../../../docs/core/architecture.md) |
 
-See also [`../../../AGENTS.md`](../../../AGENTS.md) (full system reference) and [`../../../CLAUDE.md`](../../../CLAUDE.md) (command cheatsheet).
+See also the [repository reference](../../../AGENTS.md) and [pipeline commands](../../RUN_GUIDE.md).

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "png_sha256": "0b47cd4e0a966b64704795c57d13ed90dbc46620d9a10e05934b0d56a32d7efe",
+  "png_sha256": "dbc6802814249d9e72eab88f87464315deda1c00b4d4aa882b4468bd472ca9a5",
   "width_px": 1700,
   "height_px": 1500,
   "dpi": 200,
@@ -95,7 +95,7 @@
       "minimum_label_px": 111.11111111111111
     },
     {
-      "text": "6 chapters\n23 test files",
+      "text": "6 chapters\n22 test files",
       "bbox_px": [
         938.5,
         34.888889,

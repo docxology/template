@@ -6,7 +6,7 @@
 
 ---
 
-**Source:** [CLAUDE.md](https://github.com/docxology/template/blob/main/CLAUDE.md)
+**Source:** [AGENTS.md#two-layer-architecture](https://github.com/docxology/template/blob/main/AGENTS.md#two-layer-architecture)
 
 **Full deck:** [PDF](../../pdf/template_template_pitch_long.pdf) · [PPTX](../../pptx/template_template_pitch_long.pptx)
 **Deck content source:** [manuscript/deck_content_long.yaml](../../../manuscript/deck_content_long.yaml)
