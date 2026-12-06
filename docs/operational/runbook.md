@@ -144,15 +144,13 @@ Use the repository commands, not a package-list pipeline or a guessed scanner:
 uv run python scripts/audit/check_staged_secrets.py
 uv run python scripts/audit/check_tracked_secrets.py
 uv run bandit -c bandit.yaml -r -ll infrastructure/ scripts/ projects/
-uv run pip-audit --locked .
 uv run python scripts/gates/security_scan.py
 ```
 
-`pip-audit` needs current advisory/network data. The optional security gate can
-report missing tools under `skipped_tools`; that is `skipped`, not clean. The
-hosted security job's retry and ignore-file policy in
-[`../../.github/workflows/ci.yml`](../../.github/workflows/ci.yml) is the exact
-CI contract.
+For `pip-audit`, use [the lock export procedure](maintenance.md#dependency-maintenance).
+The optional security gate reports unavailable tools under `skipped_tools`.
+Check the [Hardening job](../../.github/workflows/hardening.yml) for scope,
+retry handling and the ignore-file policy.
 
 ## Source-current pipeline check
 

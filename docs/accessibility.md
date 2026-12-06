@@ -68,13 +68,19 @@ uv run python -m infrastructure.validation.cli publication-audit \
   --strict --require-figure-accessibility
 ```
 
-Add `--rendered` to the publication audit only after regenerating the current
-project outputs. That option checks rendered publication evidence; it still is
-not a semantic accessibility certification.
+Use the [publication runbook](guides/publication-runbook.md#preflight) to
+prepare and validate the project outputs. For a tracked public exemplar, stage
+the verified publication output and reports through the project publication
+workflow before adding `--rendered` to the audit. The rendered audit requires
+the evidence files in Git's index to match the working tree. Keep
+`--require-figure-accessibility` enabled for this check.
 
 ## Rendered-artifact review
 
-For every format intended for release:
+Open the combined PDF under `output/<project>/pdf/` and the HTML under
+`output/<project>/web/`, or use the corresponding paths in the project's
+tracked `output/` when reviewing that snapshot. Review each enabled release
+format and record the artifact, tool version, findings, and any exceptions.
 
 1. Inspect the HTML with keyboard-only navigation, zoom/reflow, a screen reader,
    and a contrast checker. Verify focus order, skip navigation, headings, links,

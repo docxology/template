@@ -152,7 +152,7 @@ viable project.
 | `src/STYLE.md`, `tests/PATTERNS.md`, `scripts/CONVENTIONS.md` | AESTHETIC | Sibling-parity files; no automated enforcement |
 | `src/AGENTS.md`, `tests/AGENTS.md`, `scripts/AGENTS.md` | AESTHETIC | Per-subdir agent guides |
 | `pyproject.toml` | REQUIRED | Coverage gate config, pytest options, dependency declarations |
-| `.gitignore` | REQUIRED | Public-repo confidentiality invariant (see root `CLAUDE.md`) |
+| `.gitignore` | REQUIRED | Public-repo confidentiality invariant (see root `AGENTS.md`) |
 | `README.md`, `AGENTS.md` (root) | AESTHETIC (load-bearing for humans/agents) | Read by every newcomer; drift = a confused forker |
 
 "AESTHETIC" does NOT mean "throwaway" — drift in an aesthetic file

@@ -167,9 +167,9 @@ their existing scope helpers and gates.
 
 ### Sidecar Symlink Sync (`linking.py`)
 
-Implements the private-projects sidecar symlink sync described in root
-`CLAUDE.md`. Imported by `orchestration/cli.py`; runs on `run.sh` /
-`python -m infrastructure.orchestration` unless `TEMPLATE_SKIP_LINK_SYNC=1`.
+`orchestration/cli.py` calls the private-projects sidecar symlink sync on `run.sh`
+and `python -m infrastructure.orchestration` unless `TEMPLATE_SKIP_LINK_SYNC=1`.
+The projects guide describes the [sidecar lifecycle](../../projects/AGENTS.md#project-lifecycle).
 `LIFECYCLE_LINK_DIRS` maps each private sidecar subdir to its `projects/<subfolder>/`
 link target (`working/*` → `projects/working/*`, `archive/*` → `projects/archive/*`,
 optional `active/`). Root override: `TEMPLATE_PRIVATE_PROJECTS_ROOT`

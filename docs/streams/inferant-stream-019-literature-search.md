@@ -1,5 +1,9 @@
 # Stream 019 — Literature Search & Synthesis
 
+These notes describe the stream-era implementation and roadmap. For current
+search, bibliography curation and evidence review, see the
+[literature workflow guide](../guides/literature-workflow-guide.md).
+
 ## Stream summary
 
 Adds two new infrastructure subpackages and one exemplar project that,

@@ -41,12 +41,14 @@ Plus:
 
 1. **Click "Use this template"** on the [GitHub repository](https://github.com/docxology/template)
 2. **Clone your new repository**
-3. **Install dependencies**: `uv sync`
-4. **List available projects**: `./run.sh list-projects`
-5. **Build the public control-positive exemplar**:
-   `./run.sh pipeline --project templates/template_code_project --mode core`
+3. **Prepare the checkout** with `uv sync --locked` and the format tools
+   required for the first run. See [Startup and Setup](../guides/startup-and-setup.md).
+4. **List available projects** with `./run.sh list-projects`.
+5. **Build the public Code exemplar** with
+   `./run.sh pipeline --project templates/template_code_project --mode core`.
 
-That's it! You now have a research project structure.
+Start with the copied deliverables in `output/templates/template_code_project/`
+and use the project's `output/` tree for stage-level diagnostics.
 
 ### What You Get Immediately
 
@@ -322,9 +324,9 @@ Having issues? Here's where to look:
 **Ready to start?** Choose your skill level above and dive in!
 
 **Verify locally**: run
-`uv run python scripts/pipeline/stage_01_test.py --project templates/template_code_project`
+`uv run --no-sync --offline python scripts/pipeline/stage_01_test.py --project templates/template_code_project --project-only`
 for the project pipeline test contract,
-`uv run python scripts/pipeline/stage_01_test.py --infra-only --infra-scope full`
+`uv run --no-sync --offline python scripts/pipeline/stage_01_test.py --infra-only --infra-scope full`
 for the full infrastructure gate, and
 `./run.sh pipeline --project templates/template_code_project --mode core` for
 the end-to-end core path.

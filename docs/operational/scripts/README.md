@@ -8,14 +8,10 @@
 
 | Script | Description |
 |--------|-------------|
-| [`rotate-logs.sh`](rotate-logs.sh) | Rotate and compress old log files (Hermes + project pipeline logs) |
+| [`rotate-logs.sh`](rotate-logs.sh) | Retention helper for local Hermes and project pipeline logs |
 
-## Usage
-
-```bash
-# Run log rotation from repo root
-bash docs/operational/scripts/rotate-logs.sh
-```
+Review the archive move issue and preview the retention targets before using
+the helper. [Log rotation procedure](../maintenance.md#log-rotation)
 
 ## See Also
 

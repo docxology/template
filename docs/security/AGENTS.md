@@ -15,6 +15,7 @@ Technical specification for the security documentation directory.
 | `ownership-and-promotion.md` | Sensitive ownership exceptions, required reviews, and private-project promotion attestation |
 | `branch-protection-checklist.md` | Required GitHub branch-protection settings for `main` |
 | `promotion-runbook.md` | Private-project promotion runbook with attestation validation steps |
+| [`credential-rotation-handoff.md`](credential-rotation-handoff.md) | Operator runbook for credential rotation |
 
 ## Key Concepts
 

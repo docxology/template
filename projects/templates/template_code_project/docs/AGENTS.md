@@ -105,7 +105,7 @@ viable project.
 | `src/AGENTS.md`, `tests/AGENTS.md`, `scripts/AGENTS.md` | AESTHETIC | Per-subdir agent guides |
 | `docs/output_inventory.md` | AESTHETIC | Producer/consumer graph for `output/`; lives in `docs/` because the repo `.gitignore` excludes `output/` |
 | `pyproject.toml` | REQUIRED | Coverage gate config, pytest options, dependency declarations |
-| `.gitignore` | REQUIRED | Public-repo confidentiality invariant (see root `CLAUDE.md`) |
+| `.gitignore` | REQUIRED | Public-repo confidentiality invariant (see root `AGENTS.md`) |
 | `README.md`, `AGENTS.md` (root) | AESTHETIC (load-bearing for humans/agents) | Read by every newcomer; drift = a confused forker |
 
 "AESTHETIC" does NOT mean "throwaway" — drift in an aesthetic file

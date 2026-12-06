@@ -2,7 +2,7 @@
 
 ## Overview
 
-Technical guide for the `docs/` directory — the central documentation hub for the Research Project Template.
+Start with the [root AGENTS.md](../AGENTS.md) for repository-wide rules. This guide governs `docs/`. Use each directory's `AGENTS.md` for local instructions and its `README.md` to navigate the documentation.
 
 ## Agents: Start Here
 
@@ -27,7 +27,6 @@ facts live under [`_generated/`](_generated/README.md).
   [`projects/templates/template_code_project/`](../projects/templates/template_code_project/)
   as the default concrete walkthrough; private lifecycle mirrors rotate locally.
 - **CodeGraph is local-only:** `.codegraph/` is generated agent-navigation state; see [`guides/codegraph-local.md`](guides/codegraph-local.md) before documenting or initializing it.
-- Each sub-directory has a `README.md` (user-facing index) and `AGENTS.md` (technical guide)
 - `documentation-index.md` is a curated flat map of long-lived documentation;
   generated inventories and source-owned directory guides remain authoritative
   for their own scopes

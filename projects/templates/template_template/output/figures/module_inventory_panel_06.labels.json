@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "png_sha256": "422700ba66bddf63e128c43740d280a9f7776b97088ba19900237558add6116a",
+  "png_sha256": "ae450913c65a17067f84d1f85820f1ea5eab71c4d51e6e0415edda594ca83bdb",
   "width_px": 1700,
   "height_px": 1100,
   "dpi": 200,
@@ -40,11 +40,11 @@
       "minimum_label_px": 94.44444444444434
     },
     {
-      "text": "[AR\u00b7\u00b7]",
+      "text": "[AR\u00b7]",
       "bbox_px": [
         1350.0,
         862.777778,
-        1613.0,
+        1583.0,
         957.222222
       ],
       "font_pixels": 94.44444444444444,
@@ -62,11 +62,11 @@
       "minimum_label_px": 94.44444444444444
     },
     {
-      "text": "R README \u00b7 S SKILL \u00b7 P PAI",
+      "text": "R README \u00b7 S SKILL",
       "bbox_px": [
-        225.523438,
+        385.5,
         106.777778,
-        1474.476562,
+        1314.5,
         201.222222
       ],
       "font_pixels": 94.44444444444444,

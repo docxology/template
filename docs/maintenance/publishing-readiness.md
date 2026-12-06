@@ -33,6 +33,7 @@ project:
 
 ```bash
 PROJECT="templates/<name>"
+MANUSCRIPT_YEAR=2026  # Use the manuscript's reference year.
 
 uv run python -m infrastructure.validation.cli prerender \
   "projects/$PROJECT/manuscript" --repo-root .
@@ -42,7 +43,7 @@ uv run python -m infrastructure.reference.citation.cli validate \
 
 uv run python -m infrastructure.reference.verification verify \
   "projects/$PROJECT/manuscript/references.bib" \
-  --live --as-of-year <YEAR>
+  --live --as-of-year "$MANUSCRIPT_YEAR" --fail-on-issues
 
 uv run python -m infrastructure.validation.cli evidence \
   "projects/$PROJECT" --fail-on-issues
@@ -52,16 +53,13 @@ uv run python -m infrastructure.validation.cli publication-audit \
   --require-figure-accessibility --format markdown
 ```
 
-The live verifier depends on external resolvers. Record resolver/network
-failures and `unchecked` or `unverifiable` references honestly; warning status
-is not evidence that a citation exists. An offline cache-only run is useful for
-replay but must not be reported as a live check — a cache-only run without network must be recorded `unchecked`, never `verified`. The figure-accessibility gate
-Presence checks do not certify description quality; human review owns whether alt text is meaningful.
-Read narrowly: the accessibility gate checks presence only, not scientific adequacy, and caption quality still requires human review.
-checks only that required descriptions are present, not that the prose is
-scientifically adequate; review captions, legends, encodings, and alt text by
-hand. The publication audit with `--rendered` must consume artifacts regenerated
-from the same source revision, not a convenient older hydrated copy.
+Record resolver failures and unchecked or unverifiable references from the live
+verifier. Label evidence from cache-only runs as replay. The figure-accessibility
+flag requires explicit alt text for referenced registered figures. Review the
+adequacy of captions, legends, encodings and alt text with the rendered figures.
+Supply source-current, tracked outputs to `--rendered`. For a coordinated root
+release, run the all-project configuration check and both strict committed-tree
+audits in the [release boundary](release-boundary.md).
 
 ## Provider rehearsal
 

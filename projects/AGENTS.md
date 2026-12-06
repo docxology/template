@@ -199,6 +199,9 @@ graph TD
 
 ### Project Lifecycle
 
+Start a private project by copying a suitable exemplar from `projects/templates/`
+into the private sidecar's `working/{name}/` directory.
+
 #### Retiring or resuming a sidecar project
 
 The normal private sidecar lifecycle is `working/` ↔ `archive/`:
@@ -741,7 +744,7 @@ At minimum for a project under `projects/`:
 - [ ] 90%+ coverage for `src/`; real data / subprocess / HTTP fixtures — no mocks ([testing standards](../docs/rules/testing_standards.md))
 - [ ] `AGENTS.md` + `README.md` where this repo expects directory-level docs ([documentation standards](../docs/rules/documentation_standards.md))
 - [ ] Type hints and unified logging per [type hints](../docs/rules/type_hints_standards.md) / [python_logging](../docs/rules/python_logging.md)
-- [ ] Ruff + mypy clean on paths enforced in CI ([code style](../docs/rules/code_style.md), root [CLAUDE.md](../CLAUDE.md))
+- [ ] Ruff + mypy clean on paths enforced in CI ([code style](../docs/rules/code_style.md), [verification commands](../infrastructure/AGENTS.md#verification))
 
 ### Thin Orchestrator Pattern
 

@@ -36,10 +36,18 @@ was run in the task report.
 
 ## Template Root Index
 
-Build from tracked files only:
+Build a local index from an explicit selection of tracked files. This example
+uses the documentation tree and skips directory entries from Git submodules
+and symbolic links.
 
 ```bash
-leann build template-public --docs $(git ls-files)
+tracked_docs=()
+while IFS= read -r -d '' path; do
+  if [[ -f "$path" && ! -L "$path" ]]; then
+    tracked_docs+=("$path")
+  fi
+done < <(git ls-files -z -- README.md AGENTS.md START_HERE.md 'docs/*.md')
+leann build template-public --docs "${tracked_docs[@]}"
 ```
 
 Search the local index:
@@ -55,12 +63,8 @@ leann list
 leann remove template-public
 ```
 
-If the tracked file list is too large for the shell, build a narrower local
-index from the surfaces needed for the task:
-
-```bash
-leann build template-docs --docs README.md AGENTS.md CLAUDE.md docs infrastructure scripts
-```
+Adjust the `git ls-files` pathspecs to index a smaller section or to include
+tracked source files needed for the task.
 
 ## Associated Projects
 
@@ -68,12 +72,10 @@ For private or rotating projects, work from the private project checkout itself:
 
 ```bash
 cd "$TEMPLATE_PRIVATE_PROJECTS_ROOT/working/<project-name>"
-leann build "<project-name>" --docs $(git ls-files)
 ```
 
-Do not build from a symlinked path such as
-`template/projects/working/<project-name>`. That keeps local retrieval separate
-from the public repository confidentiality boundary.
+Run the same tracked-file selection from that checkout and give the index a
+project-specific name. Keep the private index in local storage.
 
 ## Guardrails
 

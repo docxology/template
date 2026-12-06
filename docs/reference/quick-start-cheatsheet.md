@@ -2,53 +2,61 @@
 
 > **One-page reference** for essential commands and workflows
 
-**New to the template?** Start with **[Getting Started Guide](../guides/getting-started.md)** | **[FAQ](../reference/faq.md)**
+Follow [Startup and setup](../guides/startup-and-setup.md) for Python and
+system tools. Use the [manuscript guide](../guides/getting-started.md) to start
+writing.
 
 ## 🚀 Essential Commands
 
 ### Setup Commands
+
 ```bash
-# Clone template
 git clone https://github.com/docxology/template.git
+cd template
+uv sync --locked
+uv sync --locked --project projects/templates/template_code_project --extra dev \
+  --python "$PWD/.venv/bin/python"
 
-# Install dependencies
-uv sync
-
-# List projects, then build the public control-positive exemplar
-./run.sh list-projects
-./run.sh pipeline --project templates/template_code_project --mode core
+./run.sh --pipeline --project templates/template_code_project --mode core
 ```
+
+Preparation installs the Root and Code exemplar environments. The core
+pipeline uses those prepared environments to test, analyze, render, validate,
+and copy the selected project's outputs.
 
 ### Daily Workflow Commands
+
 ```bash
-# Run tests only
-uv run pytest projects/templates/template_code_project/tests/ --cov=projects/templates/template_code_project/src --cov-report=html
+# Run the Code exemplar's tests
+uv run --no-sync --offline python scripts/pipeline/stage_01_test.py \
+  --project templates/template_code_project --project-only
 
-# Generate figures only
-uv run python scripts/pipeline/stage_02_analysis.py --project templates/template_code_project
+# Regenerate analysis outputs
+uv run --no-sync --offline python scripts/pipeline/stage_02_analysis.py \
+  --project templates/template_code_project
 
-# Validate markdown
-uv run python -m infrastructure.validation.cli markdown projects/templates/template_code_project/manuscript/
-
-# Open manuscript
-open output/templates/template_code_project/pdf/template_code_project_combined.pdf  # Top-level output (example project)
+# Check manuscript Markdown
+uv run --no-sync --offline python -m infrastructure.validation.cli markdown \
+  projects/templates/template_code_project/manuscript/
 ```
+
+Open `output/templates/template_code_project/pdf/template_code_project_combined.pdf`
+after the copy stage.
 
 ### Build Pipeline Commands
+
 ```bash
-# pipeline execution
-./run.sh pipeline --project templates/template_code_project --mode core
+# Inspect the selected core stages
+uv run --no-sync --offline python -m infrastructure.core.pipeline describe-pipeline \
+  --project templates/template_code_project --mode core --format table
 
-# With specific stage
-uv run python scripts/pipeline/stage_00_setup.py --project templates/template_code_project
-uv run python scripts/pipeline/stage_01_test.py --project templates/template_code_project
-uv run python scripts/pipeline/stage_02_analysis.py --project templates/template_code_project
-uv run python scripts/pipeline/stage_03_render.py --project templates/template_code_project
-uv run python scripts/pipeline/stage_04_validate.py --project templates/template_code_project
-
-# Validate PDFs (after copy stage or use project working tree)
-uv run python -m infrastructure.validation.cli pdf output/templates/template_code_project/pdf/template_code_project_combined.pdf
+# Check a copied PDF separately
+uv run --no-sync --offline python -m infrastructure.validation.cli pdf \
+  output/templates/template_code_project/pdf/template_code_project_combined.pdf
 ```
+
+The [run guide](../RUN_GUIDE.md) lists individual stage entry points and
+prerequisites.
 
 ## 📁 Directory Structure Quick Reference
 
@@ -79,16 +87,10 @@ flowchart TB
 ## 🔧 Common Workflows
 
 ### Create a New Document Section
-```bash
-# 1. Create markdown file
-vim projects/templates/template_code_project/manuscript/08_new_section.md
 
-# 2. Add content with section label
-echo "# New Section {#sec:new_section}" > projects/templates/template_code_project/manuscript/08_new_section.md
-
-# 3. Rebuild
-./run.sh pipeline --project templates/template_code_project --mode core
-```
+Add `08_new_section.md` under the Code exemplar's `manuscript/` with an
+H1 such as `# New Section {#sec:new_section}`. Refer to it as
+`[@sec:new_section]` from other sections and rerun the core pipeline.
 
 ### Add a New Figure
 ```bash
@@ -105,28 +107,21 @@ vim projects/templates/template_code_project/scripts/my_figure.py
 ```
 
 ### Add New Source Code
-```bash
-# 1. Create module
-vim projects/templates/template_code_project/src/template_code_project/analysis/my_module.py
 
-# 2. Create tests (90% minimum coverage required)
-vim projects/templates/template_code_project/tests/analysis/test_my_module.py
-
-# 3. Run tests
-uv run pytest projects/templates/template_code_project/tests/analysis/test_my_module.py --cov=projects/templates/template_code_project/src/template_code_project/analysis
-
-# 4. Use in scripts (thin orchestrator pattern)
-# from template_code_project.analysis.my_module import my_function
-```
+Add a module under `src/template_code_project/analysis/` and its tests under
+`tests/analysis/` inside the Code exemplar. Import the module from project
+scripts and run the project test command above.
 
 ### Fix Test Coverage
-```bash
-# 1. Check coverage
-uv run pytest projects/templates/template_code_project/tests/ --cov=projects/templates/template_code_project/src --cov-report=term-missing
 
-# 2. Inspect the Missing column / line numbers in the terminal report
-# 3. Add tests for uncovered code
-# 4. Re-run until ≥90% (project src/ gate)
+Use the prepared Code exemplar environment to report uncovered lines in its
+own `src/` tree. Inspect the `Missing` column and rerun after adding tests.
+
+```bash
+(
+  cd projects/templates/template_code_project
+  .venv/bin/python -m pytest tests/ --cov=src --cov-report=term-missing --cov-fail-under=90
+)
 ```
 
 ## 📝 Quick Syntax Reference
@@ -164,26 +159,20 @@ Reference it: [@fig:my_figure]
 
 | Problem | Quick Fix |
 |---------|-----------|
-| **Tests fail** | `uv run pytest projects/templates/template_code_project/tests/ -v` to see details |
-| **Coverage below gate** | `uv run pytest --cov=projects/templates/template_code_project/src --cov-report=term-missing --cov-fail-under=90` |
-| **Import errors** | Check `PYTHONPATH` or use `uv run` |
-| **PDF fails** | Check `pandoc --version` and `xelatex --version` |
-| **Figures missing** | Run `uv run python scripts/pipeline/stage_02_analysis.py --project templates/template_code_project` first |
-| **References show ??** | Check label spelling and existence |
-| **Project not discovered** | Ensure the directory is under `projects/`, has `src/` with Python files, and has `tests/`; add `manuscript/config.yaml` before rendering |
-| **Stage 4 fails silently** | Check root pyproject.toml has project deps ([details](../guides/new-project-setup.md#pitfall-6-root-venv)) |
-| **Config warnings** | Nest custom keys under `project_config:` |
+| **Tests fail** | Check the project test output. Use the [coverage command](#fix-test-coverage) for missing lines. |
+| **Analysis fails to import a dependency** | Prepare the selected [project's own environment](../../projects/README.md#prepare-one-canonical-projects-environment) and check its declared dependencies. |
+| **PDF fails** | Check `pandoc --version` and `xelatex --version`. |
+| **Figures missing** | Regenerate analysis outputs and check the [figure registry and labels](../guides/figures-and-analysis.md). |
+| **References show ??** | Check label spelling and existence. |
+| **Project absent from discovery** | Check for `src/` with Python files and a `tests/` directory. See [project layout and lifecycle](../../projects/README.md). |
+| **Config warnings** | Nest custom keys under `project_config:`. |
 
 ## 📊 Key Metrics
 
-**Current System Status (verify locally):**
-- **Tests**: run `uv run pytest tests/infra_tests/` and the selected project
-  suite in separate invocations (thresholds in `pyproject.toml`)
-- **Coverage**: 90% minimum project `src/`, 60% minimum `infrastructure/` (enforced by pytest)
-- **Build time**: measure with `/usr/bin/time` on your project; depends on manuscript size and machine
-- **Documentation**: see [documentation-index.md](../documentation-index.md)
-
-**See [Pipeline Orchestration](../RUN_GUIDE.md) for details**
+See the [generated counts](../_generated/COUNTS.md) for measured repository
+facts and coverage gates. The
+[development testing guide](../development/testing/testing-guide.md)
+covers the full infrastructure suite.
 
 ## 🎯 Quick Decision Tree
 
@@ -206,18 +195,12 @@ Reference it: [@fig:my_figure]
 
 ## 💡 Pro Tips
 
-1. **Always run tests first**: `uv run pytest projects/templates/template_code_project/tests/` before building
-2. **Use thin orchestrator pattern**: Scripts import from `projects/{name}/src/`
-3. **Coverage requirements**: 90% minimum for project code, 60% for infrastructure
-4. **Run pipeline**: `./run.sh pipeline --project <qualified-name> --mode core`
-   executes the core DAG path
-5. **Pipeline stages**: use the [generated stage table](../core/workflow.md#canonical-stage-table-generated)
-   for the current selection and order
-6. **Read build logs**: check
-   `projects/<qualified-name>/output/logs/pipeline.log` for errors
-7. **Individual stages**: run the appropriate
-   `scripts/pipeline/stage_NN_*.py --project <qualified-name>` entry point
-8. **CI/CD friendly**: Pipeline scripts support automated builds
+- See the [generated stage table](../core/workflow.md#canonical-stage-table-generated)
+  for stage selection and order.
+- Read the selected project's `output/logs/pipeline.log` for errors from a
+  single-project run.
+- Follow the [thin orchestrator pattern](../architecture/thin-orchestrator-summary.md)
+  when adding project scripts.
 
 ---
 

@@ -9,7 +9,7 @@ retrieved studies or evidence of a clinical effect.
 ## Prerequisites
 
 - Python 3.14 (3.14 and 3.15 are the supported minors)
-- [`uv`](https://github.com/astral-sh/uv) package manager (repo invariant — see the root `CLAUDE.md`)
+- [`uv`](https://github.com/astral-sh/uv) package manager (repo invariant — see the root `AGENTS.md`)
 - Git
 - Network access is needed only for explicitly selected live retrieval/enrichment.
 - Optional local-model work requires its separately prepared, authorized provider;

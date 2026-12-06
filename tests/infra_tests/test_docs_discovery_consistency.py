@@ -104,7 +104,6 @@ def test_top_level_docs_do_not_claim_stale_public_exemplar_counts() -> None:
     docs_to_check = [
         root / "AGENTS.md",
         root / "README.md",
-        root / "CLAUDE.md",
         root / ".agents" / "AGENTS.md",
         root / ".github" / "GITHUB.md",
         root / ".github" / "AGENTS.md",
@@ -133,7 +132,6 @@ def test_human_docs_do_not_carry_partial_public_exemplar_rosters() -> None:
     docs_to_check = [
         root / "AGENTS.md",
         root / "README.md",
-        root / "CLAUDE.md",
         root / ".agents" / "AGENTS.md",
         root / ".github" / "GITHUB.md",
         root / ".github" / "AGENTS.md",

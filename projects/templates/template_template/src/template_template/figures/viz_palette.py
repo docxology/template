@@ -81,12 +81,11 @@ def short_stage_label(name: str) -> str:
 
 
 def doc_badge(module: ModuleInfo) -> str:
-    """Build a compact 4-letter doc-coverage badge for *module*."""
+    """Build a three-slot documentation badge for *module*."""
     parts = [
         "A" if module.has_agents_md else "·",
         "R" if module.has_readme_md else "·",
         "S" if module.has_skill_md else "·",
-        "P" if module.has_pai_md else "·",
     ]
     return "".join(parts)
 

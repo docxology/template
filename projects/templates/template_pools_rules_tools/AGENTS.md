@@ -60,6 +60,18 @@ reject private folders, credential files, and symlink ancestors when packaging.
 | `src/template_pools_rules_tools/figures/figure_support.py` | Figure themes, `INTEGRATION_FIGURE_SPECS`, and `COVER_FIGURE_FILENAMES` |
 | `src/template_pools_rules_tools/figures/figures.py` / `src/template_pools_rules_tools/figures/cover_figure.py` / `src/template_pools_rules_tools/figures/rule_hierarchy_figure.py` | Figure façade and renderers |
 
+## Public Types
+
+Declare result shapes in `src/template_pools_rules_tools/tools/type_defs.py`.
+Use concrete types in public signatures and narrow unvalidated YAML values
+from `object`. Update the TypedDict, its producer, affected consumers, and the
+corresponding tests when adding fields. Maintain explicit `__all__` exports
+and the package re-exports. Keep the filename `type_defs.py` to avoid shadowing
+Python's `types` module when source paths are added to `sys.path`.
+
+Convert `ToolEntry.path` to a string at JSON boundaries and preserve the
+empty-file defaults for `yaml.safe_load`.
+
 ---
 
 ## Commands
@@ -71,6 +83,10 @@ Run from the repository root:
 uv run pytest projects/templates/template_pools_rules_tools/tests/ -v \
     --cov=projects/templates/template_pools_rules_tools/src \
     --cov-fail-under=90
+
+# Types
+uv run mypy projects/templates/template_pools_rules_tools/src \
+    --config-file projects/templates/template_pools_rules_tools/pyproject.toml
 
 # Scripts
 uv run python projects/templates/template_pools_rules_tools/scripts/01_validate_sources.py
@@ -86,16 +102,17 @@ uv run python projects/templates/template_pools_rules_tools/scripts/z_generate_m
 ## Resilience Policy
 
 Individual reader APIs can return `None` or empty collections for absent
-optional exploratory paths. This permissive API behavior is not the exported
-bundle contract: complete standalone packaging/adoption requires every declared
-public resource and rejects missing, private or symlinked members. Preserve the
-real resource-packaging negative controls. A skipped exploratory test is never
-evidence that the complete bundle was packaged or consumed.
+optional exploratory paths. Preserve warning logs and returned diagnostics such
+as `RuleSetResult.warnings` where the API exposes them. Complete standalone
+packaging and adoption require every declared public resource and reject missing,
+private or symlinked members. Preserve the real resource-packaging negative
+controls. Verify packaging and consumption with the complete bundle tests.
 
 ---
 
-## Parent Docs
+## References
 
+- [`STANDALONE.md`](STANDALONE.md) — install and run this exemplar independently
 - `fonds/AGENTS.md` — fond conventions
 - `rules/AGENTS.md` — rule conventions
 - `tools/AGENTS.md` — tool conventions

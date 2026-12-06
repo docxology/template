@@ -74,7 +74,7 @@ project_config:
     lengths: ["short", "medium", "long"]
     formats: ["pdf", "pptx"]
     # Deep-link base for every slide's `source` diligence citation (a
-    # repo-relative path like "CLAUDE.md" or "infrastructure/project/public_scope.py")
+    # repo-relative path like "AGENTS.md" or "infrastructure/project/public_scope.py")
     # — resolved into a clickable GitHub blob URL by scripts/20_render_decks.py.
     source_base_url: "https://github.com/docxology/template/blob/main/"
     # Black + white base plus 3 configurable highlight colors

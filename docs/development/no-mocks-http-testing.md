@@ -1,10 +1,9 @@
 # No-Mocks HTTP Testing
 
-The repository's testing policy (`CLAUDE.md` → "No Mocks Policy") forbids
-`MagicMock`, `mocker.patch`, and `unittest.mock` everywhere. For HTTP-based
-modules — including `infrastructure.search.literature` and any future
-network-touching code — this is satisfied by **`pytest-httpserver`**, a
-real local HTTP server fixture that listens on an ephemeral port.
+The [repository testing policy](../../AGENTS.md#testing-framework) prohibits
+mocking frameworks in tests. Exercise HTTP clients against
+**`pytest-httpserver`**, a local HTTP server fixture that listens on an
+ephemeral port. The literature search tests use this pattern.
 
 This guide explains *why* and *how* the policy applies to HTTP code.
 
@@ -151,4 +150,4 @@ keep being useful as the code evolves; a mock won't.
 
 * [`tests/infra_tests/search/test_backends_http.py`](../../tests/infra_tests/search/test_backends_http.py) — exemplary `pytest-httpserver` use.
 * [`tests/infra_tests/search/test_fulltext.py`](../../tests/infra_tests/search/test_fulltext.py) — same pattern for PDF fetching.
-* `CLAUDE.md` → "No Mocks Policy" — top-level rules.
+* [Repository testing rules](../../AGENTS.md#testing-framework)

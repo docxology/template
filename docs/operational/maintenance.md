@@ -14,27 +14,25 @@ and limitations for every cited result.
 
 ## Log rotation
 
-The tracked helper
-[`scripts/rotate-logs.sh`](scripts/rotate-logs.sh) currently has two policies:
+Inspect files subject to the retention settings in
+[`scripts/rotate-logs.sh`](scripts/rotate-logs.sh):
 
-| Target | Implemented action |
+| Target | Intended action |
 | --- | --- |
-| `~/.hermes/logs/*.log` older than 30 days | gzip and move to `~/.hermes/logs/archive/` |
-| Any `*/output/logs/*.log` older than 90 days beneath the checkout | delete |
+| `.log` files beneath `~/.hermes/logs` matching `-mtime +30` | Compress and move to `~/.hermes/logs/archive/`. |
+| `*/output/logs/*.log` beneath the checkout matching `-mtime +90` | Delete when `projects/` exists. |
 
-The second action is destructive. Preview exact targets before running it:
+Preview the targets from the repository root:
 
 ```bash
 find "$HOME/.hermes/logs" -name '*.log' -type f -mtime +30 -print 2>/dev/null
 find . -path '*/output/logs/*.log' -type f -mtime +90 -print
 ```
 
-Confirm that no live producer is writing those files and that retention or
-incident requirements allow removal. Then, if authorized:
-
-```bash
-bash docs/operational/scripts/rotate-logs.sh
-```
+The helper's `sh -c` child does not receive the local `ARCHIVE_DIR` assignment.
+An archive move can fail or resolve to `/`, and pipeline log deletion can still
+proceed. Use the inventory above to review retention targets before processing
+logs manually.
 
 The separate `infrastructure/logrotate.d/template` configuration applies to
 `~/.template/logs/*.log`, not Hermes or project pipeline logs. Installing it
@@ -50,19 +48,34 @@ environment. Start with read-only or lock-preserving checks:
 git status --short --branch
 uv lock --check
 uv pip list --outdated
-uv run pip-audit --locked .
 ```
 
-`uv pip list --outdated` and `pip-audit` depend on current index/advisory
-access. Network failure is `unavailable`, not evidence that dependencies are
-current or vulnerability-free.
+For a root lockfile audit, export the locked groups and extras and pass that
+export to `pip-audit`:
+
+```bash
+(
+  set -e
+  audit_requirements="$(mktemp)"
+  trap 'rm -f "$audit_requirements"' EXIT
+  uv export --locked --all-groups --all-extras --no-hashes --no-emit-project \
+    --output-file "$audit_requirements"
+  uv run --no-sync pip-audit --requirement "$audit_requirements" --no-deps --disable-pip
+)
+```
+
+`uv pip list --outdated` and `pip-audit` require current index or advisory data.
+Record unavailable access. The [Hardening workflow](../../.github/workflows/hardening.yml)
+also audits each public exemplar's lock export and applies the versioned ignore
+policy and retry rules.
 
 Make upgrades on a dedicated branch with a preserved recovery path:
 
 ```bash
-# Narrow upgrade preferred
-uv lock --upgrade-package <package>
-uv sync --frozen
+# Replace this example name with the package being updated.
+package_name=pypdf
+uv lock --upgrade-package "$package_name"
+uv sync --locked
 
 # Inspect exactly what changed
 git diff -- pyproject.toml uv.lock

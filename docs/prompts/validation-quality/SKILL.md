@@ -23,7 +23,7 @@ metadata:
 
 # Validation quality
 
-Prefer **actual CLI entrypoints** in [`CLAUDE.md`](../../../CLAUDE.md) — not illustrative Python stubs.
+Use the [public validation commands](../../../infrastructure/validation/AGENTS.md#public-commands).
 
 ## Natural invoke
 

@@ -83,7 +83,7 @@ def _module_inventory_figure(modules: Sequence[ModuleInfo]) -> tuple[plt.Figure,
     fig.text(
         0.5,
         0.012,
-        f"Total: {total} Python files · A=AGENTS R=README S=SKILL P=PAI",
+        f"Total: {total} Python files · A=AGENTS R=README S=SKILL",
         ha="center",
         va="bottom",
         fontsize=FONT_FLOOR + 2,
@@ -146,7 +146,7 @@ def _module_inventory_panel_figure(
         ax.text(5.65, y, str(module.python_file_count), ha="left", va="center", fontsize=34, fontweight="bold")
         ax.text(6.75, y, f"[{doc_badge(module)}]", ha="left", va="center", fontsize=34)
     ax.text(4.25, 1.27, "Python files · A AGENTS", ha="center", va="center", fontsize=34)
-    ax.text(4.25, 0.77, "R README · S SKILL · P PAI", ha="center", va="center", fontsize=34)
+    ax.text(4.25, 0.77, "R README · S SKILL", ha="center", va="center", fontsize=34)
     ax.text(4.25, 0.27, "· = absent", ha="center", va="center", fontsize=34)
     return fig, ax
 

@@ -24,16 +24,15 @@ flowchart LR
 
 ## 0. Prerequisites
 
-```bash
-uv sync                                    # base infrastructure
-uv sync --group rendering                  # adds pypdf for full-text extraction
-ollama serve & ollama pull gemma3:4b       # only needed for the LLM step
-```
+Run `uv sync --locked` from the repository root. The core dependencies already
+include `pypdf` for full-text extraction. Prepare the configured model and
+daemon separately if you plan to run synthesis. [Ollama setup](llm-integration-guide.md)
 
 ## 1. Quick search → JSON
 
 ```bash
-uv run python -m infrastructure.search.literature.cli search \
+mkdir -p output/search
+uv run --no-sync python -m infrastructure.search.literature.cli search \
     "Bayesian neural network calibration" \
     --source arxiv,crossref \
     --max-results 10 \
@@ -46,22 +45,29 @@ client isolates per-backend failures; the CLI exits non-zero when errors are
 present unless `--tolerate-errors` is explicitly supplied. Preserve that
 failure in a review ledger rather than treating partial results as complete.
 
-Pass `--cache-dir output/search/cache` once and subsequent identical
-queries become deterministic file reads — important for CI.
+`--cache-dir output/search/cache` can replay a cached result, including any
+recorded errors. Use a dedicated cache directory for each backend and corpus
+configuration. For offline CI, use `--source local --corpus` with a reviewed
+corpus tracked by the project.
 
 ## 2. Search → BibTeX
 
 ```bash
-uv run python -m infrastructure.search.literature.cli to-bibtex \
+mkdir -p output/search
+uv run --no-sync python -m infrastructure.search.literature.cli to-bibtex \
     "Bayesian neural network calibration" \
     --source arxiv,crossref \
-    --max-results 25 \
-    --output projects/my_project/manuscript/references.bib
+    --max-results 10 \
+    --output output/search/calibration-candidates.bib
 ```
 
-The emitted file is byte-compatible with the exemplar
-[`projects/templates/template_code_project/manuscript/references.bib`](../../projects/templates/template_code_project/manuscript/references.bib),
-so Pandoc with `--natbib` picks it up unchanged.
+`to-bibtex` exits successfully when it emits partial results and writes the
+backend errors as a `Partial coverage` comment. Check the comment and preserve
+the corresponding search receipt. Screen the candidate records, verify them
+against their sources, and merge only reviewed entries into the authored
+`manuscript/references.bib`. The search exemplar writes its generated database
+to `output/bibliography/` and projects additional citation keys into the
+hydrated manuscript during rendering. [Search exemplar scripts](../../projects/templates/template_search_project/scripts/README.md)
 
 ## 3. Search → Enriched Corpus → LLM Synthesis
 
@@ -127,11 +133,12 @@ visible.
 Validate the curated bibliography and then verify indexed existence/metadata:
 
 ```bash
-uv run python -m infrastructure.reference.citation.cli validate \
-  projects/<qualified-name>/manuscript/references.bib --strict
-uv run python -m infrastructure.reference.verification verify \
-  projects/<qualified-name>/manuscript/references.bib \
-  --live --as-of-year <manuscript-year>
+MANUSCRIPT_BIB=projects/templates/template_code_project/manuscript/references.bib
+MANUSCRIPT_YEAR=2026  # Use the manuscript's reference year.
+uv run --no-sync python -m infrastructure.reference.citation.cli validate \
+  "$MANUSCRIPT_BIB" --strict
+uv run --no-sync python -m infrastructure.reference.verification verify \
+  "$MANUSCRIPT_BIB" --live --as-of-year "$MANUSCRIPT_YEAR" --fail-on-issues
 ```
 
 `unchecked` or `unverifiable` is not a pass. Index resolution still does not
@@ -142,10 +149,11 @@ expression-of-concern, and retraction checks.
 
 Three knobs make this workflow deterministic in CI:
 
-1. **Cache the search.** `SearchCache` keys on `(text, max_results, year_*,
-   sorted(sources))`; treat `output/**/cache/` as ignored runtime state. For a
-   citable replay, promote the reviewed records to a tracked, project-owned
-   corpus (for example `data/curated_corpus.json`) and use `LocalBackend`.
+1. **Cache the search.** `SearchCache` keys on query text, result limit, year
+   bounds, and `SearchQuery.sources`. The CLI's `--source` selects the backend
+   instances separately, so give different CLI backend configurations separate
+   cache directories. For a citable replay, promote reviewed records to a
+   tracked project corpus such as `data/curated_corpus.json` and use `LocalBackend`.
 2. **Cache enrichment.** `AbstractFetcher(cache_dir=...)` and
    `FulltextFetcher(cache_dir=...)` write `.txt` / `.pdf` per paper id.
 3. **Control and measure the LLM step.** `OllamaClientConfig(seed=42,

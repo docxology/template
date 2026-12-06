@@ -51,6 +51,7 @@ Default slug ``template_test`` is the canonical synthetic stand-in. Do **not**
 create a git-tracked ``template_test`` project under ``projects/`` — contract,
 public-scope, and regression tests continue to reference the public exemplars in
 [`docs/_generated/active_projects.md`](../docs/_generated/active_projects.md).
+Generic infrastructure tests should use these isolated fixtures for project content.
 
 ## Coverage Expectations
 

@@ -8,20 +8,13 @@ Technical guide for `docs/operational/scripts/` — operational helper scripts r
 
 | File | Purpose |
 |------|---------|
-| `rotate-logs.sh` | Rotates and compresses Hermes agent logs older than 30 days; cleans project pipeline logs older than 90 days |
+| `rotate-logs.sh` | Implements separate Hermes and project log retention. See the [archive move issue](../maintenance.md#log-rotation). |
 
 ## Key Conventions
 
 - Scripts are standalone shell scripts (`set -euo pipefail`).
 - Run from repo root unless noted otherwise.
 - `rotate-logs.sh` is also documented in [`../maintenance.md`](../maintenance.md).
-
-## Quick Commands
-
-```bash
-# Manual log rotation
-bash docs/operational/scripts/rotate-logs.sh
-```
 
 ## See Also
 

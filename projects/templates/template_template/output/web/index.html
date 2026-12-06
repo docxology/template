@@ -1034,10 +1034,10 @@ class="toc-section-number">6.1.2</span>
 id="toc-infrastructureconfig-non-package-subdirectory"><span
 class="toc-section-number">6.1.3</span>
 <code>infrastructure/config</code> (non-package subdirectory)</a></li>
-<li><a href="#infrastructure.core-202-files"
-id="toc-infrastructure.core-202-files"><span
+<li><a href="#infrastructure.core-206-files"
+id="toc-infrastructure.core-206-files"><span
 class="toc-section-number">6.1.4</span> <code>infrastructure.core</code>
-(202 files)</a></li>
+(206 files)</a></li>
 <li><a href="#infrastructure.doctor-14-files"
 id="toc-infrastructure.doctor-14-files"><span
 class="toc-section-number">6.1.5</span>
@@ -1074,10 +1074,10 @@ class="toc-section-number">6.1.12</span>
 id="toc-infrastructure.orchestration-14-files"><span
 class="toc-section-number">6.1.13</span>
 <code>infrastructure.orchestration</code> (14 files)</a></li>
-<li><a href="#infrastructure.project-123-files"
-id="toc-infrastructure.project-123-files"><span
+<li><a href="#infrastructure.project-126-files"
+id="toc-infrastructure.project-126-files"><span
 class="toc-section-number">6.1.14</span>
-<code>infrastructure.project</code> (123 files)</a></li>
+<code>infrastructure.project</code> (126 files)</a></li>
 <li><a href="#infrastructure.prose-9-files"
 id="toc-infrastructure.prose-9-files"><span
 class="toc-section-number">6.1.15</span>
@@ -1086,22 +1086,22 @@ class="toc-section-number">6.1.15</span>
 id="toc-infrastructure.provenance-9-files"><span
 class="toc-section-number">6.1.16</span>
 <code>infrastructure.provenance</code> (9 files)</a></li>
-<li><a href="#infrastructure.publishing-89-files"
-id="toc-infrastructure.publishing-89-files"><span
+<li><a href="#infrastructure.publishing-91-files"
+id="toc-infrastructure.publishing-91-files"><span
 class="toc-section-number">6.1.17</span>
-<code>infrastructure.publishing</code> (89 files)</a></li>
+<code>infrastructure.publishing</code> (91 files)</a></li>
 <li><a href="#infrastructure.reference-16-files"
 id="toc-infrastructure.reference-16-files"><span
 class="toc-section-number">6.1.18</span>
 <code>infrastructure.reference</code> (16 files)</a></li>
-<li><a href="#infrastructure.rendering-123-files"
-id="toc-infrastructure.rendering-123-files"><span
+<li><a href="#infrastructure.rendering-134-files"
+id="toc-infrastructure.rendering-134-files"><span
 class="toc-section-number">6.1.19</span>
-<code>infrastructure.rendering</code> (123 files)</a></li>
-<li><a href="#infrastructure.reporting-416-files"
-id="toc-infrastructure.reporting-416-files"><span
+<code>infrastructure.rendering</code> (134 files)</a></li>
+<li><a href="#infrastructure.reporting-430-files"
+id="toc-infrastructure.reporting-430-files"><span
 class="toc-section-number">6.1.20</span>
-<code>infrastructure.reporting</code> (416 files)</a></li>
+<code>infrastructure.reporting</code> (430 files)</a></li>
 <li><a href="#infrastructure.research-3-files"
 id="toc-infrastructure.research-3-files"><span
 class="toc-section-number">6.1.21</span>
@@ -1126,10 +1126,10 @@ class="toc-section-number">6.1.25</span> <code>infrastructure.sia</code>
 id="toc-infrastructure.skills-8-files"><span
 class="toc-section-number">6.1.26</span>
 <code>infrastructure.skills</code> (8 files)</a></li>
-<li><a href="#infrastructure.steganography-14-files"
-id="toc-infrastructure.steganography-14-files"><span
+<li><a href="#infrastructure.steganography-15-files"
+id="toc-infrastructure.steganography-15-files"><span
 class="toc-section-number">6.1.27</span>
-<code>infrastructure.steganography</code> (14 files)</a></li>
+<code>infrastructure.steganography</code> (15 files)</a></li>
 <li><a href="#infrastructure.tools-6-files"
 id="toc-infrastructure.tools-6-files"><span
 class="toc-section-number">6.1.28</span>
@@ -1138,10 +1138,10 @@ class="toc-section-number">6.1.28</span>
 id="toc-infrastructure.transmission-6-files"><span
 class="toc-section-number">6.1.29</span>
 <code>infrastructure.transmission</code> (6 files)</a></li>
-<li><a href="#infrastructure.validation-87-files"
-id="toc-infrastructure.validation-87-files"><span
+<li><a href="#infrastructure.validation-90-files"
+id="toc-infrastructure.validation-90-files"><span
 class="toc-section-number">6.1.30</span>
-<code>infrastructure.validation</code> (87 files)</a></li>
+<code>infrastructure.validation</code> (90 files)</a></li>
 <li><a href="#infrastructurelogrotate.d-0-files"
 id="toc-infrastructurelogrotate.d-0-files"><span
 class="toc-section-number">6.1.31</span>
@@ -1318,7 +1318,7 @@ and data-versioning tools track artifacts. <code>template/</code>
 combines those concerns with test and provenance gates by applying
 Infrastructure as Code to the research lifecycle. Its Two-Layer
 Architecture separates 31 infrastructure subdirectories (28 importable
-Python packages, ~1355 modules, validated by ~13,093 tests) from
+Python packages, ~1393 modules, validated by ~13,198 tests) from
 self-contained project workspaces. A YAML-declared pipeline (17 stages;
 10 in a default full run) coordinates environment checks, test
 execution, analysis, Pandoc/XeLaTeX rendering, SHA-256 hashing with
@@ -1358,13 +1358,13 @@ capabilities from versioned interfaces.</p>
 <code>templates/template_template</code>,
 <code>templates/template_textbook</code>) supplies heterogeneous
 control-positive layouts, including optimization
-(<code>template_code_project</code>, 258 discovered tests), prose
+(<code>template_code_project</code>, 260 discovered tests), prose
 (<code>template_prose_project</code>, 165 discovered tests), and
-AutoResearch readiness (<code>template_autoresearch_project</code>, 318
+AutoResearch readiness (<code>template_autoresearch_project</code>, 313
 discovered tests). Each declares the same 90% project-source floor and
 consumes the shared pipeline without project-to-project imports. This
 manuscript adds a reflexive artifact: <code>template_template</code>
-(158 discovered tests) follows the same analysis and render path while
+(155 discovered tests) follows the same analysis and render path while
 injecting repository counters and figures from live introspection. The
 result is a self-documenting build whose quantitative repository claims
 are generated artifacts, whose manuscript claims are checked against an
@@ -1715,15 +1715,15 @@ pillars:</p>
 cleanly separates globally shared infrastructure (logging, rendering,
 validation, steganography) from project-specific logic (manuscripts,
 scripts, data). 31 infrastructure subdirectories (28 importable
-packages) comprising ~1355 Python modules provide reusable services;
+packages) comprising ~1393 Python modules provide reusable services;
 projects consume them without modification.</p></li>
 <li><p><strong>Execution Integrity</strong>: Pipeline advancement is
 contingent on test passage. The configured source-coverage floors are
 60% for infrastructure and 90% for each project. The static gate rejects
 prohibited mock-framework imports, while the suites exercise real
 filesystem and subprocess behavior and use local protocol servers or
-explicitly enabled live services for network boundaries. ~13,093
-infrastructure tests and 6342+ project tests are discovered by the
+explicitly enabled live services for network boundaries. ~13,198
+infrastructure tests and 6336+ project tests are discovered by the
 introspection build.</p></li>
 <li><p><strong>Automated Provenance</strong>: Steganographic
 watermarking and cryptographic hashing are integrated directly into the
@@ -1877,7 +1877,7 @@ class="header-section-number">3.1</span> The Two-Layer Architecture</h2>
 <p>The repository is organized into two strictly separated layers:</p>
 <p><strong>Infrastructure Layer</strong> (<code>infrastructure/</code>):
 31 infrastructure subdirectories—28 of them independently-importable
-Python packages—comprising ~1355 modules and providing reusable
+Python packages—comprising ~1393 modules and providing reusable
 services. Each importable package has its own <code>__init__.py</code>,
 <code>AGENTS.md</code>, and <code>README.md</code>, and exports a
 well-defined public API (the remaining subdirectories,
@@ -2181,10 +2181,9 @@ bottleneck; the Documentation Duality standard addresses this by
 providing pre-structured context at every directory level.</p>
 <p>Root <code>AGENTS.md</code> defines shared architectural and testing
 constraints. <code>.agents/</code> supplies generic skills, roles,
-workflows, and confined local state; <code>.agents/AGENTS.md</code>
+workflows, and confined local state. <code>.agents/AGENTS.md</code>
 documents that catalog. Per-directory <code>AGENTS.md</code> adds local
-contracts, and <code>README.md</code> supplies human navigation.
-<code>CLAUDE.md</code> is a client command reference.</p>
+contracts, and <code>README.md</code> supplies human navigation.</p>
 <h2 data-number="3.6" id="agentic-skill-architecture"><span
 class="header-section-number">3.6</span> Agentic Skill Architecture</h2>
 <p>The <a
@@ -2273,13 +2272,12 @@ encoded directly in version-controlled, co-located skill files that
 evolve with the codebase.</p>
 <h3 data-number="3.6.2" id="module-skill-coverage"><span
 class="header-section-number">3.6.2</span> Module Skill Coverage</h3>
-<p><code>discover_infrastructure_modules()</code> reports the actual
-<code>README.md</code>, <code>AGENTS.md</code>, <code>SKILL.md</code>,
-and <code>PAI.md</code> presence for each enumerated subdirectory.
+<p><code>discover_infrastructure_modules()</code> reports whether each
+enumerated subdirectory has <code>README.md</code>,
+<code>AGENTS.md</code>, and <code>SKILL.md</code>.
 <code>python -m infrastructure.skills</code> maintains the shared
-<code>.agents/skill_manifest.json</code>; module and public-exemplar
-skills participate independently of any editor. <code>PAI.md</code>
-provides an optional integration narrative.</p>
+<code>.agents/skill_manifest.json</code>. Module and public-exemplar
+skills participate independently of any editor.</p>
 <p>Promotion policy: new Layer‑1 directories must ship human +
 machine-readable docs (<code>README.md</code>, <code>AGENTS.md</code>)
 immediately; Tier‑3 SKILL assets follow once APIs stabilize.</p>
@@ -2498,14 +2496,14 @@ it.</p>
 class="header-section-number">3.8.3</span> Test Suite Composition</h3>
 <p>The repository maintains three test suites:</p>
 <ul>
-<li><strong>Infrastructure tests</strong> (<code>tests/</code>): ~13,093
+<li><strong>Infrastructure tests</strong> (<code>tests/</code>): ~13,198
 tests validating the 31 infrastructure subdirectories, covering logging,
 rendering, validation, steganography, reporting, and LLM
 integration.</li>
 <li><strong>Project tests</strong> (<code>projects/*/tests/</code>):
 Per-project suites whose sizes scale with each exemplar’s surface area —
-for example 318 tests in <code>template_autoresearch_project</code> and
-258 in <code>template_code_project</code>, with several exemplars larger
+for example 313 tests in <code>template_autoresearch_project</code> and
+260 in <code>template_code_project</code>, with several exemplars larger
 still. (A true min/max span would require dedicated
 <code>project_test_count_min</code>/<code>project_test_count_max</code>
 tokens in <code>build_manuscript_metrics_dict</code>; see the
@@ -2573,7 +2571,7 @@ policy floor rather than an unversioned observed percentage.</p>
 <tr>
 <td><code>template_code_project</code></td>
 <td>8</td>
-<td style="text-align: right;">258</td>
+<td style="text-align: right;">260</td>
 <td style="text-align: right;">90%</td>
 </tr>
 <tr>
@@ -2585,7 +2583,7 @@ policy floor rather than an unversioned observed percentage.</p>
 <tr>
 <td><code>template_autoresearch_project</code></td>
 <td>8</td>
-<td style="text-align: right;">318</td>
+<td style="text-align: right;">313</td>
 <td style="text-align: right;">90%</td>
 </tr>
 </tbody>
@@ -2610,11 +2608,11 @@ class="header-section-number">4.2</span> Infrastructure Test Suite</h2>
 <tbody>
 <tr>
 <td>Test files</td>
-<td>997+</td>
+<td>1006+</td>
 </tr>
 <tr>
 <td>Total tests</td>
-<td>~13,093</td>
+<td>~13,198</td>
 </tr>
 <tr>
 <td>Infrastructure coverage gate</td>
@@ -2677,7 +2675,7 @@ authoritative table below—every row reflects
 </tr>
 <tr>
 <td><code>core</code></td>
-<td style="text-align: center;">202</td>
+<td style="text-align: center;">206</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 <td><code>get_logger</code>, <code>load_config</code>,
@@ -2759,7 +2757,7 @@ contracts + validation</td>
 </tr>
 <tr>
 <td><code>project</code></td>
-<td style="text-align: center;">123</td>
+<td style="text-align: center;">126</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 <td><code>discover_projects</code>, workspace management</td>
@@ -2780,7 +2778,7 @@ contracts + validation</td>
 </tr>
 <tr>
 <td><code>publishing</code></td>
-<td style="text-align: center;">89</td>
+<td style="text-align: center;">91</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 <td>Zenodo, executable bundle, archival targets</td>
@@ -2794,14 +2792,14 @@ contracts + validation</td>
 </tr>
 <tr>
 <td><code>rendering</code></td>
-<td style="text-align: center;">123</td>
+<td style="text-align: center;">134</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 <td>PDF/HTML/slide rendering, Pandoc filters</td>
 </tr>
 <tr>
 <td><code>reporting</code></td>
-<td style="text-align: center;">416</td>
+<td style="text-align: center;">430</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 <td>Coverage parsers, dashboards, executive artefacts</td>
@@ -2852,7 +2850,7 @@ capture</td>
 </tr>
 <tr>
 <td><code>steganography</code></td>
-<td style="text-align: center;">14</td>
+<td style="text-align: center;">15</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 <td>Watermark overlays + hash manifests</td>
@@ -2873,7 +2871,7 @@ capture</td>
 </tr>
 <tr>
 <td><code>validation</code></td>
-<td style="text-align: center;">87</td>
+<td style="text-align: center;">90</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 <td>PDF + Markdown + integrity CLIs</td>
@@ -2914,13 +2912,9 @@ and workflows</td>
 <td>Optional <code>SKILL.md</code> manifests + generated
 <code>.agents/skill_manifest.json</code></td>
 </tr>
-<tr>
-<td>PAI capsule</td>
-<td>Repository level <code>PAI.md</code> narratives</td>
-</tr>
 </tbody>
 </table></div>
-<p><code>385+</code> Markdown shards under <code>docs/</code> capture
+<p><code>394+</code> Markdown shards under <code>docs/</code> capture
 operational knowledge without duplicating auto-generated
 inventories.</p>
 <h2 data-number="4.5" id="dag-reference-declarative-executor"><span
@@ -3037,19 +3031,19 @@ class="header-section-number">4.7</span> Self-Referential Analysis</h2>
 href="https://github.com/docxology/template/blob/main/projects/templates/template_template/src/template_template/figures/architecture_viz.py"><code>template_template.figures.architecture_viz</code></a>—font
 sizes constrained by §QA.</p>
 <figure id="fig:template-architecture">
-<a class="figure-full-size-link" href="../figures/architecture_overview.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Live rendering of the Two-Layer Architecture from repository introspection: the…"><img src="../figures/architecture_overview.png"
+<a class="figure-full-size-link" href="../figures/architecture_overview.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Live rendering of the Two-Layer Architecture from repository introspection."><img src="../figures/architecture_overview.png"
 data-slide-manifest="../output/figures/architecture_overview.panels.json"
 alt="Infrastructure module cards appear above public-project cards, joined by a pipeline arrow. Each card records the corresponding file counts and documentation badges." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Figure 1: Live rendering of the Two-Layer
-Architecture from repository introspection: the infrastructure layer
+Architecture from repository introspection. The infrastructure layer
 (top) holds the <code>31</code> enumerated infrastructure directories,
-each annotated with its Python file count and a four-slot documentation
-badge—<code>A</code> AGENTS.md, <code>R</code> README.md, <code>S</code>
-SKILL.md, <code>P</code> PAI.md, with <code>·</code> marking an absent
-file—so a fully documented module reads <code>[ARSP]</code>. A YAML DAG
-arrow connects it to the project layer (bottom) of public exemplars
-labelled with chapter and test-file counts. The takeaway:
-documentation-duality coverage is near-uniform across the
+each annotated with its Python file count and a three-slot documentation
+badge. The slots show <code>A</code> for AGENTS.md, <code>R</code> for
+README.md, and <code>S</code> for SKILL.md. A <code>·</code> marks an
+absent file, so a module with all three files reads <code>[ARS]</code>.
+A YAML DAG arrow connects it to the project layer (bottom) of public
+exemplars labelled with chapter and test-file counts.
+Documentation-duality coverage is near-uniform across the
 infrastructure, and every box was placed from the same live data the
 prose cites.</figcaption>
 </figure>
@@ -3127,7 +3121,7 @@ testing policy</a> is <code>template/</code>’s most distinctive design
 decision. By prohibiting all mock objects, we gain confidence that tests
 exercise real code paths—a pytest run against the template genuinely
 invokes <code>pandoc</code>, writes to disk, and parses real YAML. The
-cost is test duration: the full infrastructure test suite (~13,093
+cost is test duration: the full infrastructure test suite (~13,198
 tests) runs for minutes rather than the sub-second execution typical of
 heavily-mocked suites. This manuscript deliberately reports no
 wall-clock figure, consistent with the Results section’s discipline of
@@ -3222,12 +3216,12 @@ interactive menu.</p>
 <p>We have validated scaling with 25 canonical exemplars under
 <code>projects/templates/</code>—always present for onboarding and
 tooling—and with this manuscript from
-<code>projects/templates/template_template</code> (158 tests) as a
+<code>projects/templates/template_template</code> (155 tests) as a
 git-tracked public exemplar in the same automated discovery menus.</p>
 <p>Canonical trio:</p>
 <ul>
 <li><strong><code>template_code_project</code></strong>: Numerical
-optimization example with gradient-descent narration and 258 discovered
+optimization example with gradient-descent narration and 260 discovered
 tests. Its <code>pyproject.toml</code> declares the 90% project-source
 floor. Minimal footprint: compact <code>src/</code>, scripted analysis,
 short manuscript sections.</li>
@@ -3253,7 +3247,7 @@ analyzes the repository via <code>src/template_template/</code>
 introspection metrics; it now lives alongside the other public exemplars
 under <code>projects/templates/</code>.</p>
 <p>These workspaces share no project-level code—only Layer 1 (31
-infrastructure subdirectories, ~1355 Python files)—validating insulation
+infrastructure subdirectories, ~1393 Python files)—validating insulation
 between domain repos and reusable services.</p>
 <h3 data-number="5.2.1" id="multi-project-orchestration"><span
 class="header-section-number">5.2.1</span> Multi-Project
@@ -3290,19 +3284,19 @@ style="text-align: center;"><code>template_autoresearch_project</code></th>
 <td>Source modules</td>
 <td style="text-align: center;">25</td>
 <td style="text-align: center;">8</td>
-<td style="text-align: center;">59</td>
+<td style="text-align: center;">61</td>
 </tr>
 <tr>
 <td>Test files</td>
 <td style="text-align: center;">16</td>
 <td style="text-align: center;">13</td>
-<td style="text-align: center;">23</td>
+<td style="text-align: center;">22</td>
 </tr>
 <tr>
 <td>Test count</td>
-<td style="text-align: center;">258</td>
+<td style="text-align: center;">260</td>
 <td style="text-align: center;">165</td>
-<td style="text-align: center;">318</td>
+<td style="text-align: center;">313</td>
 </tr>
 <tr>
 <td>Manuscript chapters</td>
@@ -3496,7 +3490,7 @@ local contracts, and can invoke skill-enabled capabilities through
 universal claim about every infrastructure directory.</p>
 <p>This three-tier model is, to our knowledge, novel in the research
 software engineering literature. The scale of the investment is
-substantial: <code>385</code> Markdown files under <code>docs/</code>
+substantial: <code>394</code> Markdown files under <code>docs/</code>
 alone, plus an <code>AGENTS.md</code>/<code>README.md</code> pair in
 documented directories and a <code>SKILL.md</code> descriptor on
 skill-enabled infrastructure modules. That count is itself injected from
@@ -3713,8 +3707,8 @@ class="header-section-number">6</span> Infrastructure Module
 Reference</h1>
 <p>This section inventories every Layer‑1 subdirectory returned by
 <code>31</code> <code>discover_infrastructure_modules(repo_root)</code>.
-File totals use <code>1355</code> Python sources across infra +
-<code>13,093</code> infra tests guarding them. Documentation Duality =
+File totals use <code>1393</code> Python sources across infra +
+<code>13,198</code> infra tests guarding them. Documentation Duality =
 paired <code>README.md</code> + <code>AGENTS.md</code>; optional
 <code>SKILL.md</code> manifests feed
 <code>python -m infrastructure.skills</code>.</p>
@@ -3759,7 +3753,7 @@ paired <code>README.md</code> + <code>AGENTS.md</code>; optional
 </tr>
 <tr>
 <td><code>core</code></td>
-<td style="text-align: center;">202</td>
+<td style="text-align: center;">206</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 <td><code>get_logger</code>, <code>load_config</code>,
@@ -3841,7 +3835,7 @@ contracts + validation</td>
 </tr>
 <tr>
 <td><code>project</code></td>
-<td style="text-align: center;">123</td>
+<td style="text-align: center;">126</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 <td><code>discover_projects</code>, workspace management</td>
@@ -3862,7 +3856,7 @@ contracts + validation</td>
 </tr>
 <tr>
 <td><code>publishing</code></td>
-<td style="text-align: center;">89</td>
+<td style="text-align: center;">91</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 <td>Zenodo, executable bundle, archival targets</td>
@@ -3876,14 +3870,14 @@ contracts + validation</td>
 </tr>
 <tr>
 <td><code>rendering</code></td>
-<td style="text-align: center;">123</td>
+<td style="text-align: center;">134</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 <td>PDF/HTML/slide rendering, Pandoc filters</td>
 </tr>
 <tr>
 <td><code>reporting</code></td>
-<td style="text-align: center;">416</td>
+<td style="text-align: center;">430</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 <td>Coverage parsers, dashboards, executive artefacts</td>
@@ -3934,7 +3928,7 @@ capture</td>
 </tr>
 <tr>
 <td><code>steganography</code></td>
-<td style="text-align: center;">14</td>
+<td style="text-align: center;">15</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 <td>Watermark overlays + hash manifests</td>
@@ -3955,7 +3949,7 @@ capture</td>
 </tr>
 <tr>
 <td><code>validation</code></td>
-<td style="text-align: center;">87</td>
+<td style="text-align: center;">90</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 <td>PDF + Markdown + integrity CLIs</td>
@@ -3985,9 +3979,9 @@ class="header-section-number">6.1.3</span>
 (<code>.env.template</code>, hardened defaults referenced by Docker +
 CLI). <code>config/</code> carries no <code>__init__.py</code>, so it is
 a configuration subdirectory rather than an importable package.</p>
-<h3 data-number="6.1.4" id="infrastructure.core-202-files"><span
+<h3 data-number="6.1.4" id="infrastructure.core-206-files"><span
 class="header-section-number">6.1.4</span>
-<code>infrastructure.core</code> (202 files)</h3>
+<code>infrastructure.core</code> (206 files)</h3>
 <p>Checkpointing, logging, pipeline YAML parsing, telemetry bridges,
 filesystem helpers, hardened exceptions. Everything else imports logging
 + error taxonomy from here first.</p>
@@ -4053,9 +4047,9 @@ class="header-section-number">6.1.13</span>
 interactive menus, subprocess wiring for thin shell wrappers
 (<code>run.sh</code>, <code>secure_run.sh</code>), and stubs used in CI
 for menu parsing tests.</p>
-<h3 data-number="6.1.14" id="infrastructure.project-123-files"><span
+<h3 data-number="6.1.14" id="infrastructure.project-126-files"><span
 class="header-section-number">6.1.14</span>
-<code>infrastructure.project</code> (123 files)</h3>
+<code>infrastructure.project</code> (126 files)</h3>
 <p>Canonical discovery (<code>discover_projects</code>) enforcing
 <code>src/</code> + <code>tests/</code>, slug validation, nested WIP
 namespaces.</p>
@@ -4074,9 +4068,9 @@ produced/consumed/derived-from/supports/refutes edges. Includes a
 structured Review system with severity (blocking/major/minor/info) and
 verdict (refutes/supports). Features a CLI and pipeline integration
 hooks for automatic lineage recording after every stage.</p>
-<h3 data-number="6.1.17" id="infrastructure.publishing-89-files"><span
+<h3 data-number="6.1.17" id="infrastructure.publishing-91-files"><span
 class="header-section-number">6.1.17</span>
-<code>infrastructure.publishing</code> (89 files)</h3>
+<code>infrastructure.publishing</code> (91 files)</h3>
 <p>Metadata models, APA/BibTeX/MLA formatters, optional Zenodo
 clients.</p>
 <h3 data-number="6.1.18" id="infrastructure.reference-16-files"><span
@@ -4084,14 +4078,14 @@ class="header-section-number">6.1.18</span>
 <code>infrastructure.reference</code> (16 files)</h3>
 <p>Citation/BibTeX parsing + conversion utilities leveraged by
 manuscripts and retrieval scripts.</p>
-<h3 data-number="6.1.19" id="infrastructure.rendering-123-files"><span
+<h3 data-number="6.1.19" id="infrastructure.rendering-134-files"><span
 class="header-section-number">6.1.19</span>
-<code>infrastructure.rendering</code> (123 files)</h3>
+<code>infrastructure.rendering</code> (134 files)</h3>
 <p>Pandoc shim, Unicode/XeLaTeX postprocessors, combined PDF/HTML/slide
 exporters.</p>
-<h3 data-number="6.1.20" id="infrastructure.reporting-416-files"><span
+<h3 data-number="6.1.20" id="infrastructure.reporting-430-files"><span
 class="header-section-number">6.1.20</span>
-<code>infrastructure.reporting</code> (416 files)</h3>
+<code>infrastructure.reporting</code> (430 files)</h3>
 <p>Parses pytest + coverage artefacts for dashboards; pairs with
 Stage 01 summaries and downstream executive exports.</p>
 <h3 data-number="6.1.21" id="infrastructure.research-3-files"><span
@@ -4142,9 +4136,9 @@ class="header-section-number">6.1.26</span>
 <p>Discovers <code>SKILL.md</code> frontmatter →
 <code>.agents/skill_manifest.json</code>.</p>
 <h3 data-number="6.1.27"
-id="infrastructure.steganography-14-files"><span
+id="infrastructure.steganography-15-files"><span
 class="header-section-number">6.1.27</span>
-<code>infrastructure.steganography</code> (14 files)</h3>
+<code>infrastructure.steganography</code> (15 files)</h3>
 <p>Watermark overlays, hashing companions triggered by secure pipeline
 path.</p>
 <h3 data-number="6.1.28" id="infrastructure.tools-6-files"><span
@@ -4162,9 +4156,9 @@ class="header-section-number">6.1.29</span>
 embedding, and shared models. Consumed by the publishing release
 workflow; regular package so the documentation module-reference guard
 resolves nested refs on disk.</p>
-<h3 data-number="6.1.30" id="infrastructure.validation-87-files"><span
+<h3 data-number="6.1.30" id="infrastructure.validation-90-files"><span
 class="header-section-number">6.1.30</span>
-<code>infrastructure.validation</code> (87 files)</h3>
+<code>infrastructure.validation</code> (90 files)</h3>
 <p>Markdown + PDF + integrity CLIs underpinning Stage 04
 diagnostics.</p>
 <h3 data-number="6.1.31" id="infrastructurelogrotate.d-0-files"><span
@@ -4778,9 +4772,9 @@ Structure</h2>
 |   |-- published/               # Non-rendered published (symlinked, private)
 |   |-- archive/                 # Non-rendered retired (symlinked, private)
 |   `-- other/                   # Non-rendered misc (symlinked, private)
-|-- docs/ (20 top-level areas, 385+ markdown files per live counter)
-|-- tests/                       # Infra suites (997+ files)
-|-- AGENTS.md / README.md / CLAUDE.md / pyproject.toml
+|-- docs/ (20 top-level areas, 394+ markdown files per live counter)
+|-- tests/                       # Infra suites (1006+ files)
+|-- AGENTS.md / README.md / pyproject.toml
 |-- run.sh / secure_run.sh
 `-- output/ …                    # Mirrors after copy stage</code></pre>
 <p>See <code>docs/_generated/active_projects.md</code> for regenerated
@@ -4843,7 +4837,7 @@ cover every exemplar without hand-editing.</p>
 <td><code>template_code_project</code></td>
 <td>Optimization tutorial</td>
 <td>Convex demo figures, scripted tables</td>
-<td style="text-align: center;">258 discovered tests; 90% declared
+<td style="text-align: center;">260 discovered tests; 90% declared
 gate</td>
 <td style="text-align: left;">Controlled matplotlib exports</td>
 </tr>
@@ -4858,27 +4852,26 @@ gate</td>
 <td><code>template_autoresearch_project</code></td>
 <td>AutoResearch readiness</td>
 <td>Planner + validation CLI</td>
-<td style="text-align: center;">318</td>
+<td style="text-align: center;">313</td>
 <td style="text-align: left;">Readiness reports from Stage 02</td>
 </tr>
 </tbody>
 </table></div>
-<p><strong>Meta manuscript location:</strong> introspective study lives
-in <code>projects/templates/template_template/</code> beside the public
-exemplar set. Discovery now follows the typed <code>projects/</code>
-layout—<code>projects/templates/**</code> and
-<code>projects/active/**</code> are discovered/rendered, while
+<p>The meta manuscript lives in
+<code>projects/templates/template_template/</code> beside the public
+exemplar set. Discovery and rendering include
+<code>projects/templates/**</code> and optional
+<code>projects/active/**</code> by default. The root
+<code>AGENTS.md</code> describes qualified invocations for
 <code>projects/working/**</code>, <code>projects/ongoing/**</code>, and
-<code>projects/archive/**</code> remain non-rendered—see root
-<code>CLAUDE.md</code> for invocation patterns
-(<code>resolve_project_root</code>).</p>
+<code>projects/archive/**</code>.</p>
 
 <hr />
 
 <h2 data-number="8.5" id="appendix-docs"><span
 class="header-section-number">8.5</span> Appendix: Documentation
 Inventory</h2>
-<p>The repository maintains documentation at three levels:</p>
+<p>The repository organizes documentation by scope.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 30%" />
@@ -4896,13 +4889,13 @@ Inventory</h2>
 <tr>
 <td>Repository root</td>
 <td style="text-align: center;"><code>AGENTS.md</code>,
-<code>.agents/</code>, <code>CLAUDE.md</code>, <code>README.md</code>,
+<code>.agents/</code>, <code>README.md</code>,
 <code>docs/RUN_GUIDE.md</code></td>
 <td>Global navigation and AI agent context</td>
 </tr>
 <tr>
 <td><code>docs/</code> directory</td>
-<td style="text-align: center;">385 files across 20 subdirectories</td>
+<td style="text-align: center;">394 files across 20 subdirectories</td>
 <td>User guides, API reference, troubleshooting</td>
 </tr>
 <tr>
@@ -4916,12 +4909,6 @@ Inventory</h2>
 <td style="text-align: center;"><code>SKILL.md</code> on skill-enabled
 modules and public exemplars</td>
 <td>Machine-parseable MCP-aligned skill descriptor</td>
-</tr>
-<tr>
-<td>Infrastructure-level (PAI)</td>
-<td style="text-align: center;"><code>PAI.md</code> at
-<code>infrastructure/</code> directory</td>
-<td>Personal AI Infrastructure integration contract</td>
 </tr>
 </tbody>
 </table></div>
@@ -4941,7 +4928,7 @@ decision records), <code>rules/</code> (contributor norms),
 <code>audit/</code> (review reports), plus the machine-generated
 <code>_generated/</code> snippets and <code>images/</code> assets.</p>
 <p>Every count in this appendix is injected from live repository
-introspection rather than hand-maintained: <code>385</code> counts every
+introspection rather than hand-maintained: <code>394</code> counts every
 Markdown file beneath <code>docs/</code> recursively, <code>20</code>
 counts its first-level subdirectories, and <code>22</code> counts the
 workflow subdirectories that each carry a <code>SKILL.md</code>

@@ -40,7 +40,7 @@ slides:
   - kind: diagram
     title: "Two-layer architecture, at a glance"
     figure: "two_layer_architecture.png"
-    source: "CLAUDE.md"
+    source: "AGENTS.md#two-layer-architecture"
 
   - kind: stat
     title: "Proof, not adjectives"

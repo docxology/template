@@ -64,9 +64,9 @@ flowchart TB
   [`infrastructure/docker/`](../../infrastructure/docker/); see
   [`docker.md`](docker.md).
 - **Environment setup** — [`config-wizard.md`](config-wizard.md)
-  (`uv sync`, `scripts/pipeline/stage_00_setup.py`).
-- **Scripts** — [`scripts/rotate-logs.sh`](scripts/rotate-logs.sh) automates log
-  rotation per the logrotate configuration.
+  (`uv sync --locked`, `scripts/pipeline/stage_00_setup.py`).
+- **Log retention** — The [log rotation procedure](maintenance.md#log-rotation)
+  describes how to inspect targets and the current helper's limitations.
 - All guides include cross-references to related documentation.
 
 ## Quick Commands
@@ -76,8 +76,8 @@ flowchart TB
 ./run.sh --help
 
 # Install deps and validate workspace
-uv sync
-uv run python scripts/pipeline/stage_00_setup.py --project templates/template_code_project
+uv sync --locked
+uv run --no-sync python scripts/pipeline/stage_00_setup.py --project templates/template_code_project
 
 # Full / core pipeline
 uv run python scripts/runner/execute_pipeline.py --project templates/template_code_project --mode core
@@ -93,8 +93,8 @@ LOG_LEVEL=0 uv run python scripts/pipeline/stage_03_render.py --project template
 docker compose -f infrastructure/docker/docker-compose.yml --profile dev up -d
 docker compose -f infrastructure/docker/docker-compose.yml down
 
-# Log rotation (manual)
-bash docs/operational/scripts/rotate-logs.sh
+# Inspect pipeline logs that match the retention threshold
+find projects -path '*/output/logs/*.log' -type f -mtime +90 -print
 ```
 
 ## See Also

@@ -149,7 +149,7 @@ graph TD
 | Understand design | [`architecture/two-layer-architecture.md`](architecture/two-layer-architecture.md) |
 | See examples | [`usage/examples.md`](usage/examples.md) |
 | Find answers | [`reference/faq.md`](reference/faq.md) |
-| System reference (PAI) | [`PAI.md`](PAI.md) |
+| Repository and directory instructions | [Root AGENTS.md](../AGENTS.md) and [docs AGENTS.md](AGENTS.md) |
 | Cloud deployment guide | [`CLOUD_DEPLOY.md`](CLOUD_DEPLOY.md) |
 | Fix an issue | [`operational/troubleshooting/`](operational/troubleshooting/) |
 | Contribute | [`development/contributing.md`](development/contributing.md) |

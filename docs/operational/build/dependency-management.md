@@ -124,16 +124,16 @@ The `uv.lock` file contains exact versions of all dependencies:
 
 ### Installing Dependencies
 
-**Install all dependencies:**
+**Install core dependencies and the default groups from the existing lock:**
 
 ```bash
-uv sync
+uv sync --locked
 ```
 
-**Install with development dependencies:**
+**Add the opt-in dependencies for Active Inference:**
 
 ```bash
-uv sync --dev
+uv sync --locked --group active-inference
 ```
 
 **Install specific package:**
@@ -198,7 +198,7 @@ uv sync --upgrade-package package-name
 uv remove package-name
 ```
 
-**Remove from pyproject.toml only (keep in lock):**
+**Update the declaration and lock while leaving the environment as-is:**
 
 ```bash
 uv remove --no-sync package-name
@@ -212,14 +212,14 @@ uv remove --no-sync package-name
 
 ```toml
 [project]
-requires-python = ">=3.10"
+requires-python = ">=3.14"
 ```
 
-**Use specific Python version:**
+**Prepare the locked environment with the repository's default Python:**
 
 ```bash
-uv python install 3.11
-uv sync --python 3.11
+uv python install
+uv sync --locked
 ```
 
 **List available Python versions:**
@@ -266,10 +266,10 @@ uv lock
 uv sync  # Automatically updates lock file
 ```
 
-**Lock file without installing:**
+**Resolve and write the lock without installing packages:**
 
 ```bash
-uv lock --no-install
+uv lock
 ```
 
 ### Lock File Best Practices
@@ -283,13 +283,13 @@ uv lock --no-install
 
 ### Build Script Integration
 
-The build pipeline uses uv automatically:
+Prepare the root environment before running the pipeline. Use `--no-sync` for
+standalone developer commands that should reuse that environment.
 
 ```bash
-# In scripts/runner/execute_pipeline.py
-uv sync                    # Install dependencies
-uv run pytest tests/      # Run tests
-uv run python scripts/    # Run scripts
+uv sync --locked
+./run.sh --pipeline --project templates/template_code_project --mode core
+uv run --no-sync pytest tests/infra_tests/ -q
 ```
 
 ### Environment Variables
@@ -316,33 +316,19 @@ uv run python script.py
 
 **Symptoms:** Merge conflicts in `uv.lock`
 
-**Solution:**
-
-```bash
-# Regenerate lock file
-uv lock --upgrade
-
-# Resolve conflicts
-git checkout --theirs uv.lock
-uv sync
-```
+Reconcile the owning manifest first. Use one complete lock as the starting
+point for resolution, then review the resulting lock against both sides of the
+merge. Run `uv lock --check` and `uv sync --locked` in that project before its
+focused tests.
 
 #### Issue: Dependency resolution fails
 
 **Symptoms:** `uv sync` fails with resolution errors
 
-**Solution:**
-
-```bash
-# Check Python version compatibility
-uv python list
-
-# Update Python version requirement
-# Edit pyproject.toml: requires-python = ">=3.10"
-
-# Try upgrading
-uv sync --upgrade
-```
+Check the active interpreter with `uv python find` and the repository's
+declared floor and supported minors. Run `uv lock --check` in the failing
+project. If its manifest changed, review the resolution error and update only
+the affected manifest or package lock entries. [Python runtime support](../../maintenance/python-runtime-support.md)
 
 #### Issue: Package not found
 
@@ -526,18 +512,13 @@ uv sync --group dev --group test
 
 ### Default Dependency Groups
 
-The `[tool.uv]` section supports a `default-groups` key that controls which dependency groups are installed by `uv sync` without explicit `--group` flags. The current root value is:
-
-```toml
-[tool.uv]
-default-groups = ["dev", "rendering", "discopy", "steganography", "active-inference", "public-exemplars"]
-```
-
-The `public-exemplars` group includes the deterministic scientific, monitoring,
-LLM-client, and PPTX dependencies needed to collect and run every canonical
-public exemplar. Network retrieval, credentialed model calls, publishing, and
-other heavyweight lanes remain explicitly opt-in. Without any
-`default-groups` entry at all, `uv sync` only installs the base `dependencies`.
+The root manifest's `tool.uv.default-groups` includes `dev`, `rendering`,
+`discopy`, `steganography` and `public-exemplars`. The `public-exemplars` group
+includes scientific, monitoring, HTTP client and PPTX dependencies for
+deterministic exemplar work. Full Active Inference tests and native replay need
+the opt-in `active-inference` group and the exemplar's own locked environment.
+The `publishing` and `deep-research` groups are also opt-in.
+[Dependency declarations](../../../pyproject.toml)
 
 > **Important:** Projects with their own `.venv` (e.g., `projects/templates/template_code_project/.venv`) do NOT inherit root-level dependencies. Infrastructure code that runs inside project-local venvs must use resilient import patterns:
 
@@ -556,7 +537,8 @@ def get_memory():
     return psutil.Process().memory_info().rss / 1024 / 1024
 ```
 
-> **Architecture Note:** The `infrastructure/__init__.py` uses per-subpackage `try/except ImportError` blocks so that only `infrastructure.core` is mandatory. Subpackages like `publishing` (which requires `requests`) and `steganography` (which requires `pypdf`) degrade gracefully when their dependencies are absent.
+The root runtime declares `pypdf` as a core dependency. Optional integrations
+own their additional requirements in the corresponding dependency groups.
 
 ### Console Entry Points in Package Projects
 
@@ -720,21 +702,15 @@ uv run python scripts/maintenance/manage_workspace.py status
 uv run python scripts/maintenance/manage_workspace.py tree
 ```
 
-### Workspace Benefits
+### Independent project environments
 
-- **Unified Dependencies**: Shared dependencies managed centrally
-- **Faster Resolution**: Single resolution pass for all projects
-- **Consistent Environments**: All projects use same dependency versions
-- **Simplified CI/CD**: Single sync command for entire workspace
+The root manifest has an empty uv workspace member list. Root sync updates
+the shared environment. Public exemplars with their own manifest and lock
+resolve independently. To prepare one, use its project directory:
 
-### Workspace vs Project Dependencies
-
-| Aspect | Workspace Root | Project-Specific |
-|--------|---------------|------------------|
-| **Scope** | All projects | Single project |
-| **Use Case** | Shared tools (pytest, numpy) | Project-specific packages |
-| **Management** | `uv sync` | `uv add` in project dir |
-| **CI/CD** | Always synced | Synced per project |
+```bash
+uv sync --locked --directory projects/templates/template_code_project --all-extras
+```
 
 ## Summary
 

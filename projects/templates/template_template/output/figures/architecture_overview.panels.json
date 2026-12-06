@@ -3,92 +3,92 @@
   "panels": [
     {
       "src": "../output/figures/architecture_infrastructure_panel_01.png",
-      "alt": "Infrastructure panel 1 of 8, 5.2.0: autoresearch, benchmark, config, core. Complete counts; badges A=AGENTS, R=README, S=SKILL, P=PAI, dot=absent.",
-      "sha256": "55684ab6754e79c840ccb9397f79cf959bc75692e8271afdf375a75582b97404",
+      "alt": "Infrastructure panel 1 of 8, 5.2.0: autoresearch, benchmark, config, core. Complete counts. Badges A=AGENTS, R=README, S=SKILL, dot=absent.",
+      "sha256": "3c17fd748111c3b01231923c2e3a6c50cdfa094a2acbfcaf44c928d58ba398ce",
       "minimum_label_px": 111.11111111111109
     },
     {
       "src": "../output/figures/architecture_infrastructure_panel_02.png",
-      "alt": "Infrastructure panel 2 of 8, 5.2.0: docker, doctor, documentation, fonds. Complete counts; badges A=AGENTS, R=README, S=SKILL, P=PAI, dot=absent.",
-      "sha256": "faa8bb1025acc794246939bbbdbda9dd84b20ab039b6596bdb079ef38efe0f56",
+      "alt": "Infrastructure panel 2 of 8, 5.2.0: docker, doctor, documentation, fonds. Complete counts. Badges A=AGENTS, R=README, S=SKILL, dot=absent.",
+      "sha256": "817dbc1cd67dbb5b9c9c40264392f63ab0c563b14218c2cd39f2656735abaa67",
       "minimum_label_px": 111.11111111111109
     },
     {
       "src": "../output/figures/architecture_infrastructure_panel_03.png",
-      "alt": "Infrastructure panel 3 of 8, 5.2.0: formal_contracts, llm, logrotate.d, metadata. Complete counts; badges A=AGENTS, R=README, S=SKILL, P=PAI, dot=absent.",
-      "sha256": "4d2b4d623031d51c1de93b4d57e9da43f9e1bc418f9622676016c8537c248389",
+      "alt": "Infrastructure panel 3 of 8, 5.2.0: formal_contracts, llm, logrotate.d, metadata. Complete counts. Badges A=AGENTS, R=README, S=SKILL, dot=absent.",
+      "sha256": "bebcd3d680ce3c598032fef6254cb6a2606f705858422918aac87f34d503e29e",
       "minimum_label_px": 111.11111111111109
     },
     {
       "src": "../output/figures/architecture_infrastructure_panel_04.png",
-      "alt": "Infrastructure panel 4 of 8, 5.2.0: methods, orchestration, project, prose. Complete counts; badges A=AGENTS, R=README, S=SKILL, P=PAI, dot=absent.",
-      "sha256": "be98656dfaaf4b526f871f346ae5b5de4cd075738f7816a8e00c23b182fcf7a7",
+      "alt": "Infrastructure panel 4 of 8, 5.2.0: methods, orchestration, project, prose. Complete counts. Badges A=AGENTS, R=README, S=SKILL, dot=absent.",
+      "sha256": "86faa0367fb7d5b66c7d63eac420fec9293a021b491da508bd585bc4f4adcaf6",
       "minimum_label_px": 111.11111111111109
     },
     {
       "src": "../output/figures/architecture_infrastructure_panel_05.png",
-      "alt": "Infrastructure panel 5 of 8, 5.2.0: provenance, publishing, reference, rendering. Complete counts; badges A=AGENTS, R=README, S=SKILL, P=PAI, dot=absent.",
-      "sha256": "5a00922adcb476d66dc3d5aec7f8763db1c0d5dc7a40eebda6a2f767ee06735d",
+      "alt": "Infrastructure panel 5 of 8, 5.2.0: provenance, publishing, reference, rendering. Complete counts. Badges A=AGENTS, R=README, S=SKILL, dot=absent.",
+      "sha256": "6fe39a5711c5d4d00ba1238a178ae28b69a7dd7014fabad93ce0211349779ecc",
       "minimum_label_px": 111.11111111111109
     },
     {
       "src": "../output/figures/architecture_infrastructure_panel_06.png",
-      "alt": "Infrastructure panel 6 of 8, 5.2.0: reporting, research, rules, scientific. Complete counts; badges A=AGENTS, R=README, S=SKILL, P=PAI, dot=absent.",
-      "sha256": "6906520a62a3a167fca56a57339ca1592bd354a6a46e5ca71a3a51db2c5b2679",
+      "alt": "Infrastructure panel 6 of 8, 5.2.0: reporting, research, rules, scientific. Complete counts. Badges A=AGENTS, R=README, S=SKILL, dot=absent.",
+      "sha256": "7876577c963ac23b8b1a283d29f84eaa3d156e1a01e1481d9f714072bb533883",
       "minimum_label_px": 111.11111111111109
     },
     {
       "src": "../output/figures/architecture_infrastructure_panel_07.png",
-      "alt": "Infrastructure panel 7 of 8, 5.2.0: search, sia, skills, steganography. Complete counts; badges A=AGENTS, R=README, S=SKILL, P=PAI, dot=absent.",
-      "sha256": "df307cd55a50ee1e8b2d80c275ffde1037f72d0acc626d0768d9bfe18ef02d31",
+      "alt": "Infrastructure panel 7 of 8, 5.2.0: search, sia, skills, steganography. Complete counts. Badges A=AGENTS, R=README, S=SKILL, dot=absent.",
+      "sha256": "f59ef4e2fa835b295268873b0290d432fbf153aed5b55fe83cbe86bd34a07686",
       "minimum_label_px": 111.11111111111109
     },
     {
       "src": "../output/figures/architecture_infrastructure_panel_08.png",
-      "alt": "Infrastructure panel 8 of 8, 5.2.0: tools, transmission, validation. Complete counts; badges A=AGENTS, R=README, S=SKILL, P=PAI, dot=absent.",
-      "sha256": "a8fe3daa7474e86bbd706cd755964489f6e23c6b02e531832b8246c69a1c83ee",
+      "alt": "Infrastructure panel 8 of 8, 5.2.0: tools, transmission, validation. Complete counts. Badges A=AGENTS, R=README, S=SKILL, dot=absent.",
+      "sha256": "8f6d14d71f5cee4f3267353e7848e72532ff17720e698ac99833f00b7db62b63",
       "minimum_label_px": 111.11111111111109
     },
     {
       "src": "../output/figures/architecture_projects_panel_01.png",
-      "alt": "Projects panel 1 of 7, 5.2.0: template_active_inference, template_advanced_literature_review, template_autopoiesis, template_autoresearch_project. Complete counts; badges A=AGENTS, R=README, S=SKILL, P=PAI, dot=absent.",
-      "sha256": "0b47cd4e0a966b64704795c57d13ed90dbc46620d9a10e05934b0d56a32d7efe",
+      "alt": "Projects panel 1 of 7, 5.2.0: template_active_inference, template_advanced_literature_review, template_autopoiesis, template_autoresearch_project. Complete counts. Badges A=AGENTS, R=README, S=SKILL, dot=absent.",
+      "sha256": "dbc6802814249d9e72eab88f87464315deda1c00b4d4aa882b4468bd472ca9a5",
       "minimum_label_px": 111.11111111111109
     },
     {
       "src": "../output/figures/architecture_projects_panel_02.png",
-      "alt": "Projects panel 2 of 7, 5.2.0: template_autoscientists, template_code_project, template_data_descriptor, template_eda_notebook. Complete counts; badges A=AGENTS, R=README, S=SKILL, P=PAI, dot=absent.",
-      "sha256": "9aeeda97820297d55d48f1b94cfae0769c5b59a273e26b18469abb06848cf49f",
+      "alt": "Projects panel 2 of 7, 5.2.0: template_autoscientists, template_code_project, template_data_descriptor, template_eda_notebook. Complete counts. Badges A=AGENTS, R=README, S=SKILL, dot=absent.",
+      "sha256": "3dd788100f1c45f091c707d27aedc73a416f93cf9e7e6d424e21120fe173a84a",
       "minimum_label_px": 111.11111111111109
     },
     {
       "src": "../output/figures/architecture_projects_panel_03.png",
-      "alt": "Projects panel 3 of 7, 5.2.0: template_experiment_tree, template_formal, template_gold_refinement, template_literature_meta_analysis. Complete counts; badges A=AGENTS, R=README, S=SKILL, P=PAI, dot=absent.",
-      "sha256": "a499ca2f5037239055bb88344dcc156beb61bfa77ae6f23701133718ec883c59",
+      "alt": "Projects panel 3 of 7, 5.2.0: template_experiment_tree, template_formal, template_gold_refinement, template_literature_meta_analysis. Complete counts. Badges A=AGENTS, R=README, S=SKILL, dot=absent.",
+      "sha256": "e5466e0256b57b7636c6e921c6fb145a5bdbdf8ac49c787a171c82d796f23401",
       "minimum_label_px": 111.11111111111109
     },
     {
       "src": "../output/figures/architecture_projects_panel_04.png",
-      "alt": "Projects panel 4 of 7, 5.2.0: template_madlib, template_methods_paper, template_newspaper, template_pitch_deck. Complete counts; badges A=AGENTS, R=README, S=SKILL, P=PAI, dot=absent.",
-      "sha256": "52c81bbd360c94b4ba1682b7b711b0ede1fdfabd58cfb8e85b52598a055e9cb1",
+      "alt": "Projects panel 4 of 7, 5.2.0: template_madlib, template_methods_paper, template_newspaper, template_pitch_deck. Complete counts. Badges A=AGENTS, R=README, S=SKILL, dot=absent.",
+      "sha256": "169d434001456b678d91481f1a9dc8b0fc7a82bc608a373bae711294e703d2a1",
       "minimum_label_px": 111.11111111111109
     },
     {
       "src": "../output/figures/architecture_projects_panel_05.png",
-      "alt": "Projects panel 5 of 7, 5.2.0: template_pools_rules_tools, template_prose_project, template_redacted_report, template_registered_report. Complete counts; badges A=AGENTS, R=README, S=SKILL, P=PAI, dot=absent.",
-      "sha256": "f76d433d86b0f133355da112264714f94c8a824a61284b83b43066da68670792",
+      "alt": "Projects panel 5 of 7, 5.2.0: template_pools_rules_tools, template_prose_project, template_redacted_report, template_registered_report. Complete counts. Badges A=AGENTS, R=README, S=SKILL, dot=absent.",
+      "sha256": "c571fb08ec344c97cabc02646260903fce55bf24cb7903c98df23490db5a43cf",
       "minimum_label_px": 111.11111111111109
     },
     {
       "src": "../output/figures/architecture_projects_panel_06.png",
-      "alt": "Projects panel 6 of 7, 5.2.0: template_search_project, template_sia, template_storybook, template_template. Complete counts; badges A=AGENTS, R=README, S=SKILL, P=PAI, dot=absent.",
-      "sha256": "60b67c40c0f06434bcd306c09f5b6ed9b9d1a05201fc81da30c3386f1352b4cc",
+      "alt": "Projects panel 6 of 7, 5.2.0: template_search_project, template_sia, template_storybook, template_template. Complete counts. Badges A=AGENTS, R=README, S=SKILL, dot=absent.",
+      "sha256": "f6b43f0538b822e4a7e90fa8fe7a1d0fd23f2f49117a56977ea2d81c75fe01b3",
       "minimum_label_px": 111.11111111111109
     },
     {
       "src": "../output/figures/architecture_projects_panel_07.png",
-      "alt": "Projects panel 7 of 7, 5.2.0: template_textbook. Complete counts; badges A=AGENTS, R=README, S=SKILL, P=PAI, dot=absent.",
-      "sha256": "8bb54cbeae8c058a95aee7a20f1d1a7760649310f2a9f613949fff37925ddfeb",
+      "alt": "Projects panel 7 of 7, 5.2.0: template_textbook. Complete counts. Badges A=AGENTS, R=README, S=SKILL, dot=absent.",
+      "sha256": "c35a793afe9c32ac9968aaf811a3c35cc951a013c25b0c19c3bfdb8f7a46f5e9",
       "minimum_label_px": 111.11111111111109
     }
   ]

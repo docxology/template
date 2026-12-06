@@ -4,8 +4,9 @@
 
 This subpackage holds **thin orchestrators** for the numbered build pipeline stages.
 Each `stage_NN_*.py` wires the repo root onto `sys.path` and forwards CLI
-arguments to the corresponding `infrastructure/` module — no business logic
-belongs here.
+arguments to the corresponding `infrastructure/` module. Implementation lives
+in infrastructure or project source modules. New project-scoped stages follow
+`stage_NN_name.py` and accept `--project`.
 
 ## Stage scripts
 

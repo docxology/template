@@ -8,7 +8,7 @@ Technical guide for `docs/reference/` — API docs, glossary, FAQ, workflows, an
 
 | File | Purpose |
 |------|---------|
-| `api-reference.md` | Unified API documentation for infrastructure + project modules |
+| `api-reference.md` | Generated public exports for Layer 1 infrastructure packages |
 | `api-project-modules.md` | Project-side module API reference |
 | `glossary.md` | Comprehensive glossary of terms |
 | `faq.md` | Frequently asked questions |
@@ -22,7 +22,7 @@ Technical guide for `docs/reference/` — API docs, glossary, FAQ, workflows, an
 ## Key Conventions
 
 - **Layer 2 examples**: prefer paths under [`projects/templates/template_code_project/`](../../projects/templates/template_code_project/); other active projects → [_generated/active_projects.md](../_generated/active_projects.md).
-- `api-reference.md` covers both Layer 1 (infrastructure) and Layer 2 (project) modules
+- `api-reference.md` covers Layer 1 exports, and `api-project-modules.md` routes readers to Layer 2 APIs.
 - FAQ answers are kept concise with links to detailed guides
 - Workflow recipes follow consistent format: context → steps → verification
 - Glossary terms are alphabetized and cross-referenced
