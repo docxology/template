@@ -633,7 +633,9 @@ def test_beamer_lua_paginates_tall_multiline_table_below_eight_rows(tmp_path: Pa
     if not shutil.which("pandoc"):
         pytest.skip("Pandoc not installed")
     lua_filter = Path(__file__).resolve().parents[3] / "infrastructure/rendering/_beamer_allowframebreaks.lua"
-    tall_row = "| " + ("long citation author description text " * 4).strip() + " | method details for benchmark evaluation |\n"
+    tall_row = (
+        "| " + ("long citation author description text " * 4).strip() + " | method details for benchmark evaluation |\n"
+    )
     short_row = "| a | b |\n"
     tall_md = "| Col A | Col B |\n|---|---|\n" + tall_row * 5
     short_md = "| Col A | Col B |\n|---|---|\n" + short_row * 5

@@ -72,6 +72,7 @@ _PDF_SOURCE_CHAR_TABLE = str.maketrans(
 def _norm_match_tokens(values: tuple[str, ...] | list[str]) -> tuple[str, ...]:
     return tuple(tok.translate(_PDF_SOURCE_CHAR_TABLE) for tok in values)
 
+
 def _finite_box(value: dict[str, Any], *, allow_zero_width: bool = False) -> tuple[float, float, float, float]:
     box = tuple(float(value[key]) for key in ("x0", "top", "x1", "bottom"))
     width_invalid = box[0] > box[2] if allow_zero_width else box[0] >= box[2]
@@ -236,10 +237,7 @@ def inspect_pdf_content(
             and word_index + 1 < len(words)
             and words[word_index + 1]["text"]
             and words[word_index + 1]["text"][0].islower()
-            and (
-                words[word_index + 1]["page"] > word["page"]
-                or words[word_index + 1]["box"][1] > word["box"][1] + 2.0
-            )
+            and (words[word_index + 1]["page"] > word["page"] or words[word_index + 1]["box"][1] > word["box"][1] + 2.0)
         ):
             left_toks = text_tokens(wtxt[:-1])
             nxt = words[word_index + 1]
@@ -287,7 +285,10 @@ def inspect_pdf_content(
                 ):
                     earlier = 0
                 findings.append(
-                    {"code": "pdf.content.order" if earlier is not None else "pdf.content.missing", "block_id": block.id}
+                    {
+                        "code": "pdf.content.order" if earlier is not None else "pdf.content.missing",
+                        "block_id": block.id,
+                    }
                 )
                 continue
         selected = sorted(set(token_words))
