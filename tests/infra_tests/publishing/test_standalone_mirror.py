@@ -636,6 +636,25 @@ def test_preserve_active_manuscript_layout(
     ) == sorted(destination_paths)
 
 
+def test_adapt_active_manuscript_layout_rebinds_export_and_manifest(tmp_path: Path) -> None:
+    from infrastructure.publishing.standalone_mirror import _adapt_active_manuscript_layout
+
+    export, destination = tmp_path / "export", tmp_path / "destination"
+    (export / "manuscript").mkdir(parents=True)
+    (export / "manuscript/01_intro.md").write_text("Source manuscript\n", encoding="utf-8")
+    (export / ".template-export.json").write_text(
+        json.dumps({"files": {"manuscript/01_intro.md": "a" * 64}}) + "\n", encoding="utf-8"
+    )
+    (destination / "docs/manuscript").mkdir(parents=True)
+    (destination / "docs/manuscript/01_intro.md").write_text("Published manuscript\n", encoding="utf-8")
+
+    assert _adapt_active_manuscript_layout(export, destination) is True
+    assert not (export / "manuscript").exists()
+    assert (export / "docs/manuscript/01_intro.md").read_text(encoding="utf-8") == "Source manuscript\n"
+    manifest = json.loads((export / ".template-export.json").read_text(encoding="utf-8"))
+    assert manifest["files"] == {"docs/manuscript/01_intro.md": "a" * 64}
+
+
 def test_resource_refresh_receipt_is_stable_after_destination_advances(tmp_path: Path) -> None:
     from infrastructure.publishing.standalone_mirror import _write_resource_receipts
 

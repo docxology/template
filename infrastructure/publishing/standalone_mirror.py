@@ -584,6 +584,54 @@ def _preserve_active_manuscript_layout(source: Path, destination: Path) -> None:
         )
 
 
+def _map_manuscript_export_to_docs(export: Path) -> bool:
+    """Move a populated legacy manuscript export into the docs layout."""
+    source = export / "manuscript"
+    if not _has_manuscript_sources(source):
+        return False
+    target = export / "docs" / "manuscript"
+    if target.exists() or target.is_symlink():
+        raise ValueError("standalone export contains both manuscript/ and docs/manuscript/ sources")
+    manifest_path = export / ".template-export.json"
+    manifest = json.loads(read_bytes_confined(export, manifest_path, max_bytes=64 * 1024 * 1024))
+    files = manifest.get("files") if isinstance(manifest, dict) else None
+    if not isinstance(files, dict):
+        raise ValueError("standalone export manifest has no file inventory")
+    remapped: dict[str, Any] = {}
+    for relative, digest in files.items():
+        if not isinstance(relative, str):
+            raise ValueError("standalone export manifest contains a non-string path")
+        mapped = (
+            "docs/manuscript/" + relative.removeprefix("manuscript/")
+            if relative.startswith("manuscript/")
+            else relative
+        )
+        if mapped in remapped:
+            raise ValueError("standalone export manuscript layout mapping collides")
+        remapped[mapped] = digest
+    target.parent.mkdir(parents=True, exist_ok=True)
+    source.rename(target)
+    manifest["files"] = remapped
+    atomic_write_bytes_confined(
+        export,
+        manifest_path,
+        (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8"),
+    )
+    return True
+
+
+def _adapt_active_manuscript_layout(export: Path, destination: Path) -> bool:
+    """Match a legacy source manuscript to an existing docs manuscript mirror."""
+    canonical = destination / "docs" / "manuscript"
+    if not (
+        canonical.resolve().is_relative_to(destination)
+        and (destination / "manuscript").resolve().is_relative_to(destination)
+        and resolve_source_manuscript_dir(destination) == canonical
+    ):
+        return False
+    return _map_manuscript_export_to_docs(export)
+
+
 def sync_exemplar(
     repo_root: Path,
     exemplar: str,
@@ -642,16 +690,6 @@ def sync_exemplar(
             projection_sha256 = hashlib.sha256(
                 read_bytes_confined(export, export / PROJECTION_NAME, max_bytes=64 * 1024 * 1024)
             ).hexdigest()
-        export_sha256 = publication_export_sha256(export)
-        _assert_source_current(
-            repo_root,
-            project_rel,
-            revision,
-            export_sha256,
-            scratch,
-            install_projection=install_projection,
-            meta_provider=meta_provider,
-        )
         if declared_repository(export) != repository:
             raise ValueError("standalone destination declaration differs from the admitted source export")
         work = scratch / "repo"
@@ -661,6 +699,18 @@ def sync_exemplar(
         if clone.returncode != 0:
             return MirrorResult(exemplar, repository, "SKIP: clone failed")
 
+        adapted_manuscript_layout = _adapt_active_manuscript_layout(export, work)
+        export_sha256 = publication_export_sha256(export)
+        _assert_source_current(
+            repo_root,
+            project_rel,
+            revision,
+            export_sha256,
+            scratch,
+            install_projection=install_projection,
+            meta_provider=meta_provider,
+            adapt_manuscript_layout=adapted_manuscript_layout,
+        )
         branch = _git(["symbolic-ref", "--short", "HEAD"], cwd=work).stdout.strip()
         destination_revision = _git(["rev-parse", "--verify", "HEAD^{commit}"], cwd=work).stdout.strip()
         target = PublicationTarget(repository, branch)
@@ -717,6 +767,7 @@ def sync_exemplar(
             scratch,
             install_projection=install_projection,
             meta_provider=meta_provider,
+            adapt_manuscript_layout=adapted_manuscript_layout,
         )
         validate_publication_update(work, target, update)
         if _git(["rev-parse", "--verify", "HEAD^{commit}"], cwd=work).stdout.strip() != destination_revision:
@@ -756,6 +807,7 @@ def sync_exemplar(
             scratch,
             install_projection=install_projection,
             meta_provider=meta_provider,
+            adapt_manuscript_layout=adapted_manuscript_layout,
         )
         validate_publication_update(work, target, update)
         validate_publication_commit(work, update, destination_revision)
