@@ -631,6 +631,46 @@ def _adapt_active_manuscript_layout(export: Path, destination: Path) -> bool:
         return False
     return _map_manuscript_export_to_docs(export)
 
+def _migrate_active_manuscript_inventory(destination: Path) -> bool:
+    """Rebind missing legacy manuscript ownership to matching docs files."""
+    inventory_path = destination / INVENTORY_NAME
+    if not inventory_path.is_file():
+        return False
+    payload = json.loads(read_bytes_confined(destination, inventory_path, max_bytes=64 * 1024 * 1024))
+    files = payload.get("files") if isinstance(payload, dict) else None
+    if not isinstance(files, dict):
+        raise ValueError("standalone publication inventory has no file inventory")
+    remapped: dict[str, Any] = {}
+    changed = False
+    for relative, record in files.items():
+        if not isinstance(relative, str):
+            raise ValueError("standalone publication inventory contains a non-string path")
+        mapped = relative
+        if relative.startswith("manuscript/") and not (destination / relative).exists():
+            candidate = destination / "docs" / relative
+            if candidate.is_file():
+                content = read_bytes_confined(destination, candidate, max_bytes=64 * 1024 * 1024)
+                observed = {
+                    "sha256": hashlib.sha256(content).hexdigest(),
+                    "mode": 0o755 if candidate.stat().st_mode & stat.S_IXUSR else 0o644,
+                }
+                if observed != record:
+                    raise ValueError(f"active manuscript inventory migration changed bytes: {relative}")
+                mapped = "docs/" + relative
+                changed = True
+        if mapped in remapped:
+            raise ValueError("active manuscript inventory migration collides")
+        remapped[mapped] = record
+    if not changed:
+        return False
+    payload["files"] = remapped
+    atomic_write_bytes_confined(
+        destination,
+        inventory_path,
+        (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode("utf-8"),
+    )
+    return True
+
 
 def sync_exemplar(
     repo_root: Path,
@@ -711,6 +751,8 @@ def sync_exemplar(
             meta_provider=meta_provider,
             adapt_manuscript_layout=adapted_manuscript_layout,
         )
+        if adapted_manuscript_layout:
+            _migrate_active_manuscript_inventory(work)
         branch = _git(["symbolic-ref", "--short", "HEAD"], cwd=work).stdout.strip()
         destination_revision = _git(["rev-parse", "--verify", "HEAD^{commit}"], cwd=work).stdout.strip()
         target = PublicationTarget(repository, branch)

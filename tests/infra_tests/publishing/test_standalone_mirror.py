@@ -637,7 +637,12 @@ def test_preserve_active_manuscript_layout(
 
 
 def test_adapt_active_manuscript_layout_rebinds_export_and_manifest(tmp_path: Path) -> None:
-    from infrastructure.publishing.standalone_mirror import _adapt_active_manuscript_layout
+    import hashlib
+
+    from infrastructure.publishing.standalone_mirror import (
+        _adapt_active_manuscript_layout,
+        _migrate_active_manuscript_inventory,
+    )
 
     export, destination = tmp_path / "export", tmp_path / "destination"
     (export / "manuscript").mkdir(parents=True)
@@ -646,13 +651,36 @@ def test_adapt_active_manuscript_layout_rebinds_export_and_manifest(tmp_path: Pa
         json.dumps({"files": {"manuscript/01_intro.md": "a" * 64}}) + "\n", encoding="utf-8"
     )
     (destination / "docs/manuscript").mkdir(parents=True)
-    (destination / "docs/manuscript/01_intro.md").write_text("Published manuscript\n", encoding="utf-8")
+    published = b"Published manuscript\n"
+    (destination / "docs/manuscript/01_intro.md").write_bytes(published)
+    (destination / ".template-publication-tree.json").write_text(
+        json.dumps(
+            {
+                "files": {
+                    "manuscript/01_intro.md": {
+                        "sha256": hashlib.sha256(published).hexdigest(),
+                        "mode": 0o644,
+                    }
+                }
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
 
     assert _adapt_active_manuscript_layout(export, destination) is True
+    assert _migrate_active_manuscript_inventory(destination) is True
     assert not (export / "manuscript").exists()
     assert (export / "docs/manuscript/01_intro.md").read_text(encoding="utf-8") == "Source manuscript\n"
     manifest = json.loads((export / ".template-export.json").read_text(encoding="utf-8"))
     assert manifest["files"] == {"docs/manuscript/01_intro.md": "a" * 64}
+    inventory = json.loads((destination / ".template-publication-tree.json").read_text(encoding="utf-8"))
+    assert inventory["files"] == {
+        "docs/manuscript/01_intro.md": {
+            "sha256": hashlib.sha256(published).hexdigest(),
+            "mode": 0o644,
+        }
+    }
 
 
 def test_resource_refresh_receipt_is_stable_after_destination_advances(tmp_path: Path) -> None:
