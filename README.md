@@ -1,5 +1,7 @@
 # 🚀 Research Project Template
 
+**Publication:** 🚀 Research Project Template — Daniel Ari Friedman. Archived on Zenodo: [10.5281/zenodo.19139090](https://doi.org/10.5281/zenodo.19139090) · [Cite this work](CITATION.cff)
+
 **Release line: 5.2.0.** See the [release notes](docs/releases/v5.2.0.md)
 and [acceptance/publication boundary](docs/maintenance/release-boundary.md).
 This coordinated minor preparation preserves exemplar own versions and historical
