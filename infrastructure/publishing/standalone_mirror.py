@@ -631,6 +631,7 @@ def _adapt_active_manuscript_layout(export: Path, destination: Path) -> bool:
         return False
     return _map_manuscript_export_to_docs(export)
 
+
 def _migrate_active_manuscript_inventory(destination: Path) -> bool:
     """Rebind missing legacy manuscript ownership to matching docs files."""
     inventory_path = destination / INVENTORY_NAME
