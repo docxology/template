@@ -652,13 +652,14 @@ def test_adapt_active_manuscript_layout_rebinds_export_and_manifest(tmp_path: Pa
     )
     (destination / "docs/manuscript").mkdir(parents=True)
     published = b"Published manuscript\n"
+    legacy = b"Legacy manuscript\n"
     (destination / "docs/manuscript/01_intro.md").write_bytes(published)
     (destination / ".template-publication-tree.json").write_text(
         json.dumps(
             {
                 "files": {
                     "manuscript/01_intro.md": {
-                        "sha256": hashlib.sha256(published).hexdigest(),
+                        "sha256": hashlib.sha256(legacy).hexdigest(),
                         "mode": 0o644,
                     }
                 }
@@ -677,7 +678,7 @@ def test_adapt_active_manuscript_layout_rebinds_export_and_manifest(tmp_path: Pa
     inventory = json.loads((destination / ".template-publication-tree.json").read_text(encoding="utf-8"))
     assert inventory["files"] == {
         "docs/manuscript/01_intro.md": {
-            "sha256": hashlib.sha256(published).hexdigest(),
+            "sha256": hashlib.sha256(legacy).hexdigest(),
             "mode": 0o644,
         }
     }
