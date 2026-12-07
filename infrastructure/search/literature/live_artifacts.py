@@ -106,8 +106,7 @@ def annotation_prompt(source: str, task: str) -> str:
         + json.dumps(source, ensure_ascii=False)
         + "\n\nTask: Return only the requested JSON object. Copy source_quote verbatim, "
         "20 to 1000 characters, from SOURCE. Do not invent measurements, papers, or citations. "
-        "Write plain concise single-line prose without repeating blank lines. "
-        + task
+        "Write plain concise single-line prose without repeating blank lines. " + task
     )
 
 

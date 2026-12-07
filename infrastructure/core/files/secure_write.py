@@ -211,6 +211,7 @@ def _write_all(descriptor: int, content: bytes, mode: int = 0o644, *, sync: bool
     if sync:
         os.fsync(descriptor)
 
+
 def atomic_write_text_confined(
     root: Path,
     target: Path,

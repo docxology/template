@@ -465,9 +465,15 @@ def compile_pdf_semantic_plan(
         elif tag == "Header":
             inlines(value[2], f"{path}/c/2", f"heading:{value[0]}", note=note)
         elif tag == "CodeBlock":
-            classes = value[0][1] if isinstance(value, list) and value and isinstance(value[0], list) and len(value[0]) > 1 else []
+            classes = (
+                value[0][1]
+                if isinstance(value, list) and value and isinstance(value[0], list) and len(value[0]) > 1
+                else []
+            )
             if "mermaid" in classes:
-                blockers.append(f"{path}: Mermaid code-block source requires independently retained diagram observations")
+                blockers.append(
+                    f"{path}: Mermaid code-block source requires independently retained diagram observations"
+                )
             else:
                 tokens = text_tokens(value[1])
                 if tokens:
@@ -553,7 +559,12 @@ def compile_pdf_semantic_plan(
     for index, node in enumerate(document["blocks"]):
         if isinstance(node, dict) and node.get("t") == "RawBlock":
             raw_val = node.get("c")
-            if isinstance(raw_val, list) and len(raw_val) == 2 and raw_val[0] == "latex" and isinstance(raw_val[1], str):
+            if (
+                isinstance(raw_val, list)
+                and len(raw_val) == 2
+                and raw_val[0] == "latex"
+                and isinstance(raw_val[1], str)
+            ):
                 if r"\scriptsize" in raw_val[1]:
                     in_scriptsize_bookend = True
                 if r"\end{samepage}" in raw_val[1]:

@@ -651,4 +651,4 @@ def test_render_epub_percent_encodes_angle_brackets_in_http_href(tmp_path: Path)
             zip_file.read(name) for name in zip_file.namelist() if name.endswith((".xhtml", ".html"))
         ).decode("utf-8")
     assert "10.1175/1520-0469(1963)020%3C0130:DNF%3E2.0.CO;2" in xhtml_bytes
-    assert "020&lt;0130:DNF&gt;2.0.CO;2\"" not in xhtml_bytes
+    assert '020&lt;0130:DNF&gt;2.0.CO;2"' not in xhtml_bytes
