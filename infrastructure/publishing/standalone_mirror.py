@@ -633,7 +633,7 @@ def _adapt_active_manuscript_layout(export: Path, destination: Path) -> bool:
 
 
 def _migrate_active_manuscript_inventory(destination: Path) -> bool:
-    """Rebind missing legacy manuscript ownership to matching docs files."""
+    """Rebind missing legacy ownership before the canonical source refresh."""
     inventory_path = destination / INVENTORY_NAME
     if not inventory_path.is_file():
         return False
@@ -650,13 +650,7 @@ def _migrate_active_manuscript_inventory(destination: Path) -> bool:
         if relative.startswith("manuscript/") and not (destination / relative).exists():
             candidate = destination / "docs" / relative
             if candidate.is_file():
-                content = read_bytes_confined(destination, candidate, max_bytes=64 * 1024 * 1024)
-                observed = {
-                    "sha256": hashlib.sha256(content).hexdigest(),
-                    "mode": 0o755 if candidate.stat().st_mode & stat.S_IXUSR else 0o644,
-                }
-                if observed != record:
-                    raise ValueError(f"active manuscript inventory migration changed bytes: {relative}")
+                read_bytes_confined(destination, candidate, max_bytes=64 * 1024 * 1024)
                 mapped = "docs/" + relative
                 changed = True
         if mapped in remapped:
