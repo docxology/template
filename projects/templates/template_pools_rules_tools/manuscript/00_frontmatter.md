@@ -6,8 +6,8 @@
 
 | Field | Value |
 |---|---|
-| **Author** | Daniel Ari Friedman¹ |
-| **Affiliation** | ¹ Active Inference Institute |
+| **Author** | Daniel Ari Friedman (1) |
+| **Affiliation** | (1) Active Inference Institute |
 | **Correspondence** | daniel@activeinference.institute |
 | **ORCID** | [0000-0001-6232-9096](https://orcid.org/0000-0001-6232-9096) |
 | **Version** | 1.0.0 |

@@ -54,12 +54,12 @@ This file contains LaTeX packages and commands that are automatically injected i
 % path; missing faces remain a compilation error.
 \usepackage{fontspec}
 \setmonofont{JuliaMono-Regular}[
+  Scale          = 0.92,
   Extension      = .ttf,
   UprightFont    = *,
   BoldFont       = JuliaMono-Bold,
   ItalicFont     = JuliaMono-RegularItalic,
   BoldItalicFont = JuliaMono-BoldItalic,
-  Scale          = MatchLowercase,
 ]
 
 % Math font for unicode-math: Latin Modern Math (TeX Live) has full BMP

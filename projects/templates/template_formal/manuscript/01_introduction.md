@@ -40,8 +40,8 @@ claim were false. @sec:type-architecture states that line explicitly;
 ## Reader’s guide to the manuscript
 
 - **@sec:type-architecture** walks the ADT (`Result[T, E]`), nominal-ID
-  (`AgentId`/`MessageId`/`TxnId`), session-typed protocol
-  (`IdleSession`/`HandshakingSession`/`EstablishedSession`/`ClosedSession`),
+  (`AgentId` / `MessageId` / `TxnId`), session-typed protocol
+  (`IdleSession` / `HandshakingSession` / `EstablishedSession` / `ClosedSession`),
   and affine-discipline (`TransactionHandle`) layers, each grounded in
   @wadler2015propositions, @pierce2002types, @milner1978theory,
   @honda1998language, and @jung2018rustbelt, and closes with

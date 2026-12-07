@@ -252,11 +252,11 @@ def probe_linux_platform_fonts(request: dict[str, Any], *, deadline: float) -> d
             or not 0 < len(row["postscript_name"]) <= 256
             or "\x00" in row["postscript_name"]
             or not isinstance(row.get("characters"), str)
-            or len(row["characters"]) > 200000
+            or len(row["characters"]) > 400000
             or any(ord(character) > 0xFFFF or 0xD800 <= ord(character) <= 0xDFFF for character in row["characters"])
         ):
             raise ValueError("Linux source face/codepoint request is unsupported or malformed")
-    if sum(len(row["characters"]) for row in rows) > 200000:
+    if sum(len(row["characters"]) for row in rows) > 400000:
         raise ValueError("aggregate Linux source glyph codepoints exceed the existing bound")
     with native_deadline_guard(deadline):
         fc = ctypes.CDLL(FONTCONFIG_ABI, mode=ctypes.RTLD_LOCAL)

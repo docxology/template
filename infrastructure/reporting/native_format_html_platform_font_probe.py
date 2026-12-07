@@ -80,7 +80,7 @@ def _probe_darwin_platform_fonts(request: dict[str, Any], *, deadline: float) ->
     rows = request.get("fonts")
     if not isinstance(rows, list) or len(rows) > 256:
         raise ValueError("platform font request exceeds its finite face budget")
-    if sum(len(row.get("characters", "")) for row in rows) > 200000:
+    if sum(len(row.get("characters", "")) for row in rows) > 400000:
         raise ValueError("aggregate platform glyph codepoints exceed the existing bound")
     cf = ctypes.CDLL(str(CORE_FOUNDATION))
     ct = ctypes.CDLL(str(CORE_TEXT))
@@ -153,7 +153,7 @@ def _probe_darwin_platform_fonts(request: dict[str, Any], *, deadline: float) ->
     for row in rows:
         _clock(deadline)
         name, characters = row["postscript_name"], row["characters"]
-        if not isinstance(name, str) or not isinstance(characters, str) or len(name) > 256 or len(characters) > 200000:
+        if not isinstance(name, str) or not isinstance(characters, str) or len(name) > 256 or len(characters) > 400000:
             raise ValueError("platform glyph source request is malformed/unbounded")
         source_name = cf.CFStringCreateWithCString(None, name.encode(), 0x08000100)
         font = None
@@ -296,20 +296,20 @@ def _probe_source_web_fonts(request: dict[str, Any], *, deadline: float) -> dict
         if not isinstance(name, str) or name not in FONT_BODIES or not isinstance(characters, str):
             raise ValueError("Source font body request is outside its fixed face/text bounds")
         character_count += len(characters)
-        if character_count > 200000:
+        if character_count > 400000:
             raise ValueError("aggregate platform glyph codepoints exceed the existing bound")
         contexts = row.get("contextual_runs", [])
         if not isinstance(contexts, list):
             raise ValueError("Source contextual shaping requires original typed run lists")
         contextual_run_count += len(contexts)
-        if contextual_run_count > 200000:
+        if contextual_run_count > 400000:
             raise ValueError("Source contextual shaping request exceeds its existing run bound")
         for context in contexts:
             _clock(deadline)
             if not isinstance(context, dict) or not isinstance(context.get("text"), str):
                 raise ValueError("Source contextual shaping requires original typed text runs")
             contextual_character_count += len(context["text"])
-            if contextual_character_count > 200000:
+            if contextual_character_count > 400000:
                 raise ValueError("aggregate Source contextual characters exceed the existing bound")
     from io import BytesIO
     from fontTools.ttLib import TTFont
@@ -319,7 +319,7 @@ def _probe_source_web_fonts(request: dict[str, Any], *, deadline: float) -> dict
     for row in rows:
         _clock(deadline)
         name, characters = row["postscript_name"], row["characters"]
-        if name not in FONT_BODIES or not isinstance(characters, str) or len(characters) > 200000:
+        if name not in FONT_BODIES or not isinstance(characters, str) or len(characters) > 400000:
             raise ValueError("Source font body request is outside its fixed face/text bounds")
         content, before = read_source_web_font(name, deadline=deadline)
         font = TTFont(BytesIO(content), lazy=False)

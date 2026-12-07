@@ -189,3 +189,28 @@ def test_control_selector_requires_every_glyph_of_each_complete_source_occurrenc
     missing = citation_occurrence_positions(plan, observation, deadline=time.monotonic() + 10)
     assert list(missing) == ["occurrence:" + plan.occurrences[0]["identity"]]
     assert citation_occurrence_positions(plan, None, deadline=time.monotonic() + 10) == {}
+
+
+def test_display_math_trailing_eq_crossref_is_not_emitted_as_literal_text() -> None:
+    ast = {
+        "pandoc-api-version": [1, 23, 1],
+        "meta": {},
+        "blocks": [
+            {
+                "t": "Para",
+                "c": [
+                    {"t": "Math", "c": [{"t": "DisplayMath"}, "x = 1"]},
+                    {"t": "Space"},
+                    {"t": "Str", "c": "{#eq:sample_eq}"},
+                ],
+            }
+        ],
+    }
+    plan = compile_pdf_semantic_plan(
+        "unit:pdf",
+        (("01.md", b"$$x = 1$$ {#eq:sample_eq}\n"),),
+        json.dumps(ast).encode(),
+    )
+    assert not plan.blockers
+    assert not any("{#eq:" in " ".join(block.tokens) for block in plan.text)
+    assert any(row["kind"] == "Str" and row["content"] == "{#eq:sample_eq}" for row in plan.occurrences)

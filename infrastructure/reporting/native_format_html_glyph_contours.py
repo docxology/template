@@ -69,7 +69,7 @@ def compile_source_character_runs(
     def add(text: str, path: str, flow: str, ancestry: list[str] | None = None) -> None:
         nonlocal count
         count += len(text)
-        if count > 200000:
+        if count > 400000:
             raise ValueError("complete source character occurrences exceed the existing finite bound")
         style = expected_source_text_style(source_styles, ancestry or []) if source_styles is not None else None
         if style is not None:
@@ -369,7 +369,7 @@ def admitted_font_contours(
     ):
         raise ValueError("font contours require bounded exact admitted SFNT font bytes")
     remaining_seconds(deadline)
-    if len(characters) > 200000:
+    if len(characters) > 400000:
         raise ValueError("font contour source/clock bounds exhausted")
     with native_deadline_guard(deadline):
         font = TTFont(BytesIO(font_bytes), fontNumber=face_index, lazy=False)
@@ -469,7 +469,7 @@ def admitted_shaped_glyph_contours(
     from fontTools.ttLib import TTFont
 
     remaining_seconds(deadline)
-    if len(font_bytes) > 32 * 1024 * 1024 or len(glyph_ids) > 200000 or not 0 <= face_index < 256:
+    if len(font_bytes) > 32 * 1024 * 1024 or len(glyph_ids) > 400000 or not 0 <= face_index < 256:
         raise ValueError("complete shaped Source contours exceed their finite font/face/glyph bound")
     with native_deadline_guard(deadline):
         font = TTFont(BytesIO(font_bytes), fontNumber=face_index, lazy=False)

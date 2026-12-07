@@ -100,11 +100,12 @@ def preflight_pdf_streams(
             if object_id not in admission.decoded:
                 raise ValueError("native PDF index/object stream lacks exact bounded admission")
             continue
-        decoded = admission.stream_data(attrs, tail)
-        if object_id in font_files or any(
+        is_image_or_asset = object_id in font_files or any(
             isinstance(resolve1(attrs.get(key)), PSLiteral) and resolve1(attrs[key]).name in {"Image", "Metadata"}
             for key in ("Type", "Subtype")
-        ):
+        )
+        decoded = admission.stream_data(attrs, tail, image_or_asset=is_image_or_asset)
+        if is_image_or_asset:
             continue
         tokens = PSBaseParser(BytesIO(decoded))
         count = text_bytes = 0

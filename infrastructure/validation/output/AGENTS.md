@@ -32,6 +32,9 @@ The `infrastructure/validation/output/` package contains pipeline output validat
 - `validate_manuscript_output_markdown(project_name)` — pipeline wrapper; inspects the declared generated input roster or the ordinary authored tree through content `validate_markdown()`. Markdown notes remain advisory; invalid generated declarations and validator failures do not pass.
 - `validate_pdfs(project_name)` — PDF validation for project output dir
 - `execute_validation_pipeline(project_name)` — runs PDF + markdown checks for Stage 4
+- `validate_evidence_registry(...)` — verifies shared claim-ledger paths against
+  the checkout passed to Stage 04. An SDK installed elsewhere supplies the
+  validator while the checkout supplies the evidence.
 - `validate_claim_verification(project_root)` — optional report-only web claim verification over manuscript Markdown
 
 ### `render_formats.py`

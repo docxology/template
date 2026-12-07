@@ -14,13 +14,16 @@ from typing import Any
 import pytest
 
 from infrastructure.core.execution_boundary import build_bounded_env, run_bounded_subprocess
-from infrastructure.reporting.native_format_browser_oracles import inspect_browser_dom
+from infrastructure.rendering.web_renderer import WebRenderer
+from infrastructure.reporting.native_format_browser_driver import observe as observe_browser
+from infrastructure.reporting.native_format_browser_oracles import OBSERVER_SCRIPT, inspect_browser_dom
 from infrastructure.reporting.native_format_browser_replay import replay_browser_observation
 from infrastructure.reporting.native_format_browser_semantic_controls import alpha_figure_bytes, mutate_html
 from infrastructure.reporting.native_format_content_contracts import (
     NativeContentContract,
     semantic_content_contract_from_ast,
 )
+from infrastructure.reporting.native_format_observer_dispatch import _chrome
 from infrastructure.reporting.native_format_semantic_original import (
     inspect_original_source,
     observe_original_source,
@@ -372,3 +375,60 @@ def test_forged_semantic_witness_rejection_needs_original_launch_custody(tmp_pat
                     custody={"root": str(tmp_path)},
                     runtime={"executable": sys.executable},
                 )
+
+
+@pytest.mark.timeout(240)
+def test_shared_html_figure_sizing_keeps_narrow_figures_proportional(tmp_path: Path) -> None:
+    fixture = tmp_path / "output/readiness/fixture"
+    fixture.mkdir(mode=0o700, parents=True)
+    source = fixture / "source.md"
+    source.write_text(
+        "# Responsive figures\n\n"
+        "![Figure with an authored height](authored.png){height=60mm}\n\n"
+        "![Figure with no authored height](natural.png)\n",
+        encoding="utf-8",
+    )
+    figure = alpha_figure_bytes()
+    (fixture / "authored.png").write_bytes(figure)
+    (fixture / "natural.png").write_bytes(figure)
+    original = fixture / "original.html"
+    _parse(source, html=original)
+    WebRenderer._embed_css(original)
+    assert 'style="height:60mm"' in original.read_text(encoding="utf-8")
+
+    # This is a writer layout check. The scientific source-paint witness
+    # requires unscaled pixels and is exercised by the controls above.
+    observer = tmp_path / "observer.js"
+    observer.write_text(OBSERVER_SCRIPT.removeprefix("\n<script>\n").removesuffix("\n</script>\n"), encoding="utf-8")
+    chrome = Path(_chrome(build_bounded_env()))
+    deadline = time.monotonic() + 120
+    viewports = []
+    for width in (390, 1280):
+        output = tmp_path / f"geometry-{width}.json"
+        observed = observe_browser(
+            chrome,
+            original,
+            tmp_path / f"profile-{width}",
+            width,
+            output,
+            deadline=deadline,
+            observer_script=observer,
+            asset_root=fixture,
+        )
+        dom = observed["dom"]
+        assert dom["width"] == width and observed["browser_original_exit"] == 0
+        viewport = {"width": width, "images": dom["images"]}
+        output.write_text(json.dumps(viewport), encoding="utf-8")
+        viewports.append(viewport)
+
+    for dom in viewports:
+        images = {image["src"]: image for image in dom["images"]}
+        assert set(images) == {"authored.png", "natural.png"}
+        for image in images.values():
+            assert image["complete"] and (image["width"], image["height"]) == (160, 80)
+            width, height = image["box"][2:]
+            assert width > 0
+            expected_height = width * image["height"] / image["width"]
+            assert height == pytest.approx(expected_height, rel=0.02), (dom["width"], image["src"])
+        if dom["width"] == 1280:
+            assert images["authored.png"]["box"][3] == pytest.approx(60 * 96 / 25.4, abs=1)

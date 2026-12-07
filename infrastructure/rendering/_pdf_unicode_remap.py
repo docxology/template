@@ -51,6 +51,11 @@ def _TEXT(latex_cmd: str, plain: str) -> str:
 _PROSE_GLYPH_REPLACEMENTS: Final[dict[str, str]] = {
     # ── Marks, ticks, miscellaneous ──────────────────────────────────────
     "✓": _T(r"\checkmark", "[ok]"),
+    "✗": _T(r"\times", "x"),
+    "↳": _TEXT(
+        r"{\ifdefined\fontspec{\fontspec{latinmodern-math.otf}\char\"21B3}\else\ensuremath{\hookrightarrow}\fi}",
+        "->",
+    ),
     "∎": _T(r"\blacksquare", "[QED]"),
     "○": _T(r"\circ", "o"),
     "⚠": r"\texorpdfstring{\textbf{!}}{!}",
@@ -132,7 +137,7 @@ _PROSE_GLYPH_REPLACEMENTS: Final[dict[str, str]] = {
     "≠": _T(r"\neq", "!="),
     "≡": _T(r"\equiv", "=="),
     "≤": _T(r"\leq", "<="),
-    "≥": _TEXT(r"\textgreater{}=", ">="),
+    "≥": _T(r"\geq", ">="),
     "≪": _T(r"\ll", "<<"),
     "≫": _T(r"\gg", ">>"),
     "⊥": _T(r"\perp", "perp"),

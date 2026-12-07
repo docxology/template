@@ -540,6 +540,24 @@ figcaption {
   figure img {
     width: 100% !important;
   }
+
+  .table-scroll > table {
+    table-layout: fixed;
+    width: 100%;
+  }
+
+  th, td {
+    padding: 4px 5px;
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  th code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
 }
 
 @media (max-width: 800px) {
@@ -547,6 +565,13 @@ figcaption {
     width: 100%;
     max-width: 100vw;
     margin: 0 auto;
+  }
+}
+
+@media screen and (max-width: 800px) {
+  /* Keep resized figures proportional when the reading column constrains their width. */
+  figure img:not(table img) {
+    height: auto !important;
   }
 }
 
@@ -2222,15 +2247,14 @@ checking completed. No error has been found”</strong> over 494 states
 generated, 92 distinct states.</p>
 <p><strong>Update — now wired.</strong>
 <code>scripts/check_formal_specs.sh</code> was extended to run TLC a
-second time, against
-<code>AntProtocolFaulty.cfg</code>/<code>AntProtocolFaulty.tla</code>,
-immediately after the original <code>AntProtocol</code> check, and now a
-<em>third</em> time against the negative control
-<code>AntProtocolFaultyNegControl.cfg</code>/<code>.tla</code> described
-above (with inverted pass/fail logic) — all three TLC runs plus the Lean
-build must pass for the script to exit zero. Re-verified end to end:
-<code>lake build</code> (7 audited + 3 witness theorems, zero
-<code>sorry</code>) → <code>PASS</code>; TLC on
+second time on <code>AntProtocolFaulty.cfg</code> /
+<code>AntProtocolFaulty.tla</code>, immediately after the original
+<code>AntProtocol</code> check, and now a <em>third</em> time against
+the negative control <code>AntProtocolFaultyNegControl.cfg</code> /
+<code>.tla</code> described above (with inverted pass/fail logic) — all
+three TLC runs plus the Lean build must pass for the script to exit
+zero. Re-verified end to end: <code>lake build</code> (7 audited + 3
+witness theorems, zero <code>sorry</code>) → <code>PASS</code>; TLC on
 <code>AntProtocol.tla</code> (liveness included) → <code>PASS</code>;
 TLC on <code>AntProtocolFaulty.tla</code> (494 states generated, 92
 distinct) → <code>PASS</code>; TLC on

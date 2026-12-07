@@ -372,7 +372,7 @@ def populate_mirror_tree(
                     mode,
                     provider_roots,
                 )
-            atomic_write_bytes_confined(snapshot, target, content, mode=mode)
+            atomic_write_bytes_confined(snapshot, target, content, mode=mode, sync=False)
             count = 1
         if (
             observation(source.lstat()) != observation(initial)
@@ -446,7 +446,7 @@ def populate_mirror_tree(
                     0o755 if initial.st_mode & 0o111 else 0o644,
                     (Path("pyproject.toml"),),
                 )
-            atomic_write_bytes_confined(snapshot, snapshot / "pyproject.toml", content)
+            atomic_write_bytes_confined(snapshot, snapshot / "pyproject.toml", content, sync=False)
         exported = scratch / project_root.name
         canonical_snapshot_export(snapshot, project_rel, exported, source_revision, budget)
         for dependency, paths in resource_inventories.items():
@@ -509,7 +509,9 @@ def populate_mirror_tree(
             content = read_bytes_confined(exported, path, max_bytes=64 * 1024 * 1024)
             budget.check(len(content))
             mode = 0o755 if path.stat().st_mode & 0o111 else 0o644
-            atomic_write_bytes_confined(destination, destination / path.relative_to(exported), content, mode=mode)
+            atomic_write_bytes_confined(
+                destination, destination / path.relative_to(exported), content, mode=mode, sync=False
+            )
             count += 1
             if count > budget.limits.max_files:
                 raise ValueError("canonical mirror export exceeds its finite entry limit")

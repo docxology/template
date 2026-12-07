@@ -10,8 +10,22 @@ _PANDOC_REF_RE = re.compile(r"\{\[\}@(?P<target>[^{}]+)\{\]\}")
 _BREAKTT_PREAMBLE = r"""
 \IfFileExists{seqsplit.sty}{\usepackage{seqsplit}}{}
 \providecommand{\seqsplit}[1]{#1}
-\protected\def\breakseq#1{\seqsplit{#1}}
-\protected\def\breaktt#1{\begingroup\ttfamily\seqsplit{#1}\endgroup}
+\ExplSyntaxOn
+\tl_new:N \l_tpl_brk_tl
+\cs_new_protected:Npn \tpl_break_punct:n #1
+  {
+    \tl_set:Nn \l_tpl_brk_tl {#1}
+    \regex_replace_all:nnN { ([A-Za-z0-9]{27,}) } { \c{seqsplit}\cB\{\1\cE\} } \l_tpl_brk_tl
+    \tl_replace_all:Nnn \l_tpl_brk_tl { / } { / \allowbreak }
+    \tl_replace_all:Nnn \l_tpl_brk_tl { \_ } { \_ \allowbreak }
+    \tl_replace_all:Nnn \l_tpl_brk_tl { . } { . \allowbreak }
+    \tl_replace_all:Nnn \l_tpl_brk_tl { - } { - \allowbreak }
+    \tl_replace_all:Nnn \l_tpl_brk_tl { : } { : \allowbreak }
+    \tl_use:N \l_tpl_brk_tl
+  }
+\protected\def\breakseq#1{\tpl_break_punct:n {#1}}
+\protected\def\breaktt#1{\begingroup\ttfamily\tpl_break_punct:n {#1}\endgroup}
+\ExplSyntaxOff
 """.strip()
 # fvextra adds break opportunities during typesetting, without changing code
 # bytes or reducing the font. Pandoc groups highlighted tokens inside macros;

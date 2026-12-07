@@ -124,7 +124,7 @@ def _inspect_integer_resampling(
         output = Image.frombytes("RGBA", (int(width), int(height)), bytes(expected_bytes))
         expected = Image.alpha_composite(Image.new("RGBA", output.size, background), output).convert("RGB")
     with Image.open(BytesIO(screenshot)) as page:
-        if page.width > 1280 or page.height > 30000:
+        if page.width > 1280 or page.height > 250000:
             raise ValueError("actual native page exceeds the existing finite viewport bounds")
         page.load()
         roi = (int(x), int(y), int(x + width), int(y + height))

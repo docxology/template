@@ -237,7 +237,7 @@ class SourceHTMLShaper:
     ) -> dict[str, Any]:
         """Shape complete original text clusters, including spaces/combining marks."""
         self.close(deadline=deadline)
-        if not 0 < len(font_bytes) <= 32 * 1024 * 1024 or not 0 <= face_index < 256 or len(text) > 200000:
+        if not 0 < len(font_bytes) <= 32 * 1024 * 1024 or not 0 <= face_index < 256 or len(text) > 400000:
             raise ValueError("Source shaping font/face/text exceeds its original finite bound")
         library = self.library
         blob = face = font = buffer = None
@@ -272,7 +272,7 @@ class SourceHTMLShaper:
                 positions = library.hb_buffer_get_glyph_positions(buffer, ctypes.byref(position_count))
                 if (
                     count.value != position_count.value
-                    or count.value > 200000
+                    or count.value > 400000
                     or (count.value and (not infos or not positions))
                 ):
                     raise ValueError("actual Source shaper returned an incomplete/unbounded glyph census")
@@ -358,7 +358,7 @@ def shape_physical_source_font(
 ) -> dict[str, Any] | None:
     """Actual platform probe child consumes Source-requested complete text runs."""
     runs = requested_font.get("contextual_runs", [])
-    if not isinstance(runs, list) or sum(len(row["text"]) for row in runs) > 200000:
+    if not isinstance(runs, list) or sum(len(row["text"]) for row in runs) > 400000:
         raise ValueError("Source contextual font request exceeds the original aggregate text bound")
     if not runs:
         return None

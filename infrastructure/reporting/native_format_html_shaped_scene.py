@@ -49,7 +49,7 @@ def build_source_shaped_scene(
         mapped_by_run.setdefault(mapped["source_run_id"], []).append(mapped)
     source_runs = {run["source_id"]: run for run in source["runs"]}
     width, height = dom["width"], max(900, dom["height"])
-    if width not in {390, 1280} or type(height) is not int or not 0 < height <= 30000:
+    if width not in {390, 1280} or type(height) is not int or not 0 < height <= 250000:
         raise ValueError("Source contextual scene exceeds the original finite viewport")
     glyphs = []
     spans = []

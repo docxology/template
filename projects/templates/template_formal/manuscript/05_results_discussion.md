@@ -742,9 +742,6 @@ clears its matching null-model baseline overwhelmingly at both seed bases
 (`15/60` vs `1/150`, $p = 2.14\times10^{-8}$ at `seed_base=0`; `14/60` vs
 `0/150`, $p = 7.26\times10^{-9}$ at `seed_base=7000`).
 
-```{=latex}
-\begin{samepage}
-```
 
 **What this does and does not establish.** It does not contradict
 Experiment C’s monotonic-decrease claim about *shape* — that claim is
@@ -768,9 +765,6 @@ further; that is named as future work, not silently resolved. Gated by
 `test_wide_condition_clears_the_null_model_baseline_at_both_seed_bases` in
 `test_colony_experiments_extended.py`.
 
-```{=latex}
-\end{samepage}
-```
 
 ### Honesty hedges common to all eleven analyses
 
@@ -992,9 +986,9 @@ of ISC-23/24). Re-verified: TLC reports **"Model checking completed. No
 error has been found"** over 494 states generated, 92 distinct states.
 
 **Update — now wired.** `scripts/check_formal_specs.sh` was extended to run
-TLC a second time, against `AntProtocolFaulty.cfg`/`AntProtocolFaulty.tla`,
+TLC a second time on `AntProtocolFaulty.cfg` / `AntProtocolFaulty.tla`,
 immediately after the original `AntProtocol` check, and now a *third* time
-against the negative control `AntProtocolFaultyNegControl.cfg`/`.tla`
+against the negative control `AntProtocolFaultyNegControl.cfg` / `.tla`
 described above (with inverted pass/fail logic) — all three TLC runs plus
 the Lean build must pass for the script to exit zero. Re-verified end to
 end: `lake build` (7 audited + 3 witness theorems, zero `sorry`) → `PASS`; TLC on

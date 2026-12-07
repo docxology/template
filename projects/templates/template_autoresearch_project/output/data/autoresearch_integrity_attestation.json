@@ -81,14 +81,14 @@
       "status": "passed"
     },
     {
-      "actual_sha256": "a9efdaa358d52fabb0f8df4a0a21728eb47e5a4c2539138a314b983833285a9a",
-      "expected_sha256": "a9efdaa358d52fabb0f8df4a0a21728eb47e5a4c2539138a314b983833285a9a",
+      "actual_sha256": "a1a5a50be0b9a060fe0489ca2a1a66f230f032ad0a434bf98ea77bf331a133a2",
+      "expected_sha256": "a1a5a50be0b9a060fe0489ca2a1a66f230f032ad0a434bf98ea77bf331a133a2",
       "path": "output/data/benchmark_scores.json",
       "status": "passed"
     },
     {
-      "actual_sha256": "4fc304dd709cabbf2d750b0aa5e373cafb03d8c68325ba622f493153149770a9",
-      "expected_sha256": "4fc304dd709cabbf2d750b0aa5e373cafb03d8c68325ba622f493153149770a9",
+      "actual_sha256": "db0fb38bf6d0d39d2b4743854b4a9751ac64b558e859b70efd1e2f104ef1a9dd",
+      "expected_sha256": "db0fb38bf6d0d39d2b4743854b4a9751ac64b558e859b70efd1e2f104ef1a9dd",
       "path": "output/data/idea_ledger.json",
       "status": "passed"
     },
@@ -117,8 +117,8 @@
       "status": "passed"
     },
     {
-      "actual_sha256": "b4578d15150ff71371f4f473ce30453647829ba0d9c0b0419a8b4631b8370645",
-      "expected_sha256": "b4578d15150ff71371f4f473ce30453647829ba0d9c0b0419a8b4631b8370645",
+      "actual_sha256": "92cf0ccd7036e3877463384a19cbda4b141719fab85c830c2b2dd133b198909e",
+      "expected_sha256": "92cf0ccd7036e3877463384a19cbda4b141719fab85c830c2b2dd133b198909e",
       "path": "output/data/ml_candidate_ledger.json",
       "status": "passed"
     },
@@ -225,8 +225,8 @@
       "status": "passed"
     },
     {
-      "actual_sha256": "5992b63cd5dddfd4941430358b55f9b249761a15b6140fd8c51f8f0cbac9ac8e",
-      "expected_sha256": "5992b63cd5dddfd4941430358b55f9b249761a15b6140fd8c51f8f0cbac9ac8e",
+      "actual_sha256": "4d836012711275acd56c327d9a384f40accf58c900f0444e6030301ab665d0ca",
+      "expected_sha256": "4d836012711275acd56c327d9a384f40accf58c900f0444e6030301ab665d0ca",
       "path": "output/data/review_decisions.json",
       "status": "passed"
     },
@@ -264,7 +264,7 @@
   ],
   "claim_boundary": "Checksums attest local files observed by this run; they are not externally signed provenance.",
   "external_signature": false,
-  "generated_at": "2026-12-02T13:13:05+00:00",
+  "generated_at": "2026-12-06T21:50:59+00:00",
   "local_attestation": true,
   "mismatch_count": 0,
   "missing_count": 0,

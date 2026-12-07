@@ -121,7 +121,7 @@ The project keeps committed input data in `data/`, regeneratable outputs in `out
 * `output/cache/pdf/<safe_id>.{pdf,txt}` — PDF bytes plus extracted text.
 * `output/llm/synthesis.md` — corpus-level LLM synthesis (when enabled).
 * `output/llm/per_paper/<safe_id>.md` — one per-paper note per paper (when enabled).
-* `output/figures/{papers_per_source,year_histogram,score_distribution}.png` — diagnostic figures.
+* `output/figures/papers_per_source.png`, `year_histogram.png`, `score_distribution.png` — diagnostic figures.
 * `output/data/manuscript_variables.json` — substitution table consumed by the resolver.
 * `output/corpus.json` — enriched corpus, written in `LocalBackend`-compatible format so it can re-seed a deterministic future run.
 * `output/enrichment_log.json` — one entry per fetcher per paper.

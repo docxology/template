@@ -159,6 +159,28 @@ def test_validation_stage_resolves_project_beside_entrypoint_with_independent_sd
     manuscript.mkdir(parents=True)
     (manuscript / "01_intro.md").write_text("# Introduction\n\nCurrent project.\n", encoding="utf-8")
     (project / "output").mkdir()
+    workflow = repo / ".github/workflows/ci.yml"
+    schema = repo / "infrastructure/config/secure_config.yaml"
+    for evidence in (workflow, schema):
+        evidence.parent.mkdir(parents=True)
+        shutil.copy2(source / evidence.relative_to(repo), evidence)
+    ledger = project / "data/claim_ledger.json"
+    ledger.parent.mkdir()
+    ledger.write_text(
+        json.dumps(
+            {
+                "claims": [
+                    {"id": "workflow", "value": 1, "artifact_path": ".github/workflows/ci.yml"},
+                    {
+                        "id": "schema",
+                        "value": 2,
+                        "artifact_path": "../../../infrastructure/config/secure_config.yaml",
+                    },
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
     code = f"""
 import runpy, sys
 from pathlib import Path
@@ -175,6 +197,18 @@ runpy.run_path({str(stage)!r}, run_name='__main__')
     report = project / "output/reports/validation_report.json"
     assert report.is_file(), result.stdout + result.stderr
     assert "VALIDATION SUMMARY" in result.stdout + result.stderr
+    assert json.loads(report.read_text(encoding="utf-8"))["checks"]["Evidence registry"] is True
+
+    workflow.unlink()
+    result = subprocess.run(
+        [sys.executable, "-I", "-c", code], cwd=tmp_path, capture_output=True, text=True, timeout=60, check=False
+    )
+    assert result.returncode == 1, result.stdout + result.stderr
+    validation = json.loads(report.read_text(encoding="utf-8"))
+    assert validation["checks"]["Evidence registry"] is False
+    assert validation["output_statistics"]["evidence_issues"] == [
+        "missing evidence source path: .github/workflows/ci.yml"
+    ]
 
 
 class TestValidatePdfs:

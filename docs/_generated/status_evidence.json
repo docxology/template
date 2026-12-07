@@ -177,6 +177,17 @@
       "verified_by": "Codex (agent session)"
     },
     {
+      "command": "`uv run --no-sync --offline python scripts/audit/check_release_versions.py`",
+      "health": "\ud83d\udfe1 Exact-source acceptance required",
+      "id": "STATUS-ROOT-RELEASE-5",
+      "last_verified": "2026-12-06",
+      "mode": "manual",
+      "receipt": "docs/_generated/status_evidence.json",
+      "subsystem": "Root 5.2.0 release candidate",
+      "verification_scope": "Version identity and exemplar configuration checks passed for Root and all canonical public exemplars at `8de1f14c`. GitHub listed [v5.0.0](https://github.com/docxology/template/releases/tag/v5.0.0) as the latest published release. The [release boundary](docs/maintenance/release-boundary.md) records the exact-source acceptance and publication requirements.",
+      "verified_by": "docxology"
+    },
+    {
       "command": "`uv run python -m infrastructure.skills check`",
       "health": "\ud83d\udfe1 Platform 4 acceptance pending",
       "id": "STATUS-SKILLS-1",
@@ -223,5 +234,5 @@
   ],
   "schema_version": "template-status-evidence/v1",
   "source_path": "STATUS.md",
-  "source_sha256": "5cb806c8ab899475523e56d84a9bc5afd62369301943c6a39040274c93af5c54"
+  "source_sha256": "7f2622f8aebe2224ee6199d78d85a8de81b126b7f57370805d2a989ee6fd4bf6"
 }

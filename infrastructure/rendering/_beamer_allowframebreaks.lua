@@ -25,9 +25,16 @@ end
 -- spans, multiple bodies, intermediate heads, and footers retain their input.
 local function plain_inlines(inlines)
   for _, inline in ipairs(inlines) do
-    if inline.t == 'Emph' or inline.t == 'Strong' or inline.t == 'Link' then
+    if inline.t == 'Emph' or inline.t == 'Strong' or inline.t == 'Link'
+        or inline.t == 'Span' or inline.t == 'Strikeout' or inline.t == 'Underline'
+        or inline.t == 'SmallCaps' or inline.t == 'Superscript' or inline.t == 'Subscript'
+        or inline.t == 'Quoted' then
       if inline.attr and inline.attr.identifier ~= '' then return false end
       if not plain_inlines(inline.content) then return false end
+    elseif inline.t == 'Cite' or inline.t == 'Math' then
+      -- Citations and math are bounded atomic table content after citeproc.
+    elseif inline.t == 'RawInline' then
+      -- Pandoc citeproc may emit bounded HTML/LaTeX link fragments.
     elseif inline.t ~= 'Str' and inline.t ~= 'Space' and inline.t ~= 'SoftBreak'
         and inline.t ~= 'LineBreak' and inline.t ~= 'Code' then
       return false
@@ -53,25 +60,91 @@ local function flat_rows(rows, columns)
   return true
 end
 
+local function inline_chars(inlines)
+  local n = 0
+  for _, inline in ipairs(inlines) do
+    if inline.t == 'Str' or inline.t == 'Code' or inline.t == 'Math' then
+      n = n + #inline.text
+    elseif inline.t == 'Space' or inline.t == 'SoftBreak' or inline.t == 'LineBreak' then
+      n = n + 1
+    elseif inline.t == 'Cite' then
+      n = n + 18
+    elseif inline.t == 'RawInline' then
+      n = n + 10
+    elseif inline.t == 'Math' then
+      n = n + 8
+    elseif inline.t == 'Emph' or inline.t == 'Strong' or inline.t == 'Link'
+        or inline.t == 'Span' or inline.t == 'Strikeout' or inline.t == 'Underline'
+        or inline.t == 'SmallCaps' or inline.t == 'Superscript' or inline.t == 'Subscript'
+        or inline.t == 'Quoted' then
+      n = n + inline_chars(inline.content)
+    end
+  end
+  return n
+end
+
+local function row_weight(row, colspecs)
+  local max_lines = 1
+  for index, cell in ipairs(row.cells) do
+    local col_width = 0.25
+    if colspecs[index] and colspecs[index][2] and colspecs[index][2] > 0 then
+      col_width = colspecs[index][2]
+    end
+    local chars_per_line = math.max(12, math.floor(col_width * 95))
+    local chars = 0
+    for _, block in ipairs(cell.contents) do
+      if block.content then
+        chars = chars + inline_chars(block.content)
+      end
+    end
+    local lines = math.max(1, math.ceil(chars / chars_per_line))
+    if lines > max_lines then max_lines = lines end
+  end
+  return max_lines
+end
+
 local function paginate_table(elem)
-  local limit = 8
+  local max_rows = 8
+  local max_weight = 12
   if #elem.colspecs == 0 or #elem.bodies ~= 1 or #elem.foot.rows ~= 0 then return nil end
   local body = elem.bodies[1]
-  if #body.head ~= 0 or #body.body <= limit or body.row_head_columns ~= 0
+  if #body.head ~= 0 or #body.body <= 1 or body.row_head_columns ~= 0
       or body.attr.identifier ~= '' or elem.head.attr.identifier ~= ''
       or elem.foot.attr.identifier ~= '' then return nil end
   if not flat_rows(elem.head.rows, #elem.colspecs)
       or not flat_rows(body.body, #elem.colspecs) then return nil end
+  local total_weight = 0
+  for _, row in ipairs(body.body) do
+    total_weight = total_weight + row_weight(row, elem.colspecs)
+  end
+  if #body.body <= max_rows and total_weight <= max_weight then return nil end
   local blocks = pandoc.List()
-  for first = 1, #body.body, limit do
-    if first > 1 then blocks:insert(pandoc.RawBlock('latex', '\\framebreak')) end
-    local part = elem:clone()
-    local rows = pandoc.List()
-    for index = first, math.min(first + limit - 1, #body.body) do
-      rows:insert(body.body[index]:clone())
+  local chunk = pandoc.List()
+  local chunk_weight = 0
+  local part_index = 1
+  for _, row in ipairs(body.body) do
+    local w = row_weight(row, elem.colspecs)
+    if #chunk > 0 and (#chunk >= max_rows or chunk_weight + w > max_weight) then
+      if part_index > 1 then blocks:insert(pandoc.RawBlock('latex', '\\framebreak')) end
+      local part = elem:clone()
+      part.bodies[1].body = chunk
+      if part_index > 1 then
+        part.identifier = ''
+        part.caption = pandoc.Caption()
+      end
+      blocks:insert(part)
+      part_index = part_index + 1
+      chunk = pandoc.List()
+      chunk_weight = 0
     end
-    part.bodies[1].body = rows
-    if first > 1 then
+    chunk:insert(row:clone())
+    chunk_weight = chunk_weight + w
+  end
+  if #chunk > 0 then
+    if part_index > 1 then blocks:insert(pandoc.RawBlock('latex', '\\framebreak')) end
+    local part = elem:clone()
+    part.bodies[1].body = chunk
+    if part_index > 1 then
       part.identifier = ''
       part.caption = pandoc.Caption()
     end

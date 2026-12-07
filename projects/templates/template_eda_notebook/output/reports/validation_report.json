@@ -57,7 +57,7 @@
           "file_count": 1,
           "largest_file": "template_eda_notebook_combined.pdf",
           "largest_file_path": "pdf/template_eda_notebook_combined.pdf",
-          "size_mb": "0.16"
+          "size_mb": "0.15"
         },
         "reports": {
           "exists": true,
@@ -106,7 +106,7 @@
           "combined_pdf": {
             "exists": true,
             "readable": true,
-            "size_mb": 0.16
+            "size_mb": 0.15
           },
           "data": {
             "exists": true,
@@ -158,7 +158,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 0.16
+            "size_mb": 0.15
           },
           "reports": {
             "exists": true,
@@ -199,7 +199,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 2.7617664337158203
+      "total_size_mb": 2.766390800476074
     },
     "figures": {
       "files": 4,
@@ -208,7 +208,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 0.15652084350585938
+      "size_mb": 0.15421199798583984
     },
     "stable_inventory": {
       "categories": {
@@ -222,7 +222,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 164124
+          "size_bytes": 161703
         },
         "reports": {
           "files": 4,
@@ -230,16 +230,16 @@
         },
         "slides": {
           "files": 9,
-          "size_bytes": 320047
+          "size_bytes": 322467
         },
         "web": {
           "files": 13,
-          "size_bytes": 2317194
+          "size_bytes": 2322044
         }
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 34,
-      "total_size_bytes": 2895922
+      "total_size_bytes": 2900771
     }
   },
   "recommendations": [],
@@ -250,11 +250,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-04T15:35:39Z",
+  "timestamp": "2026-12-07T01:16:24Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "ffb7f51829a9c13637c3a38b09002fd9aee983095e83ebae7d3071867df408a4",
+      "sha256": "63038e9914370d8807496553e795b49bf9aac90c8a7879562400d1ce62dadaa3",
       "size_bytes": 10324
     },
     "combined_manuscript": {
@@ -326,19 +326,19 @@
     "fingerprints": {
       "config": {
         "file_count": 15,
-        "sha256": "ba147061c724b46215798c8c9397c7ae6fe8bd3b4d5c95239af1f697ed70c56f"
+        "sha256": "5445d8c17072062f473c6b6da6f1cd669d7e8e3f753483feb5d89acecef860fb"
       },
       "output": {
         "file_count": 34,
-        "sha256": "a444f081459c120c11cd4c606252ece0b8171ec9ae3f30754a9d618a4c2e7b55"
+        "sha256": "baf1d224d8cf5a2efaf692df07e4b70a60f484b1067d14cfafe5471b305d93b5"
       },
       "source": {
         "file_count": 39,
-        "sha256": "b5220aedb28f50a56fc465c3634afdfecc3496c5fadb33ec4f6e8e55e0f2e97a"
+        "sha256": "cf6a82571f82644dda43c70e467573aa1c9719f550a1112dd6155644c4e1f680"
       },
       "stage": {
         "file_count": 1788,
-        "sha256": "6a766142c7149c6496e7529da2448472f0aa89960e04ce1a1eca28defb663b14"
+        "sha256": "29c3322a877d4dfe916621806ffe7f0d8e5869357c047f60e397273e6cd768e8"
       }
     },
     "project": "templates/template_eda_notebook",

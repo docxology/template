@@ -540,6 +540,24 @@ figcaption {
   figure img {
     width: 100% !important;
   }
+
+  .table-scroll > table {
+    table-layout: fixed;
+    width: 100%;
+  }
+
+  th, td {
+    padding: 4px 5px;
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  th code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
 }
 
 @media (max-width: 800px) {
@@ -547,6 +565,13 @@ figcaption {
     width: 100%;
     max-width: 100vw;
     margin: 0 auto;
+  }
+}
+
+@media screen and (max-width: 800px) {
+  /* Keep resized figures proportional when the reading column constrains their width. */
+  figure img:not(table img) {
+    height: auto !important;
   }
 }
 
@@ -861,13 +886,12 @@ class="header-section-number">2.3</span> Reader’s guide to the
 manuscript</h2>
 <ul>
 <li><strong>sec. <a href="manuscript__02_type_architecture.html#sec:type-architecture">3</a></strong> walks
-the ADT (<code>Result[T, E]</code>), nominal-ID
-(<code>AgentId</code>/<code>MessageId</code>/<code>TxnId</code>),
-session-typed protocol
-(<code>IdleSession</code>/<code>HandshakingSession</code>/<code>EstablishedSession</code>/<code>ClosedSession</code>),
-and affine-discipline (<code>TransactionHandle</code>) layers, each
-grounded in <span class="citation"
-data-cites="wadler2015propositions">Wadler (<a
+the ADT (<code>Result[T, E]</code>), nominal-ID (<code>AgentId</code> /
+<code>MessageId</code> / <code>TxnId</code>), session-typed protocol
+(<code>IdleSession</code> / <code>HandshakingSession</code> /
+<code>EstablishedSession</code> / <code>ClosedSession</code>), and
+affine-discipline (<code>TransactionHandle</code>) layers, each grounded
+in <span class="citation" data-cites="wadler2015propositions">Wadler (<a
 href="index.html#ref-wadler2015propositions"
 role="doc-biblioref">2015</a>)</span>, <span class="citation"
 data-cites="pierce2002types">Pierce (<a href="index.html#ref-pierce2002types"

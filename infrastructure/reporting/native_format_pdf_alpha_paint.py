@@ -13,7 +13,10 @@ import time
 from io import BytesIO
 from typing import Any
 
-from infrastructure.reporting.native_format_pdf_source_decode_bounds import SourceImageDecodeBudget
+from infrastructure.reporting.native_format_pdf_source_decode_bounds import (
+    MAX_SOURCE_DECODED_PIXELS,
+    SourceImageDecodeBudget,
+)
 
 
 class UnsupportedAlphaPaint(ValueError):
@@ -157,7 +160,7 @@ def decode_native_rgba(
     from pdfminer.psparser import PSLiteral
 
     _deadline(deadline)
-    if type(remaining_decoded_pixels) is not int or not 0 <= remaining_decoded_pixels <= 120_000_000:
+    if type(remaining_decoded_pixels) is not int or not 0 <= remaining_decoded_pixels <= MAX_SOURCE_DECODED_PIXELS:
         raise ValueError("native alpha aggregate pixel allowance exceeds its existing bound")
     if not isinstance(stream, PDFStream):
         raise ValueError("native alpha decoder requires an actual PDF image stream")
