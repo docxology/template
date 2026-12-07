@@ -37,8 +37,9 @@ def _assert_source_current(
     *,
     install_projection: bool = False,
     meta_provider: GitInstallProvider | None = None,
+    adapt_manuscript_layout: bool = False,
 ) -> None:
-    from infrastructure.publishing.standalone_mirror import populate_mirror_tree
+    from infrastructure.publishing.standalone_mirror import _map_manuscript_export_to_docs, populate_mirror_tree
 
     with tempfile.TemporaryDirectory(prefix="source-recheck-", dir=scratch) as temporary:
         private = Path(temporary).resolve(strict=True)
@@ -58,6 +59,8 @@ def _assert_source_current(
                 meta_provider=meta_provider,
             )
             verification = projected
+        if adapt_manuscript_layout:
+            _map_manuscript_export_to_docs(verification)
         if publication_export_sha256(verification) != export_sha256:
             raise ValueError("whole standalone export changed before promotion")
     clean_source_revision(repo_root, revision)
