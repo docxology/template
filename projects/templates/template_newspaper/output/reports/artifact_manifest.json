@@ -138,8 +138,8 @@
     {
       "contract_match": true,
       "path": "output/pdf/template_newspaper_combined.pdf",
-      "sha256": "baa84d3667f17ed3a5a4a81b32a4c60283e8eed12da10537a551597b2f957972",
-      "size_bytes": 58288,
+      "sha256": "6c7c20e79e825df4d4f39d235f87b636d9b4e829f3cae566dff3b5a315be85b8",
+      "size_bytes": 57999,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
       "timestamp": ""
@@ -201,8 +201,8 @@
     {
       "contract_match": true,
       "path": "output/slides/00_abstract_slides.pdf",
-      "sha256": "7337513eb2d1114cef8fc8406d1a995d9327c3db71192d79dbf506b7bbedf66f",
-      "size_bytes": 14451,
+      "sha256": "be950bd2f6c76eaf5b08941706bbeac10ef711dd43d11cb91c93e4e641c898f9",
+      "size_bytes": 14459,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
       "timestamp": ""
@@ -210,8 +210,8 @@
     {
       "contract_match": true,
       "path": "output/slides/01_introduction_slides.pdf",
-      "sha256": "88b3f8936aa20c28eb200af74ff082fe5cf05c55c7146a9c0d47a5e3b9d349bd",
-      "size_bytes": 17337,
+      "sha256": "972a49731bb57535ee55778700e0a32355bf3e32196dc787cc2aa47290119985",
+      "size_bytes": 17308,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
       "timestamp": ""
@@ -219,8 +219,8 @@
     {
       "contract_match": true,
       "path": "output/slides/02_engine_architecture_slides.pdf",
-      "sha256": "5b5f914e58a7c91a00e0dfc2ed32c506eade7d96c2e4d6e240c6befed1c308b3",
-      "size_bytes": 30916,
+      "sha256": "a42a9e913177d4b98dfb766e4581f87622e30d02626b07985909a4e9a76213de",
+      "size_bytes": 30928,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
       "timestamp": ""
@@ -228,8 +228,8 @@
     {
       "contract_match": true,
       "path": "output/slides/03_typography_and_figures_slides.pdf",
-      "sha256": "b5a702962634a8402d64765e8ef7fa3906bd7f15dd2fac542427783a1a84ffc5",
-      "size_bytes": 14201,
+      "sha256": "7ec9df0d0c0baf41ae8f458fd8f98a3ebd8190640c73089b976b3212f1830c91",
+      "size_bytes": 14200,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
       "timestamp": ""
@@ -237,8 +237,8 @@
     {
       "contract_match": true,
       "path": "output/slides/04_reproducibility_slides.pdf",
-      "sha256": "5c97c5e215ec577891fd5d3a3872f82362d811e3bf755d373d88aac35aeb6711",
-      "size_bytes": 16471,
+      "sha256": "78de2db7896defe631b9c2ff697b34b00d30b03edb83a0b7ab62b069e9888284",
+      "size_bytes": 16447,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
       "timestamp": ""
@@ -246,8 +246,8 @@
     {
       "contract_match": true,
       "path": "output/slides/99_references_slides.pdf",
-      "sha256": "1bafe4c77f901bc355a81cf77269d83973599cf61ff57524946c555bc8d8a97e",
-      "size_bytes": 17702,
+      "sha256": "8bb13d36a97be9b43208e056aff1a0cc3fe69783dc89fbe20837480a83ad3929",
+      "size_bytes": 17704,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
       "timestamp": ""
@@ -282,8 +282,8 @@
     {
       "contract_match": true,
       "path": "output/web/index.html",
-      "sha256": "95ca64d9ccd016c5b211101ca798831a641563de91aa18d5d4c831b1f3bee5ff",
-      "size_bytes": 33149,
+      "sha256": "c4417c1f48c36c448f52515edc1d787b1880ab814e5c29a796a58d58384f4959",
+      "size_bytes": 33634,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
       "timestamp": ""
@@ -291,8 +291,8 @@
     {
       "contract_match": true,
       "path": "output/web/manuscript__00_abstract.html",
-      "sha256": "cc71606c2ada948d5a0f9a160353fc449491ad057a68aa5df0d46b33cd7b6709",
-      "size_bytes": 19634,
+      "sha256": "8d6501846966d4d7dbd13d748a5e374d64f47011df3c16fb305cbb6ea7303695",
+      "size_bytes": 20119,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
       "timestamp": ""
@@ -300,8 +300,8 @@
     {
       "contract_match": true,
       "path": "output/web/manuscript__01_introduction.html",
-      "sha256": "4414b617ac423484dfdf18250543affa9ad5757f636df37e96dec969fdf5d736",
-      "size_bytes": 20185,
+      "sha256": "233cadea69f9ea2bab7f037ac7f8463960941864e342cce3b663fb18c9a76176",
+      "size_bytes": 20670,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
       "timestamp": ""
@@ -309,8 +309,8 @@
     {
       "contract_match": true,
       "path": "output/web/manuscript__02_engine_architecture.html",
-      "sha256": "2a0489c3989b19037c5a892ed6a95c9cab78be57564e5fb125c5cab236e465e4",
-      "size_bytes": 23106,
+      "sha256": "ed2619c552cf47619712378892983a802f77f967554f3c979825be4cab978729",
+      "size_bytes": 23591,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
       "timestamp": ""
@@ -318,8 +318,8 @@
     {
       "contract_match": true,
       "path": "output/web/manuscript__03_typography_and_figures.html",
-      "sha256": "8eb2838a71758e339d3159d9c07c717ac4c29c7d7f3dac7c2dc55f93155d7544",
-      "size_bytes": 20263,
+      "sha256": "f99a0452c6a149e21f7a5e4e696edf34fecad2ea3f4a3d01048a81c4922d5481",
+      "size_bytes": 20748,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
       "timestamp": ""
@@ -327,8 +327,8 @@
     {
       "contract_match": true,
       "path": "output/web/manuscript__04_reproducibility.html",
-      "sha256": "342eaada4002e244f8745b86066bc2262008b5f3775d38da4bbcf249ddf08d5c",
-      "size_bytes": 20203,
+      "sha256": "867e9031734ed31d3c4bcedd613e6fbb8524f652f1cca7cfe29d214d51522921",
+      "size_bytes": 20688,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
       "timestamp": ""
@@ -336,8 +336,8 @@
     {
       "contract_match": true,
       "path": "output/web/manuscript__99_references.html",
-      "sha256": "7962e4b79ee656eeb43347ac1826a9003092be48d1063ffe1951ce1746689d24",
-      "size_bytes": 19641,
+      "sha256": "c37cdb9b1d504bdae135f7afc3c82ffeca62f51555fa7ec1e0166684cf239fa0",
+      "size_bytes": 20126,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
       "timestamp": ""

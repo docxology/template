@@ -6,7 +6,9 @@ import pytest
 from PIL import Image
 
 from infrastructure.reporting.native_format_pdf_source_decode_bounds import (
+    MAX_SOURCE_DECODED_PIXELS,
     MAX_SOURCE_IMAGE_OCCURRENCES,
+    MAX_SOURCE_IMAGE_PIXELS,
     SourceImageDecodeBudget,
 )
 
@@ -22,14 +24,18 @@ def test_actual_png_header_is_admitted_before_pixel_decode() -> None:
     assert budget.admitted_occurrences == 1
 
 
-def test_aggregate_decode_admission_refuses_third_maximum_header_without_allocation() -> None:
-    budget = SourceImageDecodeBudget(3)
-    budget.admit_header(10_000, 6000)
-    budget.admit_header(10_000, 6000)
+def test_aggregate_decode_admission_refuses_overflow_header_without_allocation() -> None:
+    budget = SourceImageDecodeBudget(10)
+    full = MAX_SOURCE_DECODED_PIXELS // MAX_SOURCE_IMAGE_PIXELS
+    for _ in range(full):
+        budget.admit_header(10_000, 6000)
+    remainder = MAX_SOURCE_DECODED_PIXELS - budget.decoded_pixels
+    if remainder:
+        budget.admit_header(remainder, 1)
     with pytest.raises(ValueError, match="aggregate decoded-pixel"):
         budget.admit_header(1, 1)
-    assert budget.decoded_pixels == 120_000_000
-    assert budget.admitted_occurrences == 2
+    assert budget.decoded_pixels == MAX_SOURCE_DECODED_PIXELS
+    assert budget.admitted_occurrences == full + (1 if remainder else 0)
 
 
 def test_occurrence_closure_is_bounded_before_source_decoding() -> None:

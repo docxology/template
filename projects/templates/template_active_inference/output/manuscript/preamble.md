@@ -17,5 +17,5 @@ pandoc-emitted `geometry` package. Global font size is set here via the class-ag
 % `article` class). Signature: \changefontsize[<baselineskip>]{<size>} — the
 % baselineskip is the OPTIONAL bracketed arg; a second brace would print as text.
 \usepackage{fontsize}
-\changefontsize[11pt]{9pt}
+\changefontsize[12pt]{10pt}
 ```

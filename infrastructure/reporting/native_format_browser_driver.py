@@ -469,24 +469,58 @@ def observe(
                     time.sleep(0.02)
             if collect_fonts is not None:
                 collect_fonts(client, session, dom, deadline=deadline)
-            if dom["height"] > 30000:
+            total_height = max(900, int(dom["height"]))
+            if total_height > 250000:
                 raise ValueError("full-page screenshot exceeds finite height budget")
-            image = client.call(
-                "Page.captureScreenshot",
-                {
-                    "format": "png",
-                    "captureBeyondViewport": True,
-                    "clip": {
-                        "x": 0,
-                        "y": 0,
-                        "width": width,
-                        "height": max(900, dom["height"]),
-                        "scale": 1,
+            tile_limit = 16000
+            if total_height <= tile_limit:
+                image = client.call(
+                    "Page.captureScreenshot",
+                    {
+                        "format": "png",
+                        "captureBeyondViewport": True,
+                        "clip": {
+                            "x": 0,
+                            "y": 0,
+                            "width": width,
+                            "height": total_height,
+                            "scale": 1,
+                        },
                     },
-                },
-                session=session,
-            )
-            pixels = base64.b64decode(image["data"], validate=True)
+                    session=session,
+                )
+                pixels = base64.b64decode(image["data"], validate=True)
+            else:
+                from io import BytesIO
+                from PIL import Image
+
+                stitched = Image.new("RGB", (width, total_height))
+                y_offset = 0
+                while y_offset < total_height:
+                    slice_h = min(tile_limit, total_height - y_offset)
+                    tile = client.call(
+                        "Page.captureScreenshot",
+                        {
+                            "format": "png",
+                            "captureBeyondViewport": True,
+                            "clip": {
+                                "x": 0,
+                                "y": y_offset,
+                                "width": width,
+                                "height": slice_h,
+                                "scale": 1,
+                            },
+                        },
+                        session=session,
+                    )
+                    tile_raw = base64.b64decode(tile["data"], validate=True)
+                    with Image.open(BytesIO(tile_raw)) as tile_im:
+                        tile_im.load()
+                        stitched.paste(tile_im.convert("RGB"), (0, y_offset))
+                    y_offset += slice_h
+                out_buf = BytesIO()
+                stitched.save(out_buf, format="PNG")
+                pixels = out_buf.getvalue()
             if len(pixels) > 64 * 1024 * 1024:
                 raise ValueError("native screenshot byte budget exceeded")
             output.with_suffix(".png").write_bytes(pixels)

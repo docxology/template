@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-f99e60eb4da4cb72133f41db2e0026a88efbea8776795ef94dc013ceb796a251-0-start-->
+<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-0-start-->
 ```
 
 ## Abstract
@@ -68,7 +68,7 @@ flowchart TB
 - **Tests**: 578 · **Coverage**: 91.88%
 
 ```{=html}
-<!--template-web-source-f99e60eb4da4cb72133f41db2e0026a88efbea8776795ef94dc013ceb796a251-0-end-->
+<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-0-end-->
 ```
 
 
@@ -78,7 +78,7 @@ flowchart TB
 
 
 ```{=html}
-<!--template-web-source-f99e60eb4da4cb72133f41db2e0026a88efbea8776795ef94dc013ceb796a251-1-start-->
+<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-1-start-->
 ```
 
 ## Introduction
@@ -275,7 +275,7 @@ identically — a requirement enforced by the property tests, not merely
 claimed by this paragraph.
 
 ```{=html}
-<!--template-web-source-f99e60eb4da4cb72133f41db2e0026a88efbea8776795ef94dc013ceb796a251-1-end-->
+<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-1-end-->
 ```
 
 
@@ -285,7 +285,7 @@ claimed by this paragraph.
 
 
 ```{=html}
-<!--template-web-source-f99e60eb4da4cb72133f41db2e0026a88efbea8776795ef94dc013ceb796a251-2-start-->
+<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-2-start-->
 ```
 
 ## Methods
@@ -476,7 +476,7 @@ timestamp. `_build_tree` then assembles the file map that will be written:
   silently omitted. A seam `vendored/__init__.py` re-exports every vendored
   module by name.
 - **A minimal `pyproject.toml`** declaring the child as its own installable
-  project (`name = "child_{domain}"`, `numpy`/`matplotlib`/`pyyaml` runtime
+  project (`name = "child_{domain}"`, `numpy` / `matplotlib` / `pyyaml` runtime
   deps, pytest configured with `pythonpath = ["."]`).
 - **A generated `analysis.py`** that calls `collect_primitives()`, iterates
   the selected domain's registered `PrimitiveSpec` entries, and prints each
@@ -587,7 +587,7 @@ rather than implying the profile already gates behavior, is the same
 honesty discipline the project asks of its own manuscript elsewhere.
 
 ```{=html}
-<!--template-web-source-f99e60eb4da4cb72133f41db2e0026a88efbea8776795ef94dc013ceb796a251-2-end-->
+<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-2-end-->
 ```
 
 
@@ -597,7 +597,7 @@ honesty discipline the project asks of its own manuscript elsewhere.
 
 
 ```{=html}
-<!--template-web-source-f99e60eb4da4cb72133f41db2e0026a88efbea8776795ef94dc013ceb796a251-3-start-->
+<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-3-start-->
 ```
 
 ## Results
@@ -845,7 +845,7 @@ changes, and [@fig:coverage_by_module] should be regenerated (`stage_02_analysis
 rather than trusted from a prior render whenever that question matters.
 
 ```{=html}
-<!--template-web-source-f99e60eb4da4cb72133f41db2e0026a88efbea8776795ef94dc013ceb796a251-3-end-->
+<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-3-end-->
 ```
 
 
@@ -855,7 +855,7 @@ rather than trusted from a prior render whenever that question matters.
 
 
 ```{=html}
-<!--template-web-source-f99e60eb4da4cb72133f41db2e0026a88efbea8776795ef94dc013ceb796a251-4-start-->
+<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-4-start-->
 ```
 
 ## Honesty Contract
@@ -1078,7 +1078,7 @@ modest: the mechanism by which this manuscript's claims are kept from
 silently diverging from the source code that is supposed to back them.
 
 ```{=html}
-<!--template-web-source-f99e60eb4da4cb72133f41db2e0026a88efbea8776795ef94dc013ceb796a251-4-end-->
+<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-4-end-->
 ```
 
 
@@ -1088,7 +1088,7 @@ silently diverging from the source code that is supposed to back them.
 
 
 ```{=html}
-<!--template-web-source-f99e60eb4da4cb72133f41db2e0026a88efbea8776795ef94dc013ceb796a251-5-start-->
+<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-5-start-->
 ```
 
 ## Reproducibility
@@ -1305,7 +1305,7 @@ again; standalone analysis produces a fresh measurement. The full per-module
 report and aggregate tokens remain tied to that one original run.
 
 ```{=html}
-<!--template-web-source-f99e60eb4da4cb72133f41db2e0026a88efbea8776795ef94dc013ceb796a251-5-end-->
+<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-5-end-->
 ```
 
 
@@ -1315,7 +1315,7 @@ report and aggregate tokens remain tied to that one original run.
 
 
 ```{=html}
-<!--template-web-source-f99e60eb4da4cb72133f41db2e0026a88efbea8776795ef94dc013ceb796a251-6-start-->
+<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-6-start-->
 ```
 
 ## Limitations
@@ -1461,7 +1461,7 @@ section that relies on it rather than listing citations independent of the
 bibliography.
 
 ```{=html}
-<!--template-web-source-f99e60eb4da4cb72133f41db2e0026a88efbea8776795ef94dc013ceb796a251-6-end-->
+<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-6-end-->
 ```
 
 
@@ -1471,7 +1471,7 @@ bibliography.
 
 
 ```{=html}
-<!--template-web-source-f99e60eb4da4cb72133f41db2e0026a88efbea8776795ef94dc013ceb796a251-7-start-->
+<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-7-start-->
 ```
 
 ## References
@@ -1514,5 +1514,5 @@ that a bare bibliography entry doesn't carry:
   is a direct, if much smaller-scale, application of that idea.
 
 ```{=html}
-<!--template-web-source-f99e60eb4da4cb72133f41db2e0026a88efbea8776795ef94dc013ceb796a251-7-end-->
+<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-7-end-->
 ```

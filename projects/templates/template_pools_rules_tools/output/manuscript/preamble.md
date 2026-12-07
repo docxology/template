@@ -41,7 +41,16 @@ Page margins are sourced from `manuscript/config.yaml`'s
 % the order — `\changefontsize{9pt}{11pt}` sets the wrong size and leaks
 % "11pt" as a literal token on the page.
 % ============================================================
-\changefontsize[10pt]{8pt}
+\changefontsize[12pt]{10pt}
+\usepackage{fontspec}
+\setmonofont{JuliaMono-Regular}[
+  Scale          = 0.92,
+  Extension      = .ttf,
+  UprightFont    = *,
+  BoldFont       = JuliaMono-Bold,
+  ItalicFont     = JuliaMono-RegularItalic,
+  BoldItalicFont = JuliaMono-BoldItalic,
+]
 
 % ============================================================
 % Typography

@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-0-start-->
+<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-0-start-->
 ```
 
 # Abstract {#sec:abstract}
@@ -71,7 +71,7 @@ types, category theory, Active Inference, multiagent systems, affine types,
 illegal state unrepresentable.
 
 ```{=html}
-<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-0-end-->
+<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-0-end-->
 ```
 
 
@@ -81,7 +81,7 @@ illegal state unrepresentable.
 
 
 ```{=html}
-<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-1-start-->
+<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-1-start-->
 ```
 
 # Introduction {#sec:introduction}
@@ -126,8 +126,8 @@ claim were false. @sec:type-architecture states that line explicitly;
 ## Reader’s guide to the manuscript
 
 - **@sec:type-architecture** walks the ADT (`Result[T, E]`), nominal-ID
-  (`AgentId`/`MessageId`/`TxnId`), session-typed protocol
-  (`IdleSession`/`HandshakingSession`/`EstablishedSession`/`ClosedSession`),
+  (`AgentId` / `MessageId` / `TxnId`), session-typed protocol
+  (`IdleSession` / `HandshakingSession` / `EstablishedSession` / `ClosedSession`),
   and affine-discipline (`TransactionHandle`) layers, each grounded in
   @wadler2015propositions, @pierce2002types, @milner1978theory,
   @honda1998language, and @jung2018rustbelt, and closes with
@@ -176,7 +176,7 @@ solves in full; the comparison is drawn explicitly, not left implicit, in
 @sec:results-discussion.
 
 ```{=html}
-<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-1-end-->
+<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-1-end-->
 ```
 
 
@@ -186,7 +186,7 @@ solves in full; the comparison is drawn explicitly, not left implicit, in
 
 
 ```{=html}
-<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-2-start-->
+<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-2-start-->
 ```
 
 # Type Architecture {#sec:type-architecture}
@@ -434,7 +434,7 @@ exemption, because the template makes neither claim anywhere to
 begin with.
 
 ```{=html}
-<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-2-end-->
+<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-2-end-->
 ```
 
 
@@ -444,7 +444,7 @@ begin with.
 
 
 ```{=html}
-<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-3-start-->
+<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-3-start-->
 ```
 
 # Storage as a Functor {#sec:storage-functor}
@@ -521,7 +521,7 @@ unreachable through the first agent’s public API, not merely unreached in
 the tests that happen to exist.
 
 ```{=html}
-<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-3-end-->
+<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-3-end-->
 ```
 
 
@@ -531,7 +531,7 @@ the tests that happen to exist.
 
 
 ```{=html}
-<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-4-start-->
+<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-4-start-->
 ```
 
 # The Active Inference Framing of the Decision Loop {#sec:active-inference}
@@ -638,7 +638,7 @@ environment, with no shared internal state” framing honest at the code
 level, not just at the level of the manuscript’s prose.
 
 ```{=html}
-<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-4-end-->
+<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-4-end-->
 ```
 
 
@@ -648,7 +648,7 @@ level, not just at the level of the manuscript’s prose.
 
 
 ```{=html}
-<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-5-start-->
+<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-5-start-->
 ```
 
 # Results and Discussion {#sec:results-discussion}
@@ -1395,9 +1395,6 @@ clears its matching null-model baseline overwhelmingly at both seed bases
 (`15/60` vs `1/150`, $p = 2.14\times10^{-8}$ at `seed_base=0`; `14/60` vs
 `0/150`, $p = 7.26\times10^{-9}$ at `seed_base=7000`).
 
-```{=latex}
-\begin{samepage}
-```
 
 **What this does and does not establish.** It does not contradict
 Experiment C’s monotonic-decrease claim about *shape* — that claim is
@@ -1421,9 +1418,6 @@ further; that is named as future work, not silently resolved. Gated by
 `test_wide_condition_clears_the_null_model_baseline_at_both_seed_bases` in
 `test_colony_experiments_extended.py`.
 
-```{=latex}
-\end{samepage}
-```
 
 ### Honesty hedges common to all eleven analyses
 
@@ -1649,9 +1643,9 @@ of ISC-23/24). Re-verified: TLC reports **"Model checking completed. No
 error has been found"** over 494 states generated, 92 distinct states.
 
 **Update — now wired.** `scripts/check_formal_specs.sh` was extended to run
-TLC a second time, against `AntProtocolFaulty.cfg`/`AntProtocolFaulty.tla`,
+TLC a second time on `AntProtocolFaulty.cfg` / `AntProtocolFaulty.tla`,
 immediately after the original `AntProtocol` check, and now a *third* time
-against the negative control `AntProtocolFaultyNegControl.cfg`/`.tla`
+against the negative control `AntProtocolFaultyNegControl.cfg` / `.tla`
 described above (with inverted pass/fail logic) — all three TLC runs plus
 the Lean build must pass for the script to exit zero. Re-verified end to
 end: `lake build` (7 audited + 3 witness theorems, zero `sorry`) → `PASS`; TLC on
@@ -1710,7 +1704,7 @@ not, and neither is gated by a cross-seed-base regression test the way the
 heterogeneity ordering is).
 
 ```{=html}
-<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-5-end-->
+<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-5-end-->
 ```
 
 
@@ -1720,7 +1714,7 @@ heterogeneity ordering is).
 
 
 ```{=html}
-<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-6-start-->
+<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-6-start-->
 ```
 
 # References {#sec:references}
@@ -1735,5 +1729,5 @@ uv run python -m infrastructure.reference.citation.cli validate \
 ```
 
 ```{=html}
-<!--template-web-source-332e355d10c859046ab195563fcaf5439c7646cd361c55c014cb143266ad4d04-6-end-->
+<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-6-end-->
 ```

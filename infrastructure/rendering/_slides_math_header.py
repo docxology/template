@@ -246,6 +246,13 @@ def write_slides_math_header(
         "\\providecommand{\\paragraph}[1]{\\textbf{#1}\\ }\n"
     )
 
+    if accessible_policy is None:
+        snippet_parts.append(
+            "\\AtBeginEnvironment{verbatim}{\\scriptsize}\n"
+            "\\AtBeginEnvironment{Verbatim}{\\scriptsize}\n"
+            "\\AtBeginEnvironment{Highlighting}{\\scriptsize}\n"
+            "\\AtBeginEnvironment{Shaded}{\\scriptsize}\n"
+        )
     if accessible_policy is not None:
         # These declarations intentionally follow the archive defaults above:
         # Beamer applies the later font selection, so the accessible profile

@@ -122,7 +122,7 @@ def test_live_requires_all_real_producers_and_retains_byte_custody(tmp_path, htt
     assert json.loads((path.parent / "synthesis.json").read_text())["paper_id"] == "doi:" + DOI
     assert not (root / "output/data").exists()
     request = json.loads((path.parent / "model_1/request.json").read_text())
-    source = json.loads(request["prompt"].split("SOURCE (bounded excerpt):\n", 1)[1])
+    source = json.loads(request["prompt"].split("SOURCE (bounded excerpt):\n", 1)[1].split("\n\nTask: ", 1)[0])
     assert source == (path.parent / "fulltext.txt").read_text()[:6000]
     choices = request["format"]["properties"]["source_quote"]["enum"]
     assert choices and len(choices) == len(set(choices))
