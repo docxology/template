@@ -651,7 +651,7 @@ jobs:
     name: auxiliary-original (${{ matrix.cell }})
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 8
       matrix: ${{ fromJSON(needs.auxiliary-plan.outputs.matrix) }}
     runs-on: ubuntu-24.04
     # Cold document preparation took 93 minutes. The auxiliary command retains
