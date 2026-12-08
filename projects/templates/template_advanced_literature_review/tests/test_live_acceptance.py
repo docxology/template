@@ -151,7 +151,7 @@ def configure(httpserver, *, wrong_calibration=False, bad_quote=False, status=20
 
     def generation(request):
         invocation = request.json
-        source = json.loads(invocation["prompt"].split("SOURCE (bounded excerpt):\n", 1)[1])
+        source = json.loads(invocation["prompt"].split("SOURCE (bounded excerpt):\n", 1)[1].split("\n\nTask: ", 1)[0])
         labels = invocation["format"]["properties"]["label"]["enum"]
         if labels == ["yes", "no"]:
             label = "no" if "perspective" in source or "no information" in source else "yes"
@@ -255,7 +255,7 @@ def test_all_selected_phases_calibration_classification_and_licensed_text_run(tm
     }
     for index in range(1, 8):
         request = json.loads((path.parent / f"model_{index}/request.json").read_text())
-        source = json.loads(request["prompt"].split("SOURCE (bounded excerpt):\n", 1)[1])
+        source = json.loads(request["prompt"].split("SOURCE (bounded excerpt):\n", 1)[1].split("\n\nTask: ", 1)[0])
         if index <= 4:
             assert source == calibration["cases"][index - 1]["abstract"]
         else:
