@@ -674,5 +674,5 @@ def audit_templates(self) -> Dict[str, List[str]]:
 
 **System Documentation:**
 
-- [`../../../../AGENTS.md`](../../../../AGENTS.md) - system overview
-- [`../../../../docs/usage/markdown-template-guide.md`](../../../../docs/usage/markdown-template-guide.md) - Template usage guide
+- [`../../../../AGENTS.md`](https://github.com/docxology/template/blob/main/AGENTS.md) - system overview
+- [`../../../../docs/usage/markdown-template-guide.md`](https://github.com/docxology/template/blob/main/docs/usage/markdown-template-guide.md) - Template usage guide

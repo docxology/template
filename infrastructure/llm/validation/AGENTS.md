@@ -396,5 +396,5 @@ except ValidationError as e:
 
 **System Documentation:**
 
-- [`../../../AGENTS.md`](../../../AGENTS.md) - system overview
-- [`../../../docs/development/testing/testing-guide.md`](../../../docs/development/testing/testing-guide.md) - Testing and validation guide
+- [`../../../AGENTS.md`](https://github.com/docxology/template/blob/main/AGENTS.md) - system overview
+- [`../../../docs/development/testing/testing-guide.md`](https://github.com/docxology/template/blob/main/docs/development/testing/testing-guide.md) - Testing and validation guide

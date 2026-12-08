@@ -6,7 +6,7 @@
 
 ## TL;DR
 
-- **Off by default for the public canonical exemplars.** No steganographic watermarking in the public exemplars listed in [`docs/_generated/active_projects.md`](../../docs/_generated/active_projects.md) unless explicitly enabled per-project.
+- **Off by default for the public canonical exemplars.** No steganographic watermarking in the public exemplars listed in [`docs/_generated/active_projects.md`](https://github.com/docxology/template/blob/main/docs/_generated/active_projects.md) unless explicitly enabled per-project.
 - **On by default only when an operator opts in** for a specific project (e.g., pre-publication leak attribution of a confidential client deliverable).
 - **The threat model below is the only thing this feature does.** Anything else (DRM, reader tracking, surveillance) is **explicitly out of scope** and not supported.
 
@@ -29,7 +29,7 @@ The feature operates on the assumption that:
 - **Not DRM.** No attempt to prevent copying, printing, screenshotting, or quoting.
 - **Not reader tracking.** No phone-home, no network call, no identifier transmitted when the PDF is opened.
 - **Not surveillance of public-facing scientific work.** Public exemplars and published-via-Zenodo PDFs do not carry watermarks by default; the feature is for unpublished / pre-publication / client deliverables only.
-- **Not robust against deliberate adversarial laundering.** A determined adversary can print the PDF to paper, OCR it back, re-typeset it, or pass it through a re-renderer (Ghostscript, print-to-PDF, etc.). The watermarking survives **casual redistribution** of the original PDF, not motivated re-creation. This is by design; stronger guarantees would require shifting to claim-level provenance (see [`docs/maintenance/regression-testing.md`](../../docs/maintenance/regression-testing.md) for the long-term direction).
+- **Not robust against deliberate adversarial laundering.** A determined adversary can print the PDF to paper, OCR it back, re-typeset it, or pass it through a re-renderer (Ghostscript, print-to-PDF, etc.). The watermarking survives **casual redistribution** of the original PDF, not motivated re-creation. This is by design; stronger guarantees would require shifting to claim-level provenance (see [`docs/maintenance/regression-testing.md`](https://github.com/docxology/template/blob/main/docs/maintenance/regression-testing.md) for the long-term direction).
 - **Not a substitute for proper access control.** If a document is sensitive enough that leakage is unacceptable, the document should not be distributed in PDF form at all.
 
 ## Threat scenarios in scope
@@ -59,7 +59,7 @@ Failure to disclose makes this feature a surveillance tool. **Don't do that.** T
 - **Probably survives:** PDF/A conversion, font subsetting, simple metadata-strip tools that target obvious metadata fields (provenance is also embedded in less-obvious places)
 - **Does not reliably survive:** print-to-PDF, Ghostscript re-rendering, OCR + retypesetting, screenshot-based copying, deliberate metadata sanitization with a tool designed for that purpose, conversion to a different format (HTML, EPUB, etc.) and back
 
-If you need robustness against the second list, you have a different problem and this is not the right tool. Consider claim-level cryptographic provenance instead (the long-term direction this repo is moving in — see the Stage 14 executable-bundle design at [`docs/maintenance/stage-10-executable-bundle.md`](../../docs/maintenance/stage-10-executable-bundle.md)).
+If you need robustness against the second list, you have a different problem and this is not the right tool. Consider claim-level cryptographic provenance instead (the long-term direction this repo is moving in — see the Stage 14 executable-bundle design at [`docs/maintenance/stage-10-executable-bundle.md`](https://github.com/docxology/template/blob/main/docs/maintenance/stage-10-executable-bundle.md)).
 
 ## Cryptographic primitives
 
@@ -90,6 +90,6 @@ A multi-decade-viability World Threat Model run on 2026-05-20 surfaced this feat
 ## Related
 
 - [`infrastructure/steganography/README.md`](README.md) — feature overview
-- [`docs/security/steganography.md`](../../docs/security/steganography.md) — security context
-- [`STATUS.md`](../../STATUS.md) — verification cadence for this subsystem
-- [`docs/maintenance/regression-testing.md`](../../docs/maintenance/regression-testing.md) — the long-term direction for claim-level provenance
+- [`docs/security/steganography.md`](https://github.com/docxology/template/blob/main/docs/security/steganography.md) — security context
+- [`STATUS.md`](https://github.com/docxology/template/blob/main/STATUS.md) — verification cadence for this subsystem
+- [`docs/maintenance/regression-testing.md`](https://github.com/docxology/template/blob/main/docs/maintenance/regression-testing.md) — the long-term direction for claim-level provenance

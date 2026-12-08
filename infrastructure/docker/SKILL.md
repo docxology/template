@@ -22,11 +22,11 @@ Containerization assets for running the template in a consistent environment.
 
 ## Integration Points
 
-- Referenced by [`docs/CLOUD_DEPLOY.md`](../../docs/CLOUD_DEPLOY.md) for headless and container deployment
+- Referenced by [`docs/CLOUD_DEPLOY.md`](https://github.com/docxology/template/blob/main/docs/CLOUD_DEPLOY.md) for headless and container deployment
 - Invoked directly via `docker build` / `docker compose` (not wired into the default Python pipeline stages)
 
 ## See Also
 
-- [`docs/CLOUD_DEPLOY.md`](../../docs/CLOUD_DEPLOY.md)
+- [`docs/CLOUD_DEPLOY.md`](https://github.com/docxology/template/blob/main/docs/CLOUD_DEPLOY.md)
 - [`infrastructure/docker/Dockerfile`](Dockerfile)
 - [`infrastructure/docker/docker-compose.yml`](docker-compose.yml)

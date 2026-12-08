@@ -62,4 +62,4 @@ uv run python -m infrastructure.sia.cli inspect-run RUN_SUMMARY_JSON
 ## See Also
 
 - [`../autoresearch/AGENTS.md`](../autoresearch/AGENTS.md) — readiness loop (distinct concern)
-- [`../../projects/templates/template_sia/AGENTS.md`](../../projects/templates/template_sia/AGENTS.md)
+- [`../../projects/templates/template_sia/AGENTS.md`](https://github.com/docxology/template/blob/main/projects/templates/template_sia/AGENTS.md)
