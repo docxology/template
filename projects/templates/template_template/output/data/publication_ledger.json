@@ -32,6 +32,17 @@
       "sandbox": false,
       "tag": "v1.0.9",
       "timestamp": "2026-06-27T20:51:22.916325+00:00"
+    },
+    {
+      "doi": "10.5281/zenodo.24987671",
+      "dry_run": false,
+      "github_release_url": "https://github.com/docxology/template_template/releases/tag/v2.0.0",
+      "github_repo": "docxology/template_template",
+      "pairing_valid": true,
+      "pdf_sha256": "ca30ec301ff7026bde57f88b384f7483774520e092039cf83208b360113eebe0",
+      "sandbox": false,
+      "tag": "v2.0.0",
+      "timestamp": "2026-12-08T21:47:13.614176+00:00"
     }
   ],
   "schema": "template-publication-ledger-v1"
