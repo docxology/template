@@ -66,7 +66,7 @@
     {
       "contract_match": true,
       "path": "output/pdf/template_autoscientists_combined.pdf",
-      "sha256": "80203417313c867f68efb48872a4928c9696674ca7757cb8bb36811cbf38d8cb",
+      "sha256": "b6ddce62254b836c9f00bc067d3d932999e60e659663f4c0a87c46b2a3c98a0f",
       "size_bytes": 266759,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,

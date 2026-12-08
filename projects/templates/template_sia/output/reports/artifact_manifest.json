@@ -147,8 +147,8 @@
     {
       "contract_match": true,
       "path": "output/pdf/template_sia_combined.pdf",
-      "sha256": "7d6579e6e556378022f9635f5466a7b7b9cb47a602c9191e4e3e7709ccf57973",
-      "size_bytes": 204611,
+      "sha256": "5fb270c68dc4ef1ee0cb4f117dcfb1a0269d34a9ca0857802c5387a546390eec",
+      "size_bytes": 204609,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
       "timestamp": ""

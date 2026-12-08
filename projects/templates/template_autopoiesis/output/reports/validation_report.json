@@ -227,16 +227,16 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 3.6402759552001953
+      "total_size_mb": 3.6411123275756836
     },
     "figures": {
       "files": 19,
-      "size_mb": 0.49598217010498047
+      "size_mb": 0.4964008331298828
     },
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 0.6159076690673828
+      "size_mb": 0.6163253784179688
     },
     "stable_inventory": {
       "categories": {
@@ -250,7 +250,7 @@
         },
         "figures": {
           "files": 19,
-          "size_bytes": 520075
+          "size_bytes": 520514
         },
         "manuscript": {
           "files": 11,
@@ -258,7 +258,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 645826
+          "size_bytes": 646264
         },
         "reports": {
           "files": 3,
@@ -271,7 +271,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 128,
-      "total_size_bytes": 3817106
+      "total_size_bytes": 3817983
     }
   },
   "recommendations": [],
@@ -282,11 +282,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-07T01:16:24Z",
+  "timestamp": "2026-12-08T00:12:51Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "9f52a15c16eb2530f46888bc6dbd42c8259ce9d3372c1f50c2e681a9de7e791e",
+      "sha256": "30358a8f675a403a0cfccdd4df89ed4132bd7be5d92ab2e0562b5c5cf1fd042e",
       "size_bytes": 41039
     },
     "combined_manuscript": {
@@ -356,15 +356,15 @@
       },
       "output": {
         "file_count": 128,
-        "sha256": "bfbf846ae66229352a3e820702bbef5dc15259d22188bab11648ace144f1c635"
+        "sha256": "dc48a884f939b89cecb97d9e8a91837b2b1fe744e28bbc96d87fd8332938fab4"
       },
       "source": {
         "file_count": 64,
         "sha256": "6e2e33ac804eb131d3220fa41bfa92c5521a3045d6ff2f2e7b1a524617e1186d"
       },
       "stage": {
-        "file_count": 1788,
-        "sha256": "29c3322a877d4dfe916621806ffe7f0d8e5869357c047f60e397273e6cd768e8"
+        "file_count": 1789,
+        "sha256": "501a3ac9ac39c4ec429866c9b40138c4332b59c4e74751420c646d8609d29d91"
       }
     },
     "project": "templates/template_autopoiesis",
