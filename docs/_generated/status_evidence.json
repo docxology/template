@@ -4,12 +4,12 @@
       "command": "`./run.sh --pipeline --project templates/template_code_project --mode core --skip-infra`",
       "health": "\ud83d\udfe1 Platform 4 acceptance pending",
       "id": "STATUS-PIPELINE-1",
-      "last_verified": "2026-05-21",
+      "last_verified": "2026-12-08",
       "mode": "manual",
       "receipt": "docs/_generated/status_evidence.json",
       "subsystem": "Pipeline orchestration (`infrastructure/orchestration/`)",
-      "verification_scope": "Last accepted pre-Platform-4 check retained unchanged in [history](docs/maintenance/subsystem-status-history.md). Fresh candidate acceptance remains required.",
-      "verified_by": "Daniel"
+      "verification_scope": "`./run.sh --pipeline --project templates/template_code_project --mode core --skip-infra` ran all stages to completion (307 deliverables copied); pre-Platform-4 history retained in [history](docs/maintenance/subsystem-status-history.md). Fresh hosted candidate acceptance remains required.",
+      "verified_by": "Codex (agent session)"
     },
     {
       "command": "`uv run python scripts/pipeline/stage_01_test.py --infra-only --profile release`",
@@ -26,23 +26,23 @@
       "command": "`uv run python scripts/pipeline/stage_03_render.py --project templates/template_code_project`",
       "health": "\ud83d\udfe1 Platform 4 acceptance pending",
       "id": "STATUS-PDF-RENDER-1",
-      "last_verified": "2026-05-21",
+      "last_verified": "2026-12-08",
       "mode": "manual",
       "receipt": "docs/_generated/status_evidence.json",
       "subsystem": "PDF rendering (`infrastructure/rendering/`)",
-      "verification_scope": "Last accepted pre-Platform-4 check retained unchanged in [history](docs/maintenance/subsystem-status-history.md). Fresh candidate acceptance remains required.",
-      "verified_by": "Daniel"
+      "verification_scope": "`uv run python scripts/pipeline/stage_03_render.py --project templates/template_code_project` rendered PDF, HTML, slides, DOCX, and EPUB cleanly; pre-Platform-4 history retained in [history](docs/maintenance/subsystem-status-history.md). Fresh hosted candidate acceptance remains required.",
+      "verified_by": "Codex (agent session)"
     },
     {
       "command": "`uv run python scripts/pipeline/stage_04_validate.py --project templates/template_code_project`",
       "health": "\ud83d\udfe1 Platform 4 acceptance pending",
       "id": "STATUS-OUTPUT-VALIDATION-1",
-      "last_verified": "2026-05-21",
+      "last_verified": "2026-12-08",
       "mode": "automated",
       "receipt": "docs/_generated/status_evidence.json",
       "subsystem": "Output validation (`infrastructure/validation/`)",
-      "verification_scope": "Last accepted pre-Platform-4 check retained unchanged in [history](docs/maintenance/subsystem-status-history.md). Fresh candidate acceptance remains required.",
-      "verified_by": "Daniel"
+      "verification_scope": "`uv run python scripts/pipeline/stage_04_validate.py --project templates/template_code_project` validated rendered provenance cleanly and strict publication outputs passed across all public exemplars; pre-Platform-4 history retained in [history](docs/maintenance/subsystem-status-history.md). Fresh hosted candidate acceptance remains required.",
+      "verified_by": "Codex (agent session)"
     },
     {
       "command": "`uv run pytest tests/infra_tests/llm -m requires_ollama -q`",
@@ -59,12 +59,12 @@
       "command": "`STEGANOGRAPHY_DETERMINISTIC=1 ./secure_run.sh --steganography-only --project template_code_project`",
       "health": "\ud83d\udfe1 Platform 4 acceptance pending",
       "id": "STATUS-STEGANOGRAPHY-1",
-      "last_verified": "2026-05-21",
+      "last_verified": "2026-12-08",
       "mode": "manual",
       "receipt": "docs/_generated/status_evidence.json",
       "subsystem": "Steganography (`infrastructure/steganography/`)",
-      "verification_scope": "Last accepted pre-Platform-4 check retained unchanged in [history](docs/maintenance/subsystem-status-history.md). Fresh candidate acceptance remains required.",
-      "verified_by": "Daniel"
+      "verification_scope": "`STEGANOGRAPHY_DETERMINISTIC=1 ./secure_run.sh --steganography-only --project template_code_project` watermarked the combined PDF and emitted its hash manifest cleanly; pre-Platform-4 history retained in [history](docs/maintenance/subsystem-status-history.md). Fresh hosted candidate acceptance remains required.",
+      "verified_by": "Codex (agent session)"
     },
     {
       "command": "`uv run python scripts/runner/archive_publication.py --project templates/template_code_project --providers software_heritage`",
@@ -81,44 +81,44 @@
       "command": "`uv run python scripts/audit/check_tracked_all.py`",
       "health": "\ud83d\udfe1 Platform 4 acceptance pending",
       "id": "STATUS-CONFIDENTIALITY-1",
-      "last_verified": "2026-05-21",
+      "last_verified": "2026-12-08",
       "mode": "automated",
       "receipt": "docs/_generated/status_evidence.json",
       "subsystem": "Confidentiality invariant (`scripts/audit/check_tracked_all.py` + `.gitignore` + pre-push + symlink boundary)",
-      "verification_scope": "Last accepted pre-Platform-4 check retained unchanged in [history](docs/maintenance/subsystem-status-history.md). Fresh candidate acceptance remains required.",
-      "verified_by": "Daniel"
+      "verification_scope": "`uv run python scripts/audit/check_tracked_all.py` reported projects, fonds, tools, and rules clean on the v5.2.0 candidate tree; pre-Platform-4 history retained in [history](docs/maintenance/subsystem-status-history.md).",
+      "verified_by": "Codex (agent session)"
     },
     {
       "command": "`uv run python scripts/docgen/active_projects.py --check`",
       "health": "\ud83d\udfe1 Platform 4 acceptance pending",
       "id": "STATUS-DISCOVERY-1",
-      "last_verified": "2026-05-20",
+      "last_verified": "2026-12-08",
       "mode": "automated",
       "receipt": "docs/_generated/status_evidence.json",
       "subsystem": "Multi-project discovery (`infrastructure/project/discovery.py`)",
-      "verification_scope": "Last accepted pre-Platform-4 check retained unchanged in [history](docs/maintenance/subsystem-status-history.md). Fresh candidate acceptance remains required.",
-      "verified_by": "Daniel"
+      "verification_scope": "`uv run python scripts/docgen/active_projects.py --check` verified the canonical public roster against `docs/_generated/active_projects.md`; pre-Platform-4 history retained in [history](docs/maintenance/subsystem-status-history.md).",
+      "verified_by": "Codex (agent session)"
     },
     {
       "command": "`STEGANOGRAPHY_DETERMINISTIC=1 ./secure_run.sh --steganography-only --project template_code_project`",
       "health": "\ud83d\udfe1 Platform 4 acceptance pending",
       "id": "STATUS-SECURE-RUN-1",
-      "last_verified": "2026-05-21",
+      "last_verified": "2026-12-08",
       "mode": "manual",
       "receipt": "docs/_generated/status_evidence.json",
       "subsystem": "Secure-run subcommand (`secure_run.sh`, `infrastructure.orchestration secure`)",
-      "verification_scope": "Last accepted pre-Platform-4 check retained unchanged in [history](docs/maintenance/subsystem-status-history.md). Fresh candidate acceptance remains required.",
-      "verified_by": "Daniel"
+      "verification_scope": "Deterministic `--steganography-only --project template_code_project` smoke completed cleanly through `infrastructure.orchestration secure`; pre-Platform-4 history retained in [history](docs/maintenance/subsystem-status-history.md). Fresh hosted candidate acceptance remains required.",
+      "verified_by": "Codex (agent session)"
     },
     {
       "command": "`uv run python scripts/audit/check_public_template_contract.py --strict`",
       "health": "\ud83d\udfe1 Platform 4 acceptance pending",
       "id": "STATUS-CI-MATRIX-1",
-      "last_verified": "2026-09-28",
+      "last_verified": "2026-12-08",
       "mode": "external",
       "receipt": "docs/_generated/status_evidence.json",
       "subsystem": "CI matrix (`.github/workflows/ci.yml`)",
-      "verification_scope": "Python 3.14\u20133.15 source and installed-package matrices are declared for Platform 4. Earlier hosted receipts remain in history; an exact-revision hosted acceptance run is still required.",
+      "verification_scope": "`uv run python scripts/audit/check_public_template_contract.py --strict` passed with zero findings across the public roster; Python 3.14\u20133.15 source and installed-package matrices remain pending exact-revision hosted acceptance.",
       "verified_by": "Codex (agent session)"
     },
     {
@@ -177,37 +177,48 @@
       "verified_by": "Codex (agent session)"
     },
     {
+      "command": "`uv run --no-sync --offline python scripts/audit/check_release_versions.py`",
+      "health": "\ud83d\udfe1 Exact-source acceptance required",
+      "id": "STATUS-ROOT-RELEASE-5",
+      "last_verified": "2026-12-06",
+      "mode": "manual",
+      "receipt": "docs/_generated/status_evidence.json",
+      "subsystem": "Root 5.2.0 release candidate",
+      "verification_scope": "Version identity and exemplar configuration checks passed for Root and all canonical public exemplars at `8de1f14c`. GitHub listed [v5.0.0](https://github.com/docxology/template/releases/tag/v5.0.0) as the latest published release. The [release boundary](docs/maintenance/release-boundary.md) records the exact-source acceptance and publication requirements.",
+      "verified_by": "docxology"
+    },
+    {
       "command": "`uv run python -m infrastructure.skills check`",
       "health": "\ud83d\udfe1 Platform 4 acceptance pending",
       "id": "STATUS-SKILLS-1",
-      "last_verified": "2026-07-15",
+      "last_verified": "2026-12-08",
       "mode": "automated",
       "receipt": "docs/_generated/status_evidence.json",
       "subsystem": "Skills manifest (`infrastructure/skills/`)",
-      "verification_scope": "Last accepted pre-Platform-4 check retained unchanged in [history](docs/maintenance/subsystem-status-history.md). Fresh candidate acceptance remains required.",
-      "verified_by": "Daniel (agent session)"
+      "verification_scope": "`uv run python -m infrastructure.skills check` passed; pre-Platform-4 history retained in [history](docs/maintenance/subsystem-status-history.md).",
+      "verified_by": "Codex (agent session)"
     },
     {
       "command": "`uv run pytest tests/regression/ -q --no-cov --timeout=120`",
       "health": "\ud83d\udfe1 Platform 4 acceptance pending",
       "id": "STATUS-REGRESSION-1",
-      "last_verified": "2026-07-15",
+      "last_verified": "2026-12-08",
       "mode": "external",
       "receipt": "docs/_generated/status_evidence.json",
       "subsystem": "Regression tests (`tests/regression/`)",
-      "verification_scope": "Last accepted pre-Platform-4 check retained unchanged in [history](docs/maintenance/subsystem-status-history.md). Fresh candidate acceptance remains required.",
-      "verified_by": "Daniel (agent session)"
+      "verification_scope": "`uv run pytest tests/regression/ -q --no-cov --timeout=120` passed all source-rederived claim-binding regression checks after updating stale `template_code_project` pins to the compacted config; pre-Platform-4 history retained in [history](docs/maintenance/subsystem-status-history.md).",
+      "verified_by": "Codex (agent session)"
     },
     {
       "command": "`uv run pytest projects/templates/template_autoresearch_project/tests -q --no-cov --timeout=120`",
       "health": "\ud83d\udfe1 Platform 4 acceptance pending",
       "id": "STATUS-AUTORESEARCH-1",
-      "last_verified": "2026-06-13",
+      "last_verified": "2026-12-08",
       "mode": "automated",
       "receipt": "docs/_generated/status_evidence.json",
       "subsystem": "AutoResearch exemplar (`projects/templates/template_autoresearch_project/`)",
-      "verification_scope": "Last accepted pre-Platform-4 check retained unchanged in [history](docs/maintenance/subsystem-status-history.md). Fresh candidate acceptance remains required.",
-      "verified_by": "Codex"
+      "verification_scope": "`uv run pytest projects/templates/template_autoresearch_project/tests -q --no-cov --timeout=120` passed cleanly; pre-Platform-4 history retained in [history](docs/maintenance/subsystem-status-history.md). Fresh hosted candidate acceptance remains required.",
+      "verified_by": "Codex (agent session)"
     },
     {
       "command": "`uv run pytest tests/infra_tests/rendering/test_slides_accessibility.py -m slow -q --no-cov --timeout=120`",
@@ -223,5 +234,5 @@
   ],
   "schema_version": "template-status-evidence/v1",
   "source_path": "STATUS.md",
-  "source_sha256": "5cb806c8ab899475523e56d84a9bc5afd62369301943c6a39040274c93af5c54"
+  "source_sha256": "53931c6657abb801451f6a04bd902f69f3e7dc70b9fb6850ba78ad3b32c37630"
 }

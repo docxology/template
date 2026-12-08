@@ -1,0 +1,15 @@
+classDiagram
+    class SearchQuery
+    class Paper
+    class SearchResult
+    class BibEntry
+    class BibDatabase
+    class LiteratureRunArtifacts
+    class ManuscriptVariables
+    class SynthesisResult
+
+    SearchResult --> SearchQuery
+    SearchResult --> "*" Paper
+    LiteratureRunArtifacts --> SearchResult
+    LiteratureRunArtifacts --> "*" BibEntry : via paper_to_bibentry
+    BibDatabase --> "*" BibEntry

@@ -159,7 +159,7 @@ def build_source_glyph_scene(
         catalog[name] = source_font
         blockers.extend(source_font["blockers"])
     width, height = dom["width"], max(900, dom["height"])
-    if type(width) is not int or width not in {390, 1280} or type(height) is not int or height > 30000:
+    if type(width) is not int or width not in {390, 1280} or type(height) is not int or height > 250000:
         raise ValueError("source glyph reference exceeds existing native viewport bounds")
     faces: dict[str, str] = {}
     spans = []

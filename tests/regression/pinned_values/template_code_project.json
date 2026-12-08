@@ -32,22 +32,22 @@
       "script": "PYTHONPATH=projects/templates/template_code_project uv run python - <<'PY' ... run_convergence_experiment(...)"
     },
     "opt_results_max_iterations": {
-      "commit": "b85f2753",
-      "date": "2026-06-13",
-      "reason": "Maximum iteration count in the configured optimization result table.",
-      "script": "PYTHONPATH=projects/templates/template_code_project uv run python - <<'PY' ... run_convergence_experiment(...)"
+      "commit": "ace0b977e",
+      "date": "2026-12-08",
+      "reason": "Updated after ace0b977e compacted experiment.step_sizes to [0.25, 1.0, 1.5, 2.5] and max_iterations to 80.",
+      "script": "PYTHONPATH=.:projects/templates/template_code_project/src .venv/bin/python - <<'PY' ... run_convergence_experiment(...)"
     },
     "opt_results_mean_iterations_rounded": {
-      "commit": "f9f0f3f7e",
-      "date": "2026-07-20",
-      "reason": "Updated after finite-state termination prevents the unstable row from running to the old iteration cap.",
-      "script": "PYTHONPATH=projects/templates/template_code_project uv run python - <<'PY' ... run_convergence_experiment(...)"
+      "commit": "ace0b977e",
+      "date": "2026-12-08",
+      "reason": "Updated after ace0b977e compacted experiment.step_sizes to [0.25, 1.0, 1.5, 2.5] and max_iterations to 80.",
+      "script": "PYTHONPATH=.:projects/templates/template_code_project/src .venv/bin/python - <<'PY' ... run_convergence_experiment(...)"
     },
     "opt_results_num_converged": {
-      "commit": "b85f2753",
-      "date": "2026-06-13",
-      "reason": "Count of configured step sizes whose gradient norm met the convergence tolerance.",
-      "script": "PYTHONPATH=projects/templates/template_code_project uv run python - <<'PY' ... run_convergence_experiment(...)"
+      "commit": "ace0b977e",
+      "date": "2026-12-08",
+      "reason": "Updated after ace0b977e compacted experiment.step_sizes to [0.25, 1.0, 1.5, 2.5] and max_iterations to 80.",
+      "script": "PYTHONPATH=.:projects/templates/template_code_project/src .venv/bin/python - <<'PY' ... run_convergence_experiment(...)"
     }
   },
   "solution_accuracy_target_solution": {
@@ -97,34 +97,34 @@
   "opt_results_max_iterations": {
     "manuscript_section": "manuscript/03_results.md / Performance Metrics Summary",
     "claim_text": "Largest iteration count recorded: {{RESULT_MAX_ITERATIONS}}",
-    "value": 1000,
+    "value": 80,
     "abs_tolerance": 0,
     "verifier_function": "src.analysis.experiments.run_convergence_experiment",
     "verifier_args": {"source": "projects/templates/template_code_project/manuscript/config.yaml"},
-    "pinned_on": "2026-06-13",
+    "pinned_on": "2026-12-08",
     "pinned_by": "Codex",
-    "pinned_at_commit": "b85f2753"
+    "pinned_at_commit": "ace0b977e"
   },
   "opt_results_mean_iterations_rounded": {
     "manuscript_section": "manuscript/03_results.md / Computational Performance",
     "claim_text": "Convergence: Fastest at alpha = {{RESULT_BEST_STEP_SIZE}} ({{RESULT_MIN_ITERATIONS}} iteration), average {{RESULT_AVG_ITERATIONS}} iterations",
-    "value": 351,
+    "value": 43,
     "abs_tolerance": 0,
     "verifier_function": "src.analysis.experiments.run_convergence_experiment",
     "verifier_args": {"source": "projects/templates/template_code_project/manuscript/config.yaml"},
-    "pinned_on": "2026-07-20",
+    "pinned_on": "2026-12-08",
     "pinned_by": "Codex",
-    "pinned_at_commit": "f9f0f3f7e"
+    "pinned_at_commit": "ace0b977e"
   },
   "opt_results_num_converged": {
     "manuscript_section": "manuscript/03_results.md / Solution Accuracy",
-    "claim_text": "{{RESULT_NUM_CONVERGED}} of {{CONFIG_NUM_STEP_SIZES}} tested step sizes achieved the analytical optimum within numerical precision.",
-    "value": 4,
+    "claim_text": "{{RESULT_NUM_CONVERGED}} of {{CONFIG_NUM_STEP_SIZES}} tested step sizes satisfied the configured gradient tolerance.",
+    "value": 3,
     "abs_tolerance": 0,
     "verifier_function": "src.analysis.experiments.run_convergence_experiment",
     "verifier_args": {"source": "projects/templates/template_code_project/manuscript/config.yaml"},
-    "pinned_on": "2026-06-13",
+    "pinned_on": "2026-12-08",
     "pinned_by": "Codex",
-    "pinned_at_commit": "b85f2753"
+    "pinned_at_commit": "ace0b977e"
   }
 }

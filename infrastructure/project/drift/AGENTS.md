@@ -11,7 +11,16 @@ Template drift detection for public canonical exemplar projects (`PUBLIC_PROJECT
 - `run_drift_checks`, `print_human_report` / `print_github_report`, `exit_code_for_report` in `runner.py` — run checks over the exemplar roster (default `PUBLIC_PROJECT_NAMES`) and format/exit the report
 - `PROJECT_CHECKS` / `REPO_CHECKS` tuples and `run_project_checks` / `run_repo_checks` in `registry.py` — single import surface aggregating every check callable
 - Per-exemplar structural and documentation `check_*` functions in `checks_exemplar.py` — function-name, coverage-floor, dead-link, test-class, `__all__`, required-files, signpost, and config-example-parity checks.
-- Publication-specific checks in `checks_publication.py`, including `check_publication_index_completeness` (canonical public templates require a standalone guide; an exemplar missing its guide page or naming a nonexistent one must fail this drift checke, synchronized identity block, three metadata sidecars, DOI pair, repository, and valid declared mirror URLs), `check_publication_metadata_consistency`, `check_pyproject_publication_consistency` (each exemplar's `[project]` `version` and `authors` must agree with its `CITATION.cff`, normalising PEP 440 equivalents such as `0.1` / `0.1.0` — added because the other publication checks never read `pyproject.toml`, so version and author drift there survived every gate), and `check_metadata_export_current` (tracked `CITATION.cff` / `.zenodo.json` / `codemeta.json` must agree with `manuscript/config.yaml` on authorship names, ORCIDs, and concept DOI — expectations re-derived via `infrastructure.publishing.metadata_export`);
+- `check_publication_index_completeness` requires a canonical exemplar's
+  `STANDALONE.md` and generated identity block. Published exemplars also require
+  the three metadata sidecars, their DOI pair, and their GitHub repository.
+  Optional mirror URLs must use a supported publication platform.
+- `check_publication_metadata_consistency` checks publication identity across
+  surfaces. `check_pyproject_publication_consistency` compares the package
+  version and authors with `CITATION.cff` using PEP 440 version normalization.
+- `check_metadata_export_current` re-derives authors, ORCIDs, and the concept DOI
+  from `manuscript/config.yaml` through `infrastructure.publishing.metadata_export`
+  and compares them with tracked `CITATION.cff`, `.zenodo.json`, and `codemeta.json`.
 Any exemplar missing a required file, carrying a dead link, or claiming a coverage floor lower than reality is detected and reported as a drift failure.
 Enforcement detail: an exemplar whose publication guide omits any required element is flagged as a finding by `check_publication_index_completeness`.
   any ERROR finding makes `exit_code_for_report` exit non-zero, so publication
@@ -29,7 +38,7 @@ Enforcement detail: an exemplar whose publication guide omits any required eleme
 | `projects/{name}/scripts/` | ≥120 lines with non-trivial helpers | ≥200 lines with ≥3 non-trivial functions or compute imports |
 | `scripts/` (repo root) | — | ≥200 lines with ≥3 non-trivial functions or numpy/matplotlib/scipy imports |
 
-Exempt: `_`-prefixed files, `fixtures/`, subprocess schedulers (`run_all.py`, `regression_gate.py`, `build_lean.py`, `build_mathlib_proofs.py`, …).
+Exempt paths include `_`-prefixed files, `fixtures/` directories within the scanned scripts tree, and subprocess schedulers (`run_all.py`, `regression_gate.py`, `build_lean.py`, `build_mathlib_proofs.py`, …).
 
 ## Tests
 

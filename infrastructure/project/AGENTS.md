@@ -136,7 +136,7 @@ Single source of truth for which projects are public and which paths CI checks. 
 
 `orchestration/cli.py` calls the private-projects sidecar symlink sync on `run.sh`
 and `python -m infrastructure.orchestration` unless `TEMPLATE_SKIP_LINK_SYNC=1`.
-The projects guide describes the [sidecar lifecycle](../../projects/AGENTS.md#project-lifecycle).
+The projects guide describes the [sidecar lifecycle](https://github.com/docxology/template/blob/main/projects/AGENTS.md#project-lifecycle).
 
 - `LIFECYCLE_LINK_DIRS: dict[str, str]` - maps private sidecar subdirs to their `projects/<subfolder>/` link targets (`working/*` → `projects/working/*`, `archive/*` → `projects/archive/*`, optional `active/*`)
 - `private_projects_root(repo_root)` - resolve the sidecar root (env `TEMPLATE_PRIVATE_PROJECTS_ROOT` or `.private_projects_root`, default sibling `../projects`)

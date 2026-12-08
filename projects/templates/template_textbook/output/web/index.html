@@ -541,6 +541,24 @@ figcaption {
   figure img {
     width: 100% !important;
   }
+
+  .table-scroll > table {
+    table-layout: fixed;
+    width: 100%;
+  }
+
+  th, td {
+    padding: 4px 5px;
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  th code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
 }
 
 @media (max-width: 800px) {
@@ -548,6 +566,13 @@ figcaption {
     width: 100%;
     max-width: 100vw;
     margin: 0 auto;
+  }
+}
+
+@media screen and (max-width: 800px) {
+  /* Keep resized figures proportional when the reading column constrains their width. */
+  figure img:not(table img) {
+    height: auto !important;
   }
 }
 
@@ -7789,9 +7814,9 @@ Syntax:</p>
 <div class="sourceCode" id="cb36"><pre
 class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="al">![Caption for an audio clip.](../assets/media/clip.mp3)</span></span>
 <span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a><span class="al">![Caption for a video.](../assets/media/demo.mp4)</span>{width=70%}</span></code></pre></div>
-<p>A downloadable data file lives at <a
-href="https://github.com/docxology/template/blob/main/projects/templates/template_textbook/manuscript/assets/data/sample_dataset.csv"><code>assets/data/sample_dataset.csv</code></a>;
-a four-row excerpt appears below:</p>
+<p>A downloadable data file lives at
+<code>manuscript/assets/data/sample_dataset.csv</code>; a four-row
+excerpt appears below:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 15: Four-row excerpt from assets/data/sample_dataset.csv ."><table id="tbl:gallery_data" data-responsive-table="true">
 <caption>Table 15: Four-row excerpt from
 <code>assets/data/sample_dataset.csv</code>.</caption>

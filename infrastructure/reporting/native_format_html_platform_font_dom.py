@@ -27,7 +27,7 @@ def collect_platform_font_usage(client: FontDevTools, session: str, dom: dict[st
     """
     _remaining(deadline)
     rows = dom.get("text")
-    if not isinstance(rows, list) or len(rows) > 200000:
+    if not isinstance(rows, list) or len(rows) > 400000:
         raise ValueError("actual font observations exceed the existing text census bound")
     client.call("DOM.enable", session=session)
     client.call("CSS.enable", session=session)
@@ -53,7 +53,7 @@ def collect_platform_font_usage(client: FontDevTools, session: str, dom: dict[st
                     or not isinstance(font.get("postScriptName"), str)
                     or type(font.get("isCustomFont")) is not bool
                     or type(font.get("glyphCount")) not in {int, float}
-                    or not 0 < font["glyphCount"] <= 200000
+                    or not 0 < font["glyphCount"] <= 400000
                 ):
                     raise ValueError("actual CDP platform font row is malformed")
             row["platform_fonts"] = fonts

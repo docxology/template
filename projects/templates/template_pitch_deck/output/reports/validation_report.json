@@ -40,7 +40,7 @@
           "file_count": 9,
           "largest_file": "coverage_by_exemplar.png",
           "largest_file_path": "figures/coverage_by_exemplar.png",
-          "size_mb": "0.38"
+          "size_mb": "0.37"
         },
         "llm": {
           "exists": false,
@@ -57,14 +57,14 @@
           "file_count": 7,
           "largest_file": "template_template_pitch_long.pdf",
           "largest_file_path": "pdf/template_template_pitch_long.pdf",
-          "size_mb": "1.36"
+          "size_mb": "1.38"
         },
         "pptx": {
           "exists": true,
           "file_count": 6,
           "largest_file": "template_template_pitch_long.pptx",
           "largest_file_path": "pptx/template_template_pitch_long.pptx",
-          "size_mb": "1.17"
+          "size_mb": "1.22"
         },
         "release_bundle": {
           "exists": true,
@@ -120,7 +120,7 @@
         "critical": [],
         "info": [],
         "warning": [
-          "Combined PDF is unusually small: 0.08 MB"
+          "Combined PDF is unusually small: 0.06 MB"
         ]
       },
       "recommendations": [],
@@ -129,7 +129,7 @@
           "combined_pdf": {
             "exists": true,
             "readable": true,
-            "size_mb": 0.08
+            "size_mb": 0.06
           },
           "data": {
             "exists": true,
@@ -159,7 +159,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 0.38
+            "size_mb": 0.37
           },
           "llm": {
             "exists": false,
@@ -181,7 +181,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 1.36
+            "size_mb": 1.38
           },
           "pptx": {
             "exists": true,
@@ -189,7 +189,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 1.17
+            "size_mb": 1.22
           },
           "release_bundle": {
             "exists": true,
@@ -242,21 +242,21 @@
         "issues": [],
         "missing_files": [],
         "suspicious_sizes": [
-          "Combined PDF is unusually small: 0.08 MB"
+          "Combined PDF is unusually small: 0.06 MB"
         ],
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 5.182613372802734
+      "total_size_mb": 5.258008003234863
     },
     "figures": {
       "files": 9,
-      "size_mb": 0.37664031982421875
+      "size_mb": 0.3740968704223633
     },
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 7,
-      "size_mb": 1.3558940887451172
+      "size_mb": 1.379751205444336
     },
     "stable_inventory": {
       "categories": {
@@ -266,15 +266,15 @@
         },
         "figures": {
           "files": 9,
-          "size_bytes": 394936
+          "size_bytes": 392269
         },
         "pdf": {
           "files": 7,
-          "size_bytes": 1421758
+          "size_bytes": 1446774
         },
         "pptx": {
           "files": 6,
-          "size_bytes": 1229120
+          "size_bytes": 1278268
         },
         "release_bundle": {
           "files": 3,
@@ -290,12 +290,12 @@
         },
         "web": {
           "files": 11,
-          "size_bytes": 2198150
+          "size_bytes": 2205710
         }
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 163,
-      "total_size_bytes": 5434364
+      "total_size_bytes": 5513421
     }
   },
   "recommendations": [],
@@ -306,12 +306,12 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-04T15:35:39Z",
+  "timestamp": "2026-12-08T18:48:56Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "4454588506153f5653966f72d87160bc567be0fb5fc761652736397d06c806b5",
-      "size_bytes": 55913
+      "sha256": "664299db2728ffb4b1d4d3dd8bb67bd0278ebaabb5d151bce086a763d7556729",
+      "size_bytes": 51838
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
@@ -370,19 +370,19 @@
     "fingerprints": {
       "config": {
         "file_count": 22,
-        "sha256": "6abcd67b0a40c7fca7244ce1a3b707b1c23458a6841315c97b78406135587016"
+        "sha256": "c40eaa70a66ed93ec4f61cd36aaf6a20227d0937d901b1cef5677b2e35e3069c"
       },
       "output": {
         "file_count": 163,
-        "sha256": "a1a332bfc9b9b61363740e6d717c69c0f14b5e81db6fd34de3b6e1f508b3c7f1"
+        "sha256": "b902f8766af102edcbfcbe2f9a096c1bd53ae76054827ef8753167b857ab1616"
       },
       "source": {
         "file_count": 34,
         "sha256": "bd6354b9489224e4004d304974cd493602ddbec47d331196e85051430d407d65"
       },
       "stage": {
-        "file_count": 1788,
-        "sha256": "6a766142c7149c6496e7529da2448472f0aa89960e04ce1a1eca28defb663b14"
+        "file_count": 1789,
+        "sha256": "bf21d3b098575b29b446cede0fe767d87ca1115bda6f3a0e07438c76111017cc"
       }
     },
     "project": "templates/template_pitch_deck",

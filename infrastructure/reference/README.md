@@ -2,7 +2,7 @@
 
 Bibliographic-reference workflows: read, write, and convert BibTeX records
 that match the syntax of
-[`projects/templates/template_code_project/manuscript/references.bib`](../../projects/templates/template_code_project/manuscript/references.bib)
+[`projects/templates/template_code_project/manuscript/references.bib`](https://github.com/docxology/template/blob/main/projects/templates/template_code_project/manuscript/references.bib)
 (consumed by Pandoc with `--natbib` during PDF render — see
 [`infrastructure/rendering/_pdf_combined_pandoc.py`](../rendering/_pdf_combined_pandoc.py),
 the `--natbib` invocation site).

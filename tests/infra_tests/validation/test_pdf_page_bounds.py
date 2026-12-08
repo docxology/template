@@ -13,6 +13,7 @@ from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
 
 from infrastructure.validation.content.pdf_page_bounds import (
+    _collect_text_findings_pypdf,
     check_pdf_page_bounds,
     format_page_bounds_findings,
 )
@@ -70,6 +71,34 @@ def test_detects_right_edge_clipped_table_text(tmp_path: Path) -> None:
     report = check_pdf_page_bounds(pdf)
     assert not report.passed
     assert any(f.kind == "clipped_text" and f.page == 1 for f in report.findings)
+
+
+def test_table_text_extent_respects_crop_and_transform(tmp_path: Path) -> None:
+    source = tmp_path / "table.pdf"
+
+    def draw(doc: canvas.Canvas) -> None:
+        doc.translate(452, 680)
+        doc.scale(1.25, 1)
+        doc.drawString(0, 0, "Table text across crop")
+        doc.showPage()
+
+    _write_reportlab_pdf(source, draw)
+    assert check_pdf_page_bounds(source).passed
+
+    reader = PdfReader(source)
+    assert _collect_text_findings_pypdf(reader, [(0, 0, *letter)], is_beamer=False, tolerance_pt=1.5) == []
+    reader.pages[0].cropbox.lower_left = (36, 20)
+    reader.pages[0].cropbox.upper_right = (566, 772)
+    cropped = tmp_path / "cropped.pdf"
+    writer = PdfWriter()
+    writer.append_pages_from_reader(reader)
+    writer.write(cropped)
+
+    report = check_pdf_page_bounds(cropped)
+    assert not report.passed
+    assert [(finding.page, finding.kind) for finding in report.findings] == [(1, "clipped_text")]
+    findings = _collect_text_findings_pypdf(PdfReader(cropped), [(36, 20, 566, 772)], is_beamer=False, tolerance_pt=1.5)
+    assert [(finding.page, finding.kind) for finding in findings] == [(1, "clipped_text")]
 
 
 def test_detects_off_page_equation_destination_and_accepts_in_bounds(tmp_path: Path) -> None:

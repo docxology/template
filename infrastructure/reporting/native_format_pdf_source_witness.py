@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import math
 import time
+import zlib
 from io import BytesIO
 from typing import TYPE_CHECKING, Any, TypedDict, cast
 
@@ -19,6 +20,7 @@ from infrastructure.reporting.native_format_pdf_source_decode_bounds import Sour
 from infrastructure.reporting.native_format_pdf_semantic_plan import PDFSemanticPlan
 from infrastructure.reporting.native_format_pdf_source_layout import inspect_pdf_source_pagebreaks
 from infrastructure.reporting.native_pdf_stream_bounds import preflight_pdf_streams
+from infrastructure.reporting.native_pdf_stream_decode import _bounded_stream_data
 
 if TYPE_CHECKING:
     from PIL.Image import Image as PILImage
@@ -39,6 +41,45 @@ SCHEMA = "template-native-pdf-independent-source-witness-v1"
 def _budget(deadline: float) -> None:
     if not math.isfinite(deadline) or time.monotonic() >= deadline:
         raise TimeoutError("PDF source witness exhausted its original finite deadline")
+
+
+def _opaque_figure_soft_mask(reference: Any, width: int, height: int) -> bool:
+    """Recognize the writer's ordinary grayscale mask when every sample is opaque."""
+    from pdfminer.pdftypes import PDFStream, resolve1
+    from pdfminer.psparser import PSLiteral
+
+    mask = resolve1(reference)
+    if not isinstance(mask, PDFStream):
+        return False
+    attrs = mask.attrs
+    integer_fields = {"Width": width, "Height": height, "BitsPerComponent": 8}
+    literal_fields = {"Type": "XObject", "Subtype": "Image", "ColorSpace": "DeviceGray"}
+    if set(attrs) - (integer_fields.keys() | literal_fields.keys() | {"Length", "Filter", "DecodeParms"}):
+        return False
+    if any(type(attrs.get(key)) is not int or attrs[key] != value for key, value in integer_fields.items()):
+        return False
+    if any(
+        not isinstance(attrs.get(key), PSLiteral) or attrs[key].name != value for key, value in literal_fields.items()
+    ):
+        return False
+    if "Filter" in attrs and (not isinstance(attrs["Filter"], PSLiteral) or attrs["Filter"].name != "FlateDecode"):
+        return False
+    if "DecodeParms" in attrs:
+        params = attrs["DecodeParms"]
+        predictor = {"BitsPerComponent": 8, "Colors": 1, "Columns": width, "Predictor": 2}
+        if "Filter" not in attrs or not isinstance(params, dict) or params.keys() != predictor.keys():
+            return False
+        if any(type(params[key]) is not int or params[key] != value for key, value in predictor.items()):
+            return False
+    raw = mask.get_rawdata()
+    length = attrs.get("Length")
+    if not isinstance(raw, bytes) or type(length) is not int or len(raw) != length:
+        return False
+    try:
+        samples = _bounded_stream_data(mask, width * height)
+    except (ValueError, zlib.error):
+        return False
+    return len(samples) == width * height and samples.count(255) == len(samples)
 
 
 def inspect_pdf_table_geometry(
@@ -209,15 +250,27 @@ def inspect_pdf_source_figures(
                     or width * height > 60_000_000
                 ):
                     raise ValueError("embedded source image dimensions exceed their finite budget")
-                decoded_pixels += width * height
-                if decoded_pixels > 120_000_000:
+                soft_mask = attrs.get("SMask")
+                decoded_pixels += width * height * (2 if soft_mask is not None else 1)
+                if decoded_pixels > 512_000_000:
                     raise ValueError("complete embedded image decode exceeds its aggregate pixel budget")
                 colorspace = resolve1(attrs.get("ColorSpace"))
-                if attrs.get("SMask") or attrs.get("Mask") or attrs.get("Decode") is not None:
+                if (
+                    attrs.get("Mask")
+                    or attrs.get("Decode") is not None
+                    or soft_mask is not None
+                    and (
+                        attrs.get("ImageMask")
+                        or attrs.get("Matte") is not None
+                        or attrs.get("SMaskInData") is not None
+                        or not _opaque_figure_soft_mask(soft_mask, width, height)
+                    )
+                ):
                     blockers.append(
                         f"page {page_number + 1}: native masked/transformed figure requires independent compositing"
                     )
                     continue
+                _budget(deadline)
                 if (
                     not isinstance(colorspace, PSLiteral)
                     or colorspace.name not in {"DeviceRGB", "DeviceGray"}
@@ -261,19 +314,34 @@ def inspect_pdf_source_figures(
                 )
                 if len(native) > 20_000:
                     raise ValueError("native source figure occurrence budget exceeded")
+    expected_by_key: dict[tuple[tuple[int, int], str], list[str]] = {}
+    for identity, (_, _, source) in expected.items():
+        key = (source.size, hashlib.sha256(source.tobytes()).hexdigest())
+        expected_by_key.setdefault(key, []).append(identity)
+    native_by_key: dict[tuple[tuple[int, int], str], list[tuple[int, _NativeFigure]]] = {}
+    for index, item in enumerate(native):
+        key = (item["image"].size, item["sha256"])
+        native_by_key.setdefault(key, []).append((index, item))
+    paired_index: dict[str, tuple[int, _NativeFigure]] = {}
+    for key, identities in expected_by_key.items():
+        candidates = native_by_key.get(key, [])
+        if len(candidates) == len(identities):
+            for identity, pair in zip(identities, candidates, strict=True):
+                paired_index[identity] = pair
     used = set()
     for identity, (path, source_bytes, source) in expected.items():
         _budget(deadline)
         digest = hashlib.sha256(source.tobytes()).hexdigest()
-        candidates = [
-            (index, item)
-            for index, item in enumerate(native)
-            if index not in used and item["image"].size == source.size and item["sha256"] == digest
-        ]
-        if len(candidates) != 1:
-            findings.append({"code": "pdf.figure.source", "identity": identity, "candidates": len(candidates)})
+        matched_pair = paired_index.get(identity)
+        if matched_pair is None:
+            mismatch_candidates = [
+                (index, item)
+                for index, item in enumerate(native)
+                if index not in used and item["image"].size == source.size and item["sha256"] == digest
+            ]
+            findings.append({"code": "pdf.figure.source", "identity": identity, "candidates": len(mismatch_candidates)})
             continue
-        index, item = candidates[0]
+        index, item = matched_pair
         used.add(index)
         box = item["box"]
         if box[0] < 0 or box[1] < 0 or box[2] > item["page_width"] or box[3] > item["page_height"]:

@@ -16,7 +16,7 @@ This paper has presented `template_pools_rules_tools`, a meta-project exemplar d
 
 Several design decisions deserve emphasis as lessons for future exemplar authors:
 
-**Repo-root-relative discovery** is non-negotiable in a forkable monorepo. Any hard-coded absolute path or working-directory assumption will fail when the repository is cloned to a different location. The `pathlib.Path(__file__).resolve().parents[N]` idiom used throughout `src/` ensures that discovery works from any working directory.
+**Repo-root-relative discovery** is non-negotiable in a forkable monorepo. Any hard-coded absolute path or working-directory assumption will fail when the repository is cloned to a different location. The `pathlib.Path(__file__).resolve()` `.parents[N]` idiom used throughout `src/` ensures that discovery works from any working directory.
 
 **Graceful fallbacks over exceptions** is the correct trade-off for a resource-consumption layer. The alternative — raising `FileNotFoundError` when a fond is missing — would make the integration pipeline fragile to the ordering of parallel agent writes. Returning `None` and logging a warning allows the pipeline to produce a complete, if partial, result dict that downstream consumers can reason about.
 

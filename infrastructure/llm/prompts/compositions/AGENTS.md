@@ -134,5 +134,5 @@ content is prepended so it appears before the manuscript text in the final promp
 
 **System Documentation:**
 
-- [`../../../../AGENTS.md`](../../../../AGENTS.md) - system overview
-- [`../../../../docs/operational/troubleshooting/llm-review.md`](../../../../docs/operational/troubleshooting/llm-review.md) - LLM troubleshooting guide
+- [`../../../../AGENTS.md`](https://github.com/docxology/template/blob/main/AGENTS.md) - system overview
+- [`../../../../docs/operational/troubleshooting/llm-review.md`](https://github.com/docxology/template/blob/main/docs/operational/troubleshooting/llm-review.md) - LLM troubleshooting guide

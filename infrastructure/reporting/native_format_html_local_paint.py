@@ -18,7 +18,7 @@ LOCAL_PAINT_SCRIPT = r"""
  for(const [i,n] of textNodes.entries()){
   const chars=[];let offset=0;
   if(!n.parentElement.closest('.math'))for(const character of n.textContent){
-   if(++characterCount>200000)throw new Error('source character paint budget exceeded');
+   if(++characterCount>400000)throw new Error('source character paint budget exceeded');
    const r=document.createRange();r.setStart(n,offset);r.setEnd(n,offset+character.length);
    chars.push({character,offset_utf16:offset,boxes:[...r.getClientRects()].map(b=>[b.x,b.y,b.width,b.height])});
    offset+=character.length;
@@ -89,7 +89,7 @@ def inspect_local_paint(dom: dict[str, Any], pixels: bytes, indices: list[int]) 
                     raise ValueError("native character occurrence offset or cardinality changed")
                 offset += len(character.encode("utf-16-le")) // 2
                 count += 1
-                if count > 200000:
+                if count > 400000:
                     raise ValueError("localized source character finite budget exceeded")
                 if character.isspace():
                     continue

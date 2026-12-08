@@ -28,6 +28,7 @@ class IndexAdmission:
     compressed: bool = False
     tokens: int = 0
     expanded_bytes: int = 0
+    image_expanded_bytes: int = 0
 
     def tick(self, depth: int = 0) -> None:
         self.tokens += 1
@@ -65,7 +66,13 @@ class IndexAdmission:
         return parser
 
     def stream_data(
-        self, attrs: dict[str, Any], tail: bytes, *, direct: bool = False, limit: int = 32 * 1024 * 1024
+        self,
+        attrs: dict[str, Any],
+        tail: bytes,
+        *,
+        direct: bool = False,
+        limit: int = 32 * 1024 * 1024,
+        image_or_asset: bool = False,
     ) -> bytes:
         length = attrs.get("Length") if direct else resolve1(attrs.get("Length"))
         marker = re.match(rb"stream[ \t]*(?:\r\n|\r|\n)", tail)
@@ -80,6 +87,11 @@ class IndexAdmission:
             for name, _ in stream.get_filters()
         ):
             raise ValueError("native PDF index/object stream filter requires bounded support")
+        if image_or_asset:
+            max_asset_total = 1024 * 1024 * 1024
+            decoded = _bounded_stream_data(stream, min(180_000_000, max_asset_total - self.image_expanded_bytes))
+            self.image_expanded_bytes += len(decoded)
+            return decoded
         decoded = _bounded_stream_data(stream, min(limit, self.max_bytes - self.expanded_bytes))
         self.expanded_bytes += len(decoded)
         return decoded

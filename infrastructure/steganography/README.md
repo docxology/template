@@ -153,7 +153,7 @@ embed_steganography(Path("paper.pdf"), config=config, title="My Paper")
   `AGENTS.md`.
   The Root gitlink selects the exact reviewed commit. Its narrow logging,
   SGX C-flag and network-header corrections are recorded in
-  [the dated software evidence](../../docs/maintenance/exemplar-backlog-history.md#reviewed-kmyth-software-corrections--2026-11-12);
+  [the dated software evidence](https://github.com/docxology/template/blob/main/docs/maintenance/exemplar-backlog-history.md#reviewed-kmyth-software-corrections--2026-11-12);
   the pin does not imply TPM/SGX hardware acceptance.
 - `secure_run.sh --validate-kmyth` checks for `kmyth-seal` and
   `kmyth-unseal` in either `kmyth_binary_dir`, the submodule's `bin/`
@@ -176,7 +176,7 @@ that timestamp. Two consecutive unencrypted runs against the same `HEAD` produce
 audits and content-addressable storage. Trade-off: the embedded
 timestamp no longer reflects rendering time. Falls back to wall-clock
 time (with a logger warning) if `git` is unavailable. See
-[`docs/security/steganography.md`](../../docs/security/steganography.md#deterministic-mode).
+[`docs/security/steganography.md`](https://github.com/docxology/template/blob/main/docs/security/steganography.md#deterministic-mode).
 
 ## Architecture
 

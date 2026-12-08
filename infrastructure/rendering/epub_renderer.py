@@ -226,6 +226,48 @@ def _canonical_epub_identifier(
     return expected_identifier, current_identifier, package_member, ncx_member
 
 
+def _encode_invalid_http_hrefs(epub_path: Path) -> None:
+    """Percent-encode unescaped ``<`` / ``>`` inside external HTTP(S) hrefs."""
+    href_pattern = re.compile(r'href="(https?://[^"]*&(?:lt|gt);[^"]*)"')
+    original_mode = stat.S_IMODE(epub_path.stat().st_mode)
+    temporary_path: Path | None = None
+    try:
+        with zipfile.ZipFile(epub_path, "r") as source:
+            updates: dict[str, bytes] = {}
+            for info in source.infolist():
+                if info.is_dir() or not info.filename.endswith((".xhtml", ".html")):
+                    continue
+                raw = source.read(info)
+                text = raw.decode("utf-8", errors="strict")
+                replaced = href_pattern.sub(
+                    lambda m: 'href="' + m.group(1).replace("&lt;", "%3C").replace("&gt;", "%3E") + '"',
+                    text,
+                )
+                if replaced != text:
+                    updates[info.filename] = replaced.encode("utf-8")
+            if not updates:
+                return
+            with tempfile.NamedTemporaryFile(
+                prefix=f".{epub_path.name}.",
+                suffix=".hrefs",
+                dir=epub_path.parent,
+                delete=False,
+            ) as handle:
+                temporary_path = Path(handle.name)
+            with zipfile.ZipFile(temporary_path, "w") as destination:
+                destination.comment = source.comment
+                for info in source.infolist():
+                    payload = updates.get(info.filename, b"" if info.is_dir() else source.read(info))
+                    destination.writestr(info, payload)
+        assert temporary_path is not None
+        temporary_path.chmod(original_mode)
+        os.replace(temporary_path, epub_path)
+        temporary_path = None
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
+
+
 def _normalize_epub_archive(
     epub_path: Path,
     *,
@@ -244,6 +286,7 @@ def _normalize_epub_archive(
     original_mode = stat.S_IMODE(epub_path.stat().st_mode)
     normalized_timestamp = _zip_timestamp(source_date_epoch)
     temporary_path: Path | None = None
+
     try:
         with zipfile.ZipFile(epub_path, "r") as source:
             expected_identifier, current_identifier, package_member, ncx_member = _canonical_epub_identifier(source)
@@ -458,6 +501,7 @@ def render_epub(
                 apply_epub_cover_accessibility(rendered_path, normalized_cover_alt)
             apply_epub_reflow(rendered_path)
             # Check the package structure and complete its figure destinations
+            _encode_invalid_http_hrefs(rendered_path)
             # before canonicalization reads the effective chapter bytes.
             apply_epub_figure_links(rendered_path)
             finalized_identifier = _normalize_epub_archive(

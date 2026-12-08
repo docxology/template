@@ -200,7 +200,7 @@ def _create_temporary(parent_fd: int) -> tuple[int, str]:
     raise OSError("could not allocate a unique confined temporary file")
 
 
-def _write_all(descriptor: int, content: bytes, mode: int = 0o644) -> None:
+def _write_all(descriptor: int, content: bytes, mode: int = 0o644, *, sync: bool = True) -> None:
     remaining = memoryview(content)
     while remaining:
         written = os.write(descriptor, remaining)
@@ -208,7 +208,8 @@ def _write_all(descriptor: int, content: bytes, mode: int = 0o644) -> None:
             raise OSError("short write while persisting confined evidence")
         remaining = remaining[written:]
     os.fchmod(descriptor, mode)
-    os.fsync(descriptor)
+    if sync:
+        os.fsync(descriptor)
 
 
 def atomic_write_text_confined(
@@ -241,9 +242,12 @@ def atomic_write_bytes_confined(
     *,
     mode: int = 0o644,
     expected_root_identity: tuple[int, int] | None = None,
+    sync: bool = True,
 ) -> None:
     """Atomically persist exact binary bytes with the text writer's confinement."""
-    _atomic_write_bytes_confined(root, target, content, mode=mode, expected_root_identity=expected_root_identity)
+    _atomic_write_bytes_confined(
+        root, target, content, mode=mode, expected_root_identity=expected_root_identity, sync=sync
+    )
 
 
 def atomic_write_bytes_confined_observed(
@@ -270,6 +274,7 @@ def _atomic_write_bytes_confined(
     *,
     mode: int = 0o644,
     expected_root_identity: tuple[int, int] | None = None,
+    sync: bool = True,
 ) -> tuple[int, int, int, int, int]:
     """Atomically persist exact binary bytes with the text writer's confinement."""
     if not isinstance(content, bytes):
@@ -283,7 +288,7 @@ def _atomic_write_bytes_confined(
     try:
         _reject_existing_symlink(parent_fd, filename)
         temporary_fd, temporary_name = _create_temporary(parent_fd)
-        _write_all(temporary_fd, content, mode)
+        _write_all(temporary_fd, content, mode, sync=sync)
         if not _directory_identity_matches(lexical_root, parent_parts, parent_fd, expected_root_identity):
             raise ValueError("write parent changed during confined atomic write")
         os.replace(
@@ -293,7 +298,8 @@ def _atomic_write_bytes_confined(
             dst_dir_fd=parent_fd,
         )
         temporary_name = ""
-        os.fsync(parent_fd)
+        if sync:
+            os.fsync(parent_fd)
         if not _directory_identity_matches(lexical_root, parent_parts, parent_fd, expected_root_identity):
             raise ValueError("write parent changed during confined atomic write")
         written = os.fstat(temporary_fd)

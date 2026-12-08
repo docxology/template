@@ -58,6 +58,32 @@ def source_asset() -> bytes:
     return stream.getvalue()
 
 
+def add_native_soft_mask(path: Path, last_alpha_sample: int) -> None:
+    from pypdf import PdfWriter
+    from pypdf.generic import DecodedStreamObject, NameObject, NumberObject
+
+    writer = PdfWriter(clone_from=path)
+    xobjects = writer.pages[0]["/Resources"]["/XObject"]
+    (image,) = (item.get_object() for item in xobjects.values() if item.get_object().get("/Subtype") == "/Image")
+    width, height = int(image["/Width"]), int(image["/Height"])
+    mask = DecodedStreamObject()
+    mask.set_data(bytes([255]) * (width * height - 1) + bytes([last_alpha_sample]))
+    mask.update(
+        {
+            NameObject("/Type"): NameObject("/XObject"),
+            NameObject("/Subtype"): NameObject("/Image"),
+            NameObject("/Width"): NumberObject(width),
+            NameObject("/Height"): NumberObject(height),
+            NameObject("/ColorSpace"): NameObject("/DeviceGray"),
+            NameObject("/BitsPerComponent"): NumberObject(8),
+        }
+    )
+    image[NameObject("/SMask")] = writer._add_object(mask.flate_encode())
+    with BytesIO() as encoded:
+        writer.write(encoded)
+        path.write_bytes(encoded.getvalue())
+
+
 def native_pdf(path: Path, control: str) -> tuple[bytes, tuple[bytes, ...]]:
     from reportlab.lib.utils import ImageReader
     from reportlab.pdfgen.canvas import Canvas
@@ -88,6 +114,8 @@ def native_pdf(path: Path, control: str) -> tuple[bytes, tuple[bytes, ...]]:
         canvas.rect(30, 10, 160, 96, stroke=0, fill=1)
     canvas.showPage()
     canvas.save()
+    if control in {"opaque-soft-mask", "one-nonopaque-soft-mask-pixel"}:
+        add_native_soft_mask(path, 255 if control == "opaque-soft-mask" else 254)
     prefix = path.with_suffix("")
     subprocess.run(
         [executable, "-r", "150", "-png", str(path), str(prefix)], capture_output=True, check=True, timeout=10
@@ -241,6 +269,8 @@ def test_actual_source_positioned_repeated_math_and_changed_equation(tmp_path: P
     "control,code",
     [
         ("baseline", None),
+        ("opaque-soft-mask", None),
+        ("one-nonopaque-soft-mask-pixel", "pdf.figure.source"),
         ("changed-table-number", "pdf.content.missing"),
         ("misaligned-table", "pdf.table.row.alignment"),
         ("changed-source-figure", "pdf.figure.source"),

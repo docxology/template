@@ -316,5 +316,5 @@ def test_paper_summarization_render():
 
 **System Documentation:**
 
-- [`../../../AGENTS.md`](../../../AGENTS.md) - system overview
-- [`../../../docs/usage/manuscript-numbering-system.md`](../../../docs/usage/manuscript-numbering-system.md) - Manuscript handling guide
+- [`../../../AGENTS.md`](https://github.com/docxology/template/blob/main/AGENTS.md) - system overview
+- [`../../../docs/usage/manuscript-numbering-system.md`](https://github.com/docxology/template/blob/main/docs/usage/manuscript-numbering-system.md) - Manuscript handling guide

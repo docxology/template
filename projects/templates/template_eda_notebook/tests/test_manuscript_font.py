@@ -50,7 +50,9 @@ def test_manuscript_juliamono_uses_installed_family_and_embeds_all_faces(tmp_pat
         descriptor = descendant["/FontDescriptor"].get_object()
         assert descriptor["/FontFile2"].get_object().get_data()
     assert faces == {"JuliaMono-Regular", "JuliaMono-Bold", "JuliaMono-RegularItalic", "JuliaMono-BoldItalic"}
-    source.write_text(text.replace("{JuliaMono}", "{MissingTemplateJuliaMonoFamily}"))
+    source.write_text(
+        re.sub(r"\\setmonofont\{[^}]+\}", r"\\setmonofont{MissingTemplateJuliaMonoFamily}", text, count=1)
+    )
     negative = subprocess.run(command, cwd=tmp_path, capture_output=True, timeout=30, check=False)
     assert negative.returncode != 0
     diagnostic = " ".join((tmp_path / "font.log").read_text().replace("(fontspec)", "").split())

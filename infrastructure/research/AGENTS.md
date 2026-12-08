@@ -66,4 +66,4 @@ source-owned gate wording and the distinction between plans and execution.
 
 See [`SKILL.md`](SKILL.md), [`search/AGENTS.md`](../search/AGENTS.md),
 [`autoresearch/AGENTS.md`](../autoresearch/AGENTS.md) and
-[`scripts/AGENTS.md`](../../scripts/AGENTS.md).
+[`scripts/AGENTS.md`](https://github.com/docxology/template/blob/main/scripts/AGENTS.md).
