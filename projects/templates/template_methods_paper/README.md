@@ -125,7 +125,7 @@ graph TD
 Intended release: v2.0.0 — unreleased.
 Last published release: v1.0.0. Recorded publication links refer to that release.
 
-Concept DOI: [10.5281/zenodo.21086548](https://doi.org/10.5281/zenodo.21086548) | Last published version DOI: [10.5281/zenodo.21086549](https://zenodo.org/records/21086549) | Repository: [docxology/template_methods_paper](https://github.com/docxology/template_methods_paper)
+Concept DOI: [10.5281/zenodo.21086548](https://doi.org/10.5281/zenodo.21086548) | Last published version DOI: [10.5281/zenodo.24987655](https://zenodo.org/records/24987655) | Repository: [docxology/template_methods_paper](https://github.com/docxology/template_methods_paper)
 
 Publishing surface — 20 platforms, 0 published for the intended release:
 
