@@ -125,7 +125,7 @@ Result: **1843** project-scope infrastructure tests collected and **1399** publi
 
 | Project | Tests collected | `src/` line+branch coverage |
 |---------|-----------------|----------------------------|
-| `template_active_inference` | 986 | 91.14 % |
+| `template_active_inference` | 986 | 91.16 % |
 | `template_advanced_literature_review` | 170 | 94.12 % |
 | `template_autopoiesis` | 579 | 91.43 % |
 | `template_autoresearch_project` | 412 | 95.99 % |

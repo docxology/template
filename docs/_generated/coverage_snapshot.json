@@ -2,7 +2,7 @@
   "measured_at": "2026-11-18",
   "projects": {
     "template_active_inference": {
-      "coverage_pct": "91.14 %",
+      "coverage_pct": "91.16 %",
       "source_hash": "734db0bcc9c9ab74fe3c3a2dfeb3f0aaef4c8d94f72f22bb5456f4c21a5ae538"
     },
     "template_advanced_literature_review": {
@@ -103,7 +103,7 @@
     }
   },
   "schema_version": 5,
-  "source_commit": "84f23913a4f05316b27770c1fa154741c0e37e0b",
+  "source_commit": "cc6050150a44e3a9e0d73baddb1aa9b6a751c8e6",
   "source_inventory_mode": "tracked-and-nonignored-coverage-inputs-v3",
   "source_tree_identity": {
     "algorithm": "sha256",
