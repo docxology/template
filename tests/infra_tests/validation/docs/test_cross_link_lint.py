@@ -316,7 +316,9 @@ def test_infrastructure_guides_do_not_escape_infrastructure_boundary() -> None:
                 path_part = url.partition("#")[0]
                 if not path_part:
                     continue
-                candidate = (md_path.parent / (path_part.rstrip("/") if path_part.endswith("/") else path_part)).resolve()
+                candidate = (
+                    md_path.parent / (path_part.rstrip("/") if path_part.endswith("/") else path_part)
+                ).resolve()
                 if not candidate.is_relative_to(infra_root):
                     escaping.append(f"{md_path.relative_to(repo_root)}:{lineno} -> {url}")
     assert escaping == []

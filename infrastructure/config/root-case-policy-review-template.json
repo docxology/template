@@ -36782,7 +36782,7 @@
     },
     {
       "path": "tests/infra_tests/validation/docs/test_cross_link_lint.py",
-      "source_sha256": "d8a2ece6ceb005ec7c9cbc5fed13410c6e6c01f167aa7fddc402f3ae318aa253",
+      "source_sha256": "ff451b8bdf87db5ceafa3fd464df1b1c05793541c10a1d066d8309a0879f3fa7",
       "families": [
         "tests/infra_tests/validation/docs/test_cross_link_lint.py::test_anchor_gate_accepts_resolving_cross_file_fragment",
         "tests/infra_tests/validation/docs/test_cross_link_lint.py::test_anchor_gate_honours_explicit_html_id",
@@ -36824,7 +36824,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/validation/docs/test_cross_link_lint.py",
-          "source_sha256": "d8a2ece6ceb005ec7c9cbc5fed13410c6e6c01f167aa7fddc402f3ae318aa253"
+          "source_sha256": "ff451b8bdf87db5ceafa3fd464df1b1c05793541c10a1d066d8309a0879f3fa7"
         }
       ]
     },
