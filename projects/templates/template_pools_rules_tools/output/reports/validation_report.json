@@ -310,7 +310,7 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-08T18:47:10Z",
+  "timestamp": "2026-12-08T18:48:56Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
@@ -392,7 +392,7 @@
       },
       "stage": {
         "file_count": 1789,
-        "sha256": "231d9317dee638b2ef3e42da4bc1a260d021df79ae408d444ace6d994d297d9c"
+        "sha256": "bf21d3b098575b29b446cede0fe767d87ca1115bda6f3a0e07438c76111017cc"
       }
     },
     "project": "templates/template_pools_rules_tools",
