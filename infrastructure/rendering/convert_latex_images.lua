@@ -118,7 +118,7 @@ local function latex_figure(content, image)
 
   local id = ''
   local label = content:match(label_command .. "%s*{(fig:[A-Za-z0-9_.:%-]+)}")
-  if label then
+  if label and not _G.template_no_crossref then
     if seen_figure_ids[label] then
       error("Duplicate authored LaTeX figure label: " .. label)
     end

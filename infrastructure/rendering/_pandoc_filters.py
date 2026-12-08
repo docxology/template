@@ -181,5 +181,14 @@ __all__ = [
 
 def combined_html_lua_filters(rendering: Path, *, has_crossref: bool) -> list[Path]:
     """Select the exact ordered Lua files for combined HTML and its replays."""
-    filters = [rendering / "normalize_latex_crossrefs.lua"] if has_crossref else []
-    return [*filters, rendering / "convert_latex_images.lua", rendering / FORMALISM_FILTER_NAME]
+    if has_crossref:
+        return [
+            rendering / "normalize_latex_crossrefs.lua",
+            rendering / "convert_latex_images.lua",
+            rendering / FORMALISM_FILTER_NAME,
+        ]
+    return [
+        rendering / "convert_latex_images.lua",
+        rendering / "strip_latex_crossrefs.lua",
+        rendering / FORMALISM_FILTER_NAME,
+    ]
