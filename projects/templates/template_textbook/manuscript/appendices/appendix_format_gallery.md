@@ -297,8 +297,7 @@ Audio and video embed in HTML targets (PDF shows the caption + link). Syntax:
 ![Caption for a video.](../assets/media/demo.mp4){width=70%}
 ```
 
-A downloadable data file lives at
-[`assets/data/sample_dataset.csv`](../assets/data/sample_dataset.csv); a
+A downloadable data file lives at `manuscript/assets/data/sample_dataset.csv`; a
 four-row excerpt appears below:
 
 : Four-row excerpt from `assets/data/sample_dataset.csv`. {#tbl:gallery_data}

@@ -56,6 +56,12 @@ Advanced Literature Review `pypdf`, and root dev-group pins (`ruff`, `numpy`,
 - Separate installed SDK, checkout authoring and optional contributor checks.
   Keep preparation, fork identity, runtime dispatch and publication under their
   existing canonical guide owners instead of repeating setup and release recipes.
+- Consolidate repository instructions in `AGENTS.md`. Refresh setup, testing,
+  rendering and publication guides, rebuild the repository overview and pitch
+  decks, and update coverage evidence for the affected examples (#466).
+- Update `filelock` to 4.3.3 in the Root, Literature Meta-Analysis, and Advanced
+  Literature Review locks. Verify native, soft, and async locking on Python
+  3.14 and 3.15.
 - Clarify all 25 public examples' own SDK/provider/DATA/resource prerequisites.
   Correct working directories, hydration/validation order, actual materialized
   child paths and canonical-book versus new-draft boundaries without adding gates.

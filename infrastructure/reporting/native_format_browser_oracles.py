@@ -56,7 +56,7 @@ BROWSER_POLICY: dict[str, Any] = {
     "schema_version": BROWSER_SCHEMA,
     "widths_px": [390, 1280],
     "height_px": 900,
-    "max_height_px": 30000,
+    "max_height_px": 250000,
     "virtual_time_ms": 5000,
     "overflow_tolerance_px": 2,
     "min_body_font_px": 12,

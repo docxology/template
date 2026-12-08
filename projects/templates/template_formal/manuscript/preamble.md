@@ -63,7 +63,14 @@ This file contains LaTeX packages and commands that are automatically injected i
 % Select the installed JuliaMono family through system font discovery.
 % Its Unicode glyphs remain available across TeX distribution layouts.
 \usepackage{fontspec}
-\setmonofont{JuliaMono}[Scale=MatchLowercase]
+\setmonofont{JuliaMono-Regular}[
+  Scale          = 0.92,
+  Extension      = .ttf,
+  UprightFont    = *,
+  BoldFont       = JuliaMono-Bold,
+  ItalicFont     = JuliaMono-RegularItalic,
+  BoldItalicFont = JuliaMono-BoldItalic,
+]
 
 % Math font for unicode-math: Latin Modern Math (TeX Live) has full BMP
 % coverage including U+2223 (\mid), U+226A/226B (\ll/\gg), and the Greek/

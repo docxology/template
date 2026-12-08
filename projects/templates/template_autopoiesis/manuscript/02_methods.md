@@ -186,7 +186,7 @@ timestamp. `_build_tree` then assembles the file map that will be written:
   silently omitted. A seam `vendored/__init__.py` re-exports every vendored
   module by name.
 - **A minimal `pyproject.toml`** declaring the child as its own installable
-  project (`name = "child_{domain}"`, `numpy`/`matplotlib`/`pyyaml` runtime
+  project (`name = "child_{domain}"`, `numpy` / `matplotlib` / `pyyaml` runtime
   deps, pytest configured with `pythonpath = ["."]`).
 - **A generated `analysis.py`** that calls `collect_primitives()`, iterates
   the selected domain's registered `PrimitiveSpec` entries, and prints each

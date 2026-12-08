@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import asdict, dataclass
 from typing import Any
 
@@ -209,6 +210,8 @@ def compile_pdf_semantic_plan(
         ids: list[str] = []
         chunk = 0
 
+        after_display_math = False
+
         def flush() -> None:
             nonlocal chunk
             raw = "".join(pending)
@@ -248,6 +251,7 @@ def compile_pdf_semantic_plan(
             literal_spans.clear()
 
         def visit(node: Any, identity: str) -> None:
+            nonlocal after_display_math
             tick()
             if not isinstance(node, dict) or not isinstance(node.get("t"), str):
                 raise ValueError("PDF semantic inline node is malformed")
@@ -256,23 +260,31 @@ def compile_pdf_semantic_plan(
             if tag == "Str":
                 if not isinstance(value, str):
                     raise ValueError("PDF semantic literal text is malformed")
+                if after_display_math and re.fullmatch(r"\{#eq:[A-Za-z0-9_.:-]+\}", value):
+                    after_display_math = False
+                    occurrence(node, identity, context)
+                    return
+                after_display_math = False
                 pending.append(value)
                 members.append(identity)
             elif tag in {"Space", "SoftBreak", "LineBreak"}:
                 pending.append(" ")
                 members.append(identity)
             elif tag in {"Emph", "Strong", "Underline", "Strikeout", "SmallCaps", "Superscript", "Subscript"}:
+                after_display_math = False
                 for index, child in enumerate(value):
                     visit(child, f"{identity}/c/{index}")
                 if tag in {"Superscript", "Subscript"}:
                     occurrence(node, identity, context)
             elif tag == "Code":
+                after_display_math = False
                 start = len("".join(pending))
                 pending.append(value[1])
                 literal_spans.append((identity, tag, start, start + len(value[1])))
                 members.append(identity)
                 occurrence(node, identity, context)
             elif tag in {"Span", "Link"}:
+                after_display_math = False
                 if tag == "Link":
                     occurrence(node, identity, context)
                 start, initial_chunk = len("".join(pending)), chunk
@@ -281,6 +293,7 @@ def compile_pdf_semantic_plan(
                 if tag == "Link" and chunk == initial_chunk:
                     literal_spans.append((identity, tag, start, len("".join(pending))))
             elif tag == "Quoted":
+                after_display_math = False
                 quote = value[0]["t"]
                 if quote not in {"DoubleQuote", "SingleQuote"}:
                     raise ValueError("PDF semantic quotation mode is malformed")
@@ -289,6 +302,7 @@ def compile_pdf_semantic_plan(
                     visit(child, f"{identity}/c/1/{index}")
                 pending.append("”" if quote == "DoubleQuote" else "’")
             elif tag == "RawInline" and identity in raw_citation_labels:
+                after_display_math = False
                 label = raw_citation_labels[identity]
                 if label["source_node"] != node:
                     raise ValueError("raw natbib label does not identify its exact original source node")
@@ -297,6 +311,13 @@ def compile_pdf_semantic_plan(
                 pending.append(label["native_text"])
                 members.append(identity)
             elif tag in {"Math", "Cite", "Image", "RawInline"}:
+                after_display_math = (
+                    tag == "Math"
+                    and isinstance(value, list)
+                    and bool(value)
+                    and isinstance(value[0], dict)
+                    and value[0].get("t") == "DisplayMath"
+                )
                 if tag == "Cite" and identity in citation_labels:
                     occurrence(node, identity, context)
                     citation_occurrence = occurrences[-1]
@@ -345,11 +366,13 @@ def compile_pdf_semantic_plan(
                         )
                         census(value[1], f"{identity}/c/1", context)
             elif tag == "Note":
+                after_display_math = False
                 flush()
                 occurrence(node, identity, context)
                 for index, child in enumerate(value):
                     block(child, f"{identity}/c/{index}", "footnote", note=True)
             else:
+                after_display_math = False
                 flush()
                 blockers.append(f"{identity}: unsupported source inline {tag}")
                 census(value, f"{identity}/c", context)
@@ -442,19 +465,30 @@ def compile_pdf_semantic_plan(
         elif tag == "Header":
             inlines(value[2], f"{path}/c/2", f"heading:{value[0]}", note=note)
         elif tag == "CodeBlock":
-            tokens = text_tokens(value[1])
-            if tokens:
-                (notes if note else text).append(ContentBlock(path, "code", 0, tokens))
-                literal_members.append(
-                    {
-                        "block_id": path,
-                        "context": "footnote" if note else "code",
-                        "ast_paths": [path],
-                        "occurrence_token_spans": [
-                            {"identity": path, "kind": "CodeBlock", "token_span": [0, len(tokens)]}
-                        ],
-                    }
+            classes = (
+                value[0][1]
+                if isinstance(value, list) and value and isinstance(value[0], list) and len(value[0]) > 1
+                else []
+            )
+            if "mermaid" in classes:
+                blockers.append(
+                    f"{path}: Mermaid code-block source requires independently retained diagram observations"
                 )
+            else:
+                tokens = text_tokens(value[1])
+                if tokens:
+                    kind_name = "bookend" if context == "bookend" else "code"
+                    (notes if note else text).append(ContentBlock(path, kind_name, 0, tokens))
+                    literal_members.append(
+                        {
+                            "block_id": path,
+                            "context": "footnote" if note else kind_name,
+                            "ast_paths": [path],
+                            "occurrence_token_spans": [
+                                {"identity": path, "kind": "CodeBlock", "token_span": [0, len(tokens)]}
+                            ],
+                        }
+                    )
             occurrence(node, path, context)
         elif tag in {"Div", "BlockQuote", "BulletList", "OrderedList", "DefinitionList", "Figure"}:
             if tag == "Div":
@@ -521,8 +555,21 @@ def compile_pdf_semantic_plan(
         if len(text) + len(notes) > MAX_TEXT_BLOCKS:
             raise ValueError("PDF semantic text block budget exceeded")
 
+    in_scriptsize_bookend = False
     for index, node in enumerate(document["blocks"]):
-        block(node, f"blocks/{index}")
+        if isinstance(node, dict) and node.get("t") == "RawBlock":
+            raw_val = node.get("c")
+            if (
+                isinstance(raw_val, list)
+                and len(raw_val) == 2
+                and raw_val[0] == "latex"
+                and isinstance(raw_val[1], str)
+            ):
+                if r"\scriptsize" in raw_val[1]:
+                    in_scriptsize_bookend = True
+                if r"\end{samepage}" in raw_val[1]:
+                    in_scriptsize_bookend = False
+        block(node, f"blocks/{index}", context="bookend" if in_scriptsize_bookend else "body")
     if sum(len(item.tokens) for item in (*text, *notes)) > MAX_TOKENS:
         raise ValueError("PDF semantic literal token budget exceeded")
     return PDFSemanticPlan(

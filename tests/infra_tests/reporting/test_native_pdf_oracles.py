@@ -349,3 +349,9 @@ def test_infrastructure_refusal_is_not_a_valid_pdf_negative() -> None:
             "changed-number",
             {"status": "fail", "blockers": [], "findings": [{"code": "infrastructure.launch-refused"}]},
         )
+
+
+def test_norm_match_tokens_normalizes_inline_superscript_and_operator_glyphs() -> None:
+    from infrastructure.reporting.native_format_pdf_oracles import _norm_match_tokens
+
+    assert _norm_match_tokens(("Friedman¹", "578", "⋅", "91")) == ("Friedman1", "578", "·", "91")

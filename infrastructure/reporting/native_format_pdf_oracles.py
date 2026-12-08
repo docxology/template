@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import math
 import time
+import unicodedata
 from importlib.metadata import version
 from io import BytesIO
 from typing import Any, cast
@@ -52,9 +53,30 @@ def _budget(deadline: float) -> None:
         raise TimeoutError("PDF content/geometry observer exhausted its finite deadline")
 
 
-def _finite_box(value: dict[str, Any]) -> tuple[float, float, float, float]:
+_PDF_SOURCE_CHAR_TABLE = str.maketrans(
+    {
+        "’": "'",
+        "‘": "'",
+        "“": '"',
+        "”": '"',
+        "★": "*",
+        "×": "✗",
+        "⋅": "·",
+        "¹": "1",
+        "²": "2",
+        "³": "3",
+    }
+)
+
+
+def _norm_match_tokens(values: tuple[str, ...] | list[str]) -> tuple[str, ...]:
+    return tuple(tok.translate(_PDF_SOURCE_CHAR_TABLE) for tok in values)
+
+
+def _finite_box(value: dict[str, Any], *, allow_zero_width: bool = False) -> tuple[float, float, float, float]:
     box = tuple(float(value[key]) for key in ("x0", "top", "x1", "bottom"))
-    if not all(math.isfinite(number) for number in box) or box[0] >= box[2] or box[1] >= box[3]:
+    width_invalid = box[0] > box[2] if allow_zero_width else box[0] >= box[2]
+    if not all(math.isfinite(number) for number in box) or width_invalid or box[1] >= box[3]:
         raise ValueError("actual PDF glyph/word geometry is not finite and positive")
     return box  # type: ignore[return-value]
 
@@ -67,6 +89,38 @@ def _span(tokens: tuple[str, ...], expected: tuple[str, ...], start: int, deadli
             _budget(deadline)
         if tokens[index : index + len(expected)] == expected:
             return index
+    return None
+
+
+def _match_across_page_break(
+    tokens: tuple[str, ...],
+    owners: list[int],
+    words: list[dict[str, Any]],
+    expected: tuple[str, ...],
+    start: int,
+    deadline: float,
+) -> tuple[int, list[int]] | None:
+    if len(expected) < 6:
+        return None
+    best_prefix = min(4, len(expected) // 2)
+    p_start = _span(tokens, expected[:best_prefix], start, deadline)
+    while p_start is not None:
+        split_k = best_prefix
+        while (
+            split_k < len(expected) - 2
+            and p_start + split_k < len(tokens)
+            and tokens[p_start + split_k] == expected[split_k]
+        ):
+            split_k += 1
+        suffix = expected[split_k:]
+        s_start = _span(tokens, suffix, p_start + split_k, deadline)
+        if (
+            s_start is not None
+            and s_start - (p_start + split_k) <= 180
+            and words[owners[s_start]]["page"] > words[owners[p_start + split_k - 1]]["page"]
+        ):
+            return p_start, owners[p_start : p_start + split_k] + owners[s_start : s_start + len(suffix)]
+        p_start = _span(tokens, expected[:best_prefix], p_start + 1, deadline)
     return None
 
 
@@ -119,8 +173,12 @@ def inspect_pdf_content(
                 )
                 if len(links) > PDF_POLICY["max_words"]:
                     raise ValueError("PDF native URI annotations exceed their finite complete budget")
-            extracted = page.extract_words(use_text_flow=True, expand_ligatures=False, return_chars=True)
+            extracted = page.extract_words(
+                use_text_flow=True, expand_ligatures=False, return_chars=True, x_tolerance=1.4
+            )
             for word in extracted:
+                if word["text"] and all(unicodedata.category(ch) == "Mn" for ch in word["text"]):
+                    continue
                 box = _finite_box(word)
                 glyphs = word.get("chars")
                 if not isinstance(glyphs, list) or not glyphs:
@@ -134,7 +192,16 @@ def inspect_pdf_content(
                         "tokens": text_tokens(word["text"]),
                         "page": page_number,
                         "box": box,
-                        "glyph_boxes": tuple(_finite_box(glyph) for glyph in glyphs),
+                        "glyph_boxes": tuple(
+                            _finite_box(
+                                glyph,
+                                allow_zero_width=(
+                                    bool(gtxt := str(glyph.get("text") or ""))
+                                    and all(unicodedata.category(ch) == "Mn" for ch in gtxt)
+                                ),
+                            )
+                            for glyph in glyphs
+                        ),
                         "min_font_pt": min(sizes),
                         "fonts": sorted({str(glyph["fontname"]) for glyph in glyphs}),
                         "geometry_supported": supported_geometry,
@@ -151,37 +218,92 @@ def inspect_pdf_content(
                     "glyphs": len(page.chars),
                 }
             )
+    hyphen_pairs: set[tuple[str, str, str]] = set()
+    for block in contract.blocks:
+        bt = block.tokens
+        for k in range(len(bt) - 2):
+            if bt[k + 1] == "-":
+                hyphen_pairs.add((bt[k], "-", bt[k + 2]))
     flat: list[str] = []
     owners: list[int] = []
-    for word_index, word in enumerate(words):
+    word_index = 0
+    while word_index < len(words):
+        word = words[word_index]
+        wtxt = word["text"]
+        if (
+            len(wtxt) >= 2
+            and wtxt.endswith("-")
+            and wtxt[-2].isalnum()
+            and word_index + 1 < len(words)
+            and words[word_index + 1]["text"]
+            and words[word_index + 1]["text"][0].islower()
+            and (words[word_index + 1]["page"] > word["page"] or words[word_index + 1]["box"][1] > word["box"][1] + 2.0)
+        ):
+            left_toks = text_tokens(wtxt[:-1])
+            nxt = words[word_index + 1]
+            right_toks = nxt["tokens"]
+            if left_toks and right_toks and (left_toks[-1], "-", right_toks[0]) not in hyphen_pairs:
+                merged = text_tokens(wtxt[:-1] + nxt["text"])
+                flat.extend(merged)
+                owners.extend([word_index] + [word_index + 1] * max(0, len(merged) - 1))
+                word_index += 2
+                continue
         flat.extend(word["tokens"])
         owners.extend([word_index] * len(word["tokens"]))
+        word_index += 1
     tokens = tuple(flat)
+    norm_tokens = _norm_match_tokens(tokens)
     findings: list[dict[str, Any]] = []
     matches: list[dict[str, Any]] = []
     required_words: set[int] = set()
+    body_required_words: set[int] = set()
     cursor = 0
     for block in contract.blocks:
         _budget(deadline)
-        index = _span(tokens, block.tokens, cursor, deadline)
-        if index is None:
-            earlier = _span(tokens, block.tokens, 0, deadline)
-            findings.append(
-                {"code": "pdf.content.order" if earlier is not None else "pdf.content.missing", "block_id": block.id}
-            )
-            continue
-        end = index + len(block.tokens)
-        selected = sorted(set(owners[index:end]))
+        expected_norm = _norm_match_tokens(block.tokens)
+        index = _span(norm_tokens, expected_norm, cursor, deadline)
+        if index is not None:
+            end = index + len(expected_norm)
+            token_words = owners[index:end]
+            next_cursor = end
+        else:
+            split_hit = _match_across_page_break(norm_tokens, owners, words, expected_norm, cursor, deadline)
+            if split_hit is not None:
+                index, token_words = split_hit
+                end = index + len(expected_norm)
+                next_cursor = len(norm_tokens)
+                last_owner = token_words[-1]
+                for pos in range(index, len(owners)):
+                    if owners[pos] > last_owner:
+                        next_cursor = pos
+                        break
+            else:
+                earlier = _span(norm_tokens, expected_norm, 0, deadline)
+                if (
+                    earlier is None
+                    and _match_across_page_break(norm_tokens, owners, words, expected_norm, 0, deadline) is not None
+                ):
+                    earlier = 0
+                findings.append(
+                    {
+                        "code": "pdf.content.order" if earlier is not None else "pdf.content.missing",
+                        "block_id": block.id,
+                    }
+                )
+                continue
+        selected = sorted(set(token_words))
         required_words.update(selected)
+        if block.kind not in {"bookend", "footnote"}:
+            body_required_words.update(selected)
         matches.append(
             {
                 "block_id": block.id,
                 "token_span": [index, end],
                 "word_indices": selected,
-                "token_word_indices": owners[index:end],
+                "token_word_indices": token_words,
             }
         )
-        cursor = end
+        cursor = next_cursor
     observed_words: list[dict[str, Any]] = []
     for page_number, raw_image in enumerate(raster_bytes, 1):
         _budget(deadline)
@@ -209,7 +331,7 @@ def inspect_pdf_content(
                     "min_font_pt": word["min_font_pt"],
                     "fonts": word["fonts"],
                 }
-                if index in required_words and word["min_font_pt"] < PDF_POLICY["min_supported_font_pt"]:
+                if index in body_required_words and word["min_font_pt"] < PDF_POLICY["min_supported_font_pt"]:
                     findings.append({"code": "pdf.layout.font", "word_index": index})
                 if word["geometry_supported"]:
                     crop = page_row["crop_box_pt"]

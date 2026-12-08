@@ -293,3 +293,32 @@ def test_detect_markdown_link_cycles_finds_two_node_cycle(tmp_path: Path) -> Non
     assert len(cycles) >= 1
     cycle_nodes = {Path(node).name for node in cycles[0].files}
     assert {"a.md", "b.md"}.issubset(cycle_nodes)
+
+
+def test_infrastructure_guides_do_not_escape_infrastructure_boundary() -> None:
+    """Shared infrastructure guides must stay link-valid inside standalone _template_resources exports."""
+    from infrastructure.validation.docs.cross_link_lint import _LINK_RE, _NOQA_RE, _is_external, _strip_code
+    from infrastructure.validation.docs.scan_scope import DEFAULT_EXCLUDE_PARTS, iter_markdown_files
+
+    repo_root = Path(__file__).resolve().parents[4]
+    infra_root = (repo_root / "infrastructure").resolve()
+    escaping: list[str] = []
+    for md_path in iter_markdown_files([infra_root], exclude_parts=DEFAULT_EXCLUDE_PARTS):
+        raw = md_path.read_text(encoding="utf-8")
+        stripped = _strip_code(raw)
+        for lineno, (raw_line, stripped_line) in enumerate(zip(raw.splitlines(), stripped.splitlines()), 1):
+            if _NOQA_RE.search(raw_line):
+                continue
+            for match in _LINK_RE.finditer(stripped_line):
+                url = match.group("url")
+                if _is_external(url):
+                    continue
+                path_part = url.partition("#")[0]
+                if not path_part:
+                    continue
+                candidate = (
+                    md_path.parent / (path_part.rstrip("/") if path_part.endswith("/") else path_part)
+                ).resolve()
+                if not candidate.is_relative_to(infra_root):
+                    escaping.append(f"{md_path.relative_to(repo_root)}:{lineno} -> {url}")
+    assert escaping == []

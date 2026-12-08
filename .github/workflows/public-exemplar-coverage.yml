@@ -54,7 +54,7 @@ jobs:
     needs: select
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 8
       matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
     uses: ./.github/workflows/exemplar-coverage.yml
     permissions:

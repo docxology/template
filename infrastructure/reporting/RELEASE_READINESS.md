@@ -89,7 +89,7 @@ host and Python minor. Root runtime and branch coverage gates bind the original
 reader refuse Root scope. A required blocked case cannot disappear from the
 inventory. The policy's exact `optional-external` Monid family remains visible
 and uncertified without authorizing its production request. See
-[Root required acceptance](../../docs/maintenance/root-required-acceptance.md)
+[Root required acceptance](https://github.com/docxology/template/blob/main/docs/maintenance/root-required-acceptance.md)
 for current local and authenticated hosted readback requirements.
 
 Public-exemplar runtime details must include the exact

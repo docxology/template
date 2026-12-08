@@ -64,7 +64,7 @@
           "file_count": 1,
           "largest_file": "template_sia_combined.pdf",
           "largest_file_path": "pdf/template_sia_combined.pdf",
-          "size_mb": "0.21"
+          "size_mb": "0.20"
         },
         "release": {
           "exists": true,
@@ -102,7 +102,7 @@
           "file_count": 10,
           "largest_file": "source-web-fonts.js",
           "largest_file_path": "web/assets/source-web-fonts.js",
-          "size_mb": "2.03"
+          "size_mb": "2.04"
         }
       },
       "file_counts": {
@@ -127,7 +127,7 @@
           "combined_pdf": {
             "exists": true,
             "readable": true,
-            "size_mb": 0.21
+            "size_mb": 0.2
           },
           "data": {
             "exists": true,
@@ -187,7 +187,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 0.21
+            "size_mb": 0.2
           },
           "release": {
             "exists": true,
@@ -233,7 +233,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 2.03
+            "size_mb": 2.04
           }
         },
         "inventory_mode": "stable-shippable-output-v1",
@@ -243,7 +243,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 2.426640510559082
+      "total_size_mb": 2.4146928787231445
     },
     "figures": {
       "files": 5,
@@ -252,7 +252,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 0.213409423828125
+      "size_mb": 0.1951303482055664
     },
     "stable_inventory": {
       "categories": {
@@ -266,11 +266,11 @@
         },
         "manuscript": {
           "files": 9,
-          "size_bytes": 7821
+          "size_bytes": 7833
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 223776
+          "size_bytes": 204609
         },
         "release": {
           "files": 2,
@@ -286,12 +286,12 @@
         },
         "web": {
           "files": 10,
-          "size_bytes": 2129963
+          "size_bytes": 2136590
         }
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 47,
-      "total_size_bytes": 2544517
+      "total_size_bytes": 2531989
     }
   },
   "recommendations": [],
@@ -302,21 +302,21 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-04T15:35:39Z",
+  "timestamp": "2026-12-08T18:48:56Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "8bd68da1d10fd4f3c02ecf80d2d167cc22e597baea5b5f25f065116fff8842b6",
-      "size_bytes": 15248
+      "sha256": "44470f086756d629b7ef90f8f3448490a8e98ef8b74684384b7d7975e941c54f",
+      "size_bytes": 14073
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
-      "sha256": "1f407e7de48ec73fe517401a78b49fa4865fdecc50aa51579aa55fc7ec45e111",
-      "size_bytes": 6915
+      "sha256": "6f35ce623ff6411e100e7241e7fe9d10263959032560fda75693f67eaf3013be",
+      "size_bytes": 6927
     },
     "composition_manifest": {
       "path": "output/reports/manuscript_composition.json",
-      "sha256": "fd5c561539a04516bd0b15a7d359b06d8b921e7747687a09c7af14e6cb4770f0",
+      "sha256": "a16745ae18cc2864c52a385eb18a9f30c8f2ae445f734cf511c110c88cb0b8db",
       "size_bytes": 1726
     },
     "consumed_manuscript": [
@@ -346,9 +346,9 @@
       },
       {
         "rendered_path": "output/manuscript/04_conclusion.md",
-        "rendered_sha256": "8f4873174367a8a827690a9478a13bd487328e213a8ae964012a8ad41f6ab63d",
+        "rendered_sha256": "0586ae8ad8a1f08f958e2280f49a093e14c1e448818264744d418df7dafe0bf2",
         "source_path": "manuscript/04_conclusion.md",
-        "source_sha256": "5fc2b94125ae0adbbb97f996cf23e860b458492920fbe7a570695a9abc3d2eb2"
+        "source_sha256": "2e06c454776f604357793c1e627d997d29cf4e286f59c0e1fbfd17a962000794"
       },
       {
         "rendered_path": "output/manuscript/99_references.md",
@@ -360,19 +360,19 @@
     "fingerprints": {
       "config": {
         "file_count": 17,
-        "sha256": "1d51d2ad1438f20911d0727301c8bf81dd19bfc8e08a0511465344dabba80538"
+        "sha256": "a61973f4f43083407c79076a9b3fc5d1222433d1c017b9af5eaaa4adfa03430c"
       },
       "output": {
         "file_count": 47,
-        "sha256": "9e4cbabf584feb87d3b531591998658f472bfbb934d01fbab02c7c06da1ae168"
+        "sha256": "00f20e92a98aa50ac16652c1fa7f4960b1e174fafecf38296b6971502c017035"
       },
       "source": {
         "file_count": 56,
-        "sha256": "2673aec20bafd095fdd3a47117c67406b8c285f9c903775cd4a59bc01d2828b4"
+        "sha256": "649e455d812f528b8ac040543283d593bba868f9bbd7375d091d76f1fe771c5e"
       },
       "stage": {
-        "file_count": 1788,
-        "sha256": "6a766142c7149c6496e7529da2448472f0aa89960e04ce1a1eca28defb663b14"
+        "file_count": 1789,
+        "sha256": "bf21d3b098575b29b446cede0fe767d87ca1115bda6f3a0e07438c76111017cc"
       }
     },
     "project": "templates/template_sia",

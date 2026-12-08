@@ -66,12 +66,12 @@ def _process_running(pid: int) -> bool:
 def test_process_running_distinguishes_unreaped_child_from_live_parent() -> None:
     with subprocess.Popen(
         [sys.executable, "-I", "-c", "import os; os._exit(0)"],
-        stdout=subprocess.PIPE,
+        stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     ) as child:
-        assert child.stdout is not None
-        # Kernel-closed stdout synchronizes exit without reaping the child.
-        child.stdout.read()
+        # Wait for the kernel's exit status without reaping the child.
+        exited = os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOWAIT)
+        assert exited is not None and exited.si_pid == child.pid
         assert _process_running(os.getpid())
         assert not _process_running(child.pid)
     assert child.returncode == 0

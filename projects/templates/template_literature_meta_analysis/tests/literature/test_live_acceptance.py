@@ -199,7 +199,9 @@ def test_real_controlled_live_producers_and_independent_analysis(tmp_path, https
         assert properties[field]["maxLength"] == 1000
     assert request["options"]["num_predict"] == 1024
     annotation_request = json.loads((path.parent / "model_2/request.json").read_text())
-    annotation_source = json.loads(annotation_request["prompt"].split("SOURCE (bounded excerpt):\n", 1)[1])
+    annotation_source = json.loads(
+        annotation_request["prompt"].split("SOURCE (bounded excerpt):\n", 1)[1].split("\n\nTask: ", 1)[0]
+    )
     assert annotation_source == consumed_excerpt
     annotation_options = annotation_request["format"]["properties"]["source_quote"]["enum"]
     assert annotation_options and len(annotation_options) == len(set(annotation_options))

@@ -626,3 +626,32 @@ def test_accessible_long_code_fails_before_seqsplit_or_derivative_writing(
     assert exc_info.value.context["first_offending_token"] == "a" * 64
     assert not (slides / "seqsplit-required_slides.pdf").exists()
     assert not (slides / "seqsplit-required_slides.html").exists()
+
+
+def test_beamer_lua_paginates_tall_multiline_table_below_eight_rows(tmp_path: Path) -> None:
+    """Tall multi-line 5-row tables split on row_weight across \\framebreak parts."""
+    if not shutil.which("pandoc"):
+        pytest.skip("Pandoc not installed")
+    lua_filter = Path(__file__).resolve().parents[3] / "infrastructure/rendering/_beamer_allowframebreaks.lua"
+    tall_row = (
+        "| " + ("long citation author description text " * 4).strip() + " | method details for benchmark evaluation |\n"
+    )
+    short_row = "| a | b |\n"
+    tall_md = "| Col A | Col B |\n|---|---|\n" + tall_row * 5
+    short_md = "| Col A | Col B |\n|---|---|\n" + short_row * 5
+    tall_tex = subprocess.run(
+        ["pandoc", "-t", "beamer", f"--lua-filter={lua_filter}"],
+        input=tall_md,
+        text=True,
+        capture_output=True,
+        check=True,
+    ).stdout
+    short_tex = subprocess.run(
+        ["pandoc", "-t", "beamer", f"--lua-filter={lua_filter}"],
+        input=short_md,
+        text=True,
+        capture_output=True,
+        check=True,
+    ).stdout
+    assert r"\framebreak" in tall_tex
+    assert r"\framebreak" not in short_tex

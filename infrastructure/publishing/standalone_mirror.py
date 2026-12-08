@@ -372,7 +372,7 @@ def populate_mirror_tree(
                     mode,
                     provider_roots,
                 )
-            atomic_write_bytes_confined(snapshot, target, content, mode=mode)
+            atomic_write_bytes_confined(snapshot, target, content, mode=mode, sync=False)
             count = 1
         if (
             observation(source.lstat()) != observation(initial)
@@ -446,7 +446,7 @@ def populate_mirror_tree(
                     0o755 if initial.st_mode & 0o111 else 0o644,
                     (Path("pyproject.toml"),),
                 )
-            atomic_write_bytes_confined(snapshot, snapshot / "pyproject.toml", content)
+            atomic_write_bytes_confined(snapshot, snapshot / "pyproject.toml", content, sync=False)
         exported = scratch / project_root.name
         canonical_snapshot_export(snapshot, project_rel, exported, source_revision, budget)
         for dependency, paths in resource_inventories.items():
@@ -509,7 +509,9 @@ def populate_mirror_tree(
             content = read_bytes_confined(exported, path, max_bytes=64 * 1024 * 1024)
             budget.check(len(content))
             mode = 0o755 if path.stat().st_mode & 0o111 else 0o644
-            atomic_write_bytes_confined(destination, destination / path.relative_to(exported), content, mode=mode)
+            atomic_write_bytes_confined(
+                destination, destination / path.relative_to(exported), content, mode=mode, sync=False
+            )
             count += 1
             if count > budget.limits.max_files:
                 raise ValueError("canonical mirror export exceeds its finite entry limit")
@@ -582,6 +584,89 @@ def _preserve_active_manuscript_layout(source: Path, destination: Path) -> None:
         )
 
 
+def _map_manuscript_export_to_docs(export: Path) -> bool:
+    """Move a populated legacy manuscript export into the docs layout."""
+    source = export / "manuscript"
+    if not _has_manuscript_sources(source):
+        return False
+    target = export / "docs" / "manuscript"
+    if target.exists() or target.is_symlink():
+        raise ValueError("standalone export contains both manuscript/ and docs/manuscript/ sources")
+    manifest_path = export / ".template-export.json"
+    manifest = json.loads(read_bytes_confined(export, manifest_path, max_bytes=64 * 1024 * 1024))
+    files = manifest.get("files") if isinstance(manifest, dict) else None
+    if not isinstance(files, dict):
+        raise ValueError("standalone export manifest has no file inventory")
+    remapped: dict[str, Any] = {}
+    for relative, digest in files.items():
+        if not isinstance(relative, str):
+            raise ValueError("standalone export manifest contains a non-string path")
+        mapped = (
+            "docs/manuscript/" + relative.removeprefix("manuscript/")
+            if relative.startswith("manuscript/")
+            else relative
+        )
+        if mapped in remapped:
+            raise ValueError("standalone export manuscript layout mapping collides")
+        remapped[mapped] = digest
+    target.parent.mkdir(parents=True, exist_ok=True)
+    source.rename(target)
+    manifest["files"] = remapped
+    atomic_write_bytes_confined(
+        export,
+        manifest_path,
+        (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8"),
+    )
+    return True
+
+
+def _adapt_active_manuscript_layout(export: Path, destination: Path) -> bool:
+    """Match a legacy source manuscript to an existing docs manuscript mirror."""
+    canonical = destination / "docs" / "manuscript"
+    if not (
+        canonical.resolve().is_relative_to(destination)
+        and (destination / "manuscript").resolve().is_relative_to(destination)
+        and resolve_source_manuscript_dir(destination) == canonical
+    ):
+        return False
+    return _map_manuscript_export_to_docs(export)
+
+
+def _migrate_active_manuscript_inventory(destination: Path) -> bool:
+    """Rebind missing legacy ownership before the canonical source refresh."""
+    inventory_path = destination / INVENTORY_NAME
+    if not inventory_path.is_file():
+        return False
+    payload = json.loads(read_bytes_confined(destination, inventory_path, max_bytes=64 * 1024 * 1024))
+    files = payload.get("files") if isinstance(payload, dict) else None
+    if not isinstance(files, dict):
+        raise ValueError("standalone publication inventory has no file inventory")
+    remapped: dict[str, Any] = {}
+    changed = False
+    for relative, record in files.items():
+        if not isinstance(relative, str):
+            raise ValueError("standalone publication inventory contains a non-string path")
+        mapped = relative
+        if relative.startswith("manuscript/") and not (destination / relative).exists():
+            candidate = destination / "docs" / relative
+            if candidate.is_file():
+                read_bytes_confined(destination, candidate, max_bytes=64 * 1024 * 1024)
+                mapped = "docs/" + relative
+                changed = True
+        if mapped in remapped:
+            raise ValueError("active manuscript inventory migration collides")
+        remapped[mapped] = record
+    if not changed:
+        return False
+    payload["files"] = remapped
+    atomic_write_bytes_confined(
+        destination,
+        inventory_path,
+        (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode("utf-8"),
+    )
+    return True
+
+
 def sync_exemplar(
     repo_root: Path,
     exemplar: str,
@@ -640,16 +725,6 @@ def sync_exemplar(
             projection_sha256 = hashlib.sha256(
                 read_bytes_confined(export, export / PROJECTION_NAME, max_bytes=64 * 1024 * 1024)
             ).hexdigest()
-        export_sha256 = publication_export_sha256(export)
-        _assert_source_current(
-            repo_root,
-            project_rel,
-            revision,
-            export_sha256,
-            scratch,
-            install_projection=install_projection,
-            meta_provider=meta_provider,
-        )
         if declared_repository(export) != repository:
             raise ValueError("standalone destination declaration differs from the admitted source export")
         work = scratch / "repo"
@@ -659,6 +734,20 @@ def sync_exemplar(
         if clone.returncode != 0:
             return MirrorResult(exemplar, repository, "SKIP: clone failed")
 
+        adapted_manuscript_layout = _adapt_active_manuscript_layout(export, work)
+        export_sha256 = publication_export_sha256(export)
+        _assert_source_current(
+            repo_root,
+            project_rel,
+            revision,
+            export_sha256,
+            scratch,
+            install_projection=install_projection,
+            meta_provider=meta_provider,
+            adapt_manuscript_layout=adapted_manuscript_layout,
+        )
+        if adapted_manuscript_layout:
+            _migrate_active_manuscript_inventory(work)
         branch = _git(["symbolic-ref", "--short", "HEAD"], cwd=work).stdout.strip()
         destination_revision = _git(["rev-parse", "--verify", "HEAD^{commit}"], cwd=work).stdout.strip()
         target = PublicationTarget(repository, branch)
@@ -715,6 +804,7 @@ def sync_exemplar(
             scratch,
             install_projection=install_projection,
             meta_provider=meta_provider,
+            adapt_manuscript_layout=adapted_manuscript_layout,
         )
         validate_publication_update(work, target, update)
         if _git(["rev-parse", "--verify", "HEAD^{commit}"], cwd=work).stdout.strip() != destination_revision:
@@ -754,6 +844,7 @@ def sync_exemplar(
             scratch,
             install_projection=install_projection,
             meta_provider=meta_provider,
+            adapt_manuscript_layout=adapted_manuscript_layout,
         )
         validate_publication_update(work, target, update)
         validate_publication_commit(work, update, destination_revision)

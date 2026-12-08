@@ -330,5 +330,5 @@ def test_validate_review_quality_short_response():
 
 **System Documentation:**
 
-- [`../../../AGENTS.md`](../../../AGENTS.md) - system overview
-- [`../../../docs/operational/troubleshooting/llm-review.md`](../../../docs/operational/troubleshooting/llm-review.md) - LLM review troubleshooting
+- [`../../../AGENTS.md`](https://github.com/docxology/template/blob/main/AGENTS.md) - system overview
+- [`../../../docs/operational/troubleshooting/llm-review.md`](https://github.com/docxology/template/blob/main/docs/operational/troubleshooting/llm-review.md) - LLM review troubleshooting

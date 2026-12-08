@@ -27,4 +27,4 @@ Repo-scoped configuration defaults used by infrastructure modules.
 
 ## See Also
 
-- [`docs/operational/config/configuration.md`](../../docs/operational/config/configuration.md)
+- [`docs/operational/config/configuration.md`](https://github.com/docxology/template/blob/main/docs/operational/config/configuration.md)

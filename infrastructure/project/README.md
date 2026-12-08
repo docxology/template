@@ -169,7 +169,7 @@ their existing scope helpers and gates.
 
 `orchestration/cli.py` calls the private-projects sidecar symlink sync on `run.sh`
 and `python -m infrastructure.orchestration` unless `TEMPLATE_SKIP_LINK_SYNC=1`.
-The projects guide describes the [sidecar lifecycle](../../projects/AGENTS.md#project-lifecycle).
+The projects guide describes the [sidecar lifecycle](https://github.com/docxology/template/blob/main/projects/AGENTS.md#project-lifecycle).
 `LIFECYCLE_LINK_DIRS` maps each private sidecar subdir to its `projects/<subfolder>/`
 link target (`working/*` → `projects/working/*`, `archive/*` → `projects/archive/*`,
 optional `active/`). Root override: `TEMPLATE_PRIVATE_PROJECTS_ROOT`

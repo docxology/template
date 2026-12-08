@@ -42,6 +42,15 @@ function Pandoc(doc)
   doc:walk({Block = count_identifier, Inline = count_identifier, Blocks = count_sections})
   if opaque_html then return end
 
+  local function remove_duplicate_figure_label(block)
+    local label = block.text:match("\\label%s*{(fig:[%w_.:%-]+)}")
+    if label and owners[label] ~= 1 then
+      block.text = block.text:gsub("\\label%s*{fig:[%w_.:%-]+}", "")
+    end
+    return block
+  end
+  doc = doc:walk({RawBlock = remove_duplicate_figure_label})
+
   local function typed_target(node)
     local prefix = node.t == "Header" and "sec:" or "fig:"
     local id = node.identifier

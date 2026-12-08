@@ -531,8 +531,8 @@ Performance benchmarking spans problem dimensions $d \in \{1, 2, 5\}$, from the 
 
 - **Python**: 3.14.10
 - **NumPy**: 2.5.5
-- **Platform**: Linux x86_64
-- **Generated**: 2026-12-02T13:13:05Z
+- **Platform**: Darwin arm64
+- **Generated**: 2026-12-08T00:12:51Z
 
 ## Pipeline ordering
 
@@ -664,7 +664,7 @@ These limitations are intentional: they narrow the failure surface so that infra
 
 # References {#sec:references}
 
-Bibliography lives in [`manuscript/references.bib`](references.bib) and is read by Pandoc during PDF render. The build pipeline invokes Pandoc with `--natbib`, so every `[@key]` citation in the manuscript is rewritten to the appropriate `\cite{}`/`\citep{}`/`\citet{}` LaTeX command and resolved against the bib file.
+Bibliography lives in `manuscript/references.bib` and is read by Pandoc during PDF render. The build pipeline invokes Pandoc with `--natbib`, so every `[@key]` citation in the manuscript is rewritten to the appropriate `\cite{}`/`\citep{}`/`\citet{}` LaTeX command and resolved against the bib file.
 
 To validate that `references.bib` is syntactically clean and contains the required fields per entry type:
 

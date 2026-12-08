@@ -633,3 +633,22 @@ def test_render_epub_embeds_figures_via_resource_path(tmp_path: Path) -> None:
     with zipfile.ZipFile(out) as zip_file:
         media = [n for n in zip_file.namelist() if n.lower().endswith(".png")]
     assert media, "expected the figure to be embedded in the EPUB"
+
+
+def test_render_epub_percent_encodes_angle_brackets_in_http_href(tmp_path: Path) -> None:
+    """DOIs containing ``<`` / ``>`` must percent-encode inside EPUB HTTP hrefs."""
+    src = tmp_path / "combined.md"
+    src.write_text(
+        "# Title\n\nSee [Lorenz](https://doi.org/10.1175/1520-0469(1963)020<0130:DNF>2.0.CO;2).\n",
+        encoding="utf-8",
+    )
+    out = tmp_path / "doi.epub"
+
+    render_epub(src, out)
+
+    with zipfile.ZipFile(out) as zip_file:
+        xhtml_bytes = b"".join(
+            zip_file.read(name) for name in zip_file.namelist() if name.endswith((".xhtml", ".html"))
+        ).decode("utf-8")
+    assert "10.1175/1520-0469(1963)020%3C0130:DNF%3E2.0.CO;2" in xhtml_bytes
+    assert '020&lt;0130:DNF&gt;2.0.CO;2"' not in xhtml_bytes

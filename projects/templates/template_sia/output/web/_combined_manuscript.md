@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-b823bde432acae0a3459683dcd86675c22ad255bc65473f28c54781c8cc44ab2-0-start-->
+<!--template-web-source-38312716df94cbfbf02013b1e7513c194bd15e4dbe5105a63cb128899c6b5053-0-start-->
 ```
 
 # Abstract {#sec:abstract}
@@ -11,7 +11,7 @@ This exemplar documents **template_sia**, a deterministic implementation of the 
 **Keywords:** self-improvement agents, benchmark harness, reproducible evaluation, agent loops
 
 ```{=html}
-<!--template-web-source-b823bde432acae0a3459683dcd86675c22ad255bc65473f28c54781c8cc44ab2-0-end-->
+<!--template-web-source-38312716df94cbfbf02013b1e7513c194bd15e4dbe5105a63cb128899c6b5053-0-end-->
 ```
 
 
@@ -21,7 +21,7 @@ This exemplar documents **template_sia**, a deterministic implementation of the 
 
 
 ```{=html}
-<!--template-web-source-b823bde432acae0a3459683dcd86675c22ad255bc65473f28c54781c8cc44ab2-1-start-->
+<!--template-web-source-38312716df94cbfbf02013b1e7513c194bd15e4dbe5105a63cb128899c6b5053-1-start-->
 ```
 
 # Introduction {#sec:introduction}
@@ -35,7 +35,7 @@ Compared with the AutoResearch exemplar, SIA focuses on **meta → target → fe
 **Run contract.** Task `mini_classify`, run 1, up to 3 generation(s), live=false.
 
 ```{=html}
-<!--template-web-source-b823bde432acae0a3459683dcd86675c22ad255bc65473f28c54781c8cc44ab2-1-end-->
+<!--template-web-source-38312716df94cbfbf02013b1e7513c194bd15e4dbe5105a63cb128899c6b5053-1-end-->
 ```
 
 
@@ -45,7 +45,7 @@ Compared with the AutoResearch exemplar, SIA focuses on **meta → target → fe
 
 
 ```{=html}
-<!--template-web-source-b823bde432acae0a3459683dcd86675c22ad255bc65473f28c54781c8cc44ab2-2-start-->
+<!--template-web-source-38312716df94cbfbf02013b1e7513c194bd15e4dbe5105a63cb128899c6b5053-2-start-->
 ```
 
 # Methodology {#sec:methodology}
@@ -86,7 +86,7 @@ count, enabling at-a-glance comparison across runs.
 ![Per-generation metric heatmap showing accuracy and sample count across SIA generations.](../figures/sia_generation_heatmap.png){#fig:sia-generation-heatmap width=80%}
 
 ```{=html}
-<!--template-web-source-b823bde432acae0a3459683dcd86675c22ad255bc65473f28c54781c8cc44ab2-2-end-->
+<!--template-web-source-38312716df94cbfbf02013b1e7513c194bd15e4dbe5105a63cb128899c6b5053-2-end-->
 ```
 
 
@@ -96,7 +96,7 @@ count, enabling at-a-glance comparison across runs.
 
 
 ```{=html}
-<!--template-web-source-b823bde432acae0a3459683dcd86675c22ad255bc65473f28c54781c8cc44ab2-3-start-->
+<!--template-web-source-38312716df94cbfbf02013b1e7513c194bd15e4dbe5105a63cb128899c6b5053-3-start-->
 ```
 
 \clearpage
@@ -130,7 +130,7 @@ fabricating an improvement signal where the evaluation cannot distinguish one.
 ![Generation-over-generation metric delta (Δaccuracy) for the SIA fixture replay; the flat trace confirms threshold robustness and prevents a fabricated improvement claim.](../figures/sia_improvement_delta.png){#fig:sia-improvement-delta width=80%}
 
 ```{=html}
-<!--template-web-source-b823bde432acae0a3459683dcd86675c22ad255bc65473f28c54781c8cc44ab2-3-end-->
+<!--template-web-source-38312716df94cbfbf02013b1e7513c194bd15e4dbe5105a63cb128899c6b5053-3-end-->
 ```
 
 
@@ -140,8 +140,10 @@ fabricating an improvement signal where the evaluation cannot distinguish one.
 
 
 ```{=html}
-<!--template-web-source-b823bde432acae0a3459683dcd86675c22ad255bc65473f28c54781c8cc44ab2-4-start-->
+<!--template-web-source-38312716df94cbfbf02013b1e7513c194bd15e4dbe5105a63cb128899c6b5053-4-start-->
 ```
+
+\clearpage
 
 # Conclusion {#sec:conclusion}
 
@@ -150,7 +152,7 @@ template_sia demonstrates how to embed the SIA harness contract in the Research 
 **Non-claims.** This tree is a harness and documentation exemplar. Fixture-replay metrics (final accuracy=1.0000) validate wiring only—they are not evidence of state-of-the-art self-improvement. Live self-modification and external LLM calls remain opt-in; default CI never executes generated agent code or claims benchmark parity with [@sia2026].
 
 ```{=html}
-<!--template-web-source-b823bde432acae0a3459683dcd86675c22ad255bc65473f28c54781c8cc44ab2-4-end-->
+<!--template-web-source-38312716df94cbfbf02013b1e7513c194bd15e4dbe5105a63cb128899c6b5053-4-end-->
 ```
 
 
@@ -160,7 +162,7 @@ template_sia demonstrates how to embed the SIA harness contract in the Research 
 
 
 ```{=html}
-<!--template-web-source-b823bde432acae0a3459683dcd86675c22ad255bc65473f28c54781c8cc44ab2-5-start-->
+<!--template-web-source-38312716df94cbfbf02013b1e7513c194bd15e4dbe5105a63cb128899c6b5053-5-start-->
 ```
 
 # References {#sec:references}
@@ -168,5 +170,5 @@ template_sia demonstrates how to embed the SIA harness contract in the Research 
 See `references.bib` for BibTeX entries cited in this manuscript, including [@sia2026] and the template repository DOI from `manuscript/config.yaml`.
 
 ```{=html}
-<!--template-web-source-b823bde432acae0a3459683dcd86675c22ad255bc65473f28c54781c8cc44ab2-5-end-->
+<!--template-web-source-38312716df94cbfbf02013b1e7513c194bd15e4dbe5105a63cb128899c6b5053-5-end-->
 ```

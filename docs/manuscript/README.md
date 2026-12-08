@@ -13,7 +13,7 @@ enables PDF in `render.formats`. The [preamble](preamble.md) supplies PDF
 typesetting, and the [bibliography](references.bib) supplies citations.
 
 The diagram's editable Graphviz source, PNG, figure registry, and regeneration
-command are in the [asset guide](assets/README.md).
+command are in the [figure guide](figures/README.md).
 
 For current project layouts, edition settings, covers, numbered equations,
 and source-bound verification, see the
@@ -35,7 +35,7 @@ project_name="${source_checkout##*/}"
 project="working/$project_name"
 renderer_checkout="$(mktemp -d)/template"
 mkdir -p output/figures
-cp docs/manuscript/assets/pipeline-evidence.png docs/manuscript/assets/figure_registry.json output/figures/
+cp docs/manuscript/figures/pipeline-evidence.png docs/manuscript/figures/figure_registry.json output/figures/
 
 git clone https://github.com/docxology/template.git "$renderer_checkout"
 git -C "$renderer_checkout" checkout --detach 87704feae0a4490ef7dad9c931d268e8c30273c2
@@ -54,3 +54,6 @@ and writes to `output/` in the source checkout. In a checkout named
 sections, pipeline diagram, and bibliography. Check the verdict in
 `output/reports/validation_report.md` and the source bindings in
 `output/reports/rendered_provenance.json`.
+
+To build HTML alongside the PDF, set `ENABLE_HTML=1` on both stage commands
+and open `output/web/index.html` in the source checkout.

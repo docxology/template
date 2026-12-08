@@ -756,5 +756,5 @@ print(f"Prompt length: {len(prompt)} characters")
 
 **System Documentation:**
 
-- [`../../../AGENTS.md`](../../../AGENTS.md) - system overview
-- [`../../../docs/development/contributing.md`](../../../docs/development/contributing.md) - Template development guide
+- [`../../../AGENTS.md`](https://github.com/docxology/template/blob/main/AGENTS.md) - system overview
+- [`../../../docs/development/contributing.md`](https://github.com/docxology/template/blob/main/docs/development/contributing.md) - Template development guide

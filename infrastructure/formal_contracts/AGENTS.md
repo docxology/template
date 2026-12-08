@@ -47,4 +47,4 @@ tiers, formal resolvability, acyclicity, and no orphans.
 ## See Also
 
 - [`../validation/content/diagnostic_codes.py`](../validation/content/diagnostic_codes.py) — the dotted-code convention these codes follow
-- [`../../docs/prompts/SKILL.md`](../../docs/prompts/SKILL.md)
+- [`../../docs/prompts/SKILL.md`](https://github.com/docxology/template/blob/main/docs/prompts/SKILL.md)

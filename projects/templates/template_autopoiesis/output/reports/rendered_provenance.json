@@ -14,9 +14,9 @@
     },
     {
       "rendered_path": "output/manuscript/02_methods.md",
-      "rendered_sha256": "6d736f4f8b19c8d69324dd7a5610b61ff9b55aa4f017f8907d92ef65db30b975",
+      "rendered_sha256": "6570b426663f5d23629d2df30a9fa3d481395ea004c8ea8395967b9cb45a4e38",
       "source_path": "manuscript/02_methods.md",
-      "source_sha256": "495de02c83951003b0b9457a72397b91117b18134dfd07fdfcb6a320b0c494c2"
+      "source_sha256": "46c6411f62ce8bf7dc47caf087fb2b771c918ceb70ec33f1919b6b2c6ddd3624"
     },
     {
       "rendered_path": "output/manuscript/03_results.md",
@@ -52,42 +52,42 @@
   "evidence_files": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "7c988ced661b406654a54301c8f6eac49748ae32c2fdbb66d5f8aa207adffe86",
-      "size_bytes": 44240
+      "sha256": "30358a8f675a403a0cfccdd4df89ed4132bd7be5d92ab2e0562b5c5cf1fd042e",
+      "size_bytes": 41039
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
-      "sha256": "213d25d477023b697a762d3c29cbdb8cd5b06e38b0ac026aeeec20ae750c3c65",
-      "size_bytes": 85977
+      "sha256": "6d92b2eb3b2dc26f4be2b944cffbbbbda37ba688d894b6798432e91506dfc9c1",
+      "size_bytes": 85981
     },
     "composition_manifest": {
       "path": "output/reports/manuscript_composition.json",
-      "sha256": "19404e159c280b0e02ed400515b66999264b16538f1307595557b73b8c7d4cfc",
+      "sha256": "c79a76351e0390cb172bb84835869ad2c3f80cf564431a916bf822159daed33a",
       "size_bytes": 2131
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "57ecc9d684117392bff1e5da71d88f80070ea4fac24664c12a948fb67dbabbbf",
-      "size_bytes": 11174
+      "sha256": "721afee0804af5e6c8499dff1b8e20673df426b7c90bc0c8f1b30d7b2c093440",
+      "size_bytes": 11173
     }
   },
   "evidence_mode": "validated-co-snapshot-fingerprint-bridge",
   "fingerprints": {
     "config": {
       "file_count": 15,
-      "sha256": "1e774c2335d5bf451e2e6adbc88436621d35d67f432d336d133f93c10fc693db"
+      "sha256": "0d7a38e33617a342f8281697515b5120c61444843812a6579f5fade228e5438b"
     },
     "output": {
       "file_count": 128,
-      "sha256": "d2bbd69d71a25ea0060a5e09230a3460e8e789a425ae0205a2fedab58bf73a13"
+      "sha256": "dc48a884f939b89cecb97d9e8a91837b2b1fe744e28bbc96d87fd8332938fab4"
     },
     "source": {
       "file_count": 64,
-      "sha256": "4144d9a3a19968e226d4f5a75a56caf77c82105867447449d9f703a246e55ab6"
+      "sha256": "6e2e33ac804eb131d3220fa41bfa92c5521a3045d6ff2f2e7b1a524617e1186d"
     },
     "stage": {
-      "file_count": 1788,
-      "sha256": "6a766142c7149c6496e7529da2448472f0aa89960e04ce1a1eca28defb663b14"
+      "file_count": 1789,
+      "sha256": "bf21d3b098575b29b446cede0fe767d87ca1115bda6f3a0e07438c76111017cc"
     }
   },
   "project": "templates/template_autopoiesis",

@@ -42,7 +42,7 @@ Each task directory exposes:
 
 ## Exemplar project
 
-[`projects/templates/template_sia/`](../../projects/templates/template_sia/) runs
+[`projects/templates/template_sia/`](https://github.com/docxology/template/tree/main/projects/templates/template_sia) runs
 fixture replay by default (`live=False`). Pass `--live-sia` on
 `scripts/run_sia_loop.py` for opt-in Ollama-backed feedback (not CI) — the
 feedback note is illustrative, not applied; live mode performs no code mutation

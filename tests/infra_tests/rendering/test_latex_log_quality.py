@@ -257,3 +257,16 @@ def test_make_pandoc_reference_tokens_breakable():
     assert r"\breakseq{[@fig:matrix-heatmaps]}" in tex
     assert r"\breakseq{[@sec:mechanism-localization]}" in tex
     assert r"\protected\def\breakseq" in tex
+
+
+def test_breaktt_defers_seqsplit_until_above_26_separatorless_chars() -> None:
+    tex, count = make_long_texttt_breakable(
+        "\\documentclass{article}\\begin{document}"
+        "\\texttt{SingletonAccessRule} and \\texttt{10.70675/f938eaabz37fcz4483zba85z57f0849e7747}."
+        "\\end{document}\n"
+    )
+
+    assert count == 2
+    assert r"\regex_replace_all:nnN { ([A-Za-z0-9]{27,}) } { \c{seqsplit}\cB\{\1\cE\} } \l_tpl_brk_tl" in tex
+    assert r"\breaktt{SingletonAccessRule}" in tex
+    assert r"\breaktt{10.70675/f938eaabz37fcz4483zba85z57f0849e7747}" in tex
