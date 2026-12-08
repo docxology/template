@@ -88,7 +88,7 @@ Common variables:
 
 Use real code paths and the repository’s no-mocks policy (`MagicMock` / `unittest.mock.patch` are not used in this suite).
 
-- **Deterministic HTTP:** [`tests/infra_tests/llm/conftest.py`](../../tests/infra_tests/llm/conftest.py) starts `pytest_httpserver` and, by default, points `OLLAMA_HOST` at it (`patch_llm_client_for_tests`). POST `/api/chat` behavior lives in [`tests/infra_tests/llm/ollama_stub_server.py`](../../tests/infra_tests/llm/ollama_stub_server.py).
+- **Deterministic HTTP:** [`tests/infra_tests/llm/conftest.py`](https://github.com/docxology/template/blob/main/tests/infra_tests/llm/conftest.py) starts `pytest_httpserver` and, by default, points `OLLAMA_HOST` at it (`patch_llm_client_for_tests`). POST `/api/chat` behavior lives in [`tests/infra_tests/llm/ollama_stub_server.py`](https://github.com/docxology/template/blob/main/tests/infra_tests/llm/ollama_stub_server.py).
 - **Subprocess helpers:** [`utils/server.py`](utils/server.py) `pull_ollama_model` accepts optional `which` / `run` so tests can use real stub scripts instead of patching imports.
 - **Real daemon:** mark tests with `@pytest.mark.requires_ollama` for local Ollama smoke checks.
 - **CLI:** invoke with `uv run python -m infrastructure.llm.cli ...` when end-to-end behavior matters.

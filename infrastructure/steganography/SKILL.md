@@ -106,17 +106,17 @@ See [AGENTS.md](AGENTS.md#tpm-backend-setup-macos) for full TPM setup details.
 >
 > **Master Documentation**: For comprehensive details regarding the framework structure, refer directly to the central docs hub:
 >
-> - 📚 **Core**: [docs/README.md](../../docs/README.md), [docs/AGENTS.md](../../docs/AGENTS.md), [docs/documentation-index.md](../../docs/documentation-index.md)
-> - 🏛️ **Architecture**: [docs/architecture/](../../docs/architecture/), [docs/core/](../../docs/core/), [docs/modules/](../../docs/modules/)
-> - 🔒 **Security & Provenance**: [docs/security/](../../docs/security/), [docs/best-practices/](../../docs/best-practices/)
-> - 🛠️ **Usage & Ops**: [docs/usage/](../../docs/usage/), [docs/operational/](../../docs/operational/), [docs/development/](../../docs/development/), [docs/guides/](../../docs/guides/), [docs/prompts/](../../docs/prompts/), [docs/reference/](../../docs/reference/)
+> - 📚 **Core**: [docs/README.md](https://github.com/docxology/template/blob/main/docs/README.md), [docs/AGENTS.md](https://github.com/docxology/template/blob/main/docs/AGENTS.md), [docs/documentation-index.md](https://github.com/docxology/template/blob/main/docs/documentation-index.md)
+> - 🏛️ **Architecture**: [docs/architecture/](https://github.com/docxology/template/tree/main/docs/architecture), [docs/core/](https://github.com/docxology/template/tree/main/docs/core), [docs/modules/](https://github.com/docxology/template/tree/main/docs/modules)
+> - 🔒 **Security & Provenance**: [docs/security/](https://github.com/docxology/template/tree/main/docs/security), [docs/best-practices/](https://github.com/docxology/template/tree/main/docs/best-practices)
+> - 🛠️ **Usage & Ops**: [docs/usage/](https://github.com/docxology/template/tree/main/docs/usage), [docs/operational/](https://github.com/docxology/template/tree/main/docs/operational), [docs/development/](https://github.com/docxology/template/tree/main/docs/development), [docs/guides/](https://github.com/docxology/template/tree/main/docs/guides), [docs/prompts/](https://github.com/docxology/template/tree/main/docs/prompts), [docs/reference/](https://github.com/docxology/template/tree/main/docs/reference)
 
 ## Documentation Hub
 For detailed documentation on the entire system, refer to the central documentation hub:
-- **Core**: [docs/README.md](../../docs/README.md), [docs/AGENTS.md](../../docs/AGENTS.md), [docs/documentation-index.md](../../docs/documentation-index.md)
-- **Architecture**: [docs/architecture/](../../docs/architecture/), [docs/core/](../../docs/core/), [docs/modules/](../../docs/modules/)
-- **Security & Provenance**: [docs/security/](../../docs/security/), [docs/best-practices/](../../docs/best-practices/)
-- **Usage & Ops**: [docs/usage/](../../docs/usage/), [docs/operational/](../../docs/operational/), [docs/development/](../../docs/development/), [docs/guides/](../../docs/guides/), [docs/prompts/](../../docs/prompts/), [docs/reference/](../../docs/reference/)
+- **Core**: [docs/README.md](https://github.com/docxology/template/blob/main/docs/README.md), [docs/AGENTS.md](https://github.com/docxology/template/blob/main/docs/AGENTS.md), [docs/documentation-index.md](https://github.com/docxology/template/blob/main/docs/documentation-index.md)
+- **Architecture**: [docs/architecture/](https://github.com/docxology/template/tree/main/docs/architecture), [docs/core/](https://github.com/docxology/template/tree/main/docs/core), [docs/modules/](https://github.com/docxology/template/tree/main/docs/modules)
+- **Security & Provenance**: [docs/security/](https://github.com/docxology/template/tree/main/docs/security), [docs/best-practices/](https://github.com/docxology/template/tree/main/docs/best-practices)
+- **Usage & Ops**: [docs/usage/](https://github.com/docxology/template/tree/main/docs/usage), [docs/operational/](https://github.com/docxology/template/tree/main/docs/operational), [docs/development/](https://github.com/docxology/template/tree/main/docs/development), [docs/guides/](https://github.com/docxology/template/tree/main/docs/guides), [docs/prompts/](https://github.com/docxology/template/tree/main/docs/prompts), [docs/reference/](https://github.com/docxology/template/tree/main/docs/reference)
 
 ## Repeat calls and publication
 

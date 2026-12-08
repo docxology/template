@@ -19,7 +19,7 @@ agent-facing documentation. Project-specific science stays in
 | Reports and release readiness | `reporting/` | Local evidence dashboards only; network publication is outside release-readiness aggregation. |
 | Generated docs and live counts | `documentation/` | `COUNTS.md`, active projects, API reference, publication records. |
 | Methods orchestration | `methods/` | Read-only mapping of pipeline contracts, methods prose, artifacts, evidence, validation commands. |
-| Skill discovery and manifests | `skills/` | `infrastructure.skills.discover_skills` enumerates skills. Start with [`SKILL.md`](SKILL.md) and the generated [skill manifest](../.agents/skill_manifest.json). |
+| Skill discovery and manifests | `skills/` | `infrastructure.skills.discover_skills` enumerates skills. Start with [`SKILL.md`](SKILL.md) and the generated [skill manifest](https://github.com/docxology/template/blob/main/.agents/skill_manifest.json). |
 | Optional companions | `search/`, `llm/`, `steganography/`, `sia/`, `autoresearch/` | Keep opt-in dependencies and generated state out of default CI/pipeline unless documented. |
 | Expose the agent surface over MCP | `mcp_server.py` | Opt-in self-contained stdio JSON-RPC server (`python -m infrastructure.mcp_server`) exposing `list_operations` / `describe_pipeline` / `list_skills` / `invoke_cli` as MCP tools. Implements stateless `2026-07-28` requests with optional `server/discover`, required per-request metadata, and namespaced server identity. Standard-library only; not wired into CI/pipeline. |
 

@@ -51,7 +51,7 @@ assert not report.has_blocking
 - [`verifier.py`](verifier.py) — classification + temporal integrity
 - [`cache.py`](cache.py) — persistent SQLite resolution cache
 - [`infrastructure/search/literature/SKILL.md`](../../search/literature/SKILL.md) — discovery side
-- [`docs/prompts/manuscript-claim-verification/SKILL.md`](../../../docs/prompts/manuscript-claim-verification/SKILL.md) — workflow that drives this gate
+- [`docs/prompts/manuscript-claim-verification/SKILL.md`](https://github.com/docxology/template/blob/main/docs/prompts/manuscript-claim-verification/SKILL.md) — workflow that drives this gate
 
 ## Provenance
 

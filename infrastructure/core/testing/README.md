@@ -81,7 +81,7 @@ The hosted Linux execution profile is prepared after dependencies and tools,
 before source custody. It preserves global process visibility, original command
 arguments and exit status, and copies readiness bytes for the runner's artifact
 reader. Setup or transport success does not establish a passing observation.
-See [the action contract](../../../.github/actions/setup-ci-execution-user/README.md)
+See [the action contract](https://github.com/docxology/template/blob/main/.github/actions/setup-ci-execution-user/README.md)
 for caller ordering and verification boundaries.
 
 Functional CI keeps the Source-owned quick marker profile. Original pytest

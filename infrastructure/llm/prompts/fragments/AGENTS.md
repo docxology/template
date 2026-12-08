@@ -578,5 +578,5 @@ def audit_fragments(self) -> Dict[str, List[str]]:
 
 **System Documentation:**
 
-- [`../../../../AGENTS.md`](../../../../AGENTS.md) - system overview
-- [`../../../../docs/development/contributing.md`](../../../../docs/development/contributing.md) - Development guide
+- [`../../../../AGENTS.md`](https://github.com/docxology/template/blob/main/AGENTS.md) - system overview
+- [`../../../../docs/development/contributing.md`](https://github.com/docxology/template/blob/main/docs/development/contributing.md) - Development guide

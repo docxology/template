@@ -13,7 +13,7 @@ Frozen dataclasses and pure helpers used by [`infrastructure/prose`](../):
 ## Invariants
 
 - **No `open()`, no sockets.** Same inputs → same outputs (deterministic).
-- Changing a metric shape requires updating [`ManuscriptReport`](../report.py) builders and [`tests/infra_tests/prose/`](../../../tests/infra_tests/prose/).
+- Changing a metric shape requires updating [`ManuscriptReport`](../report.py) builders and [`tests/infra_tests/prose/`](https://github.com/docxology/template/tree/main/tests/infra_tests/prose).
 
 ## See also
 

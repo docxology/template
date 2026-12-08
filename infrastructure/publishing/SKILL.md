@@ -8,7 +8,7 @@ description: Skill for the publishing infrastructure module providing academic p
 Academic publishing and dissemination tools for research projects.
 
 For the release-operator workflow, start with
-[`docs/guides/publication-runbook.md`](../../docs/guides/publication-runbook.md).
+[`docs/guides/publication-runbook.md`](https://github.com/docxology/template/blob/main/docs/guides/publication-runbook.md).
 It is the front door for standalone public GitHub mirrors, real Zenodo DOI
 minting, new-version releases, optional mirrors, status blocks, and archival
 handoff.

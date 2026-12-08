@@ -137,5 +137,5 @@ uv run python -m infrastructure.prose.cli quality \
 - [`SKILL.md`](SKILL.md) — agent-oriented API.
 - [`infrastructure/reference/`](../reference/) — citation export sister
   module.
-- [`projects/templates/template_prose_project/`](../../projects/templates/template_prose_project/)
+- [`projects/templates/template_prose_project/`](https://github.com/docxology/template/tree/main/projects/templates/template_prose_project)
   — exemplar project.
