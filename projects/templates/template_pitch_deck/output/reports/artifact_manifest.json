@@ -120,7 +120,7 @@
     {
       "contract_match": true,
       "path": "output/pdf/template_pitch_deck_combined.pdf",
-      "sha256": "0bc8b86148dce4677b44c9027e4a2f77d2b284bafa0971da6a663cc1fc94c68d",
+      "sha256": "c0f8dac646aa9047f57d0b58cea8fe91db22b191214f3b85b52fe56d555378d9",
       "size_bytes": 65862,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,

@@ -1119,7 +1119,7 @@
     {
       "contract_match": true,
       "path": "output/pdf/template_active_inference_combined.pdf",
-      "sha256": "4fcbd0e56b0a3b95462939b09fc3fce4717c9c87b854dbaa7acd32b196f2e3f5",
+      "sha256": "3f2b56d0cc41fdb8be2cbf85310cb86c331701db8e42dce73ae0ada98fdc6ad8",
       "size_bytes": 3978818,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,

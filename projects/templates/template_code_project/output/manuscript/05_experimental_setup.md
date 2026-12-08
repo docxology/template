@@ -36,7 +36,7 @@ Performance benchmarking spans problem dimensions $d \in \{1, 2, 5\}$, from the 
 - **Python**: 3.14.10
 - **NumPy**: 2.5.5
 - **Platform**: Darwin arm64
-- **Generated**: 2026-12-07T01:16:24Z
+- **Generated**: 2026-12-08T00:12:51Z
 
 ## Pipeline ordering
 

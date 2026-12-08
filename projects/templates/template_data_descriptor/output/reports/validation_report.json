@@ -199,7 +199,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 2.7372007369995117
+      "total_size_mb": 2.7371997833251953
     },
     "figures": {
       "files": 6,
@@ -208,7 +208,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 0.1847372055053711
+      "size_mb": 0.1847362518310547
     },
     "stable_inventory": {
       "categories": {
@@ -222,7 +222,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 193711
+          "size_bytes": 193710
         },
         "reports": {
           "files": 6,
@@ -239,7 +239,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 34,
-      "total_size_bytes": 2870163
+      "total_size_bytes": 2870162
     }
   },
   "recommendations": [],
@@ -250,11 +250,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-07T01:16:24Z",
+  "timestamp": "2026-12-08T00:12:51Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "9da393d9e3160c4a00cf634e5b2c4aab820038124396665c77a6945af3761484",
+      "sha256": "4c7773d2209fed7ae2188c88f3dc8cc1009f4e2d40250e6973667b7ed814279b",
       "size_bytes": 10305
     },
     "combined_manuscript": {
@@ -324,15 +324,15 @@
       },
       "output": {
         "file_count": 34,
-        "sha256": "47651f243c16de350e667b6cce88b1bc689f2266b992bb8252633268a1e92e40"
+        "sha256": "710451fa53d7706d4c8233ad4302e1f7fdbe93eb585567ced80e64b4560d7aee"
       },
       "source": {
         "file_count": 31,
         "sha256": "c4b293151961bfc702939c81f37564b6e278e717c21a394de9dc2958618ba3c4"
       },
       "stage": {
-        "file_count": 1788,
-        "sha256": "29c3322a877d4dfe916621806ffe7f0d8e5869357c047f60e397273e6cd768e8"
+        "file_count": 1789,
+        "sha256": "501a3ac9ac39c4ec429866c9b40138c4332b59c4e74751420c646d8609d29d91"
       }
     },
     "project": "templates/template_data_descriptor",

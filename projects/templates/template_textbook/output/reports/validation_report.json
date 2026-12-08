@@ -30,21 +30,21 @@
           "file_count": 2,
           "largest_file": "template_textbook_combined.docx",
           "largest_file_path": "docx/template_textbook_combined.docx",
-          "size_mb": "1.36"
+          "size_mb": "1.37"
         },
         "epub": {
           "exists": true,
           "file_count": 1,
           "largest_file": "template_textbook_combined.epub",
           "largest_file_path": "epub/template_textbook_combined.epub",
-          "size_mb": "1.45"
+          "size_mb": "1.46"
         },
         "figures": {
           "exists": true,
           "file_count": 130,
           "largest_file": "gallery_contour.png",
           "largest_file_path": "figures/gallery/gallery_contour.png",
-          "size_mb": "2.55"
+          "size_mb": "2.57"
         },
         "llm": {
           "exists": false,
@@ -61,7 +61,7 @@
           "file_count": 1,
           "largest_file": "template_textbook_combined.pdf",
           "largest_file_path": "pdf/template_textbook_combined.pdf",
-          "size_mb": "1.74"
+          "size_mb": "1.75"
         },
         "release": {
           "exists": true,
@@ -117,7 +117,7 @@
           "combined_pdf": {
             "exists": true,
             "readable": true,
-            "size_mb": 1.74
+            "size_mb": 1.75
           },
           "data": {
             "exists": true,
@@ -133,7 +133,7 @@
             "optional": true,
             "readable": true,
             "required": true,
-            "size_mb": 1.36
+            "size_mb": 1.37
           },
           "epub": {
             "exists": true,
@@ -141,7 +141,7 @@
             "optional": true,
             "readable": true,
             "required": true,
-            "size_mb": 1.45
+            "size_mb": 1.46
           },
           "figures": {
             "exists": true,
@@ -149,7 +149,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 2.55
+            "size_mb": 2.57
           },
           "llm": {
             "exists": false,
@@ -171,7 +171,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 1.74
+            "size_mb": 1.75
           },
           "release": {
             "exists": true,
@@ -219,7 +219,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 11.014363288879395
+      "total_size_mb": 11.056742668151855
     },
     "evidence_issues": [
       "appendix_format_gallery.md:327: unsupported number -8",
@@ -239,12 +239,12 @@
     ],
     "figures": {
       "files": 130,
-      "size_mb": 2.550088882446289
+      "size_mb": 2.5676183700561523
     },
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 1.7448310852050781
+      "size_mb": 1.7514266967773438
     },
     "stable_inventory": {
       "categories": {
@@ -254,19 +254,19 @@
         },
         "docx": {
           "files": 2,
-          "size_bytes": 1427194
+          "size_bytes": 1436765
         },
         "epub": {
           "files": 1,
-          "size_bytes": 1517840
+          "size_bytes": 1527410
         },
         "figures": {
           "files": 130,
-          "size_bytes": 2673962
+          "size_bytes": 2692343
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 1829588
+          "size_bytes": 1836504
         },
         "release": {
           "files": 2,
@@ -283,7 +283,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 194,
-      "total_size_bytes": 11549397
+      "total_size_bytes": 11593835
     }
   },
   "recommendations": [],
@@ -294,12 +294,12 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-07T01:16:24Z",
+  "timestamp": "2026-12-08T00:12:51Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "cf5458d7604ea5e6ece4f35806a76cfcf7eb5a225ed09ce6be9f3648a805fec8",
-      "size_bytes": 63671
+      "sha256": "c3fb735c1f01d917cd842b322f5badbd1d994a9e515da9ca0033b7cbb4b48571",
+      "size_bytes": 63673
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
@@ -614,15 +614,15 @@
       },
       "output": {
         "file_count": 194,
-        "sha256": "e9d419a456e2ec3164c9962125875cffa6d9855ebcc068097bace46425d1f53c"
+        "sha256": "eda058ebcb7bdc9d9373104439f2d3e089d46d71e62852ce42f4e281f5b0d971"
       },
       "source": {
         "file_count": 94,
         "sha256": "8f6518bf134f4338ebfd43447b1b6d74dddb0fec8b4125e10ecbc963b177a10d"
       },
       "stage": {
-        "file_count": 1788,
-        "sha256": "29c3322a877d4dfe916621806ffe7f0d8e5869357c047f60e397273e6cd768e8"
+        "file_count": 1789,
+        "sha256": "501a3ac9ac39c4ec429866c9b40138c4332b59c4e74751420c646d8609d29d91"
       }
     },
     "project": "templates/template_textbook",

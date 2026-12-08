@@ -38,7 +38,7 @@
     },
     {
       "rendered_path": "output/manuscript/05_experimental_setup.md",
-      "rendered_sha256": "643712c85b4b3c11209a471900c9af75fade2d55be79ec5ead811fd919cb6d73",
+      "rendered_sha256": "bb66e77104dd0c4c2ae6910aae8fe80243a196b950738c93b056d2a260bea8ae",
       "source_path": "manuscript/05_experimental_setup.md",
       "source_sha256": "0d31c135f41c4e31848bb0a740750ce771df7f75a921a382bd9645fad834e2bd"
     },
@@ -70,22 +70,22 @@
   "evidence_files": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "2d97ceec7a58f26d178c768df8f5a36063124291967d3e29de59d42022cdecae",
+      "sha256": "c709bdf05b538c7870f89383e192494664949d43115f1f0628db81ba88c1b7b2",
       "size_bytes": 24164
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
-      "sha256": "be7bbf43f721928103a10cc95cbc8561be8d9ff85a6dd89acfa045de7f542c9c",
+      "sha256": "db9caaad857a9997ee27f16a53e2d96f48087d6652779c64c12f9a1fbc9f423a",
       "size_bytes": 46747
     },
     "composition_manifest": {
       "path": "output/reports/manuscript_composition.json",
-      "sha256": "a0b47e4a9cf5a60dd7d68e5761aa61172192efb36cf7ef2ad2e5dd875e99a3c5",
+      "sha256": "304517dc66081669872dbceedfe8ff7572a7160e6f7ae26ef18da3709ff5a572",
       "size_bytes": 2753
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "a9d661a46eda649924aaf1ea4769317a5980525f527b171203282d87c8665ec6",
+      "sha256": "b88c9f2295b4007957790d2de4fd92b9cd01e0bd0bd81cb2431526d38ba74ce5",
       "size_bytes": 13880
     }
   },
@@ -97,15 +97,15 @@
     },
     "output": {
       "file_count": 80,
-      "sha256": "1fade4f95d16dcc4825644dade15828b4ee7f09aac1c83a9a823823a574c22cd"
+      "sha256": "cafa3beb332044fc3bccac0501784989b24f745df3c6f60823dd307c4747ed77"
     },
     "source": {
       "file_count": 55,
       "sha256": "19771b826c21153d21c058ac6be29c42c74f077ef6d9b157830529639667fc25"
     },
     "stage": {
-      "file_count": 1788,
-      "sha256": "29c3322a877d4dfe916621806ffe7f0d8e5869357c047f60e397273e6cd768e8"
+      "file_count": 1789,
+      "sha256": "501a3ac9ac39c4ec429866c9b40138c4332b59c4e74751420c646d8609d29d91"
     }
   },
   "project": "templates/template_code_project",
