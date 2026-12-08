@@ -28,8 +28,8 @@ publication:
   platform_version: "5.2.0"
   last_published_version: "2.5.2"
   doi: "10.5281/zenodo.20417136" # Concept DOI — stable citation; cover page and CITATION.cff
-  version_doi: "10.5281/zenodo.20931934" # Latest Zenodo deposit (updated by publish_project_release.py)
-  version_record: "https://zenodo.org/records/20931934"
+  version_doi: "10.5281/zenodo.24987624" # Latest Zenodo deposit (updated by publish_project_release.py)
+  version_record: "https://zenodo.org/records/24987624"
   github_repository: "docxology/template_code_project"
   repository_url: "https://github.com/docxology/template_code_project"
   published_artifacts:

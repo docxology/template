@@ -530,9 +530,9 @@ Performance benchmarking spans problem dimensions $d \in \{1, 2, 5\}$, from the 
 ## Computational Environment
 
 - **Python**: 3.14.10
-- **NumPy**: 2.5.5
+- **NumPy**: 2.4.2
 - **Platform**: Darwin arm64
-- **Generated**: 2026-12-08T00:12:51Z
+- **Generated**: 2026-12-08T20:41:10Z
 
 ## Pipeline ordering
 
@@ -572,7 +572,7 @@ This section records the configuration, generated artifacts, and numerical check
 
 | Property                          | Value                 |
 | --------------------------------- | --------------------- |
-| Config hash (SHA-256, truncated)  | `b15071895bb7c2a2`     |
+| Config hash (SHA-256, truncated)  | `2164234994012192`     |
 | Paper version                     | 3.0.0    |
 | First author                      | Daniel Ari Friedman |
 | Keywords                          | optimization algorithms, gradient descent, convergence analysis, numerical methods, mathematical programming, reproducible research, infrastructure automation   |
@@ -699,7 +699,7 @@ uv run python -m infrastructure.reference.citation.cli validate \
 
 ![Integrity QR strip](../figures/transmission_integrity_strip.png){width=88%}
 
-**Prior:** _No prior releases._
+**Prior:** `v3.0.0` · `10.5281/zenodo.24987624` · `fe79c270…`
 
 ```{=latex}
 \end{samepage}

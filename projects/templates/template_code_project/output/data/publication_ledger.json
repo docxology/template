@@ -1,0 +1,16 @@
+{
+  "releases": [
+    {
+      "doi": "10.5281/zenodo.24987624",
+      "dry_run": false,
+      "github_release_url": "https://github.com/docxology/template_code_project/releases/tag/v3.0.0",
+      "github_repo": "docxology/template_code_project",
+      "pairing_valid": true,
+      "pdf_sha256": "fe79c270d3c484b77fcf201322400e48ef167a8cce6aa400fdd6288ddeac9755",
+      "sandbox": false,
+      "tag": "v3.0.0",
+      "timestamp": "2026-12-08T21:43:21.218103+00:00"
+    }
+  ],
+  "schema": "template-publication-ledger-v1"
+}

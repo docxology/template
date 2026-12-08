@@ -77,8 +77,12 @@ def annotation_schema(source: str | None = None, *, labels: list[str] | None = N
         value.update(minLength=1, maxLength=512)
     return {
         "type": "object",
-        "properties": {field: value, "source_quote": quote_schema},
-        "required": [field, "source_quote"],
+        # Quote before label: constrained generation fills properties in order,
+        # so the model must copy its evidence before it may commit to a label.
+        # Label-first ordering let greedy 360M decoding pattern-match keywords
+        # and flip negated abstracts (runner-CPU dependent at temperature 0).
+        "properties": {"source_quote": quote_schema, field: value},
+        "required": ["source_quote", field],
         "additionalProperties": False,
     }
 
