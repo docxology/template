@@ -16,7 +16,7 @@
 
 ![Integrity QR strip](../figures/transmission_integrity_strip.png){width=88%}
 
-**Prior:** _No prior releases._
+**Prior:** `v3.0.0` · `10.5281/zenodo.24987624` · `fe79c270…`
 
 ```{=latex}
 \end{samepage}

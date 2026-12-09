@@ -28,8 +28,8 @@ publication:
   platform_version: "5.2.0"
   last_published_version: "1.0.0"
   doi: "10.5281/zenodo.21086548" # Concept DOI — stable citation
-  version_doi: "10.5281/zenodo.21086549" # Latest Zenodo deposit
-  version_record: "https://zenodo.org/records/21086549"
+  version_doi: "10.5281/zenodo.24987655" # Latest Zenodo deposit
+  version_record: "https://zenodo.org/records/24987655"
   github_repository: "docxology/template_methods_paper"
   repository_url: "https://github.com/docxology/template_methods_paper"
   published_artifacts:
