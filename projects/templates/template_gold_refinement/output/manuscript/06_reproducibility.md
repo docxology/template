@@ -10,7 +10,7 @@ Executable-publication scholarship sharpens that norm. Executable research compe
 
 - **Seed:** 431
 - **Config hash:** 74ac7f56409ad20b
-- **Generation timestamp:** 2026-12-08T00:12:51Z
+- **Generation timestamp:** 2026-12-09T14:53:50Z
 - **Python version:** 3.14.10
 
 ## Artifact inventory
@@ -19,8 +19,8 @@ Executable-publication scholarship sharpens that norm. Executable research compe
 |----------|-------|
 | Figures | 26 |
 | Data files | 3 |
-| Reports | 15 |
-| **Total** | 44 |
+| Reports | 14 |
+| **Total** | 43 |
 
 ## Regeneration commands
 

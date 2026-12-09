@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-52873476432e3ac60d1ebf3a174c6b63b76626dcc0c99fd39cc9099b9a0fd334-0-start-->
+<!--template-web-source-540da750cc735183da00b6d313cf54faa07ee5458076da1ddfe137e2d752b69c-0-start-->
 ```
 
 # Abstract {#sec:abstract}
@@ -53,12 +53,12 @@ repository's configured project coverage gate, generates 18 artifacts
 (1 figures, 7 data files,
 10 reports) per pipeline run, and injects reproducibility
 metadata (configuration hash `80531a993e16723d`, build timestamp
-`2026-12-08T20:41:10Z`) into [@sec:reproducibility].
+`2026-12-09T14:53:50Z`) into [@sec:reproducibility].
 
 **Keywords:** methods paper, domain-specific language, controlled methods, deterministic compilation, staged validation, dimensional analysis
 
 ```{=html}
-<!--template-web-source-52873476432e3ac60d1ebf3a174c6b63b76626dcc0c99fd39cc9099b9a0fd334-0-end-->
+<!--template-web-source-540da750cc735183da00b6d313cf54faa07ee5458076da1ddfe137e2d752b69c-0-end-->
 ```
 
 
@@ -68,7 +68,7 @@ metadata (configuration hash `80531a993e16723d`, build timestamp
 
 
 ```{=html}
-<!--template-web-source-52873476432e3ac60d1ebf3a174c6b63b76626dcc0c99fd39cc9099b9a0fd334-1-start-->
+<!--template-web-source-540da750cc735183da00b6d313cf54faa07ee5458076da1ddfe137e2d752b69c-1-start-->
 ```
 
 # Introduction {#sec:introduction}
@@ -167,7 +167,7 @@ that the DSL's vocabulary generalizes beyond wet-lab protocols, as
   mistaken for a general-purpose protocol-execution system.
 
 ```{=html}
-<!--template-web-source-52873476432e3ac60d1ebf3a174c6b63b76626dcc0c99fd39cc9099b9a0fd334-1-end-->
+<!--template-web-source-540da750cc735183da00b6d313cf54faa07ee5458076da1ddfe137e2d752b69c-1-end-->
 ```
 
 
@@ -177,7 +177,7 @@ that the DSL's vocabulary generalizes beyond wet-lab protocols, as
 
 
 ```{=html}
-<!--template-web-source-52873476432e3ac60d1ebf3a174c6b63b76626dcc0c99fd39cc9099b9a0fd334-2-start-->
+<!--template-web-source-540da750cc735183da00b6d313cf54faa07ee5458076da1ddfe137e2d752b69c-2-start-->
 ```
 
 # Methodology {#sec:methodology}
@@ -322,7 +322,7 @@ Falling below that floor fails the gate outright (`--cov-fail-under` enforces it
    [`docs/_generated/COUNTS.md`](../../../../docs/_generated/COUNTS.md).
 
 ```{=html}
-<!--template-web-source-52873476432e3ac60d1ebf3a174c6b63b76626dcc0c99fd39cc9099b9a0fd334-2-end-->
+<!--template-web-source-540da750cc735183da00b6d313cf54faa07ee5458076da1ddfe137e2d752b69c-2-end-->
 ```
 
 
@@ -332,7 +332,7 @@ Falling below that floor fails the gate outright (`--cov-fail-under` enforces it
 
 
 ```{=html}
-<!--template-web-source-52873476432e3ac60d1ebf3a174c6b63b76626dcc0c99fd39cc9099b9a0fd334-3-start-->
+<!--template-web-source-540da750cc735183da00b6d313cf54faa07ee5458076da1ddfe137e2d752b69c-3-start-->
 ```
 
 # Results {#sec:results}
@@ -424,7 +424,7 @@ structure and provenance rather than transcribing values that would drift
 the moment the example methods changed.
 
 ```{=html}
-<!--template-web-source-52873476432e3ac60d1ebf3a174c6b63b76626dcc0c99fd39cc9099b9a0fd334-3-end-->
+<!--template-web-source-540da750cc735183da00b6d313cf54faa07ee5458076da1ddfe137e2d752b69c-3-end-->
 ```
 
 
@@ -434,7 +434,7 @@ the moment the example methods changed.
 
 
 ```{=html}
-<!--template-web-source-52873476432e3ac60d1ebf3a174c6b63b76626dcc0c99fd39cc9099b9a0fd334-4-start-->
+<!--template-web-source-540da750cc735183da00b6d313cf54faa07ee5458076da1ddfe137e2d752b69c-4-start-->
 ```
 
 # Conclusion {#sec:conclusion}
@@ -520,7 +520,7 @@ The pipeline compiled both worked example methods, wrote
 together with `config.yaml` into PDF.
 
 ```{=html}
-<!--template-web-source-52873476432e3ac60d1ebf3a174c6b63b76626dcc0c99fd39cc9099b9a0fd334-4-end-->
+<!--template-web-source-540da750cc735183da00b6d313cf54faa07ee5458076da1ddfe137e2d752b69c-4-end-->
 ```
 
 
@@ -530,7 +530,7 @@ together with `config.yaml` into PDF.
 
 
 ```{=html}
-<!--template-web-source-52873476432e3ac60d1ebf3a174c6b63b76626dcc0c99fd39cc9099b9a0fd334-5-start-->
+<!--template-web-source-540da750cc735183da00b6d313cf54faa07ee5458076da1ddfe137e2d752b69c-5-start-->
 ```
 
 # Experimental Setup {#sec:experimental_setup}
@@ -582,7 +582,7 @@ evaluations a method's steps satisfy.
 
 ## Computational environment
 
-- **Language**: Python 3.14.10 on Darwin arm64 (see root
+- **Language**: Python 3.14.10 on Linux x86_64 (see root
   `pyproject.toml` for the supported version range).
 - **Core dependencies**: `pyyaml`, `matplotlib` (declared in
   `domain_profile.yaml::required_packages`); the DSL library itself
@@ -620,7 +620,7 @@ This table is descriptive documentation only; it is not executed as code
 during the build.
 
 ```{=html}
-<!--template-web-source-52873476432e3ac60d1ebf3a174c6b63b76626dcc0c99fd39cc9099b9a0fd334-5-end-->
+<!--template-web-source-540da750cc735183da00b6d313cf54faa07ee5458076da1ddfe137e2d752b69c-5-end-->
 ```
 
 
@@ -630,7 +630,7 @@ during the build.
 
 
 ```{=html}
-<!--template-web-source-52873476432e3ac60d1ebf3a174c6b63b76626dcc0c99fd39cc9099b9a0fd334-6-start-->
+<!--template-web-source-540da750cc735183da00b6d313cf54faa07ee5458076da1ddfe137e2d752b69c-6-start-->
 ```
 
 # Reproducibility {#sec:reproducibility}
@@ -706,11 +706,11 @@ evidence-registry validation. The manuscript intentionally does not
 hand-transcribe volatile values, so prose and artifacts cannot disagree.
 Configuration provenance is itself injected: `80531a993e16723d` is the
 SHA-256 of `manuscript/config.yaml` at build time, and
-`2026-12-08T20:41:10Z` records when the variables were generated
+`2026-12-09T14:53:50Z` records when the variables were generated
 (honoring `SOURCE_DATE_EPOCH` for byte-reproducible builds).
 
 ```{=html}
-<!--template-web-source-52873476432e3ac60d1ebf3a174c6b63b76626dcc0c99fd39cc9099b9a0fd334-6-end-->
+<!--template-web-source-540da750cc735183da00b6d313cf54faa07ee5458076da1ddfe137e2d752b69c-6-end-->
 ```
 
 
@@ -720,7 +720,7 @@ SHA-256 of `manuscript/config.yaml` at build time, and
 
 
 ```{=html}
-<!--template-web-source-52873476432e3ac60d1ebf3a174c6b63b76626dcc0c99fd39cc9099b9a0fd334-7-start-->
+<!--template-web-source-540da750cc735183da00b6d313cf54faa07ee5458076da1ddfe137e2d752b69c-7-start-->
 ```
 
 # Scope, Related Work, and Positioning {#sec:scope}
@@ -804,7 +804,7 @@ generated-variable-injected prose — remain visible rather than buried under
 a compiler implementation at BPL's full scale.
 
 ```{=html}
-<!--template-web-source-52873476432e3ac60d1ebf3a174c6b63b76626dcc0c99fd39cc9099b9a0fd334-7-end-->
+<!--template-web-source-540da750cc735183da00b6d313cf54faa07ee5458076da1ddfe137e2d752b69c-7-end-->
 ```
 
 
@@ -814,7 +814,7 @@ a compiler implementation at BPL's full scale.
 
 
 ```{=html}
-<!--template-web-source-52873476432e3ac60d1ebf3a174c6b63b76626dcc0c99fd39cc9099b9a0fd334-8-start-->
+<!--template-web-source-540da750cc735183da00b6d313cf54faa07ee5458076da1ddfe137e2d752b69c-8-start-->
 ```
 
 # References {#sec:references}
@@ -829,5 +829,5 @@ uv run python -m infrastructure.reference.citation.cli validate \
 ```
 
 ```{=html}
-<!--template-web-source-52873476432e3ac60d1ebf3a174c6b63b76626dcc0c99fd39cc9099b9a0fd334-8-end-->
+<!--template-web-source-540da750cc735183da00b6d313cf54faa07ee5458076da1ddfe137e2d752b69c-8-end-->
 ```
