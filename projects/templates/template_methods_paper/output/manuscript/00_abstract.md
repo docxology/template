@@ -45,10 +45,10 @@ not a parsed grammar — is sufficient to reproduce BPL's core safety
 properties (dimensional safety, staged validation, deterministic
 compilation) at a scope appropriate for a template exemplar. On the
 architecture side, the DSL is exercised by a zero-mock test suite under the
-repository's configured project coverage gate, generates 19 artifacts
+repository's configured project coverage gate, generates 18 artifacts
 (1 figures, 7 data files,
-11 reports) per pipeline run, and injects reproducibility
-metadata (configuration hash `0bfa8a91262ffb45`, build timestamp
-`2026-12-08T00:12:51Z`) into [@sec:reproducibility].
+10 reports) per pipeline run, and injects reproducibility
+metadata (configuration hash `80531a993e16723d`, build timestamp
+`2026-12-08T20:41:10Z`) into [@sec:reproducibility].
 
 **Keywords:** methods paper, domain-specific language, controlled methods, deterministic compilation, staged validation, dimensional analysis
