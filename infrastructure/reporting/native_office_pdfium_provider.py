@@ -111,7 +111,7 @@ def _installed(site: Path, members: dict[str, bytes], deadline: float) -> dict[s
             raise ValueError("PDFium original wheel has an unsupported entry-point group")
         for name, target in entry_points.items("console_scripts"):
             _label(name)
-            if "/" in name or not target.startswith("pypdfium2."):
+            if "/" in name or not any(target.startswith(name + ".") for name in PROVIDERS):
                 raise ValueError("PDFium original wheel console target differs from admitted provider")
             scripts[f"../../../bin/{name}"] = site.parents[2] / "bin" / name
     rows = {}
