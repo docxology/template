@@ -80,7 +80,7 @@ def test_diagnostic_executes_the_complete_original_cell_then_a_strict_fresh_cons
     )
     assert command[command.index("--auxiliary-workers") + 1] == "1"
     assert command[command.index("--timeout-seconds") + 1] == "1800"
-    assert command[command.index("--local-model") + 1] == "smollm2:360m"
+    assert command[command.index("--local-model") + 1] == "smollm2:1.7b"
     assert "--gate" not in command and "--all" not in command
     consumer = steps["Independently read every original ARL gate and its complete group"]
     assert consumer["if"] == "always()"

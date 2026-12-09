@@ -41,15 +41,14 @@ def test_cached_model_bytes_are_reauthenticated_before_daemon_use(tmp_path: Path
         "mediaType": "application/vnd.docker.distribution.manifest.v2+json",
         "config": {
             "mediaType": "application/vnd.docker.container.image.v1+json",
-            "digest": "sha256:7b5a4e25bd7f795bdbbaa936ddf9601ae08e44b251813aedb7392b9a6c8ea8d1",
-            "size": 561,
+            "digest": "sha256:6c6b9193c4172ace7fee7ae8c669b581b15e7c0b676ba012915dfc3c58a0fe52",
+            "size": 559,
         },
         "layers": [
             {
                 "mediaType": "application/vnd.ollama.image.model",
-                "digest": "sha256:7d23be4097d67c5c43c3df62ebc19609a25f483c7d0b77d3989e1d94e36ccab6",
-                "size": 725553792,
-                "from": "/Users/administrator/.ollama/models/blobs/sha256-7d23be4097d67c5c43c3df62ebc19609a25f483c7d0b77d3989e1d94e36ccab6",
+                "digest": "sha256:4d2396b16114669389d7555c15a1592aad584750310f648edad5ca8c4eccda17",
+                "size": 1820414656,
             },
             {
                 "mediaType": "application/vnd.ollama.image.system",
@@ -58,8 +57,8 @@ def test_cached_model_bytes_are_reauthenticated_before_daemon_use(tmp_path: Path
             },
             {
                 "mediaType": "application/vnd.ollama.image.template",
-                "digest": "sha256:d502d55c1d609104ae6127aee92eb940e51e15c56dfb26dbd067e2771ee746f1",
-                "size": 675,
+                "digest": "sha256:dfebd0343bdd30da9bcbc152d57d9dad916eaecc9c63a09093fb45a1421fcbe6",
+                "size": 1834,
             },
             {
                 "mediaType": "application/vnd.ollama.image.license",
@@ -75,15 +74,15 @@ def test_cached_model_bytes_are_reauthenticated_before_daemon_use(tmp_path: Path
     }
     manifest_bytes = json.dumps(manifest, separators=(",", ":")).encode()
     cache_root = "${{ runner.temp }}/template-acceptance-model-cache"
-    expected_paths = {f"{cache_root}/manifests/registry.ollama.ai/library/smollm2/360m"}
+    expected_paths = {f"{cache_root}/manifests/registry.ollama.ai/library/smollm2/1.7b"}
     expected_paths.update(
         f"{cache_root}/blobs/{record['digest'].replace(':', '-')}"
         for record in [manifest["config"], *manifest["layers"]]
     )
     assert set(cache["with"]["path"].splitlines()) == expected_paths
-    assert len(manifest_bytes) == 1124
+    assert len(manifest_bytes) == 1003
     assert (
-        hashlib.sha256(manifest_bytes).hexdigest() == "297281b699fc51376006233ca400cd664c4f7b80ed88a47ef084f1e4b089803b"
+        hashlib.sha256(manifest_bytes).hexdigest() == "cef4a1e09247f018ca0c482ad4c2ce1474aba5e87f245dacf97f07948d05d8b4"
     )
     programs = tmp_path / "programs-without-downloaders"
     programs.mkdir()
@@ -109,23 +108,23 @@ def test_cached_model_bytes_are_reauthenticated_before_daemon_use(tmp_path: Path
         fresh = case / "fresh-daemon-storage"
         fresh.mkdir()
         model_cache = case / "template-acceptance-model-cache"
-        manifest_file = model_cache / "manifests/registry.ollama.ai/library/smollm2/360m"
+        manifest_file = model_cache / "manifests/registry.ollama.ai/library/smollm2/1.7b"
         manifest_file.parent.mkdir(parents=True)
         manifest_file.write_bytes(manifest_bytes)
         (model_cache / "blobs").mkdir()
-        blob = model_cache / "blobs/sha256-7b5a4e25bd7f795bdbbaa936ddf9601ae08e44b251813aedb7392b9a6c8ea8d1"
+        blob = model_cache / "blobs/sha256-6c6b9193c4172ace7fee7ae8c669b581b15e7c0b676ba012915dfc3c58a0fe52"
         affected = manifest_file if target == "manifest" else blob
         if fault == "length":
             affected.write_bytes(b"short corrupt input")
         elif fault == "sha256":
-            affected.write_bytes(b"x" * (1124 if target == "manifest" else 561))
+            affected.write_bytes(b"x" * (1003 if target == "manifest" else 559))
         elif target == "root":
             moved = case / "outside-cache"
             model_cache.rename(moved)
             model_cache.symlink_to(moved, target_is_directory=True)
         else:
             outside = case / "outside-file"
-            outside.write_bytes(manifest_bytes if target == "manifest" else b"x" * 561)
+            outside.write_bytes(manifest_bytes if target == "manifest" else b"x" * 559)
             affected.unlink(missing_ok=True)
             affected.symlink_to(outside)
         environment = case / "github-env"

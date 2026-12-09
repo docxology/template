@@ -212,7 +212,7 @@ jobs:
           .venv/bin/python -m infrastructure.core.testing.ci_execution_user run
           --state "$RUNNER_TEMP/template-ci-execution/state.json" --
           .venv/bin/python -m infrastructure.project.public_acceptance_auxiliary_cli
-          --matrix-cell "template_advanced_literature_review" --local-model smollm2:360m
+          --matrix-cell "template_advanced_literature_review" --local-model smollm2:1.7b
           --auxiliary-workers 1
           --timeout-seconds 1800 --evidence-dir "output/readiness/auxiliary-linux/template_advanced_literature_review"
       - name: Independently read every original ARL gate and its complete group
@@ -336,7 +336,7 @@ jobs:
           .venv/bin/python -m infrastructure.core.testing.ci_execution_user run
           --state "$RUNNER_TEMP/template-ci-execution/state.json" --
           .venv/bin/python -m infrastructure.project.public_acceptance_auxiliary_cli
-          --matrix-cell template_search_project --local-model smollm2:360m
+          --matrix-cell template_search_project --local-model smollm2:1.7b
           --auxiliary-workers 1 --timeout-seconds 1800
           --evidence-dir output/readiness/auxiliary-linux/template_search_project
       - *auxiliary-diagnostic-model-cleanup
