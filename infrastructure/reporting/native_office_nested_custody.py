@@ -16,6 +16,7 @@ from typing import Any
 
 from infrastructure.project.public_acceptance_evidence import write_json
 from infrastructure.project.public_reference_git import remaining
+from infrastructure.reporting.native_office_pdfium_provider import PROVIDERS
 from infrastructure.reporting.native_format_joint_source import require_native_operation
 from infrastructure.reporting.native_office_control_custody import (
     SCHEMA,
@@ -231,7 +232,7 @@ class OfficeNestedReaderOperation:
         bootstrap = format_selected_sdk_native_bootstrap(
             hook,
             sdk,
-            tuple(provider_site / name for name in ("pypdfium2", "pypdfium2_raw")),
+            tuple(provider_site / name for name in PROVIDERS),
             mirror / spec["implementation"]["path"],
             implementation.sha256,
             mirror / spec["directory"] / "closure",
