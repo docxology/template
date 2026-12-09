@@ -23,7 +23,7 @@ from infrastructure.reporting.native_source_external_admission import (
 SCHEMA = "template-office-live-installed-pdfium-provider-v1"
 MAX_FILES = 20_000
 MAX_BYTES = 1024 * 1024 * 1024
-PROVIDERS = ("pypdfium2", "pypdfium2_raw")
+PROVIDERS = ("pypdfium2", "pypdfium2_cfg", "pypdfium2_cli", "pypdfium2_raw")
 
 
 def _sha(data: bytes) -> str:
