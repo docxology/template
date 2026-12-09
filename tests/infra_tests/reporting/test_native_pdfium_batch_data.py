@@ -37,6 +37,8 @@ def _members() -> dict[str, bytes]:
     members = {
         "pypdfium2/__init__.py": b"VALUE = 1\n",
         "pypdfium2_raw/__init__.py": b"VALUE = 2\n",
+        "pypdfium2_cfg/__init__.py": b"VALUE = 3\n",
+        "pypdfium2_cli/__init__.py": b"VALUE = 4\n",
         "pypdfium2_raw/libpdfium.dylib": b"Owned invented DATA; never loaded as a library.\n",
         "pypdfium2-0.0.0.dist-info/METADATA": b"Metadata-Version: 2.1\nName: pypdfium2\nVersion: 0.0.0\n",
     }
