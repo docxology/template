@@ -32,7 +32,7 @@ hand-edit between the markers; update the config and regenerate (see the legend)
 Intended release: v2.0.0 — unreleased.
 Last published release: v1.0.9. Recorded publication links refer to that release.
 
-Concept DOI: [10.5281/zenodo.20419007](https://doi.org/10.5281/zenodo.20419007) | Last published version DOI: [10.5281/zenodo.20976048](https://zenodo.org/records/20976048) | Repository: [docxology/template_template](https://github.com/docxology/template_template)
+Concept DOI: [10.5281/zenodo.20419007](https://doi.org/10.5281/zenodo.20419007) | Last published version DOI: [10.5281/zenodo.24987671](https://zenodo.org/records/24987671) | Repository: [docxology/template_template](https://github.com/docxology/template_template)
 
 Publishing surface — 20 platforms, 0 published for the intended release:
 
