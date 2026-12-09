@@ -347,6 +347,9 @@ def full_worker_pdfium_execution(
     # Genuine import/Code execution and OS image observation in this actual PID.
     importlib.import_module("pypdfium2")
     raw: Any = importlib.import_module("pypdfium2_raw.bindings")
+    for name in PROVIDERS:
+        if name not in sys.modules:
+            importlib.import_module(name)
     loaded = Path(raw._libs["pdfium"]._name).resolve(strict=True)
     runtime.verify(loaded=loaded)
     image_before = _loaded_image(loaded, deadline)
