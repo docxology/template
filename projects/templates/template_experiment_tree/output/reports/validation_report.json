@@ -62,7 +62,7 @@
           "file_count": 1,
           "largest_file": "template_experiment_tree_combined.pdf",
           "largest_file_path": "pdf/template_experiment_tree_combined.pdf",
-          "size_mb": "0.03"
+          "size_mb": "0.05"
         },
         "reports": {
           "exists": true,
@@ -81,14 +81,14 @@
           "file_count": 6,
           "largest_file": "04_discussion_slides.pdf",
           "largest_file_path": "slides/04_discussion_slides.pdf",
-          "size_mb": "0.05"
+          "size_mb": "0.07"
         },
         "web": {
           "exists": true,
           "file_count": 10,
           "largest_file": "source-web-fonts.js",
           "largest_file_path": "web/assets/source-web-fonts.js",
-          "size_mb": "2.02"
+          "size_mb": "2.01"
         }
       },
       "file_counts": {
@@ -107,7 +107,7 @@
         ],
         "warning": [
           "figures/ has no stable publication artifacts",
-          "Combined PDF is unusually small: 0.03 MB"
+          "Combined PDF is unusually small: 0.05 MB"
         ]
       },
       "recommendations": [
@@ -122,7 +122,7 @@
           "combined_pdf": {
             "exists": true,
             "readable": true,
-            "size_mb": 0.03
+            "size_mb": 0.05
           },
           "data": {
             "exists": true,
@@ -181,7 +181,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 0.03
+            "size_mb": 0.05
           },
           "reports": {
             "exists": true,
@@ -204,7 +204,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 0.05
+            "size_mb": 0.07
           },
           "web": {
             "exists": true,
@@ -212,25 +212,25 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 2.02
+            "size_mb": 2.01
           }
         },
         "inventory_mode": "stable-shippable-output-v1",
         "issues": [],
         "missing_files": [],
         "suspicious_sizes": [
-          "Combined PDF is unusually small: 0.03 MB",
+          "Combined PDF is unusually small: 0.05 MB",
           "figures/ directory is empty of stable publication artifacts"
         ],
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 2.1313676834106445
+      "total_size_mb": 2.16239070892334
     },
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 0.0344390869140625
+      "size_mb": 0.04767799377441406
     },
     "stable_inventory": {
       "categories": {
@@ -244,7 +244,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 36112
+          "size_bytes": 49994
         },
         "reports": {
           "files": 3,
@@ -252,16 +252,16 @@
         },
         "slides": {
           "files": 6,
-          "size_bytes": 50287
+          "size_bytes": 72183
         },
         "web": {
           "files": 10,
-          "size_bytes": 2114328
+          "size_bytes": 2111080
         }
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 30,
-      "total_size_bytes": 2234901
+      "total_size_bytes": 2267431
     }
   },
   "recommendations": [],
@@ -272,12 +272,12 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-08T20:41:10Z",
+  "timestamp": "2026-12-09T14:53:50Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "65e64b946215c4a86357b3ff20a74f608261f69c8be20462e19a70dda5fba01b",
-      "size_bytes": 9011
+      "sha256": "7ee161da7af08445ea2d15cd83e65aef486fee1a6e731fc98567617866b382ec",
+      "size_bytes": 9766
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
@@ -334,7 +334,7 @@
       },
       "output": {
         "file_count": 30,
-        "sha256": "3de3772c2a44f2f6743fac1d0d9ae77d09e7e23c5deae44aab581cdceade9826"
+        "sha256": "0ea9e8a799e9ed1fb7c9c46deaacf960e98fc7f4ff8fc7178842d47c28f83d21"
       },
       "source": {
         "file_count": 22,
@@ -342,7 +342,7 @@
       },
       "stage": {
         "file_count": 1789,
-        "sha256": "a61128e91288a88ecca461598ee088c1a25903e4f3364f53caad40daa70736f9"
+        "sha256": "f4a985e8758a772f1d5242b45d486909b1da448a5edfc18546d47a5d7d978f18"
       }
     },
     "project": "templates/template_experiment_tree",
