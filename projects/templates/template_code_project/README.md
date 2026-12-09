@@ -26,7 +26,7 @@ hand-edit between the markers; update the config and regenerate (see the legend)
 Intended release: v3.0.0 — unreleased.
 Last published release: v2.5.2. Recorded publication links refer to that release.
 
-Concept DOI: [10.5281/zenodo.20417136](https://doi.org/10.5281/zenodo.20417136) | Last published version DOI: [10.5281/zenodo.20931934](https://zenodo.org/records/20931934) | Repository: [docxology/template_code_project](https://github.com/docxology/template_code_project)
+Concept DOI: [10.5281/zenodo.20417136](https://doi.org/10.5281/zenodo.20417136) | Last published version DOI: [10.5281/zenodo.24987624](https://zenodo.org/records/24987624) | Repository: [docxology/template_code_project](https://github.com/docxology/template_code_project)
 
 Publishing surface — 20 platforms, 0 published for the intended release:
 
