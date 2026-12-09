@@ -14,6 +14,7 @@ from packaging.utils import parse_wheel_filename
 from infrastructure.core.implementation_custody import source_file_bytes
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_installed_preparation import NativePreparedRuntime
+from infrastructure.reporting.native_office_pdfium_provider import PROVIDERS
 from infrastructure.reporting.native_installed_invocation import NativeInstalledInvocationFailure
 from infrastructure.reporting.native_tool_process import run_native_tool_process
 
@@ -96,9 +97,9 @@ def prepare_pdfium_nomination(
     with zipfile.ZipFile(io.BytesIO(body)) as archive:
         for item in archive.infolist():
             remaining(prepared.deadline)
-            if item.filename.endswith(".py") and item.filename.startswith(("pypdfium2/", "pypdfium2_raw/")):
+            if item.filename.endswith(".py") and item.filename.startswith(tuple(f"{name}/" for name in PROVIDERS)):
                 sources[str(prepared.site / item.filename)] = hashlib.sha256(archive.read(item)).hexdigest()
     if not sources:
         raise ValueError("actual Source-listed PDFium wheel contains no declared Python provider bodies")
     prepared.verify()
-    return nominated, (prepared.site / "pypdfium2", prepared.site / "pypdfium2_raw"), sources
+    return nominated, tuple(prepared.site / name for name in PROVIDERS), sources

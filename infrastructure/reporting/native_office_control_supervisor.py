@@ -17,6 +17,7 @@ from typing import Any
 
 from infrastructure.project.public_acceptance_evidence import write_json
 from infrastructure.project.public_reference_git import remaining
+from infrastructure.reporting.native_office_pdfium_provider import PROVIDERS
 from infrastructure.reporting.native_format_acceptance_checks import native_tool_record
 from infrastructure.reporting.native_format_acceptance_contracts import (
     create_private_native_directory,
@@ -235,7 +236,7 @@ def _supervise_office_cases(
         bootstrap = format_selected_sdk_native_bootstrap(
             hook,
             sdk,
-            tuple(dependencies.pdfium_site / name for name in ("pypdfium2", "pypdfium2_raw")),
+            tuple(dependencies.pdfium_site / name for name in PROVIDERS),
             root / implementation["path"],
             implementation["sha256"],
             child / "closure",
