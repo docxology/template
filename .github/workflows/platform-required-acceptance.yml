@@ -1079,7 +1079,10 @@ jobs:
     name: Prepare a genuine same-run Linux document store for Search
     if: vars.NATIVE_SHARDING_CELLS == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 135
+    # The genuine nix source-build fallback (substituter misses) measures past
+    # the 7200s default; the preparation action carries a 9000s budget plus
+    # snapshot capture and upload, so the job clock must contain it.
+    timeout-minutes: 180
     outputs:
       snapshot-id: ${{ steps.snapshot-upload.outputs.artifact-id }}
       snapshot-sha256: ${{ steps.snapshot-upload.outputs.artifact-digest }}
