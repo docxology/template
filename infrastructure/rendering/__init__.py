@@ -15,10 +15,14 @@ from importlib import import_module
 from typing import TYPE_CHECKING, Any
 
 _EXPORTS = {
+    "CoverManifest": (".cover_canvas", "CoverManifest"),
+    "CoverPalette": (".cover_canvas", "CoverPalette"),
+    "CoverSpec": (".cover_canvas", "CoverSpec"),
     "DocxRenderResult": (".docx_renderer", "DocxRenderResult"),
     "EpubRenderResult": (".epub_renderer", "EpubRenderResult"),
     "EXCLUDED_DOC_FILENAMES": (".manuscript_injection", "EXCLUDED_DOC_FILENAMES"),
     "ExportResult": (".docxplus_export", "ExportResult"),
+    "MOTIFS": (".cover_canvas", "MOTIFS"),
     "ManuscriptRenderCache": (".render_cache", "ManuscriptRenderCache"),
     "RenderManager": (".core", "RenderManager"),
     "RenderCacheError": (".render_cache", "RenderCacheError"),
@@ -27,6 +31,7 @@ _EXPORTS = {
     "discover_manuscript_files": (".manuscript_discovery", "discover_manuscript_files"),
     "export_project": (".docxplus_export", "export_project"),
     "is_docxplus_available": (".docxplus_export", "is_available"),
+    "render_cover": (".cover_canvas", "render_cover"),
     "render_docx": (".docx_renderer", "render_docx"),
     "render_epub": (".epub_renderer", "render_epub"),
     "run_docxplus_export": (".docxplus_stage", "run_docxplus_export"),
@@ -38,6 +43,7 @@ _EXPORTS = {
 if TYPE_CHECKING:
     from .config import RenderingConfig
     from .core import RenderManager
+    from .cover_canvas import CoverManifest, CoverPalette, CoverSpec, MOTIFS, render_cover
     from .docx_renderer import DocxRenderResult, render_docx
     from .docxplus_export import ExportResult, export_project, is_available as is_docxplus_available
     from .docxplus_stage import run_docxplus_export
@@ -52,10 +58,14 @@ if TYPE_CHECKING:
 
 
 __all__ = [
+    "CoverManifest",
+    "CoverPalette",
+    "CoverSpec",
     "DocxRenderResult",
     "EpubRenderResult",
     "EXCLUDED_DOC_FILENAMES",
     "ExportResult",
+    "MOTIFS",
     "ManuscriptRenderCache",
     "RenderManager",
     "RenderCacheError",
@@ -64,6 +74,7 @@ __all__ = [
     "discover_manuscript_files",
     "export_project",
     "is_docxplus_available",
+    "render_cover",
     "render_docx",
     "render_epub",
     "run_docxplus_export",
