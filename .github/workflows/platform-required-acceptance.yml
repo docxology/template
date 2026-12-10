@@ -251,6 +251,7 @@ jobs:
           retention-days: 1
 
   common-original:
+    needs: native-linux-documents
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
@@ -260,6 +261,35 @@ jobs:
           submodules: true
       - uses: ./.github/actions/setup-acceptance-fixtures
       - uses: ./.github/actions/setup-python-env
+      - name: Verify the exact same-attempt Linux preparation artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SNAPSHOT_ID: ${{ needs.native-linux-documents.outputs.snapshot-id }}
+          SNAPSHOT_SHA256: ${{ needs.native-linux-documents.outputs.snapshot-sha256 }}
+          SNAPSHOT_MANIFEST_SHA256: ${{ needs.native-linux-documents.outputs.manifest-sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SNAPSHOT_ID" =~ ^[1-9][0-9]{0,18}$ ]]
+          [[ "$SNAPSHOT_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$SNAPSHOT_MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          test ! -e "$RUNNER_TEMP/template-native-linux-store"
+          test ! -L "$RUNNER_TEMP/template-native-linux-store"
+          gh api --hostname github.com "repos/$GITHUB_REPOSITORY/actions/artifacts/$SNAPSHOT_ID" |
+            jq -e '
+              (.id | tostring) == env.SNAPSHOT_ID
+              and .name == ("required-native-linux-store-" + env.GITHUB_SHA + "-" + env.GITHUB_RUN_ID + "-" + env.GITHUB_RUN_ATTEMPT)
+              and .digest == ("sha256:" + env.SNAPSHOT_SHA256)
+              and .expired == false
+              and (.workflow_run.id | tostring) == env.GITHUB_RUN_ID
+              and (.workflow_run.repository_id | tostring) == env.GITHUB_REPOSITORY_ID
+              and .workflow_run.head_sha == env.GITHUB_SHA'
+      - name: Retrieve only the admitted same-attempt Linux preparation
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.native-linux-documents.outputs.snapshot-id }}
+          path: ${{ runner.temp }}/template-native-linux-store
+          digest-mismatch: error
       - name: Prepare both supported locked environments
         shell: bash
         run: |
@@ -270,6 +300,8 @@ jobs:
       - uses: ./.github/actions/setup-acceptance-documents
         with:
           python-executable: output/runtime-envs/3.14/bin/python
+          nix-store-snapshot: ${{ format('{0}/template-native-linux-store', runner.temp) }}
+          nix-store-manifest-sha256: ${{ needs.native-linux-documents.outputs.manifest-sha256 }}
       - name: Prepare source-locked browser math dependencies
         run: output/runtime-envs/3.14/bin/python -m infrastructure.reporting.native_dependency_preparation --repo-root .
       - name: Prepare pinned Lean and TLC before formal observations
@@ -1139,8 +1171,10 @@ jobs:
     # measured 10,264.8 s without completing in run 41539538215.
     timeout-minutes: 320
     env:
-      USE_SAME_RUN_LINUX_STORE: >-
-        ${{ contains(fromJSON('["template_search_project", "template_code_project", "template_madlib", "template_literature_meta_analysis"]'), matrix.cell) && 'true' || 'false' }}
+      # Every native cell consumes the locked document runtime; deriving it
+      # per cell re-rolls the substituter availability per job and source
+      # builds exceed any per-cell clock on misses.
+      USE_SAME_RUN_LINUX_STORE: 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
