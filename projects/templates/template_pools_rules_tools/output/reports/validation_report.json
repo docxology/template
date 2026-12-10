@@ -71,7 +71,7 @@
           "file_count": 1,
           "largest_file": "template_pools_rules_tools_combined.pdf",
           "largest_file_path": "pdf/template_pools_rules_tools_combined.pdf",
-          "size_mb": "1.15"
+          "size_mb": "1.23"
         },
         "reports": {
           "exists": true,
@@ -97,14 +97,14 @@
           "file_count": 8,
           "largest_file": "06_integration_slides.pdf",
           "largest_file_path": "slides/06_integration_slides.pdf",
-          "size_mb": "1.27"
+          "size_mb": "1.44"
         },
         "web": {
           "exists": true,
           "file_count": 12,
           "largest_file": "source-web-fonts.js",
           "largest_file_path": "web/assets/source-web-fonts.js",
-          "size_mb": "2.33"
+          "size_mb": "2.32"
         }
       },
       "file_counts": {
@@ -138,7 +138,7 @@
           "combined_pdf": {
             "exists": true,
             "readable": true,
-            "size_mb": 1.15
+            "size_mb": 1.23
           },
           "data": {
             "exists": true,
@@ -198,7 +198,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 1.15
+            "size_mb": 1.23
           },
           "reports": {
             "exists": true,
@@ -229,7 +229,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 1.27
+            "size_mb": 1.44
           },
           "web": {
             "exists": true,
@@ -237,7 +237,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 2.33
+            "size_mb": 2.32
           }
         },
         "inventory_mode": "stable-shippable-output-v1",
@@ -247,7 +247,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 7.7709455490112305
+      "total_size_mb": 8.013590812683105
     },
     "figures": {
       "files": 10,
@@ -256,7 +256,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 1.152318000793457
+      "size_mb": 1.2259864807128906
     },
     "stable_inventory": {
       "categories": {
@@ -278,7 +278,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 1208293
+          "size_bytes": 1285540
         },
         "reports": {
           "files": 4,
@@ -290,16 +290,16 @@
         },
         "slides": {
           "files": 8,
-          "size_bytes": 1327814
+          "size_bytes": 1509091
         },
         "web": {
           "files": 12,
-          "size_bytes": 2438761
+          "size_bytes": 2434669
         }
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 60,
-      "total_size_bytes": 8148427
+      "total_size_bytes": 8402859
     }
   },
   "recommendations": [],
@@ -310,12 +310,12 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-08T20:41:10Z",
+  "timestamp": "2026-12-09T14:53:50Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "edd563eada46557abcfaa7be9b141656e852eecd47824cd87989b92491ec8313",
-      "size_bytes": 18127
+      "sha256": "93dbc54e661d731fc42bdeada214e14a643bad7f248f894b9fabd26c62c811f7",
+      "size_bytes": 19627
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
@@ -384,7 +384,7 @@
       },
       "output": {
         "file_count": 60,
-        "sha256": "54e83933f62174d6585b144e763b817d07e4c8d362b295f36b446dfbe4ec559f"
+        "sha256": "5e79d19eca277ee2b85696116899377d2cd24b169f88e99e542a3bb0edb8dfd4"
       },
       "source": {
         "file_count": 50,
@@ -392,7 +392,7 @@
       },
       "stage": {
         "file_count": 1789,
-        "sha256": "a61128e91288a88ecca461598ee088c1a25903e4f3364f53caad40daa70736f9"
+        "sha256": "f4a985e8758a772f1d5242b45d486909b1da448a5edfc18546d47a5d7d978f18"
       }
     },
     "project": "templates/template_pools_rules_tools",
