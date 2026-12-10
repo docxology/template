@@ -3,6 +3,9 @@ paper:
   subtitle: "A reproducible exemplar for registered analysis plans"
   version: "0.2.0"
   date: "2026-07-10"
+  cover:
+    image: "figures/cover_art.png"
+    alt: "Deep-plum cover where a frozen hierarchical tree descends from a single copper root node through three branches and their pairs, with pale mid-nodes and bright leaf nodes — a preregistered analysis plan beneath one research question."
 authors:
   - name: "Daniel Ari Friedman"
     orcid: "0000-0001-6232-9096"

@@ -4,6 +4,9 @@ paper:
   title: "Editorial Quality at Scale: A Reproducible Prose-Review Pipeline"
   subtitle: "Readability, structural, and citation-density gating for research manuscripts"
   version: "0.5.0"
+  cover:
+    image: "figures/cover_art.png"
+    alt: "Ink-indigo cover where six wavy gold and indigo streams converge from the left edge into a small basin ellipse at the right, marking how draft prose narrows into one edited manuscript."
 
 authors:
   - name: "Daniel Ari Friedman"

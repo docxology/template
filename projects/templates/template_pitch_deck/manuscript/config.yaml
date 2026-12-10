@@ -12,6 +12,9 @@ paper:
   subtitle: "Short/Medium/Long PDF+PPTX decks from one token-resolved content source"
   version: "2.0.0"
   date: "2026-07-08"
+  cover:
+    image: "figures/cover_art.png"
+    alt: "A grid of outlined slide-matrix cells with a deterministic filled subset in deck reds and pale gray on a near-black canvas."
 
 # Consumed by: `infrastructure.publishing.extract_publication_metadata` (in `infrastructure/publishing/_metadata_extraction.py`)
 authors:

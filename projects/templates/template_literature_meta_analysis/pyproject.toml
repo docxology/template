@@ -124,6 +124,7 @@ packages = [
     "template_literature_meta_analysis",
     "template_literature_meta_analysis.analysis",
     "template_literature_meta_analysis.deep_research",
+    "template_literature_meta_analysis.figures",
     "template_literature_meta_analysis.knowledge_graph",
     "template_literature_meta_analysis.literature",
     "template_literature_meta_analysis.manuscript",

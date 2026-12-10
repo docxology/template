@@ -9,6 +9,9 @@ paper:
   subtitle: "Synthetic Fixture Exemplar with Source-Aware Retrieval and Optional LLM Analysis"
   version: "0.2.0"
   date: "" # Auto-generated
+  cover:
+    image: "figures/cover_art.png"
+    alt: "Dark slate-blue cover: seven wavy sediment strata with translucent fills between layers read as retrieval, screening, and synthesis settling into evidence strata; slate-blue, gold, and pale strokes carry the title, exoplanet-gold subtitle, and caption."
 
 authors:
   - name: "Daniel Ari Friedman"

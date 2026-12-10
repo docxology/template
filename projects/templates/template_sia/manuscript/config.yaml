@@ -2,6 +2,9 @@ paper:
   title: "Self-Improvement Agent Harness: A Deterministic SIA Exemplar"
   subtitle: "Meta → Target → Feedback loops with public/private task splits"
   version: "0.2.0"
+  cover:
+    image: "figures/cover_art.png"
+    alt: "Signal-green cover of five broken concentric arc rings with nine orbiting satellite dots around a bright core node, tracing the meta, target and feedback loops of the harness."
 
 authors:
   - name: "Daniel Ari Friedman"

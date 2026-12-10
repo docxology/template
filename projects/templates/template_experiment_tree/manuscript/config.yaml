@@ -3,6 +3,9 @@ paper:
   subtitle: "Every experiment is a node; the paper is the projection"
   version: "0.2.0"
   abstract: "We demonstrate a research-log discipline in which every experiment is a node in a durable, version-controlled tree. Nodes move from provisional to frozen (preregistered, immutable) to answered (terminal, carrying an outcome). Answered nodes form the results table, frozen nodes the in-progress register, and dead ends the discussion of negative results. All manuscript numbers are generated from the tree state and never hand-typed."
+  cover:
+    image: "figures/cover_art.png"
+    alt: "A hierarchical node tree grows downward from a single root node: pale branch nodes and bright green leaf nodes on a deep forest canvas."
 
 authors:
   - name: "Daniel Ari Friedman"

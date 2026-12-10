@@ -3,6 +3,9 @@ paper:
   subtitle: "Sheaf-Composed Manuscript with pymdp Sophisticated Inference"
   version: "0.4.0"
   date: "2026-06-26"
+  cover:
+    image: "figures/cover_art.png"
+    alt: "Dark indigo cover: five concentric arc rings and nine satellite nodes orbit a bright teal core node, reading as sheaf-composed tracks around a free-energy funnel; title, subtitle, and caption set in pale indigo and bright teal."
 
 authors:
   - name: "Daniel Ari Friedman"

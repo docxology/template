@@ -1,0 +1,12 @@
+{
+  "schema": "template-cover-canvas-v1",
+  "png_path": "cover_art.png",
+  "svg_path": "cover_art.svg",
+  "generated_by": "infrastructure/rendering/cover_canvas.py::render_cover",
+  "width_px": 1600,
+  "height_px": 2480,
+  "nonwhite_fraction": 1.0,
+  "color_variance": 0.02781469,
+  "png_bytes": 227056,
+  "svg_bytes": 41003
+}

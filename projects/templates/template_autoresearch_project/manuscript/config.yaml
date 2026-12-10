@@ -2,6 +2,9 @@ paper:
   title: "Bounded AutoResearch for a Tiny Reproducible Machine-Learning Task"
   subtitle: "A public exemplar for autoresearch, metric loops, evidence ledgers, review gates, and template orchestration"
   version: "0.4.0"
+  cover:
+    image: "figures/cover_art.png"
+    alt: "Dark emerald cover: three inclined elliptical orbits, each carrying one body, circle a bright central node that reads as the evidence ledger at the focus of converging metric loops; emerald and mint strokes carry the title, subtitle, and caption."
 
 authors:
   - name: "Daniel Ari Friedman"

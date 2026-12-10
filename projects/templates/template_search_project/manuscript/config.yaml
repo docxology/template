@@ -8,6 +8,9 @@ paper:
   subtitle: "A configurable pipeline from query → references.bib → LLM-driven reading report"
   version: "0.2.0"
   date: ""
+  cover:
+    image: "figures/cover_art.png"
+    alt: "Dark-teal cover carrying a jittered five-by-seven lattice of record nodes in teal and pale fills joined by thin citation edges — a seeded corpus graph of retrieved literature."
 
 authors:
   - name: "Daniel Ari Friedman"

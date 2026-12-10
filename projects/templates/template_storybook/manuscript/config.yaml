@@ -2,6 +2,9 @@ paper:
   title: "The Shape Between: A Full-Page Illustrated Storybook Template"
   subtitle: "A geometric fable of belonging, bracing, and reciprocal form"
   version: "0.2.0"
+  cover:
+    image: "figures/cover_art.png"
+    alt: "Warm terracotta-and-ochre cover where three inclined elliptical orbits, each carrying one body, circle a bright central node — geometric fable shapes held in reciprocal relation."
 
 authors:
   - name: "Daniel Ari Friedman"

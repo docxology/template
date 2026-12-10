@@ -27,6 +27,11 @@ MIN_TYPOGRAPHY_POINTS: dict[str, float] = {
 }
 
 KNOWN_AUXILIARY_VISUALIZATIONS: dict[str, dict[str, str]] = {
+    "cover_art.png": {
+        "classification": "auxiliary_publication_asset",
+        "producer": "scripts/generate_cover_art.py",
+        "reason": "deterministic cover title-page asset rendered via infrastructure.rendering.cover_canvas outside numbered manuscript figures",
+    },
     "graphical_abstract.png": {
         "classification": "auxiliary_publication_asset",
         "producer": "manual_or_external_publication_export",

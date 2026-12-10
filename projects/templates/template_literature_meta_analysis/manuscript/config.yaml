@@ -11,6 +11,9 @@ paper:
   subtitle: "Multi-Engine Retrieval, De-duplication, Embeddings, and Bibliometrics for a Single Search Term"
   version: "0.2.0"
   date: "" # Auto-generated
+  cover:
+    image: "figures/cover_art.png"
+    alt: "Six wavy streams in amber, violet, and pale tints sweep from a wide left edge into a narrow basin on the right over a deep violet canvas."
 
 authors:
   - name: "Daniel Ari Friedman"

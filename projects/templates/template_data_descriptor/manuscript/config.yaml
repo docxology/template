@@ -3,6 +3,9 @@ paper:
   subtitle: "A FAIR-style exemplar for dataset papers"
   version: "0.2.0"
   date: "2026-07-10"
+  cover:
+    image: "figures/cover_art.png"
+    alt: "Dark cyan cover: a five-by-seven schema-cell matrix, a deterministic filled subset linked by bright chain segments, reads as FAIR schema cells connected into provenance chains; cyan and amber strokes carry the title, subtitle, and caption."
 authors:
   - name: "Daniel Ari Friedman"
     orcid: "0000-0001-6232-9096"

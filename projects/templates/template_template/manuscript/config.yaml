@@ -6,6 +6,9 @@ paper:
   version: "2.0.0"
   subtitle: "Architecture and Ergonomics from Configuration through Publication"
   date: "2026-06-27"
+  cover:
+    image: "figures/cover_art.png"
+    alt: "On dark navy, a pale-blue title and orange subtitle sit above a five-by-seven schema grid whose filled blue, orange, and pale-blue cells are chained by thin orange links."
 
 authors:
   - name: "Daniel Ari Friedman"

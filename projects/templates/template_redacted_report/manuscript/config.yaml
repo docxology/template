@@ -3,6 +3,9 @@ paper:
   subtitle: "A public exemplar for sanitized release workflows"
   version: "0.2.0"
   date: "2026-07-10"
+  cover:
+    image: "figures/cover_art.png"
+    alt: "Charcoal cover whose motif zone is a five-column by seven-row matrix of faint outlined cells; a deterministic subset fills as near-black redaction bars linked by thin chains, standing in for the release-audit ledger."
 authors:
   - name: "Daniel Ari Friedman"
     orcid: "0000-0001-6232-9096"

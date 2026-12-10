@@ -10,6 +10,9 @@ paper:
   title: "The Triplicate: A Data-Driven Large-Format Newspaper Layout Engine"
   subtitle: "Designed multi-column page layout as a reproducible-research exemplar"
   version: "2.0.0"
+  cover:
+    image: "figures/cover_art.png"
+    alt: "Wavy horizontal strata in newsprint gray, flag red, and pale tints across a near-black canvas, reading as masthead rules over the column grid."
 
 authors:
   - name: "Daniel Ari Friedman"

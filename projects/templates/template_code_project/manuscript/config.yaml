@@ -12,6 +12,9 @@ paper:
   subtitle: "Theoretical Bounds and Empirical Performance in Quadratic Minimization"
   version: "3.0.0"
   date: "2026-06-26" # Auto-generated via `infrastructure/validation/output/validator.py` if empty
+  cover:
+    image: "figures/cover_art.png"
+    alt: "Dark teal cover: six sinusoidal streams converge from a wide left edge into a narrow outlined basin on the right, reading as gradient-descent trajectories falling into the quadratic-minimization basin; teal and azure strokes carry the title, subtitle, and caption."
 
 # Consumed by: `infrastructure.publishing.extract_publication_metadata` (in `infrastructure/publishing/_metadata_extraction.py`)
 authors:
