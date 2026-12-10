@@ -34,8 +34,8 @@ KNOWN_AUXILIARY_VISUALIZATIONS: dict[str, dict[str, str]] = {
     },
     "graphical_abstract.png": {
         "classification": "auxiliary_publication_asset",
-        "producer": "manual_or_external_publication_export",
-        "reason": "non-registry graphical abstract kept outside numbered manuscript figures",
+        "producer": "scripts/generate_graphical_abstract.py",
+        "reason": "deterministic graphical abstract rendered via infrastructure.rendering.cover_canvas outside numbered manuscript figures",
     },
     "si_belief_trajectory.gif": {
         "classification": "deterministic_animation_track",
