@@ -129,6 +129,13 @@ on nested/spanned header content. Literal examples are not a rewrite surface.
   prior combined PDF is replaced. The renderer requests PDF 2.0 tagging and
   catalog language through LuaLaTeX while deliberately omitting a PDF/UA
   conformance identifier. Tagged structure is not PDF/UA certification.
+- A combined PDF can use the same authored `.svg` cover and figures as HTML.
+  Supply self-contained vector SVGs with local fragment references and install
+  `rsvg-convert` alongside the PDF tools. The combined PDF renderer resolves
+  the authored figure and its alt before making a PDF graphics derivative.
+  Keep embedded raster images, filters, masks and linked external resources
+  out of these SVGs. Projects own their graphic inputs and the shared renderer
+  owns the format conversion.
 - Combined EPUB uses the same selected cover/alt pair and rejects a cover with
   missing or blank alt text before Pandoc runs. After Pandoc emits its SVG
   cover, `_epub_cover_accessibility.py` names the SVG graphic from the source
