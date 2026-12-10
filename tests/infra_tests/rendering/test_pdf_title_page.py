@@ -12,6 +12,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 PAPER_CONFIG = """paper:
   title: "Deterministic Exemplar"
@@ -32,7 +33,13 @@ from infrastructure.rendering._pdf_title_page import (  # noqa: E402
     generate_title_page_body,
     generate_title_page_preamble,
 )
-from infrastructure.rendering._pdf_title_page_config import _rendering_options
+from infrastructure.core.exceptions import RenderingError  # noqa: E402
+from infrastructure.rendering._pdf_graphical_abstract import graphical_abstract_latex  # noqa: E402
+from infrastructure.rendering._pdf_title_page_config import (  # noqa: E402
+    _graphical_abstract_options,
+    _load_render_config,
+    _rendering_options,
+)
 from infrastructure.rendering._pdf_title_page_images import _image_block
 from infrastructure.rendering._pdf_title_page_latex import _latex_graphic_alt_text
 from infrastructure.rendering._pdf_combined_latex import postprocess_latex
@@ -472,3 +479,90 @@ class TestBody:
         assert "DOI: forthcoming" not in body
         assert "10.5281/zenodo.999" in body
         assert "https://doi.org/10.5281/zenodo.999" in body
+
+
+def _graphical_abstract_project(
+    tmp_path: Path,
+    *,
+    image: str = "output/figures/graphical_abstract.png",
+    image_exists: bool = True,
+    alt: str = "A deterministic overview of the exemplar.",
+    caption: str | None = "Overview of the published exemplar.",
+) -> tuple[dict[str, object], Path]:
+    """Write one real authored project and return its loaded config and path."""
+    project = tmp_path / "project"
+    manuscript = project / "manuscript"
+    figures = project / "output" / "figures"
+    figures.mkdir(parents=True)
+    manuscript.mkdir()
+    if image_exists:
+        (figures / "graphical_abstract.png").write_bytes(b"png")
+    declared: dict[str, object] = {"image": image, "alt": alt}
+    if caption is not None:
+        declared["caption"] = caption
+    config = {"paper": {"title": "Graphical Abstract Paper", "graphical_abstract": declared}}
+    (manuscript / "config.yaml").write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+    loaded, loaded_file = _load_render_config(manuscript)
+    assert loaded is not None and loaded_file is not None
+    return loaded, loaded_file
+
+
+class TestGraphicalAbstract:
+    def test_declaration_parses_confined_image_alt_and_caption(self, tmp_path: Path) -> None:
+        config, config_file = _graphical_abstract_project(tmp_path, alt="  A   single    overview. ")
+
+        abstract = _graphical_abstract_options(config, config_file)
+
+        assert abstract is not None
+        assert abstract.image == config_file.parent.parent / "output" / "figures" / "graphical_abstract.png"
+        assert abstract.alt == "A single overview."
+        assert abstract.caption == "Overview of the published exemplar."
+
+    def test_absent_declaration_returns_none(self, tmp_path: Path) -> None:
+        manuscript = tmp_path / "manuscript"
+        manuscript.mkdir()
+        config_file = manuscript / "config.yaml"
+        config_file.write_text("paper:\n  title: T\n", encoding="utf-8")
+        config, loaded_file = _load_render_config(manuscript)
+
+        assert loaded_file == config_file
+        assert _graphical_abstract_options(config, loaded_file) is None
+
+    def test_missing_image_is_refused(self, tmp_path: Path) -> None:
+        config, config_file = _graphical_abstract_project(tmp_path, image_exists=False)
+
+        with pytest.raises(RenderingError, match="missing or not a real file"):
+            _graphical_abstract_options(config, config_file)
+
+    def test_empty_alt_is_refused(self, tmp_path: Path) -> None:
+        config, config_file = _graphical_abstract_project(tmp_path, alt="   ")
+
+        with pytest.raises(RenderingError, match="non-empty alt"):
+            _graphical_abstract_options(config, config_file)
+
+    def test_declared_abstract_takes_the_first_front_matter_bound(self, tmp_path: Path) -> None:
+        config, config_file = _graphical_abstract_project(tmp_path)
+        abstract = _graphical_abstract_options(config, config_file)
+        assert abstract is not None
+
+        tex = graphical_abstract_latex(abstract, config_file) + (
+            "\n" + r"\includegraphics[width=\linewidth,height=\textheight]{body.png}"
+        )
+        bounded = postprocess_latex(tex, figure_height_fraction="0.68", front_matter_figure_height_fraction="0.64")
+
+        assert bounded.count(r"height=0.64\textheight") == 1
+        assert bounded.count(r"height=0.68\textheight") == 1
+        assert "A deterministic overview of the exemplar." in tex
+        assert r"\label{fig:" not in tex
+        assert r"\caption" not in tex
+
+    def test_undeclared_abstract_leaves_every_figure_on_the_ordinary_bound(self) -> None:
+        tex = (
+            r"\includegraphics[width=\linewidth,height=\textheight]{first.png}"
+            r"\includegraphics[width=\linewidth,height=\textheight]{second.png}"
+        )
+
+        bounded = postprocess_latex(tex, figure_height_fraction="0.68", front_matter_figure_height_fraction=None)
+
+        assert bounded.count(r"height=0.68\textheight") == 2
+        assert r"height=0.64\textheight" not in bounded

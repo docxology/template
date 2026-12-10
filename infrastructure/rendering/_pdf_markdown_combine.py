@@ -7,19 +7,26 @@ from infrastructure.core.exceptions import RenderingError
 from infrastructure.rendering._paper_frontmatter import PaperLayout, admit_paper_layout, combine_layout
 from infrastructure.core.logging.utils import get_logger
 from infrastructure.rendering._pdf_combined_transmission import _TRANSMISSION_END_PAGE_BREAK
-from infrastructure.transmission.transmission_bookends import END_FILENAME
+from infrastructure.transmission.transmission_bookends import BEGIN_FILENAME, END_FILENAME
 
 logger = get_logger(__name__)
 
 
 def combine_manuscript_markdown_sections(
-    source_files: list[Path], *, section_breaks: bool = True, paper_layout: PaperLayout | None = None
+    source_files: list[Path],
+    *,
+    section_breaks: bool = True,
+    paper_layout: PaperLayout | None = None,
+    front_matter_figure: str | None = None,
 ) -> str:
     """Combine multiple markdown files into one document body.
 
     Args:
         source_files: Markdown files in manuscript order.
         section_breaks: Insert an explicit LaTeX page break between source sections when true.
+        paper_layout: Optional admitted paper partition for complete front-matter pages.
+        front_matter_figure: Optional raw LaTeX block emitted after any leading
+            transmission begin bookend and before the first numbered section.
 
     Returns:
         Combined markdown content.
@@ -27,11 +34,17 @@ def combine_manuscript_markdown_sections(
     Raises:
         RenderingError: If any file cannot be read or combined content is empty.
     """
+    figure = front_matter_figure.strip() if front_matter_figure else ""
     if paper_layout is not None:
         layout = admit_paper_layout(paper_layout.manuscript_dir, tuple(source_files), paper_layout)
         if layout.frontmatter:
-            return combine_layout(layout)
-    combined_parts: list[str] = []
+            composed = combine_layout(layout)
+            return figure + "\n\n" + composed if figure else composed
+    leading_bookends = 0
+    if figure:
+        while leading_bookends < len(source_files) and source_files[leading_bookends].name == BEGIN_FILENAME:
+            leading_bookends += 1
+    combined_parts: list[str] = [figure] if figure and not leading_bookends else []
 
     for i, md_file in enumerate(source_files):
         try:
@@ -52,6 +65,8 @@ def combine_manuscript_markdown_sections(
                     )
 
             combined_parts.append(content)
+            if figure and i == leading_bookends - 1:
+                combined_parts.append(figure)
 
             if section_breaks and i < len(source_files) - 1:
                 page_break = _TRANSMISSION_END_PAGE_BREAK if source_files[i + 1].name == END_FILENAME else r"\newpage"

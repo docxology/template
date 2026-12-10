@@ -24,6 +24,7 @@ from infrastructure.rendering._pdf_combined_prevalidate import (
     prevalidate_for_render,
     verify_figure_references,
 )
+from infrastructure.rendering._pdf_graphical_abstract import graphical_abstract_markdown
 from infrastructure.transmission.transmission_bookends import transmission_bookends_enabled
 from infrastructure.rendering._pdf_figure_paths import fix_figure_paths
 from infrastructure.rendering._pdf_latex_pipeline import (
@@ -36,7 +37,11 @@ from infrastructure.rendering._pdf_svg_graphics import (
     project_svg_graphics,
     prune_svg_derivatives,
 )
-from infrastructure.rendering._pdf_title_page_config import _load_render_config, _rendering_options
+from infrastructure.rendering._pdf_title_page_config import (
+    _graphical_abstract_options,
+    _load_render_config,
+    _rendering_options,
+)
 from infrastructure.rendering.config import RenderingConfig
 from infrastructure.rendering.latex_utils import compile_latex
 from infrastructure.rendering.security import subprocess_options
@@ -256,6 +261,10 @@ class PDFRenderer:
                 },
             )
 
+        graphical_abstract = _graphical_abstract_options(project_config, project_config_file)
+        if graphical_abstract is not None:
+            logger.info("✓ Declared graphical abstract admitted as the first front-matter figure")
+
         # All manuscript *.bib files: pre-render citation gate unions them when
         # bib_file=None; LaTeX/BibTeX use \bibliography{stem1,stem2,...}.
         bib_paths = discover_manuscript_bib_paths(manuscript_dir)
@@ -269,6 +278,11 @@ class PDFRenderer:
             source_files,
             section_breaks=rendering_options["section_breaks"],
             paper_layout=layout,
+            front_matter_figure=(
+                graphical_abstract_markdown(graphical_abstract, project_config_file)
+                if graphical_abstract is not None and project_config_file is not None
+                else None
+            ),
         )
 
         # Write combined markdown atomically. Any failure (disk full, encoding
@@ -321,7 +335,9 @@ class PDFRenderer:
             tagged_pdf=tagged_pdf,
             language=language,
             figure_height_fraction=rendering_options["figure_height_fraction"],
-            front_matter_figure_height_fraction=rendering_options["front_matter_figure_height_fraction"],
+            front_matter_figure_height_fraction=(
+                rendering_options["front_matter_figure_height_fraction"] if graphical_abstract is not None else None
+            ),
         )
 
         # Step 5: Fix figure paths for LaTeX compilation

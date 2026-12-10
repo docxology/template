@@ -6,6 +6,14 @@ paper:
   cover:
     image: "figures/cover_art.png"
     alt: "Dark indigo cover: five concentric arc rings and nine satellite nodes orbit a bright teal core node, reading as sheaf-composed tracks around a free-energy funnel; title, subtitle, and caption set in pale indigo and bright teal."
+  # Auxiliary publication asset, not a numbered registry figure:
+  # KNOWN_AUXILIARY_VISUALIZATIONS in src/roadmap_tracks/visualization_contract.py
+  # classifies graphical_abstract.png as producer "manual_or_external_publication_export".
+  # The exemplar's own publication export supplies the file; no repository script generates it.
+  graphical_abstract:
+    image: "output/figures/graphical_abstract.png"
+    alt: "Graphical abstract: an analytical Bernoulli–Ising oracle, a pymdp T-maze simulation harness, a Lean formalization boundary, and sheaf-indexed composition converge on one hydrated manuscript whose claims are regenerated from artifacts."
+    caption: "Multi-track sheaf-composed Active Inference exemplar: independent analytical, simulation, formalization, and composition lanes bind into one reproducible manuscript."
 
 authors:
   - name: "Daniel Ari Friedman"

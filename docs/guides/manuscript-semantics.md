@@ -88,6 +88,21 @@ package the configured cover with its text alternative. The tagged PDF route use
 `metadata.tagged_pdf` and the compatible LuaLaTeX toolchain.
 [Configuration reference](../operational/config/configuration.md)
 
+### Graphical abstract
+
+Use `paper.graphical_abstract.image`, `paper.graphical_abstract.alt`, and an
+optional `paper.graphical_abstract.caption` to publish a graphical abstract with
+a paper. Store the image within the authored project and use a project-root path
+such as `output/figures/graphical_abstract.png`; the combined PDF renderer
+refuses a declaration whose image is missing, escapes the project, or has an
+empty description. Supply the alternative text as plain text for the tagged PDF
+and EPUB editions. The declared abstract is emitted before the numbered sections
+as the first front-matter figure and receives
+`rendering.front_matter_figure_height_fraction` rather than the ordinary
+`rendering.figure_height_fraction`. It is an auxiliary publication asset
+produced by the project’s own export, not a numbered registry figure, so it
+carries no `fig:` label and needs no entry in `figure_registry.json`.
+
 ### Generate, render, and verify
 
 Keep the project runtime locked. Where the manuscript depends on computed
