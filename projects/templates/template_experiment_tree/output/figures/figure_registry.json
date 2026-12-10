@@ -1,0 +1,14 @@
+{
+  "figures": [
+    {
+      "caption": "Deterministic node-graph overview of the experiment tree: one root, recorded branch experiments, and frozen leaf results.",
+      "filename": "experiment_tree_overview.png",
+      "generated_by": "src/template_experiment_tree/figures/experiment_tree_overview.py::render_experiment_tree_overview",
+      "label": "fig:experiment_tree_overview",
+      "metadata": {
+        "alt_text": "A node tree grows downward from a single root through branch nodes to bright frozen leaf results."
+      }
+    }
+  ],
+  "schema_version": "template-experiment-tree-figure-registry-v1"
+}

@@ -1,0 +1,164 @@
+{
+  "schema": "template-hero-contact-sheet-v1",
+  "png_path": "docs/figures/hero_contact_sheet.png",
+  "svg_path": "docs/figures/hero_contact_sheet.svg",
+  "generated_by": "infrastructure/documentation/hero_contact_sheet.py::render_hero_contact_sheet",
+  "width_px": 3200,
+  "height_px": 4765,
+  "columns": 5,
+  "rows": 5,
+  "cells": [
+    {
+      "exemplar": "template_active_inference",
+      "title": "Active Inference Multi-Track Exemplar",
+      "cover_image": "projects/templates/template_active_inference/output/figures/cover_art.png",
+      "cover_alt": "Dark indigo cover: five concentric arc rings and nine satellite nodes orbit a bright teal core node, reading as sheaf-composed tracks around a free-energy funnel; title, subtitle, and caption set in pale indigo and bright teal."
+    },
+    {
+      "exemplar": "template_advanced_literature_review",
+      "title": "A Reproducible Multi-Phase Literature-Review Pipeline for Exoplanet Atmospheres",
+      "cover_image": "projects/templates/template_advanced_literature_review/output/figures/cover_art.png",
+      "cover_alt": "Dark slate-blue cover: seven wavy sediment strata with translucent fills between layers read as retrieval, screening, and synthesis settling into evidence strata; slate-blue, gold, and pale strokes carry the title, exoplanet-gold subtitle, and caption."
+    },
+    {
+      "exemplar": "template_autoresearch_project",
+      "title": "Bounded AutoResearch for a Tiny Reproducible Machine-Learning Task",
+      "cover_image": "projects/templates/template_autoresearch_project/output/figures/cover_art.png",
+      "cover_alt": "Dark emerald cover: three inclined elliptical orbits, each carrying one body, circle a bright central node that reads as the evidence ledger at the focus of converging metric loops; emerald and mint strokes carry the title, subtitle, and caption."
+    },
+    {
+      "exemplar": "template_autopoiesis",
+      "title": "Autopoietic Project Generation",
+      "cover_image": "projects/templates/template_autopoiesis/output/figures/cover_art.png",
+      "cover_alt": "A five-part ring labels dynamics, optimization, graph, signal, and statistics around the project seed."
+    },
+    {
+      "exemplar": "template_code_project",
+      "title": "Convergence Analysis of Gradient Descent Optimization",
+      "cover_image": "projects/templates/template_code_project/output/figures/cover_art.png",
+      "cover_alt": "Dark teal cover: six sinusoidal streams converge from a wide left edge into a narrow outlined basin on the right, reading as gradient-descent trajectories falling into the quadratic-minimization basin; teal and azure strokes carry the title, subtitle, and caption."
+    },
+    {
+      "exemplar": "template_data_descriptor",
+      "title": "Data Descriptor Template: Schema, Provenance, and Release Readiness",
+      "cover_image": "projects/templates/template_data_descriptor/output/figures/cover_art.png",
+      "cover_alt": "Dark cyan cover: a five-by-seven schema-cell matrix, a deterministic filled subset linked by bright chain segments, reads as FAIR schema cells connected into provenance chains; cyan and amber strokes carry the title, subtitle, and caption."
+    },
+    {
+      "exemplar": "template_eda_notebook",
+      "title": "Exploratory Data Analysis: A Reproducible Notebook Template",
+      "cover_image": "projects/templates/template_eda_notebook/output/figures/cover_art.png",
+      "cover_alt": "Seven wavy horizontal strata cycle terracotta coral, dark slate, and pale tints across a deep terracotta canvas beneath the manuscript title."
+    },
+    {
+      "exemplar": "template_experiment_tree",
+      "title": "A Living Research Record: Version-Controlled Experiment Trees with Frozen Nodes",
+      "cover_image": "projects/templates/template_experiment_tree/output/figures/cover_art.png",
+      "cover_alt": "A hierarchical node tree grows downward from a single root node: pale branch nodes and bright green leaf nodes on a deep forest canvas."
+    },
+    {
+      "exemplar": "template_formal",
+      "title": "Illegal States, Mostly Unrepresentable",
+      "cover_image": "projects/templates/template_formal/manuscript/figures/cover_colony.png",
+      "cover_alt": "Gold-outlined ant with a mosaic of colored hexagons in its abdomen, above a faint grid."
+    },
+    {
+      "exemplar": "template_literature_meta_analysis",
+      "title": "A Living Meta-Analysis of the Modafinil Literature",
+      "cover_image": "projects/templates/template_literature_meta_analysis/output/figures/cover_art.png",
+      "cover_alt": "Six wavy streams in amber, violet, and pale tints sweep from a wide left edge into a narrow basin on the right over a deep violet canvas."
+    },
+    {
+      "exemplar": "template_madlib",
+      "title": "Template Madlib: Deterministic Token Injection for Conditional IMRAD Manuscripts",
+      "cover_image": "projects/templates/template_madlib/output/figures/madlib_cover_overview.png",
+      "cover_alt": "A flowchart links YAML configuration, token choices, manuscript sections, evidence, and reader outputs above four summary panels."
+    },
+    {
+      "exemplar": "template_newspaper",
+      "title": "The Triplicate: A Data-Driven Large-Format Newspaper Layout Engine",
+      "cover_image": "projects/templates/template_newspaper/output/figures/cover_art.png",
+      "cover_alt": "Wavy horizontal strata in newsprint gray, flag red, and pale tints across a near-black canvas, reading as masthead rules over the column grid."
+    },
+    {
+      "exemplar": "template_pools_rules_tools",
+      "title": "Pools, Rules, and Tools: A Template-Integrated Resource Architecture",
+      "cover_image": "projects/templates/template_pools_rules_tools/manuscript/figures/cover_art.png",
+      "cover_alt": "On dark navy, a white title and gray italic subtitle sit above a divider and three stacked bands labeled TOOLS, RULES, and FONDS in blue, teal, and deep blue."
+    },
+    {
+      "exemplar": "template_prose_project",
+      "title": "Editorial Quality at Scale: A Reproducible Prose-Review Pipeline",
+      "cover_image": "projects/templates/template_prose_project/output/figures/cover_art.png",
+      "cover_alt": "Ink-indigo cover where six wavy gold and indigo streams converge from the left edge into a small basin ellipse at the right, marking how draft prose narrows into one edited manuscript."
+    },
+    {
+      "exemplar": "template_autoscientists",
+      "title": "A Deterministic Testbed for Self-Organizing Agent-Team Coordination",
+      "cover_image": "projects/templates/template_autoscientists/output/figures/cover_art.png",
+      "cover_alt": "Dark amber-brown cover: a jittered five-by-seven node lattice joined by deterministic edges, node fills alternating highlight, accent, and light tones like noise bands across the agent-team grid; amber and navy strokes carry the title, subtitle, and caption."
+    },
+    {
+      "exemplar": "template_gold_refinement",
+      "title": "Refinement of Gold: A Metallurgical Analogy for Scientific Manuscript Composition",
+      "cover_image": "projects/templates/template_gold_refinement/output/figures/cover_visualization.png",
+      "cover_alt": "Five manuscript refinement stages, from ore to certification, surround a gold pentagon marked 9N."
+    },
+    {
+      "exemplar": "template_methods_paper",
+      "title": "A Domain Language for Specifying Controlled Methods",
+      "cover_image": "projects/templates/template_methods_paper/output/figures/cover_art.png",
+      "cover_alt": "A jittered lattice of gold and pale nodes linked by steel-blue edges on a deep steel-blue canvas."
+    },
+    {
+      "exemplar": "template_redacted_report",
+      "title": "Redacted Report Template: Disclosure Control and Release Audit",
+      "cover_image": "projects/templates/template_redacted_report/output/figures/cover_art.png",
+      "cover_alt": "Charcoal cover whose motif zone is a five-column by seven-row matrix of faint outlined cells; a deterministic subset fills as near-black redaction bars linked by thin chains, standing in for the release-audit ledger."
+    },
+    {
+      "exemplar": "template_registered_report",
+      "title": "Registered Report Template: Preregistration, Deviations, and Claim Boundaries",
+      "cover_image": "projects/templates/template_registered_report/output/figures/cover_art.png",
+      "cover_alt": "Deep-plum cover where a frozen hierarchical tree descends from a single copper root node through three branches and their pairs, with pale mid-nodes and bright leaf nodes \u2014 a preregistered analysis plan beneath one research question."
+    },
+    {
+      "exemplar": "template_search_project",
+      "title": "Reproducible Literature Synthesis with infrastructure/search and infrastructure/reference",
+      "cover_image": "projects/templates/template_search_project/output/figures/cover_art.png",
+      "cover_alt": "Dark-teal cover carrying a jittered five-by-seven lattice of record nodes in teal and pale fills joined by thin citation edges \u2014 a seeded corpus graph of retrieved literature."
+    },
+    {
+      "exemplar": "template_sia",
+      "title": "Self-Improvement Agent Harness: A Deterministic SIA Exemplar",
+      "cover_image": "projects/templates/template_sia/output/figures/cover_art.png",
+      "cover_alt": "Signal-green cover of five broken concentric arc rings with nine orbiting satellite dots around a bright core node, tracing the meta, target and feedback loops of the harness."
+    },
+    {
+      "exemplar": "template_storybook",
+      "title": "The Shape Between: A Full-Page Illustrated Storybook Template",
+      "cover_image": "projects/templates/template_storybook/output/figures/cover_art.png",
+      "cover_alt": "Warm terracotta-and-ochre cover where three inclined elliptical orbits, each carrying one body, circle a bright central node \u2014 geometric fable shapes held in reciprocal relation."
+    },
+    {
+      "exemplar": "template_template",
+      "title": "A template/ approach to Reproducible Generative Research",
+      "cover_image": "projects/templates/template_template/output/figures/cover_art.png",
+      "cover_alt": "On dark navy, a pale-blue title and orange subtitle sit above a five-by-seven schema grid whose filled blue, orange, and pale-blue cells are chained by thin orange links."
+    },
+    {
+      "exemplar": "template_textbook",
+      "title": "The Template Textbook",
+      "cover_image": "projects/templates/template_textbook/manuscript/assets/cover/template_textbook_cover.png",
+      "cover_alt": "Abstract montage of nested modular structures: parts containing chapters containing sections, figures, equations, and diagrams."
+    },
+    {
+      "exemplar": "template_pitch_deck",
+      "title": "template_pitch_deck: Reproducible, Validated Pitch-Deck Generation",
+      "cover_image": "projects/templates/template_pitch_deck/output/figures/cover_art.png",
+      "cover_alt": "A grid of outlined slide-matrix cells with a deterministic filled subset in deck reds and pale gray on a near-black canvas."
+    }
+  ],
+  "png_bytes": 3544889,
+  "svg_bytes": 4718031
+}

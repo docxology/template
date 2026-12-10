@@ -107,3 +107,68 @@ cover artwork, and manuscript preflight.
 
 See [Manuscript Semantics](../guides/manuscript-semantics.md) for the canonical
 authoring and accessibility contract.
+
+## House standards for generated visuals
+
+Generated covers, graphical abstracts, diagrams, and inspection sheets follow
+the same standards as manuscript figures. The modules cited below are the live
+reference implementations; keep new generators consistent with them rather
+than introducing a second visual convention.
+
+### Dual PNG and SVG emission
+
+Emit a raster and an editable vector from the same render call. The shared
+cover canvas (`infrastructure/rendering/cover_canvas.py::render_cover`) writes
+`<stem>.png` and `<stem>.svg` together, pins `svg.hashsalt`, sets fixed PNG
+`Software` metadata, and omits timestamps from the SVG so repeated renders are
+byte-identical within one environment. Cover determinism is locked by
+`projects/templates/template_formal/tests/colony/test_cover_art.py`, which
+asserts same-seed byte identity and different-seed divergence. Do not ship a
+PNG without its SVG source, and do not claim cross-version byte identity that
+fonts and anti-aliasing cannot guarantee.
+
+### Manifests carry `generated_by`
+
+Every generated visual set writes a machine-readable sidecar manifest with the
+schema, output paths, `generated_by`, and measured render evidence. The cover
+canvas records `CoverManifest` (`schema: template-cover-canvas-v1`) with
+dimensions, non-white fraction, colour variance, and byte sizes; the gold
+exemplar's `projects/templates/template_gold_refinement/src/template_gold_refinement/cover_visualization.py`
+writes `template-gold-refinement-cover-v1` with the same measured fields and a
+qualified `generated_by` entry point. A manifest records what was produced; it
+is provenance evidence, not a publication acceptance receipt.
+
+### Typography floor
+
+Declare type sizes by role and refuse output below the floor instead of
+silently shrinking text. `projects/templates/template_active_inference/src/roadmap_tracks/visualization_contract.py`
+defines `MIN_TYPOGRAPHY_POINTS` for titles, headers, axis labels, ticks,
+legends, annotations, table cells, and dense matrix labels. The cover canvas
+enforces `CoverSpec.typography_floor_pt` (default 9pt) against every derived
+title/subtitle/caption size and raises before writing a raster that would
+violate it. Check the final render at its delivered size in every enabled
+format.
+
+### Palette derivation discipline
+
+Limit declared palette inputs and derive the rest by pure transforms. A
+`CoverPalette` in `infrastructure/rendering/cover_canvas.py` takes only `base`
+and `accent`; `deep`, `light`, and `highlight` are deterministic HSL steps, and
+every drawn cover colour traces back to those two inputs. `DeckTheme` in
+`infrastructure/rendering/slide_deck.py` is the slide counterpart: one black and
+white base with configurable highlight colours shared by PDF and PPTX
+renderers. Do not fork per-project palettes or hard-code an untraceable colour;
+keep the contrast gate (the cover canvas enforces a 3:1 large-text floor) and
+verify grayscale and colour-blind readability.
+
+### Cover and graphical-abstract alt text
+
+Every `paper.cover` or `book.cover` declaration must carry non-empty `alt`
+text that describes the visible composition and its meaning, not the filename.
+The hero contact sheet generator fails closed when a declared cover lacks alt
+text or its image path does not resolve. Graphical abstracts are registered as
+auxiliary publication assets (see the `KNOWN_AUXILIARY_VISUALIZATIONS`
+classification in the Active Inference visualization contract) rather than
+numbered manuscript figures, and they carry their own descriptive alt text.
+Keep concise alt text distinct from the visible caption and add nearby prose
+when relationships exceed what alt text can convey.

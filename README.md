@@ -61,6 +61,12 @@ graph TB
     class WORKING,OUTPUTS output
 ```
 
+Every public exemplar ships a deterministic, config-declared cover; the contact
+sheet below composes all 25 in roster order, one cell per exemplar, from the
+covers committed with each template.
+
+![Contact sheet of the 25 canonical exemplar covers arranged five by five in roster order, each cell labeled with its exemplar short name](docs/figures/hero_contact_sheet.png)
+
 ## Quickstart
 
 Install Git and [uv](https://docs.astral.sh/uv/) before starting. The root lock uses Python 3.14 by default. For the PDF example, prepare Pandoc, pandoc-crossref and XeLaTeX using the [system prerequisites](docs/guides/startup-and-setup.md).

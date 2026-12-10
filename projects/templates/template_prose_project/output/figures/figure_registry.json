@@ -1,0 +1,32 @@
+{
+  "figures": [
+    {
+      "caption": "Citations per 1,000 words for each manuscript file.",
+      "filename": "citation_density.png",
+      "generated_by": "src/template_prose_project/figures/figures.py::plot_citation_density",
+      "label": "fig:citation_density",
+      "metadata": {
+        "alt_text": "Bar chart of citation density by manuscript file."
+      }
+    },
+    {
+      "caption": "Flesch, Flesch-Kincaid, and Gunning Fog scores per manuscript file.",
+      "filename": "readability_metrics.png",
+      "generated_by": "src/template_prose_project/figures/figures.py::plot_readability_metrics",
+      "label": "fig:readability_metrics",
+      "metadata": {
+        "alt_text": "Grouped bars compare the three readability scores side by side for each file."
+      }
+    },
+    {
+      "caption": "Per-file word counts across the reviewed manuscript.",
+      "filename": "section_word_counts.png",
+      "generated_by": "src/template_prose_project/figures/figures.py::plot_section_word_counts",
+      "label": "fig:section_word_counts",
+      "metadata": {
+        "alt_text": "Horizontal bar chart ranking manuscript files by word count."
+      }
+    }
+  ],
+  "schema_version": "template-prose-project-figure-registry-v1"
+}

@@ -1,0 +1,140 @@
+{
+  "figures": [
+    {
+      "caption": "Contact sheet of every storybook page in reading order.",
+      "filename": "storybook_contact_sheet.png",
+      "generated_by": "src/storybook/rendering.py::build_contact_sheet",
+      "label": "fig:storybook_contact_sheet",
+      "metadata": {
+        "alt_text": "Grid of page thumbnails labeled by page number and story slug."
+      }
+    },
+    {
+      "caption": "Storybook page 00: The Shape Between.",
+      "filename": "00_cover.png",
+      "generated_by": "src/storybook/rendering.py::render_story_page",
+      "label": "fig:storybook_page_00_cover",
+      "metadata": {
+        "alt_text": "Full-page illustration for The Shape Between."
+      }
+    },
+    {
+      "caption": "Storybook page 01: Publication Information.",
+      "filename": "01_publication_information.png",
+      "generated_by": "src/storybook/rendering.py::render_story_page",
+      "label": "fig:storybook_page_01_publication_information",
+      "metadata": {
+        "alt_text": "Full-page illustration for Publication Information."
+      }
+    },
+    {
+      "caption": "Storybook page 02: The Square House.",
+      "filename": "02_square_house.png",
+      "generated_by": "src/storybook/rendering.py::render_story_page",
+      "label": "fig:storybook_page_02_square_house",
+      "metadata": {
+        "alt_text": "Full-page illustration for The Square House."
+      }
+    },
+    {
+      "caption": "Storybook page 03: The Pointed House.",
+      "filename": "03_pointed_house.png",
+      "generated_by": "src/storybook/rendering.py::render_story_page",
+      "label": "fig:storybook_page_03_pointed_house",
+      "metadata": {
+        "alt_text": "Full-page illustration for The Pointed House."
+      }
+    },
+    {
+      "caption": "Storybook page 04: The Valley That Turned.",
+      "filename": "04_valley_symbol.png",
+      "generated_by": "src/storybook/rendering.py::render_story_page",
+      "label": "fig:storybook_page_04_valley_symbol",
+      "metadata": {
+        "alt_text": "Full-page illustration for The Valley That Turned."
+      }
+    },
+    {
+      "caption": "Storybook page 05: The First Edge.",
+      "filename": "05_first_connection.png",
+      "generated_by": "src/storybook/rendering.py::render_story_page",
+      "label": "fig:storybook_page_05_first_connection",
+      "metadata": {
+        "alt_text": "Full-page illustration for The First Edge."
+      }
+    },
+    {
+      "caption": "Storybook page 06: The Tetrahedron Inside.",
+      "filename": "06_tetra_inside_cube.png",
+      "generated_by": "src/storybook/rendering.py::render_story_page",
+      "label": "fig:storybook_page_06_tetra_inside_cube",
+      "metadata": {
+        "alt_text": "Full-page illustration for The Tetrahedron Inside."
+      }
+    },
+    {
+      "caption": "Storybook page 07: Mirror Families.",
+      "filename": "07_mirror_families.png",
+      "generated_by": "src/storybook/rendering.py::render_story_page",
+      "label": "fig:storybook_page_07_mirror_families",
+      "metadata": {
+        "alt_text": "Full-page illustration for Mirror Families."
+      }
+    },
+    {
+      "caption": "Storybook page 08: Bridge of Edges.",
+      "filename": "08_bridge_of_edges.png",
+      "generated_by": "src/storybook/rendering.py::render_story_page",
+      "label": "fig:storybook_page_08_bridge_of_edges",
+      "metadata": {
+        "alt_text": "Full-page illustration for Bridge of Edges."
+      }
+    },
+    {
+      "caption": "Storybook page 09: The Shadow School.",
+      "filename": "09_shadow_school.png",
+      "generated_by": "src/storybook/rendering.py::render_story_page",
+      "label": "fig:storybook_page_09_shadow_school",
+      "metadata": {
+        "alt_text": "Full-page illustration for The Shadow School."
+      }
+    },
+    {
+      "caption": "Storybook page 10: The Tensegrity Lantern.",
+      "filename": "10_tensegrity_lantern.png",
+      "generated_by": "src/storybook/rendering.py::render_story_page",
+      "label": "fig:storybook_page_10_tensegrity_lantern",
+      "metadata": {
+        "alt_text": "Full-page illustration for The Tensegrity Lantern."
+      }
+    },
+    {
+      "caption": "Storybook page 11: The Vector Garden.",
+      "filename": "11_vector_garden.png",
+      "generated_by": "src/storybook/rendering.py::render_story_page",
+      "label": "fig:storybook_page_11_vector_garden",
+      "metadata": {
+        "alt_text": "Full-page illustration for The Vector Garden."
+      }
+    },
+    {
+      "caption": "Storybook page 12: The Mega-Symbol.",
+      "filename": "12_mega_symbol.png",
+      "generated_by": "src/storybook/rendering.py::render_story_page",
+      "label": "fig:storybook_page_12_mega_symbol",
+      "metadata": {
+        "alt_text": "Full-page illustration for The Mega-Symbol."
+      }
+    },
+    {
+      "caption": "Storybook page 13: The Shape Between.",
+      "filename": "13_shared_home.png",
+      "generated_by": "src/storybook/rendering.py::render_story_page",
+      "label": "fig:storybook_page_13_shared_home",
+      "metadata": {
+        "alt_text": "Full-page illustration for The Shape Between."
+      }
+    }
+  ],
+  "schema_version": "template-storybook-figure-registry-v1"
+}

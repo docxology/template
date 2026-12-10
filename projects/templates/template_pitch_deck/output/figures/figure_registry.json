@@ -1,0 +1,59 @@
+{
+  "figures": [
+    {
+      "caption": "Per-exemplar measured coverage against the shared gate.",
+      "filename": "coverage_by_exemplar.png",
+      "generated_by": "src/template_pitch_deck/chart_rendering.py::render_coverage_bar_chart",
+      "label": "fig:coverage_by_exemplar",
+      "metadata": {
+        "alt_text": "Horizontal bars rank public exemplars by measured coverage with the aggregate gate marked."
+      }
+    },
+    {
+      "caption": "Python line counts by infrastructure subpackage.",
+      "filename": "infra_subpackage_sizes.png",
+      "generated_by": "src/template_pitch_deck/chart_rendering.py::render_infra_subpackage_donut",
+      "label": "fig:infra_subpackage_sizes",
+      "metadata": {
+        "alt_text": "Donut chart partitioning infrastructure subpackages by Python line count."
+      }
+    },
+    {
+      "caption": "Integrity gates enforced by the deck, build correctness, and the repository.",
+      "filename": "integrity_stack.png",
+      "generated_by": "scripts/15_generate_diagrams.py::main",
+      "label": "fig:integrity_stack",
+      "metadata": {
+        "alt_text": "Flowchart grouping the deck content gates, build-correctness gates, and repository-wide gates."
+      }
+    },
+    {
+      "caption": "The core pipeline stages from environment setup through output copy.",
+      "filename": "pipeline_stages.png",
+      "generated_by": "scripts/15_generate_diagrams.py::main",
+      "label": "fig:pipeline_stages",
+      "metadata": {
+        "alt_text": "Flowchart of the core pipeline stages arranged in two rows."
+      }
+    },
+    {
+      "caption": "Test volume and coverage are not a tradeoff across the public exemplars.",
+      "filename": "test_count_vs_coverage.png",
+      "generated_by": "src/template_pitch_deck/chart_rendering.py::render_test_count_vs_coverage_scatter",
+      "label": "fig:test_count_vs_coverage",
+      "metadata": {
+        "alt_text": "Scatter plot of test counts against measured coverage for each public exemplar."
+      }
+    },
+    {
+      "caption": "Two-layer architecture linking infrastructure modules to project code through thin orchestrators.",
+      "filename": "two_layer_architecture.png",
+      "generated_by": "scripts/15_generate_diagrams.py::main",
+      "label": "fig:two_layer_architecture",
+      "metadata": {
+        "alt_text": "Flowchart of infrastructure and project layers connected through share-stage scripts."
+      }
+    }
+  ],
+  "schema_version": "template-pitch-deck-figure-registry-v1"
+}

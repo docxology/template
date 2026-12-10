@@ -1,0 +1,12 @@
+{
+  "schema": "template-cover-canvas-v1",
+  "png_path": "experiment_tree_overview.png",
+  "svg_path": "experiment_tree_overview.svg",
+  "generated_by": "infrastructure/rendering/cover_canvas.py::render_cover",
+  "width_px": 2400,
+  "height_px": 1780,
+  "nonwhite_fraction": 1.0,
+  "color_variance": 0.02400128,
+  "png_bytes": 188196,
+  "svg_bytes": 39030
+}

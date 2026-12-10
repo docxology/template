@@ -1,0 +1,122 @@
+{
+  "figures": [
+    {
+      "caption": "Foglight Bakery advertisement graphic.",
+      "filename": "ad_bakery.png",
+      "generated_by": "src/newspaper/figures.py::ad_bakery_logo",
+      "label": "fig:newspaper_ad_bakery",
+      "metadata": {
+        "alt_text": "Bakery advertisement logo with bread and fog motifs."
+      }
+    },
+    {
+      "caption": "Sea & Redwoods Festival advertisement banner.",
+      "filename": "ad_festival.png",
+      "generated_by": "src/newspaper/figures.py::ad_festival_banner",
+      "label": "fig:newspaper_ad_festival",
+      "metadata": {
+        "alt_text": "Festival advertisement banner with sea and redwood motifs."
+      }
+    },
+    {
+      "caption": "Citizens Dock Market advertisement graphic.",
+      "filename": "ad_grocery.png",
+      "generated_by": "src/newspaper/figures.py::ad_grocery_logo",
+      "label": "fig:newspaper_ad_grocery",
+      "metadata": {
+        "alt_text": "Grocery advertisement logo with produce and fish motifs."
+      }
+    },
+    {
+      "caption": "Harbor View Realty advertisement graphic.",
+      "filename": "ad_realty.png",
+      "generated_by": "src/newspaper/figures.py::ad_realty_logo",
+      "label": "fig:newspaper_ad_realty",
+      "metadata": {
+        "alt_text": "Realty advertisement logo with a house and shoreline motif."
+      }
+    },
+    {
+      "caption": "Del Norte players celebrate a walk-off ninth-inning single at Bob Maready Field.",
+      "filename": "baseball.png",
+      "generated_by": "src/newspaper/figures.py::baseball_scene",
+      "label": "fig:newspaper_baseball",
+      "metadata": {
+        "alt_text": "Baseball players mob home plate after a walk-off hit."
+      }
+    },
+    {
+      "caption": "The F/V Marie Elise runs for the inner basin stacked with crab pots at the close of the Dungeness season.",
+      "filename": "crab_boat.png",
+      "generated_by": "src/newspaper/figures.py::crab_boat_scene",
+      "label": "fig:newspaper_crab_boat",
+      "metadata": {
+        "alt_text": "Fishing boat stacked with crab pots approaching the harbor."
+      }
+    },
+    {
+      "caption": "Monthly Dungeness landings at Crescent City Harbor, in thousands of pounds.",
+      "filename": "crab_landings.png",
+      "generated_by": "src/newspaper/figures.py::crab_landings_chart",
+      "label": "fig:newspaper_crab_landings",
+      "metadata": {
+        "alt_text": "Line chart of monthly Dungeness crab landings across the season."
+      }
+    },
+    {
+      "caption": "Pilings for the inner-boat-basin float system near Citizens Dock, with the Battery Point light beyond the breakwater.",
+      "filename": "harbor.png",
+      "generated_by": "src/newspaper/figures.py::harbor_scene",
+      "label": "fig:newspaper_harbor",
+      "metadata": {
+        "alt_text": "Halftone harbor scene with boats and pilings in the inner basin and the lighthouse on the breakwater."
+      }
+    },
+    {
+      "caption": "The 1856 Battery Point Lighthouse, reachable on foot only at low tide.",
+      "filename": "lighthouse.png",
+      "generated_by": "src/newspaper/figures.py::lighthouse_scene",
+      "label": "fig:newspaper_lighthouse",
+      "metadata": {
+        "alt_text": "Halftone illustration of the Battery Point Lighthouse above the tideline."
+      }
+    },
+    {
+      "caption": "Furrowed Easter-lily bulb fields running toward the morning fog north of Smith River.",
+      "filename": "lily_fields.png",
+      "generated_by": "src/newspaper/figures.py::lily_fields_scene",
+      "label": "fig:newspaper_lily_fields",
+      "metadata": {
+        "alt_text": "Rows of bulb fields recede into coastal fog."
+      }
+    },
+    {
+      "caption": "Old growth along unpaved Howland Hill Road in Jedediah Smith Redwoods State Park.",
+      "filename": "redwoods.png",
+      "generated_by": "src/newspaper/figures.py::redwoods_scene",
+      "label": "fig:newspaper_redwoods",
+      "metadata": {
+        "alt_text": "Tall redwood trunks line a narrow forest road."
+      }
+    },
+    {
+      "caption": "A representative 24-hour tide curve for the harbor's mixed semidiurnal pattern.",
+      "filename": "tides.png",
+      "generated_by": "src/newspaper/figures.py::tide_chart",
+      "label": "fig:newspaper_tides",
+      "metadata": {
+        "alt_text": "Line chart of two unequal high tides and two unequal low tides over 24 hours."
+      }
+    },
+    {
+      "caption": "Seven-day forecast highs and lows for Crescent City.",
+      "filename": "weather_7day.png",
+      "generated_by": "src/newspaper/figures.py::weather_chart",
+      "label": "fig:newspaper_weather_7day",
+      "metadata": {
+        "alt_text": "Seven-day temperature chart with high and low series."
+      }
+    }
+  ],
+  "schema_version": "template-newspaper-figure-registry-v1"
+}
