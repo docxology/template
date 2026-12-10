@@ -1,4 +1,4 @@
-"""Literal and comment boundaries in Pandoc-generated slide TeX."""
+"""Literal and comment boundaries in Pandoc-generated TeX."""
 
 from __future__ import annotations
 
@@ -6,19 +6,19 @@ import re
 
 
 _VERBATIM_ENVIRONMENT_RE = re.compile(
-    r"\\begin\{(?P<environment>verbatim\*?|Verbatim|lstlisting|minted)\}.*?"
+    r"\\begin\{(?P<environment>verbatim\*?|Verbatim|Highlighting|lstlisting|minted)\}.*?"
     r"\\end\{(?P=environment)\}",
     flags=re.DOTALL,
 )
 _INLINE_VERB_RE = re.compile(r"\\verb\*?(?P<delimiter>[^\w\s]).*?(?P=delimiter)", flags=re.DOTALL)
 
 
-def commented_at(text: str, position: int) -> bool:
+def commented_at(text: str, position: int, literal: tuple[tuple[int, int], ...] = ()) -> bool:
     """Return whether one TeX token follows an unescaped percent on its line."""
 
     line_start = text.rfind("\n", 0, position) + 1
     for index in range(line_start, position):
-        if text[index] != "%":
+        if text[index] != "%" or in_literal_span(index, literal):
             continue
         backslashes = 0
         cursor = index - 1
