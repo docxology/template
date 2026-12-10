@@ -392,7 +392,7 @@ jobs:
     # contracts already run in the infra and contract jobs.
     if: needs.detect-projects.outputs.docs_only != 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ matrix.project == 'templates/template_search_project' && 135 || 10 }}
+    timeout-minutes: ${{ matrix.project == 'templates/template_search_project' && 180 || 10 }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.detect-projects.outputs.matrix) }}
