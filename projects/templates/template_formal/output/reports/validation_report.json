@@ -199,7 +199,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 3.8521671295166016
+      "total_size_mb": 3.8521690368652344
     },
     "figures": {
       "files": 12,
@@ -208,7 +208,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 0.5779962539672852
+      "size_mb": 0.577998161315918
     },
     "stable_inventory": {
       "categories": {
@@ -222,7 +222,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 606073
+          "size_bytes": 606075
         },
         "reports": {
           "files": 3,
@@ -239,7 +239,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 36,
-      "total_size_bytes": 4039290
+      "total_size_bytes": 4039292
     }
   },
   "recommendations": [],
@@ -250,11 +250,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-09T14:53:50Z",
+  "timestamp": "2026-12-10T22:07:59Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "30e185cf73eebae2570f085fc3e857d2ba9eb8f88d2432a9f40ef7c98a5265b4",
+      "sha256": "8e7fe7c8b2a39c52b03fd27976b3df326b952a3d944ebdd2ae0d0f1d6a4a79aa",
       "size_bytes": 12127
     },
     "combined_manuscript": {
@@ -318,15 +318,15 @@
       },
       "output": {
         "file_count": 36,
-        "sha256": "c9b4eba1f64f6b8c530b75a96397c9079d44b171265d1e07be1361a12a546e35"
+        "sha256": "ce6fff6b8137ab40f300bdf815537a2034ddd647046ddcc1150c49b893a1f5e7"
       },
       "source": {
         "file_count": 61,
         "sha256": "77fca8b526ce914387e107d898ef311ba5bf9f0a35082b1c45d642ad84aba8d4"
       },
       "stage": {
-        "file_count": 1789,
-        "sha256": "f4a985e8758a772f1d5242b45d486909b1da448a5edfc18546d47a5d7d978f18"
+        "file_count": 1790,
+        "sha256": "43ee751b8f62f844b21afd80bb99f9644e0fb3579853672d3c35b49960dacbf8"
       }
     },
     "project": "templates/template_formal",

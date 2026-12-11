@@ -318,6 +318,47 @@ def test_latex_bounds_retain_complete_bracket_and_dimension_like_alt(tmp_path: P
     assert rendered.count(r"height=0.5\textheight") == len(layout.frontmatter)
 
 
+def test_svg_projection_keeps_nonprinting_examples(tmp_path: Path) -> None:
+    from infrastructure.rendering._pdf_svg_graphics import normalize_svg_includes, project_svg_graphics
+
+    tex = (
+        r"% \includegraphics{missing.svg}"
+        "\n"
+        r"\verb|\includesvg{missing.svg}|"
+        "\n"
+        "\\begin{Highlighting}\n"
+        r"\includegraphics{missing.svg}"
+        "\n"
+        "\\end{Highlighting}\n"
+    )
+    assert normalize_svg_includes(tex) == tex
+    assert project_svg_graphics(tex, tmp_path, (tmp_path,)) == tex
+    live = r"\verb|100%| \includesvg[width=1in]{plate.svg}"
+    assert normalize_svg_includes("\\usepackage{svg}\n" + tex + live) == tex + live.replace(
+        "includesvg", "includegraphics"
+    )
+
+
+@pytest.mark.parametrize(
+    ("content", "error"),
+    [
+        ('<use href="outside.svg#shape"/>', "external drawing resources"),
+        ("<path style=\"fill: url('outside.svg#paint')\"/>", "external drawing resources"),
+        ('<image href="data:image/png;base64,..." />', "vector artwork"),
+        ('<filter id="shadow"/>', "vector artwork"),
+        ('<mask id="fade"/>', "vector artwork"),
+    ],
+)
+def test_svg_projection_refuses_artwork_it_cannot_preserve(tmp_path: Path, content: str, error: str) -> None:
+    from infrastructure.rendering._pdf_svg_graphics import project_svg_graphics
+
+    source = tmp_path / "plate.svg"
+    source.write_text(f'<svg xmlns="http://www.w3.org/2000/svg">{content}</svg>')
+    with pytest.raises(RenderingError, match=error):
+        project_svg_graphics(r"\includegraphics{plate.svg}", tmp_path, (tmp_path,))
+    assert not (tmp_path / ".vector").exists()
+
+
 @pytest.mark.parametrize("raw", [[], ["unexpected"], "invalid root", 3])
 def test_nonmapping_manuscript_configuration_refuses(tmp_path: Path, raw) -> None:
     m, files, _ = _fixture(tmp_path)
@@ -337,7 +378,7 @@ def test_paper_schema_declares_frontmatter_without_changing_book() -> None:
     assert "frontmatter" not in schema["properties"]["book"]["properties"]
 
 
-def _native_project(tmp_path: Path, *, overflow: bool = False):
+def _native_project(tmp_path: Path, *, overflow: bool = False, vector: bool = False):
     """Author actual engineering inputs; no scientific results or custody fixtures."""
     import json
     from PIL import ImageDraw
@@ -351,13 +392,23 @@ def _native_project(tmp_path: Path, *, overflow: bool = False):
     registry = {}
     names = []
     for index, name in enumerate(("Alpha", "Beta", "Gamma")):
-        image = Image.new("RGB", (480, 240), "white")
-        draw = ImageDraw.Draw(image)
         color = ("#196a87", "#a85729", "#326d46")[index]
-        draw.rounded_rectangle((20, 20, 460, 220), radius=15, fill=color)
-        draw.text((45, 65), f"Panel {name}", fill="white", font_size=36)
-        filename = f"plate-{name.lower()}.png"
-        image.save(figures / filename)
+        suffix = "svg" if vector else "png"
+        filename = f"plate-{name.lower()}.{suffix}"
+        if vector:
+            (figures / filename).write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="240" viewBox="0 0 480 240">'
+                f'<rect x="20" y="20" width="440" height="200" rx="15" fill="{color}"/>'
+                f'<text x="45" y="85" fill="white" font-family="sans-serif" font-size="36">Vector {name}</text>'
+                "</svg>",
+                encoding="utf-8",
+            )
+        else:
+            image = Image.new("RGB", (480, 240), "white")
+            draw = ImageDraw.Draw(image)
+            draw.rounded_rectangle((20, 20, 460, 220), radius=15, fill=color)
+            draw.text((45, 65), f"Panel {name}", fill="white", font_size=36)
+            image.save(figures / filename)
         source_name = f"00{chr(97 + index)}_plate.md"
         names.append(source_name)
         caption = f"Engineering panel {name}. Complete caption retained at ordinary text size. Terminal caption {name}."
@@ -380,7 +431,10 @@ def _native_project(tmp_path: Path, *, overflow: bool = False):
         "paper": {
             "title": "Engineering frontmatter",
             "frontmatter": names,
-            "cover": {"image": "output/figures/plate-alpha.png", "alt": "Engineering cover alternative."},
+            "cover": {
+                "image": f"output/figures/plate-alpha.{'svg' if vector else 'png'}",
+                "alt": "Engineering cover alternative.",
+            },
         },
         "authors": [{"name": "Engineering fixture"}],
         "rendering": {"include_date": False, "section_breaks": False, "front_matter_figure_height_fraction": 0.4},
