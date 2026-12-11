@@ -206,6 +206,7 @@ def test_native_observation_budget_has_one_finite_ceiling_and_refuses_expired_ti
         ("source-renderer-pre-crossref-parser", "latex", 600.0),
         ("current-crossref-json", "html5", 600.0),
         ("baseline-source-renderer", "latex", 600.0),
+        ("semantic-pandoc", "json", 1800.0),
     ],
 )
 def test_crossref_pair_ceiling_is_scoped_to_the_combined_renderer(purpose: str, writer: str, expected: float) -> None:

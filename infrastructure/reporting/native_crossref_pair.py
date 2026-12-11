@@ -39,6 +39,11 @@ def crossref_pair_ceiling_seconds(purpose: str, output_format: str) -> float:
 
     if purpose == "source-renderer" and output_format in {"latex", PANDOC_HTML_WRITER}:
         return _COMBINED_RENDER_PAIR_CEILING_SECONDS
+    if purpose == "semantic-pandoc" and output_format == "json":
+        # The semantic observation pair runs the same two-leg Pandoc
+        # machinery as the source-renderer pair; its measured two-leg cost
+        # exceeds the single-leg observation ceiling on the hosted runners.
+        return _COMBINED_RENDER_PAIR_CEILING_SECONDS
     return NATIVE_OBSERVATION_CEILING_SECONDS
 
 
