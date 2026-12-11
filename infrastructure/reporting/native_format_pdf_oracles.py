@@ -231,9 +231,9 @@ def inspect_pdf_content(
         word = words[word_index]
         wtxt = word["text"]
         if (
-            len(wtxt) >= 2
+            len(wtxt) >= 3
             and wtxt.endswith("-")
-            and wtxt[-2].isalnum()
+            and wtxt[:-1].isalpha()
             and word_index + 1 < len(words)
             and words[word_index + 1]["text"]
             and words[word_index + 1]["text"][0].islower()

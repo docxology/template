@@ -168,6 +168,27 @@ def test_math_markup_and_zero_collection_stay_explicitly_blocked() -> None:
     assert any("metadata-frontmatter" in reason for reason in metadata.blockers)
 
 
+def test_crossref_section_reference_projects_out_of_the_literal_expectation() -> None:
+    raw = (
+        b"# Introduction\n\n"
+        b"The roadmap continues with the methodology study (@sec:methodology) and its controls.\n"
+    )
+    contract = content_contract_from_bytes("manuscript:pdf", (("01.md", raw),))
+    assert contract.blockers == ()
+    body = [block for block in contract.blocks if block.kind == "body"]
+    assert len(body) == 1
+    assert "roadmap" in body[0].tokens and "methodology" in body[0].tokens
+    assert not any(token.startswith("@") or "(sec" in token for token in body[0].tokens)
+
+
+def test_email_at_sign_stays_a_literal_expectation() -> None:
+    contract = content_contract_from_bytes("manuscript:pdf", (("contact.md", b"Write to name@example.com today.\n"),))
+    assert contract.blockers == ()
+    body = [block for block in contract.blocks if block.kind == "body"]
+    assert len(body) == 1
+    assert "@" in body[0].tokens and "example" in body[0].tokens
+
+
 @pytest.mark.parametrize("name", tuple(PDF_CONTROL_CODES))
 def test_actual_valid_pdf_reaches_exact_intended_observer(name: str, actual_pdf_controls: dict[str, Any]) -> None:
     fixture = actual_pdf_controls

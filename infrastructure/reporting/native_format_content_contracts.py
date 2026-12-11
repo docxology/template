@@ -125,6 +125,11 @@ def content_contract_from_bytes(artifact_id: str, sources: tuple[tuple[str, byte
             heading = re.match(r"^#{1,6}\s+(.+?)(?:\s+#+)?$", line)
             listing = re.match(r"^(?:[-+*]|[0-9]+[.)])\s+(.+)$", line)
             projected = heading.group(1) if heading else listing.group(1) if listing else line
+            # A crossref section reference projects as a rendered label
+            # ("(@sec:x)" becomes "(sec. N)"), never as its literal bytes;
+            # the syntax-aware scientific projection covers it, so the
+            # literal expectation covers the surrounding prose only.
+            projected = re.sub(r"\(@[A-Za-z][A-Za-z0-9:_-]*\)", " ", projected)
             # These constructs require an actual syntax-aware scientific projection.
             if raw.startswith(("    ", "\t")) or re.search(r"[\\$`*_[\]{}<>|~]|(?:^|\s)@", projected):
                 flush()
