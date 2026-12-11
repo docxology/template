@@ -31,6 +31,11 @@ from infrastructure.rendering._pdf_latex_pipeline import (
 )
 from infrastructure.rendering._pdf_markdown_combine import combine_manuscript_markdown_sections
 from infrastructure.rendering._pdf_figure_alts import apply_pdf_figure_alts
+from infrastructure.rendering._pdf_svg_graphics import (
+    normalize_svg_includes,
+    project_svg_graphics,
+    prune_svg_derivatives,
+)
 from infrastructure.rendering._pdf_title_page_config import _load_render_config, _rendering_options
 from infrastructure.rendering.config import RenderingConfig
 from infrastructure.rendering.latex_utils import compile_latex
@@ -301,7 +306,7 @@ class PDFRenderer:
         run_pandoc_conversion(pandoc_cmd, combined_md, source_files, md_content)
 
         # Step 4: Post-process LaTeX (lmodern, hidelinks, math delimiters)
-        tex_content = combined_tex.read_text(encoding="utf-8")
+        tex_content = normalize_svg_includes(combined_tex.read_text(encoding="utf-8"))
         latex_compiler = _combined_latex_compiler(
             self.config.latex_compiler,
             tagged_pdf=tagged_pdf,
@@ -350,6 +355,16 @@ class PDFRenderer:
         # (titlesec from preamble.md must be present before the guard runs).
         tex_content, _nameref_fixes = fix_starred_section_nameref_labels(tex_content)
 
+        # Figure metadata is keyed to the authored path. Bind it before
+        # adapting SVG includes to native graphics for the LaTeX toolchain.
+        figures_dir = Path(self.config.figures_dir)
+        verify_figure_references(tex_content, figures_dir)
+        tex_content = project_svg_graphics(
+            tex_content,
+            output_dir,
+            (manuscript_dir, figures_dir, output_dir.parent / "audit_figures"),
+        )
+
         # Write final .tex file atomically. Any failure (disk full, encoding
         # error, race between write and replace) must still remove the partial
         # .tmp file before re-raising, so the broad catch is intentional.
@@ -361,12 +376,8 @@ class PDFRenderer:
             _tmp.unlink(missing_ok=True)
             raise
 
-        # Step 9: Verify figure references
-        figures_dir = Path(self.config.figures_dir)
-        verify_figure_references(tex_content, figures_dir)
-
-        # Step 10: Compile LaTeX to PDF with the selected multi-pass engine
-        return compile_latex_manuscript(
+        # Step 9: Compile LaTeX to PDF with the selected multi-pass engine
+        pdf = compile_latex_manuscript(
             combined_tex=combined_tex,
             combined_md=combined_md,
             output_dir=output_dir,
@@ -376,3 +387,5 @@ class PDFRenderer:
             source_files=source_files,
             latex_compiler=latex_compiler,
         )
+        prune_svg_derivatives(tex_content, output_dir)
+        return pdf
