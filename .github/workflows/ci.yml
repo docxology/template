@@ -121,8 +121,10 @@ jobs:
     name: Prepare one genuine same-run Linux document store
     needs: [actionlint, lint, detect-projects]
     runs-on: ubuntu-24.04
-    # Preparation DATA only: 7200s provider operation plus bounded snapshot capture and upload.
-    timeout-minutes: 135
+    # Preparation DATA only: the genuine nix source-build fallback on
+    # substituter misses measures up to the 14400s preparation budget plus
+    # bounded snapshot capture and upload.
+    timeout-minutes: 300
     outputs:
       snapshot-id: ${{ steps.snapshot-upload.outputs.artifact-id }}
       manifest-sha256: ${{ steps.snapshot.outputs.manifest-sha256 }}
