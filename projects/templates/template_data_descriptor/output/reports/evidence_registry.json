@@ -2522,21 +2522,21 @@
     },
     {
       "active": true,
-      "checked_at": "2026-12-09T14:53:50Z",
-      "kind": "figure",
+      "checked_at": "2026-12-11T13:50:23Z",
+      "kind": "section",
       "occurrences": [],
-      "source": "manuscript/README.md",
+      "source": "manuscript/99_references.md",
       "source_field": "",
-      "source_path": "manuscript/README.md",
+      "source_path": "manuscript/99_references.md",
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "fig:schema_overview"
+      "value": "sec:references"
     },
     {
       "active": true,
-      "checked_at": "2026-12-09T14:53:50Z",
-      "kind": "figure",
+      "checked_at": "2026-12-11T13:50:23Z",
+      "kind": "section",
       "occurrences": [],
       "source": "manuscript/03_schema.md",
       "source_field": "",
@@ -2544,38 +2544,25 @@
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "fig:schema_overview"
+      "value": "sec:schema"
     },
     {
       "active": true,
-      "checked_at": "2026-12-09T14:53:50Z",
-      "kind": "figure",
+      "checked_at": "2026-12-11T13:50:23Z",
+      "kind": "section",
       "occurrences": [],
-      "source": "manuscript/AGENTS.md",
+      "source": "manuscript/01_introduction.md",
       "source_field": "",
-      "source_path": "manuscript/AGENTS.md",
+      "source_path": "manuscript/01_introduction.md",
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "fig:schema_overview"
+      "value": "sec:introduction"
     },
     {
       "active": true,
-      "checked_at": "2026-12-09T14:53:50Z",
-      "kind": "figure",
-      "occurrences": [],
-      "source": "output/figures/schema_overview.png",
-      "source_field": "",
-      "source_path": "output/figures/schema_overview.png",
-      "source_tier": "artifact",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "fig:schema_overview"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-12-09T14:53:50Z",
-      "kind": "figure",
+      "checked_at": "2026-12-11T13:50:23Z",
+      "kind": "section",
       "occurrences": [],
       "source": "manuscript/02_data_description.md",
       "source_field": "",
@@ -2583,25 +2570,12 @@
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "fig:file_inventory"
+      "value": "sec:data"
     },
     {
       "active": true,
-      "checked_at": "2026-12-09T14:53:50Z",
-      "kind": "figure",
-      "occurrences": [],
-      "source": "output/figures/file_inventory.png",
-      "source_field": "",
-      "source_path": "output/figures/file_inventory.png",
-      "source_tier": "artifact",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "fig:file_inventory"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-12-09T14:53:50Z",
-      "kind": "figure",
+      "checked_at": "2026-12-11T13:50:23Z",
+      "kind": "section",
       "occurrences": [],
       "source": "manuscript/04_provenance.md",
       "source_field": "",
@@ -2609,7 +2583,33 @@
       "source_tier": "artifact",
       "stale": false,
       "tolerance": 0.0,
-      "value": "fig:provenance_flow"
+      "value": "sec:provenance"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-11T13:50:23Z",
+      "kind": "section",
+      "occurrences": [],
+      "source": "manuscript/05_quality_validation.md",
+      "source_field": "",
+      "source_path": "manuscript/05_quality_validation.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "sec:quality"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-11T13:50:23Z",
+      "kind": "section",
+      "occurrences": [],
+      "source": "manuscript/06_usage_notes.md",
+      "source_field": "",
+      "source_path": "manuscript/06_usage_notes.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "sec:usage"
     }
   ],
   "schema": "template-evidence-registry-report-v1",
