@@ -256,7 +256,7 @@ runs:
         if [ "$RUNNER_OS" = Linux ]; then
           # The genuine source-build fallback (substituter misses) measures
           # beyond the 7200s default on hosted runners; the CLI admits 14400s.
-          arguments+=(--nix-executable "$(command -v nix)" --nix-sudo --timeout 9000)
+          arguments+=(--nix-executable "$(command -v nix)" --nix-sudo --timeout 14400)
         fi
         "$preparation_python" -I -B -c \
           'import runpy, sys; sys.path.insert(0, sys.argv.pop(1)); runpy.run_module("infrastructure.reporting.native_document_preparation", run_name="__main__")' \
