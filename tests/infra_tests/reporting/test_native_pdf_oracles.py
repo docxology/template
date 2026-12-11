@@ -169,10 +169,7 @@ def test_math_markup_and_zero_collection_stay_explicitly_blocked() -> None:
 
 
 def test_crossref_section_reference_projects_out_of_the_literal_expectation() -> None:
-    raw = (
-        b"# Introduction\n\n"
-        b"The roadmap continues with the methodology study (@sec:methodology) and its controls.\n"
-    )
+    raw = b"# Introduction\n\nThe roadmap continues with the methodology study (@sec:methodology) and its controls.\n"
     contract = content_contract_from_bytes("manuscript:pdf", (("01.md", raw),))
     assert contract.blockers == ()
     body = [block for block in contract.blocks if block.kind == "body"]
