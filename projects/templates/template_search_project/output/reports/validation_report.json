@@ -295,7 +295,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 9.19422435760498
+      "total_size_mb": 9.19422721862793
     },
     "figures": {
       "files": 21,
@@ -304,7 +304,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 2,
-      "size_mb": 0.9137020111083984
+      "size_mb": 0.9137048721313477
     },
     "stable_inventory": {
       "categories": {
@@ -330,7 +330,7 @@
         },
         "pdf": {
           "files": 2,
-          "size_bytes": 958086
+          "size_bytes": 958089
         },
         "reports": {
           "files": 6,
@@ -359,7 +359,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 399,
-      "total_size_bytes": 9640843
+      "total_size_bytes": 9640846
     }
   },
   "recommendations": [],
@@ -370,11 +370,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-09T14:53:50Z",
+  "timestamp": "2026-12-10T22:07:59Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "e226e8cfc58b14c06abaaef88131aa2ef71dc92b78d16bf02b7b27848a8fb249",
+      "sha256": "834261421462cb1be76949b87b86b1973fc01de96b0011bb809cfd20197f3170",
       "size_bytes": 143906
     },
     "combined_manuscript": {
@@ -456,15 +456,15 @@
       },
       "output": {
         "file_count": 399,
-        "sha256": "fc07fc4f174379f0bab1c0d626e2c87ca2e522801101aa6bb91f121afbf8c38f"
+        "sha256": "dd7d358ae3288e202e43c00a0b1a6a68c461564c1ce2c190bcadcc46c2f9a362"
       },
       "source": {
         "file_count": 56,
         "sha256": "9b215b84ea054b500d57008a5b926d5d34853f3fe66b8d48111f5dd92358a8aa"
       },
       "stage": {
-        "file_count": 1789,
-        "sha256": "f4a985e8758a772f1d5242b45d486909b1da448a5edfc18546d47a5d7d978f18"
+        "file_count": 1790,
+        "sha256": "43ee751b8f62f844b21afd80bb99f9644e0fb3579853672d3c35b49960dacbf8"
       }
     },
     "project": "templates/template_search_project",
