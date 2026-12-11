@@ -219,7 +219,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 2.901296615600586
+      "total_size_mb": 2.901301383972168
     },
     "figures": {
       "files": 13,
@@ -228,7 +228,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 2,
-      "size_mb": 0.5287742614746094
+      "size_mb": 0.5287790298461914
     },
     "stable_inventory": {
       "categories": {
@@ -242,7 +242,7 @@
         },
         "pdf": {
           "files": 2,
-          "size_bytes": 554460
+          "size_bytes": 554465
         },
         "release": {
           "files": 2,
@@ -263,7 +263,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 38,
-      "total_size_bytes": 3042230
+      "total_size_bytes": 3042235
     }
   },
   "recommendations": [],
@@ -274,11 +274,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-09T14:53:50Z",
+  "timestamp": "2026-12-10T22:07:59Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "bf62f35fc9e4432ca6b343c08a6111fc9eba1ebd1f1c1ad401bd4e911411891d",
+      "sha256": "6111ef5a4f70e29410c21b52f4bcc9de606403d37df14706e10dca3e828f9453",
       "size_bytes": 12327
     },
     "combined_manuscript": {
@@ -336,15 +336,15 @@
       },
       "output": {
         "file_count": 38,
-        "sha256": "5812949ed78a45b02efa2b974626e4587fce5a25ff61c2b7d1b5eb1ec4b7469b"
+        "sha256": "2bcec2137bbe22fafe6249b2772131fdbf3da669a7ca4eadb5b21c96a05acc38"
       },
       "source": {
         "file_count": 28,
         "sha256": "6a30ba4e06e0a7bd0ab87ed919e871e6a09ccbc240925c0f2a9c97c0562cd73e"
       },
       "stage": {
-        "file_count": 1789,
-        "sha256": "f4a985e8758a772f1d5242b45d486909b1da448a5edfc18546d47a5d7d978f18"
+        "file_count": 1790,
+        "sha256": "43ee751b8f62f844b21afd80bb99f9644e0fb3579853672d3c35b49960dacbf8"
       }
     },
     "project": "templates/template_newspaper",

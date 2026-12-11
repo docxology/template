@@ -243,7 +243,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 2.4305410385131836
+      "total_size_mb": 2.430544853210449
     },
     "figures": {
       "files": 5,
@@ -252,7 +252,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 0.2140493392944336
+      "size_mb": 0.21405315399169922
     },
     "stable_inventory": {
       "categories": {
@@ -270,7 +270,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 224447
+          "size_bytes": 224451
         },
         "release": {
           "files": 2,
@@ -291,7 +291,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 47,
-      "total_size_bytes": 2548607
+      "total_size_bytes": 2548611
     }
   },
   "recommendations": [],
@@ -302,11 +302,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-09T14:53:50Z",
+  "timestamp": "2026-12-10T22:07:59Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "d17b1b4332582395a1498f50deb7060346adeb74c972efdf03679500deed671a",
+      "sha256": "d7a443a19487771908b73529dc2450156697653fef315b3a77d474bc8bcf6eea",
       "size_bytes": 15248
     },
     "combined_manuscript": {
@@ -364,15 +364,15 @@
       },
       "output": {
         "file_count": 47,
-        "sha256": "f1423eed0303da1b35d33edf6dff90763797b34091b0d888e924ff8aacb5177b"
+        "sha256": "e105b775cec8708f6abd8f7b6b1b5dca17cc8ec28109f4283e396cabceb3dbce"
       },
       "source": {
         "file_count": 56,
         "sha256": "649e455d812f528b8ac040543283d593bba868f9bbd7375d091d76f1fe771c5e"
       },
       "stage": {
-        "file_count": 1789,
-        "sha256": "f4a985e8758a772f1d5242b45d486909b1da448a5edfc18546d47a5d7d978f18"
+        "file_count": 1790,
+        "sha256": "43ee751b8f62f844b21afd80bb99f9644e0fb3579853672d3c35b49960dacbf8"
       }
     },
     "project": "templates/template_sia",

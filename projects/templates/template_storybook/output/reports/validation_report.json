@@ -203,7 +203,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 5.900221824645996
+      "total_size_mb": 5.900225639343262
     },
     "figures": {
       "files": 15,
@@ -212,7 +212,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 2,
-      "size_mb": 1.4801139831542969
+      "size_mb": 1.4801177978515625
     },
     "stable_inventory": {
       "categories": {
@@ -226,7 +226,7 @@
         },
         "pdf": {
           "files": 2,
-          "size_bytes": 1552012
+          "size_bytes": 1552016
         },
         "reports": {
           "files": 4,
@@ -243,7 +243,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 38,
-      "total_size_bytes": 6186831
+      "total_size_bytes": 6186835
     }
   },
   "recommendations": [],
@@ -254,11 +254,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-09T14:53:50Z",
+  "timestamp": "2026-12-10T22:07:59Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "5ce7c1e92cbdd5c5ac21ea1d5647c7a1dbeef60bcbebb3e3c2af04d15935cb3b",
+      "sha256": "9d7b34a22977749370c856b988c3c89f0f0e9ae4142e0a01f7e702c4968eb86c",
       "size_bytes": 12668
     },
     "combined_manuscript": {
@@ -316,15 +316,15 @@
       },
       "output": {
         "file_count": 38,
-        "sha256": "6db7163a1cb4804bfd56417443f2ee8aeb3b84def8664c99f007090b388d9d24"
+        "sha256": "851e5079351739d086c6832a816e93a51b78e77625b03a7aa4723bcde14779b8"
       },
       "source": {
         "file_count": 35,
         "sha256": "fe91c8a7fffe6a59e3b4a1a40b2497dc76f0c7f2f3ebbc1f9b1d90f03127327f"
       },
       "stage": {
-        "file_count": 1789,
-        "sha256": "f4a985e8758a772f1d5242b45d486909b1da448a5edfc18546d47a5d7d978f18"
+        "file_count": 1790,
+        "sha256": "43ee751b8f62f844b21afd80bb99f9644e0fb3579853672d3c35b49960dacbf8"
       }
     },
     "project": "templates/template_storybook",

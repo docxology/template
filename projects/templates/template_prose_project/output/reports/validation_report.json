@@ -247,7 +247,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 3.4390602111816406
+      "total_size_mb": 3.4390087127685547
     },
     "figures": {
       "files": 14,
@@ -256,7 +256,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 0.30380821228027344
+      "size_mb": 0.3037567138671875
     },
     "stable_inventory": {
       "categories": {
@@ -274,7 +274,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 318566
+          "size_bytes": 318512
         },
         "release": {
           "files": 2,
@@ -299,7 +299,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 62,
-      "total_size_bytes": 3606116
+      "total_size_bytes": 3606062
     }
   },
   "recommendations": [],
@@ -310,11 +310,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-09T14:53:50Z",
+  "timestamp": "2026-12-10T22:07:59Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "1fae52bb53c7a8738e824d228e18a775fca8f8c01b48b8ebe0f8832d86220ae4",
+      "sha256": "d37bcda0dd1d54d4cb4ef75a4da132b0bb48eb024482e3d369c84fc4cabdf6ec",
       "size_bytes": 20411
     },
     "combined_manuscript": {
@@ -396,15 +396,15 @@
       },
       "output": {
         "file_count": 62,
-        "sha256": "21fe14f7f97d75e0d7fc004ba1cb3d28ac64fd77d036c40dc3bf3fddf9169c94"
+        "sha256": "ad6a72ec5c4004ceb02bc7cf2d6f17142ee09b8e8a82ee2edebc0d4e1fe221ce"
       },
       "source": {
         "file_count": 33,
         "sha256": "8a5611c1b9f923cb128f2aab3e08b963ba784f04e0911054869d8434707fff2a"
       },
       "stage": {
-        "file_count": 1789,
-        "sha256": "f4a985e8758a772f1d5242b45d486909b1da448a5edfc18546d47a5d7d978f18"
+        "file_count": 1790,
+        "sha256": "43ee751b8f62f844b21afd80bb99f9644e0fb3579853672d3c35b49960dacbf8"
       }
     },
     "project": "templates/template_prose_project",

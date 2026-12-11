@@ -199,7 +199,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 2.9194488525390625
+      "total_size_mb": 2.919454574584961
     },
     "figures": {
       "files": 4,
@@ -208,7 +208,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 0.20008277893066406
+      "size_mb": 0.2000885009765625
     },
     "stable_inventory": {
       "categories": {
@@ -222,7 +222,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 209802
+          "size_bytes": 209808
         },
         "reports": {
           "files": 4,
@@ -239,7 +239,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 34,
-      "total_size_bytes": 3061264
+      "total_size_bytes": 3061270
     }
   },
   "recommendations": [],
@@ -250,11 +250,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-09T14:53:50Z",
+  "timestamp": "2026-12-10T22:07:59Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "1ff9d02d46d3bc26a505db1a9bd864e2e277bf423b0a581c47d156cd5dc22f9c",
+      "sha256": "7685a9d9964b8202deb439b66bbf86ad28675383cb857b0f8f53d7e60f2cd638",
       "size_bytes": 11175
     },
     "combined_manuscript": {
@@ -330,15 +330,15 @@
       },
       "output": {
         "file_count": 34,
-        "sha256": "433c7508cc65b2dc0e277cccf773bf666bcde07a6ca9d654627f9d819c078e3a"
+        "sha256": "3f794de911ca0a683a2a37cb5d675227e445ff1f17f2af2d41d42e4bcea37f80"
       },
       "source": {
         "file_count": 39,
         "sha256": "cf6a82571f82644dda43c70e467573aa1c9719f550a1112dd6155644c4e1f680"
       },
       "stage": {
-        "file_count": 1789,
-        "sha256": "f4a985e8758a772f1d5242b45d486909b1da448a5edfc18546d47a5d7d978f18"
+        "file_count": 1790,
+        "sha256": "43ee751b8f62f844b21afd80bb99f9644e0fb3579853672d3c35b49960dacbf8"
       }
     },
     "project": "templates/template_eda_notebook",
