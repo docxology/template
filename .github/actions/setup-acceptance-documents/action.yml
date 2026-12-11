@@ -102,7 +102,7 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ runner.temp }}/template-acceptance-document-archives
-        key: acceptance-document-archives-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.preparation-mode.outputs.mode }}-${{ steps.preparation-mode.outputs.cache-source || hashFiles('infrastructure/config/native-document-providers.json', 'infrastructure/reporting/native_document_*.py', '.github/actions/setup-acceptance-documents/action.yml', '.github/actions/setup-acceptance-documents/ubuntu_apt_mirrors.py') }}
+        key: acceptance-document-archives-v3-${{ runner.os }}-${{ runner.arch }}-${{ steps.preparation-mode.outputs.mode }}-${{ steps.preparation-mode.outputs.cache-source || hashFiles('infrastructure/config/native-document-providers.json', 'infrastructure/reporting/native_document_*.py', '.github/actions/setup-acceptance-documents/action.yml', '.github/actions/setup-acceptance-documents/ubuntu_apt_mirrors.py', '.github/actions/setup-acceptance-documents/ubuntu_archive_apt.sh') }}
     - name: Prepare reviewed Linux acquisition and Nix
       if: runner.os == 'Linux'
       shell: bash
@@ -210,8 +210,8 @@ runs:
         if ! command -v nix >/dev/null 2>&1; then
           # Signed Noble packages supply the client and isolated build users;
           # never fetch an unpinned remote installer or select a host GHC.
-          sudo -n apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 update
-          sudo -n apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 install -y --no-install-recommends nix-bin nix-setup-systemd
+          bash "$GITHUB_ACTION_PATH/ubuntu_archive_apt.sh" update
+          bash "$GITHUB_ACTION_PATH/ubuntu_archive_apt.sh" install -y --no-install-recommends nix-bin nix-setup-systemd
           sudo -n nix-store --init
         fi
         nix --version
@@ -353,8 +353,8 @@ runs:
           fi
           "$chrome" --version
           echo "CHROME_EXECUTABLE_PATH=$chrome" >> "$GITHUB_ENV"
-          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 update
-          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 install -y --no-install-recommends poppler-utils zbar-tools fonts-dejavu
+          bash "$GITHUB_ACTION_PATH/ubuntu_archive_apt.sh" update
+          bash "$GITHUB_ACTION_PATH/ubuntu_archive_apt.sh" install -y --no-install-recommends poppler-utils zbar-tools fonts-dejavu
         else
           brew install poppler zbar
           export PATH="/Library/TeX/texbin:$PATH"
