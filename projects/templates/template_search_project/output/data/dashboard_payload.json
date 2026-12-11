@@ -2,8 +2,8 @@
   "title": "Literature Search Coverage Dashboard",
   "subtitle": "6 papers · 6 years · 1 sources · every floor and filter is CLI-configurable.",
   "project": "template_search_project",
-  "generated_utc": "2026-12-10T22:07:59Z",
-  "git_rev": "4f3d354c1",
+  "generated_utc": "2026-12-11T13:50:23Z",
+  "git_rev": "a630dc2b7",
   "git_dirty": true,
   "hyperparameters": {
     "corpus_path": "<repo-root>/projects/templates/template_search_project/output/corpus.json",
