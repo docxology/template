@@ -126,14 +126,14 @@
       "kind": "generated_artifact",
       "path": "output/data/benchmark_scores.json",
       "required": true,
-      "sha256": "dc32b50a804419800aad2dc168f2673008de22d32f031cb6c930ee1b6b63d5f8"
+      "sha256": "76fb9dc41c568067ab54901ca826534f4a5a6b8f666ab652cc569ea309884242"
     },
     {
       "id": "generated-005",
       "kind": "generated_artifact",
       "path": "output/data/idea_ledger.json",
       "required": true,
-      "sha256": "9148e41b7f5a8d7eef4acb4fea2f9088b59e82768a0312b03315680e765699ae"
+      "sha256": "71f341c97525787dc520da8278aa1dc2e8a9fefe469d767bb1c084b8ff9fa989"
     },
     {
       "id": "generated-006",
@@ -168,7 +168,7 @@
       "kind": "generated_artifact",
       "path": "output/data/ml_candidate_ledger.json",
       "required": true,
-      "sha256": "c74b13f6c2bef24381abd364d6a81d31b82974cbbb20964ac6ae53714deca01e"
+      "sha256": "71aa233f04bcb728c68bc56d750bfbab00f97cb2012c7a33f36e3dc674d63272"
     },
     {
       "id": "generated-011",
@@ -294,7 +294,7 @@
       "kind": "generated_artifact",
       "path": "output/data/review_decisions.json",
       "required": true,
-      "sha256": "ec51545c4943d9c514f80efe8fa8d06ccd4a3772192818c7f9773b32a078d57a"
+      "sha256": "4562df67bad6712af50e987961e7cc2f61b6eca04e9bc4feee3576abddbd75b5"
     },
     {
       "id": "generated-029",
@@ -328,7 +328,7 @@
   "cyclonedx_complete": false,
   "formal_sbom": false,
   "format": "template_autoresearch_local_inventory",
-  "generated_at": "2026-12-10T22:07:59+00:00",
+  "generated_at": "2026-12-11T13:50:23+00:00",
   "not_external_signing": true,
   "not_network_security_assessment": true,
   "not_runtime_monitoring": true,
