@@ -280,3 +280,34 @@ def test_acceptance_workflow_never_calls_python_before_the_readiness_action() ->
         step for step in cell_job["steps"] if str(step.get("uses", "")).endswith("setup-native-installed-readiness")
     )
     assert readiness_step["with"]["matrix-cell"] == "${{ matrix.cell }}"
+
+
+def test_prepare_ci_lean_authenticates_only_the_api_asset_request(tmp_path: Path) -> None:
+    script = (ROOT / "scripts/shell/prepare_ci_lean.sh").read_text(encoding="utf-8")
+    start = script.index("fetch_archive() {")
+    end = script.index("\nelan_archive=", start)
+    runner = tmp_path / "fetch.sh"
+    runner.write_text(
+        "set -euo pipefail\n"
+        "download() { printf '%s\\n' \"$@\"; }\n"
+        + script[start:end]
+        + "\nfetch_archive /tmp/archive 1 digest 1 https://api.github.com/repos/x/y "
+        "https://github.com/x/y/archive.tar.gz\n",
+        encoding="utf-8",
+    )
+    authenticated = subprocess.run(
+        ["bash", str(runner)],
+        capture_output=True,
+        text=True,
+        env={**os.environ, "GH_TOKEN": "secret"},
+        check=False,
+    )
+    assert authenticated.returncode == 0
+    assert "Authorization: Bearer secret" in authenticated.stdout
+    assert "https://api.github.com/repos/x/y" in authenticated.stdout
+    assert "https://github.com/x/y/archive.tar.gz" not in authenticated.stdout
+    anonymous_env = dict(os.environ)
+    anonymous_env.pop("GH_TOKEN", None)
+    anonymous = subprocess.run(["bash", str(runner)], capture_output=True, text=True, env=anonymous_env, check=False)
+    assert anonymous.returncode == 0
+    assert "Authorization" not in anonymous.stdout
