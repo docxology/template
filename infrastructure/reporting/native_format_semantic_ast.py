@@ -4,7 +4,25 @@ from __future__ import annotations
 
 import hashlib
 import json
+from dataclasses import replace
 from typing import Any
+
+
+def _bookend_top_level_indices(blocks: list[Any]) -> set[int]:
+    """Top-level blocks rendered inside the ``\\scriptsize`` transmission bookend."""
+    result: set[int] = set()
+    inside = False
+    for index, node in enumerate(blocks):
+        if isinstance(node, dict) and node.get("t") == "RawBlock":
+            value = node.get("c")
+            if isinstance(value, list) and len(value) == 2 and value[0] == "latex" and isinstance(value[1], str):
+                if r"\scriptsize" in value[1]:
+                    inside = True
+                if r"\end{samepage}" in value[1]:
+                    inside = False
+        if inside:
+            result.add(index)
+    return result
 
 
 def compile_semantic_ast(sources: tuple[tuple[str, bytes], ...], ast_bytes: bytes) -> dict[str, Any]:
@@ -281,8 +299,19 @@ def compile_semantic_ast(sources: tuple[tuple[str, bytes], ...], ast_bytes: byte
             blocker(path, f"unsupported block {tag}")
             descendants(content, f"{path}/c", destination)
 
+    bookend_indices = _bookend_top_level_indices(document["blocks"])
     for index, item in enumerate(document["blocks"]):
         block(item, f"blocks/{index}", result["blocks"])
+    if bookend_indices:
+        result["blocks"] = [
+            replace(item, kind="bookend")
+            if any(
+                item.id.startswith(f"ast:blocks/{index}/") or item.id.startswith(f"ast:blocks/{index}:")
+                for index in bookend_indices
+            )
+            else item
+            for item in result["blocks"]
+        ]
     # Writer options supplied by the authenticated parse command are not page
     # content. Other metadata retains a typed source obligation until its title,
     # byline, date or domain-specific placement has an independent witness.

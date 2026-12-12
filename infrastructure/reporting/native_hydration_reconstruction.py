@@ -8,6 +8,7 @@ analysis, domain, registry, custom-writer and native-consumption requirements.
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 import re
 import tempfile
@@ -61,6 +62,7 @@ REMAINING = (
 )
 
 _PROSE_SCOPE = "templates/template_prose_project"
+_EXPERIMENT_TREE_SCOPE = "templates/template_experiment_tree"
 
 _HYDRATED_CALLERS = {
     "templates/template_advanced_literature_review": (
@@ -108,7 +110,18 @@ _PROSE_VARIABLE_TYPES = {
 
 
 def shared_hydration_writer_values(scope: str, values: dict[str, Any]) -> dict[str, Any]:
-    """Replay the actual Prose caller's typed projection before shared substitution."""
+    """Replay the selected writer's typed projection before shared substitution."""
+    if scope == _EXPERIMENT_TREE_SCOPE:
+        # Literal replay of
+        # projects/templates/template_experiment_tree/scripts/z_generate_manuscript_variables.py.
+        flat: dict[str, str] = {}
+        for key, value in values.items():
+            if key == "exp_sections" and isinstance(value, dict):
+                for section_name, section_text in value.items():
+                    flat["EXP_SECTIONS_" + section_name.upper()] = str(section_text)
+            else:
+                flat[key.upper()] = value if isinstance(value, str) else json.dumps(value)
+        return flat
     if scope != _PROSE_SCOPE:
         return values
     if values.keys() != _PROSE_VARIABLE_TYPES.keys() or any(

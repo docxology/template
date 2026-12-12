@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import copy
+import io
 import json
 import sys
 import time
@@ -25,14 +26,24 @@ from infrastructure.reporting.native_format_acceptance_contracts import (
 from infrastructure.reporting.native_format_acceptance_validation import _pdf_controls
 from infrastructure.reporting.native_format_acceptance_evidence import _tool
 from infrastructure.reporting.native_format_acceptance_worker import _pdf_oracle_control
-from infrastructure.reporting.native_format_content_contracts import content_contract_from_bytes, text_tokens
+from infrastructure.reporting.native_format_content_contracts import (
+    ContentBlock,
+    NativeContentContract,
+    content_contract_from_bytes,
+    semantic_content_contract_from_ast,
+    text_tokens,
+)
 from infrastructure.reporting.native_format_pdf_oracles import (
     PDF_CONTROL_CODES,
+    _font_floor_violates,
+    _match_across_page_break,
+    _match_joined_fragment,
     inspect_pdf_content,
     pdf_control_bytes,
     pdf_control_contract,
     require_pdf_control_result,
 )
+from infrastructure.reporting.native_format_pdf_semantic_plan import compile_pdf_semantic_plan
 from infrastructure.reporting.native_projection_contracts import ProjectionSourceUnsupported
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
@@ -43,6 +54,69 @@ REPO = Path(__file__).resolve().parents[3]
 # raster tool receipt. Checks before that point are asserted for their own
 # reason; shared checks after it are exercised as candidate DATA only.
 UNADMITTED = "externally admitted source and original launch custody"
+
+
+def _invented_pdf(pages: list[list[tuple[str, float]]]) -> bytes:
+    """Fixed one-font PDF pages; each row is (text, font size) in painting order."""
+    from pypdf import PdfWriter
+    from pypdf.generic import ContentStream, DictionaryObject, NameObject
+
+    writer = PdfWriter()
+    writer.metadata = None
+    for rows in pages:
+        page = writer.add_blank_page(width=612, height=792)
+        font = DictionaryObject(
+            {
+                NameObject("/Type"): NameObject("/Font"),
+                NameObject("/Subtype"): NameObject("/Type1"),
+                NameObject("/BaseFont"): NameObject("/Helvetica"),
+                NameObject("/Encoding"): NameObject("/WinAnsiEncoding"),
+            }
+        )
+        page[NameObject("/Resources")] = DictionaryObject(
+            {NameObject("/Font"): DictionaryObject({NameObject("/F1"): writer._add_object(font)})}
+        )
+        drawing = []
+        y = 720.0
+        for text, size in rows:
+            escaped = text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+            drawing.append(f"BT /F1 {size:g} Tf 1 0 0 1 72 {y:g} Tm ({escaped}) Tj ET")
+            y -= size + 6
+        content = ContentStream(None, writer)
+        content.set_data(("\n".join(drawing) + "\n").encode("ascii"))
+        page.replace_contents(content)
+    output = io.BytesIO()
+    writer.write(output)
+    return output.getvalue()
+
+
+def _invented_rasters(pdf: bytes) -> tuple[bytes, ...]:
+    """White 150-dpi pages with a dark inset inside every extracted word box."""
+    import pdfplumber
+    from PIL import Image, ImageDraw
+
+    scale = 150 / 72
+    rasters = []
+    with pdfplumber.open(io.BytesIO(pdf)) as document:
+        for page in document.pages:
+            media = tuple(float(item) for item in page.mediabox)
+            image = Image.new("L", (round(media[2] * scale), round(media[3] * scale)), 255)
+            draw = ImageDraw.Draw(image)
+            for word in page.extract_words(use_text_flow=True, expand_ligatures=False, x_tolerance=1.4):
+                x0, top, x1, bottom = (float(word[key]) for key in ("x0", "top", "x1", "bottom"))
+                left, right = x0 * scale + (x1 - x0) * scale * 0.15, x1 * scale - (x1 - x0) * scale * 0.15
+                upper, lower = (
+                    top * scale + (bottom - top) * scale * 0.15,
+                    bottom * scale - (bottom - top) * scale * 0.15,
+                )
+                if right > left and lower > upper:
+                    draw.rectangle([left, upper, right, lower], fill=0)
+            output = io.BytesIO()
+            image.save(output, format="PNG")
+            rasters.append(output.getvalue())
+    return tuple(rasters)
+
+
 pytestmark = pytest.mark.timeout(600)
 
 
@@ -169,13 +243,22 @@ def test_math_markup_and_zero_collection_stay_explicitly_blocked() -> None:
 
 
 def test_crossref_section_reference_projects_out_of_the_literal_expectation() -> None:
-    raw = b"# Introduction\n\nThe roadmap continues with the methodology study (@sec:methodology) and its controls.\n"
+    raw = (
+        b"# Introduction\n\nThe remainder of the paper specifies the mechanisms (@sec:methodology), "
+        b"reports the matched-budget comparison and the per-mechanism ablation with the numbers our "
+        b"scripts actually produce (@sec:results), states the scope and limits of those claims "
+        b"(@sec:scope), and documents reproduction (@sec:reproducibility).\n"
+    )
     contract = content_contract_from_bytes("manuscript:pdf", (("01.md", raw),))
     assert contract.blockers == ()
     body = [block for block in contract.blocks if block.kind == "body"]
-    assert len(body) == 1
-    assert "roadmap" in body[0].tokens and "methodology" in body[0].tokens
-    assert not any(token.startswith("@") or "(sec" in token for token in body[0].tokens)
+    assert [block.id for block in body] == ["01.md:3", "01.md:3#2", "01.md:3#3", "01.md:3#4", "01.md:3#5"]
+    assert body[0].tokens[:2] == ("The", "remainder") and body[0].tokens[-1] == "mechanisms"
+    assert body[1].tokens[:3] == (",", "reports", "the")
+    assert body[2].tokens[:2] == (",", "states")
+    assert body[3].tokens[:3] == (",", "and", "documents")
+    assert body[4].tokens == (".",)
+    assert all(not any(token.startswith("@") or "(sec" in token for token in block.tokens) for block in body)
 
 
 def test_email_at_sign_stays_a_literal_expectation() -> None:
@@ -184,6 +267,142 @@ def test_email_at_sign_stays_a_literal_expectation() -> None:
     body = [block for block in contract.blocks if block.kind == "body"]
     assert len(body) == 1
     assert "@" in body[0].tokens and "example" in body[0].tokens
+
+
+def test_page_break_recovery_accepts_a_single_token_suffix() -> None:
+    expected = tuple(f"tok{index}" for index in range(33)) + ("wide",)
+    tokens = expected[:33] + ("17", "wide")
+    owners = list(range(len(tokens)))
+    words = [{"page": 2 if index == len(tokens) - 1 else 1} for index in range(len(tokens))]
+    assert _match_across_page_break(tokens, owners, words, expected, 0, time.monotonic() + 30) == (
+        0,
+        list(range(33)) + [34],
+    )
+
+
+def test_wrapped_word_fragment_is_rejoined_only_for_the_expected_stream() -> None:
+    expected = text_tokens("The long HandshakeEventuallyResolves token appears here .")
+    tokens = text_tokens("The long HandshakeEventuallyResolve s token appears here .")
+    owners = list(range(len(tokens)))
+    words = [
+        {
+            "text": token,
+            "tokens": (token,),
+            "page": 1,
+            "box": (24.0, 100.0 + index, 120.0, 110.0 + index),
+            "fonts": ("Helvetica",),
+            "min_font_pt": 12.0,
+        }
+        for index, token in enumerate(tokens)
+    ]
+    # Put the final "s" on a new line at the left margin.
+    words[2]["box"] = (122.0, 100.0, 260.0, 110.0)
+    words[3]["box"] = (24.0, 112.0, 30.0, 122.0)
+    hit = _match_joined_fragment(tokens, owners, words, expected, 0, time.monotonic() + 30)
+    assert hit is not None
+    index, token_words, end = hit
+    assert index == 0 and end == len(tokens) and len(token_words) == len(expected)
+    assert token_words[2] == 2
+
+
+def test_wrapped_word_reassembly_requires_an_expected_continuation() -> None:
+    tokens = text_tokens("The long HandshakeEventuallyResolve s token")
+    owners = list(range(len(tokens)))
+    words = [
+        {
+            "text": token,
+            "tokens": (token,),
+            "page": 1,
+            "box": (24.0, 100.0, 120.0, 110.0),
+            "fonts": ("F",),
+            "min_font_pt": 12.0,
+        }
+        for token in tokens
+    ]
+    words[2]["box"] = (122.0, 100.0, 260.0, 110.0)
+    words[3]["box"] = (24.0, 112.0, 30.0, 122.0)
+    expected = text_tokens("The long HandshakeEventuallyResolves different continuation")
+    assert _match_joined_fragment(tokens, owners, words, expected, 0, time.monotonic() + 30) is None
+
+
+def test_font_floor_uses_base_glyph_size_not_superscript_minimum() -> None:
+    assert not _font_floor_violates({"max_font_pt": 9.963, "min_font_pt": 6.974})
+    assert _font_floor_violates({"max_font_pt": 8.0, "min_font_pt": 8.0})
+
+
+def test_floating_caption_matches_without_advancing_the_ordered_cursor() -> None:
+    pdf = _invented_pdf([[("Intro", 12.0), ("Body gamma", 12.0), ("Caption alpha", 12.0)]])
+    rasters = _invented_rasters(pdf)
+    contract = NativeContentContract(
+        "invented:caption",
+        (("invented.md", "0" * 64),),
+        (
+            ContentBlock("blocks/0", "heading", 0, text_tokens("Intro")),
+            ContentBlock("blocks/1", "caption", 0, text_tokens("Caption alpha")),
+            ContentBlock("blocks/2", "body", 0, text_tokens("Body gamma")),
+        ),
+        (),
+    )
+    oracle = inspect_pdf_content(pdf, rasters, contract, deadline=time.monotonic() + 30)
+    assert oracle["findings"] == []
+    assert {row["block_id"] for row in oracle["matches"]} == {"blocks/0", "blocks/1", "blocks/2"}
+
+
+def test_bookend_kind_exempts_small_front_matter_but_not_body_text() -> None:
+    pdf = _invented_pdf([[("Bookend tiny table", 8.0), ("Body tiny text", 8.0)]])
+    rasters = _invented_rasters(pdf)
+    contract = NativeContentContract(
+        "invented:bookend",
+        (("invented.md", "0" * 64),),
+        (
+            ContentBlock("blocks/0", "bookend", 0, text_tokens("Bookend tiny table")),
+            ContentBlock("blocks/1", "body", 0, text_tokens("Body tiny text")),
+        ),
+        (),
+    )
+    oracle = inspect_pdf_content(pdf, rasters, contract, deadline=time.monotonic() + 30)
+    body = next(row for row in oracle["matches"] if row["block_id"] == "blocks/1")
+    assert oracle["findings"] == [
+        {"code": "pdf.layout.font", "word_index": index} for index in sorted(body["word_indices"])
+    ]
+
+
+def test_semantic_ast_and_plan_classify_transmission_bookend_blocks() -> None:
+    def cell(text: str) -> list[object]:
+        return [["", [], []], {"t": "AlignDefault"}, 1, 1, [{"t": "Plain", "c": [{"t": "Str", "c": text}]}]]
+
+    table = {
+        "t": "Table",
+        "c": [
+            ["", [], []],
+            [None, [{"t": "Plain", "c": [{"t": "Str", "c": "Caption"}]}]],
+            [[{"t": "AlignDefault"}, {"t": "ColWidthDefault"}]] * 1,
+            [["", [], []], [[["", [], []], [cell("Header")]]]],
+            [],
+            [["", [], []], []],
+        ],
+    }
+    document = {
+        "pandoc-api-version": [1, 23, 1],
+        "meta": {},
+        "blocks": [
+            {"t": "RawBlock", "c": ["latex", "\\begin{samepage}\n\\scriptsize"]},
+            table,
+            {"t": "RawBlock", "c": ["latex", "\\end{samepage}"]},
+            {"t": "Para", "c": [{"t": "Str", "c": "Body"}]},
+        ],
+    }
+    ast = json.dumps(document).encode()
+    sources = (("01.md", b"# Introduction\n\nBody\n"),)
+    contract = semantic_content_contract_from_ast("invented:pdf", sources, ast)
+    kinds = {block.id: block.kind for block in contract.blocks}
+    assert kinds["ast:blocks/3/c:text:0"] == "body"
+    table_blocks = [block for block in contract.blocks if block.id.startswith("ast:blocks/1/")]
+    assert table_blocks and all(block.kind == "bookend" for block in table_blocks)
+    plan = compile_pdf_semantic_plan("invented:pdf", sources, ast)
+    assert plan.text[-1].kind == "body"
+    assert all(block.kind in {"bookend", "caption"} for block in plan.text[:-1])
+    assert any(block.kind == "bookend" and block.tokens == ("Header",) for block in plan.text)
 
 
 @pytest.mark.parametrize("name", tuple(PDF_CONTROL_CODES))
