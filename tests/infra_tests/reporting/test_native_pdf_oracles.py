@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import copy
+import io
 import json
 import sys
 import time
@@ -25,7 +26,12 @@ from infrastructure.reporting.native_format_acceptance_contracts import (
 from infrastructure.reporting.native_format_acceptance_validation import _pdf_controls
 from infrastructure.reporting.native_format_acceptance_evidence import _tool
 from infrastructure.reporting.native_format_acceptance_worker import _pdf_oracle_control
-from infrastructure.reporting.native_format_content_contracts import content_contract_from_bytes, text_tokens
+from infrastructure.reporting.native_format_content_contracts import (
+    ContentBlock,
+    NativeContentContract,
+    content_contract_from_bytes,
+    text_tokens,
+)
 from infrastructure.reporting.native_format_pdf_oracles import (
     PDF_CONTROL_CODES,
     _font_floor_violates,
@@ -46,6 +52,69 @@ REPO = Path(__file__).resolve().parents[3]
 # raster tool receipt. Checks before that point are asserted for their own
 # reason; shared checks after it are exercised as candidate DATA only.
 UNADMITTED = "externally admitted source and original launch custody"
+
+
+def _invented_pdf(pages: list[list[tuple[str, float]]]) -> bytes:
+    """Fixed one-font PDF pages; each row is (text, font size) in painting order."""
+    from pypdf import PdfWriter
+    from pypdf.generic import ContentStream, DictionaryObject, NameObject
+
+    writer = PdfWriter()
+    writer.metadata = None
+    for rows in pages:
+        page = writer.add_blank_page(width=612, height=792)
+        font = DictionaryObject(
+            {
+                NameObject("/Type"): NameObject("/Font"),
+                NameObject("/Subtype"): NameObject("/Type1"),
+                NameObject("/BaseFont"): NameObject("/Helvetica"),
+                NameObject("/Encoding"): NameObject("/WinAnsiEncoding"),
+            }
+        )
+        page[NameObject("/Resources")] = DictionaryObject(
+            {NameObject("/Font"): DictionaryObject({NameObject("/F1"): writer._add_object(font)})}
+        )
+        drawing = []
+        y = 720.0
+        for text, size in rows:
+            escaped = text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+            drawing.append(f"BT /F1 {size:g} Tf 1 0 0 1 72 {y:g} Tm ({escaped}) Tj ET")
+            y -= size + 6
+        content = ContentStream(None, writer)
+        content.set_data(("\n".join(drawing) + "\n").encode("ascii"))
+        page.replace_contents(content)
+    output = io.BytesIO()
+    writer.write(output)
+    return output.getvalue()
+
+
+def _invented_rasters(pdf: bytes) -> tuple[bytes, ...]:
+    """White 150-dpi pages with a dark inset inside every extracted word box."""
+    import pdfplumber
+    from PIL import Image, ImageDraw
+
+    scale = 150 / 72
+    rasters = []
+    with pdfplumber.open(io.BytesIO(pdf)) as document:
+        for page in document.pages:
+            media = tuple(float(item) for item in page.mediabox)
+            image = Image.new("L", (round(media[2] * scale), round(media[3] * scale)), 255)
+            draw = ImageDraw.Draw(image)
+            for word in page.extract_words(use_text_flow=True, expand_ligatures=False, x_tolerance=1.4):
+                x0, top, x1, bottom = (float(word[key]) for key in ("x0", "top", "x1", "bottom"))
+                left, right = x0 * scale + (x1 - x0) * scale * 0.15, x1 * scale - (x1 - x0) * scale * 0.15
+                upper, lower = (
+                    top * scale + (bottom - top) * scale * 0.15,
+                    bottom * scale - (bottom - top) * scale * 0.15,
+                )
+                if right > left and lower > upper:
+                    draw.rectangle([left, upper, right, lower], fill=0)
+            output = io.BytesIO()
+            image.save(output, format="PNG")
+            rasters.append(output.getvalue())
+    return tuple(rasters)
+
+
 pytestmark = pytest.mark.timeout(600)
 
 
@@ -257,6 +326,24 @@ def test_wrapped_word_reassembly_requires_an_expected_continuation() -> None:
 def test_font_floor_uses_base_glyph_size_not_superscript_minimum() -> None:
     assert not _font_floor_violates({"max_font_pt": 9.963, "min_font_pt": 6.974})
     assert _font_floor_violates({"max_font_pt": 8.0, "min_font_pt": 8.0})
+
+
+def test_floating_caption_matches_without_advancing_the_ordered_cursor() -> None:
+    pdf = _invented_pdf([[("Intro", 12.0), ("Body gamma", 12.0), ("Caption alpha", 12.0)]])
+    rasters = _invented_rasters(pdf)
+    contract = NativeContentContract(
+        "invented:caption",
+        (("invented.md", "0" * 64),),
+        (
+            ContentBlock("blocks/0", "heading", 0, text_tokens("Intro")),
+            ContentBlock("blocks/1", "caption", 0, text_tokens("Caption alpha")),
+            ContentBlock("blocks/2", "body", 0, text_tokens("Body gamma")),
+        ),
+        (),
+    )
+    oracle = inspect_pdf_content(pdf, rasters, contract, deadline=time.monotonic() + 30)
+    assert oracle["findings"] == []
+    assert {row["block_id"] for row in oracle["matches"]} == {"blocks/0", "blocks/1", "blocks/2"}
 
 
 @pytest.mark.parametrize("name", tuple(PDF_CONTROL_CODES))
