@@ -335,31 +335,41 @@ def inspect_pdf_content(
     for block in contract.blocks:
         _budget(deadline)
         expected_norm = _norm_match_tokens(block.tokens)
-        index = _span(norm_tokens, expected_norm, cursor, deadline)
+        # A caption is a floating obligation: its rendered position is
+        # unordered, so it matches anywhere without moving the ordered body
+        # cursor. Every body block keeps the strict cursor.
+        presence_only = block.kind == "caption"
+        search_start = 0 if presence_only else cursor
+        index = _span(norm_tokens, expected_norm, search_start, deadline)
         if index is not None:
             end = index + len(expected_norm)
             token_words = owners[index:end]
-            next_cursor = end
+            next_cursor = cursor if presence_only else end
         else:
-            joined_hit = _match_joined_fragment(norm_tokens, owners, words, expected_norm, cursor, deadline)
+            joined_hit = _match_joined_fragment(norm_tokens, owners, words, expected_norm, search_start, deadline)
             if joined_hit is not None:
-                index, token_words, next_cursor = joined_hit
+                index, token_words, joined_end = joined_hit
                 end = index + len(expected_norm)
+                next_cursor = cursor if presence_only else joined_end
             else:
-                split_hit = _match_across_page_break(norm_tokens, owners, words, expected_norm, cursor, deadline)
+                split_hit = _match_across_page_break(norm_tokens, owners, words, expected_norm, search_start, deadline)
                 if split_hit is not None:
                     index, token_words = split_hit
                     end = index + len(expected_norm)
-                    next_cursor = len(norm_tokens)
-                    last_owner = token_words[-1]
-                    for pos in range(index, len(owners)):
-                        if owners[pos] > last_owner:
-                            next_cursor = pos
-                            break
+                    if presence_only:
+                        next_cursor = cursor
+                    else:
+                        next_cursor = len(norm_tokens)
+                        last_owner = token_words[-1]
+                        for pos in range(index, len(owners)):
+                            if owners[pos] > last_owner:
+                                next_cursor = pos
+                                break
                 else:
-                    earlier = _span(norm_tokens, expected_norm, 0, deadline)
+                    earlier = None if presence_only else _span(norm_tokens, expected_norm, 0, deadline)
                     if (
-                        earlier is None
+                        not presence_only
+                        and earlier is None
                         and _match_across_page_break(norm_tokens, owners, words, expected_norm, 0, deadline) is not None
                     ):
                         earlier = 0
