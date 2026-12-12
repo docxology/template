@@ -182,6 +182,45 @@ def compute_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+_RUNTIME_CHROME_SIDECAR_SUFFIX = ".puppeteer.json"
+_RUNTIME_CHROME_PATH_PLACEHOLDER = "<runner-chrome>"
+_RUNTIME_CHROME_SIDECAR_MAX_BYTES = 1024 * 1024
+
+
+def _runtime_sidecar_fingerprint_bytes(path: Path) -> bytes | None:
+    """Return manifest-visible bytes for a runner-resolved Chrome sidecar.
+
+    ``inline_mermaid.puppeteer.json`` is tracked publication evidence, but its
+    ``executablePath`` records whichever Chrome the current runner resolved.
+    The render transport already replaces the machine home prefix after use;
+    the remaining path still varies by platform, Chrome flavour and version, so
+    raw bytes drift across runners even when the publication did not change.
+    Manifest size and digest therefore cover the sidecar with only that value
+    replaced by a fixed placeholder. Every other field remains fingerprinted,
+    and an unparseable or oversized sidecar falls back to its raw bytes.
+    """
+    if not path.name.endswith(_RUNTIME_CHROME_SIDECAR_SUFFIX) or path.is_symlink() or not path.is_file():
+        return None
+    try:
+        if path.stat().st_size > _RUNTIME_CHROME_SIDECAR_MAX_BYTES:
+            return None
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError, ValueError):
+        return None
+    if not isinstance(payload, dict) or not isinstance(payload.get("executablePath"), str):
+        return None
+    payload["executablePath"] = _RUNTIME_CHROME_PATH_PLACEHOLDER
+    return (json.dumps(payload, sort_keys=True) + "\n").encode("utf-8")
+
+
+def _artifact_fingerprint(path: Path) -> tuple[int, str]:
+    """Return the manifest-visible ``(size_bytes, sha256)`` for an artifact."""
+    normalized = _runtime_sidecar_fingerprint_bytes(path)
+    if normalized is not None:
+        return len(normalized), hashlib.sha256(normalized).hexdigest()
+    return path.stat().st_size, compute_sha256(path)
+
+
 def write_stage_artifact_manifest(
     *,
     repo_root: Path,
@@ -215,12 +254,12 @@ def write_stage_artifact_manifest(
         issues.extend(inventory.issues)
         for path in inventory.files:
             relative_path = path.relative_to(project_dir).as_posix()
-            digest = compute_sha256(path)
+            size_bytes, digest = _artifact_fingerprint(path)
             contract_match = not declared_paths or any(_is_relative_to(path, declared) for declared in declared_paths)
             entries.append(
                 ArtifactManifestEntry(
                     path=relative_path,
-                    size_bytes=path.stat().st_size,
+                    size_bytes=size_bytes,
                     sha256=digest,
                     stage_num=stage_num,
                     stage_name=stage_name,
@@ -334,11 +373,12 @@ def aggregate_artifact_manifests(
         inventory = collect_stable_output_inventory(inventory_root, inventory_mode=inventory_mode)
         issues.extend(inventory.issues)
         for path in inventory.files:
+            size_bytes, digest = _artifact_fingerprint(path)
             entries.append(
                 ArtifactManifestEntry(
                     path=path.relative_to(project_dir).as_posix(),
-                    size_bytes=path.stat().st_size,
-                    sha256=compute_sha256(path),
+                    size_bytes=size_bytes,
+                    sha256=digest,
                     stage_num=0,
                     stage_name="standalone-output-scan",
                     contract_match=True,
@@ -370,11 +410,12 @@ def collect_current_artifact_manifest(
     inventory = collect_stable_output_inventory(output_dir, inventory_mode=inventory_mode)
     entries: list[ArtifactManifestEntry] = []
     for path in inventory.files:
+        size_bytes, digest = _artifact_fingerprint(path)
         entries.append(
             ArtifactManifestEntry(
                 path=path.relative_to(project_dir).as_posix(),
-                size_bytes=path.stat().st_size,
-                sha256=compute_sha256(path),
+                size_bytes=size_bytes,
+                sha256=digest,
                 stage_num=0,
                 stage_name="current-output-snapshot",
                 contract_match=True,
@@ -465,8 +506,7 @@ def validate_artifact_manifest(
                 issues.append(f"missing artifact: {entry.path}")
                 continue
             try:
-                size_bytes = path.stat().st_size
-                digest = compute_sha256(path)
+                size_bytes, digest = _artifact_fingerprint(path)
             except (OSError, ValueError) as exc:
                 issues.append(f"cannot hash artifact: {entry.path}: {exc}")
                 continue

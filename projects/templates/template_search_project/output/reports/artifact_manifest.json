@@ -2856,8 +2856,8 @@
     {
       "contract_match": true,
       "path": "output/figures/mermaid_inline/inline_mermaid.puppeteer.json",
-      "sha256": "b58ad836f3209b6eb1c3e3c29ece41ec3f552b11caac85866c4f9d76287c94a6",
-      "size_bytes": 82,
+      "sha256": "bddd7d66f5ddfc2086b5d9e4e05762a517b8d153c886c0fc692b926fd220a486",
+      "size_bytes": 64,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
       "timestamp": "2026-12-12T10:23:12+00:00"

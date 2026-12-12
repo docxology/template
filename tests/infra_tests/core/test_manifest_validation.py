@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -16,6 +17,7 @@ from infrastructure.core.pipeline.artifacts import (
     collect_current_artifact_manifest,
     collect_stable_output_inventory,
     compute_sha256,
+    snapshot_current_artifact_manifest,
     validate_artifact_manifest,
     write_stage_artifact_manifest,
 )
@@ -63,6 +65,41 @@ def test_strict_manifest_rejects_git_ignored_entry_even_when_mode_label_matches(
     )
 
     assert validation.issues == ("artifact outside stable-shippable-output-v1 inventory: output/data/private.json",)
+
+
+def test_manifest_fingerprint_ignores_runner_resolved_puppeteer_executable_path(tmp_path: Path) -> None:
+    project = tmp_path / "project"
+    sidecar = project / "output" / "figures" / "mermaid_inline" / "inline_mermaid.puppeteer.json"
+    sidecar.parent.mkdir(parents=True)
+    sidecar.write_text(
+        json.dumps(
+            {
+                "executablePath": (
+                    "<home>/.cache/puppeteer/chrome-headless-shell/"
+                    "mac_arm-158.0.8127.88/chrome-headless-shell-mac-arm64/chrome-headless-shell"
+                ),
+                "args": ["--no-sandbox"],
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    manifest = snapshot_current_artifact_manifest(project / "output")
+
+    sidecar.write_text(
+        json.dumps({"executablePath": "<system>/opt/google/chrome/chrome", "args": ["--no-sandbox"]}) + "\n",
+        encoding="utf-8",
+    )
+    assert validate_artifact_manifest(manifest, project_dir=project).issues == ()
+
+    sidecar.write_text(
+        json.dumps({"executablePath": "<system>/opt/google/chrome/chrome", "args": ["--use-gl=egl"]}) + "\n",
+        encoding="utf-8",
+    )
+    issues = validate_artifact_manifest(manifest, project_dir=project).issues
+
+    assert issues == ("changed artifact: output/figures/mermaid_inline/inline_mermaid.puppeteer.json",)
 
 
 def test_manifest_rejects_explicit_hidden_control_and_backslash_paths(tmp_path: Path) -> None:

@@ -19,6 +19,10 @@ reproducibility controls. Split from the former single-module `artifacts.py`
 - Callers import from `infrastructure.core.pipeline.artifacts` only.
 - `declared_output_paths` is the canonical output contract parser.
 - `_git_ignore_matches` is exported for infra tests that pin git-ignore semantics.
+- Manifest fingerprints substitute `<runner-chrome>` for a `*.puppeteer.json` top-level
+  `executablePath`: that field records runner-resolved Chrome state, not published
+  bytes, so size and SHA-256 stay stable across runners while every other field
+  remains covered. Unparseable or oversized sidecars fall back to raw bytes.
 
 ## Verification
 
