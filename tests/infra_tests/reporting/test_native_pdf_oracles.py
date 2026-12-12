@@ -172,13 +172,22 @@ def test_math_markup_and_zero_collection_stay_explicitly_blocked() -> None:
 
 
 def test_crossref_section_reference_projects_out_of_the_literal_expectation() -> None:
-    raw = b"# Introduction\n\nThe roadmap continues with the methodology study (@sec:methodology) and its controls.\n"
+    raw = (
+        b"# Introduction\n\nThe remainder of the paper specifies the mechanisms (@sec:methodology), "
+        b"reports the matched-budget comparison and the per-mechanism ablation with the numbers our "
+        b"scripts actually produce (@sec:results), states the scope and limits of those claims "
+        b"(@sec:scope), and documents reproduction (@sec:reproducibility).\n"
+    )
     contract = content_contract_from_bytes("manuscript:pdf", (("01.md", raw),))
     assert contract.blockers == ()
     body = [block for block in contract.blocks if block.kind == "body"]
-    assert len(body) == 1
-    assert "roadmap" in body[0].tokens and "methodology" in body[0].tokens
-    assert not any(token.startswith("@") or "(sec" in token for token in body[0].tokens)
+    assert [block.id for block in body] == ["01.md:3", "01.md:3#2", "01.md:3#3", "01.md:3#4", "01.md:3#5"]
+    assert body[0].tokens[:2] == ("The", "remainder") and body[0].tokens[-1] == "mechanisms"
+    assert body[1].tokens[:3] == (",", "reports", "the")
+    assert body[2].tokens[:2] == (",", "states")
+    assert body[3].tokens[:3] == (",", "and", "documents")
+    assert body[4].tokens == (".",)
+    assert all(not any(token.startswith("@") or "(sec" in token for token in block.tokens) for block in body)
 
 
 def test_email_at_sign_stays_a_literal_expectation() -> None:

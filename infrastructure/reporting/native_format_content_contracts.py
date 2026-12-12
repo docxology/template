@@ -37,6 +37,9 @@ TEXT_POLICY: dict[str, Any] = {
 }
 
 
+_CROSSREF_SECTION_REFERENCE_RE = re.compile(r"\(@[A-Za-z][A-Za-z0-9:_-]*\)")
+
+
 def text_tokens(text: str) -> tuple[str, ...]:
     """Keep every sign, punctuation mark, number and unit; never case-fold."""
     normalized = unicodedata.normalize("NFC", text)
@@ -126,10 +129,12 @@ def content_contract_from_bytes(artifact_id: str, sources: tuple[tuple[str, byte
             listing = re.match(r"^(?:[-+*]|[0-9]+[.)])\s+(.+)$", line)
             projected = heading.group(1) if heading else listing.group(1) if listing else line
             # A crossref section reference projects as a rendered label
-            # ("(@sec:x)" becomes "(sec. N)"), never as its literal bytes;
-            # the syntax-aware scientific projection covers it, so the
-            # literal expectation covers the surrounding prose only.
-            projected = re.sub(r"\(@[A-Za-z][A-Za-z0-9:_-]*\)", " ", projected)
+            # ("(@sec:x)" becomes "(sec. N)"), never as its literal bytes.
+            # The rendered label is an actual boundary: the prose on either
+            # side is a separate contiguous obligation, mirroring the
+            # semantic plan's Cite flush.
+            segments = _CROSSREF_SECTION_REFERENCE_RE.split(projected)
+            projected = " ".join(segments)
             # These constructs require an actual syntax-aware scientific projection.
             if raw.startswith(("    ", "\t")) or re.search(r"[\\$`*_[\]{}<>|~]|(?:^|\s)@", projected):
                 flush()
@@ -139,7 +144,19 @@ def content_contract_from_bytes(artifact_id: str, sources: tuple[tuple[str, byte
                 flush()
                 blockers.append(f"{path}:{line_number}: structural projection unsupported")
                 continue
-            if heading or listing:
+            if len(segments) > 1:
+                flush()
+                emitted = 0
+                for segment in segments:
+                    tokens = text_tokens(segment)
+                    if not tokens:
+                        continue
+                    emitted += 1
+                    identity = f"{path}:{line_number}" if emitted == 1 else f"{path}:{line_number}#{emitted}"
+                    blocks.append(ContentBlock(identity, "heading" if heading else "body", line_number, tokens))
+                    if len(blocks) > MAX_BLOCKS:
+                        raise ValueError("native content exceeds its block budget")
+            elif heading or listing:
                 flush()
                 blocks.append(
                     ContentBlock(
