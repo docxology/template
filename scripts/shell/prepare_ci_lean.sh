@@ -63,7 +63,13 @@ download() {
 
 fetch_archive() {
     local archive=$1 size=$2 digest=$3 max_time=$4 api=$5 tag=$6
-    if ! download "$archive" "$size" "$digest" "$max_time" --header 'Accept: application/octet-stream' "$api"; then
+    local api_headers=(--header 'Accept: application/octet-stream')
+    if [[ -n ${GH_TOKEN:-} ]]; then
+        # Authenticate only the API asset request; signed redirect hosts must
+        # never receive the token.
+        api_headers=(--header "Authorization: Bearer ${GH_TOKEN}" "${api_headers[@]}")
+    fi
+    if ! download "$archive" "$size" "$digest" "$max_time" "${api_headers[@]}" "$api"; then
         download "$archive" "$size" "$digest" "$max_time" "$tag" || {
             printf 'Could not retrieve verified CI archive %s.\n' "$archive" >&2
             return 1

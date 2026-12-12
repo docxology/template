@@ -1,6 +1,8 @@
 """Exact byte/occurrence controls; no invented original execution authority."""
 
 import hashlib
+import json
+import sys
 import time
 from pathlib import Path
 
@@ -29,9 +31,12 @@ from infrastructure.reporting.native_hydration_reconstruction import (
     _pdf_body,
     replay_native_hydration_reconstruction,
     replay_native_pdf_recomposition,
+    shared_hydration_writer_values,
 )
 from infrastructure.reporting.native_projection_contracts import ProjectionSourceUnsupported
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+
+REPO = Path(__file__).resolve().parents[3]
 
 
 def test_repeated_unicode_occurrences_keep_exact_original_and_output_offsets() -> None:
@@ -349,6 +354,22 @@ def test_normalization_across_token_start_and_end_keeps_exact_resulting_interval
     for row in proof.occurrences:
         assert source[row.source_start_byte : row.source_end_byte] == ("{{" + row.key + "}}").encode()
         assert row.replacement_sha256 == hashlib.sha256(b"<home>").hexdigest()
+
+
+def test_experiment_tree_shared_hydration_replays_its_writer_projection(tmp_path: Path) -> None:
+    project = REPO / "projects/templates/template_experiment_tree"
+    sys.path.insert(0, str(project / "src"))
+    try:
+        from template_experiment_tree import generate_variables
+    finally:
+        sys.path.remove(str(project / "src"))
+    variables = generate_variables(project / "output/data/experiment_tree.json", tmp_path / "manuscript_variables.json")
+    flat = shared_hydration_writer_values("templates/template_experiment_tree", variables)
+    assert flat and all(isinstance(key, str) and isinstance(value, str) for key, value in flat.items())
+    assert flat["EXP_TOTAL"] == str(variables["exp_total"])
+    assert flat["EXP_WINNERS_PER_ROUND"] == "{}"
+    assert "EXP_SECTIONS_RESULTS" in flat and "EXP_SECTIONS_DEAD_ENDS" in flat
+    assert json.loads(flat["EXPERIMENT_TREE"])["total_nodes"] == variables["exp_total"]
 
 
 def test_equal_normalized_output_cannot_rebind_original_authored_token_offsets_or_hash() -> None:
