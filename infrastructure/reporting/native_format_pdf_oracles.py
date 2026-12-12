@@ -335,10 +335,10 @@ def inspect_pdf_content(
     for block in contract.blocks:
         _budget(deadline)
         expected_norm = _norm_match_tokens(block.tokens)
-        # A caption is a floating obligation: its rendered position is
-        # unordered, so it matches anywhere without moving the ordered body
-        # cursor. Every body block keeps the strict cursor.
-        presence_only = block.kind == "caption"
+        # Captions and bookends are floating/front-matter obligations: their
+        # rendered position is unordered, so they match anywhere without moving
+        # the ordered body cursor. Every body block keeps the strict cursor.
+        presence_only = block.kind in {"caption", "bookend"}
         search_start = 0 if presence_only else cursor
         index = _span(norm_tokens, expected_norm, search_start, deadline)
         if index is not None:
