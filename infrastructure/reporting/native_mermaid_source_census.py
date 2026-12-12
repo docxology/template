@@ -48,6 +48,38 @@ def _require_original_manuscript(scope: str, relative: str, original: bytes, con
         raise SourceMermaidInputRefusal(scope, relative, "byte_mismatch")
 
 
+def _authored_source_relative(scope: str, relative: str) -> str | None:
+    """Map a generated output/manuscript input to its authored source path."""
+    prefix = f"projects/{scope}/output/manuscript/"
+    if not relative.startswith(prefix):
+        return None
+    return f"projects/{scope}/manuscript/{relative[len(prefix) :]}"
+
+
+def _selected_source_bytes(
+    scope: str,
+    relative: str,
+    original: bytes,
+    consumed: bytes,
+    authored: tuple[bytes, bytes] | None,
+) -> bytes:
+    """Require the stable original identity and return the fence-scan bytes.
+
+    A regenerated deliverable embeds run-derived values (for example a build
+    timestamp) that legitimately differ from the delivered bytes; its stable
+    identity is the authored manuscript it was hydrated from. The current
+    snapshot remains the exact bytes scanned for fences.
+    """
+    if len(original) > MAX_MANUSCRIPT_BYTES or len(consumed) > MAX_MANUSCRIPT_BYTES:
+        raise SourceMermaidInputRefusal(scope, relative, "original_size_limit")
+    authored_relative = _authored_source_relative(scope, relative)
+    if authored is not None and authored_relative is not None:
+        _require_original_manuscript(scope, authored_relative, authored[0], authored[1])
+        return consumed
+    _require_original_manuscript(scope, relative, original, consumed)
+    return original
+
+
 @dataclass(frozen=True)
 class SourceMermaidFence:
     """One exact lexical position in one genuine current document source."""
@@ -143,15 +175,21 @@ def collect_current_source_mermaid_fences(source: NativeSourceContext, *, deadli
             relative = path.relative_to(root).as_posix()
             original = source.reference.read(relative)
             snapshot = reader.read(relative)
-            _require_original_manuscript(scope, relative, original, snapshot.content)
+            authored_relative = _authored_source_relative(scope, relative)
+            authored = None
+            if authored_relative is not None and (root / authored_relative).is_file():
+                authored_snapshot = reader.read(authored_relative)
+                if source.reference.root / authored_relative in source.reference.reader.snapshots:
+                    authored = (source.reference.read(authored_relative), authored_snapshot.content)
+            content_bytes = _selected_source_bytes(scope, relative, original, snapshot.content, authored)
             inputs.append((relative, snapshot.sha256))
-            content = original.decode("utf-8")
+            content = content_bytes.decode("utf-8")
             for file_ordinal, match in enumerate(_MERMAID_BLOCK_RE.finditer(content)):
                 remaining(deadline)
                 start = len(content[: match.start("source")].encode("utf-8"))
                 end = len(content[: match.end("source")].encode("utf-8"))
                 raw = match.group("source").encode("utf-8")
-                if original[start:end] != raw or not raw or len(raw) > 1024 * 1024:
+                if content_bytes[start:end] != raw or not raw or len(raw) > 1024 * 1024:
                     raise ValueError("Mermaid exact lexical fence body differs/empty/unbounded")
                 opening_line = content[: match.start()].count("\n") + 1
                 occurrences.append(
@@ -166,8 +204,8 @@ def collect_current_source_mermaid_fences(source: NativeSourceContext, *, deadli
                         start,
                         end,
                         raw,
-                        hashlib.sha256(original[:start]).hexdigest(),
-                        hashlib.sha256(original[end:]).hexdigest(),
+                        hashlib.sha256(content_bytes[:start]).hexdigest(),
+                        hashlib.sha256(content_bytes[end:]).hexdigest(),
                     )
                 )
                 document_ordinal += 1
