@@ -69,5 +69,7 @@ This file contains LaTeX packages and commands that are automatically injected i
 \AtBeginDocument{%
   \spaceskip=3.6pt plus 1.5pt\relax
   \hyphenpenalty=10000\relax
+  \emergencystretch=3em\relax
+  \tolerance=2000\relax
 }
 ```
