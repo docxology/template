@@ -53,6 +53,11 @@ def _budget(deadline: float) -> None:
         raise TimeoutError("PDF content/geometry observer exhausted its finite deadline")
 
 
+def _font_floor_violates(word: dict[str, Any]) -> bool:
+    """Apply the body-text floor to the base glyph size, not a superscript minimum."""
+    return bool(word["max_font_pt"] < PDF_POLICY["min_supported_font_pt"])
+
+
 _PDF_SOURCE_CHAR_TABLE = str.maketrans(
     {
         "’": "'",
@@ -106,8 +111,11 @@ def _match_across_page_break(
     p_start = _span(tokens, expected[:best_prefix], start, deadline)
     while p_start is not None:
         split_k = best_prefix
+        # A folio can interrupt a paragraph immediately before its final token,
+        # so the recovery suffix may be one token long. Stopping at
+        # ``len(expected) - 1`` keeps that suffix nonempty.
         while (
-            split_k < len(expected) - 2
+            split_k < len(expected) - 1
             and p_start + split_k < len(tokens)
             and tokens[p_start + split_k] == expected[split_k]
         ):
@@ -121,6 +129,71 @@ def _match_across_page_break(
         ):
             return p_start, owners[p_start : p_start + split_k] + owners[s_start : s_start + len(suffix)]
         p_start = _span(tokens, expected[:best_prefix], p_start + 1, deadline)
+    return None
+
+
+def _match_joined_fragment(
+    tokens: tuple[str, ...],
+    owners: list[int],
+    words: list[dict[str, Any]],
+    expected: tuple[str, ...],
+    start: int,
+    deadline: float,
+) -> tuple[int, list[int], int] | None:
+    """Recover one word split at a line end without a literal hyphen.
+
+    The fallback is deliberately narrow: the fragment must follow at least one
+    already matched token, complete exactly one extracted word with the next
+    word on a new line in the same font, and reproduce the expected token
+    stream. Ordinary line starts therefore cannot be concatenated.
+    """
+    if len(expected) < 2:
+        return None
+    for p_start in range(start, len(tokens) - len(expected) + 1):
+        if p_start % 1024 == 0:
+            _budget(deadline)
+        if tokens[p_start] != expected[0]:
+            continue
+        k = 0
+        pos = p_start
+        while pos < len(tokens) and k < len(expected) and tokens[pos] == expected[k]:
+            pos += 1
+            k += 1
+        if k == 0 or k >= len(expected) or pos >= len(tokens):
+            continue
+        if not expected[k].startswith(tokens[pos]) or expected[k] == tokens[pos]:
+            continue
+        word_index = owners[pos]
+        next_index = word_index + 1
+        if next_index >= len(words) or pos + 1 >= len(tokens) or owners[pos + 1] != next_index:
+            continue
+        previous, following = words[word_index], words[next_index]
+        if (
+            previous["page"] != following["page"]
+            or following["box"][1] <= previous["box"][3]
+            or following["box"][0] > previous["box"][0]
+            or previous["fonts"] != following["fonts"]
+            or abs(previous["min_font_pt"] - following["min_font_pt"]) > 0.01
+        ):
+            continue
+        previous_tokens = previous["tokens"]
+        following_tokens = following["tokens"]
+        if previous_tokens != (tokens[pos],) or not following_tokens:
+            continue
+        after = pos + 1 + len(following_tokens)
+        if owners[pos + 1 : after] != [next_index] * len(following_tokens):
+            continue
+        merged = text_tokens(previous["text"] + following["text"])
+        if expected[k : k + len(merged)] != merged:
+            continue
+        remainder = len(expected) - k - len(merged)
+        if tuple(tokens[after : after + remainder]) != expected[k + len(merged) :]:
+            continue
+        # Keep one owner per expected token so downstream token partitions stay
+        # aligned; the continuation word is inspected when it supplies tokens.
+        merged_owners = [word_index] + [next_index] * (len(merged) - 1)
+        token_words = owners[p_start:pos] + merged_owners + owners[after : after + remainder]
+        return p_start, token_words, after + remainder
     return None
 
 
@@ -203,6 +276,7 @@ def inspect_pdf_content(
                             for glyph in glyphs
                         ),
                         "min_font_pt": min(sizes),
+                        "max_font_pt": max(sizes),
                         "fonts": sorted({str(glyph["fontname"]) for glyph in glyphs}),
                         "geometry_supported": supported_geometry,
                     }
@@ -267,30 +341,35 @@ def inspect_pdf_content(
             token_words = owners[index:end]
             next_cursor = end
         else:
-            split_hit = _match_across_page_break(norm_tokens, owners, words, expected_norm, cursor, deadline)
-            if split_hit is not None:
-                index, token_words = split_hit
+            joined_hit = _match_joined_fragment(norm_tokens, owners, words, expected_norm, cursor, deadline)
+            if joined_hit is not None:
+                index, token_words, next_cursor = joined_hit
                 end = index + len(expected_norm)
-                next_cursor = len(norm_tokens)
-                last_owner = token_words[-1]
-                for pos in range(index, len(owners)):
-                    if owners[pos] > last_owner:
-                        next_cursor = pos
-                        break
             else:
-                earlier = _span(norm_tokens, expected_norm, 0, deadline)
-                if (
-                    earlier is None
-                    and _match_across_page_break(norm_tokens, owners, words, expected_norm, 0, deadline) is not None
-                ):
-                    earlier = 0
-                findings.append(
-                    {
-                        "code": "pdf.content.order" if earlier is not None else "pdf.content.missing",
-                        "block_id": block.id,
-                    }
-                )
-                continue
+                split_hit = _match_across_page_break(norm_tokens, owners, words, expected_norm, cursor, deadline)
+                if split_hit is not None:
+                    index, token_words = split_hit
+                    end = index + len(expected_norm)
+                    next_cursor = len(norm_tokens)
+                    last_owner = token_words[-1]
+                    for pos in range(index, len(owners)):
+                        if owners[pos] > last_owner:
+                            next_cursor = pos
+                            break
+                else:
+                    earlier = _span(norm_tokens, expected_norm, 0, deadline)
+                    if (
+                        earlier is None
+                        and _match_across_page_break(norm_tokens, owners, words, expected_norm, 0, deadline) is not None
+                    ):
+                        earlier = 0
+                    findings.append(
+                        {
+                            "code": "pdf.content.order" if earlier is not None else "pdf.content.missing",
+                            "block_id": block.id,
+                        }
+                    )
+                    continue
         selected = sorted(set(token_words))
         required_words.update(selected)
         if block.kind not in {"bookend", "footnote"}:
@@ -331,7 +410,7 @@ def inspect_pdf_content(
                     "min_font_pt": word["min_font_pt"],
                     "fonts": word["fonts"],
                 }
-                if index in body_required_words and word["min_font_pt"] < PDF_POLICY["min_supported_font_pt"]:
+                if index in body_required_words and _font_floor_violates(word):
                     findings.append({"code": "pdf.layout.font", "word_index": index})
                 if word["geometry_supported"]:
                     crop = page_row["crop_box_pt"]

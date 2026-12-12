@@ -28,6 +28,9 @@ from infrastructure.reporting.native_format_acceptance_worker import _pdf_oracle
 from infrastructure.reporting.native_format_content_contracts import content_contract_from_bytes, text_tokens
 from infrastructure.reporting.native_format_pdf_oracles import (
     PDF_CONTROL_CODES,
+    _font_floor_violates,
+    _match_across_page_break,
+    _match_joined_fragment,
     inspect_pdf_content,
     pdf_control_bytes,
     pdf_control_contract,
@@ -184,6 +187,67 @@ def test_email_at_sign_stays_a_literal_expectation() -> None:
     body = [block for block in contract.blocks if block.kind == "body"]
     assert len(body) == 1
     assert "@" in body[0].tokens and "example" in body[0].tokens
+
+
+def test_page_break_recovery_accepts_a_single_token_suffix() -> None:
+    expected = tuple(f"tok{index}" for index in range(33)) + ("wide",)
+    tokens = expected[:33] + ("17", "wide")
+    owners = list(range(len(tokens)))
+    words = [{"page": 2 if index == len(tokens) - 1 else 1} for index in range(len(tokens))]
+    assert _match_across_page_break(tokens, owners, words, expected, 0, time.monotonic() + 30) == (
+        0,
+        list(range(33)) + [34],
+    )
+
+
+def test_wrapped_word_fragment_is_rejoined_only_for_the_expected_stream() -> None:
+    expected = text_tokens("The long HandshakeEventuallyResolves token appears here .")
+    tokens = text_tokens("The long HandshakeEventuallyResolve s token appears here .")
+    owners = list(range(len(tokens)))
+    words = [
+        {
+            "text": token,
+            "tokens": (token,),
+            "page": 1,
+            "box": (24.0, 100.0 + index, 120.0, 110.0 + index),
+            "fonts": ("Helvetica",),
+            "min_font_pt": 12.0,
+        }
+        for index, token in enumerate(tokens)
+    ]
+    # Put the final "s" on a new line at the left margin.
+    words[2]["box"] = (122.0, 100.0, 260.0, 110.0)
+    words[3]["box"] = (24.0, 112.0, 30.0, 122.0)
+    hit = _match_joined_fragment(tokens, owners, words, expected, 0, time.monotonic() + 30)
+    assert hit is not None
+    index, token_words, end = hit
+    assert index == 0 and end == len(tokens) and len(token_words) == len(expected)
+    assert token_words[2] == 2
+
+
+def test_wrapped_word_reassembly_requires_an_expected_continuation() -> None:
+    tokens = text_tokens("The long HandshakeEventuallyResolve s token")
+    owners = list(range(len(tokens)))
+    words = [
+        {
+            "text": token,
+            "tokens": (token,),
+            "page": 1,
+            "box": (24.0, 100.0, 120.0, 110.0),
+            "fonts": ("F",),
+            "min_font_pt": 12.0,
+        }
+        for token in tokens
+    ]
+    words[2]["box"] = (122.0, 100.0, 260.0, 110.0)
+    words[3]["box"] = (24.0, 112.0, 30.0, 122.0)
+    expected = text_tokens("The long HandshakeEventuallyResolves different continuation")
+    assert _match_joined_fragment(tokens, owners, words, expected, 0, time.monotonic() + 30) is None
+
+
+def test_font_floor_uses_base_glyph_size_not_superscript_minimum() -> None:
+    assert not _font_floor_violates({"max_font_pt": 9.963, "min_font_pt": 6.974})
+    assert _font_floor_violates({"max_font_pt": 8.0, "min_font_pt": 8.0})
 
 
 @pytest.mark.parametrize("name", tuple(PDF_CONTROL_CODES))
