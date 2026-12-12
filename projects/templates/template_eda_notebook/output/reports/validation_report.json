@@ -199,7 +199,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 2.919454574584961
+      "total_size_mb": 2.919528007507324
     },
     "figures": {
       "files": 4,
@@ -208,7 +208,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 0.2000885009765625
+      "size_mb": 0.20016193389892578
     },
     "stable_inventory": {
       "categories": {
@@ -222,7 +222,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 209808
+          "size_bytes": 209885
         },
         "reports": {
           "files": 4,
@@ -239,7 +239,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 34,
-      "total_size_bytes": 3061270
+      "total_size_bytes": 3061347
     }
   },
   "recommendations": [],
@@ -250,11 +250,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-11T13:50:23Z",
+  "timestamp": "2026-12-12T10:23:12Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "7801d2e26e7215098b254f799a57dbbe61c36231e46f86a4f433ca7ed74bd003",
+      "sha256": "c3bc1bab54a1f2949dc8cd2deec05319c938c5a15d688b89e7a2b409407af6a8",
       "size_bytes": 11175
     },
     "combined_manuscript": {
@@ -330,15 +330,15 @@
       },
       "output": {
         "file_count": 34,
-        "sha256": "1ac60b140847ea6d57d46be94bf52a1e0638867d01c485df818ba200a0daf1f9"
+        "sha256": "2a5e1e34706a2ec66bf9148eb35067f339e749d30e78245485c6b0beaa49c531"
       },
       "source": {
         "file_count": 39,
-        "sha256": "cf6a82571f82644dda43c70e467573aa1c9719f550a1112dd6155644c4e1f680"
+        "sha256": "23b17c46b1f64ce0d61688c885acceab7673eb52e65275bc9c380d07f00fbf80"
       },
       "stage": {
         "file_count": 1790,
-        "sha256": "fc47d1bc88329d6dcf37363099f213563d6d1fc1bf3b1eebf4c97b446504c9be"
+        "sha256": "e37fe6fbf13991fac417ba6b36d64bbea158e9c60bf01d6fa073a34593de2c78"
       }
     },
     "project": "templates/template_eda_notebook",
