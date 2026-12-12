@@ -30,6 +30,7 @@ from infrastructure.reporting.native_format_content_contracts import (
     ContentBlock,
     NativeContentContract,
     content_contract_from_bytes,
+    semantic_content_contract_from_ast,
     text_tokens,
 )
 from infrastructure.reporting.native_format_pdf_oracles import (
@@ -42,6 +43,7 @@ from infrastructure.reporting.native_format_pdf_oracles import (
     pdf_control_contract,
     require_pdf_control_result,
 )
+from infrastructure.reporting.native_format_pdf_semantic_plan import compile_pdf_semantic_plan
 from infrastructure.reporting.native_projection_contracts import ProjectionSourceUnsupported
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
@@ -344,6 +346,63 @@ def test_floating_caption_matches_without_advancing_the_ordered_cursor() -> None
     oracle = inspect_pdf_content(pdf, rasters, contract, deadline=time.monotonic() + 30)
     assert oracle["findings"] == []
     assert {row["block_id"] for row in oracle["matches"]} == {"blocks/0", "blocks/1", "blocks/2"}
+
+
+def test_bookend_kind_exempts_small_front_matter_but_not_body_text() -> None:
+    pdf = _invented_pdf([[("Bookend tiny table", 8.0), ("Body tiny text", 8.0)]])
+    rasters = _invented_rasters(pdf)
+    contract = NativeContentContract(
+        "invented:bookend",
+        (("invented.md", "0" * 64),),
+        (
+            ContentBlock("blocks/0", "bookend", 0, text_tokens("Bookend tiny table")),
+            ContentBlock("blocks/1", "body", 0, text_tokens("Body tiny text")),
+        ),
+        (),
+    )
+    oracle = inspect_pdf_content(pdf, rasters, contract, deadline=time.monotonic() + 30)
+    body = next(row for row in oracle["matches"] if row["block_id"] == "blocks/1")
+    assert oracle["findings"] == [
+        {"code": "pdf.layout.font", "word_index": index} for index in sorted(body["word_indices"])
+    ]
+
+
+def test_semantic_ast_and_plan_classify_transmission_bookend_blocks() -> None:
+    def cell(text: str) -> list[object]:
+        return [["", [], []], {"t": "AlignDefault"}, 1, 1, [{"t": "Plain", "c": [{"t": "Str", "c": text}]}]]
+
+    table = {
+        "t": "Table",
+        "c": [
+            ["", [], []],
+            [None, [{"t": "Plain", "c": [{"t": "Str", "c": "Caption"}]}]],
+            [[{"t": "AlignDefault"}, {"t": "ColWidthDefault"}]] * 1,
+            [["", [], []], [[["", [], []], [cell("Header")]]]],
+            [],
+            [["", [], []], []],
+        ],
+    }
+    document = {
+        "pandoc-api-version": [1, 23, 1],
+        "meta": {},
+        "blocks": [
+            {"t": "RawBlock", "c": ["latex", "\\begin{samepage}\n\\scriptsize"]},
+            table,
+            {"t": "RawBlock", "c": ["latex", "\\end{samepage}"]},
+            {"t": "Para", "c": [{"t": "Str", "c": "Body"}]},
+        ],
+    }
+    ast = json.dumps(document).encode()
+    sources = (("01.md", b"# Introduction\n\nBody\n"),)
+    contract = semantic_content_contract_from_ast("invented:pdf", sources, ast)
+    kinds = {block.id: block.kind for block in contract.blocks}
+    assert kinds["ast:blocks/3/c:text:0"] == "body"
+    table_blocks = [block for block in contract.blocks if block.id.startswith("ast:blocks/1/")]
+    assert table_blocks and all(block.kind == "bookend" for block in table_blocks)
+    plan = compile_pdf_semantic_plan("invented:pdf", sources, ast)
+    assert plan.text[-1].kind == "body"
+    assert all(block.kind in {"bookend", "caption"} for block in plan.text[:-1])
+    assert any(block.kind == "bookend" and block.tokens == ("Header",) for block in plan.text)
 
 
 @pytest.mark.parametrize("name", tuple(PDF_CONTROL_CODES))

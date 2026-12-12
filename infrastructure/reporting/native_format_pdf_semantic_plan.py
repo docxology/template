@@ -394,7 +394,7 @@ def compile_pdf_semantic_plan(
             for index, child in enumerate(value):
                 census(child, f"{path}/{index}", context)
 
-    def table(node: dict[str, Any], path: str, *, note: bool) -> None:
+    def table(node: dict[str, Any], path: str, context: str, *, note: bool) -> None:
         value = node["c"]
         if not isinstance(value, list) or len(value) != 6:
             raise ValueError("PDF semantic table requires six-field Pandoc schema")
@@ -434,8 +434,9 @@ def compile_pdf_semantic_plan(
                         raise ValueError("PDF semantic table spans are invalid")
                     before = len(notes if note else text)
                     before_occurrences = len(occurrences)
+                    child_context = context if context == "bookend" else f"table:{path}:{row_index}:{column}"
                     for index, child in enumerate(cell[4]):
-                        block(child, f"{cell_path}/4/{index}", f"table:{path}:{row_index}:{column}", note=note)
+                        block(child, f"{cell_path}/4/{index}", child_context, note=note)
                     blocks = (notes if note else text)[before:]
                     cells.append(
                         {
@@ -536,7 +537,7 @@ def compile_pdf_semantic_plan(
                 figure_captions.pop()
         elif tag == "Table":
             occurrence(node, path, context)
-            table(node, path, note=note)
+            table(node, path, context, note=note)
         elif tag == "RawBlock":
             occurrence(node, path, context)
             if path in raw_citation_labels:
