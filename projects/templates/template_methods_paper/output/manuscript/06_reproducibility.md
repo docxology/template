@@ -71,5 +71,5 @@ evidence-registry validation. The manuscript intentionally does not
 hand-transcribe volatile values, so prose and artifacts cannot disagree.
 Configuration provenance is itself injected: `80531a993e16723d` is the
 SHA-256 of `manuscript/config.yaml` at build time, and
-`2026-12-11T13:50:23Z` records when the variables were generated
+`2026-12-12T10:23:12Z` records when the variables were generated
 (honoring `SOURCE_DATE_EPOCH` for byte-reproducible builds).
