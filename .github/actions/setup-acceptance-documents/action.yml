@@ -53,7 +53,8 @@ runs:
           native|converter) ;;
           *) echo "document preparation mode must be native or converter" >&2; exit 1 ;;
         esac
-        case "$NIX_STORE_CACHE" in
++        NIX_STORE_CACHE="${NIX_STORE_CACHE:-false}"
++        case "$NIX_STORE_CACHE" in
           true|false) ;;
           *) echo "nix-store-cache must be true or false" >&2; exit 1 ;;
         esac
