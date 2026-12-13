@@ -188,6 +188,12 @@ def resolve_split_page_fragments(combined_file: Path, section_files: tuple[Path,
         write_if_changed(page, content)
 
 
+def deployed_figure_path(target: str) -> str:
+    """Apply the writer's figure-path rebase to one path (not to prose/code)."""
+    deployed = re.sub(r"^(?:\.\./)*output/figures/", "../figures/", target)
+    return re.sub(r"^(?:\.\./){2,}figures/", "../figures/", deployed)
+
+
 def normalize_figure_paths(content: str) -> str:
     """Rebase emitted HTML image sources, never literal paths in code or prose."""
 
@@ -195,8 +201,7 @@ def normalize_figure_paths(content: str) -> str:
         source = _html_attribute(match.group("attrs"), "src")
         if source is None:
             return match.group(0)
-        deployed = re.sub(r"^(?:\.\./)*output/figures/", "../figures/", source)
-        deployed = re.sub(r"^(?:\.\./){2,}figures/", "../figures/", deployed)
+        deployed = deployed_figure_path(source)
         if deployed == source:
             return match.group(0)
         return _set_image_source(match.group(0), deployed)

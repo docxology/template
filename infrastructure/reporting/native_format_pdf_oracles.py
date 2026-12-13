@@ -178,20 +178,26 @@ def _match_joined_fragment(
             continue
         previous_tokens = previous["tokens"]
         following_tokens = following["tokens"]
-        if previous_tokens != (tokens[pos],) or not following_tokens:
+        # The fragment is the *last* token of the previous word: a word may
+        # itself contain punctuation/hyphens ("re-pro" -> ("re", "-", "pro")).
+        if not previous_tokens or previous_tokens[-1] != tokens[pos] or not following_tokens:
             continue
         after = pos + 1 + len(following_tokens)
         if owners[pos + 1 : after] != [next_index] * len(following_tokens):
             continue
-        merged = text_tokens(previous["text"] + following["text"])
+        # Only the unmatched tail continues into the next word; the word's
+        # earlier tokens were already matched above.
+        merged = text_tokens(tokens[pos] + following["text"])
         if expected[k : k + len(merged)] != merged:
             continue
         remainder = len(expected) - k - len(merged)
         if tuple(tokens[after : after + remainder]) != expected[k + len(merged) :]:
             continue
-        # Keep one owner per expected token so downstream token partitions stay
-        # aligned; the continuation word is inspected when it supplies tokens.
-        merged_owners = [word_index] + [next_index] * (len(merged) - 1)
+        # Keep one owner per expected token. The final merged token is the
+        # glyph run that continues on the new line, so it carries the
+        # continuation word's geometry; this keeps a multi-line cell's box on
+        # the bottom line instead of the first fragment's line.
+        merged_owners = [word_index] * (len(merged) - 1) + [next_index]
         token_words = owners[p_start:pos] + merged_owners + owners[after : after + remainder]
         return p_start, token_words, after + remainder
     return None

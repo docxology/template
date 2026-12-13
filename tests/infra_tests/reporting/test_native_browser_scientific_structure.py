@@ -7,7 +7,7 @@ import json
 import shutil
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +21,7 @@ from infrastructure.reporting.native_format_browser_replay import replay_browser
 from infrastructure.reporting.native_format_browser_semantic_controls import alpha_figure_bytes, mutate_html
 from infrastructure.reporting.native_format_content_contracts import (
     NativeContentContract,
+    SemanticContentContract,
     semantic_content_contract_from_ast,
 )
 from infrastructure.reporting.native_format_observer_dispatch import _chrome
@@ -49,6 +50,28 @@ SOURCE = (
     b"![Invented alpha pixels](alpha.png)\n\n![Repeated alpha pixels](alpha.png)\n"
 )
 
+FIGURES = (
+    "file_inventory",
+    "schema_overview",
+    "provenance_flow",
+    "quality_gate",
+    "checksum_verification",
+)
+
+SURVIVAL_SOURCE = (
+    b"# Data provenance\n\n"
+    b"The inventory is reported in @sec:schema, the file map in [@fig:file_inventory], "
+    b"the schema in [@fig:schema_overview], provenance in [@fig:provenance_flow], "
+    b"quality gates in [@fig:quality_gate], and checksums in [@fig:checksum_verification].\n\n"
+    b"![File inventory](../output/figures/file_inventory.png){#fig:file_inventory}\n\n"
+    b"![Schema overview](../output/figures/schema_overview.png){#fig:schema_overview}\n\n"
+    b"![Provenance flow](../output/figures/provenance_flow.png){#fig:provenance_flow}\n\n"
+    b"![Quality gate](../output/figures/quality_gate.png){#fig:quality_gate}\n\n"
+    b"![Checksum verification](../output/figures/checksum_verification.png){#fig:checksum_verification}\n\n"
+    b"## Schema {#sec:schema}\n\n"
+    b"The dataset follows the FAIR principles [@wilkinson2016fair].\n"
+)
+
 
 def _refused_before_custody(reason: str, replay: Callable[[], object]) -> None:
     """Tampered DATA is refused for its own reason, not for absent custody."""
@@ -66,6 +89,50 @@ def _parse(source: Path, *, html: Path | None = None) -> bytes:
     assert result.returncode == result.original_returncode == 0
     assert not result.timed_out and not result.custody_refused
     return result.stdout.encode()
+
+
+def _parse_projected(source: Path) -> bytes:
+    """Parse the canonical filtered HTML projection: crossrefs become Link anchors."""
+    from infrastructure.rendering._pandoc_filters import combined_html_lua_filters
+
+    pandoc = shutil.which("pandoc")
+    assert pandoc, "actual source parser is required"
+    crossref = shutil.which("pandoc-crossref")
+    if crossref is None:
+        pytest.skip("pandoc-crossref not available on PATH")
+    rendering = Path(__file__).resolve().parents[3] / "infrastructure" / "rendering"
+    args = [pandoc, str(source), "--from=markdown+tex_math_dollars+raw_tex+header_attributes", "--to=json"]
+    for filter_path in combined_html_lua_filters(rendering, has_crossref=True):
+        args.extend(["--lua-filter", str(filter_path)])
+    args.extend(["--filter", crossref, "--metadata=linkReferences=true"])
+    result = run_bounded_subprocess(args, cwd=source.parent, env=build_bounded_env(), timeout=30)
+    assert result.returncode == result.original_returncode == 0
+    assert not result.timed_out and not result.custody_refused
+    return result.stdout.encode()
+
+
+def _nodes(value: Any) -> Iterator[dict[str, Any]]:
+    if isinstance(value, dict):
+        yield value
+        for child in value.values():
+            yield from _nodes(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _nodes(child)
+
+
+def _survival_fixture(
+    source_text: bytes, tmp_path: Path
+) -> tuple[tuple[tuple[str, bytes], ...], bytes, bytes, SemanticContentContract]:
+    fixture = tmp_path / "output/readiness/survival"
+    fixture.mkdir(mode=0o700, parents=True, exist_ok=True)
+    source = fixture / "source.md"
+    source.write_bytes(source_text)
+    sources = ((source.relative_to(tmp_path).as_posix(), source_text),)
+    original = _parse(source)
+    projected_ast = _parse_projected(source)
+    projected = semantic_content_contract_from_ast("invented:html", sources, projected_ast)
+    return sources, original, projected_ast, projected
 
 
 def test_actual_source_census_retains_unknown_descendants_and_footnotes(tmp_path: Path) -> None:
@@ -171,6 +238,124 @@ def test_actual_original_source_receipts_and_portable_replay(tmp_path: Path) -> 
             mutated,
         )["findings"]
     )
+
+
+def test_original_source_preserves_authored_figures_and_resolved_crossreferences(tmp_path: Path) -> None:
+    sources, original, _, projected = _survival_fixture(SURVIVAL_SOURCE, tmp_path)
+    # The projection keeps the authored `../output/figures/` form; the writer's
+    # deployment rebase happens only after Pandoc.
+    assert [target for _, target, _ in projected.image_sources] == [f"../output/figures/{name}.png" for name in FIGURES]
+    survival = inspect_original_source("invented:html", sources, original, projected)
+    assert survival["findings"] == []
+    assert survival["status"] == "pass"
+
+
+def test_original_source_refuses_a_genuinely_missing_or_retargeted_figure(tmp_path: Path) -> None:
+    sources, original, projected_ast, projected = _survival_fixture(SURVIVAL_SOURCE, tmp_path)
+    identity = projected.image_sources[0][0]
+    retargeted = json.loads(projected_ast)
+    next(node for node in _nodes(retargeted) if node.get("t") == "Image")["c"][2][0] = "../output/figures/elsewhere.png"
+    changed = semantic_content_contract_from_ast("invented:html", sources, json.dumps(retargeted).encode())
+    findings = inspect_original_source("invented:html", sources, original, changed)["findings"]
+    assert {"code": "html.original.figure", "source_id": identity} in findings
+    dropped = json.loads(projected_ast)
+    block_index = next(
+        index
+        for index, block in enumerate(dropped["blocks"])
+        if block.get("t") == "Figure" and block["c"][2][0]["c"][0]["c"][2][0] == "../output/figures/file_inventory.png"
+    )
+    dropped["blocks"].pop(block_index)
+    changed = semantic_content_contract_from_ast("invented:html", sources, json.dumps(dropped).encode())
+    findings = inspect_original_source("invented:html", sources, original, changed)["findings"]
+    assert {"code": "html.original.figure", "source_id": identity} in findings
+
+
+def test_original_source_refuses_undefined_crossreference_and_changed_bibliographic_key(tmp_path: Path) -> None:
+    undefined = SURVIVAL_SOURCE.replace(b"[@fig:provenance_flow]", b"[@sec:missing]")
+    sources, original, _, projected = _survival_fixture(undefined, tmp_path)
+    findings = inspect_original_source("invented:html", sources, original, projected)["findings"]
+    assert {"code": "html.original.reference", "key": "sec:missing"} in [
+        {key: row[key] for key in ("code", "key")} for row in findings
+    ]
+    sources, original, projected_ast, projected = _survival_fixture(SURVIVAL_SOURCE, tmp_path)
+    identity = projected.citation_sources[0][0]
+    changed_ast = json.loads(projected_ast)
+    next(node for node in _nodes(changed_ast) if node.get("t") == "Cite")["c"][0][0]["citationId"] = "someone2020"
+    changed = semantic_content_contract_from_ast("invented:html", sources, json.dumps(changed_ast).encode())
+    findings = inspect_original_source("invented:html", sources, original, changed)["findings"]
+    assert {"code": "html.original.citation", "source_id": identity} in findings
+
+
+def test_browser_figure_bytes_resolve_the_deployed_source_form(tmp_path: Path) -> None:
+    import base64
+    from io import BytesIO
+
+    from PIL import Image
+
+    from infrastructure.reporting.native_format_browser_figures import inspect_browser_figures
+
+    figures = tmp_path / "output/readiness/figures"
+    figures.mkdir(mode=0o700, parents=True)
+    web = tmp_path / "output/readiness/web"
+    web.mkdir(mode=0o700, parents=True)
+    (web / "index.html").write_text("<!doctype html>", encoding="utf-8")
+    with BytesIO() as buffer:
+        Image.new("RGBA", (2, 2), (255, 0, 0, 255)).save(buffer, format="PNG")
+        png = buffer.getvalue()
+    (figures / "figure.png").write_bytes(png)
+    with BytesIO() as buffer:
+        Image.new("RGBA", (2, 2), (255, 0, 0, 255)).save(buffer, format="PNG")
+        screenshot = buffer.getvalue()
+    dom = {
+        "images": [
+            {
+                "src": "../figures/figure.png",
+                "alt": "",
+                "alt_present": True,
+                "decoded_png": "data:image/png;base64," + base64.b64encode(png).decode("ascii"),
+                "box": [0, 0, 2, 2],
+                "hidden": False,
+                "clipped": False,
+                "presentation": {
+                    "filter": "none",
+                    "transform": "none",
+                    "mix_blend_mode": "normal",
+                    "object_fit": "fill",
+                    "opacity": "1",
+                },
+                "background_layers": [],
+            }
+        ]
+    }
+    contract = SemanticContentContract(
+        artifact_id="invented:html",
+        sources=(),
+        blocks=(),
+        blockers=(),
+        image_sources=(("ast:blocks/0/c/2/0/c/0", "../output/figures/figure.png", ""),),
+    )
+    reader = SnapshotReader(tmp_path)
+    artifact = reader.read("output/readiness/web/index.html")
+    observation = inspect_browser_figures(dom, screenshot, contract, artifact, reader)
+    assert observation["findings"] == []
+    assert observation["blockers"] == []
+    assert observation["figures"][0]["source"]["path"] == "output/readiness/figures/figure.png"
+
+
+def test_original_source_links_crossref_ranges_apart_from_an_undefined_middle(tmp_path: Path) -> None:
+    ranged = SURVIVAL_SOURCE.replace(
+        b"the schema in [@fig:schema_overview], provenance in [@fig:provenance_flow], "
+        b"quality gates in [@fig:quality_gate]",
+        b"the schema, provenance and quality gates in [@fig:schema_overview; @fig:provenance_flow; @fig:quality_gate]",
+    )
+    sources, original, _, projected = _survival_fixture(ranged, tmp_path)
+    # pandoc-crossref collapses a three-figure run to "figs. 2-4" and links only
+    # the endpoints; the bracketed middle reference is still resolved.
+    assert inspect_original_source("invented:html", sources, original, projected)["findings"] == []
+    broken = ranged.replace(b"@fig:provenance_flow;", b"@fig:missing;")
+    sources, original, _, projected = _survival_fixture(broken, tmp_path)
+    findings = inspect_original_source("invented:html", sources, original, projected)["findings"]
+    assert [(row["code"], row.get("key")) for row in findings] == [("html.original.reference", "fig:missing")]
 
 
 @pytest.mark.timeout(240)
