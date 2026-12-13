@@ -1,15 +1,15 @@
 {
   "algorithm": "web-renderer-source-context-v2",
-  "binding_sha256": "d2fdbfa4d3f18ab1ebe2db6f5a0a23bc227f17201e388a6ead8195652f289097",
+  "binding_sha256": "637e790c05d8508a59fd8237f7b36622d265f78cf0b470e69fdedab2b71c4551",
   "combined_path": "output/web/_combined_manuscript.md",
-  "combined_sha256": "4a77f332fe1e4834d086095b7258d2fb5bd21064695b0e4fc1e13fb1a0eac651",
+  "combined_sha256": "018ea4b552419ebf3d519dd7232417bd97a79a4930eac302633a27e915a6bfcd",
   "combined_size_bytes": 39365,
   "input_root_kind": "hydrated",
   "ordered_inputs": [
     {
       "ordinal": 1,
       "path": "output/manuscript/00_abstract.md",
-      "sha256": "ed3dcf309324b159c3407339316faef271cce313144a29e2aa8e6a7ed413c871",
+      "sha256": "a4f8d224d06c9d0ee4b4790df4f114c0764229e0b3c7e2a0d83a64d54257fbe0",
       "size_bytes": 3172
     },
     {
@@ -45,7 +45,7 @@
     {
       "ordinal": 7,
       "path": "output/manuscript/06_reproducibility.md",
-      "sha256": "164ea6cdd1951eb0af532acb18f81e0307346ffe909c978d876b202cf96a14dc",
+      "sha256": "e65b4f70c7654e58c1c4a1a070981224b821fbe1248cec0ae5abe683fe70607a",
       "size_bytes": 3691
     },
     {
@@ -61,7 +61,7 @@
       "size_bytes": 617
     }
   ],
-  "ordered_inputs_sha256": "aac44ed3995a56b3cab62020ea070345efe2b74cf1e3919d22ba497a11e8ef1c",
+  "ordered_inputs_sha256": "013a45f43573a0149d620cab7e704ed4afab38e7794a8e1e9f3352c20dd8d6a5",
   "project": "templates/template_methods_paper",
   "schema_version": "template-manuscript-composition-v1"
 }
