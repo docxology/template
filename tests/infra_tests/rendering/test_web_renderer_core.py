@@ -192,6 +192,22 @@ def test_normalize_figure_paths_preserves_literal_output_paths() -> None:
     assert normalize_figure_paths("See output/figures/a.png here") == "See output/figures/a.png here"
 
 
+def test_deployed_figure_path_is_the_writers_single_figure_rebase() -> None:
+    from infrastructure.rendering._web_postprocess import deployed_figure_path
+
+    assert deployed_figure_path("../output/figures/file_inventory.png") == "../figures/file_inventory.png"
+    assert deployed_figure_path("../../output/figures/file_inventory.png") == "../figures/file_inventory.png"
+    assert deployed_figure_path("output/figures/file_inventory.png") == "../figures/file_inventory.png"
+    assert deployed_figure_path("../figures/file_inventory.png") == "../figures/file_inventory.png"
+    assert deployed_figure_path("../../figures/file_inventory.png") == "../figures/file_inventory.png"
+    # Only the deployment rebase, never a general path rewrite.
+    assert deployed_figure_path("figures/file_inventory.png") == "figures/file_inventory.png"
+    assert (
+        deployed_figure_path("https://example.test/output/figures/file_inventory.png")
+        == "https://example.test/output/figures/file_inventory.png"
+    )
+
+
 @pytest.mark.parametrize("combined", [False, True])
 def test_render_preserves_planted_temporary_symlink(tmp_path: Path, combined: bool) -> None:
     """Real Pandoc rendering must not overwrite a predictable temp link's target."""

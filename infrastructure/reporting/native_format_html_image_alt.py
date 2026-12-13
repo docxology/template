@@ -7,6 +7,7 @@ from typing import Any
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.reporting.release_readiness_snapshot import json_object_from_bytes
+from infrastructure.rendering._web_postprocess import deployed_figure_path
 
 ALT_SCHEMA = "template-native-html-original-image-alt-v1"
 ALT_SCRIPT = r"""
@@ -177,7 +178,7 @@ def compile_original_image_alt(original_ast: bytes, projected_ast: bytes) -> dic
         rows.append(
             {
                 **image,
-                "native_target": projection["target"][0] if projection else None,
+                "native_target": deployed_figure_path(projection["target"][0]) if projection else None,
                 "projected_alternative_ast": projection["alternative_ast"] if projection else None,
                 "expected_alt": expected,
                 **({"caption_alias": alias} if alias is not None else {}),

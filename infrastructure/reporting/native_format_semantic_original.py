@@ -14,6 +14,11 @@ from infrastructure.reporting.native_format_content_contracts import (
     semantic_content_contract_from_ast,
     text_tokens,
 )
+from infrastructure.rendering._pandoc_filters import (
+    CROSS_REFERENCE_KEY_PREFIXES,
+    FORMALISM_LABEL_PREFIXES,
+    PANDOC_CROSSREF_PREFIXES,
+)
 
 _ORIGINAL_SCHEMA = "template-html-original-source-observation-v1"
 _WEB_ORIGINAL_SCHEMA = "template-html-original-source-observation-web-v2"
@@ -95,20 +100,23 @@ def inspect_original_source(
     projected_images = [target for _, target, _ in projected.image_sources]
     cursor = 0
     for source_id, target, _ in original.image_sources:
-        # These three explicit source-path rewrites preserve the complete tail;
-        # matching by basename or arbitrary path equivalence is never admitted.
-        mapped = (
-            target.replace("../../output/figures/", "../figures/")
-            .replace("../output/figures/", "../figures/")
-            .replace("output/figures/", "../figures/")
-        )
-        position = next((i for i in range(cursor, len(projected_images)) if projected_images[i] == mapped), None)
+        # Both contracts compile the same consumed sources; the HTML deployment
+        # rebase (`../output/figures/...` -> `../figures/...`) happens after
+        # Pandoc, in the writer, and is not part of the source projection
+        # compared here.
+        position = next((i for i in range(cursor, len(projected_images)) if projected_images[i] == target), None)
         if position is None:
             findings.append({"code": "html.original.figure", "source_id": source_id})
         else:
             cursor = position + 1
-    projected_citations = [keys for _, keys in projected.citation_sources]
+    projected_citations = [
+        tuple(key for key in keys if not key.startswith(CROSS_REFERENCE_KEY_PREFIXES))
+        for _, keys in projected.citation_sources
+    ]
+    projected_citations = [keys for keys in projected_citations if keys]
+    projected_links = [target for _, target in projected.link_sources]
     citation_cursor = 0
+    reference_cursor = 0
     text_cursor = 0
     for source_id, keys in original.citation_sources:
         position = next(
@@ -117,7 +125,7 @@ def inspect_original_source(
         if position is not None:
             citation_cursor = position + 1
             continue
-        visible = list(text_tokens("[" + "; ".join(keys) + "]"))
+        visible = list(text_tokens("[" + "; ".join(bibliographic) + "]"))
         position = next(
             (
                 i
@@ -135,7 +143,6 @@ def inspect_original_source(
     if len(original.footnote_sources) != len(projected.footnote_sources):
         findings.append({"code": "html.original.footnote"})
     link_cursor = 0
-    projected_links = [target for _, target in projected.link_sources]
     for source_id, target in original.link_sources:
         position = next((i for i in range(link_cursor, len(projected_links)) if projected_links[i] == target), None)
         if position is None:

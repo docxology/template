@@ -14,6 +14,7 @@ from urllib.parse import unquote, urlsplit
 
 from infrastructure.reporting.native_format_content_contracts import NativeContentContract, SemanticContentContract
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
+from infrastructure.rendering._web_postprocess import deployed_figure_path
 
 
 def _solid_background(layers: Any) -> tuple[int, int, int, int] | None:
@@ -67,7 +68,8 @@ def inspect_browser_figures(
         page.load()
         used_images: set[int] = set()
         for identity, target, alt in contract.image_sources:
-            parsed = urlsplit(target)
+            deployed = deployed_figure_path(target)
+            parsed = urlsplit(deployed)
             if parsed.scheme or parsed.netloc or parsed.path.startswith("/"):
                 blockers.append(f"{identity}: independent external figure source bytes unavailable")
                 continue
@@ -80,7 +82,7 @@ def inspect_browser_figures(
                 (
                     index
                     for index, item in enumerate(dom["images"])
-                    if index not in used_images and item["src"] == target
+                    if index not in used_images and item["src"] == deployed
                 ),
                 None,
             )
