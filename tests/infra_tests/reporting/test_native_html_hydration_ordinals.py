@@ -68,6 +68,12 @@ def _figure(caption: list[dict], *, short: list[dict] | None = None) -> dict:
     }
 
 
+def _figure_at(target: str) -> dict:
+    figure = _figure([_str("caption")])
+    figure["c"][2][0]["c"][0]["c"][2][0] = target
+    return figure
+
+
 def test_html_ordinal_bytes_retain_unicode_payload_in_composed_parser_input() -> None:
     body = "Before é and $0.01$ after.\n".encode()
     first = len("Before ".encode())
@@ -482,6 +488,21 @@ def test_modern_figure_semantic_short_caption_stays_a_separate_role() -> None:
     result = compile_semantic_ast((("source.md", b"fixture"),), _ast([_figure([_str("long")], short=[_str("short")])]))
     assert figure_caption_image_aliases(_ast([_figure([_str("long")], short=[_str("short")])])) == {}
     assert [token for row in result["blocks"] for token in row.tokens] == ["short", "long"]
+
+
+def test_authored_figure_target_binds_the_deployed_html_form() -> None:
+    body = _ast([_figure_at("../output/figures/file_inventory.png")])
+    source = compile_original_image_alt(body, body)
+    assert source["blockers"] == []
+    # The source contract keeps the authored form; the witness records the
+    # writer's deployed form for the DOM and figure-byte comparisons.
+    assert source["images"][0]["native_target"] == "../figures/file_inventory.png"
+    dom = {"images": [{"src": "../figures/file_inventory.png", "alt_present": True, "alt": "caption"}]}
+    assert inspect_original_image_alt(source, dom)["status"] == "pass"
+    dom["images"][0]["src"] = "../output/figures/file_inventory.png"
+    assert inspect_original_image_alt(source, dom)["findings"] == [
+        {"code": "html.figure.alt-source", "source_id": "image-alt:blocks/0/c/2/0/c/0"}
+    ]
 
 
 def test_math_caption_alias_has_exact_attribute_string_and_distinct_visible_math() -> None:

@@ -50,6 +50,7 @@ from infrastructure.reporting.native_format_html_local_paint import (
     LOCAL_PAINT_SCRIPT,
     inspect_local_paint,
 )
+from infrastructure.rendering._web_postprocess import deployed_figure_path
 
 BROWSER_SCHEMA = "template-native-browser-observation-v3"
 BROWSER_POLICY: dict[str, Any] = {
@@ -193,11 +194,12 @@ def inspect_browser_dom(
                 findings.append({"code": "html.link.source", "source_id": identity})
         used_images: set[int] = set()
         for identity, target, alt in contract.image_sources:
+            deployed = deployed_figure_path(target)
             selected = next(
                 (
                     index
                     for index, image in enumerate(dom["images"])
-                    if index not in used_images and image["src"] == target
+                    if index not in used_images and image["src"] == deployed
                 ),
                 None,
             )

@@ -302,7 +302,133 @@ def test_wrapped_word_fragment_is_rejoined_only_for_the_expected_stream() -> Non
     assert hit is not None
     index, token_words, end = hit
     assert index == 0 and end == len(tokens) and len(token_words) == len(expected)
-    assert token_words[2] == 2
+    assert token_words[2] == 3
+
+
+def test_wrapped_word_fragment_rejoins_a_hyphenated_previous_word() -> None:
+    expected = text_tokens("Redundant re - probes")
+    tokens = text_tokens("Redundant re-pro bes")
+    owners = [0, 1, 1, 1, 2]
+    words = [
+        {
+            "text": "Redundant",
+            "tokens": ("Redundant",),
+            "page": 1,
+            "box": (495.894, 584.278, 544.203, 594.241),
+            "fonts": ("F",),
+            "min_font_pt": 12.0,
+        },
+        {
+            "text": "re-pro",
+            "tokens": ("re", "-", "pro"),
+            "page": 1,
+            "box": (547.520, 584.278, 573.592, 594.241),
+            "fonts": ("F",),
+            "min_font_pt": 12.0,
+        },
+        {
+            "text": "bes",
+            "tokens": ("bes",),
+            "page": 1,
+            "box": (495.894, 596.233, 509.782, 606.196),
+            "fonts": ("F",),
+            "min_font_pt": 12.0,
+        },
+    ]
+    hit = _match_joined_fragment(tokens, owners, words, expected, 0, time.monotonic() + 30)
+    assert hit is not None
+    index, token_words, end = hit
+    assert index == 0 and end == len(tokens)
+    # The already matched "re"/"-"/"pro" tokens keep the previous word; the
+    # merged "probes" token carries the continuation word's geometry.
+    assert token_words == [0, 1, 1, 2]
+
+
+def test_wrapped_header_cell_keeps_its_two_line_band_without_alignment_findings() -> None:
+    from infrastructure.reporting.native_format_pdf_semantic_plan import PDFSemanticPlan
+    from infrastructure.reporting.native_format_pdf_source_witness import inspect_pdf_table_geometry
+
+    clean = "blocks/0/c/3/1/0/1/1/4/0/c/text/0"
+    optimum = "blocks/0/c/3/1/0/1/2/4/0/c/text/0"
+    used = "blocks/0/c/3/1/0/1/3/4/0/c/text/0"
+
+    def cell(identity: str, column: int, text_id: str) -> dict[str, Any]:
+        return {
+            "identity": identity,
+            "column": column,
+            "row_span": 1,
+            "column_span": 1,
+            "text_ids": [text_id],
+            "occurrence_ids": [],
+        }
+
+    plan = PDFSemanticPlan(
+        artifact_id="invented:header",
+        source_ast_sha256="0" * 64,
+        sources=(("invented.md", "0" * 64),),
+        text=(
+            ContentBlock(clean, "body", 0, text_tokens("Clean metric")),
+            ContentBlock(optimum, "body", 0, text_tokens("Experiments to optimum")),
+            ContentBlock(used, "body", 0, text_tokens("Experiments used")),
+        ),
+        notes=(),
+        occurrences=(),
+        tables=(
+            {
+                "identity": "blocks/0",
+                "columns": 3,
+                "rows": [
+                    {
+                        "row": 0,
+                        "group": "head",
+                        "cells": [
+                            cell("blocks/0/c/3/1/0/1/1", 0, clean),
+                            cell("blocks/0/c/3/1/0/1/2", 1, optimum),
+                            cell("blocks/0/c/3/1/0/1/3", 2, used),
+                        ],
+                    }
+                ],
+            },
+        ),
+        blockers=(),
+    )
+    # Extracted word boxes of the retained receipt: "Clean metric" and
+    # "Experiments used" sit on line 2 while "Experiments to o" is line 1 and
+    # the wrapped "ptimum" fragment is line 2.
+    words = [
+        {"word_index": 0, "page": 1, "box_pt": [220.016, 596.233, 244.924, 606.196]},
+        {"word_index": 1, "page": 1, "box_pt": [248.243, 596.233, 275.936, 606.196]},
+        {"word_index": 2, "page": 1, "box_pt": [311.978, 584.278, 366.720, 594.241]},
+        {"word_index": 3, "page": 1, "box_pt": [370.027, 584.278, 378.888, 594.241]},
+        {"word_index": 4, "page": 1, "box_pt": [382.198, 584.278, 387.186, 594.241]},
+        {"word_index": 5, "page": 1, "box_pt": [311.978, 596.233, 346.297, 606.196]},
+        {"word_index": 6, "page": 1, "box_pt": [403.936, 596.233, 458.676, 606.196]},
+        {"word_index": 7, "page": 1, "box_pt": [462.002, 596.233, 481.425, 606.196]},
+    ]
+
+    def observe(optimum_words: list[int]) -> dict[str, Any]:
+        return inspect_pdf_table_geometry(
+            plan,
+            {
+                "matches": [
+                    {"block_id": clean, "word_indices": [0, 1]},
+                    {"block_id": optimum, "word_indices": optimum_words},
+                    {"block_id": used, "word_indices": [6, 7]},
+                ],
+                "supported_words": words,
+            },
+            deadline=time.monotonic() + 30,
+        )
+
+    # The continuation-owned merged token puts the wrapped cell's box on both
+    # baselines, so the legitimate two-line header band has no findings.
+    corrected = observe([2, 3, 5])
+    assert corrected["findings"] == []
+    assert corrected["rows"][0]["cells"][1]["box_pt"] == [311.978, 584.278, 378.888, 606.196]
+    # The pre-fix attribution kept the merged token on line 1 only, which is
+    # the exact false row-alignment mechanism this recovery must prevent.
+    stale = observe([2, 3, 4])
+    assert [row["code"] for row in stale["findings"]] == ["pdf.table.row.alignment"] * 2
 
 
 def test_wrapped_word_reassembly_requires_an_expected_continuation() -> None:
