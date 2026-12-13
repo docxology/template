@@ -1,5 +1,11 @@
 name: Prepare genuine acceptance document tools
-description: Prepare Source-pinned dynamic Linux builds or exact official macOS document archives, JuliaMono and native readers on the owned hosted runner.
+description: >-
+  Prepare Source-pinned dynamic Linux builds or exact official macOS document
+  archives, JuliaMono and native readers on the owned hosted runner. Linux
+  store-producer callers opt into seeding the pinned Nix store and its
+  registrations through the Actions cache, keyed by the pinned provider
+  manifest, so the genuine source build reuses exact derivations instead of
+  re-rolling substituter availability.
 inputs:
   mode:
     description: Native document prerequisites or converter binaries only; full acceptance uses native.
@@ -23,6 +29,10 @@ inputs:
     description: Exact manifest SHA256 returned by the same-run root-owned preparation producer.
     required: false
     default: ""
+  nix-store-cache:
+    description: Restore and save the pinned Linux Nix document runtime store around preparation; only genuine store-producer jobs enable it.
+    required: false
+    default: "false"
 runs:
   using: composite
   steps:
@@ -36,12 +46,21 @@ runs:
         SOURCE_SHA: ${{ inputs.source-sha }}
         NIX_STORE_SNAPSHOT: ${{ inputs.nix-store-snapshot }}
         NIX_STORE_MANIFEST_SHA256: ${{ inputs.nix-store-manifest-sha256 }}
+        NIX_STORE_CACHE: ${{ inputs.nix-store-cache }}
       run: |
         set -euo pipefail
         case "$PREPARATION_MODE" in
           native|converter) ;;
           *) echo "document preparation mode must be native or converter" >&2; exit 1 ;;
         esac
+        case "$NIX_STORE_CACHE" in
+          true|false) ;;
+          *) echo "nix-store-cache must be true or false" >&2; exit 1 ;;
+        esac
+        if [ "$NIX_STORE_CACHE" = true ] && [ "${RUNNER_OS:-}" != Linux ]; then
+          echo "nix-store-cache is supported only on the Linux store producer" >&2
+          exit 1
+        fi
         provider_root="$GITHUB_WORKSPACE"
         if [ -n "$SOURCE_ROOT" ] || [ -n "$SOURCE_SHA" ]; then
           if [ "$PREPARATION_MODE" != converter ] || [ -z "$SOURCE_ROOT" ] || [[ ! "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
@@ -95,6 +114,14 @@ runs:
           [ "${RUNNER_OS:-}" = Linux ]
           [ -d "$NIX_STORE_SNAPSHOT" ] && [ ! -L "$NIX_STORE_SNAPSHOT" ]
           [[ "$NIX_STORE_MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ ]]
+        fi
+        if [ "$NIX_STORE_CACHE" = true ] && { [ -n "$NIX_STORE_SNAPSHOT" ] || [ -n "$NIX_STORE_MANIFEST_SHA256" ]; }; then
+          echo "A same-run store consumer cannot seed the producer store cache" >&2
+          exit 1
+        fi
+        if [ "$NIX_STORE_CACHE" = true ] && { [ -n "$SOURCE_ROOT" ] || [ -n "$SOURCE_SHA" ]; }; then
+          echo "External converter preparation cannot seed the producer store cache" >&2
+          exit 1
         fi
         echo "mode=$PREPARATION_MODE" >> "$GITHUB_OUTPUT"
         echo "provider-root=$provider_root" >> "$GITHUB_OUTPUT"
@@ -215,6 +242,48 @@ runs:
           sudo -n nix-store --init
         fi
         nix --version
+    - name: Resolve the pinned Nix document runtime cache key
+      id: nix-store-key
+      if: runner.os == 'Linux' && inputs.nix-store-cache == 'true'
+      shell: bash
+      env:
+        PROVIDER_CONFIG_SHA256: ${{ hashFiles('infrastructure/config/native-document-providers.json') }}
+      run: |
+        set -euo pipefail
+        # The complete provider manifest pins the flake lock and every built
+        # body; hashing it keeps the store cache exact to those pins.
+        [[ "$PROVIDER_CONFIG_SHA256" =~ ^[0-9a-f]{64}$ ]]
+        echo "key=nix-doc-runtime-v1-$RUNNER_OS-$PROVIDER_CONFIG_SHA256" >> "$GITHUB_OUTPUT"
+    - name: Admit the disposable Nix store to the cache transport
+      if: runner.os == 'Linux' && inputs.nix-store-cache == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        # The signed package leaves the store and registrations root-owned.
+        # The cache transport is the unprivileged runner, and GNU tar replaces
+        # an existing read-only node only when its parent directory is
+        # writable, so lend it only those disposable trees for the restore.
+        sudo -n chown -R "$(id -u):$(id -g)" /nix/store /nix/var/nix/db
+        sudo -n chmod -R u+w /nix/store /nix/var/nix/db
+    - name: Restore the pinned Linux Nix document runtime store
+      id: nix-store
+      if: runner.os == 'Linux' && inputs.nix-store-cache == 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          /nix/store
+          /nix/var/nix/db
+        key: ${{ steps.nix-store-key.outputs.key }}
+    - name: Return the restored Nix store to root custody
+      if: runner.os == 'Linux' && inputs.nix-store-cache == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        # The same-run snapshot transport admits only a root-owned store with
+        # the signed package's root:nixbld 1775 top directory.
+        sudo -n chown -R root:nixbld /nix/store /nix/var/nix/db
+        sudo -n chmod -R a-w /nix/store
+        sudo -n chmod 1775 /nix/store
     - name: Restore only genuine same-run Linux store preparation DATA
       if: runner.os == 'Linux' && inputs.nix-store-snapshot != ''
       shell: bash
@@ -263,6 +332,30 @@ runs:
           "$PROVIDER_ROOT" "${arguments[@]}"
         echo "$destination" >> "$GITHUB_PATH"
         echo "TEMPLATE_DOCUMENT_PROVIDER_PROVENANCE=$destination/document-provider-provenance.json" >> "$GITHUB_ENV"
+    - name: Lend the prepared Nix store to the cache transport
+      if: runner.os == 'Linux' && inputs.nix-store-cache == 'true' && steps.nix-store.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        # The transport only reads; the genuine preparation already verified
+        # every derivation, build input and executable body.
+        sudo -n chown -R "$(id -u):$(id -g)" /nix/store /nix/var/nix/db
+    - name: Save the pinned Linux Nix document runtime store
+      if: runner.os == 'Linux' && inputs.nix-store-cache == 'true' && steps.nix-store.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          /nix/store
+          /nix/var/nix/db
+        key: ${{ steps.nix-store-key.outputs.key }}
+    - name: Return the prepared Nix store to root custody
+      if: always() && runner.os == 'Linux' && inputs.nix-store-cache == 'true' && steps.nix-store.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        sudo -n chown -R root:nixbld /nix/store /nix/var/nix/db
+        sudo -n chmod 1775 /nix/store
     - name: Retain original failed provider command diagnostics
       if: failure() && runner.os == 'Linux' && steps.document-providers.outcome == 'failure' && steps.document-providers.outputs.diagnostics-directory != ''
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
