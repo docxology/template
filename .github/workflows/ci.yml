@@ -123,7 +123,9 @@ jobs:
     runs-on: ubuntu-24.04
     # Preparation DATA only: the genuine nix source-build fallback on
     # substituter misses measures up to the 14400s preparation budget plus
-    # bounded snapshot capture and upload.
+    # bounded snapshot capture and upload. The pinned /nix/store Actions cache
+    # seeds the exact derivations so a warm job reuses them instead of
+    # re-rolling substituter availability.
     timeout-minutes: 300
     outputs:
       snapshot-id: ${{ steps.snapshot-upload.outputs.artifact-id }}
@@ -141,6 +143,7 @@ jobs:
       - uses: ./.github/actions/setup-acceptance-documents
         with:
           mode: converter
+          nix-store-cache: "true"
       - name: Capture the actual root-owned complete store and trust metadata
         id: snapshot
         shell: bash

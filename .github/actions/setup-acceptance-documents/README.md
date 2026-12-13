@@ -96,8 +96,19 @@ Its key binds OS, architecture, validated mode, manifest and preparation sources
 Every reuse checks complete bounded physical archive bytes and its selected
 member: official archives retain their exact compressed SHA-256/length; Linux
 members must equal the exact Source binary pins. Corruption blocks preparation.
-Extracted tools, runtime Nix closure, TeX trees, fonts, environments, build
-receipts and test outcomes are not cached as acceptance results.
+
+Linux store-producer callers opt into `nix-store-cache: "true"`, which restores
+the pinned `/nix/store` and its complete `/nix/var/nix/db` registrations from the
+Actions cache after the package install and before the genuine preparation. The
+key is `nix-doc-runtime-v1-<runner.os>-<provider-manifest SHA-256>`, so the pinned
+flake lock and every build/body pin select the exact store. The cache is saved
+only after that preparation succeeds; every reuse still evaluates and verifies
+the Source pins, derivations and executable bodies. The disposable store is
+root-owned, so the action lends it to the unprivileged cache transport and
+returns it to `root:nixbld` custody before preparation and snapshot capture.
+Extracted tools, TeX trees, fonts, environments, build receipts and test
+outcomes are not cached as acceptance results; the store cache is preparation
+DATA, never an acceptance result.
 
 `native_document_preparation` retains command stdout/signed exits, frozen
 inputs, recursive derivations, runtime closure and actual selected/prepared
