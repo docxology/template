@@ -118,6 +118,18 @@ def test_exact_budget_validation(field, value):
         LiveSettings("model", **{field: value})
 
 
+def test_literature_request_budget_admits_the_measured_pinned_generation() -> None:
+    """The pinned 1.7b model needed 99.66 s of eval time for 1024 tokens; 60 s aborted extraction."""
+    settings = LiveSettings("model")
+    assert settings.timeout_seconds == 240
+    assert settings.timeout_seconds >= 99.66 + 60
+    assert settings.timeout_seconds < settings.run_timeout_seconds
+    # The local-model API ceiling still bounds one call.
+    assert LiveSettings("model", timeout_seconds=600).timeout_seconds == 600
+    with pytest.raises(LiteratureFailed):
+        LiveSettings("model", timeout_seconds=601)
+
+
 @pytest.mark.parametrize("raw", ['{"a":1,"a":2}', '{"x":NaN}', 'prefix {"x":1}', "{"])
 def test_strict_json_rejects_ambiguous_provider_outputs(raw):
     with pytest.raises(LiteratureFailed):
@@ -478,7 +490,7 @@ def test_client_challenge_requires_complete_signature_and_html_media_type(tmp_pa
     assert metadata["requested_url"] == metadata["final_url"] == httpserver.url_for("/client-challenge")
     assert metadata["content_type"] == media_type and metadata["redirects"] == []
     assert execution["returncode"] == (75 if missing is None else 0)
-    assert execution["deadline_seconds"] == 60 and not execution["timed_out"]
+    assert execution["deadline_seconds"] == 240 and not execution["timed_out"]
     if missing is None:
         assert metadata["status"] == "blocked" and "JavaScript client challenge" in metadata["diagnostic"]
         assert dict(metadata["response_headers"])["X-Controlled-Challenge"] == "retained-body-replay"
