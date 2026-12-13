@@ -19,13 +19,16 @@ routine infrastructure smoke selects converter and separately prepares its
 declared readers and TeX. Ordinary project cells explicitly select native for EDA and
 converter elsewhere, according to their actual source-declared tests.
 
-Cache only complete document/font/TeX archives, with OS, architecture, validated
-mode, manifest and preparation source identities in the key. macOS document
-archives retain exact official compressed length/SHA-256 pins. Linux archives
-contain one unchanged executable member whose complete body must equal the
-Source manifest's binary length/SHA-256; compression and worker JSON are not
-authenticity. Validate bounded physical archives and members before every use.
-Cached data cannot supply test outcomes or acceptance.
+Cache only complete document/font/TeX archives, and for opted-in Linux store
+producers the exact pinned Nix store plus its registrations, with OS,
+architecture, validated mode, manifest and preparation source identities in the
+key. macOS document archives retain exact official compressed length/SHA-256
+pins. Linux archives contain one unchanged executable member whose complete body
+must equal the Source manifest's binary length/SHA-256; compression and worker
+JSON are not authenticity. Validate bounded physical archives and members before
+every use. The store cache is restored before the genuine preparation and saved
+only after it succeeds; every reuse still verifies the pins, derivations and
+executable bodies. Cached data cannot supply test outcomes or acceptance.
 
 Run `actionlint` after edits and retain genuine failed preparation diagnostics.
 See [README.md](README.md) for usage.
