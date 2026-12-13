@@ -7,7 +7,7 @@ import json
 import shutil
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +21,7 @@ from infrastructure.reporting.native_format_browser_replay import replay_browser
 from infrastructure.reporting.native_format_browser_semantic_controls import alpha_figure_bytes, mutate_html
 from infrastructure.reporting.native_format_content_contracts import (
     NativeContentContract,
+    SemanticContentContract,
     semantic_content_contract_from_ast,
 )
 from infrastructure.reporting.native_format_observer_dispatch import _chrome
@@ -49,6 +50,28 @@ SOURCE = (
     b"![Invented alpha pixels](alpha.png)\n\n![Repeated alpha pixels](alpha.png)\n"
 )
 
+FIGURES = (
+    "file_inventory",
+    "schema_overview",
+    "provenance_flow",
+    "quality_gate",
+    "checksum_verification",
+)
+
+SURVIVAL_SOURCE = (
+    b"# Data provenance\n\n"
+    b"The inventory is reported in @sec:schema, the file map in [@fig:file_inventory], "
+    b"the schema in [@fig:schema_overview], provenance in [@fig:provenance_flow], "
+    b"quality gates in [@fig:quality_gate], and checksums in [@fig:checksum_verification].\n\n"
+    b"![File inventory](../output/figures/file_inventory.png){#fig:file_inventory}\n\n"
+    b"![Schema overview](../output/figures/schema_overview.png){#fig:schema_overview}\n\n"
+    b"![Provenance flow](../output/figures/provenance_flow.png){#fig:provenance_flow}\n\n"
+    b"![Quality gate](../output/figures/quality_gate.png){#fig:quality_gate}\n\n"
+    b"![Checksum verification](../output/figures/checksum_verification.png){#fig:checksum_verification}\n\n"
+    b"## Schema {#sec:schema}\n\n"
+    b"The dataset follows the FAIR principles [@wilkinson2016fair].\n"
+)
+
 
 def _refused_before_custody(reason: str, replay: Callable[[], object]) -> None:
     """Tampered DATA is refused for its own reason, not for absent custody."""
@@ -66,6 +89,50 @@ def _parse(source: Path, *, html: Path | None = None) -> bytes:
     assert result.returncode == result.original_returncode == 0
     assert not result.timed_out and not result.custody_refused
     return result.stdout.encode()
+
+
+def _parse_projected(source: Path) -> bytes:
+    """Parse the canonical filtered HTML projection: crossrefs become Link anchors."""
+    from infrastructure.rendering._pandoc_filters import combined_html_lua_filters
+
+    pandoc = shutil.which("pandoc")
+    assert pandoc, "actual source parser is required"
+    crossref = shutil.which("pandoc-crossref")
+    if crossref is None:
+        pytest.skip("pandoc-crossref not available on PATH")
+    rendering = Path(__file__).resolve().parents[3] / "infrastructure" / "rendering"
+    args = [pandoc, str(source), "--from=markdown+tex_math_dollars+raw_tex+header_attributes", "--to=json"]
+    for filter_path in combined_html_lua_filters(rendering, has_crossref=True):
+        args.extend(["--lua-filter", str(filter_path)])
+    args.extend(["--filter", crossref, "--metadata=linkReferences=true"])
+    result = run_bounded_subprocess(args, cwd=source.parent, env=build_bounded_env(), timeout=30)
+    assert result.returncode == result.original_returncode == 0
+    assert not result.timed_out and not result.custody_refused
+    return result.stdout.encode()
+
+
+def _nodes(value: Any) -> Iterator[dict[str, Any]]:
+    if isinstance(value, dict):
+        yield value
+        for child in value.values():
+            yield from _nodes(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _nodes(child)
+
+
+def _survival_fixture(
+    source_text: bytes, tmp_path: Path
+) -> tuple[tuple[tuple[str, bytes], ...], bytes, bytes, SemanticContentContract]:
+    fixture = tmp_path / "output/readiness/survival"
+    fixture.mkdir(mode=0o700, parents=True, exist_ok=True)
+    source = fixture / "source.md"
+    source.write_bytes(source_text)
+    sources = ((source.relative_to(tmp_path).as_posix(), source_text),)
+    original = _parse(source)
+    projected_ast = _parse_projected(source)
+    projected = semantic_content_contract_from_ast("invented:html", sources, projected_ast)
+    return sources, original, projected_ast, projected
 
 
 def test_actual_source_census_retains_unknown_descendants_and_footnotes(tmp_path: Path) -> None:
