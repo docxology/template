@@ -1148,7 +1148,9 @@ jobs:
     runs-on: ubuntu-24.04
     # The genuine nix source-build fallback (substituter misses) measures up
     # to the 14400s preparation budget plus snapshot capture and upload, so
-    # the job clock must contain it.
+    # the job clock must contain it. The pinned /nix/store Actions cache seeds
+    # the exact derivations so a warm job reuses them instead of re-rolling
+    # substituter availability.
     timeout-minutes: 300
     outputs:
       snapshot-id: ${{ steps.snapshot-upload.outputs.artifact-id }}
@@ -1167,6 +1169,7 @@ jobs:
       - uses: ./.github/actions/setup-acceptance-documents
         with:
           mode: converter
+          nix-store-cache: "true"
       - name: Capture the actual root-owned complete store and trust metadata
         id: snapshot
         shell: bash
