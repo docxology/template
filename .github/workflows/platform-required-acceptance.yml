@@ -714,15 +714,16 @@ jobs:
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   auxiliary-original:
-    needs: auxiliary-plan
+    needs: [auxiliary-plan, native-linux-documents]
     name: auxiliary-original (${{ matrix.cell }})
     strategy:
       fail-fast: false
       max-parallel: 8
       matrix: ${{ fromJSON(needs.auxiliary-plan.outputs.matrix) }}
     runs-on: ubuntu-24.04
-    # Cold document preparation took 93 minutes. The auxiliary command retains
-    # its 30-minute limit, with time for other setup and evidence retention.
+    # The same-run Linux document store replaces the 93-minute cold runtime
+    # build. The auxiliary command retains its 30-minute limit, with time for
+    # other setup and evidence retention.
     timeout-minutes: ${{ matrix.formal && 170 || 150 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -753,7 +754,39 @@ jobs:
           rm -r -- "$auxiliary_build_cache"
       - uses: ./.github/actions/setup-meta-provider
       - uses: ./.github/actions/setup-docs-lint
+      - name: Verify the exact same-attempt Linux preparation artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SNAPSHOT_ID: ${{ needs.native-linux-documents.outputs.snapshot-id }}
+          SNAPSHOT_SHA256: ${{ needs.native-linux-documents.outputs.snapshot-sha256 }}
+          SNAPSHOT_MANIFEST_SHA256: ${{ needs.native-linux-documents.outputs.manifest-sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SNAPSHOT_ID" =~ ^[1-9][0-9]{0,18}$ ]]
+          [[ "$SNAPSHOT_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$SNAPSHOT_MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          test ! -e "$RUNNER_TEMP/template-native-linux-store"
+          test ! -L "$RUNNER_TEMP/template-native-linux-store"
+          gh api --hostname github.com "repos/$GITHUB_REPOSITORY/actions/artifacts/$SNAPSHOT_ID" |
+            jq -e '
+              (.id | tostring) == env.SNAPSHOT_ID
+              and .name == ("required-native-linux-store-" + env.GITHUB_SHA + "-" + env.GITHUB_RUN_ID + "-" + env.GITHUB_RUN_ATTEMPT)
+              and .digest == ("sha256:" + env.SNAPSHOT_SHA256)
+              and .expired == false
+              and (.workflow_run.id | tostring) == env.GITHUB_RUN_ID
+              and (.workflow_run.repository_id | tostring) == env.GITHUB_REPOSITORY_ID
+              and .workflow_run.head_sha == env.GITHUB_SHA'
+      - name: Retrieve only the admitted same-attempt Linux preparation
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.native-linux-documents.outputs.snapshot-id }}
+          path: ${{ runner.temp }}/template-native-linux-store
+          digest-mismatch: error
       - uses: ./.github/actions/setup-acceptance-documents
+        with:
+          nix-store-snapshot: ${{ format('{0}/template-native-linux-store', runner.temp) }}
+          nix-store-manifest-sha256: ${{ needs.native-linux-documents.outputs.manifest-sha256 }}
       - name: Prepare source-locked browser math dependencies
         run: .venv/bin/python -m infrastructure.reporting.native_dependency_preparation --repo-root .
       - name: Prepare pinned formal tools
@@ -1344,7 +1377,7 @@ jobs:
           retention-days: 30
 
   complete:
-    needs: [root-original, common-original, auxiliary-original, native-plan, native-original-cell]
+    needs: [root-original, common-original, auxiliary-original, native-plan, native-original-cell, native-linux-documents]
     if: always() && !cancelled()
     runs-on: ubuntu-24.04
     timeout-minutes: 320
@@ -1377,7 +1410,39 @@ jobs:
         with:
           name: required-source-auxiliary-darwin
           path: output/readiness/auxiliary-darwin
+      - name: Verify the exact same-attempt Linux preparation artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SNAPSHOT_ID: ${{ needs.native-linux-documents.outputs.snapshot-id }}
+          SNAPSHOT_SHA256: ${{ needs.native-linux-documents.outputs.snapshot-sha256 }}
+          SNAPSHOT_MANIFEST_SHA256: ${{ needs.native-linux-documents.outputs.manifest-sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SNAPSHOT_ID" =~ ^[1-9][0-9]{0,18}$ ]]
+          [[ "$SNAPSHOT_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$SNAPSHOT_MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          test ! -e "$RUNNER_TEMP/template-native-linux-store"
+          test ! -L "$RUNNER_TEMP/template-native-linux-store"
+          gh api --hostname github.com "repos/$GITHUB_REPOSITORY/actions/artifacts/$SNAPSHOT_ID" |
+            jq -e '
+              (.id | tostring) == env.SNAPSHOT_ID
+              and .name == ("required-native-linux-store-" + env.GITHUB_SHA + "-" + env.GITHUB_RUN_ID + "-" + env.GITHUB_RUN_ATTEMPT)
+              and .digest == ("sha256:" + env.SNAPSHOT_SHA256)
+              and .expired == false
+              and (.workflow_run.id | tostring) == env.GITHUB_RUN_ID
+              and (.workflow_run.repository_id | tostring) == env.GITHUB_REPOSITORY_ID
+              and .workflow_run.head_sha == env.GITHUB_SHA'
+      - name: Retrieve only the admitted same-attempt Linux preparation
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.native-linux-documents.outputs.snapshot-id }}
+          path: ${{ runner.temp }}/template-native-linux-store
+          digest-mismatch: error
       - uses: ./.github/actions/setup-native-installed-readiness
+        with:
+          nix-store-snapshot: ${{ format('{0}/template-native-linux-store', runner.temp) }}
+          nix-store-manifest-sha256: ${{ needs.native-linux-documents.outputs.manifest-sha256 }}
       - name: Require the complete native cell union before any admission
         # This names-only precheck precedes independent authenticated admission.
         env:
