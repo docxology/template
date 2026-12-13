@@ -237,6 +237,24 @@ def test_specialized_negative_controls_execute_actual_checkers(gate: str) -> Non
     assert negative_control(Path.cwd(), gate) == 23
 
 
+def test_local_review_budget_admits_the_measured_pinned_generation() -> None:
+    """The pinned 1024-token review measured 116.08 s; the gate must not time out on that margin."""
+    from infrastructure.project.public_acceptance_auxiliary_native import (
+        LOCAL_REVIEW_TIMEOUT_SECONDS,
+        local_review_settings,
+    )
+
+    measured_seconds = 116.08
+    settings = local_review_settings(1514)
+    assert settings == {"timeout_seconds": 240, "num_predict": 1024, "seed": 0, "temperature": 0.0}
+    assert settings["timeout_seconds"] >= measured_seconds + 60
+    assert LOCAL_REVIEW_TIMEOUT_SECONDS == 240
+    # A larger caller budget cannot stretch one generation past the measured ceiling.
+    assert local_review_settings(10_000)["timeout_seconds"] == LOCAL_REVIEW_TIMEOUT_SECONDS
+    # A tighter caller budget is still respected exactly.
+    assert local_review_settings(90)["timeout_seconds"] == 90
+
+
 def test_unselected_model_and_docker_image_are_blocked_without_acquisition(tmp_path: Path) -> None:
     from infrastructure.project.public_acceptance_auxiliary_native import native_execution
     from infrastructure.project.public_acceptance_auxiliary_worker import MissingAuxiliaryProvider
