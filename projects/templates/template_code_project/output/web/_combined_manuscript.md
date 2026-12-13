@@ -532,7 +532,7 @@ Performance benchmarking spans problem dimensions $d \in \{1, 2, 5\}$, from the 
 - **Python**: 3.14.10
 - **NumPy**: 2.5.5
 - **Platform**: Linux x86_64
-- **Generated**: 2026-12-13T05:39:53Z
+- **Generated**: 2026-12-13T13:25:38Z
 
 ## Pipeline ordering
 
