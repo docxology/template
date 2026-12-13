@@ -1,8 +1,8 @@
 Invariants for Literature Search Coverage Dashboard
 ===================================================
-generated:    2026-12-13T05:39:53Z
+generated:    2026-12-13T13:25:38Z
 project:      template_search_project
-git rev:      d5b282924
+git rev:      5d456bd22
 git status:   dirty (uncommitted changes)
 
 summary:      8/8 passed, 0 failed
