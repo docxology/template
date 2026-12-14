@@ -110,6 +110,15 @@ Extracted tools, TeX trees, fonts, environments, build receipts and test
 outcomes are not cached as acceptance results; the store cache is preparation
 DATA, never an acceptance result.
 
+The same-run store artifact is scoped to the verified replay closure: the pinned
+provider outputs, every declared output of their derivations (preparation
+resolves and reads the plan's freeze output, which has no Refs edge) and the
+producer's fetched sources. It still carries the complete producer registration
+database, so every excluded build-only path stays attested by its genuine
+registered NAR hash. Restore recomputes `closure(roots)` from that complete
+database and fails closed unless the transported NARs and their registrations
+match exactly.
+
 `native_document_preparation` retains command stdout/signed exits, frozen
 inputs, recursive derivations, runtime closure and actual selected/prepared
 paths in the fresh preparation directory. Its
