@@ -61,10 +61,13 @@ are preparation inputs, never accepted runtime results.
 
 Ordinary CI runs actionlint, lint/types and Source-derived selection before one
 `prepare-linux-documents` producer. Its 75-minute envelope includes the genuine
-Source-pinned converter build, complete root-owned Nix store capture and upload.
+Source-pinned converter build, root-owned replay-closure capture (pinned outputs,
+every declared derivation output and fetched sources) with the complete
+registration database, and upload.
 Infrastructure smoke and document-consuming contract jobs retrieve that exact
-same-run artifact ID and manifest SHA-256. They restore original store
-registrations and trust metadata, then reverify the Source, run, attempt, signed
+same-run artifact ID and manifest SHA-256. They restore the transported replay
+closure plus its original complete registrations and trust metadata, then
+reverify the Source, run, attempt, signed
 client, compiler/dependency closure and executable-body pins before consumption.
 The snapshot is preparation DATA, never a cached test result or acceptance.
 The producer and every consumer remain blocking in `CI Gate`; neither a missing

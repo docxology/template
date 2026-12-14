@@ -5,6 +5,15 @@ ultimate flags and CA metadata. Never merge registrations or invent trust.
 Only a fresh root-owned store and the exact producer Source/run/client may
 consume a snapshot. The caller bounds this privileged operation to 900 seconds.
 Normal document preparation must still evaluate, build and verify its pins.
+
+``--scope replay`` transports only ``closure(roots)``: the pinned provider
+outputs, every declared output of their derivations (preparation dereferences
+the plan's freeze output, which has no Refs edge) and the producer's fetched
+sources, as manifest schema v2, while carrying the complete registration
+database so excluded build-only paths stay attested by their genuine registered
+NAR hashes.
+``--scope full`` (the default) transports the complete store as schema v1.
+Restore accepts both schema versions.
 """
 
 from __future__ import annotations
@@ -33,6 +42,16 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
 SCHEMA = "template-same-run-nix-store/v1"
+SCHEMA_REPLAY = "template-same-run-nix-store/v2"
+ROOT_FIELDS = (
+    "output",
+    "plan_output",
+    "compiler_output",
+    "derivation",
+    "compiler_derivation",
+    "plan_derivation",
+)
+DERIVATION_FIELDS = ("derivation", "compiler_derivation", "plan_derivation")
 DB = Path("/nix/var/nix/db")
 STORE = Path("/nix/store")
 CHUNK = 1024 * 1024
@@ -208,7 +227,163 @@ def _entry(path: Path) -> dict[str, Any]:
     return {"file": path.name, "size": path.stat().st_size, "sha256": _sha(path)}
 
 
-def capture(directory: Path, store_binary: Path, binding: dict[str, Any]) -> dict[str, Any]:
+def _closure(database: Path, roots: list[str]) -> list[str]:
+    """Return the sorted Refs closure of registered roots from the genuine DB."""
+    with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True) as connection:
+        connection.execute("PRAGMA trusted_schema=OFF")
+        registered = dict(connection.execute("SELECT path,id FROM ValidPaths"))
+        references: dict[int, list[int]] = {}
+        for referrer, reference in connection.execute("SELECT referrer,reference FROM Refs"):
+            references.setdefault(referrer, []).append(reference)
+    identifiers = {identifier: path for path, identifier in registered.items()}
+    pending = []
+    for root in roots:
+        if root not in registered:
+            raise ValueError(f"snapshot replay root is not registered: {root}")
+        pending.append(registered[root])
+    reached: set[int] = set()
+    while pending:
+        identifier = pending.pop()
+        if identifier in reached:
+            continue
+        if identifier not in identifiers:
+            raise ValueError("snapshot registration references an unknown path")
+        reached.add(identifier)
+        pending.extend(reference for reference in references.get(identifier, ()) if reference not in reached)
+    return sorted(identifiers[identifier] for identifier in reached)
+
+
+def _provider_pins(binding: dict[str, Any]) -> dict[str, str]:
+    from infrastructure.reporting.native_document_provider_contracts import PIN_SOURCE, select_document_provider
+
+    content = (ROOT / PIN_SOURCE).read_bytes()
+    if hashlib.sha256(content).hexdigest() != binding["source_inputs"][PIN_SOURCE]:
+        raise ValueError("document provider pins changed during snapshot custody")
+    build = select_document_provider(content, {"system": "Linux", "machine": "x86_64"})["build"]
+    return {field: build[field] for field in ROOT_FIELDS}
+
+
+def _derivation_outputs(database: Path, derivations: list[str]) -> list[str]:
+    """Return every declared output of the pinned derivations.
+
+    Nix registers each derivation output as its own store path and the Refs
+    graph carries no derivation -> output edge, so a runtime dereference of a
+    sibling output (the plan's freeze file) is otherwise outside closure(roots).
+    """
+    outputs: set[str] = set()
+    with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True) as connection:
+        connection.execute("PRAGMA trusted_schema=OFF")
+        identifiers = dict(connection.execute("SELECT path,id FROM ValidPaths"))
+        for derivation in derivations:
+            if derivation not in identifiers:
+                raise ValueError(f"snapshot replay derivation is not registered: {derivation}")
+            declared = [
+                path
+                for (path,) in connection.execute(
+                    "SELECT path FROM DerivationOutputs WHERE drv=? AND path IS NOT NULL AND path != '' ORDER BY id",
+                    (identifiers[derivation],),
+                )
+            ]
+            if not declared:
+                raise ValueError(f"snapshot replay derivation declares no registered output: {derivation}")
+            outputs.update(declared)
+    if any(not STORE_PATH.fullmatch(path) for path in outputs):
+        raise ValueError("snapshot replay derivation output is unsafe")
+    return sorted(outputs)
+
+
+def _replay_roots(database: Path, pins: dict[str, str]) -> list[str]:
+    """Pinned pins, every declared derivation output and the fetched sources."""
+    seed = {pins[field] for field in ROOT_FIELDS}
+    seed.update(_derivation_outputs(database, [pins[field] for field in DERIVATION_FIELDS]))
+    reached = set(_closure(database, sorted(seed)))
+    with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True) as connection:
+        connection.execute("PRAGMA trusted_schema=OFF")
+        sources = [
+            path
+            for (path,) in connection.execute(
+                "SELECT path FROM ValidPaths WHERE deriver IS NULL AND path NOT LIKE '%.drv' ORDER BY path"
+            )
+            if path not in reached
+        ]
+    roots = sorted(seed | set(sources))
+    if any(not STORE_PATH.fullmatch(root) for root in roots):
+        raise ValueError("snapshot replay roots are unsafe")
+    return roots
+
+
+def _manifest(
+    directory: Path,
+    binding: dict[str, Any],
+    database: dict[str, Any],
+    entries: list[dict[str, Any]],
+    roots: list[str] | None,
+) -> dict[str, Any]:
+    manifest: dict[str, Any] = {
+        "schema": SCHEMA if roots is None else SCHEMA_REPLAY,
+        "binding": binding,
+        "database": _entry(directory / "database.sqlite"),
+        "schema_file": _entry(directory / "schema"),
+        "database_logical_sha256": database["logical_sha256"],
+        "paths": entries,
+    }
+    if roots is not None:
+        manifest["roots"] = roots
+    return manifest
+
+
+def _filtered_database(source: Path, destination: Path, paths: list[str]) -> None:
+    """Copy the complete registrations and drop paths outside the replay closure."""
+    _backup(source, destination, standalone=True)
+    keep = set(paths)
+    with sqlite3.connect(destination) as connection:
+        connection.execute("PRAGMA trusted_schema=OFF")
+        rows = connection.execute("SELECT id,path FROM ValidPaths").fetchall()
+        missing = keep - {path for _identifier, path in rows}
+        if missing:
+            raise ValueError("snapshot replay path is not registered in the genuine database")
+        dropped = sorted({identifier for identifier, path in rows if path not in keep})
+        with connection:
+            connection.executemany(
+                "DELETE FROM Refs WHERE referrer=? OR reference=?",
+                ((identifier, identifier) for identifier in dropped),
+            )
+            connection.executemany(
+                "DELETE FROM DerivationOutputs WHERE drv=?", ((identifier,) for identifier in dropped)
+            )
+            connection.executemany("DELETE FROM ValidPaths WHERE id=?", ((identifier,) for identifier in dropped))
+        if [path for (path,) in connection.execute("SELECT path FROM ValidPaths ORDER BY path")] != paths:
+            raise ValueError("snapshot replay registrations differ from the replay closure")
+        if connection.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+            raise ValueError("snapshot replay database integrity failed")
+        if connection.execute("PRAGMA foreign_key_check").fetchall():
+            raise ValueError("snapshot replay database references are incomplete")
+
+
+def _verify_registration(manifest: dict[str, Any], database: dict[str, Any], stage: Path) -> Path:
+    """Return the genuine registration database the consumer may apply."""
+    expected = [(entry["path"], "sha256:" + entry["nar_sha256"], entry["nar_size"]) for entry in manifest["paths"]]
+    if database["logical_sha256"] != manifest["database_logical_sha256"]:
+        raise ValueError("snapshot database differs from its genuine producer registration")
+    if manifest["schema"] == SCHEMA:
+        if database["paths"] != expected:
+            raise ValueError("snapshot NAR roster differs from its complete genuine database")
+        return stage / "database.sqlite"
+    reached = _closure(stage / "database.sqlite", manifest["roots"])
+    if reached != [path for path, _nar_hash, _nar_size in expected]:
+        raise ValueError("snapshot replay payload differs from closure(roots) in its complete genuine database")
+    registered = {path: (nar_hash, nar_size) for path, nar_hash, nar_size in database["paths"]}
+    for path, nar_hash, nar_size in expected:
+        if registered.get(path) != (nar_hash, nar_size):
+            raise ValueError("snapshot replay path differs from its genuine registration")
+    filtered = stage / "replay.sqlite"
+    _filtered_database(stage / "database.sqlite", filtered, reached)
+    return filtered
+
+
+def capture(directory: Path, store_binary: Path, binding: dict[str, Any], *, scope: str = "full") -> dict[str, Any]:
+    if scope not in {"full", "replay"}:
+        raise ValueError("snapshot capture scope is unsupported")
     uid, gid = int(os.environ["SUDO_UID"]), int(os.environ["SUDO_GID"])
     if uid <= 0 or gid < 0:
         raise ValueError("snapshot requires the actual non-root caller identity")
@@ -221,8 +396,16 @@ def capture(directory: Path, store_binary: Path, binding: dict[str, Any]) -> dic
         database = _db_info(directory / "database.sqlite")
         if not database["paths"]:
             raise ValueError("snapshot refuses an empty producer store")
+        roots: list[str] | None = None
+        registered = database["paths"]
+        if scope == "replay":
+            roots = _replay_roots(directory / "database.sqlite", _provider_pins(binding))
+            reached = set(_closure(directory / "database.sqlite", roots))
+            registered = [row for row in database["paths"] if row[0] in reached]
+            if len(registered) != len(reached):
+                raise ValueError("snapshot replay closure differs from its genuine registrations")
         entries = []
-        for ordinal, (path, nar_hash, nar_size) in enumerate(database["paths"]):
+        for ordinal, (path, nar_hash, nar_size) in enumerate(registered):
             if not STORE_PATH.fullmatch(path) or type(nar_size) is not int or nar_size <= 0:
                 raise ValueError("snapshot has an unsafe or incomplete registered path")
             payload = directory / f"path-{ordinal:05d}.nar.gz"
@@ -247,19 +430,15 @@ def capture(directory: Path, store_binary: Path, binding: dict[str, Any]) -> dic
             entries.append({**_entry(payload), "path": path, "nar_sha256": digest.hexdigest(), "nar_size": size})
         if _db_info(DB / "db.sqlite")["logical_sha256"] != database["logical_sha256"]:
             raise ValueError("producer registrations changed during snapshot custody")
-        manifest = {
-            "schema": SCHEMA,
-            "binding": binding,
-            "database": _entry(directory / "database.sqlite"),
-            "schema_file": _entry(directory / "schema"),
-            "database_logical_sha256": database["logical_sha256"],
-            "paths": entries,
-        }
+        manifest = _manifest(directory, binding, database, entries, roots)
         (directory / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
     # Freeze the producer authority before any file becomes caller-writable.
     result = {
         "manifest_sha256": _sha(directory / "manifest.json"),
+        "scope": scope,
         "registered_paths": len(entries),
+        "producer_registered_paths": len(database["paths"]),
+        "excluded_paths": len(database["paths"]) - len(entries),
         "nar_bytes": sum(entry["nar_size"] for entry in entries),
         "preparation_DATA_only": True,
     }
@@ -297,7 +476,10 @@ def validate_manifest(content: bytes, expected_sha256: str, binding: dict[str, A
         raise ValueError("snapshot manifest differs from the same-run producer output")
     manifest = json.loads(content, object_pairs_hook=_object)
     fields = {"schema", "binding", "database", "schema_file", "database_logical_sha256", "paths"}
-    if type(manifest) is not dict or set(manifest) != fields or manifest["schema"] != SCHEMA:
+    if type(manifest) is not dict or manifest.get("schema") not in {SCHEMA, SCHEMA_REPLAY}:
+        raise ValueError("snapshot has an unknown or incomplete closed schema")
+    replay = manifest["schema"] == SCHEMA_REPLAY
+    if set(manifest) != fields | ({"roots"} if replay else set()):
         raise ValueError("snapshot has an unknown or incomplete closed schema")
     if manifest["binding"] != binding:
         raise ValueError("snapshot differs from the exact Source, run, attempt, client or provider inputs")
@@ -319,6 +501,17 @@ def validate_manifest(content: bytes, expected_sha256: str, binding: dict[str, A
             raise ValueError("snapshot NAR size is not positive and finite")
         if not re.fullmatch(r"[0-9a-f]{64}", str(entry["nar_sha256"])):
             raise ValueError("snapshot NAR lacks complete content custody")
+    if replay:
+        roots = manifest["roots"]
+        if type(roots) is not list or not 0 < len(roots) <= 1000:
+            raise ValueError("snapshot replay requires a finite root set")
+        previous_root = ""
+        for root in roots:
+            if not isinstance(root, str) or not STORE_PATH.fullmatch(root) or root <= previous_root:
+                raise ValueError("snapshot replay roots are unsafe, duplicated or unordered")
+            previous_root = root
+        if not set(roots) <= {entry["path"] for entry in entries}:
+            raise ValueError("snapshot replay root lies outside its transported closure")
     for key, name in (("database", "database.sqlite"), ("schema_file", "schema")):
         if (
             type(manifest[key]) is not dict
@@ -409,11 +602,8 @@ def restore(
     stage = DB.parent / ("template-nix-snapshot-" + uuid.uuid4().hex)
     manifest = seal_snapshot(directory, stage, expected_sha256, binding)
     database = _db_info(stage / "database.sqlite")
-    expected_paths = [
-        (entry["path"], "sha256:" + entry["nar_sha256"], entry["nar_size"]) for entry in manifest["paths"]
-    ]
-    if database["paths"] != expected_paths or database["logical_sha256"] != manifest["database_logical_sha256"]:
-        raise ValueError("snapshot NAR roster differs from its complete genuine database")
+    applied = _verify_registration(manifest, database, stage)
+    applied_logical_sha256 = _db_info(applied)["logical_sha256"]
     with _store_lock():
         current = _db_info(DB / "db.sqlite")
         if (
@@ -450,14 +640,19 @@ def restore(
             if size != entry["nar_size"] or digest.hexdigest() != entry["nar_sha256"]:
                 raise ValueError("snapshot decoded NAR differs from its genuine registration")
             _canonical_metadata(Path(entry["path"]))
-        _backup(stage / "database.sqlite", DB / "db.sqlite", standalone=False)
-        if _db_info(DB / "db.sqlite")["logical_sha256"] != database["logical_sha256"]:
+        _backup(applied, DB / "db.sqlite", standalone=False)
+        if _db_info(DB / "db.sqlite")["logical_sha256"] != applied_logical_sha256:
             raise ValueError("snapshot restoration changed genuine registration or trust metadata")
     subprocess.run([str(nix), *_NIX_OPTIONS, "--store", "local", "store", "verify", "--all"], env=CHILD_ENV, check=True)
     shutil.rmtree(stage)  # Only this process's newly created root-private copy.
+    producer_paths = len(database["paths"])
+    transported = len(manifest["paths"])
     return {
         "manifest_sha256": expected_sha256,
-        "registered_paths": len(expected_paths),
+        "scope": "replay" if manifest["schema"] == SCHEMA_REPLAY else "full",
+        "registered_paths": transported,
+        "producer_registered_paths": producer_paths,
+        "excluded_paths": producer_paths - transported,
         "original_trust_metadata_preserved": True,
         "preparation_DATA_only": True,
     }
@@ -469,6 +664,15 @@ def main() -> None:
     parser.add_argument("directory", type=Path)
     parser.add_argument("--nix-binary", required=True, type=Path)
     parser.add_argument("--manifest-sha256", default="")
+    parser.add_argument(
+        "--scope",
+        choices=("full", "replay"),
+        default="full",
+        help=(
+            "Capture the complete store (full, schema v1) or closure(roots) with complete registrations "
+            "(replay, schema v2)."
+        ),
+    )
     arguments = parser.parse_args()
     nix = arguments.nix_binary.absolute()
     store_binary = _root_store(nix)
@@ -476,10 +680,12 @@ def main() -> None:
     if arguments.operation == "capture":
         if arguments.manifest_sha256:
             parser.error("capture cannot adopt an existing manifest")
-        result = capture(arguments.directory.absolute(), store_binary, binding)
+        result = capture(arguments.directory.absolute(), store_binary, binding, scope=arguments.scope)
     else:
         if not re.fullmatch(r"[0-9a-f]{64}", arguments.manifest_sha256):
             parser.error("restore requires the exact same-run producer manifest SHA-256")
+        if arguments.scope != "full":
+            parser.error("restore derives its scope from the sealed manifest")
         result = restore(arguments.directory.absolute(), arguments.manifest_sha256, nix, store_binary, binding)
     print(json.dumps(result, sort_keys=True))
 
