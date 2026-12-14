@@ -86,7 +86,7 @@ Karat grades map purity fractions to a gold-fineness vocabulary used here as an 
 ## Execution procedure
 
 | Phase | Input | Transformation | Output | Guard |
-|-------|-------|----------------|--------|-------|
+|--------|------------|----------------|------------|----------|
 {{PIPELINE_PHASES_TABLE}}
 
 For each run, the procedure is:

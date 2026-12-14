@@ -102,6 +102,11 @@ def inspect_pdf_table_geometry(
     blockers = []
     extra = scientific_boxes or {}
     for table in plan.tables:
+        # Front-matter/bookend metadata is display material: its text presence
+        # stays observed by presence-only matches, but those unordered cells
+        # cannot witness row/column geometry.
+        if table.get("context") == "bookend":
+            continue
         columns: dict[int, list[tuple[float, float]]] = {}
         previous: tuple[int, float] | None = None
         for row in table["rows"]:

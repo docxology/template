@@ -381,3 +381,24 @@ def test_all_manuscript_tokens_are_generated(tmp_path):
     assert not unresolved, "Manuscript tokens not produced by generate_variables():\n" + "\n".join(
         f"  {{{{{t}}}}}: {files}" for t, files in sorted(unresolved.items())
     )
+
+
+def test_execution_procedure_table_columns_fit_code_identifiers() -> None:
+    """The phase table must leave room for 18-character monospace identifiers.
+
+    ``GoldRefinementConfig`` is ~104.6 pt at 10 pt in the rendered PDF; the
+    text block is 576 pt wide. Both the Input and Output columns need at least
+    112 pt so the identifier cannot cross into the neighbouring column, and
+    Transformation keeps enough room for its prose cells to wrap.
+    """
+    project_root = Path(__file__).resolve().parents[1]
+    for relative in ("manuscript/02_methodology.md", "output/manuscript/02_methodology.md"):
+        lines = (project_root / relative).read_text(encoding="utf-8").splitlines()
+        header = lines.index("| Phase | Input | Transformation | Output | Guard |")
+        separator = [part.strip() for part in lines[header + 1].strip().strip("|").split("|")]
+        assert all(set(part) == {"-"} for part in separator)
+        counts = [len(part) for part in separator]
+        widths = [count / sum(counts) * 576 for count in counts]
+        assert widths[1] >= 112, (relative, widths)
+        assert widths[2] >= 140, (relative, widths)
+        assert widths[3] >= 112, (relative, widths)
