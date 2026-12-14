@@ -718,7 +718,7 @@ jobs:
     name: auxiliary-original (${{ matrix.cell }})
     strategy:
       fail-fast: false
-      max-parallel: 26
+      max-parallel: 8
       matrix: ${{ fromJSON(needs.auxiliary-plan.outputs.matrix) }}
     runs-on: ubuntu-24.04
     # The same-run Linux document store replaces the 93-minute cold runtime
@@ -1235,7 +1235,7 @@ jobs:
     if: ${{ !cancelled() && vars.NATIVE_SHARDING_CELLS == 'true' && needs.native-plan.result == 'success' }}
     strategy:
       fail-fast: false
-      max-parallel: 25
+      max-parallel: 16
       matrix: ${{ fromJSON(needs.native-plan.outputs.matrix) }}
     runs-on: ubuntu-24.04
     # 14,400 s launcher clock plus preparation and transport margin. One project
