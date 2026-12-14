@@ -28,6 +28,9 @@ PDF_POLICY: dict[str, Any] = {
     "schema_version": PDF_ORACLE_SCHEMA,
     "dpi": 150,
     "min_supported_font_pt": 9.0,
+    # Authored \footnotesize tables render at 7.97 pt. They are structural
+    # table cells, not body prose, so they get their own floor.
+    "min_table_font_pt": 7.5,
     "crop_tolerance_pt": 0.5,
     "min_word_luminance_range": 32,
     "min_word_ink_fraction": 0.005,
@@ -53,9 +56,11 @@ def _budget(deadline: float) -> None:
         raise TimeoutError("PDF content/geometry observer exhausted its finite deadline")
 
 
-def _font_floor_violates(word: dict[str, Any]) -> bool:
-    """Apply the body-text floor to the base glyph size, not a superscript minimum."""
-    return bool(word["max_font_pt"] < PDF_POLICY["min_supported_font_pt"])
+def _font_floor_violates(word: dict[str, Any], *, floor: float | None = None) -> bool:
+    """Apply the requested floor to the base glyph size, not a superscript minimum."""
+    if floor is None:
+        floor = PDF_POLICY["min_supported_font_pt"]
+    return bool(word["max_font_pt"] < floor)
 
 
 _PDF_SOURCE_CHAR_TABLE = str.maketrans(
@@ -86,13 +91,23 @@ def _finite_box(value: dict[str, Any], *, allow_zero_width: bool = False) -> tup
     return box  # type: ignore[return-value]
 
 
-def _span(tokens: tuple[str, ...], expected: tuple[str, ...], start: int, deadline: float) -> int | None:
+def _span(
+    tokens: tuple[str, ...],
+    owners: list[int],
+    expected: tuple[str, ...],
+    start: int,
+    deadline: float,
+    *,
+    exclude_words: frozenset[int] | set[int] = frozenset(),
+) -> int | None:
     if not expected:
         raise ValueError("native source block has no tokens")
     for index in range(start, len(tokens) - len(expected) + 1):
         if index % 1024 == 0:
             _budget(deadline)
-        if tokens[index : index + len(expected)] == expected:
+        if tokens[index : index + len(expected)] == expected and exclude_words.isdisjoint(
+            owners[index : index + len(expected)]
+        ):
             return index
     return None
 
@@ -104,32 +119,43 @@ def _match_across_page_break(
     expected: tuple[str, ...],
     start: int,
     deadline: float,
+    *,
+    exclude_words: frozenset[int] | set[int] = frozenset(),
 ) -> tuple[int, list[int]] | None:
     if len(expected) < 6:
         return None
-    best_prefix = min(4, len(expected) // 2)
-    p_start = _span(tokens, expected[:best_prefix], start, deadline)
-    while p_start is not None:
-        split_k = best_prefix
-        # A folio can interrupt a paragraph immediately before its final token,
-        # so the recovery suffix may be one token long. Stopping at
-        # ``len(expected) - 1`` keeps that suffix nonempty.
-        while (
-            split_k < len(expected) - 1
-            and p_start + split_k < len(tokens)
-            and tokens[p_start + split_k] == expected[split_k]
-        ):
-            split_k += 1
-        suffix = expected[split_k:]
-        s_start = _span(tokens, suffix, p_start + split_k, deadline)
-        if (
-            s_start is not None
-            and s_start - (p_start + split_k) <= 180
-            and words[owners[s_start]]["page"] > words[owners[p_start + split_k - 1]]["page"]
-        ):
-            return p_start, owners[p_start : p_start + split_k] + owners[s_start : s_start + len(suffix)]
-        p_start = _span(tokens, expected[:best_prefix], p_start + 1, deadline)
-    return None
+    # A folio can interrupt a paragraph immediately before its final token, so
+    # the recovery suffix may be one token long. Try the longest contiguous
+    # prefix first and keep the candidate whose continuation is nearest: a
+    # punctuation-only prefix (".") also occurs at earlier citation ends, and
+    # the nearest next page's continuation is the actual paragraph break.
+    best: tuple[int, list[int]] | None = None
+    best_gap: int | None = None
+    for prefix_length in range(min(4, len(expected) // 2), 0, -1):
+        prefix = expected[:prefix_length]
+        p_start = _span(tokens, owners, prefix, start, deadline, exclude_words=exclude_words)
+        while p_start is not None:
+            split_k = prefix_length
+            while (
+                split_k < len(expected) - 1
+                and p_start + split_k < len(tokens)
+                and tokens[p_start + split_k] == expected[split_k]
+            ):
+                split_k += 1
+            suffix = expected[split_k:]
+            s_start = _span(tokens, owners, suffix, p_start + split_k, deadline, exclude_words=exclude_words)
+            if s_start is not None:
+                gap = s_start - (p_start + split_k)
+                if (
+                    gap <= 180
+                    and exclude_words.isdisjoint(owners[p_start : p_start + split_k])
+                    and words[owners[s_start]]["page"] > words[owners[p_start + split_k - 1]]["page"]
+                    and (best_gap is None or gap < best_gap)
+                ):
+                    best = (p_start, owners[p_start : p_start + split_k] + owners[s_start : s_start + len(suffix)])
+                    best_gap = gap
+            p_start = _span(tokens, owners, prefix, p_start + 1, deadline, exclude_words=exclude_words)
+    return best
 
 
 def _match_joined_fragment(
@@ -139,6 +165,8 @@ def _match_joined_fragment(
     expected: tuple[str, ...],
     start: int,
     deadline: float,
+    *,
+    exclude_words: frozenset[int] | set[int] = frozenset(),
 ) -> tuple[int, list[int], int] | None:
     """Recover one word split at a line end without a literal hyphen.
 
@@ -192,6 +220,8 @@ def _match_joined_fragment(
             continue
         remainder = len(expected) - k - len(merged)
         if tuple(tokens[after : after + remainder]) != expected[k + len(merged) :]:
+            continue
+        if not exclude_words.isdisjoint(owners[p_start : after + remainder]):
             continue
         # Keep one owner per expected token. The final merged token is the
         # glyph run that continues on the new line, so it carries the
@@ -339,6 +369,11 @@ def inspect_pdf_content(
     matches: list[dict[str, Any]] = []
     required_words: set[int] = set()
     body_required_words: set[int] = set()
+    table_required_words: set[int] = set()
+    # A caption/bookend match is presence-only and does not advance the ordered
+    # cursor. Its claimed words stay unavailable to later ordered blocks so a
+    # table header cannot be satisfied by the caption above it.
+    floating_words: set[int] = set()
     cursor = 0
     for block in contract.blocks:
         _budget(deadline)
@@ -348,7 +383,8 @@ def inspect_pdf_content(
         # the ordered body cursor. Every body block keeps the strict cursor.
         presence_only = block.kind in {"caption", "bookend"}
         search_start = 0 if presence_only else cursor
-        index = _span(norm_tokens, expected_norm, search_start, deadline)
+        exclude_words: frozenset[int] | set[int] = frozenset() if presence_only else floating_words
+        index = _span(norm_tokens, owners, expected_norm, search_start, deadline, exclude_words=exclude_words)
         if index is not None and block.kind.startswith("table:"):
             # A table cell's declared text is a whole extracted-word sequence;
             # matching inside a larger word ("Figure" inside "Figure-quality")
@@ -360,7 +396,14 @@ def inspect_pdf_content(
                     aligned_end >= len(owners) or owners[aligned_end] != owners[aligned_end - 1]
                 ):
                     break
-                index = _span(norm_tokens, expected_norm, index + 1, deadline)
+                index = _span(
+                    norm_tokens,
+                    owners,
+                    expected_norm,
+                    index + 1,
+                    deadline,
+                    exclude_words=exclude_words,
+                )
                 if index is None:
                     break
         if index is not None:
@@ -368,13 +411,29 @@ def inspect_pdf_content(
             token_words = owners[index:end]
             next_cursor = cursor if presence_only else end
         else:
-            joined_hit = _match_joined_fragment(norm_tokens, owners, words, expected_norm, search_start, deadline)
+            joined_hit = _match_joined_fragment(
+                norm_tokens,
+                owners,
+                words,
+                expected_norm,
+                search_start,
+                deadline,
+                exclude_words=exclude_words,
+            )
             if joined_hit is not None:
                 index, token_words, joined_end = joined_hit
                 end = index + len(expected_norm)
                 next_cursor = cursor if presence_only else joined_end
             else:
-                split_hit = _match_across_page_break(norm_tokens, owners, words, expected_norm, search_start, deadline)
+                split_hit = _match_across_page_break(
+                    norm_tokens,
+                    owners,
+                    words,
+                    expected_norm,
+                    search_start,
+                    deadline,
+                    exclude_words=exclude_words,
+                )
                 if split_hit is not None:
                     index, token_words = split_hit
                     end = index + len(expected_norm)
@@ -388,11 +447,24 @@ def inspect_pdf_content(
                                 next_cursor = pos
                                 break
                 else:
-                    earlier = None if presence_only else _span(norm_tokens, expected_norm, 0, deadline)
+                    earlier = (
+                        None
+                        if presence_only
+                        else _span(norm_tokens, owners, expected_norm, 0, deadline, exclude_words=exclude_words)
+                    )
                     if (
                         not presence_only
                         and earlier is None
-                        and _match_across_page_break(norm_tokens, owners, words, expected_norm, 0, deadline) is not None
+                        and _match_across_page_break(
+                            norm_tokens,
+                            owners,
+                            words,
+                            expected_norm,
+                            0,
+                            deadline,
+                            exclude_words=exclude_words,
+                        )
+                        is not None
                     ):
                         earlier = 0
                     findings.append(
@@ -404,8 +476,12 @@ def inspect_pdf_content(
                     continue
         selected = sorted(set(token_words))
         required_words.update(selected)
-        if block.kind not in {"bookend", "footnote"}:
+        if block.kind.startswith("table:"):
+            table_required_words.update(selected)
+        elif block.kind not in {"bookend", "footnote"}:
             body_required_words.update(selected)
+        if presence_only:
+            floating_words.update(selected)
         matches.append(
             {
                 "block_id": block.id,
@@ -442,7 +518,13 @@ def inspect_pdf_content(
                     "min_font_pt": word["min_font_pt"],
                     "fonts": word["fonts"],
                 }
-                if index in body_required_words and _font_floor_violates(word):
+                if index in body_required_words:
+                    floor: float | None = PDF_POLICY["min_supported_font_pt"]
+                elif index in table_required_words:
+                    floor = PDF_POLICY["min_table_font_pt"]
+                else:
+                    floor = None
+                if floor is not None and _font_floor_violates(word, floor=floor):
                     findings.append({"code": "pdf.layout.font", "word_index": index})
                 if word["geometry_supported"]:
                     crop = page_row["crop_box_pt"]

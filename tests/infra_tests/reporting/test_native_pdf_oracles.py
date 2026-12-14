@@ -786,3 +786,135 @@ def test_line_end_hyphen_merge_accepts_alphabetic_continuations(
     )
     oracle = inspect_pdf_content(pdf, rasters, contract, deadline=time.monotonic() + 30)
     assert oracle["findings"] == []
+
+
+def test_page_break_recovery_prefers_the_nearest_continuation() -> None:
+    expected = (".", "Hyperdimensional", "computing", "and", "vector", "symbolic", "architectures", "provide")
+    # A citation end ("al.") and the paragraph's own sentence period both
+    # precede a folio and the next-page continuation; the nearest period is the
+    # real paragraph boundary.
+    tokens = (
+        "linked",
+        "data",
+        "al",
+        ".",
+        ".",
+        "4",
+        "Hyperdimensional",
+        "computing",
+        "and",
+        "vector",
+        "symbolic",
+        "architectures",
+        "provide",
+    )
+    owners = list(range(len(tokens)))
+    words = [{"page": 4 if index < 5 else 5} for index in range(len(tokens))]
+    assert _match_across_page_break(tokens, owners, words, expected, 0, time.monotonic() + 30) == (
+        4,
+        [4, 6, 7, 8, 9, 10, 11, 12],
+    )
+
+
+def test_caption_words_cannot_satisfy_an_ordered_table_cell() -> None:
+    pdf = _invented_pdf([[("Threat model rows", 12.0), ("Threat", 12.0), ("Detail", 12.0)]])
+    rasters = _invented_rasters(pdf)
+    cell_id = "blocks/77/c/3/1/0/1/1/4/0/c/text/0"
+    contract = NativeContentContract(
+        "invented:caption-claim",
+        (("invented.md", "0" * 64),),
+        (
+            ContentBlock("blocks/77/c/1", "caption", 0, text_tokens("Threat model rows")),
+            ContentBlock(cell_id, "table:blocks/77:0:0", 0, text_tokens("Threat")),
+            ContentBlock("blocks/77/detail", "body", 0, text_tokens("Detail")),
+        ),
+        (),
+    )
+    oracle = inspect_pdf_content(pdf, rasters, contract, deadline=time.monotonic() + 30)
+    assert oracle["findings"] == []
+    cell = next(row for row in oracle["matches"] if row["block_id"] == cell_id)
+    assert cell["token_span"] == [3, 4]
+
+
+def test_caption_only_occurrence_leaves_the_ordered_cell_missing() -> None:
+    pdf = _invented_pdf([[("Threat model rows", 12.0)]])
+    rasters = _invented_rasters(pdf)
+    cell_id = "blocks/77/c/3/1/0/1/1/4/0/c/text/0"
+    contract = NativeContentContract(
+        "invented:caption-only",
+        (("invented.md", "0" * 64),),
+        (
+            ContentBlock("blocks/77/c/1", "caption", 0, text_tokens("Threat model rows")),
+            ContentBlock(cell_id, "table:blocks/77:0:0", 0, text_tokens("Threat")),
+        ),
+        (),
+    )
+    oracle = inspect_pdf_content(pdf, rasters, contract, deadline=time.monotonic() + 30)
+    assert oracle["findings"] == [{"code": "pdf.content.missing", "block_id": cell_id}]
+
+
+def test_table_font_floor_accepts_authored_footnotesize_but_not_tiny_text() -> None:
+    pdf = _invented_pdf([[("Table cell", 8.0), ("Body tiny text", 8.0), ("Tiny table cell", 5.0)]])
+    rasters = _invented_rasters(pdf)
+    contract = NativeContentContract(
+        "invented:table-floor",
+        (("invented.md", "0" * 64),),
+        (
+            ContentBlock("blocks/77/c/3/1/0/1/1/4/0/c/text/0", "table:blocks/77:0:0", 0, text_tokens("Table cell")),
+            ContentBlock("blocks/78", "body", 0, text_tokens("Body tiny text")),
+            ContentBlock(
+                "blocks/79/c/3/1/0/1/1/4/0/c/text/0", "table:blocks/79:0:0", 0, text_tokens("Tiny table cell")
+            ),
+        ),
+        (),
+    )
+    oracle = inspect_pdf_content(pdf, rasters, contract, deadline=time.monotonic() + 30)
+    required = {
+        row["block_id"]: row["word_indices"]
+        for row in oracle["matches"]
+        if row["block_id"] in {"blocks/78", "blocks/79/c/3/1/0/1/1/4/0/c/text/0"}
+    }
+    expected = sorted({index for indices in required.values() for index in indices})
+    assert oracle["findings"] == [{"code": "pdf.layout.font", "word_index": index} for index in expected]
+    assert oracle["matches"]
+
+
+def test_bookend_table_geometry_is_skipped_but_body_table_geometry_is_not() -> None:
+    from infrastructure.reporting.native_format_pdf_semantic_plan import PDFSemanticPlan
+    from infrastructure.reporting.native_format_pdf_source_witness import inspect_pdf_table_geometry
+
+    def cell(identity: str, text_id: str) -> dict[str, Any]:
+        return {
+            "identity": identity,
+            "column": 0,
+            "row_span": 1,
+            "column_span": 1,
+            "text_ids": [text_id],
+            "occurrence_ids": [],
+        }
+
+    def table(identity: str, context: str, text_id: str) -> dict[str, Any]:
+        return {
+            "identity": identity,
+            "context": context,
+            "columns": 1,
+            "rows": [{"row": 0, "group": "body", "cells": [cell(identity + "/cell", text_id)]}],
+        }
+
+    plan = PDFSemanticPlan(
+        artifact_id="invented:bookend-geometry",
+        source_ast_sha256="0" * 64,
+        sources=(("invented.md", "0" * 64),),
+        text=(),
+        notes=(),
+        occurrences=(),
+        tables=(table("blocks/5", "bookend", "blocks/5/missing"), table("blocks/77", "body", "blocks/77/missing")),
+        blockers=(),
+    )
+    observed = inspect_pdf_table_geometry(
+        plan,
+        {"matches": [], "supported_words": []},
+        deadline=time.monotonic() + 30,
+    )
+    assert observed["findings"] == [{"code": "pdf.table.cell.missing", "identity": "blocks/77/cell"}]
+    assert [row["table_identity"] for row in observed["rows"]] == []

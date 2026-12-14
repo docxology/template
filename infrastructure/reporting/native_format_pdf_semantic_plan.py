@@ -453,7 +453,7 @@ def compile_pdf_semantic_plan(
                     raise ValueError("PDF semantic table cells exceed declared columns")
                 rows.append({"row": row_index, "group": group, "cells": cells})
                 row_index += 1
-        tables.append({"identity": path, "columns": len(columns), "rows": rows})
+        tables.append({"identity": path, "context": context, "columns": len(columns), "rows": rows})
 
     def block(node: Any, path: str, context: str = "body", *, note: bool = False) -> None:
         tick()
