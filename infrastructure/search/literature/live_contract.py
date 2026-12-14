@@ -69,7 +69,11 @@ class LiveSettings:
     model: str
     endpoint: str = "http://127.0.0.1:11434"
     max_results: int = 3
-    timeout_seconds: int = 60
+    #: The pinned smollm2:1.7b model needs about 100 s of eval time to emit 1024
+    #: tokens on the hosted runner class, so a 60 s per-call socket deadline
+    #: aborted extraction. This now matches the local-model API ceiling; the
+    #: whole-run budget still bounds the origin.
+    timeout_seconds: int = 240
     run_timeout_seconds: int = 600
     num_predict: int = 1024
 
@@ -81,7 +85,7 @@ class LiveSettings:
         validate_local_endpoint(self.endpoint)
         for key, low, high in (
             ("max_results", 1, 5),
-            ("timeout_seconds", 1, 60),
+            ("timeout_seconds", 1, 600),
             ("run_timeout_seconds", 1, 600),
             ("num_predict", 64, 2048),
         ):
