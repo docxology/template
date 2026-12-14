@@ -169,6 +169,25 @@ Documentation and package sources are excluded, and installation has a 2,400-sec
 bound with 30 seconds for termination. All TeX executables select that same tree
 on PATH. Converter mode and the prepared Python environment remain unchanged.
 
+The pristine installed tree (`/usr/local/share/template-texlive-2025-final`) is
+cached with key `texlive-<runner.os>-<action recipe SHA-256>`; the recipe hash
+binds the frozen repository, installer/database digests, complete profile and
+this wiring, so a changed distribution cannot reuse an older tree. Restore runs
+before installation. A hit proves the selected `tlmgr` and `kpsewhich`, the
+`TEXMFLOCAL`/`TEXMFSYSVAR` inside the tree and a resolvable `latex.ltx`, then
+skips the 2,400-second install and registers `bin/x86_64-linux` on PATH. A miss
+removes the empty runner-owned staging directory and runs the genuine bounded
+install; the tree is saved only after that install succeeds and before JuliaMono
+registers its faces, so run-specific font additions are never baked into the
+cached recipe. The cache transport is unprivileged: only the disposable staging
+TEXDIR is handed to it, and the restored copy returns to `root:root` custody.
+The installation's durable writes stay inside TEXDIR (`TEXMFLOCAL`,
+`TEXMFSYSCONFIG` and `TEXMFSYSVAR` live inside it, and path adjustment is
+disabled); per-user `~/.texlive2025` trees are recreated on demand, and the
+separately verified JuliaMono archive plus system font registration are rebuilt
+per run, so neither belongs in the TeX cache. A restore hit is preparation DATA
+only and never establishes native capability.
+
 This coherent snapshot includes the LaTeX tagging interface documented by the
 [LaTeX project](https://www.latex-project.org/publications/2025-UFi-FMi-TUB-tb143fischer-tagging25.pdf).
 Do not transplant current packages into the older Debian engine or substitute
