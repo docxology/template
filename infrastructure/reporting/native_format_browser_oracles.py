@@ -141,7 +141,11 @@ def inspect_browser_dom(
     for i, row in enumerate(rows):
         if not isinstance(row, dict) or not isinstance(row.get("text"), str):
             raise ValueError("invalid browser text observation")
-        if row.get("footnote_id"):
+        # .math text nodes are intentionally not character-censused; their
+        # textual obligation is the separately captured math source/leaf census.
+        # Keeping their rendered glyphs in the literal stream would let a source
+        # period match a math decimal point instead of its own prose token.
+        if row.get("footnote_id") or row.get("math_owner"):
             continue
         current = text_tokens(row["text"])
         tokens.extend(current)

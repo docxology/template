@@ -76,8 +76,12 @@ def inspect_local_paint(dom: dict[str, Any], pixels: bytes, indices: list[int]) 
         gray = page.convert("L")
         for index in indices:
             row = dom["text"][index]
+            # .math text nodes are intentionally not character-censused by the
+            # capture script; their paint obligation is math_leaf_census below.
+            if row.get("math_owner"):
+                continue
             chars = row.get("characters")
-            if not isinstance(chars, list) or row.get("math_owner"):
+            if not isinstance(chars, list):
                 raise ValueError("source text omitted its complete native character census")
             if "".join(item.get("character", "") for item in chars) != row["text"]:
                 raise ValueError("native character census does not reconstruct source-bound DOM text")
