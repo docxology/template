@@ -157,7 +157,7 @@ Karat grades map purity fractions to a gold-fineness vocabulary used here as an 
 ## Execution procedure
 
 | Phase | Input | Transformation | Output | Guard |
-|-------|-------|----------------|--------|-------|
+|--------|------------|----------------|------------|----------|
 | Schema intake | `manuscript/config.yaml` | Load and validate `gold_refinement` block | `GoldRefinementConfig` | config schema tests |
 | Refinery execution | `GoldRefinementConfig` | Run five refinery stages with monotone purity | `RefineryResult` | monotone purity test |
 | Token planning | `GoldRefinementConfig` | Expand slots into deterministic token choices | `TokenPlan` | seed-stability tests |

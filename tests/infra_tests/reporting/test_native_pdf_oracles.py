@@ -718,3 +718,71 @@ def test_norm_match_tokens_normalizes_inline_superscript_and_operator_glyphs() -
     from infrastructure.reporting.native_format_pdf_oracles import _norm_match_tokens
 
     assert _norm_match_tokens(("Friedman¹", "578", "⋅", "91")) == ("Friedman1", "578", "·", "91")
+
+
+def test_table_cell_literal_must_align_with_extracted_word_boundaries() -> None:
+    pdf = _invented_pdf([[("Figure-quality report", 12.0), ("Figure registry", 12.0)]])
+    rasters = _invented_rasters(pdf)
+    cell_id = "blocks/183/c/3/1/0/1/1/4/0/c/text/0"
+    contract = NativeContentContract(
+        "invented:table-alignment",
+        (("invented.md", "0" * 64),),
+        (
+            ContentBlock("blocks/183/body", "body", 0, text_tokens("report")),
+            ContentBlock(cell_id, "table:blocks/183:0:0", 0, text_tokens("Figure")),
+        ),
+        (),
+    )
+    oracle = inspect_pdf_content(pdf, rasters, contract, deadline=time.monotonic() + 30)
+    assert oracle["findings"] == []
+    cell = next(row for row in oracle["matches"] if row["block_id"] == cell_id)
+    # "Figure-quality" is one extracted word; the cell occurrence is the whole
+    # "Figure" word on the next line, not a subtoken of the hyphenated word.
+    assert cell["token_span"] == [4, 5]
+
+
+def test_prose_fragment_may_still_match_inside_an_extracted_word() -> None:
+    pdf = _invented_pdf([[("Intro", 12.0), ("value. next", 12.0)]])
+    rasters = _invented_rasters(pdf)
+    contract = NativeContentContract(
+        "invented:prose-fragment",
+        (("invented.md", "0" * 64),),
+        (
+            ContentBlock("blocks/0", "heading", 0, text_tokens("Intro")),
+            ContentBlock("blocks/1", "body", 0, text_tokens("value")),
+            ContentBlock("blocks/2", "body", 0, text_tokens(".")),
+        ),
+        (),
+    )
+    oracle = inspect_pdf_content(pdf, rasters, contract, deadline=time.monotonic() + 30)
+    assert oracle["findings"] == []
+    fragment = next(row for row in oracle["matches"] if row["block_id"] == "blocks/2")
+    assert fragment["token_span"] == [2, 3]
+
+
+@pytest.mark.parametrize(
+    ("rows", "expected_words"),
+    [
+        ([("Intro", 12.0), ("EQUA-", 12.0), ("TOR show", 12.0)], text_tokens("EQUATOR show")),
+        ([("Intro", 12.0), ("equa-", 12.0), ("tor show", 12.0)], text_tokens("equator show")),
+        # A hyphen pair present in the source is not an artifact of the layout
+        # writer and must stay split.
+        ([("Intro", 12.0), ("self-", 12.0), ("evident next", 12.0)], text_tokens("self - evident next")),
+    ],
+)
+def test_line_end_hyphen_merge_accepts_alphabetic_continuations(
+    rows: list[tuple[str, float]], expected_words: tuple[str, ...]
+) -> None:
+    pdf = _invented_pdf([rows])
+    rasters = _invented_rasters(pdf)
+    contract = NativeContentContract(
+        "invented:hyphen",
+        (("invented.md", "0" * 64),),
+        (
+            ContentBlock("blocks/0", "heading", 0, text_tokens("Intro")),
+            ContentBlock("blocks/1", "body", 0, expected_words),
+        ),
+        (),
+    )
+    oracle = inspect_pdf_content(pdf, rasters, contract, deadline=time.monotonic() + 30)
+    assert oracle["findings"] == []

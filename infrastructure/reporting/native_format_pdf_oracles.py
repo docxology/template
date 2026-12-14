@@ -315,8 +315,10 @@ def inspect_pdf_content(
             and wtxt.endswith("-")
             and wtxt[:-1].isalpha()
             and word_index + 1 < len(words)
-            and words[word_index + 1]["text"]
-            and words[word_index + 1]["text"][0].islower()
+            # An alphabetic continuation covers uppercase abbreviations
+            # hyphenated across a line end ("EQUA-"/"TOR"); a hyphen present in
+            # the source stays protected by the hyphen_pairs check below.
+            and words[word_index + 1]["text"][0].isalpha()
             and (words[word_index + 1]["page"] > word["page"] or words[word_index + 1]["box"][1] > word["box"][1] + 2.0)
         ):
             left_toks = text_tokens(wtxt[:-1])
@@ -347,6 +349,20 @@ def inspect_pdf_content(
         presence_only = block.kind in {"caption", "bookend"}
         search_start = 0 if presence_only else cursor
         index = _span(norm_tokens, expected_norm, search_start, deadline)
+        if index is not None and block.kind.startswith("table:"):
+            # A table cell's declared text is a whole extracted-word sequence;
+            # matching inside a larger word ("Figure" inside "Figure-quality")
+            # is not a source occurrence. Prose fragments may legitimately
+            # begin/end inside a word, so this alignment is table-cell only.
+            while True:
+                aligned_end = index + len(expected_norm)
+                if (index == 0 or owners[index - 1] != owners[index]) and (
+                    aligned_end >= len(owners) or owners[aligned_end] != owners[aligned_end - 1]
+                ):
+                    break
+                index = _span(norm_tokens, expected_norm, index + 1, deadline)
+                if index is None:
+                    break
         if index is not None:
             end = index + len(expected_norm)
             token_words = owners[index:end]
