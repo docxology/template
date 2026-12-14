@@ -551,3 +551,311 @@ def test_store_registration_digest_is_order_independent_and_binds_trust(store_sn
         connection.execute("UPDATE ValidPaths SET sigs=? WHERE id=1", ("different-fixture-signature",))
     changed = store_snapshot["_db_info"](tmp_path / "database-1.sqlite")
     assert changed["logical_sha256"] != summaries[1]["logical_sha256"]
+
+
+_SNAPSHOT_DATABASE_SCHEMA = """
+    CREATE TABLE ValidPaths (
+        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+        path TEXT UNIQUE NOT NULL,
+        hash TEXT NOT NULL,
+        registrationTime INTEGER NOT NULL,
+        deriver TEXT,
+        narSize INTEGER,
+        ultimate INTEGER,
+        sigs TEXT,
+        ca TEXT);
+    CREATE TABLE Refs (
+        referrer INTEGER NOT NULL,
+        reference INTEGER NOT NULL,
+        PRIMARY KEY (referrer, reference),
+        FOREIGN KEY (referrer) REFERENCES ValidPaths(id) ON DELETE CASCADE,
+        FOREIGN KEY (reference) REFERENCES ValidPaths(id) ON DELETE RESTRICT);
+    CREATE TABLE DerivationOutputs (
+        drv INTEGER NOT NULL,
+        id TEXT NOT NULL,
+        path TEXT,
+        PRIMARY KEY (drv, id),
+        FOREIGN KEY (drv) REFERENCES ValidPaths(id) ON DELETE CASCADE);
+    CREATE TABLE SchemaVersion (version INTEGER NOT NULL);
+"""
+
+_SNAPSHOT_LABELS = {
+    "output": "pandoc-with-crossref",
+    "plan": "plan-to-nix-pkgs",
+    "compiler": "ghc-9.12.2",
+    "runtime": "runtime-lib",
+    "libc": "glibc-2.40",
+    "source": "source-a",
+    "other_source": "source-b",
+    "output_drv": "pandoc-with-crossref.drv",
+    "plan_drv": "plan-to-nix-pkgs.drv",
+    "compiler_drv": "ghc-9.12.2.drv",
+    "bootstrap": "bootstrap-ghc",
+    "bootstrap_drv": "bootstrap-ghc.drv",
+    "index": "hackage-index",
+    "index_drv": "hackage-index.drv",
+}
+
+_SNAPSHOT_DERIVERS = {
+    "output": "output_drv",
+    "plan": "plan_drv",
+    "compiler": "compiler_drv",
+    "runtime": "output_drv",
+    "libc": "compiler_drv",
+    "bootstrap": "bootstrap_drv",
+    "index": "index_drv",
+}
+
+_SNAPSHOT_REFERENCES = {
+    "output": ("runtime", "compiler"),
+    "runtime": ("libc",),
+    "plan": ("runtime",),
+    "output_drv": ("source", "compiler_drv"),
+    "plan_drv": ("runtime", "compiler_drv"),
+    "compiler_drv": ("libc",),
+    "bootstrap_drv": ("bootstrap",),
+    "index_drv": ("index",),
+}
+
+
+def _snapshot_path(label: str) -> str:
+    # Deterministic valid store path for a synthetic registration graph.
+    alphabet = "0123456789abcdfghijklmnpqrsvwxyz"
+    digest = hashlib.sha256(label.encode()).digest()
+    return "/nix/store/" + "".join(alphabet[byte % 32] for byte in digest[:32]) + "-" + label
+
+
+def _snapshot_database(tmp_path: Path) -> tuple[Path, dict[str, str]]:
+    # Registration DATA only: pinned roots, their Refs closure and fetched
+    # sources; the build-only bootstrap/Hackage rows stay unreachable.
+    paths = {key: _snapshot_path(label) for key, label in _SNAPSHOT_LABELS.items()}
+    assert len(set(paths.values())) == len(paths)
+    database = tmp_path / "complete.sqlite"
+    with sqlite3.connect(database) as connection:
+        connection.executescript(_SNAPSHOT_DATABASE_SCHEMA)
+        connection.execute("INSERT INTO SchemaVersion VALUES (10)")
+        for number, (key, path) in enumerate(paths.items(), start=1):
+            deriver = paths[_SNAPSHOT_DERIVERS[key]] if key in _SNAPSHOT_DERIVERS else None
+            connection.execute(
+                "INSERT INTO ValidPaths VALUES (?,?,?,?,?,?,?,?,?)",
+                (
+                    number,
+                    path,
+                    "sha256:" + hashlib.sha256(key.encode()).hexdigest(),
+                    number,
+                    deriver,
+                    1000 + number,
+                    1,
+                    "fixture-signature",
+                    None,
+                ),
+            )
+        identifiers = {key: number for number, key in enumerate(paths, start=1)}
+        for referrer, references in _SNAPSHOT_REFERENCES.items():
+            for reference in references:
+                connection.execute("INSERT INTO Refs VALUES (?,?)", (identifiers[referrer], identifiers[reference]))
+            if referrer.endswith("_drv"):
+                connection.execute(
+                    "INSERT INTO DerivationOutputs VALUES (?,?,?)",
+                    (identifiers[referrer], "out", paths[referrer.removesuffix("_drv")]),
+                )
+    return database, paths
+
+
+def _snapshot_entries(rows: list[tuple], selection: list[str]) -> list[dict]:
+    registered = {path: (nar_hash, nar_size) for path, nar_hash, nar_size in rows}
+    return [
+        {
+            "file": f"path-{ordinal:05d}.nar.gz",
+            "size": 1,
+            "sha256": "0" * 64,
+            "path": path,
+            "nar_sha256": registered[path][0].removeprefix("sha256:"),
+            "nar_size": registered[path][1],
+        }
+        for ordinal, path in enumerate(selection)
+    ]
+
+
+def _snapshot_manifest(store_snapshot, stage: Path, binding: dict, info: dict, entries: list[dict], roots=None):
+    def control(name: str, source: Path) -> dict:
+        content = source.read_bytes()
+        return {"file": name, "size": len(content), "sha256": hashlib.sha256(content).hexdigest()}
+
+    manifest = {
+        "schema": store_snapshot["SCHEMA"] if roots is None else store_snapshot["SCHEMA_REPLAY"],
+        "binding": binding,
+        "database": control("database.sqlite", stage / "database.sqlite"),
+        "schema_file": control("schema", stage / "schema"),
+        "database_logical_sha256": info["logical_sha256"],
+        "paths": entries,
+    }
+    if roots is not None:
+        manifest["roots"] = roots
+    return manifest
+
+
+def _snapshot_stage(tmp_path: Path, database: Path) -> Path:
+    stage = tmp_path / "stage"
+    stage.mkdir()
+    (stage / "database.sqlite").write_bytes(database.read_bytes())
+    (stage / "schema").write_bytes(b"10\n")
+    return stage
+
+
+def _snapshot_pinned(paths: dict[str, str]) -> list[str]:
+    return [paths[key] for key in ("output", "plan", "output_drv", "plan_drv", "compiler_drv")]
+
+
+def test_store_snapshot_full_scope_keeps_the_closed_v1_transport(store_snapshot, tmp_path):
+    stage = tmp_path / "capture"
+    stage.mkdir()
+    database_bytes = b"parser-only database fixture"
+    schema_bytes = b"10\n"
+    (stage / "database.sqlite").write_bytes(database_bytes)
+    (stage / "schema").write_bytes(schema_bytes)
+    entry = {
+        "file": "path-00000.nar.gz",
+        "size": 1,
+        "sha256": "0" * 64,
+        "path": _snapshot_path("pandoc-with-crossref"),
+        "nar_sha256": "1" * 64,
+        "nar_size": 42,
+    }
+    binding = {"GITHUB_SHA": "a" * 40, "fixture_only": True}
+    database = {"logical_sha256": "b" * 64, "paths": [(entry["path"], "sha256:" + entry["nar_sha256"], 42)]}
+    manifest = store_snapshot["_manifest"](stage, binding, database, [entry], None)
+    assert manifest == {
+        "schema": store_snapshot["SCHEMA"],
+        "binding": binding,
+        "database": {
+            "file": "database.sqlite",
+            "size": len(database_bytes),
+            "sha256": hashlib.sha256(database_bytes).hexdigest(),
+        },
+        "schema_file": {
+            "file": "schema",
+            "size": len(schema_bytes),
+            "sha256": hashlib.sha256(schema_bytes).hexdigest(),
+        },
+        "database_logical_sha256": "b" * 64,
+        "paths": [entry],
+    }
+    content = json.dumps(manifest, sort_keys=True, indent=2).encode() + b"\n"
+    admitted = store_snapshot["validate_manifest"](content, hashlib.sha256(content).hexdigest(), binding)
+    assert admitted["schema"] == store_snapshot["SCHEMA"] and "roots" not in admitted
+
+
+def test_store_snapshot_pinned_roots_are_the_reviewed_configuration(store_snapshot):
+    content = (_REPO / PIN_SOURCE).read_bytes()
+    build = select_document_provider(content, _LINUX)["build"]
+    binding = {"source_inputs": {PIN_SOURCE: hashlib.sha256(content).hexdigest()}}
+    assert store_snapshot["_pinned_roots"](binding) == [build[field] for field in store_snapshot["ROOT_FIELDS"]]
+    with pytest.raises(ValueError):
+        store_snapshot["_pinned_roots"]({"source_inputs": {PIN_SOURCE: "0" * 64}})
+
+
+def test_store_snapshot_replay_scope_is_the_exact_pinned_closure(store_snapshot, tmp_path):
+    database, paths = _snapshot_database(tmp_path)
+    pinned = _snapshot_pinned(paths)
+    roots = store_snapshot["_replay_roots"](database, pinned)
+    assert roots == sorted([*pinned, paths["other_source"]])
+    assert paths["bootstrap"] not in roots and paths["index"] not in roots
+    reached = store_snapshot["_closure"](database, roots)
+    assert reached == sorted(
+        paths[key]
+        for key in (
+            "output",
+            "plan",
+            "compiler",
+            "runtime",
+            "libc",
+            "source",
+            "other_source",
+            "output_drv",
+            "plan_drv",
+            "compiler_drv",
+        )
+    )
+    assert paths["bootstrap"] not in reached and paths["bootstrap_drv"] not in reached
+    assert paths["index"] not in reached and paths["index_drv"] not in reached
+    with pytest.raises(ValueError):
+        store_snapshot["_closure"](database, [_snapshot_path("unregistered")])
+
+
+def test_store_snapshot_replay_restore_applies_only_the_genuine_closure(store_snapshot, tmp_path):
+    database, paths = _snapshot_database(tmp_path)
+    stage = _snapshot_stage(tmp_path, database)
+    info = store_snapshot["_db_info"](stage / "database.sqlite")
+    roots = store_snapshot["_replay_roots"](stage / "database.sqlite", _snapshot_pinned(paths))
+    reached = store_snapshot["_closure"](stage / "database.sqlite", roots)
+    binding = {"fixture_only": True}
+    manifest = _snapshot_manifest(
+        store_snapshot, stage, binding, info, _snapshot_entries(info["paths"], reached), roots
+    )
+    content = json.dumps(manifest).encode()
+    admitted = store_snapshot["validate_manifest"](content, hashlib.sha256(content).hexdigest(), binding)
+    applied = store_snapshot["_verify_registration"](admitted, info, stage)
+    assert applied == stage / "replay.sqlite"
+    applied_info = store_snapshot["_db_info"](applied)
+    assert [path for path, _nar_hash, _nar_size in applied_info["paths"]] == reached
+    # The complete producer registrations stay unchanged as the custody anchor.
+    assert store_snapshot["_db_info"](stage / "database.sqlite") == info
+    columns = "path,hash,registrationTime,deriver,narSize,ultimate,sigs,ca"
+    with sqlite3.connect(applied) as filtered, sqlite3.connect(stage / "database.sqlite") as complete:
+        assert filtered.execute("SELECT COUNT(*) FROM Refs").fetchone() == (9,)
+        assert filtered.execute("SELECT COUNT(*) FROM DerivationOutputs").fetchone() == (3,)
+        assert filtered.execute("PRAGMA foreign_key_check").fetchall() == []
+        retained = filtered.execute(f"SELECT {columns} FROM ValidPaths ORDER BY path").fetchall()
+        assert retained == [
+            row for row in complete.execute(f"SELECT {columns} FROM ValidPaths ORDER BY path") if row[0] in reached
+        ]
+    destination = tmp_path / "destination.sqlite"
+    store_snapshot["_backup"](applied, destination, standalone=False)
+    assert store_snapshot["_db_info"](destination)["logical_sha256"] == applied_info["logical_sha256"]
+
+
+def test_store_snapshot_v1_artifact_still_restores_complete_registrations(store_snapshot, tmp_path):
+    database, _paths = _snapshot_database(tmp_path)
+    stage = _snapshot_stage(tmp_path, database)
+    info = store_snapshot["_db_info"](stage / "database.sqlite")
+    rows = [path for path, _nar_hash, _nar_size in info["paths"]]
+    binding = {"fixture_only": True}
+    manifest = _snapshot_manifest(store_snapshot, stage, binding, info, _snapshot_entries(info["paths"], rows))
+    content = json.dumps(manifest).encode()
+    admitted = store_snapshot["validate_manifest"](content, hashlib.sha256(content).hexdigest(), binding)
+    applied = store_snapshot["_verify_registration"](admitted, info, stage)
+    assert applied == stage / "database.sqlite"
+    assert store_snapshot["_db_info"](applied)["paths"] == info["paths"]
+
+
+def test_store_snapshot_refuses_replay_payload_that_is_not_the_exact_closure(store_snapshot, tmp_path):
+    database, paths = _snapshot_database(tmp_path)
+    stage = _snapshot_stage(tmp_path, database)
+    info = store_snapshot["_db_info"](stage / "database.sqlite")
+    roots = store_snapshot["_replay_roots"](stage / "database.sqlite", _snapshot_pinned(paths))
+    reached = store_snapshot["_closure"](stage / "database.sqlite", roots)
+    binding = {"fixture_only": True}
+    manifest = _snapshot_manifest(
+        store_snapshot, stage, binding, info, _snapshot_entries(info["paths"], reached), roots
+    )
+    content = json.dumps(manifest).encode()
+    admitted = store_snapshot["validate_manifest"](content, hashlib.sha256(content).hexdigest(), binding)
+    omitted = [path for path in reached if path != paths["libc"]]
+    with pytest.raises(ValueError):
+        store_snapshot["_verify_registration"](
+            {**admitted, "paths": _snapshot_entries(info["paths"], omitted)}, info, stage
+        )
+    extra = sorted([*reached, paths["bootstrap"]])
+    with pytest.raises(ValueError):
+        store_snapshot["_verify_registration"](
+            {**admitted, "paths": _snapshot_entries(info["paths"], extra)}, info, stage
+        )
+    for altered in (
+        {**admitted, "roots": [paths["bootstrap"]]},
+        {key: value for key, value in admitted.items() if key != "roots"},
+        {**admitted, "schema": "template-same-run-nix-store/v3"},
+    ):
+        altered_content = json.dumps(altered).encode()
+        with pytest.raises(ValueError):
+            store_snapshot["validate_manifest"](altered_content, hashlib.sha256(altered_content).hexdigest(), binding)
