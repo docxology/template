@@ -587,6 +587,8 @@ _SNAPSHOT_LABELS = {
     "libc": "glibc-2.40",
     "source": "source-a",
     "other_source": "source-b",
+    "frozen": "haskell-project-plan-to-nix-pkgs-freeze",
+    "generated": "ghc-9.12.2-generated",
     "output_drv": "pandoc-with-crossref.drv",
     "plan_drv": "plan-to-nix-pkgs.drv",
     "compiler_drv": "ghc-9.12.2.drv",
@@ -602,8 +604,18 @@ _SNAPSHOT_DERIVERS = {
     "compiler": "compiler_drv",
     "runtime": "output_drv",
     "libc": "compiler_drv",
+    "frozen": "plan_drv",
+    "generated": "compiler_drv",
     "bootstrap": "bootstrap_drv",
     "index": "index_drv",
+}
+
+_SNAPSHOT_OUTPUTS = {
+    "output_drv": {"out": "output"},
+    "plan_drv": {"freeze": "frozen", "out": "plan"},
+    "compiler_drv": {"generated": "generated", "out": "compiler"},
+    "bootstrap_drv": {"out": "bootstrap"},
+    "index_drv": {"out": "index"},
 }
 
 _SNAPSHOT_REFERENCES = {
@@ -626,8 +638,9 @@ def _snapshot_path(label: str) -> str:
 
 
 def _snapshot_database(tmp_path: Path) -> tuple[Path, dict[str, str]]:
-    # Registration DATA only: pinned roots, their Refs closure and fetched
-    # sources; the build-only bootstrap/Hackage rows stay unreachable.
+    # Registration DATA only: pinned roots, every declared derivation output,
+    # their Refs closure and fetched sources; the build-only bootstrap/Hackage
+    # rows stay unreachable.
     paths = {key: _snapshot_path(label) for key, label in _SNAPSHOT_LABELS.items()}
     assert len(set(paths.values())) == len(paths)
     database = tmp_path / "complete.sqlite"
@@ -654,11 +667,9 @@ def _snapshot_database(tmp_path: Path) -> tuple[Path, dict[str, str]]:
         for referrer, references in _SNAPSHOT_REFERENCES.items():
             for reference in references:
                 connection.execute("INSERT INTO Refs VALUES (?,?)", (identifiers[referrer], identifiers[reference]))
-            if referrer.endswith("_drv"):
-                connection.execute(
-                    "INSERT INTO DerivationOutputs VALUES (?,?,?)",
-                    (identifiers[referrer], "out", paths[referrer.removesuffix("_drv")]),
-                )
+        for drv, outputs in _SNAPSHOT_OUTPUTS.items():
+            for name, key in outputs.items():
+                connection.execute("INSERT INTO DerivationOutputs VALUES (?,?,?)", (identifiers[drv], name, paths[key]))
     return database, paths
 
 
@@ -703,8 +714,15 @@ def _snapshot_stage(tmp_path: Path, database: Path) -> Path:
     return stage
 
 
-def _snapshot_pinned(paths: dict[str, str]) -> list[str]:
-    return [paths[key] for key in ("output", "plan", "output_drv", "plan_drv", "compiler_drv")]
+def _snapshot_pins(paths: dict[str, str]) -> dict[str, str]:
+    return {
+        "output": paths["output"],
+        "plan_output": paths["plan"],
+        "compiler_output": paths["compiler"],
+        "derivation": paths["output_drv"],
+        "compiler_derivation": paths["compiler_drv"],
+        "plan_derivation": paths["plan_drv"],
+    }
 
 
 def test_store_snapshot_full_scope_keeps_the_closed_v1_transport(store_snapshot, tmp_path):
@@ -746,20 +764,20 @@ def test_store_snapshot_full_scope_keeps_the_closed_v1_transport(store_snapshot,
     assert admitted["schema"] == store_snapshot["SCHEMA"] and "roots" not in admitted
 
 
-def test_store_snapshot_pinned_roots_are_the_reviewed_configuration(store_snapshot):
+def test_store_snapshot_provider_pins_are_the_reviewed_configuration(store_snapshot):
     content = (_REPO / PIN_SOURCE).read_bytes()
     build = select_document_provider(content, _LINUX)["build"]
     binding = {"source_inputs": {PIN_SOURCE: hashlib.sha256(content).hexdigest()}}
-    assert store_snapshot["_pinned_roots"](binding) == [build[field] for field in store_snapshot["ROOT_FIELDS"]]
+    assert store_snapshot["_provider_pins"](binding) == {field: build[field] for field in store_snapshot["ROOT_FIELDS"]}
     with pytest.raises(ValueError):
-        store_snapshot["_pinned_roots"]({"source_inputs": {PIN_SOURCE: "0" * 64}})
+        store_snapshot["_provider_pins"]({"source_inputs": {PIN_SOURCE: "0" * 64}})
 
 
 def test_store_snapshot_replay_scope_is_the_exact_pinned_closure(store_snapshot, tmp_path):
     database, paths = _snapshot_database(tmp_path)
-    pinned = _snapshot_pinned(paths)
-    roots = store_snapshot["_replay_roots"](database, pinned)
-    assert roots == sorted([*pinned, paths["other_source"]])
+    pins = _snapshot_pins(paths)
+    roots = store_snapshot["_replay_roots"](database, pins)
+    assert roots == sorted([*pins.values(), paths["frozen"], paths["generated"], paths["other_source"]])
     assert paths["bootstrap"] not in roots and paths["index"] not in roots
     reached = store_snapshot["_closure"](database, roots)
     assert reached == sorted(
@@ -775,6 +793,8 @@ def test_store_snapshot_replay_scope_is_the_exact_pinned_closure(store_snapshot,
             "output_drv",
             "plan_drv",
             "compiler_drv",
+            "frozen",
+            "generated",
         )
     )
     assert paths["bootstrap"] not in reached and paths["bootstrap_drv"] not in reached
@@ -783,11 +803,27 @@ def test_store_snapshot_replay_scope_is_the_exact_pinned_closure(store_snapshot,
         store_snapshot["_closure"](database, [_snapshot_path("unregistered")])
 
 
+def test_store_snapshot_replay_transports_derivation_outputs_dereferenced_at_runtime(store_snapshot, tmp_path):
+    # The plan's freeze output is a sibling of `out` with no Refs edge, yet
+    # preparation resolves and reads it; the scoped artifact must carry it.
+    database, paths = _snapshot_database(tmp_path)
+    roots = store_snapshot["_replay_roots"](database, _snapshot_pins(paths))
+    reached = store_snapshot["_closure"](database, roots)
+    assert paths["frozen"] in roots and paths["generated"] in roots
+    assert paths["frozen"] in reached and paths["generated"] in reached
+    assert set(paths.values()) - set(reached) == {
+        paths["bootstrap"],
+        paths["bootstrap_drv"],
+        paths["index"],
+        paths["index_drv"],
+    }
+
+
 def test_store_snapshot_replay_restore_applies_only_the_genuine_closure(store_snapshot, tmp_path):
     database, paths = _snapshot_database(tmp_path)
     stage = _snapshot_stage(tmp_path, database)
     info = store_snapshot["_db_info"](stage / "database.sqlite")
-    roots = store_snapshot["_replay_roots"](stage / "database.sqlite", _snapshot_pinned(paths))
+    roots = store_snapshot["_replay_roots"](stage / "database.sqlite", _snapshot_pins(paths))
     reached = store_snapshot["_closure"](stage / "database.sqlite", roots)
     binding = {"fixture_only": True}
     manifest = _snapshot_manifest(
@@ -804,7 +840,7 @@ def test_store_snapshot_replay_restore_applies_only_the_genuine_closure(store_sn
     columns = "path,hash,registrationTime,deriver,narSize,ultimate,sigs,ca"
     with sqlite3.connect(applied) as filtered, sqlite3.connect(stage / "database.sqlite") as complete:
         assert filtered.execute("SELECT COUNT(*) FROM Refs").fetchone() == (9,)
-        assert filtered.execute("SELECT COUNT(*) FROM DerivationOutputs").fetchone() == (3,)
+        assert filtered.execute("SELECT COUNT(*) FROM DerivationOutputs").fetchone() == (5,)
         assert filtered.execute("PRAGMA foreign_key_check").fetchall() == []
         retained = filtered.execute(f"SELECT {columns} FROM ValidPaths ORDER BY path").fetchall()
         assert retained == [
@@ -833,7 +869,7 @@ def test_store_snapshot_refuses_replay_payload_that_is_not_the_exact_closure(sto
     database, paths = _snapshot_database(tmp_path)
     stage = _snapshot_stage(tmp_path, database)
     info = store_snapshot["_db_info"](stage / "database.sqlite")
-    roots = store_snapshot["_replay_roots"](stage / "database.sqlite", _snapshot_pinned(paths))
+    roots = store_snapshot["_replay_roots"](stage / "database.sqlite", _snapshot_pins(paths))
     reached = store_snapshot["_closure"](stage / "database.sqlite", roots)
     binding = {"fixture_only": True}
     manifest = _snapshot_manifest(
