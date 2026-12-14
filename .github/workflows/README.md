@@ -11,8 +11,8 @@ Cheap `actionlint`, `lint` and `detect-projects` gates must succeed before the
 shared `prepare-linux-documents` producer starts. That producer uses the existing
 [document-preparation action](../actions/setup-acceptance-documents/action.yml)
 in converter mode and captures the verified replay closure of the pinned provider
-outputs, their derivation graph and the producer's fetched sources together with
-the complete registration database. Its **75-minute
+outputs, every declared output of their derivations and the producer's fetched
+sources together with the complete registration database. Its **75-minute
 job includes setup, provider preparation, capture and upload**; the policy-census
 workflow's separate 135-minute authorization does not enlarge ordinary CI.
 

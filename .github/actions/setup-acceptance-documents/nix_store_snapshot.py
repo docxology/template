@@ -7,9 +7,11 @@ consume a snapshot. The caller bounds this privileged operation to 900 seconds.
 Normal document preparation must still evaluate, build and verify its pins.
 
 ``--scope replay`` transports only ``closure(roots)``: the pinned provider
-outputs, their derivation graph and the producer's fetched sources, as manifest
-schema v2, while carrying the complete registration database so excluded
-build-only paths stay attested by their genuine registered NAR hashes.
+outputs, every declared output of their derivations (preparation dereferences
+the plan's freeze output, which has no Refs edge) and the producer's fetched
+sources, as manifest schema v2, while carrying the complete registration
+database so excluded build-only paths stay attested by their genuine registered
+NAR hashes.
 ``--scope full`` (the default) transports the complete store as schema v1.
 Restore accepts both schema versions.
 """
@@ -41,7 +43,15 @@ sys.path.insert(0, str(ROOT))
 
 SCHEMA = "template-same-run-nix-store/v1"
 SCHEMA_REPLAY = "template-same-run-nix-store/v2"
-ROOT_FIELDS = ("output", "plan_output", "derivation", "compiler_derivation", "plan_derivation")
+ROOT_FIELDS = (
+    "output",
+    "plan_output",
+    "compiler_output",
+    "derivation",
+    "compiler_derivation",
+    "plan_derivation",
+)
+DERIVATION_FIELDS = ("derivation", "compiler_derivation", "plan_derivation")
 DB = Path("/nix/var/nix/db")
 STORE = Path("/nix/store")
 CHUNK = 1024 * 1024
@@ -243,19 +253,50 @@ def _closure(database: Path, roots: list[str]) -> list[str]:
     return sorted(identifiers[identifier] for identifier in reached)
 
 
-def _pinned_roots(binding: dict[str, Any]) -> list[str]:
+def _provider_pins(binding: dict[str, Any]) -> dict[str, str]:
     from infrastructure.reporting.native_document_provider_contracts import PIN_SOURCE, select_document_provider
 
     content = (ROOT / PIN_SOURCE).read_bytes()
     if hashlib.sha256(content).hexdigest() != binding["source_inputs"][PIN_SOURCE]:
         raise ValueError("document provider pins changed during snapshot custody")
     build = select_document_provider(content, {"system": "Linux", "machine": "x86_64"})["build"]
-    return [build[field] for field in ROOT_FIELDS]
+    return {field: build[field] for field in ROOT_FIELDS}
 
 
-def _replay_roots(database: Path, pinned: list[str]) -> list[str]:
-    """Pinned outputs plus the producer's fetched sources, never build-only paths."""
-    reached = set(_closure(database, pinned))
+def _derivation_outputs(database: Path, derivations: list[str]) -> list[str]:
+    """Return every declared output of the pinned derivations.
+
+    Nix registers each derivation output as its own store path and the Refs
+    graph carries no derivation -> output edge, so a runtime dereference of a
+    sibling output (the plan's freeze file) is otherwise outside closure(roots).
+    """
+    outputs: set[str] = set()
+    with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True) as connection:
+        connection.execute("PRAGMA trusted_schema=OFF")
+        identifiers = dict(connection.execute("SELECT path,id FROM ValidPaths"))
+        for derivation in derivations:
+            if derivation not in identifiers:
+                raise ValueError(f"snapshot replay derivation is not registered: {derivation}")
+            declared = [
+                path
+                for (path,) in connection.execute(
+                    "SELECT path FROM DerivationOutputs WHERE drv=? AND path IS NOT NULL AND path != '' ORDER BY id",
+                    (identifiers[derivation],),
+                )
+            ]
+            if not declared:
+                raise ValueError(f"snapshot replay derivation declares no registered output: {derivation}")
+            outputs.update(declared)
+    if any(not STORE_PATH.fullmatch(path) for path in outputs):
+        raise ValueError("snapshot replay derivation output is unsafe")
+    return sorted(outputs)
+
+
+def _replay_roots(database: Path, pins: dict[str, str]) -> list[str]:
+    """Pinned pins, every declared derivation output and the fetched sources."""
+    seed = {pins[field] for field in ROOT_FIELDS}
+    seed.update(_derivation_outputs(database, [pins[field] for field in DERIVATION_FIELDS]))
+    reached = set(_closure(database, sorted(seed)))
     with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True) as connection:
         connection.execute("PRAGMA trusted_schema=OFF")
         sources = [
@@ -265,7 +306,7 @@ def _replay_roots(database: Path, pinned: list[str]) -> list[str]:
             )
             if path not in reached
         ]
-    roots = sorted(set(pinned) | set(sources))
+    roots = sorted(seed | set(sources))
     if any(not STORE_PATH.fullmatch(root) for root in roots):
         raise ValueError("snapshot replay roots are unsafe")
     return roots
@@ -358,7 +399,7 @@ def capture(directory: Path, store_binary: Path, binding: dict[str, Any], *, sco
         roots: list[str] | None = None
         registered = database["paths"]
         if scope == "replay":
-            roots = _replay_roots(directory / "database.sqlite", _pinned_roots(binding))
+            roots = _replay_roots(directory / "database.sqlite", _provider_pins(binding))
             reached = set(_closure(directory / "database.sqlite", roots))
             registered = [row for row in database["paths"] if row[0] in reached]
             if len(registered) != len(reached):

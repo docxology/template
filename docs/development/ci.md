@@ -61,7 +61,8 @@ are preparation inputs, never accepted runtime results.
 
 Ordinary CI runs actionlint, lint/types and Source-derived selection before one
 `prepare-linux-documents` producer. Its 75-minute envelope includes the genuine
-Source-pinned converter build, root-owned replay-closure capture with the complete
+Source-pinned converter build, root-owned replay-closure capture (pinned outputs,
+every declared derivation output and fetched sources) with the complete
 registration database, and upload.
 Infrastructure smoke and document-consuming contract jobs retrieve that exact
 same-run artifact ID and manifest SHA-256. They restore the transported replay
