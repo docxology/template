@@ -129,6 +129,17 @@ font and plain-generic collections replace the former Debian TeX package union.
 Documentation and package sources are excluded, and installation has a 2,400-second
 bound with 30 seconds for termination. All TeX executables select that same tree
 on PATH. Converter mode and the prepared Python environment remain unchanged.
+Cache the pristine TEXDIR with `texlive-<runner.os>-<action recipe SHA-256>`,
+restored before the bounded genuine install and saved only on a restore miss
+after that install succeeds. The recipe hash binds the frozen repository,
+installer/database digests and complete profile. A hit must still prove the
+selected `tlmgr`/`kpsewhich`, `TEXMFLOCAL`/`TEXMFSYSVAR` and `latex.ltx`, return
+`root:root` custody and register `bin/x86_64-linux` on PATH; only the
+unprivileged transport's empty staging TEXDIR is runner-owned. Save before
+JuliaMono registers run-specific faces, and keep the separately verified font
+archive and per-user `~/.texlive2025` trees out of the TeX cache. The
+installation's durable writes stay inside TEXDIR. A cache hit is preparation
+DATA, never capability.
 
 This coherent snapshot includes the LaTeX tagging interface documented by the
 [LaTeX project](https://www.latex-project.org/publications/2025-UFi-FMi-TUB-tb143fischer-tagging25.pdf).
