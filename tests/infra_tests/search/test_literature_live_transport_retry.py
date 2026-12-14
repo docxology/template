@@ -7,7 +7,10 @@ request loop and the real metadata receipts without needing a live session.
 from __future__ import annotations
 
 import json
+import socket
+import threading
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -23,8 +26,61 @@ def _worker(url: str, directory: Path, *, timeout_seconds: int = 60) -> int:
     )
 
 
-def _metadata(directory: Path) -> dict:
-    return json.loads((directory / "http.json").read_text())
+def _metadata(directory: Path) -> dict[str, Any]:
+    metadata: dict[str, Any] = json.loads((directory / "http.json").read_text())
+    return metadata
+
+
+class _ScriptedHTTP:
+    """A real loopback transport that scripts exact HTTP response bytes per request."""
+
+    def __init__(self, responses: list[bytes]) -> None:
+        self._responses = list(responses)
+        self._socket = socket.socket()
+        self._socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self._socket.bind(("127.0.0.1", 0))
+        self._socket.listen(len(self._responses))
+        self._socket.settimeout(5)
+        self.port = self._socket.getsockname()[1]
+        self._thread = threading.Thread(target=self._serve, daemon=True)
+        self._thread.start()
+
+    def _serve(self) -> None:
+        for payload in self._responses:
+            try:
+                connection, _ = self._socket.accept()
+            except OSError:
+                return
+            with connection:
+                request = b""
+                while b"\r\n\r\n" not in request:
+                    chunk = connection.recv(65536)
+                    if not chunk:
+                        break
+                    request += chunk
+                connection.sendall(payload)
+        self._socket.close()
+
+    def url(self, path: str) -> str:
+        return f"http://127.0.0.1:{self.port}{path}"
+
+    def close(self) -> None:
+        self._socket.close()
+        self._thread.join(timeout=5)
+
+
+@pytest.fixture
+def scripted_http():
+    servers: list[_ScriptedHTTP] = []
+
+    def start(responses: list[bytes]) -> _ScriptedHTTP:
+        server = _ScriptedHTTP(responses)
+        servers.append(server)
+        return server
+
+    yield start
+    for server in servers:
+        server.close()
 
 
 def test_throttled_status_is_retried_within_the_request_budget(tmp_path, httpserver) -> None:
@@ -205,6 +261,61 @@ def test_unavailable_header_container_is_distinct_from_absent_error_fields(tmp_p
     assert all(
         row == {"status": "unavailable", "reason": "response-headers-unavailable"} for row in unavailable.values()
     )
+
+
+def _chunked_truncation() -> bytes:
+    """A chunked body that ends before its terminating chunk, as Europe PMC did."""
+    return (
+        b"HTTP/1.1 200 OK\r\n"
+        b"Content-Type: application/xml\r\n"
+        b"Transfer-Encoding: chunked\r\n"
+        b"Connection: close\r\n"
+        b"\r\n"
+        b"5\r\nhello\r\n"
+    )
+
+
+def _complete_xml() -> bytes:
+    body = b"<article>complete CC BY 4.0 full text</article>"
+    return (
+        b"HTTP/1.1 200 OK\r\n"
+        b"Content-Type: application/xml\r\n"
+        b"Content-Length: " + str(len(body)).encode() + b"\r\n"
+        b"Connection: close\r\n"
+        b"\r\n" + body
+    )
+
+
+def test_truncated_chunked_response_is_recorded_and_retried(tmp_path, scripted_http) -> None:
+    """Europe PMC ended mid-chunk; a bounded retry must recover the exact bytes."""
+    transport = scripted_http([_chunked_truncation(), _complete_xml()])
+    directory = tmp_path / "truncated-once"
+    directory.mkdir()
+
+    assert _worker(transport.url("/PMC12675832/fullTextXML"), directory) == 0
+
+    metadata = _metadata(directory)
+    assert metadata["status"] == "passed" and metadata["status_code"] == 200
+    assert (directory / "body.bin").read_bytes() == b"<article>complete CC BY 4.0 full text</article>"
+    assert [(row["attempt"], row["status"], row["exception"], row["bytes_read"]) for row in metadata["attempts"]] == [
+        (1, "incomplete", "IncompleteRead", 5)
+    ]
+
+
+def test_persistent_truncation_stays_blocked_after_a_bounded_number_of_attempts(tmp_path, scripted_http) -> None:
+    """A genuinely unavailable provider remains blocked instead of crashing the origin."""
+    transport = scripted_http([_chunked_truncation(), _chunked_truncation(), _chunked_truncation()])
+    directory = tmp_path / "truncated-always"
+    directory.mkdir()
+
+    with pytest.raises(LiteratureBlocked, match="incomplete response"):
+        _worker(transport.url("/PMC12675832/fullTextXML"), directory)
+
+    metadata = _metadata(directory)
+    assert metadata["status"] == "incomplete" and metadata["status_code"] is None
+    assert [row["status"] for row in metadata["attempts"]] == ["incomplete"] * live_transport._MAX_RETRY_ATTEMPTS
+    assert all(row["exception"] == "IncompleteRead" for row in metadata["attempts"])
+    assert not (directory / "body.bin").exists()
 
 
 def test_transient_503_retains_error_headers_without_changing_the_success_outcome(tmp_path, httpserver) -> None:

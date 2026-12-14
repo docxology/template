@@ -6,6 +6,7 @@ import argparse
 from datetime import datetime
 from email.message import Message
 from email.utils import parsedate_to_datetime
+import http.client
 import ipaddress
 import re
 import socket
@@ -41,6 +42,11 @@ _RETRY_BASE_DELAY_SECONDS = 2.0
 #: The polite-pool request budget may be exhausted for well over a minute, so a
 #: single short backoff is not enough; the ceiling keeps one worker finite.
 _RETRY_MAX_DELAY_SECONDS = 20.0
+#: A chunked body can end before its terminating chunk (``IncompleteRead``) or a
+#: connection can reset mid-response. Both are transient upstream transport
+#: faults, not producer verdicts: they reuse the same bounded attempt budget and
+#: backoff as throttling so one truncated read cannot abort a shared origin.
+_INCOMPLETE_RESPONSE_ERRORS = (http.client.HTTPException, ConnectionResetError, ConnectionAbortedError)
 
 
 _ERROR_HEADER_NAMES = (
@@ -171,10 +177,10 @@ def _http_worker(invocation: dict[str, Any], directory: Path) -> int:
     write_json(directory / "http.json", metadata)
     for attempt in range(_MAX_RETRY_ATTEMPTS):
         request = urllib.request.Request(url, headers=headers)
+        size = 0
         try:
             with opener.open(request, timeout=invocation["timeout_seconds"]) as response:
                 chunks: list[bytes] = []
-                size = 0
                 while True:
                     if time.monotonic() >= deadline:
                         raise TimeoutError("HTTP response read deadline exceeded")
@@ -239,6 +245,28 @@ def _http_worker(invocation: dict[str, Any], directory: Path) -> int:
             if time.monotonic() + delay >= deadline:
                 raise LiteratureBlocked(
                     f"unpaid HTTP provider returned status {exc.code}; retry budget exhausted"
+                ) from exc
+            time.sleep(delay)
+        except _INCOMPLETE_RESPONSE_ERRORS as exc:
+            metadata["attempts"].append(
+                {
+                    "attempt": attempt + 1,
+                    "status": "incomplete",
+                    "exception": type(exc).__name__,
+                    "diagnostic": str(exc)[:256],
+                    "bytes_read": size,
+                }
+            )
+            metadata.update(status="incomplete", status_code=None, redirects=handler.redirects)
+            write_json(directory / "http.json", metadata)
+            if attempt + 1 >= _MAX_RETRY_ATTEMPTS:
+                raise LiteratureBlocked(
+                    "unpaid HTTP provider returned an incomplete response; retry budget exhausted"
+                ) from exc
+            delay = _retry_delay(attempt, None)
+            if time.monotonic() + delay >= deadline:
+                raise LiteratureBlocked(
+                    "unpaid HTTP provider returned an incomplete response; retry budget exhausted"
                 ) from exc
             time.sleep(delay)
     raise LiteratureBlocked("unpaid HTTP provider retry budget exhausted")
