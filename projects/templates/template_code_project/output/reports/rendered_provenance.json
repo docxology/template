@@ -38,7 +38,7 @@
     },
     {
       "rendered_path": "output/manuscript/05_experimental_setup.md",
-      "rendered_sha256": "f2e5cf774262a06cb2c6d84dd543fab771a8b8f2976f3e802660ec68d1fffa4c",
+      "rendered_sha256": "a6093c16e6ce7d8f0d21896c124055755f752de0fec308f40b7473ace880db95",
       "source_path": "manuscript/05_experimental_setup.md",
       "source_sha256": "0d31c135f41c4e31848bb0a740750ce771df7f75a921a382bd9645fad834e2bd"
     },
@@ -70,22 +70,22 @@
   "evidence_files": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "a3437c83ffa2dd944d6d70e47eae8a27a87ed16481270626a433f022d9f687cf",
+      "sha256": "54df4a14972a19ed9ed53b7ac2421827c70937811cf113bdf6abcd31e63cacd2",
       "size_bytes": 26484
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
-      "sha256": "93394e1ea62f2349c33bcbbb0e3d963f0d25822d7ad4ec2da3b826556408e205",
+      "sha256": "28f1548f5206587e42a42d53a04f36cd400a7bd25b191f7fc5ad09847657e7c9",
       "size_bytes": 46781
     },
     "composition_manifest": {
       "path": "output/reports/manuscript_composition.json",
-      "sha256": "f15e6a8ea94312d63fbc80d82dfc37007cf7e58641e10c8a8f474f198ceb8562",
+      "sha256": "2dc66352cffcdd27a488156c0fbfcadf5c6d6559d896fd1987fb05e099a26b57",
       "size_bytes": 2753
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "35fd1b4be7cfbf903fe5151551a9b9faa2b67e9c4ae9fe977ed91943375e22bb",
+      "sha256": "cf5e848ee893a0061c4b0400a1075660147a191c0b44a00856d28ef9ab7265bd",
       "size_bytes": 13880
     }
   },
@@ -97,7 +97,7 @@
     },
     "output": {
       "file_count": 81,
-      "sha256": "03fbb19a72eacd49a5e4656c88d1cda19cba1247e33de52607772962aaee6979"
+      "sha256": "ce68ed99e929cd1b973ec29010d01f9a591d067730c445cdede607378cc8f835"
     },
     "source": {
       "file_count": 55,
@@ -105,7 +105,7 @@
     },
     "stage": {
       "file_count": 1790,
-      "sha256": "d1f125d4303a784be702893158cddc3531c3556d81d392020b14bd1d0a290bb6"
+      "sha256": "6b14ce425e808ecc810a3dd4ca5b4ee4a1b2d2496fe0eec9a3ad7fed90cdc33b"
     }
   },
   "project": "templates/template_code_project",
