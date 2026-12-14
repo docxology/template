@@ -5,7 +5,10 @@ description: >-
   store-producer callers opt into seeding the pinned Nix store and its
   registrations through the Actions cache, keyed by the pinned provider
   manifest, so the genuine source build reuses exact derivations instead of
-  re-rolling substituter availability.
+  re-rolling substituter availability. Native Linux callers seed and restore
+  the pristine frozen TeX Live 2025-final tree through the Actions cache,
+  keyed by this action's recipe, so the 3,059-package install runs once
+  instead of in every cell.
 inputs:
   mode:
     description: Native document prerequisites or converter binaries only; full acceptance uses native.
@@ -367,8 +370,74 @@ runs:
           ${{ steps.document-providers.outputs.diagnostics-directory }}/nix-*.command.json
         if-no-files-found: error
         retention-days: 30
-    - name: Prepare the frozen tagging-capable Linux TeX distribution
+    - name: Resolve the frozen Linux TeX distribution cache key
+      id: texlive-key
       if: steps.preparation-mode.outputs.mode == 'native' && runner.os == 'Linux'
+      shell: bash
+      env:
+        TEXLIVE_RECIPE_SHA256: ${{ hashFiles('.github/actions/setup-acceptance-documents/action.yml') }}
+      run: |
+        set -euo pipefail
+        # The frozen repository, installer/database digests and the complete
+        # install profile live in this action file; hashing the recipe binds
+        # the cached tree to the exact distribution it can still produce.
+        [ "$RUNNER_ARCH" = X64 ]
+        [[ "$TEXLIVE_RECIPE_SHA256" =~ ^[0-9a-f]{64}$ ]]
+        echo "key=texlive-$RUNNER_OS-$TEXLIVE_RECIPE_SHA256" >> "$GITHUB_OUTPUT"
+    - name: Admit the frozen TeX distribution to the cache transport
+      if: steps.preparation-mode.outputs.mode == 'native' && runner.os == 'Linux'
+      shell: bash
+      run: |
+        set -euo pipefail
+        destination=/usr/local/share/template-texlive-2025-final
+        # /usr/local/share is root-owned and the cache transport is the
+        # unprivileged runner. Hand it only the disposable destination the
+        # genuine install would have created; the installed tree itself is
+        # world-readable, so the save transport needs no loan.
+        test ! -e "$destination"
+        test ! -L "$destination"
+        sudo -n install -d -m 755 -o "$(id -u)" -g "$(id -g)" "$destination"
+    - name: Restore the frozen Linux TeX distribution
+      id: texlive
+      if: steps.preparation-mode.outputs.mode == 'native' && runner.os == 'Linux'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: /usr/local/share/template-texlive-2025-final
+        key: ${{ steps.texlive-key.outputs.key }}
+    - name: Settle the restored frozen TeX distribution custody
+      if: steps.preparation-mode.outputs.mode == 'native' && runner.os == 'Linux'
+      shell: bash
+      env:
+        TEXLIVE_CACHE_HIT: ${{ steps.texlive.outputs.cache-hit }}
+      run: |
+        set -euo pipefail
+        destination=/usr/local/share/template-texlive-2025-final
+        if [ "$TEXLIVE_CACHE_HIT" = true ]; then
+          # The genuine install leaves one root-owned tree. Return the restored
+          # copy to the same custody, then prove the complete frozen tree is
+          # selected before any later step consumes it.
+          sudo -n chown -R root:root "$destination"
+          export PATH="$destination/bin/x86_64-linux:$PATH"
+          test "$(command -v tlmgr)" = "$destination/bin/x86_64-linux/tlmgr"
+          test "$(command -v kpsewhich)" = "$destination/bin/x86_64-linux/kpsewhich"
+          test "$(kpsewhich -var-value TEXMFLOCAL)" = "$destination/texmf-local"
+          test "$(kpsewhich -var-value TEXMFSYSVAR)" = "$destination/texmf-var"
+          case "$(kpsewhich latex.ltx)" in
+            "$destination"/*) ;;
+            *) echo "restored TeX tree is missing its frozen latex.ltx" >&2; exit 1 ;;
+          esac
+          lualatex --version
+          xelatex --version
+          tlmgr --version
+          tlmgr option repository
+          echo "$destination/bin/x86_64-linux" >> "$GITHUB_PATH"
+        else
+          # install-tl requires a pristine destination; the transport created
+          # only the empty runner-owned directory above.
+          sudo -n rm -rf "$destination"
+        fi
+    - name: Prepare the frozen tagging-capable Linux TeX distribution
+      if: steps.preparation-mode.outputs.mode == 'native' && runner.os == 'Linux' && steps.texlive.outputs.cache-hit != 'true'
       shell: bash
       run: |
         set -euo pipefail
@@ -430,6 +499,15 @@ runs:
         xelatex --version
         tlmgr --version
         tlmgr option repository
+    - name: Save the pristine frozen Linux TeX distribution
+      if: steps.preparation-mode.outputs.mode == 'native' && runner.os == 'Linux' && steps.texlive.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: /usr/local/share/template-texlive-2025-final
+        key: ${{ steps.texlive-key.outputs.key }}
+    # Save before JuliaMono registers run-specific faces in the same tree:
+    # the key claims the pristine install recipe, not a later mutation.
     - name: Prepare native document prerequisites
       if: steps.preparation-mode.outputs.mode == 'native'
       shell: bash
