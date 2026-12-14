@@ -54,6 +54,18 @@ addEventListener('load',async()=>{
 """
 
 
+# The synthetic probe is emitted through the actual Pandoc writer. Its default
+# line wrapping may break the probe's single space into a newline inside the
+# span; HTML collapses that whitespace back to one space when rendered.
+PROBE_TEXT = "AV office e\u0301"
+_HTML_SPACE = re.compile(r"[ \t\n\r\f]+")
+
+
+def _html_text(value: str) -> str:
+    """Collapse HTML-collapsible whitespace before comparing observed text."""
+    return _HTML_SPACE.sub(" ", value).strip(" ")
+
+
 def _key(style: dict[str, Any]) -> str:
     return canonical_digest({key: value for key, value in style.items() if key != "independent_font_px"})
 
@@ -81,7 +93,7 @@ def source_style_markup(source: dict[str, Any], *, deadline: float) -> bytes:
     blocks = []
     for key, style in styles.items():
         ancestry = style["original_ancestry"]
-        text = f'<span data-source-style="{key}">AV office é</span>'
+        text = f'<span data-source-style="{key}">{PROBE_TEXT}</span>'
         if "Emph" in ancestry:
             text = "<em>" + text + "</em>"
         if "Strong" in ancestry:
@@ -163,7 +175,12 @@ def apply_source_style_calibration(
             raise ValueError("independent Source UA/style font size exceeds its original bound")
         if any(row[key] != expected[key] for key in ("font_weight", "font_style")):
             raise ValueError("independent Source tag/writer UA disagrees with authored style ancestry")
-        if row.get("text") != "AV office é" or row.get("color") != _color(expected["authored_color"]):
+        text = row.get("text")
+        if (
+            not isinstance(text, str)
+            or _html_text(text) != PROBE_TEXT
+            or row.get("color") != _color(expected["authored_color"])
+        ):
             raise ValueError("independent Source writer/UA text or color differs from the authored roles")
         fonts = row.get("platform_fonts")
         if (
