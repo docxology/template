@@ -144,7 +144,7 @@ jobs:
         with:
           mode: converter
           nix-store-cache: "true"
-      - name: Capture the actual root-owned complete store and trust metadata
+      - name: Capture the root-owned replay closure and complete trust registrations
         id: snapshot
         shell: bash
         run: |
@@ -154,7 +154,7 @@ jobs:
             timeout --signal=TERM --kill-after=5s 900s \
             "$preparation_python" -I -B \
             "$GITHUB_WORKSPACE/.github/actions/setup-acceptance-documents/nix_store_snapshot.py" \
-            capture "$RUNNER_TEMP/template-linux-document-store" --nix-binary "$(command -v nix)")
+            capture "$RUNNER_TEMP/template-linux-document-store" --nix-binary "$(command -v nix)" --scope replay)
           printf '%s\n' "$report" > "$RUNNER_TEMP/linux-document-store-capture.json"
           manifest_sha=$("$preparation_python" -I -c \
             'import json, sys; print(json.load(open(sys.argv[1]))["manifest_sha256"])' \

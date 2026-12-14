@@ -10,7 +10,9 @@ These are functional checks, with no full-suite coverage or native acceptance cl
 Cheap `actionlint`, `lint` and `detect-projects` gates must succeed before the
 shared `prepare-linux-documents` producer starts. That producer uses the existing
 [document-preparation action](../actions/setup-acceptance-documents/action.yml)
-in converter mode and captures the genuine complete Nix store. Its **75-minute
+in converter mode and captures the verified replay closure of the pinned provider
+outputs, their derivation graph and the producer's fetched sources together with
+the complete registration database. Its **75-minute
 job includes setup, provider preparation, capture and upload**; the policy-census
 workflow's separate 135-minute authorization does not enlarge ordinary CI.
 
@@ -22,8 +24,9 @@ recipes/pins. No store snapshot is reused across runs, Sources or attempts.
 Missing, corrupt or mismatched DATA fails the existing validators; there is no
 unchecked fallback.
 
-Restore requires a fresh root-owned store and verifies the complete payload,
-registrations, original trust metadata and closure. Normal Source-pinned
+Restore requires a fresh root-owned store, recomputes `closure(roots)` from the
+complete registrations and requires the transported payload and original trust
+metadata to match exactly. Normal Source-pinned
 provider preparation and full source/body/signature verification still run
 after restore; native consumers still prepare their declared TeX, fonts,
 readers and browser. This shared artifact is **prepDATA**, never test outcomes,
