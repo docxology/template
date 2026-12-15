@@ -19,6 +19,7 @@ import yaml
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.reporting.native_format_content_contracts import MAX_BLOCKS, MAX_SOURCE_BYTES, text_tokens
+from infrastructure.reporting.native_format_pdf_semantic_plan import is_pandoc_text_leaf
 from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime, budget, compile_reference
 from infrastructure.rendering._pdf_latex_helpers import extract_preamble
 
@@ -164,6 +165,8 @@ def citation_occurrences(
             for index, item in enumerate(node):
                 walk(item, f"{path}/{index}", depth + 1)
         elif isinstance(node, dict):
+            if depth < 256 and is_pandoc_text_leaf(node):
+                return
             kind, value = node.get("t"), node.get("c")
             if kind == "Cite":
                 if not isinstance(value, list) or len(value) != 2 or not isinstance(value[0], list) or not value[0]:
