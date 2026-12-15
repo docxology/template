@@ -156,6 +156,9 @@ def observe_font_probe(
         deadline=deadline,
         run_id=run_id,
         purpose="html-source-font-probe",
+        # Resolving a venv symlink before launch loses the installed SDK's
+        # package metadata. The supervisor still authenticates its physical binary.
+        preserve_nominated_launcher=True,
     )
     from infrastructure.reporting.native_format_acceptance_evidence import _tool
 

@@ -17,6 +17,7 @@ from typing import Any, cast
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.reporting.native_format_content_contracts import (
+    ContentBlock,
     NativeContentContract,
     content_contract_from_bytes,
     text_tokens,
@@ -89,6 +90,19 @@ def _finite_box(value: dict[str, Any], *, allow_zero_width: bool = False) -> tup
     if not all(math.isfinite(number) for number in box) or width_invalid or box[1] >= box[3]:
         raise ValueError("actual PDF glyph/word geometry is not finite and positive")
     return box  # type: ignore[return-value]
+
+
+def _parenthesized_inline_gap(left: ContentBlock, right: ContentBlock) -> bool:
+    """Match parentheses enclosing inline math or a citation in one table paragraph."""
+    parent, separator, ordinal = left.id.rpartition("/text/")
+    return (
+        left.kind == right.kind
+        and bool(separator)
+        and ordinal.isdecimal()
+        and right.id == f"{parent}/text/{int(ordinal) + 1}"
+        and left.tokens[-1:] == ("(",)
+        and right.tokens[:1] == (")",)
+    )
 
 
 def _span(
@@ -375,7 +389,7 @@ def inspect_pdf_content(
     # table header cannot be satisfied by the caption above it.
     floating_words: set[int] = set()
     cursor = 0
-    for block in contract.blocks:
+    for position, block in enumerate(contract.blocks):
         _budget(deadline)
         expected_norm = _norm_match_tokens(block.tokens)
         # Captions and bookends are floating/front-matter obligations: their
@@ -386,14 +400,17 @@ def inspect_pdf_content(
         exclude_words: frozenset[int] | set[int] = frozenset() if presence_only else floating_words
         index = _span(norm_tokens, owners, expected_norm, search_start, deadline, exclude_words=exclude_words)
         if index is not None and block.kind.startswith("table:"):
-            # A table cell's declared text is a whole extracted-word sequence;
-            # matching inside a larger word ("Figure" inside "Figure-quality")
-            # is not a source occurrence. Prose fragments may legitimately
-            # begin/end inside a word, so this alignment is table-cell only.
+            # In "capped (13.0)" the parentheses belong to separate literal
+            # runs but share a word with the math. Only their inward edges
+            # may cross a word boundary. "Figure" still excludes "Figure-quality".
+            inside_left = position > 0 and _parenthesized_inline_gap(contract.blocks[position - 1], block)
+            inside_right = position + 1 < len(contract.blocks) and _parenthesized_inline_gap(
+                block, contract.blocks[position + 1]
+            )
             while True:
                 aligned_end = index + len(expected_norm)
-                if (index == 0 or owners[index - 1] != owners[index]) and (
-                    aligned_end >= len(owners) or owners[aligned_end] != owners[aligned_end - 1]
+                if (inside_left or index == 0 or owners[index - 1] != owners[index]) and (
+                    inside_right or aligned_end >= len(owners) or owners[aligned_end] != owners[aligned_end - 1]
                 ):
                     break
                 index = _span(

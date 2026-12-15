@@ -42,11 +42,11 @@ and the matrix is symmetric.
 ![Feature correlation heatmap: values from `correlation_heatmap_data()` (which wraps `correlation_matrix(method="pearson")`) rendered with a diverging colour map on the fixed range $[-1, 1]$. Height and weight are strongly positively correlated; resting heart rate is only weakly related to the other two.](../output/figures/correlation_heatmap.png){#fig:correlation_heatmap}
 
 `strongest_pairs(matrix, top_n=3)` ranks the distinct feature pairs by absolute
-correlation while preserving sign. On the shipped data the dominant relationship
-is **height ~ weight** (a strong positive correlation, by design), followed by
-the comparatively weak **height ~ resting heart rate** (slightly negative) and
-**weight ~ resting heart rate**. This ranking is the single most useful artifact
-of the first pass: it points directly at the relationship worth modelling next.
+correlation while preserving sign. In the sample data, **height and weight**
+show the strongest correlation, a positive relationship built into the dataset.
+**Height and resting heart rate** show a weak negative correlation. The weakest
+correlation is between **weight and resting heart rate**. This ranking points
+to height and weight as the first pair worth modelling.
 
 ## Summary statistics
 

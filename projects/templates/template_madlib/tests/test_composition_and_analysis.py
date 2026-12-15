@@ -383,3 +383,15 @@ def test_claim_ledger_doi_claim_matches_live_config_publication_fields() -> None
     assert live_version_doi in doi_claim_value
     # And it must not still describe DOIs as blank/unpublished.
     assert "blank" not in doi_claim_value.lower()
+
+
+def test_evaluation_table_reserves_space_for_evidence_paths(tmp_path: Path) -> None:
+    """Pandoc sizes pipe-table columns by their dashed separator lengths."""
+    write_config(tmp_path, base_payload())
+    config = load_madlib_config(tmp_path)
+    header, separator, *rows = build_evaluation_criteria_table(config).splitlines()
+    assert header == "| Criterion | Target | Evidence | Gate |"
+    assert [len(cell) for cell in separator.strip("|").split("|")] == [11, 15, 18, 6]
+    assert rows == [
+        f"| {item.name} | {item.target} | {item.evidence} | `{item.gate}` |" for item in config.evaluation_criteria
+    ]
