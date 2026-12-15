@@ -18,7 +18,7 @@ publication copy, not whether that project's rendered products depend on the
 current renderer. Projects without that copy must also acquire current global
 HTML semantics, mathematics and applicable EPUB styling through real generation.
 The default refresh runs canonical Stage 02 before rendering for Pitch,
-Autoresearch, Code and Search. Pitch reads COUNTS and version facts to
+Autoresearch, Code, Search and Template. Pitch reads COUNTS and version facts to
 regenerate its charts and decks. Autoresearch runs its deterministic loop and
 hydration in order to produce current research-object evidence for Stage 03.
 Code and Search build their dashboards from current analysis results. Search uses
@@ -57,6 +57,9 @@ The Autoresearch plan binds its configuration, loop and hydration producers,
 and requires the loop to run before hydration. The Code and Search plans bind
 their configurations, complete ordered script selections and shared dashboard
 producers. Search also binds its corpus, review configuration and bibliography.
+Template binds the SDK and project version sources, authored chapters and
+ordered producers. It rebuilds the architecture figures before it computes
+repository metrics and injects them into the manuscript.
 Unknown subjects, missing producers and mismatched Source inputs refuse before
 generation. Generated ownership continues to come from the tracked and
 manifested paths below.
@@ -85,7 +88,7 @@ The runner commits its generated candidate in the disposable checkout. Both
 existing strict all-public publication gates and the unchanged all-project
 exemplar-config guard then run on that committed tree.
 Only success of all three commands and every actual canonical generation command
-(including the four dependent Stage 02 commands) admits the review artifact: an exact
+(including the five dependent Stage 02 commands) admits the review artifact: an exact
 full-index binary patch from the dispatched base, the base/result commits and
 trees, a changed-path/blob/SHA-256 manifest, original producer and gate bytes/exits,
 and checksums. The v4 change records identify `A`, `M` and `D` explicitly;
@@ -105,7 +108,7 @@ publication validation and exact-SHA required acceptance remain the separate
 ## Coverage import and unchanged-output rebind
 
 Default `refresh` mode regenerates all canonical public projects and runs Stage 02
-for the four dependent projects before their renders. A coverage import changes
+for the five dependent projects before their renders. A coverage import changes
 semantic Pitch inputs as well as the shared stage fingerprint.
 Regenerate those outputs before using `rebind-only`; unchanged bytes alone do not
 prove current displayed measurements or renderer behavior. The requested mode is

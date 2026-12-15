@@ -13,7 +13,7 @@ verification and runtime diagnostics. The earlier
 implementation, dependency locks and authored release materials. Run the
 Source-owned publication producers in current provider order. Current Source
 regenerates all 25 canonical public scopes in `refresh` mode. Canonical Stage 02
-precedes the refresh for Pitch, Autoresearch, Code and Search. Unchanged-output
+precedes the refresh for Pitch, Autoresearch, Code, Search and Template. Unchanged-output
 rebinds require explicit `rebind-only` mode. Derive the exact plan from tracked
 ownership. Require the unchanged all-project
 exemplar-config guard and both strict publication audits on the committed tree.
