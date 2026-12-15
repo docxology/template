@@ -92,5 +92,5 @@ The `infrastructure/core/pipeline/` package contains the executor, DAG, summary,
 | `skip_receipts.py` | Fresh, parent-bound reasons for an explicitly skippable child stage. |
 | `stage_admission.py` | Original input and human review bindings transported to actual stage attempts. |
 | `stage_launch.py` | Fresh Python stage supervision and source-bound original exit receipts. |
-| `stage_worker.py` | Execute a declared Python stage with fresh caches and checked source custody. |
+| `stage_worker.py` | Execute a declared Python stage with a fresh cache and checked source custody. Ordinary workers use the request directory. Native workers select the separate cache through the verified live stage scope. |
 | `target_contracts.py` | Canonical executable capabilities that declarations cannot weaken. |
