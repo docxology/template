@@ -13,7 +13,7 @@ The QA probes are Method row completeness, Field-origin visibility, Placeholder 
 ## Evaluation Criteria
 
 | Criterion | Target | Evidence | Gate |
-| --- | --- | --- | --- |
+|-----------|---------------|------------------|------|
 | Placeholder resolution | No unresolved uppercase manuscript placeholders remain in output/manuscript or rendered web output. | tests/test_manuscript_variables.py and rg unresolved-token scan. | `pytest` |
 | Token provenance coverage | Every selected token maps to category, selected value, section, and config pointer. | output/reports/injection_trace.json and output/data/token_inventory.json. | `analysis` |
 | Figure registry integrity | Every referenced figure label is present in output/figures/figure_registry.json. | scripts/pipeline/stage_04_validate.py figure registry check. | `validation` |

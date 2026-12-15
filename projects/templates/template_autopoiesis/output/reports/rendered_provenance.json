@@ -67,7 +67,7 @@
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "d4add4def64216a31411f715c0b737266ea6136162c1d4e7e418df07352a88e2",
+      "sha256": "aaa7996d1a6f3fea546830b4ab854673c20496f9a7ad5ebd6796194591dd3994",
       "size_bytes": 11174
     }
   },
@@ -86,8 +86,8 @@
       "sha256": "6e2e33ac804eb131d3220fa41bfa92c5521a3045d6ff2f2e7b1a524617e1186d"
     },
     "stage": {
-      "file_count": 1790,
-      "sha256": "87cee41415cf6fd2b9053d35802a51c75179f48fe400ac31c25ff03022e9b544"
+      "file_count": 1791,
+      "sha256": "1044dcfcc91cfad8ab492dff9f2d0ad84d79cb95f036493f04ddd173d7d567a4"
     }
   },
   "project": "templates/template_autopoiesis",

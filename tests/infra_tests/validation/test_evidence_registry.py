@@ -1125,3 +1125,49 @@ def test_scoped_number_requires_both_coordinates_and_excludes_unrelated_facts(tm
         assert not VerifiedEvidenceRegistry(
             [EvidenceFact("number", "7.04", "Scoped ledger", occurrences=(ClaimOccurrence(path, digest),))]
         ).has("number", alias, manuscript_path=path, line_sha256=digest)
+
+
+def test_numbered_formalisms_are_targets_and_not_bibliography(tmp_path: Path) -> None:
+    manuscript = tmp_path / "docs" / "manuscript"
+    manuscript.mkdir(parents=True)
+    (manuscript / "01.md").write_text(
+        "---\nformalism_kinds:\n  assumption: Assumption\n---\n\n# Results\n",
+        encoding="utf-8",
+    )
+    (manuscript / "02.md").write_text(
+        "::: {.definition #def:law}\nA law.\n:::\n\n"
+        "::: {#ass:finite .assumption}\nFinite.\n:::\n",
+        encoding="utf-8",
+    )
+    registry = build_project_evidence_registry(tmp_path)
+    assert registry.has("formalism", "def:law")
+    assert not registry.has("citation", "def:law")
+    report = validate_text_against_registry(
+        "# Results\nBy [@ass:finite] and [@def:law] or [@def:typo].",
+        registry,
+        strict=True,
+    )
+    assert unsupported_citation_tokens(report) == ["def:typo"]
+
+
+def test_typographic_minus_cannot_be_supported_by_positive_fact() -> None:
+    registry = VerifiedEvidenceRegistry()
+    registry.add(EvidenceFact(kind="number", value="23.75", source="observations"))
+    registry.add(EvidenceFact(kind="number", value="-19.25", source="observations"))
+    report = validate_text_against_registry(
+        "# Results\nObserved contrasts were −23.75 and −19.25.", registry, strict=True
+    )
+    assert unsupported_number_tokens(report) == ["-23.75"]
+
+
+def test_formalism_targets_follow_pandoc_block_boundaries(tmp_path: Path) -> None:
+    manuscript = tmp_path / "docs" / "manuscript"
+    manuscript.mkdir(parents=True)
+    (manuscript / "01.md").write_text(
+        "<!--\n::: {.definition #def:ghost}\nBody\n:::\n-->\n\n"
+        "> ::: {.definition #def:quoted}\n> Body\n> :::\n",
+        encoding="utf-8",
+    )
+    registry = build_project_evidence_registry(tmp_path)
+    assert registry.has("formalism", "def:quoted")
+    assert not registry.has("formalism", "def:ghost")
