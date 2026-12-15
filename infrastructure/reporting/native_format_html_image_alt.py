@@ -3,7 +3,12 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from typing import Any
+
+from infrastructure.reporting.native_format_pdf_semantic_plan import exact_figure_caption_alias, is_pandoc_text_leaf
+from infrastructure.reporting.native_html_registry import matches_image_context, registry_census
+from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.reporting.release_readiness_snapshot import json_object_from_bytes
@@ -29,6 +34,8 @@ def _images(ast_bytes: bytes) -> list[dict[str, Any]]:
         if nodes > 100000 or depth > 64:
             raise ValueError("original image alternatives exceed the finite source AST bound")
         if isinstance(value, dict):
+            if depth < 64 and is_pandoc_text_leaf(value):
+                return
             if value.get("t") == "Note":
                 notes.append((value["c"], path + "/c"))
                 return
@@ -67,8 +74,6 @@ def figure_caption_image_aliases(ast_bytes: bytes) -> dict[str, dict[str, Any]]:
     attribute, never visible mathematical glyphs. Other rich nodes, empty
     captions, short captions and explicit alt overrides stay unsupported.
     """
-    from infrastructure.reporting.native_format_pdf_semantic_plan import exact_figure_caption_alias
-
     document = json_object_from_bytes(ast_bytes)
     aliases: dict[str, dict[str, Any]] = {}
     count = 0
@@ -79,6 +84,8 @@ def figure_caption_image_aliases(ast_bytes: bytes) -> dict[str, dict[str, Any]]:
         if count > 100000 or depth > 256:
             raise ValueError("Figure caption aliases exceed the finite Source AST bound")
         if isinstance(value, dict):
+            if depth < 256 and is_pandoc_text_leaf(value):
+                return
             alias = exact_figure_caption_alias(value)
             if alias is not None:
                 alternative, relative_image = alias
@@ -131,7 +138,32 @@ def figure_caption_image_aliases(ast_bytes: bytes) -> dict[str, dict[str, Any]]:
     return aliases
 
 
-def compile_original_image_alt(original_ast: bytes, projected_ast: bytes) -> dict[str, Any]:
+def _same_figure_caption(original: list[Any], projected: list[Any], *, registered: bool) -> bool:
+    """Allow the cross-reference filter's exact numbered prefix on a verified caption pair.
+
+    The complete projected caption (including its number) still has separate
+    visible text and layout obligations. Each registry binding requires a
+    single Image whose alternative is identical to its own Figure caption.
+    """
+    if original == projected:
+        return True
+    if not registered or not original or len(projected) != len(original) + 4 or projected[4:] != original:
+        return False
+    number = projected[2]
+    return (
+        projected[:2] == [{"t": "Str", "c": "Figure"}, {"t": "Space"}]
+        and isinstance(number, dict)
+        and set(number) == {"t", "c"}
+        and number["t"] == "Str"
+        and isinstance(number["c"], str)
+        and re.fullmatch(r"[1-9][0-9]*:", number["c"]) is not None
+        and projected[3] == {"t": "Space"}
+    )
+
+
+def compile_original_image_alt(
+    original_ast: bytes, projected_ast: bytes, *, html_registry: ArtifactSnapshot | None = None
+) -> dict[str, Any]:
     """Retain every rich alternative before transformation; never flatten it away.
 
     Literal Str/Space and exact modern Figure Str/Space/Math caption aliases
@@ -144,6 +176,10 @@ def compile_original_image_alt(original_ast: bytes, projected_ast: bytes) -> dic
     aliases = figure_caption_image_aliases(original_ast)
     findings: list[dict[str, Any]] = []
     blockers: list[str] = []
+    from infrastructure.reporting.native_html_registry import registered_images
+
+    original_records = registered_images(original_ast, html_registry)
+    projected_records = registered_images(projected_ast, html_registry)
     rows = []
     if len(original) != len(projected):
         findings.append({"code": "html.figure.alt-source-count"})
@@ -163,22 +199,39 @@ def compile_original_image_alt(original_ast: bytes, projected_ast: bytes) -> dic
         alias = aliases.get(image["source_id"].removeprefix("image-alt:"))
         if alias is not None:
             expected = alias["expected_alt"]
-        if not expected:
+        projection = projected[index] if index < len(projected) else None
+        registered = original_records.get(image["source_id"].removeprefix("image-alt:"))
+        observed = projected_records.get(projection["source_id"].removeprefix("image-alt:")) if projection else None
+        if registered != observed or (
+            registered is not None and projection and image["target"] != projection["target"]
+        ):
+            findings.append({"code": "html.figure.registry", "source_id": image["source_id"]})
+        if registered is not None:
+            expected = registered["expected_alt"]
+        if not expected and registered is None:
             blockers.append(
                 image["source_id"]
                 + ": rich/empty/line-breaking original alt needs a specific independent writer string model"
             )
             expected = None
-        projection = projected[index] if index < len(projected) else None
         if projection is not None and (
-            projection["alternative_ast"] != alternative
+            not _same_figure_caption(
+                alternative, projection["alternative_ast"], registered=registered is not None and registered == observed
+            )
             or (alias is not None and any(item[0] == "alt" for item in projection["attributes"][2]))
         ):
             findings.append({"code": "html.figure.alt-source", "source_id": image["source_id"]})
         rows.append(
             {
                 **image,
-                "native_target": deployed_figure_path(projection["target"][0]) if projection else None,
+                "native_target": (
+                    registered["native_target"]
+                    if registered is not None
+                    else deployed_figure_path(projection["target"][0])
+                    if projection
+                    else None
+                ),
+                **({"registry": registered} if registered is not None else {}),
                 "projected_alternative_ast": projection["alternative_ast"] if projection else None,
                 "expected_alt": expected,
                 **({"caption_alias": alias} if alias is not None else {}),
@@ -203,6 +256,7 @@ def inspect_original_image_alt(source: dict[str, Any], dom: dict[str, Any]) -> d
         raise ValueError("original image alternative source witness changed")
     used: set[int] = set()
     findings = list(source["findings"])
+    findings.extend(registry_census((row["registry"] for row in source["images"] if "registry" in row), dom["images"]))
     observations = []
     for row in source["images"]:
         selected = next(
@@ -222,6 +276,10 @@ def inspect_original_image_alt(source: dict[str, Any], dom: dict[str, Any]) -> d
             image.get("alt") is None or isinstance(image.get("alt"), str)
         ):
             raise ValueError("actual browser omitted image alt attribute observation")
+        if "registry" in row and not matches_image_context(row["registry"], image):
+            findings.append(
+                {"code": "html.figure.registry-context", "source_id": row["source_id"], "image_index": selected}
+            )
         if row["expected_alt"] is not None and (not image["alt_present"] or image["alt"] != row["expected_alt"]):
             findings.append({"code": "html.figure.alt", "source_id": row["source_id"], "image_index": selected})
         observations.append(
@@ -243,9 +301,16 @@ def inspect_original_image_alt(source: dict[str, Any], dom: dict[str, Any]) -> d
 
 
 def replay_original_image_alt(
-    original_ast: bytes, projected_ast: bytes, dom: dict[str, Any], raw: dict[str, Any]
+    original_ast: bytes,
+    projected_ast: bytes,
+    dom: dict[str, Any],
+    raw: dict[str, Any],
+    *,
+    html_registry: ArtifactSnapshot | None = None,
 ) -> dict[str, Any]:
-    result = inspect_original_image_alt(compile_original_image_alt(original_ast, projected_ast), dom)
+    result = inspect_original_image_alt(
+        compile_original_image_alt(original_ast, projected_ast, html_registry=html_registry), dom
+    )
     if result != raw:
         raise ValueError("independent original rich image alternative replay differs")
     return result

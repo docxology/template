@@ -22,6 +22,14 @@ See the [5.3.0 notes](docs/releases/v5.3.0.md) and the
 - Store repeated loader bytes by digest and compress stage payloads with
   independent validation of the decoded bytes. Keep bytecode caches outside
   retained stage packets.
+- Verify the held candidate graph before and after synchronous traversal.
+- Check registered HTML images, decorative reuses and long descriptions
+  against individual source occurrences and the rendered page.
+- Bind independent HTML parser comparisons to their original invocations
+  and check the ownership of projected metadata.
+- Resolve split-page HTML links against source anchors and the held edition.
+  Use the same section filenames in the writer and verifier. Move references
+  from two figure captions into the accompanying prose.
 - Install and check the SVG converter on Linux and macOS for the front-matter
   tests.
 - Isolate ordinary runtime subprocess cache writes and report failures from the

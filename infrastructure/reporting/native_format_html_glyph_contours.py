@@ -14,6 +14,7 @@ from infrastructure.reporting.native_format_acceptance_contracts import (
     native_deadline_guard,
 )
 from infrastructure.reporting.release_readiness_snapshot import json_object_from_bytes
+from infrastructure.reporting.native_format_html_metadata import INDEX_BODY_FIELDS, is_split_html_page
 from infrastructure.reporting.native_format_html_source_metadata import (
     remaining_seconds,
 )
@@ -227,12 +228,15 @@ def compile_source_character_runs(
             {key: value for key, value in metadata_source.items() if key != "digest"}
         ):
             raise ValueError("authenticated separate source metadata digest changed")
+        split = is_split_html_page(metadata_source.get("artifact_id"))
         authors = 0
         for row in metadata_source["records"]:
-            if row["native"] not in {"title_block", "subtitle", "author"}:
+            if row["native"] not in INDEX_BODY_FIELDS:
                 continue
             if "native_text" not in row:
                 blockers.append(row["source_id"] + ": metadata glyphs need actual source AST placement text")
+                continue
+            if split:
                 continue
             if row["native"] == "author":
                 authors += 1

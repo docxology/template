@@ -12,6 +12,8 @@ import hashlib
 import json
 from typing import Any
 
+from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot
+
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.reporting.native_format_html_column_allocation import (
     compile_column_allocation,
@@ -33,6 +35,7 @@ from infrastructure.reporting.native_format_html_source_metadata import (
     remaining_seconds,
 )
 from infrastructure.reporting.native_format_semantic_ast import compile_semantic_ast
+from infrastructure.reporting.native_html_metadata_ownership import remaining_blockers
 
 FIDELITY_SCHEMA = "template-native-html-original-fidelity-components-v1"
 WEB_FIDELITY_SCHEMA = "template-native-html-original-fidelity-components-web-v2"
@@ -46,15 +49,17 @@ def compile_html_fidelity_source(
     metadata_source: dict[str, Any] | None,
     source_styles: dict[str, Any] | None = None,
     web_image_alt_ast: bytes | None = None,
+    html_registry: ArtifactSnapshot | None = None,
     deadline: float,
 ) -> dict[str, Any]:
     """Build retained source witnesses before any candidate-native inspection."""
     remaining_seconds(deadline)
-    original = compile_semantic_ast(sources, original_ast)
-    projected = compile_semantic_ast(sources, projected_ast)
+    original = compile_semantic_ast(sources, original_ast, html_registry=html_registry)
+    projected = compile_semantic_ast(sources, projected_ast, html_registry=html_registry)
     tables = []
     findings = []
-    blockers = [*original["blockers"], *projected["blockers"]]
+    pending = remaining_blockers(projected["blockers"], projected["metadata_placements"], metadata_source)
+    blockers = [*original["blockers"], *pending]
     if len(original["tables"]) != len(projected["tables"]):
         findings.append({"code": "html.table.original-allocation-count"})
     for index, table in enumerate(original["tables"]):
@@ -76,7 +81,7 @@ def compile_html_fidelity_source(
         "original_ast_sha256": hashlib.sha256(original_ast).hexdigest(),
         "projected_ast_sha256": hashlib.sha256(projected_ast).hexdigest(),
         "source_bytes": [{"path": path, "sha256": hashlib.sha256(data).hexdigest()} for path, data in sources],
-        "image_alt": compile_original_image_alt(alt_source, projected_ast),
+        "image_alt": compile_original_image_alt(alt_source, projected_ast, html_registry=html_registry),
         "column_allocation": tables,
         "characters": compile_source_character_runs(original_ast, metadata_source, source_styles=source_styles),
         "findings": findings,
@@ -175,6 +180,7 @@ def replay_html_fidelity_components(
     metadata_source: dict[str, Any] | None,
     independent_font_witness: dict[str, Any] | None,
     deadline: float,
+    html_registry: ArtifactSnapshot | None = None,
 ) -> tuple[dict[str, Any], bytes | None]:
     """Rebuild from current actual Source AST/config/local fonts, never booleans."""
     source = compile_html_fidelity_source(
@@ -182,6 +188,7 @@ def replay_html_fidelity_components(
         original_ast,
         projected_ast,
         metadata_source=metadata_source,
+        html_registry=html_registry,
         deadline=deadline,
     )
     result, scene = inspect_html_fidelity_components(
