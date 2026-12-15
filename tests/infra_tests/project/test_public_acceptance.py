@@ -121,6 +121,26 @@ def _cell(
 GOOD = "from model import absolute\ndef test_positive():\n    assert absolute(1)==1\ndef test_negative():\n    assert absolute(-1)==1\n"
 
 
+def test_cell_subprocess_does_not_populate_shared_source_cache(tmp_path: Path) -> None:
+    (tmp_path / "shared_model.py").write_text("VALUE = 17\n")
+    inherited = os.environ.pop("PYTHONDONTWRITEBYTECODE", None)
+    try:
+        environment = cell_environment(Path(sys.executable), tmp_path / "evidence", repo_root=Path(__file__).parents[3])
+    finally:
+        if inherited is not None:
+            os.environ["PYTHONDONTWRITEBYTECODE"] = inherited
+    assert environment["PYTHONDONTWRITEBYTECODE"] == "1"
+    command = (
+        sys.executable,
+        "-c",
+        "import shared_model, sys; assert sys.dont_write_bytecode and shared_model.VALUE == 17",
+    )
+    task = ProjectTestTask(0, "shared-source", command, tmp_path, environment, 10, True)
+    result = run_project_test_matrix([task])[0]
+    assert result.returncode == 0 and not result.timed_out
+    assert not (tmp_path / "__pycache__").exists()
+
+
 def test_fresh_bootstrap_cannot_consume_valid_timestamp_poisoned_source_cache(tmp_path: Path) -> None:
     module = tmp_path / "scientific_model.py"
     original = b"VALUE=17\n" + b" " * 100
