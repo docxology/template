@@ -1,13 +1,13 @@
 # Release boundary
 
-The root package metadata declares the **5.2.0** candidate. This explicit minor
-preparation coordinates the Root SDK and all 25 canonical exemplar compatibility
-bindings while preserving exemplar own versions, published identifiers and
-provider declarations. Dependency locks remain project-owned; the reviewed
-refresh records the changed tzdata and Active Inference JAX/jaxlib entries in
-those project locks. The [5.2.0 notes](../releases/v5.2.0.md) describe
-its Source behavior and pending qualification. The
-[5.1.0 notes](../releases/v5.1.0.md) describe the preceding candidate.
+The root package metadata declares the **5.3.0** candidate. This minor
+preparation coordinates the Root SDK and all 25 canonical exemplar
+compatibility bindings while preserving each project's own versions,
+published identifiers and provider declarations. The
+[5.3.0 notes](../releases/v5.3.0.md) describe the changes to rendering,
+verification and runtime diagnostics. The earlier
+[5.2.0 preparation](../releases/v5.2.0.md) and
+[5.1.0 preparation](../releases/v5.1.0.md) retain their historical records.
 
 **Final metadata must precede expensive release evidence.** Freeze the final
 implementation, dependency locks and authored release materials. Run the

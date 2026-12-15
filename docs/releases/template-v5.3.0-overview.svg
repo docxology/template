@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title desc">
+  <title id="title">Template 5.3.0 release requirements</title>
+  <desc id="desc">The Root SDK and 25 exemplar bindings share one candidate version. Regenerate publications, measure coverage, refresh dependent outputs and rebind unchanged reports. Only the complete acceptance handoff for the final main commit permits an annotated release tag.</desc>
+  <defs>
+    <pattern id="dots" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#bad8ef" opacity=".18"/>
+    </pattern>
+    <g id="five">
+      <rect width="28" height="28" rx="5"/>
+      <rect x="40" width="28" height="28" rx="5"/>
+      <rect x="80" width="28" height="28" rx="5"/>
+      <rect x="120" width="28" height="28" rx="5"/>
+      <rect x="160" width="28" height="28" rx="5"/>
+    </g>
+  </defs>
+  <rect width="1600" height="1000" fill="#102a40"/>
+  <rect width="1600" height="1000" fill="url(#dots)"/>
+  <g font-family="Helvetica, Arial, sans-serif">
+    <g font-size="22" letter-spacing="3" font-weight="bold" fill="#7de0cb">
+      <text x="86" y="88">RESEARCH PROJECT TEMPLATE</text>
+      <text x="1514" y="88" text-anchor="end">RELEASE PROCESS</text>
+    </g>
+    <path d="M86 124H1514M86 840H1514" stroke="#59778e" stroke-width="2"/>
+    <text x="82" y="227" font-size="77" font-weight="bold" fill="#ffffff">Template 5.3.0</text>
+    <text x="87" y="290" font-size="34" fill="#c9dfef">One SDK version connects 25 independent research projects.</text>
+    <rect x="86" y="358" width="406" height="412" rx="16" fill="#1a3d57" stroke="#59778e"/>
+    <text x="289" y="425" font-size="32" font-weight="bold" text-anchor="middle" fill="#fff">Root SDK</text>
+    <g transform="translate(195,464)" fill="#7de0cb" xmlns:xlink="http://www.w3.org/1999/xlink">
+      <use xlink:href="#five"/>
+      <use xlink:href="#five" y="40"/>
+      <use xlink:href="#five" y="80"/>
+      <use xlink:href="#five" y="120"/>
+      <use xlink:href="#five" y="160"/>
+    </g>
+    <text x="289" y="718" font-size="26" text-anchor="middle" fill="#d3e6f4">25 exemplar bindings</text>
+    <path d="M492 565H553V408H587M553 565H587M553 565V722H587" fill="none" stroke="#91afc6" stroke-width="3"/>
+    <g fill="#f6f9fb" stroke="#a4c2d5" stroke-width="2">
+      <rect x="588" y="340" width="926" height="136" rx="16"/>
+      <rect x="588" y="497" width="926" height="136" rx="16"/>
+      <rect x="588" y="654" width="926" height="136" rx="16"/>
+    </g>
+    <g fill="#167364" font-size="32" font-weight="bold">
+      <text x="632" y="420">01</text>
+      <text x="632" y="577">02</text>
+      <text x="632" y="734">03</text>
+    </g>
+    <g fill="#102a40" font-size="31" font-weight="bold">
+      <text x="730" y="396">Regenerate publications</text>
+      <text x="730" y="553">Measure all 25 projects</text>
+      <text x="730" y="710">Rebind unchanged outputs</text>
+    </g>
+    <g fill="#35556b" font-size="25">
+      <text x="730" y="439">Freeze the code, locks and release notes before rendering.</text>
+      <text x="730" y="596">Import coverage and refresh the outputs that depend on it.</text>
+      <text x="730" y="753">Verify the reports and audit the committed publications.</text>
+    </g>
+    <text x="86" y="917" font-size="30" font-weight="bold" fill="#ffcb86">Before tagging</text>
+    <text x="358" y="917" font-size="30" fill="#fff">Require a complete acceptance handoff for the exact main commit.</text>
+  </g>
+</svg>

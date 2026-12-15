@@ -58,7 +58,7 @@ rsync -a \
 ## Standalone environment
 
 From an independent project root, use Python 3.14 or 3.15 and a genuine
-`research-project-template==5.2.0` wheel matching `pyproject.toml`. Reuse the
+`research-project-template==5.3.0` wheel matching `pyproject.toml`. Reuse the
 [shared preparation boundary](https://github.com/docxology/template/blob/main/projects/README.md#run-surface);
 the checkout-only `../../..` source mapping is not a standalone SDK provider.
 
