@@ -302,7 +302,8 @@ jobs:
         run: |
           set -euo pipefail
           bash .github/actions/setup-acceptance-documents/ubuntu_archive_apt.sh update
-          bash .github/actions/setup-acceptance-documents/ubuntu_archive_apt.sh install -y --no-install-recommends texlive-xetex texlive-latex-extra texlive-fonts-recommended lmodern poppler-utils
+          bash .github/actions/setup-acceptance-documents/ubuntu_archive_apt.sh install -y --no-install-recommends texlive-xetex texlive-latex-extra texlive-fonts-recommended lmodern poppler-utils librsvg2-bin
+          rsvg-convert --version
           xelatex --version
           bibtex --version
           kpsewhich plainnat.bst

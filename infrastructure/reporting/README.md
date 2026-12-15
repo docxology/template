@@ -522,6 +522,13 @@ resource dictionaries remain unsupported. Incremental,
 encrypted, hybrid, Form, Type3 and pattern programs remain unsupported and blocked.
 These controls retain original PDF bytes and do not grant publication acceptance.
 
+Each native stage child seals a single `payload-stage.bin` beside its receipt.
+The stage reader checks the complete file binding and consumes the hook,
+implementation, Source, Code and cache records in order. Every record has
+an exact compressed range, decoded length and SHA-256 digest. Both stored
+and decoded totals include the receipt under the existing 64 MiB limit.
+Other worker roles retain their own closure format.
+
 `native_stage_child_completion.py` closes one actual fixed child after ToolAPI
 return under a fresh synchronous Source boundary. Private DATA validators keep
 every original Code/SDK/PID/request/process predicate. Complete Source/Git/SDK
@@ -536,6 +543,15 @@ retain every owner, process, physical library, declaration, launcher, environmen
 and deadline predicate. They do not cache admission or span actual tool execution;
 each public verification and live callback still opens fresh Source custody.
 
+
+Loader callbacks read each original descriptor in full and retain each distinct
+body chunk under its SHA-256 in `output/readiness/native-loader-bodies/`.
+A shared path must match the actual bytes just read. Each cell independently
+carries its ordered bindings, full byte accounting and original process
+observations. The fixed stage worker uses a separate, fresh private bytecode
+prefix for each child under `output/readiness/native-stage-bytecode/`. Its
+authenticated closure retains the executed cache bytes. Incidental Python
+cache files stay outside the stage packet tree.
 
 Native hosted transport accepts one declared matrix scope or the complete ordered
 public roster; each receipt must match that exact completed selection. Original

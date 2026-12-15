@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import hashlib
 import math
-from pathlib import Path
 from typing import Any
 
 from infrastructure.project.public_reference_git import remaining
@@ -150,30 +149,16 @@ def _sdk_execution(
     The enclosing analysis graph binds each closure to its authenticated
     stage packet. No decoded closure can create a stage role.
     """
+    from infrastructure.reporting.native_stage_child_code_closure import stage_sdk_execution
+
     remaining(deadline)
-    binding = origin["native_stage_original"]["source_closure"]
-    snapshot = reader.read(binding["path"], max_bytes=64 * 1024 * 1024)
-    if snapshot.sha256 != binding["sha256"]:
-        raise ValueError("selected stability actual stage Source closure changed")
-    closure = snapshot.json_object()
-    nominated = str(Path(closure["source_roots"][0]) / SDK_MODULE)
-    expected = source.reference.read("infrastructure/" + SDK_MODULE)
-    for row in closure["executions"]:
-        remaining(deadline)
-        if row["source_path"] != nominated:
-            continue
-        held = reader.read(
-            (snapshot.path.parent / row["source"]["path"]).relative_to(reader.root).as_posix(), max_bytes=1024 * 1024
-        )
-        if (
-            not row["runs"]
-            or held.sha256 != row["source"]["sha256"]
-            or len(held.content) != row["source"]["bytes"]
-            or held.content != expected
-        ):
-            raise ValueError("selected stability executed SDK body differs from the admitted Source")
-        return {"closure": binding, "execution": row, "held_source": {"path": held.relative, "sha256": held.sha256}}
-    return None
+    return stage_sdk_execution(
+        reader,
+        origin["native_stage_original"]["source_closure"],
+        SDK_MODULE,
+        source.reference.read("infrastructure/" + SDK_MODULE),
+        deadline=deadline,
+    )
 
 
 def selected_sdk_stability_domains(

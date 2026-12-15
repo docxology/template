@@ -526,9 +526,9 @@ runs:
           "$chrome" --version
           echo "CHROME_EXECUTABLE_PATH=$chrome" >> "$GITHUB_ENV"
           bash "$GITHUB_ACTION_PATH/ubuntu_archive_apt.sh" update
-          bash "$GITHUB_ACTION_PATH/ubuntu_archive_apt.sh" install -y --no-install-recommends poppler-utils zbar-tools fonts-dejavu
+          bash "$GITHUB_ACTION_PATH/ubuntu_archive_apt.sh" install -y --no-install-recommends poppler-utils zbar-tools fonts-dejavu librsvg2-bin
         else
-          brew install poppler zbar
+          brew install poppler zbar librsvg
           export PATH="/Library/TeX/texbin:$PATH"
           echo /Library/TeX/texbin >> "$GITHUB_PATH"
           if [ ! -x /Library/TeX/texbin/xelatex ]; then
@@ -546,6 +546,7 @@ runs:
         if [ "$RUNNER_OS" = macOS ]; then
           sudo /Library/TeX/texbin/tlmgr install fontsize soul algorithm2e placeins ifoddpage relsize seqsplit
         fi
+        rsvg-convert --version
         pdftoppm -v
         pdffonts -v
         xelatex --version
