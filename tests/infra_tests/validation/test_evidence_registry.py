@@ -1135,8 +1135,7 @@ def test_numbered_formalisms_are_targets_and_not_bibliography(tmp_path: Path) ->
         encoding="utf-8",
     )
     (manuscript / "02.md").write_text(
-        "::: {.definition #def:law}\nA law.\n:::\n\n"
-        "::: {#ass:finite .assumption}\nFinite.\n:::\n",
+        "::: {.definition #def:law}\nA law.\n:::\n\n::: {#ass:finite .assumption}\nFinite.\n:::\n",
         encoding="utf-8",
     )
     registry = build_project_evidence_registry(tmp_path)
@@ -1164,8 +1163,7 @@ def test_formalism_targets_follow_pandoc_block_boundaries(tmp_path: Path) -> Non
     manuscript = tmp_path / "docs" / "manuscript"
     manuscript.mkdir(parents=True)
     (manuscript / "01.md").write_text(
-        "<!--\n::: {.definition #def:ghost}\nBody\n:::\n-->\n\n"
-        "> ::: {.definition #def:quoted}\n> Body\n> :::\n",
+        "<!--\n::: {.definition #def:ghost}\nBody\n:::\n-->\n\n> ::: {.definition #def:quoted}\n> Body\n> :::\n",
         encoding="utf-8",
     )
     registry = build_project_evidence_registry(tmp_path)
