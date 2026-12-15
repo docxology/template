@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import copy
 import json
+from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -23,7 +25,7 @@ from infrastructure.reporting.native_stage_child_contracts import (
     validate_specification,
     verify_stage_observation,
 )
-from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
 
 @dataclass(frozen=True)
@@ -254,6 +256,54 @@ def validate_stage_child_packet(
     }
 
 
+_STAGE_HELPERS = ("reporting/native_stage_child.py", "reporting/native_source_provider_bootstrap.py")
+
+
+def _check_nested_tool_data(
+    authority: dict[str, Any], selected: ArtifactSnapshot, required_sdk_modules: tuple[str, ...]
+) -> None:
+    """Compare DATA only, after the caller obtains actual parent custody."""
+    sdk = Path(authority["source"]["selected_sdk"]["package_root"])
+    executed = {row["source_path"] for row in authority["closure"]["executions"] if row["runs"]}
+    if not {str(sdk / name) for name in required_sdk_modules} <= executed:
+        raise ValueError("native stage nested tool lacks actual admitted SDK helper executions")
+    event = selected.json_object()
+    if event.get("owner_pid") != authority["process"]["pid"]:
+        raise ValueError("native stage nested tool owner differs from the actual child PID")
+
+
+_ParentEdges = dict[tuple[str, str, str], ArtifactSnapshot | None]
+
+
+def _index_parent_edges_data(peers: list[ArtifactSnapshot], deadline: float) -> _ParentEdges:
+    """Index the direct roster once. An ambiguous binding can never select a parent."""
+    edges: _ParentEdges = {}
+    for peer in peers:
+        remaining(deadline)
+        observation = peer.json_object()
+        for field in ("stage_children", "nested_tool_artifacts", "stage_artifacts"):
+            kind = "child" if field == "stage_children" else "process"
+            for row in observation[field]:
+                remaining(deadline)
+                key = kind, row["path"], row["sha256"]
+                if key in edges:
+                    edges[key] = None
+                else:
+                    edges[key] = peer
+    return edges
+
+
+def _check_parent_edge_data(
+    edges: _ParentEdges, parent: ArtifactSnapshot, child: dict[str, str], process: ArtifactSnapshot
+) -> None:
+    """Only the declaring parent in this complete cohort may own the process."""
+    if (
+        edges.get(("child", child["path"], child["sha256"])) is not parent
+        or edges.get(("process", process.relative, process.sha256)) is not parent
+    ):
+        raise ValueError("native stage child and process need one shared, unique direct parent")
+
+
 class NativeStageChildReaderOperation:
     """Typed nested role with genuine parent custody; packets never mint it."""
 
@@ -341,10 +391,7 @@ class NativeStageChildReaderOperation:
                 packet["process_artifact"],
                 self.parent_reader,
                 run_id=self.run_id,
-                required_sdk_modules=(
-                    "reporting/native_stage_child.py",
-                    "reporting/native_source_provider_bootstrap.py",
-                ),
+                required_sdk_modules=_STAGE_HELPERS,
             )
             if authority["event"].json_object() != process:
                 raise ValueError("native stage parent event differs from actual original custody")
@@ -384,40 +431,144 @@ class NativeStageChildReaderOperation:
     def _authenticated_descendants(self, reader: SnapshotReader) -> list[tuple[dict[str, str], dict[str, Any]]]:
         """Follow only closed child rosters of genuinely authenticated ancestors."""
         from infrastructure.reporting.native_format_acceptance_evidence import _file
+        from infrastructure.reporting.native_tool_replay import validate_native_tool_data
 
-        pending = [(self, packet) for packet in self.records]
+        root, scope, run_id, deadline = reader.root, self.scope, self.run_id, self.deadline
+        reader_control, reader_operation = reader.native_control_operation, reader.native_operation
+        reader_producer = reader.native_producer_operation
+        source, enclosing = self.source, self.parent_reader
+        control, operation = enclosing.native_control_operation, enclosing.native_operation
+        producer = enclosing.native_producer_operation
+        live = producer if control is None and operation is None else None
+        if live is not None:
+            tools, children = live._tools, live._stage_children
+            tool_rows = {name: (item, tuple(vars(item).items())) for name, item in tools.items()}
+            child_rows, child_values = dict(children), copy.deepcopy(children)
+            live_identity = live.owner_pid, live.run_id, live.deadline
+            stage_scope = live._stage_scope
+
+        # Queue complete roles breadth first. Every peer has passed its own
+        # packet check before any of its children can consult this cohort.
+        pending: deque[NativeStageChildReaderOperation] = deque([self])
+        parents: dict[NativeStageChildReaderOperation, dict[str, Any]] = {}
+        edges: dict[NativeStageChildReaderOperation, _ParentEdges] = {}
+        held: dict[
+            NativeStageChildReaderOperation,
+            tuple[SnapshotReader, tuple[dict[str, str], ...], tuple[dict[str, str], ...], int],
+        ] = {self: (enclosing, self.records, copy.deepcopy(self.records), self.depth)}
         seen: set[str] = set()
         results = []
         while pending:
-            remaining(self.deadline)
-            if len(seen) >= MAX_EXECUTIONS:
-                raise ValueError("native stage actual descendant graph exceeds its existing execution bound")
-            role, packet_binding = pending.pop(0)
-            packet = _file(packet_binding, reader)
-            if packet.relative in seen:
-                raise ValueError("native stage actual descendant graph repeats a packet or contains a cycle")
-            seen.add(packet.relative)
-            authority = role.child(packet_binding, reader)
-            results.append((packet_binding, authority))
-            nested = authority["event"].json_object()["stage_children"]
-            if nested:
-                parent_reader = SnapshotReader(
-                    reader.root,
-                    native_operation=self.parent_reader.native_operation,
-                    native_producer_operation=self.parent_reader.native_producer_operation,
-                    native_control_operation=role,
-                )
-                child_role = NativeStageChildReaderOperation(
-                    self.source,
-                    parent_reader,
-                    nested,
-                    scope=self.scope,
-                    run_id=self.run_id,
-                    deadline=self.deadline,
-                )
-                pending.extend((child_role, item) for item in nested)
-        if not reader.unchanged():
+            role = pending.popleft()
+            peers: list[ArtifactSnapshot] = []
+            has_children = False
+            for packet_binding in held[role][2]:
+                remaining(deadline)
+                if len(seen) >= MAX_EXECUTIONS:
+                    raise ValueError("native stage actual descendant graph exceeds its existing execution bound")
+                packet = _file(packet_binding, reader)
+                if packet.relative in seen:
+                    raise ValueError("native stage actual descendant graph repeats a packet or contains a cycle")
+                seen.add(packet.relative)
+                if role is self or control is not None:
+                    authority = role.child(packet_binding, reader)
+                else:
+                    role.verify(reader)
+                    parent = parents[role]
+                    peer_role = parent["operation"]
+                    if (
+                        role.parent_reader.native_control_operation is not peer_role
+                        or packet_binding not in role.records
+                    ):
+                        raise ValueError("native stage child differs from its actual enclosing role")
+                    value = packet.json_object()
+                    process_file = _file(value["process_artifact"], role.parent_reader)
+                    _check_parent_edge_data(edges[peer_role], parent["event"], packet_binding, process_file)
+                    _check_nested_tool_data(parent, process_file, _STAGE_HELPERS)
+                    completion = parent["original"]
+                    process = process_file.json_object()
+                    validate_native_tool_data(
+                        process,
+                        role.parent_reader,
+                        original_deadline=completion.original_deadline,
+                        original_completion=completion.observed_completion,
+                    )
+                    authority = validate_stage_child_packet(
+                        source,
+                        value,
+                        reader,
+                        process=process,
+                        source_record=parent["source"],
+                        parent_pid=parent["process"]["pid"],
+                        parent_directory=parent["specification"]["directory"],
+                        original_deadline=completion.original_deadline,
+                        deadline=deadline,
+                    )
+                    spec = authority["specification"]
+                    if spec["scope"] != scope or spec["run_id"] != run_id:
+                        raise ValueError("native stage authenticated packet belongs to another scope/globalnative run")
+                    role.verify(reader)
+                    authority["operation"] = role
+                results.append((packet_binding, authority))
+                peers.append(authority["event"])
+                nested = authority["event"].json_object()["stage_children"]
+                if nested:
+                    has_children = True
+                    parent_reader = SnapshotReader(
+                        root,
+                        native_operation=operation,
+                        native_producer_operation=producer,
+                        native_control_operation=role,
+                    )
+                    child_role = NativeStageChildReaderOperation(
+                        source, parent_reader, nested, scope=scope, run_id=run_id, deadline=deadline
+                    )
+                    parents[child_role] = authority
+                    held[child_role] = (parent_reader, child_role.records, tuple(nested), child_role.depth)
+                    pending.append(child_role)
+            if control is None and has_children:
+                edges[role] = _index_parent_edges_data(peers, deadline)
+
+        # The last child has closed its full Source/Git/SDK verification. Check
+        # the original owner and ignored packet directories after those calls.
+        if live is not None and (
+            (live.owner_pid, live.run_id, live.deadline) != live_identity
+            or live._stage_scope is not stage_scope
+            or live.source is not source
+            or live._tools is not tools
+            or live._stage_children is not children
+            or len(tools) != len(tool_rows)
+            or any(
+                tools.get(name) is not item or tuple(vars(item).items()) != row
+                for name, (item, row) in tool_rows.items()
+            )
+            or any(children.get(name) is not item for name, item in child_rows.items())
+            or children != child_values
+        ):
+            raise ValueError("native stage live registry changed during authenticated traversal")
+        for role, (owner, records, roster, depth) in held.items():
+            if (
+                role.source is not source
+                or role.parent_reader is not owner
+                or role.records is not records
+                or records != roster
+                or (role.scope, role.run_id, role.deadline, role.depth) != (scope, run_id, deadline, depth)
+                or owner.root != root
+                or owner.native_control_operation is not (control if role is self else parents[role]["operation"])
+                or owner.native_operation is not operation
+                or owner.native_producer_operation is not producer
+                or (owner is not reader and not owner.unchanged())
+            ):
+                raise ValueError("native stage role, roster or parent bytes changed during authenticated traversal")
+        if (
+            reader.root != root
+            or reader.native_control_operation is not reader_control
+            or reader.native_operation is not reader_operation
+            or reader.native_producer_operation is not reader_producer
+            or not reader.unchanged()
+        ):
             raise ValueError("native stage descendant packet bytes changed during authenticated traversal")
+        remaining(deadline)
         return results
 
     def descendant(self, packet_binding: dict[str, str], reader: SnapshotReader) -> dict[str, Any]:
@@ -455,11 +606,5 @@ class NativeStageChildReaderOperation:
         if len(matches) != 1:
             raise ValueError("native stage nested tool needs one actually retained genuine child owner")
         authority = matches[0]
-        sdk = Path(authority["source"]["selected_sdk"]["package_root"])
-        executed = {row["source_path"] for row in authority["closure"]["executions"] if row["runs"]}
-        if not {str(sdk / name) for name in required_sdk_modules} <= executed:
-            raise ValueError("native stage nested tool lacks actual admitted SDK helper executions")
-        event = selected.json_object()
-        if event.get("owner_pid") != authority["process"]["pid"]:
-            raise ValueError("native stage nested tool owner differs from the actual child PID")
+        _check_nested_tool_data(authority, selected, required_sdk_modules)
         return {**authority, "event": selected}

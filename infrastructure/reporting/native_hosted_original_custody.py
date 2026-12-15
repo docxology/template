@@ -30,6 +30,7 @@ from infrastructure.project.public_reference_git import remaining
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES, public_cell_scope
 from infrastructure.reporting.native_cell_selection import (
     cell_artifact_names,
+    native_transport_scopes,
     native_union_members,
     validate_native_transport_receipt,
 )
@@ -81,6 +82,65 @@ def _receive_native_original_file(
         raise ValueError("native hosted extraction differs from its authenticated original bytes")
 
 
+_MemberBindings = tuple[tuple[str, str, int], ...]
+_Members = Mapping[str, Mapping[str, Any]]
+
+
+def _read_member_data(root: Path, label: str, digest: str, member: Mapping[str, Any]) -> bytes:
+    """Read one confined file with fresh physical checks. No collector authority is inferred."""
+    reader = SnapshotReader(root)
+    observed = reader.read(label)
+    if observed.sha256 != digest or len(observed.content) != member["bytes"]:
+        raise ValueError("native hosted retrieved original file changed")
+    if _file_identity(observed.path) != member["identity"] or not reader.unchanged():
+        raise ValueError("native hosted retrieved original file lost its collected physical identity")
+    return observed.content
+
+
+def _verify_member_data(
+    root: Path, scope: str, scopes: tuple[str, ...], members: _Members, bindings: _MemberBindings, deadline: float
+) -> None:
+    """Re-read fixed immutable DATA one file at a time, never holding the entire cell in memory."""
+    remaining(deadline)
+    if scope not in native_transport_scopes(scopes):
+        raise ValueError("native hosted member visit differs from the collected scope")
+    if type(bindings) is not tuple or not 0 < len(bindings) <= MAX_MEMBERS:
+        raise ValueError("native hosted member visit requires a bounded fixed census")
+    seen: set[str] = set()
+    total = 0
+    for row in bindings:
+        remaining(deadline)
+        if type(row) is not tuple or len(row) != 3 or type(row[0]) is not str or type(row[1]) is not str:
+            raise ValueError("native hosted member visit requires fixed path, digest and size")
+        label, digest, size = _path(row[0]), _hash(row[1]), row[2]
+        if label in seen or type(size) is not int or not 0 <= size <= MAX_ARCHIVE:
+            raise ValueError("native hosted member visit has a repeated path or invalid file size")
+        total += size
+        if total > MAX_TOTAL:
+            raise ValueError("native hosted member visit exceeds its whole-target census")
+        seen.add(label)
+        member = members.get(label)
+        if member is None or member["sha256"] != digest or member["bytes"] != size:
+            raise ValueError("native hosted original file is absent from authenticated archive membership")
+        _read_member_data(root, label, digest, member)
+    remaining(deadline)
+
+
+def _close_member_data(root: Path, members: _Members, bindings: _MemberBindings, deadline: float) -> None:
+    """Recheck every physical name after closing Git and SDK calls, including ignored outputs."""
+    for label, digest, size in bindings:
+        remaining(deadline)
+        observed = SnapshotReader(root).read(label)
+        if (
+            observed.sha256 != digest
+            or len(observed.content) != size
+            or _file_identity(observed.path) != members[label]["identity"]
+        ):
+            raise ValueError("native hosted retrieved original file changed during Source closure")
+        del observed
+    remaining(deadline)
+
+
 class NativeHostedArtifactCustodian:
     """Genuinely collected original bytes under externally nominated Source/run.
 
@@ -106,17 +166,18 @@ class NativeHostedArtifactCustodian:
         self._members = types.MappingProxyType(
             {name: types.MappingProxyType(dict(row)) for name, row in members.items()}
         )
-        self._observations = tuple(dict(row) for row in observations)
+        self._observations = tuple(types.MappingProxyType(dict(row)) for row in observations)
         self._owner_pid = os.getpid()
         self._deadline = deadline
         self._root = source.bindings.current_root
-        self._observation_identities: dict[str, tuple[int, ...]] = {}
+        identities: dict[str, tuple[int, ...]] = {}
         for binding in self._observations:
             reader = SnapshotReader(self._root)
             snapshot = reader.read(binding["path"])
             if snapshot.sha256 != binding["sha256"] or not reader.unchanged():
                 raise ValueError("native hosted authenticated collection observation changed")
-            self._observation_identities[binding["path"]] = _file_identity(snapshot.path)
+            identities[binding["path"]] = _file_identity(snapshot.path)
+        self._observation_identities = types.MappingProxyType(identities)
         self.repository = index["repository"]
         self.run_id = index["hosted_run_id"]
         self.head_sha = index["source_commit"]
@@ -129,15 +190,15 @@ class NativeHostedArtifactCustodian:
             raise ValueError("native hosted custody belongs to its actual collector process")
         return self._deadline
 
-    def verify_source(self, source: NativeSourceContext, *, scope: str) -> None:
+    def _verify_collector_data(self, source: NativeSourceContext, *, scope: str) -> None:
         remaining(self._deadline)
         if os.getpid() != self._owner_pid or source is not self._source or scope not in self._index["scopes"]:
             raise ValueError("native hosted bytes lost their actual collector/current Source owner")
-        source.verify_correspondence(
-            source.reference, source.bindings.current_root, source.current_source_reader, self._deadline
-        )
         if (
-            source.reference.commit != self.head_sha
+            self._root != source.bindings.current_root
+            or (self.repository, self.run_id, self.head_sha)
+            != (self._index["repository"], self._index["hosted_run_id"], self._index["source_commit"])
+            or source.reference.commit != self.head_sha
             or source.reference.source_identity != self._index["source_identity"]
         ):
             raise ValueError("native hosted original differs from independently admitted current Source")
@@ -147,6 +208,50 @@ class NativeHostedArtifactCustodian:
                 raise ValueError("native hosted retained genuine API/process observation changed")
         remaining(self._deadline)
 
+    def verify_source(self, source: NativeSourceContext, *, scope: str) -> None:
+        self._verify_collector_data(source, scope=scope)
+        source.verify_correspondence(
+            source.reference, source.bindings.current_root, source.current_source_reader, self._deadline
+        )
+        self._verify_collector_data(source, scope=scope)
+
+    def _verify_original_files(self, source: NativeSourceContext, scope: str, bindings: _MemberBindings) -> None:
+        """One closed synchronous Source visit. No callback, child, token or reusable verification."""
+        if (
+            type(self) is not NativeHostedArtifactCustodian
+            or type(source) is not NativeSourceContext
+            or type(scope) is not str
+        ):
+            raise ValueError("native hosted member visit requires the actual collector and Source")
+        self._verify_collector_data(source, scope=scope)
+        root, deadline, owner = self._root, self.deadline, self._owner_pid
+        index, members = self._index, self._members
+        observations, identities = self._observations, self._observation_identities
+        scopes = tuple(index["scopes"])
+        origin = self.repository, self.run_id, self.head_sha, index["source_identity"]
+        reader = source.current_source_reader
+        with source._correspondence_guard(source.reference, root, reader, deadline):
+            self._verify_collector_data(source, scope=scope)
+            _verify_member_data(root, scope, scopes, members, bindings, deadline)
+        _close_member_data(root, members, bindings, deadline)
+        # The closing readback can itself be long. Reclose Source after it,
+        # including Git and SDK identity, before exposing the collected census.
+        self.verify_source(source, scope=scope)
+        if (
+            self._owner_pid != owner
+            or self.deadline != deadline
+            or self._root != root
+            or self._index is not index
+            or self._members is not members
+            or self._observations is not observations
+            or self._observation_identities is not identities
+            or tuple(index["scopes"]) != scopes
+            or (self.repository, self.run_id, self.head_sha, index["source_identity"]) != origin
+            or source.current_source_reader is not reader
+        ):
+            raise ValueError("native hosted member visit lost its original collector bindings")
+        remaining(deadline)
+
     def read_original_file(self, scope: str, binding: object) -> bytes:
         self.verify_source(self._source, scope=scope)
         if not isinstance(binding, dict) or set(binding) not in ({"path", "sha256"}, {"path", "sha256", "bytes"}):
@@ -155,14 +260,9 @@ class NativeHostedArtifactCustodian:
         member = self._members.get(label)
         if member is None or member["sha256"] != digest or ("bytes" in binding and binding["bytes"] != member["bytes"]):
             raise ValueError("native hosted original file is absent from authenticated archive membership")
-        reader = SnapshotReader(self._root)
-        observed = reader.read(label)
-        if observed.sha256 != digest or len(observed.content) != member["bytes"]:
-            raise ValueError("native hosted retrieved original file changed")
-        if _file_identity(observed.path) != member["identity"] or not reader.unchanged():
-            raise ValueError("native hosted retrieved original file lost its collected physical identity")
+        content = _read_member_data(self._root, label, digest, member)
         self.verify_source(self._source, scope=scope)
-        return observed.content
+        return content
 
     def original_source_binding(self, scope: str) -> tuple[str, str, str]:
         self.verify_source(self._source, scope=scope)
@@ -213,14 +313,13 @@ class NativeHostedArtifactCustodian:
 
     def retained_file_bindings(self) -> tuple[dict[str, Any], ...]:
         """Expose the complete authenticated byte census, without exporting authority."""
-        scope = self._index["scopes"][0]
-        self.verify_source(self._source, scope=scope)
-        rows = []
-        for label, member in sorted(self._members.items()):
-            binding = {"path": label, "sha256": member["sha256"], "bytes": member["bytes"]}
-            self.read_original_file(scope, binding)
-            rows.append(binding)
-        return tuple(rows)
+        deadline, members = self.deadline, self._members
+        bindings = tuple((label, row["sha256"], row["bytes"]) for label, row in sorted(members.items()))
+        self._verify_original_files(self._source, self._index["scopes"][0], bindings)
+        rows = tuple({"path": label, "sha256": digest, "bytes": size} for label, digest, size in bindings)
+        if members is not self._members or self.deadline != deadline:
+            raise ValueError("native hosted retained census changed during collection")
+        return rows
 
 
 def collect_native_hosted_originals(
@@ -539,24 +638,49 @@ class NativeHostedCellUnion(NativeHostedArtifactCustodian):
         self.repository = next(iter(cells.values())).repository
         self.run_id = next(iter(cells.values())).run_id
         self.head_sha = source.reference.commit
+        self._verify_union_data(source, self._cells, deadline)
         for scope, held in self._cells.items():
+            held.verify_source(source, scope=scope)
+            binding = held.native_receipt_binding()
+            validate_native_transport_receipt((scope,), json_object_from_bytes(held.read_original_file(scope, binding)))
+        self.retained_file_bindings()
+
+    def _verify_union_data(
+        self, source: NativeSourceContext, cells: Mapping[str, NativeHostedArtifactCustodian], deadline: float
+    ) -> None:
+        if (
+            self._source is not source
+            or self._cells is not cells
+            or self.deadline != deadline
+            or tuple(cells) != PUBLIC_PROJECT_NAMES
+        ):
+            raise ValueError("native union member visit lost the original Source or cell selection")
+        for scope, held in cells.items():
             if (
                 type(held) is not NativeHostedArtifactCustodian
+                or held._source is not source
                 or held._index["scopes"] != [scope]
                 or held.deadline != deadline
                 or (held.repository, held.run_id, held.head_sha) != (self.repository, self.run_id, self.head_sha)
             ):
                 raise ValueError("native cell union lost exact cell, Source, run or clock ownership")
-            held.verify_source(source, scope=scope)
-            binding = held.native_receipt_binding()
-            validate_native_transport_receipt((scope,), json_object_from_bytes(held.read_original_file(scope, binding)))
-        self.retained_file_bindings()
 
     def verify_source(self, source: NativeSourceContext, *, scope: str) -> None:
         remaining(self.deadline)
         if source is not self._source or scope not in self._cells:
             raise ValueError("native union lost its actual collector/current Source scope")
         self._cells[scope].verify_source(source, scope=scope)
+
+    def _verify_original_files(self, source: NativeSourceContext, scope: str, bindings: _MemberBindings) -> None:
+        """Route the installed reader to exactly its original collector, never a merged membership map."""
+        if type(self) is not NativeHostedCellUnion or type(source) is not NativeSourceContext or type(scope) is not str:
+            raise ValueError("native union member visit requires the actual collector and Source")
+        cells, deadline = self._cells, self.deadline
+        self._verify_union_data(source, cells, deadline)
+        if scope not in cells:
+            raise ValueError("native union member visit lacks the requested scope")
+        cells[scope]._verify_original_files(source, scope, bindings)
+        self._verify_union_data(source, cells, deadline)
 
     def read_original_file(self, scope: str, binding: object) -> bytes:
         self.verify_source(self._source, scope=scope)
@@ -585,11 +709,10 @@ class NativeHostedCellUnion(NativeHostedArtifactCustodian):
         return tuple(cell.native_receipt_binding() for cell in self._cells.values())
 
     def retained_file_bindings(self) -> tuple[dict[str, Any], ...]:
-        remaining(self.deadline)
-        result = native_union_members(
-            tuple((scope, cell.retained_file_bindings()) for scope, cell in self._cells.items())
-        )
-        remaining(self.deadline)
+        source, cells, deadline = self._source, self._cells, self.deadline
+        self._verify_union_data(source, cells, deadline)
+        result = native_union_members(tuple((scope, cell.retained_file_bindings()) for scope, cell in cells.items()))
+        self._verify_union_data(source, cells, deadline)
         return result
 
 
