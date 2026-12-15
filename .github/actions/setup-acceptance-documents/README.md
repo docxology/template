@@ -100,9 +100,10 @@ members must equal the exact Source binary pins. Corruption blocks preparation.
 Linux store-producer callers opt into `nix-store-cache: "true"`, which restores
 the pinned `/nix/store` and its complete `/nix/var/nix/db` registrations from the
 Actions cache after the package install and before the genuine preparation. The
-key is `nix-doc-runtime-v1-<runner.os>-<provider-manifest SHA-256>`, so the pinned
-flake lock and every build/body pin select the exact store. The cache is saved
-only after that preparation succeeds; every reuse still evaluates and verifies
+version 2 key binds the runner OS and architecture, validated mode, provider
+manifest and preparation sources including the recipe, freeze file, patches,
+Python modules and action. A changed identity requires fresh preparation.
+The cache is saved only after successful preparation. Every reuse verifies
 the Source pins, derivations and executable bodies. The disposable store is
 root-owned, so the action lends it to the unprivileged cache transport and
 returns it to `root:nixbld` custody before preparation and snapshot capture.
@@ -110,7 +111,8 @@ Extracted tools, TeX trees, fonts, environments, build receipts and test
 outcomes are not cached as acceptance results; the store cache is preparation
 DATA, never an acceptance result.
 
-The same-run store artifact is scoped to the verified replay closure: the pinned
+The Root policy census transports the complete same-run store. CI and required
+acceptance transport the verified replay closure. That closure includes the pinned
 provider outputs, every declared output of their derivations (preparation
 resolves and reads the plan's freeze output, which has no Refs edge) and the
 producer's fetched sources. It still carries the complete producer registration
