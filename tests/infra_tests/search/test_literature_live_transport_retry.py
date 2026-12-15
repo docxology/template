@@ -83,6 +83,32 @@ def scripted_http():
         server.close()
 
 
+def test_only_crossref_throttling_uses_the_longer_fallback() -> None:
+    def delays(host: str, status: int) -> list[float]:
+        return [live_transport._retry_delay(i, status=status, hostname=host) for i in range(2)]
+
+    assert delays("api.crossref.org", 429) == [25.0, 50.0]
+    assert delays("api.crossref.org.example", 429) == [2.0, 4.0]
+    assert delays("api.crossref.org", 503) == [2.0, 4.0]
+    assert [live_transport._retry_delay(i) for i in range(2)] == [2.0, 4.0]
+    for value in ("0", "61"):
+        instruction = {"status": "observed", "format": "number", "value": value}
+        assert live_transport._retry_delay(0, instruction, status=429, hostname="api.crossref.org") == float(value)
+
+
+@pytest.mark.parametrize("retry_after", ["61", "Thu, 01 Jan 2099 00:00:00 GMT"])
+def test_provider_delay_outside_budget_blocks_before_another_request(tmp_path, httpserver, retry_after) -> None:
+    httpserver.expect_request("/later").respond_with_data("slow down", status=429, headers={"Retry-After": retry_after})
+    directory = tmp_path / "later"
+    directory.mkdir()
+    with pytest.raises(LiteratureBlocked, match="retry budget exhausted"):
+        _worker(httpserver.url_for("/later"), directory, timeout_seconds=3)
+    metadata = _metadata(directory)
+    assert metadata["status"] == "blocked" and len(metadata["attempts"]) == 1
+    assert metadata["attempts"][0]["error_response_headers"]["Retry-After"]["value"] == retry_after
+    assert not (directory / "body.bin").exists()
+
+
 def test_throttled_status_is_retried_within_the_request_budget(tmp_path, httpserver) -> None:
     """A transient 429 must not fail the gate; the retry is bounded and receipted."""
     responses = iter([429, 429, 200])
