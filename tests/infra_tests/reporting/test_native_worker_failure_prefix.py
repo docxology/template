@@ -124,6 +124,17 @@ with native_producer_operation(source, run_id=run_id, deadline=deadline, scope=s
         pass
     assert frozen["stage_children"] == held and len(held) == 2
     assert len(owner.stage_children) == 3
+    from infrastructure.reporting.native_source_provider_bootstrap import stage_bytecode_prefix
+
+    caches = set()
+    for child in owner.stage_children:
+        packet = reader.read(child["path"]).json_object()
+        sealed = reader.read(packet["closure_artifact"]["path"])
+        assert sealed.sha256 == packet["closure_artifact"]["sha256"]
+        prefix = Path(sealed.json_object()["prefix"])
+        assert prefix == stage_bytecode_prefix(mirror, sealed.path.parent.parent)
+        assert prefix not in caches
+        caches.add(prefix)
     try:
         _verify_native_stage_prefix(frozen, owner)
     except ValueError as error:
