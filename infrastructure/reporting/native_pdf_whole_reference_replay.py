@@ -7,6 +7,7 @@ does not discharge unsupported Source nodes, scientific values or controls.
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -116,6 +117,56 @@ def _raster(
         current_tool = _file(fresh_binding, reader).json_object()
         if any(actual[key] != current_tool[key] for key in ("executable", "executable_sha256")):
             raise ValueError("whole PDF raster current independently nominated executable differs")
+
+
+def _reference_timing(
+    original: dict[str, Any],
+    version: dict[str, Any],
+    parser: dict[str, Any],
+    version_process: dict[str, Any],
+    parser_process: dict[str, Any],
+) -> None:
+    """Join both retained budgets to the same original tool phase, never the current host clock."""
+    from infrastructure.reporting.native_format_pdf_projection import PDF_REFERENCE_CEILING_SECONDS
+
+    def number(value: Any) -> float:
+        if type(value) not in (int, float) or not math.isfinite(value):
+            raise ValueError("nonfinite PDF phase measurement")
+        return float(value)
+
+    def times(receipt: dict[str, Any]) -> tuple[float, float]:
+        budget = number(receipt.get("execution_budget_seconds"))
+        elapsed = number(receipt.get("elapsed_seconds"))
+        if not 0 <= elapsed < budget <= PDF_REFERENCE_CEILING_SECONDS:
+            raise ValueError("PDF phase exceeded its retained budget")
+        return budget, elapsed
+
+    from infrastructure.reporting.native_tool_replay import _stamp
+
+    def require_interval(tool: dict[str, Any], process: dict[str, Any], start: float, finish: float) -> None:
+        begin = _stamp(process.get("operation_begin"))
+        stop = _stamp(process.get("operation_end"))
+        expiry = number(tool.get("original_deadline_monotonic"))
+        if (
+            expiry != number(process.get("original_deadline_monotonic"))
+            or not 0 < expiry <= end
+            or not start <= begin <= stop <= finish
+            or stop >= expiry
+        ):
+            raise ValueError("PDF reference tool outside the retained phase")
+
+    whole, duration = times(original)
+    projection, part = times(original["projection"])
+    end = number(parser.get("caller_deadline_monotonic"))
+    if (
+        projection > whole
+        or whole - duration > projection - part
+        or end != number(version.get("caller_deadline_monotonic"))
+    ):
+        raise ValueError("PDF projection differs from the enclosing reference phase")
+    transition = end - projection + part
+    require_interval(version, version_process, end - projection, transition)
+    require_interval(parser, parser_process, transition, end - whole + duration)
 
 
 def _projection_launcher(projection: dict[str, Any], reader: SnapshotReader, root_label: Path) -> str:
@@ -240,12 +291,20 @@ def replay_whole_pdf_reference(
         raise ValueError("whole PDF original actual parser stdout differs from current complete Source")
     if len(old_projection["tool_artifacts"]) != 2 or len(new_projection["tool_artifacts"]) != 2:
         raise ValueError("whole PDF projection omitted its actual Crossref/Pandoc cohort")
-    _tool(
+    version = _tool(
         old_projection["tool_artifacts"][0], reader, run_id, "pandoc-crossref", "source-crossref-version", ["--version"]
     )
 
     from infrastructure.reporting.native_crossref_replay import CrossrefFilterReaderOperation
     from infrastructure.reporting.native_format_pdf_projection import verify_pdf_projection_data
+
+    _reference_timing(
+        original,
+        version,
+        original_parser,
+        _file(version["native_process_artifact"], reader).json_object(),
+        _file(original_parser["native_process_artifact"], reader).json_object(),
+    )
 
     CrossrefFilterReaderOperation(
         operation.source, old_projection["crossref_filter"], reader, scope=scope, run_id=run_id, deadline=deadline

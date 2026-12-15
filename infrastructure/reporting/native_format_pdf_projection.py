@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import platform
 import re
 import shutil
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from infrastructure.reporting.native_tool_producer import NativeProducerOperation
 
 import yaml
 
@@ -22,6 +26,49 @@ from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 _LUA_NAMES = ("formalism.lua", "_table_header_breaks.lua")
 _HEADER_METADATA = "--metadata=template-latex-table-headers:true"
 _PURPOSE = "source-only-pdf-projection"
+PDF_REFERENCE_CEILING_SECONDS = 3600.0
+
+
+def require_pdf_reference_owner(root: Path, *, run_id: str, deadline: float) -> NativeProducerOperation:
+    """Refuse a scoped operation before it creates any attempt files."""
+    from infrastructure.reporting.native_tool_producer import current_native_producer_operation
+
+    owner = current_native_producer_operation()
+    if (
+        owner is None
+        or owner.deadline != deadline
+        or owner.run_id != run_id
+        or owner.source.bindings.current_root != root
+        or owner.source.bindings.selected_sdk_package_root != Path(__file__).absolute().parents[1]
+    ):
+        raise ValueError("source PDF projection requires its selected Source SDK and unchanged owner clock")
+    return owner
+
+
+def pdf_reference_phase_deadline(deadline: float, *, started: float, inherited: float | None = None) -> float:
+    """Start one whole-reference phase, or validate its unchanged end in a child."""
+    if type(deadline) not in (int, float) or not math.isfinite(deadline) or not started < deadline:
+        raise ValueError("PDF reference requires a live finite caller clock")
+    if inherited is None:
+        inherited = min(deadline, started + PDF_REFERENCE_CEILING_SECONDS)
+        # Adding the ceiling can round up when the monotonic clock crosses a power of two.
+        if inherited - started > PDF_REFERENCE_CEILING_SECONDS:
+            inherited = math.nextafter(inherited, started)
+    if (
+        type(inherited) not in (int, float)
+        or not math.isfinite(inherited)
+        or inherited > deadline
+        or not 0 < inherited - started <= PDF_REFERENCE_CEILING_SECONDS
+    ):
+        raise ValueError("PDF reference phase exceeds its original finite budget")
+    return inherited
+
+
+def pdf_reference_elapsed(started: float, finished: float, phase_deadline: float) -> float:
+    """Close even a blocked receipt under the same finite clock."""
+    if not started <= finished < phase_deadline:
+        raise TimeoutError("PDF reference exhausted its original finite budget")
+    return finished - started
 
 
 def _lua_indices(command: list[str], sdk: Path, source: Path, tex: Path, crossref: Path) -> tuple[int, int]:
@@ -163,6 +210,7 @@ def observe_pdf_source_projection(
     deadline: float,
     run_id: str,
     source_scope: str | None = None,
+    phase_deadline: float | None = None,
 ) -> dict[str, Any]:
     """Project current admitted sources through their actual declared writer.
 
@@ -175,12 +223,14 @@ def observe_pdf_source_projection(
     from infrastructure.rendering._pdf_combined_preamble import inject_latex_preamble
     from infrastructure.rendering._pdf_title_page_config import _rendering_options
     from infrastructure.rendering.config import RenderingConfig
-    from infrastructure.reporting.native_tool_producer import current_native_producer_operation
     from infrastructure.transmission.transmission_bookends import transmission_bookends_enabled
 
     started = time.monotonic()
-    if not 0 < deadline - started <= 3600:
-        raise ValueError("source PDF projection requires an original finite budget")
+    phase = pdf_reference_phase_deadline(
+        deadline, started=started, inherited=deadline if phase_deadline is None else phase_deadline
+    )
+    owner = require_pdf_reference_owner(root, run_id=run_id, deadline=deadline) if source_scope is not None else None
+    sdk = Path(__file__).absolute().parents[1]
     if len(inputs.content) > 4 * 1024 * 1024:
         raise ValueError("source PDF projection exceeds its Markdown budget")
     source_dir = directory / "source"
@@ -213,7 +263,7 @@ def observe_pdf_source_projection(
         "pandoc-crossref",
         ["--version"],
         env=env,
-        deadline=deadline,
+        deadline=phase,
         run_id=run_id,
         purpose="source-crossref-version",
     )
@@ -222,10 +272,6 @@ def observe_pdf_source_projection(
     if tex.exists() or tex.is_symlink():
         raise ValueError("source PDF projection requires a fresh raw TeX output")
     command = build_pandoc_tex_command(rendering, source, tex, source_dir)
-    owner = current_native_producer_operation() if source_scope is not None else None
-    sdk = Path(__file__).absolute().parents[1]
-    if source_scope is not None and (owner is None or owner.source.bindings.selected_sdk_package_root != sdk):
-        raise ValueError("source PDF projection requires its selected Source SDK")
     sdk_reader = SnapshotReader(sdk.parent)
     filter_bindings = []
     for index in _lua_indices(command, sdk, source, tex, crossref_path):
@@ -248,7 +294,7 @@ def observe_pdf_source_projection(
             "pandoc",
             command[1:],
             env=env,
-            deadline=deadline,
+            deadline=phase,
             run_id=run_id,
             purpose="source-only-pdf-projection",
         )
@@ -267,6 +313,7 @@ def observe_pdf_source_projection(
             output_format="latex",
             input_paths=tuple(path for path, _ in snapshots),
             output_paths=(tex,),
+            phase_deadline=phase,
         )
         process = {
             "artifact": runtime.tools[-1],
@@ -352,7 +399,7 @@ def observe_pdf_source_projection(
             ),
         },
         "tool_artifacts": [version["artifact"], process["artifact"]],
-        "execution_budget_seconds": deadline - started,
+        "execution_budget_seconds": phase - started,
         "blockers": blockers,
         "status": "blocked" if blockers else "projected",
     }
@@ -369,7 +416,5 @@ def observe_pdf_source_projection(
         )
     if not sdk_reader.unchanged() or not output_reader.unchanged():
         raise ValueError("source PDF installed filters or raw output changed during projection")
-    if time.monotonic() >= deadline:
-        raise TimeoutError("source PDF projection exhausted its original budget")
-    projection["elapsed_seconds"] = time.monotonic() - started
+    projection["elapsed_seconds"] = pdf_reference_elapsed(started, time.monotonic(), phase)
     return projection

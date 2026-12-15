@@ -141,6 +141,17 @@ def _observation(raw: Any, *, max_bytes: int) -> dict[str, Any]:
     return raw
 
 
+def _archive_deadline(deadline: float, phase_deadline: float | None) -> float:
+    """Keep pre-pair archive work inside an existing containing phase."""
+    remaining(deadline)
+    if phase_deadline is None:
+        return deadline
+    remaining(phase_deadline)
+    if phase_deadline > deadline:
+        raise ValueError("Crossref provider phase cannot extend the original clock")
+    return phase_deadline
+
+
 def observe_crossref_provider_archive(
     source: NativeSourceContext,
     directory: Path,
@@ -149,6 +160,7 @@ def observe_crossref_provider_archive(
     reader: SnapshotReader,
     *,
     deadline: float,
+    phase_deadline: float | None = None,
 ) -> dict[str, str]:
     """Retain actual archive/member/body before original native launch.
 
@@ -158,15 +170,17 @@ def observe_crossref_provider_archive(
     owner = current_native_producer_operation()
     if owner is None or owner.source is not source or owner.deadline != deadline:
         raise ValueError("Crossref provider archive requires its actual live Source/SDK owner and unchanged clock")
+    phase = _archive_deadline(deadline, phase_deadline)
     host = {"system": platform.system(), "machine": platform.machine()}
     with owner._verification_guard(reader, run_id=owner.run_id, deadline=deadline):
         held_pin = source.current_source_reader.read(PIN_SOURCE)
         if source.reference.read(PIN_SOURCE) != held_pin.content:
             raise ValueError("Crossref provider pin source differs from independently admitted original/current Source")
         pin_source, pin = held_pin.content, select_document_tool(held_pin.content, host, "crossref")
-    raw_archive, archive_observation = _physical(archive_path, max_bytes=MAX_ARCHIVE_BYTES, deadline=deadline)
-    raw_executable, executable_observation = _physical(executable, max_bytes=MAX_EXECUTABLE_BYTES, deadline=deadline)
-    member, body = provider_archive_member(raw_archive, pin, deadline=deadline)
+    remaining(phase)
+    raw_archive, archive_observation = _physical(archive_path, max_bytes=MAX_ARCHIVE_BYTES, deadline=phase)
+    raw_executable, executable_observation = _physical(executable, max_bytes=MAX_EXECUTABLE_BYTES, deadline=phase)
+    member, body = provider_archive_member(raw_archive, pin, deadline=phase)
     if raw_executable != body or executable_observation["identity"]["st_mode"] & 0o111 == 0:
         raise ValueError("actual installed Crossref executable differs from the Source-pinned provider member")
     root = source.bindings.current_root
@@ -176,15 +190,16 @@ def observe_crossref_provider_archive(
     # member. Replay extracts that body itself; a duplicate large executable
     # artifact is unnecessary and exceeds the ordinary 64 MiB snapshot ceiling.
     for label, content in (("pin_source", pin_source), ("archive", raw_archive)):
+        remaining(phase)
         target = directory / (label + ".bin")
         atomic_write_bytes_confined(root, target, content, mode=0o600)
         held = reader.read(target.relative_to(root).as_posix())
         bindings[label] = {"path": held.relative, "sha256": held.sha256}
     # Keep the before and closing original physical reads, not only copied bytes.
-    if _physical(archive_path, max_bytes=MAX_ARCHIVE_BYTES, deadline=deadline) != (
+    if _physical(archive_path, max_bytes=MAX_ARCHIVE_BYTES, deadline=phase) != (
         raw_archive,
         archive_observation,
-    ) or _physical(executable, max_bytes=MAX_EXECUTABLE_BYTES, deadline=deadline) != (
+    ) or _physical(executable, max_bytes=MAX_EXECUTABLE_BYTES, deadline=phase) != (
         raw_executable,
         executable_observation,
     ):
@@ -203,7 +218,7 @@ def observe_crossref_provider_archive(
     }
     binding = write_json(root, directory / "archive-admission.json", record)
     owner.verify(reader, run_id=owner.run_id, deadline=deadline)
-    remaining(deadline)
+    remaining(phase)
     return binding
 
 
