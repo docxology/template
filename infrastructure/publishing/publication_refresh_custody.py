@@ -145,6 +145,26 @@ _AUTORESEARCH_PRODUCERS = (
 )
 
 
+# Template consumes repository facts through two project-specific programs.
+# Stage 03 alone reuses the injected manuscript already in the output tree.
+TEMPLATE_ANALYSIS_SCOPE = "templates/template_template"
+_TEMPLATE_ROOT = f"projects/{TEMPLATE_ANALYSIS_SCOPE}"
+_TEMPLATE_SCRIPTS = (
+    f"{_TEMPLATE_ROOT}/scripts/generate_architecture_viz.py",
+    f"{_TEMPLATE_ROOT}/scripts/generate_manuscript_metrics.py",
+)
+_TEMPLATE_PRODUCERS = (
+    _DEPENDENT_PRODUCERS[0],
+    *_TEMPLATE_SCRIPTS,
+    f"{_TEMPLATE_ROOT}/scripts/_bootstrap.py",
+    f"{_TEMPLATE_ROOT}/src/template_template/core/paths.py",
+    f"{_TEMPLATE_ROOT}/src/template_template/core/introspection.py",
+    f"{_TEMPLATE_ROOT}/src/template_template/figures/architecture_viz.py",
+    f"{_TEMPLATE_ROOT}/src/template_template/figures/figure_architecture_overview.py",
+    f"{_TEMPLATE_ROOT}/src/template_template/metrics/metrics.py",
+    f"{_TEMPLATE_ROOT}/src/template_template/metrics/inject_metrics.py",
+)
+
 # Code and Search build their dashboards from current Stage 02 results.
 CODE_ANALYSIS_SCOPE = "templates/template_code_project"
 SEARCH_ANALYSIS_SCOPE = "templates/template_search_project"
@@ -190,7 +210,7 @@ def _dependent_analysis(root: Path, tracked: dict[str, dict[str, str]], mode: st
     """Bind the reviewed analysis chains while preserving generated ownership."""
     if mode == "rebind-only":
         return {}
-    scopes = {DEPENDENT_ANALYSIS_SCOPE, AUTORESEARCH_ANALYSIS_SCOPE, *_DASHBOARD_ANALYSIS}
+    scopes = {DEPENDENT_ANALYSIS_SCOPE, AUTORESEARCH_ANALYSIS_SCOPE, TEMPLATE_ANALYSIS_SCOPE, *_DASHBOARD_ANALYSIS}
     if not scopes.issubset(PUBLIC_PROJECT_NAMES):
         raise ValueError("dependent analysis must belong to the canonical public roster")
 
@@ -226,7 +246,25 @@ def _dependent_analysis(root: Path, tracked: dict[str, dict[str, str]], mode: st
     autoresearch_scripts = selected_scripts(AUTORESEARCH_ANALYSIS_SCOPE)
     if autoresearch_scripts != _AUTORESEARCH_SCRIPTS:
         raise ValueError("dependent Autoresearch Stage 02 must select its loop before its hydration producer")
+    template_scripts = selected_scripts(TEMPLATE_ANALYSIS_SCOPE)
+    if template_scripts != _TEMPLATE_SCRIPTS:
+        raise ValueError("Template Stage 02 must select architecture before manuscript metrics")
+    template_sources = sorted(path for path in tracked if path.startswith(f"{_TEMPLATE_ROOT}/manuscript/"))
     plan: dict[str, dict[str, Any]] = {
+        TEMPLATE_ANALYSIS_SCOPE: {
+            "inputs": bindings(
+                (
+                    "pyproject.toml",
+                    "infrastructure/__init__.py",
+                    "infrastructure/_version.py",
+                    f"{_TEMPLATE_ROOT}/pyproject.toml",
+                    *template_sources,
+                )
+            ),
+            "producers": bindings(_TEMPLATE_PRODUCERS),
+            "analysis_scripts": bindings(template_scripts),
+            "stage": _TEMPLATE_PRODUCERS[0],
+        },
         DEPENDENT_ANALYSIS_SCOPE: {
             "inputs": input_bindings,
             "producers": producer_bindings,

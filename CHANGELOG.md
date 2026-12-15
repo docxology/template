@@ -16,6 +16,8 @@ See the [5.3.0 notes](docs/releases/v5.3.0.md) and the
   preserving their own versions, publication identifiers and provider choices.
 - Preserve the selected Python environment for HTML font inspection and match
   PDF table text around inline math and citations within a single paragraph.
+- Regenerate Template architecture figures and manuscript metrics before
+  rendering so they use the current SDK version.
 - Clarify the EDA manuscript and give Madlib evidence paths more table space.
 - Reduce repeated native child verification and check retained files per
   project with individual digest, size and physical identity checks.
