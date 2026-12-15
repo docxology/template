@@ -112,7 +112,7 @@ def main() -> int:
                 previous_argv = list(sys.argv)
                 try:
                     sys.argv = ["native-stage-child", str(request.path), spec["request_digest"], protocol]
-                    returned = stage_main()
+                    returned = stage_main(native_stage=True)
                     if type(returned) is not int or not 0 <= returned <= 255:
                         raise ValueError("existing Source stage worker returned an invalid intent convention")
                     code = returned
