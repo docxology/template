@@ -48,7 +48,7 @@ architecture side, the DSL is exercised by a zero-mock test suite under the
 repository's configured project coverage gate, generates 18 artifacts
 (1 figures, 7 data files,
 10 reports) per pipeline run, and injects reproducibility
-metadata (configuration hash `80531a993e16723d`, build timestamp
-`2026-12-14T17:48:29Z`) into [@sec:reproducibility].
+metadata (configuration hash `c4c6c688e76f5289`, build timestamp
+`2026-12-15T20:48:07Z`) into [@sec:reproducibility].
 
 **Keywords:** methods paper, domain-specific language, controlled methods, deterministic compilation, staged validation, dimensional analysis
