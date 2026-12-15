@@ -109,12 +109,18 @@ def admit_authenticated_native_originals(
         validate_retained_sdk_closure(closure, specification.json_object(), descriptor, reader, operation)
         # All original mutable payloads actually consumed by the validators must
         # be members of the exact retrieved producer graph, not local substitutes.
-        for snapshot in tuple(reader.snapshots.values()):
-            if is_transport_output(snapshot.relative):
-                custodian.read_original_file(
-                    scope, {"path": snapshot.relative, "sha256": snapshot.sha256, "bytes": len(snapshot.content)}
-                )
-        if not reader.unchanged():
+        held = tuple(reader.snapshots.items())
+        bindings = tuple(
+            (snapshot.relative, snapshot.sha256, len(snapshot.content))
+            for _, snapshot in held
+            if is_transport_output(snapshot.relative)
+        )
+        custodian._verify_original_files(source, scope, bindings)
+        if (
+            len(reader.snapshots) != len(held)
+            or any(reader.snapshots.get(path) is not snapshot for path, snapshot in held)
+            or not reader.unchanged()
+        ):
             raise ValueError("authenticated original Source/Code/process graph changed during independent admission")
         custodian.verify_source(source, scope=scope)
         originals[scope] = original
