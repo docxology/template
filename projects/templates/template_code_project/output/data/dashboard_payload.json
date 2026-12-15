@@ -2,8 +2,8 @@
   "title": "Optimization Exemplar — Interactive Convergence Suite",
   "subtitle": "Live gradient-descent diagnostics on the configurable quadratic f(x) = (1/2) x^T A x − b^T x. Defaults read from manuscript/config.yaml; every knob is CLI-overridable.",
   "project": "template_code_project",
-  "generated_utc": "2026-12-14T17:48:29Z",
-  "git_rev": "341c958af",
+  "generated_utc": "2026-12-15T20:48:07Z",
+  "git_rev": "833f7cd6f",
   "git_dirty": true,
   "hyperparameters": {
     "A_diagonal": [

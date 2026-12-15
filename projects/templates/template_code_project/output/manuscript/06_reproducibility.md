@@ -6,7 +6,7 @@ This section records the configuration, generated artifacts, and numerical check
 
 | Property                          | Value                 |
 | --------------------------------- | --------------------- |
-| Config hash (SHA-256, truncated)  | `2164234994012192`     |
+| Config hash (SHA-256, truncated)  | `a7babbfbee11bdfe`     |
 | Paper version                     | 3.0.0    |
 | First author                      | Daniel Ari Friedman |
 | Keywords                          | optimization algorithms, gradient descent, convergence analysis, numerical methods, mathematical programming, reproducible research, infrastructure automation   |
