@@ -30,6 +30,9 @@ See the [5.3.0 notes](docs/releases/v5.3.0.md) and the
 - Resolve split-page HTML links against source anchors and the held edition.
   Use the same section filenames in the writer and verifier. Move references
   from two figure captions into the accompanying prose.
+- Use full-size note labels in both Template comparison matrices. Verify
+  ordered PDF filter inputs, both reference reproductions and the shared
+  one-hour reference limit within the original job budget.
 - Install and check the SVG converter on Linux and macOS for the front-matter
   tests.
 - Isolate ordinary runtime subprocess cache writes and report failures from the

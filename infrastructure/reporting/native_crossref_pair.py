@@ -430,6 +430,7 @@ def prepare_source_crossref_pair(
                 Path(crossref["path"]),
                 reader,
                 deadline=owner.deadline,
+                phase_deadline=deadline,
             )
     # Start one shared clock after static archive admission. It covers both
     # actual Pandoc/Crossref legs and the closing custody checks.

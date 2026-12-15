@@ -12,6 +12,7 @@ import pytest
 
 from infrastructure.reporting.native_crossref_archive import (
     SCHEMA,
+    _archive_deadline,
     _observation,
     _physical,
     _validate_record,
@@ -158,6 +159,18 @@ def test_archive_parser_preserves_finite_metadata_and_original_clock_bounds():
             stream.read(_MAX_METADATA_READ_BYTES + 1)
     with pytest.raises(TimeoutError):
         provider_archive_member(_archive(), _pin(b""), deadline=time.monotonic() - 1)
+
+
+def test_archive_reads_and_member_extraction_inherit_the_containing_phase():
+    now = time.monotonic()
+    owner, phase = now + 14_400, now + 3600
+    assert _archive_deadline(owner, None) == owner
+    assert _archive_deadline(owner, phase) == phase
+    with pytest.raises(TimeoutError):
+        _archive_deadline(owner, now)
+    for invalid in (owner + 1, True, float("inf"), float("nan")):
+        with pytest.raises(ValueError):
+            _archive_deadline(owner, invalid)
 
 
 def test_physical_observations_retain_the_complete_body_and_refuse_symlinks(tmp_path):
