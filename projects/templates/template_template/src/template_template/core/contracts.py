@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -50,24 +51,106 @@ def validate_metrics_receipt(metrics: dict[str, Any], receipt: dict[str, Any]) -
         raise ValueError("metrics receipt is stale or schema-incompatible")
 
 
+# The heatmap wraps labels and includes versions that the two print tables omit.
+_MATRIX_HEADERS = {
+    "template/": "`template/`",
+    "Snakemake\n9.x": "Snakemake",
+    "Nextflow\n25.x": "Nextflow",
+    "CWL\n1.2": "CWL",
+    "Quarto\n1.x": "Quarto",
+    "Jupyter\nBook 2.x": "Jupyter Book",
+    "R\nMarkdown": "R Markdown",
+    "DVC\n3.x": "DVC",
+    "Overleaf\n(2025)": "Overleaf",
+    "OpenAI\nPrism": "OpenAI Prism",
+}
+_MATRIX_NOTES = (
+    (
+        "Cryptographic provenance",
+        "Nextflow",
+        "records lineage at the workflow level. A citation graph for each rendered document falls outside that scope.",
+    ),
+    (
+        "Cryptographic provenance",
+        "DVC",
+        "provides content-addressed versioning for data artifacts via its object store.",
+    ),
+    (
+        "Distributed execution",
+        "DVC",
+        "integrates with remote storage (S3, GCS, Azure) but does not natively orchestrate distributed compute.",
+    ),
+)
+
+
+def _matrix_tables(text: str) -> list[list[list[str]]]:
+    """Read only the appendix's flat, blank-delimited six-column pipe tables."""
+    tables = []
+    for block in re.split(r"\n[ \t]*\n", text):
+        lines = block.strip("\n").splitlines()
+        if not any(line.lstrip().startswith("|") for line in lines):
+            continue
+        if any(not line.startswith("|") or not line.rstrip().endswith("|") or line.count("|") != 7 for line in lines):
+            raise ValueError("comparative matrix requires complete six-column pipe rows")
+        rows = [[cell.strip() for cell in line.split("|")[1:-1]] for line in lines]
+        if len(rows) < 2 or not all(re.fullmatch(r":?-+:?", cell) for cell in rows[1]):
+            raise ValueError("comparative matrix requires a Markdown header separator")
+        tables.append(rows)
+    if len(tables) != 2:
+        raise ValueError("comparative matrix requires exactly two tables")
+    return tables
+
+
 def validate_comparative_matrix_lockstep(manuscript_path: Path) -> dict[str, object]:
-    """Check that the manuscript appendix has the same matrix axes and size."""
+    """Compare every ordered appendix rating and numbered note with the figure."""
     from ..figures.figure_comparative_matrix import comparative_feature_matrix_data
 
     data, tools, capabilities = comparative_feature_matrix_data()
-    if data.shape != (len(capabilities), len(tools)):
+    if (
+        data.shape != (14, 10)
+        or len(capabilities) != 14
+        or len(set(capabilities)) != 14
+        or tools != list(_MATRIX_HEADERS)
+    ):
         raise ValueError("comparative matrix data shape does not match declared axes")
-    text = manuscript_path.read_text(encoding="utf-8")
-    missing = [capability for capability in capabilities if f"| {capability} |" not in text]
-    if missing:
-        raise ValueError(f"comparative matrix manuscript is missing rows: {missing}")
-    if "| Container support | ~ |" not in text or float(data[11, 0]) != 0.5:
+    if capabilities[11] != "Container support" or float(data[11, 0]) != 0.5:
         raise ValueError("container partial-support marker is out of lockstep")
+    headers = [_MATRIX_HEADERS[tool] for tool in tools]
+    ratings = {0.0: "N", 0.5: "P", 1.0: "Y"}
+    expected = {
+        (capability, tool): ratings.get(float(data[i, j]))
+        for i, capability in enumerate(capabilities)
+        for j, tool in enumerate(headers)
+    }
+    text = manuscript_path.read_text(encoding="utf-8")
+    legend = "**Y** means full native support, **P** means partial or plugin-based support, and **N** means absent."
+    if sum(line.startswith(legend) for line in text.splitlines()) != 1:
+        raise ValueError("comparative matrix legend differs from the approved rating meanings")
+    notes = [line.rstrip() for line in text.splitlines() if line.startswith("Note ")]
+    if len(notes) != len(_MATRIX_NOTES):
+        raise ValueError("comparative matrix requires all three numbered notes exactly once")
+    for number, (capability, tool, topic) in enumerate(_MATRIX_NOTES, 1):
+        statement = f"Note {number}. {tool} {topic}"
+        if expected.get((capability, tool)) != "P" or notes[number - 1] != statement:
+            raise ValueError(f"comparative matrix note {number} differs from its partial rating or tool")
+        expected[capability, tool] = f"P{number}"
+    for offset, rows in zip((0, 5), _matrix_tables(text), strict=True):
+        columns = headers[offset : offset + 5]
+        if rows[0] != ["Capability", *columns]:
+            raise ValueError("comparative matrix tool headers differ from the figure")
+        labels = [row[0] for row in rows[2:]]
+        if labels != capabilities:
+            missing = [name for name in capabilities if name not in labels]
+            raise ValueError(f"comparative matrix has missing rows {missing}, extra rows or incorrect row order")
+        for capability, *values in rows[2:]:
+            for tool, value in zip(columns, values, strict=True):
+                if value != expected[capability, tool]:
+                    raise ValueError(f"comparative matrix rating differs for {capability} and {tool}")
     return {
         "schema_version": MATRIX_SCHEMA_VERSION,
         "rows": len(capabilities),
         "columns": len(tools),
-        "missing_rows": tuple(missing),
+        "missing_rows": (),
         "status": "pass",
     }
 

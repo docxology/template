@@ -187,7 +187,7 @@ def _comparative_feature_matrix_figure() -> tuple[Figure, Axes, Colorbar]:
         0.5,
         0.01,
         "✓ = full native support   |   ◐ = partial / plugin-based   |   — = absent"
-        "   |   Blue border = template/ column   |   See Appendix for full text table.",
+        "   |   Blue border = template/ column   |   See Appendix for full text tables.",
         ha="center",
         va="bottom",
         fontsize=FONT_FLOOR,
