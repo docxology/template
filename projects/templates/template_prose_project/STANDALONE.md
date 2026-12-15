@@ -59,7 +59,7 @@ rsync -a \
 ## Standalone environment
 
 From an independent project root, use Python 3.14 or 3.15 and a genuine
-`research-project-template==5.2.0` wheel matching `pyproject.toml`. Follow the
+`research-project-template==5.3.0` wheel matching `pyproject.toml`. Follow the
 [shared preparation boundary](https://github.com/docxology/template/blob/main/projects/README.md#run-surface).
 The checkout-only `tool.uv.sources` ancestor is not a standalone provider;
 `uv pip install` below does not consult it.
