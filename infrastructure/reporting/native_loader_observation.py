@@ -218,9 +218,7 @@ class NativeLoaderObservation:
         ):
             raise ValueError("loader open callback exceeds its exact identity/namespace/roster bounds")
         value["path_label"] = read(connection, size, self.deadline).decode("utf-8", "strict")
-        value["body"] = (
-            body(self.root, self.directory, descriptor, object_id, self.deadline) if descriptor is not None else None
-        )
+        value["body"] = body(self.root, descriptor, self.deadline) if descriptor is not None else None
         if value["body"] is not None:
             self.total_body += value["body"]["bytes"]
         if self.total_body > MAX_TOTAL:

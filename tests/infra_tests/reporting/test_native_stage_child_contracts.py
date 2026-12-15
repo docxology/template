@@ -17,7 +17,10 @@ from typing import Any
 import pytest
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
-from infrastructure.reporting.native_source_provider_bootstrap import format_selected_sdk_native_bootstrap
+from infrastructure.reporting.native_source_provider_bootstrap import (
+    format_selected_sdk_native_bootstrap,
+    stage_bytecode_prefix,
+)
 from infrastructure.reporting.native_stage_child import current_native_stage_directory, prepare_native_stage_child
 from infrastructure.reporting.native_stage_child_contracts import (
     OBSERVATION_SCHEMA,
@@ -191,6 +194,15 @@ def test_fixed_bootstrap_covers_all_actual_source_lanes_and_original_stage_deadl
     assert "native_stage_child_worker" in command
     assert "STAGE_CHILD_CLOSURE_V1 " in command
     assert "nullcontext" in command
+    leaf = root / "output/readiness/native-stage/run/stage/child"
+    cache = stage_bytecode_prefix(root, leaf)
+    assert repr(str(cache)) in command
+    assert not cache.is_relative_to(leaf)
+    assert cache != stage_bytecode_prefix(root, leaf.with_name("sibling"))
+    with pytest.raises(ValueError):
+        stage_bytecode_prefix(root, leaf / ".." / "sibling")
+    with pytest.raises(ValueError):
+        stage_bytecode_prefix(root, root / "scripts")
 
 
 def test_arbitrary_worker_module_is_refused_before_any_execution(tmp_path: Path) -> None:
