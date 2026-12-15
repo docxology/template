@@ -15,26 +15,42 @@ import yaml
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 
-METADATA_SCHEMA = "template-native-html-config-metadata-v1"
+METADATA_SCHEMA = "template-native-html-config-metadata-v2"
+INDEX_BODY_FIELDS = ("title_block", "subtitle", "author")
 METADATA_SCRIPT = r"""
- const metadataNode=e=>({...elementState(e),text:e.textContent,text_indices:textIndices(e)});
+ const metadataNode=e=>({...elementState(e),text:e.textContent,text_indices:textIndices(e),
+  white_space:getComputedStyle(e).whiteSpace,
+  direct_text:e.childNodes.length===1&&e.firstChild.nodeType===Node.TEXT_NODE});
  const config_metadata={title:[...document.head.querySelectorAll('title')].map(e=>e.textContent),
   lang:document.documentElement.getAttribute('lang'),
   description:[...document.head.querySelectorAll('meta[name="description"]')].map(e=>e.content),
   author_meta:[...document.head.querySelectorAll('meta[name="author"]')].map(e=>e.content),
+  index_nodes:[...document.body.querySelectorAll('header#title-block-header,nav#TOC')].map(e=>e.id),
   title_block:[...document.querySelectorAll('header#title-block-header .title')].map(metadataNode),
   subtitle:[...document.querySelectorAll('header#title-block-header .subtitle')].map(metadataNode),
   author:[...document.querySelectorAll('header#title-block-header .author')].map(metadataNode)};
 """
 
 
-def compile_html_config_metadata(relative: str, content: bytes) -> dict[str, Any]:
+def is_split_html_page(artifact_id: object) -> bool:
+    """Use the admitted artifact identity, never the presence of candidate DOM elements."""
+    if artifact_id == "manuscript:html":
+        return False
+    if not isinstance(artifact_id, str) or not re.fullmatch(r"section:.+\.md:html", artifact_id):
+        raise ValueError("HTML metadata needs a manuscript or section artifact identity")
+    return True
+
+
+def compile_html_config_metadata(
+    relative: str, content: bytes, *, artifact_id: str = "manuscript:html"
+) -> dict[str, Any]:
     """Reconstruct WebRenderer's exact metadata arguments from admitted YAML.
 
     Literal scalar placement is a finite supported form. Rich Markdown,
     multiline scalars and non-string coercions retain their exact source values
     and arguments, plus an explicit unsupported obligation.
     """
+    is_split_html_page(artifact_id)
     if not relative or relative.startswith("/") or ".." in relative.split("/") or len(content) > 1024 * 1024:
         raise ValueError("HTML config metadata requires a bounded root-relative source")
     config = yaml.safe_load(content.decode("utf-8", errors="strict")) or {}
@@ -122,12 +138,20 @@ def compile_html_config_metadata(relative: str, content: bytes) -> dict[str, Any
         blockers.append(f"config:{relative}: repeated CLI author metadata needs authenticated native occurrence proof")
     result = {
         "schema_version": METADATA_SCHEMA,
+        "artifact_id": artifact_id,
         "source": {"path": relative, "sha256": hashlib.sha256(content).hexdigest()},
         "records": records,
         "pandoc_args": args,
         "blockers": blockers,
     }
     return {**result, "digest": canonical_digest(result)}
+
+
+def _writer_wrap(actual: Any, expected: str, *, collapsible: bool) -> bool:
+    """Pandoc can fold one ordinary interword space to LF during HTML serialization."""
+    return isinstance(actual, str) and (
+        actual == expected or (collapsible and re.sub(r"(?<=\S)\n(?=\S)", " ", actual) == expected)
+    )
 
 
 def inspect_html_metadata(dom: dict[str, Any], source: dict[str, Any]) -> dict[str, Any]:
@@ -145,7 +169,16 @@ def inspect_html_metadata(dom: dict[str, Any], source: dict[str, Any]) -> dict[s
     expected: dict[str, list[dict[str, Any]]] = {}
     for record in source["records"]:
         expected.setdefault(record["native"], []).append(record)
+    # split_canonical_html keeps the header and generated TOC outside every
+    # section boundary. The head, including ordered author tags, stays intact.
+    split = is_split_html_page(source.get("artifact_id"))
+    if split:
+        for field in ("index_nodes", *INDEX_BODY_FIELDS):
+            if actual.get(field) != []:
+                findings.append({"code": "html.metadata.occurrences", "field": field})
     for key, records in expected.items():
+        if split and key in INDEX_BODY_FIELDS:
+            continue
         values = actual.get(key)
         if key == "lang":
             if values != records[0]["value"]:
@@ -157,13 +190,14 @@ def inspect_html_metadata(dom: dict[str, Any], source: dict[str, Any]) -> dict[s
         for record, value in zip(records, values):
             identity = record["source_id"]
             if key in {"title", "description"}:
-                if value != record.get("native_text", record["value"]):
+                if not _writer_wrap(value, record.get("native_text", record["value"]), collapsible=key == "title"):
                     findings.append({"code": "html.metadata.value", "source_id": identity})
                 placements.append({"source_id": identity, "field": key, "text": value})
                 continue
-            if (
-                not isinstance(value, dict)
-                or value.get("text", "").strip() != record.get("native_text", record["value"]).strip()
+            if not isinstance(value, dict) or not _writer_wrap(
+                value.get("text"),
+                record.get("native_text", record["value"]),
+                collapsible=value.get("direct_text") is True and value.get("white_space") in ("normal", "nowrap"),
             ):
                 findings.append({"code": "html.metadata.value", "source_id": identity})
                 continue
@@ -283,10 +317,16 @@ def bind_html_metadata_ast(source: dict[str, Any], ast_bytes: bytes) -> dict[str
 
 
 def replay_html_metadata(
-    dom: dict[str, Any], relative: str, content: bytes, raw: dict[str, Any], *, ast_bytes: bytes | None = None
+    dom: dict[str, Any],
+    relative: str,
+    content: bytes,
+    raw: dict[str, Any],
+    *,
+    ast_bytes: bytes | None = None,
+    artifact_id: str = "manuscript:html",
 ) -> dict[str, Any]:
     """Rebuild metadata from current admitted config bytes before replay."""
-    independent = compile_html_config_metadata(relative, content)
+    independent = compile_html_config_metadata(relative, content, artifact_id=artifact_id)
     if ast_bytes is not None:
         independent = bind_html_metadata_ast(independent, ast_bytes)
     result = inspect_html_metadata(dom, independent)

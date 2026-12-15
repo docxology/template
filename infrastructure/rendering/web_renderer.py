@@ -1,8 +1,6 @@
 """Web/HTML rendering module."""
 
-import hashlib
 import os
-import re
 import secrets
 import shutil
 import stat
@@ -38,6 +36,7 @@ from infrastructure.rendering._web_source_context import (
     WEB_PAPER_SOURCE_ALGORITHM,
     WEB_SOURCE_ALGORITHM,
     compose_web_source_context,
+    web_section_filename,
     split_canonical_html,
 )
 from infrastructure.transmission.transmission_bookends import is_transmission_bookend
@@ -148,23 +147,7 @@ class WebRenderer:
 
     def _output_file_for_source(self, source_file: Path) -> Path:
         """Bind nested and sanitized section names to their complete Source path."""
-        output_dir = Path(self.config.web_dir)
-        source = Path(os.path.abspath(source_file))
-        manuscript = Path(os.path.abspath(self.config.manuscript_dir))
-        try:
-            identity = source.relative_to(manuscript)
-            nested = len(identity.parts) > 1
-        except ValueError:
-            identity = source
-            nested = True
-        parent_name = source.parent.name
-        raw_stem = f"{parent_name}__{source.stem}" if parent_name else source.stem
-        safe_stem = re.sub(r"[^A-Za-z0-9._-]+", "-", raw_stem).strip("-._") or "section"
-        if nested or safe_stem != raw_stem:
-            # The reserved separator cannot occur in an unhashed safe name.
-            digest = hashlib.sha256(identity.as_posix().encode("utf-8")).hexdigest()
-            safe_stem = f"{safe_stem[:160]}~{digest}"
-        return output_dir / f"{safe_stem}.html"
+        return Path(self.config.web_dir) / web_section_filename(source_file, Path(self.config.manuscript_dir))
 
     def render_combined(
         self,

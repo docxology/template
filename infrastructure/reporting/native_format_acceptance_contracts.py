@@ -363,16 +363,17 @@ def native_artifact_contract(
                         f"{output}/pdf/{source.stem}.pdf",
                     )
         elif kind == "html":
+            from infrastructure.rendering._web_source_context import web_section_filename
+
             add("manuscript:html", "html", f"{output}/web/index.html")
             for source in consumed:
                 if source.suffix != ".md" or is_transmission_bookend(source):
                     continue
-                raw = f"{source.parent.name}__{source.stem}"
-                stem = re.sub(r"[^A-Za-z0-9._-]+", "-", raw).strip("-._") or source.stem
+                filename = web_section_filename(source, manuscript)
                 add(
                     f"section:{source.relative_to(manuscript).as_posix()}:html",
                     "html",
-                    f"{output}/web/{stem}.html",
+                    f"{output}/web/{filename}",
                 )
         elif kind == "slides":
             effective = _mapping(reader, (manuscript / "config.yaml").relative_to(root).as_posix())
