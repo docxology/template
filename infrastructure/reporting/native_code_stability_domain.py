@@ -147,8 +147,8 @@ def _sdk_execution(
 ) -> dict[str, Any] | None:
     """Inspect the already authenticated actual stage's closed Source roster.
 
-    Its closure binding is supplied only by authenticate_analysis_stage_child
-    in the enclosing direct graph. No decoded closure can create a stage role.
+    The enclosing analysis graph binds each closure to its authenticated
+    stage packet. No decoded closure can create a stage role.
     """
     remaining(deadline)
     binding = origin["native_stage_original"]["source_closure"]

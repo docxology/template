@@ -161,11 +161,12 @@ def _leaf(
     source: NativeSourceContext,
     original_root: Path,
     deadline: float,
-    stage_owner: NativeStageChildReaderOperation | None = None,
+    item: ArtifactSnapshot,
 ) -> tuple[dict[str, Any], dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
     project = reader.root / "projects" / scope
     path = analysis_receipt_path(project, run_id, stage).relative_to(reader.root).as_posix()
-    item = reader.read(path, max_bytes=64 * 1024 * 1024)
+    if reader.read(path, max_bytes=64 * 1024 * 1024) is not item:
+        raise ValueError("native analysis stage differs from its authenticated leaf")
     leaf = item.json_object()
     if (
         leaf.get("schema") != "template-analysis-leaf/3"
@@ -183,9 +184,6 @@ def _leaf(
     request, completion, process = worker.get("request"), worker.get("completion"), worker.get("original_process")
     if not isinstance(request, dict) or not isinstance(completion, dict) or not isinstance(process, dict):
         raise ValueError("native analysis leaf lacks actual controller request/completion/process observations")
-    from infrastructure.reporting.native_analysis_stage_replay import authenticate_analysis_stage_child
-
-    native_stage = authenticate_analysis_stage_child(source, scope, worker, reader, stage_owner, deadline=deadline)
     nonce = request.get("analysis_nonce")
     original_project = original_root / "projects" / scope
     script_relative = stage.partition(":")[2]
@@ -269,7 +267,6 @@ def _leaf(
             "request_digest": canonical_digest(request),
             "analysis_nonce": nonce,
             "observed_process": process,
-            "native_stage_original": native_stage,
             "incoming": input_graph,
             "outgoing": output_graph,
             "registered_returned_reads": reads,
@@ -324,15 +321,25 @@ def _reconstruct(
     hydration_script = project / "scripts/z_generate_manuscript_variables.py"
     hydration_key = "hydration:scripts/z_generate_manuscript_variables.py"
     selected = keys + ((hydration_key,) if hydration_script.is_file() else ())
+    from infrastructure.reporting.native_analysis_stage_replay import _authenticate_analysis_leaves
+
+    held = []
+    for stage in selected:
+        remaining(deadline)
+        path = analysis_receipt_path(project, run_id, stage).relative_to(reader.root).as_posix()
+        held.append(reader.read(path, max_bytes=64 * 1024 * 1024))
+    leaves = tuple(held)
+    observations = _authenticate_analysis_leaves(source, scope, leaves, reader, stage_owner, deadline=deadline)
     stages = []
     latest: dict[str, tuple[str, dict[str, Any]]] = {}
     last_outputs = None
-    for stage in selected:
+    for stage, item, native_stage in zip(selected, leaves, observations, strict=True):
         relative = stage.partition(":")[2]
         script = reader.read(f"projects/{scope}/{relative}", max_bytes=8 * 1024 * 1024)
         if source.reference.read(script.relative) != script.content:
             raise ValueError("native analysis producer differs from independent held Source")
-        graph, inputs, outputs = _leaf(scope, run_id, plan, stage, reader, source, original_root, deadline, stage_owner)
+        graph, inputs, outputs = _leaf(scope, run_id, plan, stage, reader, source, original_root, deadline, item)
+        graph["native_stage_original"] = native_stage
         graph["script"] = _binding(script)
         if stage in keys and run["leaf_sha256"][stage] != graph["leaf"]["sha256"]:
             raise ValueError("native aggregate points at a different original analysis leaf")
