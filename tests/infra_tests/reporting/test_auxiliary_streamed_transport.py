@@ -9,6 +9,7 @@ import os
 import shutil
 import stat
 import struct
+import sys
 import time
 import zipfile
 from pathlib import Path
@@ -485,3 +486,68 @@ def test_graph_refuses_ambiguous_or_malformed_json_values(tmp_path: Path, strict
             deadline=time.monotonic() + 30,
             strict_bindings=strict,
         )
+
+
+@pytest.mark.parametrize("strict", [True, False])
+@pytest.mark.parametrize("change", ["none", "bytes", "dictionary", "remove", "replace", "add"])
+def test_graph_closes_one_complete_snapshot_census(tmp_path: Path, strict: bool, change: str) -> None:
+    from dataclasses import replace
+
+    directory = tmp_path / "output/readiness"
+    directory.mkdir(parents=True)
+    reader = SnapshotReader(tmp_path)
+    bindings = []
+    for index in range(35):
+        raw = index.to_bytes(2, "big")
+        path = directory / f"{index}.bin"
+        path.write_bytes(raw)
+        bindings.append({"path": path.relative_to(tmp_path).as_posix(), "sha256": hashlib.sha256(raw).hexdigest()})
+    held = reader.read(bindings.pop()["path"])
+    extra = SnapshotReader(tmp_path).read(bindings.pop()["path"])
+    graph = directory / "receipt.json"
+    graph.write_text(json.dumps(bindings + bindings))
+    checks = []
+    changed = []
+
+    def observe(frame, event, value):
+        if frame.f_locals.get("self") is not reader:
+            return
+        if frame.f_code is SnapshotReader.unchanged.__code__ and event == "call":
+            checks.append(len(reader.snapshots))
+        if (
+            frame.f_code is not SnapshotReader.read.__code__
+            or event != "return"
+            or changed
+            or len(reader.snapshots) < 10
+        ):
+            return
+        changed.append(change)
+        if change == "bytes":
+            held.path.write_bytes(b"XX")
+        elif change == "dictionary":
+            reader.snapshots = reader.snapshots.copy()
+        elif change == "remove":
+            del reader.snapshots[held.path]
+        elif change == "replace":
+            reader.snapshots[held.path] = replace(held)
+        elif change == "add":
+            reader.snapshots[extra.path] = extra
+
+    previous = sys.getprofile()
+    try:
+        sys.setprofile(observe)
+        with nullcontext() if change == "none" else pytest.raises(ValueError, match="changed during packing census"):
+            paths = _graph_paths(
+                tmp_path,
+                "output/readiness/receipt.json",
+                reader,
+                deadline=time.monotonic() + 30,
+                strict_bindings=strict,
+            )
+    finally:
+        sys.setprofile(previous)
+    assert changed == [change]
+    if change == "none":
+        assert checks == [1, len(bindings) + 2]
+        assert len(paths) == len(bindings) + 1
+        assert all(paths[item["path"]] == item["sha256"] for item in bindings)
