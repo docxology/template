@@ -540,35 +540,6 @@ uv run python -m infrastructure.validation.cli publication-audit \
   --require-figure-accessibility --format markdown
 ```
 
-### Make competing predictions testable
-
-Give each condition a stable row ID and reuse it in the analysis records.
-Keep the table label for cross-references and the row IDs as plain text.
-This example compares two proposed keys for a file parser's cache.
-
-```markdown
-For each row in [@tbl:cache_keys], start with an empty cache and parse
-file A once. Count parser calls on the next request only. Assume no
-eviction or separate invalidation. Each miss calls the parser once.
-
-| ID | Next request                  | Path key | Byte key |
-|----|-------------------------------|---------:|---------:|
-| C0 | Same path, same bytes         |        0 |        0 |
-| C1 | New path, same bytes          |        1 |        0 |
-| C2 | Same path, different bytes    |        0 |        1 |
-: Predicted parser calls by cache key. {#tbl:cache_keys}
-
-C0 is a negative control. If it triggers a parse, check the setup before
-interpreting C1 and C2. A call in C1 alone favors a path key. A call in
-C2 alone favors a key based on file contents. Calls in both or neither
-conflict with both predictions. These counts cannot establish a speedup.
-```
-
-Keep predictions separate from observations. When reporting results,
-generate the observed cells from records keyed by ID and flag missing
-records explicitly. A missing count would have a different meaning from
-the predicted zero in C0.
-
 ## 12. Per-project checklist for new authors
 
 Before committing a manuscript change:
