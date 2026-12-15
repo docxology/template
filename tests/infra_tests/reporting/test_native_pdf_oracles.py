@@ -918,3 +918,77 @@ def test_bookend_table_geometry_is_skipped_but_body_table_geometry_is_not() -> N
     )
     assert observed["findings"] == [{"code": "pdf.table.cell.missing", "identity": "blocks/77/cell"}]
     assert [row["table_identity"] for row in observed["rows"]] == []
+
+
+@pytest.mark.parametrize(("left", "rendered"), [("capped (", "capped (13.0)"), ("Figure (", "Figure (sec. 4)")])
+def test_table_inline_fragments_may_share_words_with_nonliteral_content(left: str, rendered: str) -> None:
+    pdf = _invented_pdf([[(rendered, 12.0), ("After", 12.0), (")", 12.0)]])
+    parent = "blocks/109/c/4/0/3/1/1/1/4/0/c/text"
+    cell = "table:blocks/109:1:1"
+    contract = NativeContentContract(
+        "invented:split-table-cell",
+        (("invented.md", "0" * 64),),
+        (
+            ContentBlock(f"{parent}/0", cell, 0, text_tokens(left)),
+            ContentBlock(f"{parent}/1", cell, 0, text_tokens(")")),
+            ContentBlock("blocks/110", "body", 0, text_tokens("After")),
+        ),
+        (),
+    )
+    oracle = inspect_pdf_content(pdf, _invented_rasters(pdf), contract, deadline=time.monotonic() + 30)
+    assert oracle["findings"] == []
+    assert oracle["matches"][1]["token_span"][1] == len(text_tokens(rendered))
+
+
+@pytest.mark.parametrize("invalid", ["pre-capped (13.0)", "capped (13.0)-suffix"])
+def test_split_table_cell_still_requires_whole_outer_words(invalid: str) -> None:
+    pdf = _invented_pdf([[(invalid, 12.0)]])
+    parent = "blocks/109/c/4/0/3/1/1/1/4/0/c/text"
+    cell = "table:blocks/109:1:1"
+    contract = NativeContentContract(
+        "invented:invalid-table-edge",
+        (("invented.md", "0" * 64),),
+        (
+            ContentBlock(f"{parent}/0", cell, 0, text_tokens("capped (")),
+            ContentBlock(f"{parent}/1", cell, 0, text_tokens(")")),
+        ),
+        (),
+    )
+    oracle = inspect_pdf_content(pdf, _invented_rasters(pdf), contract, deadline=time.monotonic() + 30)
+    assert oracle["findings"]
+
+
+def test_nonliteral_gap_does_not_authorize_partial_table_words() -> None:
+    pdf = _invented_pdf([[("Figure-quality x word-count", 12.0)]])
+    parent = "blocks/109/c/4/0/3/1/1/1/4/0/c/text"
+    cell = "table:blocks/109:1:1"
+    contract = NativeContentContract(
+        "invented:unrelated-inline-content",
+        (("invented.md", "0" * 64),),
+        (
+            ContentBlock(f"{parent}/0", cell, 0, text_tokens("Figure")),
+            ContentBlock(f"{parent}/1", cell, 0, text_tokens("count")),
+        ),
+        (),
+    )
+    oracle = inspect_pdf_content(pdf, _invented_rasters(pdf), contract, deadline=time.monotonic() + 30)
+    assert {finding["block_id"] for finding in oracle["findings"]} == {f"{parent}/0", f"{parent}/1"}
+
+
+@pytest.mark.parametrize(
+    ("next_cell", "next_parent"),
+    [("table:blocks/109:1:2", "cell/0"), ("table:blocks/109:1:1", "cell/1")],
+)
+def test_parentheses_in_separate_cells_or_paragraphs_are_not_a_pair(next_cell: str, next_parent: str) -> None:
+    pdf = _invented_pdf([[("capped (13.0)", 12.0)]])
+    contract = NativeContentContract(
+        "invented:independent-literals",
+        (("invented.md", "0" * 64),),
+        (
+            ContentBlock("cell/0/text/0", "table:blocks/109:1:1", 0, text_tokens("capped (")),
+            ContentBlock(f"{next_parent}/text/1", next_cell, 0, text_tokens(")")),
+        ),
+        (),
+    )
+    oracle = inspect_pdf_content(pdf, _invented_rasters(pdf), contract, deadline=time.monotonic() + 30)
+    assert len(oracle["findings"]) == 2

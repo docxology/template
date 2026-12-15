@@ -64,7 +64,9 @@ def build_audit_rule_table(config: MadlibConfig) -> str:
 
 def build_evaluation_criteria_table(config: MadlibConfig) -> str:
     """Build evaluation criteria table."""
-    rows = ["| Criterion | Target | Evidence | Gate |", "| --- | --- | --- | --- |"]
+    # Pandoc uses dash counts as relative widths. Leave space for long
+    # evidence paths so they stay clear of the short gate labels.
+    rows = ["| Criterion | Target | Evidence | Gate |", "|-----------|---------------|------------------|------|"]
     for criterion in config.evaluation_criteria:
         rows.append(f"| {criterion.name} | {criterion.target} | {criterion.evidence} | `{criterion.gate}` |")
     return "\n".join(rows)
