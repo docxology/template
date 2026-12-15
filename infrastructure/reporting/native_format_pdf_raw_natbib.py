@@ -21,7 +21,7 @@ def independent_raw_natbib_labels(ast_bytes: bytes, reference: dict[str, Any]) -
     Only whitespace-separated visible supported natbib commands are understood.
     A citation-looking fragment inside arbitrary raw TeX never clears that node.
     """
-    from infrastructure.reporting.native_format_pdf_semantic_plan import strict_ast
+    from infrastructure.reporting.native_format_pdf_semantic_plan import is_pandoc_text_leaf, strict_ast
 
     ast = strict_ast(ast_bytes)
     if (
@@ -49,6 +49,8 @@ def independent_raw_natbib_labels(ast_bytes: bytes, reference: dict[str, Any]) -
         if isinstance(value, list):
             pending.extend((child, f"{path}/{index}") for index, child in reversed(list(enumerate(value))))
         elif isinstance(value, dict):
+            if is_pandoc_text_leaf(value):
+                continue
             if value.get("t") in {"Code", "CodeBlock", "Cite"}:
                 continue
             if value.get("t") in {"RawInline", "RawBlock"}:

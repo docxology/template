@@ -118,6 +118,22 @@ def _raster(
             raise ValueError("whole PDF raster current independently nominated executable differs")
 
 
+def _projection_launcher(projection: dict[str, Any], reader: SnapshotReader, root_label: Path) -> str:
+    """Resolve the actual Pandoc operand after enclosing filter admission."""
+    from infrastructure.reporting.native_crossref_pair import parent_launcher_binding, parent_observation
+
+    parent = parent_observation(projection["crossref_filter"], reader)
+    launcher = _file(parent_launcher_binding(parent), reader)
+    operand = str(root_label / launcher.relative)
+    args = projection["pandoc_arguments"]
+    if not isinstance(args, list) or args.count("--filter") != 1:
+        raise ValueError("whole PDF projection expected one Crossref filter")
+    index = args.index("--filter") + 1
+    if index >= len(args) or args[index] != operand:
+        raise ValueError("whole PDF projection differs from its authenticated parent launcher")
+    return operand
+
+
 def replay_whole_pdf_reference(
     root: Path,
     directory: Path,
@@ -227,17 +243,28 @@ def replay_whole_pdf_reference(
     _tool(
         old_projection["tool_artifacts"][0], reader, run_id, "pandoc-crossref", "source-crossref-version", ["--version"]
     )
+
     from infrastructure.reporting.native_crossref_replay import CrossrefFilterReaderOperation
+    from infrastructure.reporting.native_format_pdf_projection import verify_pdf_projection_data
 
     CrossrefFilterReaderOperation(
         operation.source, old_projection["crossref_filter"], reader, scope=scope, run_id=run_id, deadline=deadline
     ).replay()
+    host = reader.read(operation.originals[scope].process_relative).json_object()["host_before"]
+    verify_pdf_projection_data(
+        old_projection,
+        inputs,
+        reader,
+        producer_root=original_root,
+        sdk=Path(authority["source"]["selected_sdk"]["package_root"]),
+        relative=Path(original_binding["path"]).parent / "projection",
+        read_source=operation.source.reference.read,
+        linux=host["system"] == "Linux",
+    )
     old_arguments = old_projection["pandoc_arguments"]
     current_arguments = new_projection["pandoc_arguments"]
-    old_child = _file(old_projection["crossref_filter"], reader).json_object()
-    current_child = _file(new_projection["crossref_filter"], current_reader).json_object()
-    old_wrapper = str(original_root / old_child["launcher"]["path"])
-    new_wrapper = str(root / current_child["launcher"]["path"])
+    old_wrapper = _projection_launcher(old_projection, reader, original_root)
+    new_wrapper = _projection_launcher(new_projection, current_reader, root)
     old_projection_directory = original_directory / "projection"
     new_projection_directory = directory / "projection"
     normalized = [
@@ -279,6 +306,7 @@ def replay_whole_pdf_reference(
         )
         if parity[label]["status"] != "pass":
             raise ValueError("whole PDF current independently reproduced reference differs on native pages")
+    noninterference = None
     if set(old_refs) == {"uninstrumented", "instrumented"}:
         noninterference = inspect_pdf_reference_parity(
             _file(old_refs["instrumented"]["pdf"], reader).content,
@@ -316,6 +344,7 @@ def replay_whole_pdf_reference(
         "current_run_id": owner.run_id,
         "current_reference": current,
         "every_page_reproduction": parity,
+        "original_instrumentation_noninterference": noninterference,
         "original_blockers": original["blockers"],
         "semantic_reproduction": semantic_replay,
         "status": "blocked",

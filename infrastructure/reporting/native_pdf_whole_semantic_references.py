@@ -15,7 +15,7 @@ from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_format_acceptance_checks import audit_pdf_raster, parse_native_bytes
 from infrastructure.reporting.native_format_acceptance_contracts import create_private_native_directory
 from infrastructure.reporting.native_format_acceptance_evidence import _file, _tool
-from infrastructure.reporting.native_format_pdf_semantic_plan import PDFSemanticPlan, strict_ast
+from infrastructure.reporting.native_format_pdf_semantic_plan import PDFSemanticPlan, is_pandoc_text_leaf, strict_ast
 from infrastructure.reporting.native_format_pdf_source import PDFSourceInputs
 from infrastructure.reporting.native_format_scientific_math import (
     _math_body,
@@ -66,6 +66,8 @@ def source_crossref_keys(ast: bytes, *, deadline: float) -> tuple[str, ...]:
         if count > 100_000 or depth > 256:
             raise ValueError("whole PDF declared Crossref census exceeds its existing AST bound")
         if isinstance(value, dict):
+            if depth < 256 and is_pandoc_text_leaf(value):
+                return
             kind, content = value.get("t"), value.get("c")
             if kind in roles:
                 index = 1 if kind == "Header" else 0

@@ -92,6 +92,50 @@ def _binding(item: ArtifactSnapshot) -> dict[str, str]:
     return {"path": item.relative, "sha256": item.sha256}
 
 
+def _pdf_sdk_operands(expected: list[str], sdk: Path) -> list[Path]:
+    """Rebase only the builder's table operand onto the authenticated producer SDK."""
+    from infrastructure.rendering import combined_native_commands
+
+    formalism = sdk / "rendering/formalism.lua"
+    table = sdk / "rendering/_table_header_breaks.lua"
+    current = Path(combined_native_commands.__file__).with_name(table.name)
+    indices = [i for i, option in enumerate(expected) if option == "--lua-filter"]
+    if (
+        len(indices) != 2
+        or indices[1] != indices[0] + 3
+        or expected[indices[0] + 1 : indices[1] + 2]
+        != [
+            str(formalism),
+            "--metadata=template-latex-table-headers:true",
+            "--lua-filter",
+            str(current),
+        ]
+    ):
+        raise ValueError("combined PDF renderer differs from its ordered SDK filter roles")
+    expected[indices[1] + 1] = str(table)
+    return [formalism, table]
+
+
+def _manuscript_inputs(
+    rows: list[dict[str, Any]], reader: SnapshotReader, authored: Path, consumed: Path
+) -> tuple[list[ArtifactSnapshot], list[ArtifactSnapshot]]:
+    """Rebuild the writer's ordered inputs after the independent hydration replay."""
+    from infrastructure.reporting.native_renderer_source_call import authored_counterpart
+
+    rendered = []
+    originals = []
+    for row in rows:
+        item = _file({key: row["consumed"][key] for key in ("path", "sha256")}, reader)
+        rendered.append(item)
+        path = authored_counterpart(item.path, authored_root=authored, consumed_root=consumed)
+        if path is None:
+            if row.get("transformation") != "Source-generated-transmission-boundary" or "source" in row:
+                raise ValueError("renderer lacks a reconstructed transmission boundary")
+            continue
+        originals.append(reader.read(path.relative_to(reader.root).as_posix()))
+    return rendered, originals
+
+
 def _one_renderer(
     binding: dict[str, str],
     reader: SnapshotReader,
@@ -241,7 +285,6 @@ def _one_renderer(
         crossref = str(original_root / launcher["path"])
         crossref_data = role.replay()
     formalism = sdk / "rendering/formalism.lua"
-    lua_paths = [formalism]
     if writer == "latex":
         expected_command = pdf_combined_command(
             final_tool["executable"],
@@ -253,6 +296,7 @@ def _one_renderer(
             ["--lua-filter", str(formalism)],
             crossref,
         )
+        lua_paths = _pdf_sdk_operands(expected_command, sdk)
         bibliographies: list[Path] = []
     else:
         lua_paths = combined_html_lua_filters(sdk / "rendering", has_crossref=crossref is not None)
@@ -276,16 +320,11 @@ def _one_renderer(
         raise ValueError("renderer native command differs from the independently reconstructed Source command")
     # Reconstruct insertion order used by the Source call: combined, complete
     # consumed roster, config, selected Lua operands and bibliography operands.
-    render_inputs = [combined]
-    source_inputs = []
-    for row in rows:
-        consumed_item = _file({key: row["consumed"][key] for key in ("path", "sha256")}, reader)
-        render_inputs.append(consumed_item)
-        authored_path = authored / (reader.root / consumed_item.relative).relative_to(consumed)
-        source_item = reader.read(authored_path.relative_to(reader.root).as_posix())
+    manuscript_inputs, source_inputs = _manuscript_inputs(rows, reader, authored, consumed)
+    render_inputs = [combined, *manuscript_inputs]
+    for source_item in source_inputs:
         if source.reference.read(source_item.relative) != source_item.content:
             raise ValueError("renderer authored input differs from independently admitted Source")
-        source_inputs.append(source_item)
     render_inputs.append(configuration)
     authored_config = reader.read((authored / "config.yaml").relative_to(reader.root).as_posix())
     if source.reference.read(authored_config.relative) != authored_config.content:

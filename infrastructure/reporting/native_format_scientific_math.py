@@ -38,7 +38,7 @@ def scientific_math_from_ast(ast_bytes: bytes) -> tuple[ScientificMath, ...]:
     document = json.loads(ast_bytes)
     if not isinstance(document.get("blocks"), list) or not document.get("pandoc-api-version"):
         raise ValueError("scientific math requires actual original Pandoc AST")
-    from infrastructure.reporting.native_format_pdf_semantic_plan import exact_figure_caption_alias
+    from infrastructure.reporting.native_format_pdf_semantic_plan import exact_figure_caption_alias, is_pandoc_text_leaf
 
     nodes: list[ScientificMath] = []
     count = 0
@@ -63,6 +63,8 @@ def scientific_math_from_ast(ast_bytes: bytes) -> tuple[ScientificMath, ...]:
         if count > 100_000:
             raise ValueError("source math node budget exceeded")
         if isinstance(value, dict):
+            if is_pandoc_text_leaf(value):
+                return
             tag = value.get("t")
             if tag == "Math":
                 mode = value["c"][0]["t"]
@@ -85,10 +87,19 @@ def scientific_math_from_ast(ast_bytes: bytes) -> tuple[ScientificMath, ...]:
             for key, child in value.items():
                 visit(child, f"{path}/{key}", context, before, after)
         elif isinstance(value, list):
+            if len(value) > 100_000 - count:
+                raise ValueError("source math node budget exceeded")
+            # Only the last/first 100 code points ever enter a Math witness.
+            # Bound the inherited contexts without rejoining all siblings for every node.
+            suffixes = []
+            right = ""
+            for child in reversed(value):
+                suffixes.append(right)
+                right = (prose(child)[:100] + right)[:100]
+            left = ""
             for index, child in enumerate(value):
-                left = "".join(prose(item) for item in value[:index])
-                right = "".join(prose(item) for item in value[index + 1 :])
-                visit(child, f"{path}/{index}", context, left or before, right or after)
+                visit(child, f"{path}/{index}", context, left or before, suffixes.pop() or after)
+                left = (left + prose(child)[-100:])[-100:]
 
     visit(document["blocks"], "blocks", "body")
     if len(nodes) > 10_000:

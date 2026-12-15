@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import platform
 import re
 import shutil
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +18,140 @@ from infrastructure.core.files.secure_write import atomic_write_bytes_confined, 
 from infrastructure.reporting.native_format_acceptance_checks import NativeToolUnavailable, native_tool_record
 from infrastructure.reporting.native_format_pdf_source import PDFSourceInputs
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+
+_LUA_NAMES = ("formalism.lua", "_table_header_breaks.lua")
+_HEADER_METADATA = "--metadata=template-latex-table-headers:true"
+_PURPOSE = "source-only-pdf-projection"
+
+
+def _lua_indices(command: list[str], sdk: Path, source: Path, tex: Path, crossref: Path) -> tuple[int, int]:
+    """Require the exact combined writer roles before freezing either operand."""
+    first, second = (str(sdk / "rendering" / name) for name in _LUA_NAMES)
+    if (
+        command[1:4] != [str(source), "-o", str(tex)]
+        or command.count("-o") != 1
+        or command.count("--lua-filter") != 2
+        or command.count("--filter") != 1
+        or command.count(_HEADER_METADATA) != 1
+        or any(arg.startswith(("--lua-filter=", "--filter=", "--output", "-L", "-F")) for arg in command)
+        or any(arg.startswith("-o") and arg != "-o" for arg in command)
+        or command[-7:-1] != ["--lua-filter", first, _HEADER_METADATA, "--lua-filter", second, "--filter"]
+        or Path(command[-1]).resolve(strict=True) != crossref
+    ):
+        raise ValueError("source PDF projection differs from its ordered Lua, Crossref or output operands")
+    return len(command) - 6, len(command) - 3
+
+
+def verify_pdf_projection_data(
+    projection: dict[str, Any],
+    inputs: PDFSourceInputs,
+    reader: SnapshotReader,
+    *,
+    producer_root: Path,
+    sdk: Path,
+    relative: Path,
+    read_source: Callable[[str], bytes],
+    linux: bool,
+) -> None:
+    """Join retained role data. Original ToolAPI and Crossref replay remain mandatory."""
+    from infrastructure.rendering.combined_native_commands import pdf_combined_command
+    from infrastructure.reporting.native_crossref_pair import PARENT_SCHEMA, parent_launcher_binding, parent_observation
+    from infrastructure.reporting.native_format_acceptance_evidence import _file
+
+    selected = []
+    frozen = [inputs.config, *((inputs.preamble,) if inputs.preamble else ()), *inputs.bibliographies]
+    for original, data in [*frozen, ("source-only.md", inputs.content)]:
+        snapshot = reader.read((relative / "source" / Path(original).name).as_posix())
+        if snapshot.content != data:
+            raise ValueError("PDF projection frozen input differs from admitted Source")
+        selected.append({"path": snapshot.relative, "sha256": snapshot.sha256})
+    if projection["markdown"] != selected[-1]:
+        raise ValueError("PDF projection Markdown belongs to a different attempt")
+    expected_filters = []
+    for name in _LUA_NAMES:
+        member = "rendering/" + name
+        snapshot = reader.read((relative / "filters" / name).as_posix(), max_bytes=4 * 1024 * 1024)
+        if snapshot.content != read_source("infrastructure/" + member):
+            raise ValueError("PDF projection Lua bytes differ from admitted Source")
+        selected.append({"path": snapshot.relative, "sha256": snapshot.sha256})
+        expected_filters.append({"original_path": str(sdk / member), **selected[-1]})
+    if projection["filters"] != expected_filters:
+        raise ValueError("PDF projection changed the exact ordered SDK filter bindings")
+    binding = projection["crossref_filter"]
+    parent = _file(binding, reader).json_object()
+    leg = parent_observation(binding, reader)
+    launcher = _file(parent_launcher_binding(leg), reader)
+    writer = projection["tool_artifacts"][1]
+    spec = _file(leg["specification"], reader).json_object()
+    version = _file(projection["tool_artifacts"][0], reader).json_object()
+    if (
+        leg["parent_tool"] != writer
+        or spec["output_format"] != "latex"
+        or spec["crossref"]["path"] != version["executable"]
+        or spec["crossref"]["sha256"] != version["executable_sha256"]
+        or projection["crossref"]["original_path"] != version["executable"]
+        or projection["crossref"]["sha256"] != version["executable_sha256"]
+    ):
+        raise ValueError("PDF projection substituted another Crossref parent or format")
+    directory = producer_root / relative
+    tex = directory / "source-only.tex"
+    expected = pdf_combined_command(
+        "pandoc",
+        directory / "source/source-only.md",
+        tex,
+        directory / "source",
+        directory / "figures",
+        yaml.safe_load(inputs.config[1]),
+        ["--lua-filter", str(directory / "filters" / _LUA_NAMES[0])],
+        str(producer_root / launcher.relative),
+    )
+    # The builder names the installed table filter. Only this fixed operand
+    # changes to its authenticated frozen copy in the source-only projection.
+    if expected[-4] != "--lua-filter" or Path(expected[-3]).name != _LUA_NAMES[1]:
+        raise ValueError("PDF projection builder no longer declares the table-header filter")
+    expected[-3] = str(directory / "filters" / _LUA_NAMES[1])
+    if projection["pandoc_arguments"] != expected[1:]:
+        raise ValueError("PDF projection changed its exact Source-selected writer arguments")
+    if (parent.get("schema_version") == PARENT_SCHEMA) != linux:
+        raise ValueError("PDF projection differs from its actual host's paired Crossref role")
+
+    def verify_inputs(binding: dict[str, str]) -> None:
+        tool = _file(binding, reader).json_object()
+        consumed = tool["consumed_input_artifacts"]
+        if tool["command"][1:] != expected[1:] or not isinstance(consumed, list) or len(consumed) != len(selected):
+            raise ValueError("PDF projection changed its observed writer command or input count")
+        for row, held in zip(consumed, selected, strict=True):
+            observation = row["observation"]
+            if (
+                observation["path"] != str(producer_root / held["path"])
+                or observation["sha256"] != held["sha256"]
+                or _file(row["artifact"], reader).content != _file(held, reader).content
+            ):
+                raise ValueError("PDF projection changed a consumed writer input or its retained bytes")
+
+    verify_inputs(writer)
+    if not linux:
+        return
+    pair = _file(parent["parent_loader_qualification"], reader).json_object()
+    if (
+        pair["tool"] != "pandoc"
+        or pair["purpose"] != _PURPOSE
+        or pair["observed_tool"] != writer
+        or pair["selected_inputs"] != selected
+        or pair["stdin"] is not None
+    ):
+        raise ValueError("PDF projection changed its qualified writer or ordered input cohort")
+    raw_tex = reader.read((relative / tex.name).as_posix())
+    for phase in ("baseline", "observed"):
+        if phase == "baseline":
+            verify_inputs(pair["baseline_tool"])
+        copy = relative / "crossref-owner" / f"{phase}-{_PURPOSE}-output-000.input"
+        expected_output = {"path": copy.as_posix(), "sha256": raw_tex.sha256}
+        if (
+            pair[phase + "_outputs"] != [{"original_label": str(tex), "artifact": expected_output}]
+            or _file(expected_output, reader).content != raw_tex.content
+        ):
+            raise ValueError("PDF projection lacks its exact qualified raw TeX output")
 
 
 def observe_pdf_source_projection(
@@ -39,6 +175,7 @@ def observe_pdf_source_projection(
     from infrastructure.rendering._pdf_combined_preamble import inject_latex_preamble
     from infrastructure.rendering._pdf_title_page_config import _rendering_options
     from infrastructure.rendering.config import RenderingConfig
+    from infrastructure.reporting.native_tool_producer import current_native_producer_operation
     from infrastructure.transmission.transmission_bookends import transmission_bookends_enabled
 
     started = time.monotonic()
@@ -82,31 +219,27 @@ def observe_pdf_source_projection(
     )
     rendering = RenderingConfig(figures_dir=str(directory / "figures"))
     tex = directory / "source-only.tex"
+    if tex.exists() or tex.is_symlink():
+        raise ValueError("source PDF projection requires a fresh raw TeX output")
     command = build_pandoc_tex_command(rendering, source, tex, source_dir)
+    owner = current_native_producer_operation() if source_scope is not None else None
+    sdk = Path(__file__).absolute().parents[1]
+    if source_scope is not None and (owner is None or owner.source.bindings.selected_sdk_package_root != sdk):
+        raise ValueError("source PDF projection requires its selected Source SDK")
+    sdk_reader = SnapshotReader(sdk.parent)
     filter_bindings = []
-    for index, argument in enumerate(command[:-1]):
-        if argument == "--lua-filter":
-            original = Path(command[index + 1]).resolve(strict=True)
-            content = read_bytes_confined(original.parent, original, max_bytes=4 * 1024 * 1024)
-            target = directory / "filters" / original.name
-            atomic_write_bytes_confined(root, target, content, mode=0o600)
-            snapshots.append((target, content))
-            command[index + 1] = str(target)
-            filter_bindings.append(
-                {
-                    "original_path": str(original),
-                    "path": target.relative_to(root).as_posix(),
-                    "sha256": hashlib.sha256(content).hexdigest(),
-                }
-            )
-    if len(filter_bindings) != 1:
-        raise ValueError("source projection omitted its frozen formalism filter")
-    # The source builder resolves the same named filter. Bind that consumed
-    # executable to the explicitly observed version/runtime before execution.
-    for index, argument in enumerate(command[:-1]):
-        if argument == "--filter":
-            if Path(command[index + 1]).resolve(strict=True) != crossref_path:
-                raise ValueError("source cross-reference executable differs from its declared observation")
+    for index in _lua_indices(command, sdk, source, tex, crossref_path):
+        original = Path(command[index])
+        held = sdk_reader.read(original.relative_to(sdk.parent).as_posix(), max_bytes=4 * 1024 * 1024)
+        if owner is not None and held.content != owner.source.reference.read(held.relative):
+            raise ValueError("installed PDF Lua operand differs from independently admitted Source")
+        target = directory / "filters" / original.name
+        atomic_write_bytes_confined(root, target, held.content, mode=0o600)
+        snapshots.append((target, held.content))
+        command[index] = str(target)
+        filter_bindings.append(
+            {"original_path": str(original), "path": target.relative_to(root).as_posix(), "sha256": held.sha256}
+        )
     crossref_filter = None
     if source_scope is None:
         process = native_tool_record(
@@ -133,6 +266,7 @@ def observe_pdf_source_projection(
             "source-only-pdf-projection",
             output_format="latex",
             input_paths=tuple(path for path, _ in snapshots),
+            output_paths=(tex,),
         )
         process = {
             "artifact": runtime.tools[-1],
@@ -144,7 +278,8 @@ def observe_pdf_source_projection(
     version_receipt = json.loads(SnapshotReader(root).read(version["artifact"]["path"]).content)
     if any(row["original_exit_code"] != 0 or row["exit_code"] != 0 for row in (receipt, version_receipt)):
         raise ValueError("actual source writer or cross-reference version failed")
-    text = SnapshotReader(root).read(tex.relative_to(root).as_posix()).content.decode()
+    output_reader = SnapshotReader(root)
+    text = output_reader.read(tex.relative_to(root).as_posix()).content.decode()
     options = _rendering_options(config)
     metadata = config.get("metadata", {})
     text = postprocess_latex(
@@ -178,9 +313,7 @@ def observe_pdf_source_projection(
     crossref_after = read_bytes_confined(crossref_path.parent, crossref_path, max_bytes=512 * 1024 * 1024)
     if crossref_after != crossref_bytes:
         raise ValueError("actual source cross-reference executable changed during execution")
-    if time.monotonic() >= deadline:
-        raise TimeoutError("source PDF projection exhausted its original budget")
-    return {
+    projection = {
         "schema_version": "template-native-source-pdf-projection-v2",
         "source_scope": source_scope,
         "crossref_filter": crossref_filter,
@@ -220,7 +353,23 @@ def observe_pdf_source_projection(
         },
         "tool_artifacts": [version["artifact"], process["artifact"]],
         "execution_budget_seconds": deadline - started,
-        "elapsed_seconds": time.monotonic() - started,
         "blockers": blockers,
         "status": "blocked" if blockers else "projected",
     }
+    if owner is not None:
+        verify_pdf_projection_data(
+            projection,
+            inputs,
+            output_reader,
+            producer_root=root,
+            sdk=sdk,
+            relative=directory.relative_to(root),
+            read_source=owner.source.reference.read,
+            linux=platform.system() == "Linux",
+        )
+    if not sdk_reader.unchanged() or not output_reader.unchanged():
+        raise ValueError("source PDF installed filters or raw output changed during projection")
+    if time.monotonic() >= deadline:
+        raise TimeoutError("source PDF projection exhausted its original budget")
+    projection["elapsed_seconds"] = time.monotonic() - started
+    return projection

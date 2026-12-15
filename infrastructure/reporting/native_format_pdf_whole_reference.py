@@ -23,6 +23,7 @@ from infrastructure.reporting.native_format_pdf_positions import (
 )
 from infrastructure.reporting.native_format_pdf_projection import observe_pdf_source_projection
 from infrastructure.reporting.native_format_pdf_reference_parity import inspect_pdf_reference_parity
+from infrastructure.reporting.native_format_pdf_semantic_plan import is_pandoc_text_leaf
 from infrastructure.reporting.native_format_pdf_source import PDFSourceInputs
 from infrastructure.reporting.native_format_scientific_math import scientific_math_from_ast
 from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime, compile_reference
@@ -44,6 +45,8 @@ def _raw_obligations(ast: bytes) -> list[dict[str, str]]:
         if count > 100_000:
             raise ValueError("complete-source raw node census exceeds its finite budget")
         if isinstance(value, dict):
+            if is_pandoc_text_leaf(value):
+                return
             if value.get("t") in {"RawInline", "RawBlock"}:
                 kind, source = value["c"]
                 rows.append({"identity": path, "format": kind, "sha256": hashlib.sha256(source.encode()).hexdigest()})
