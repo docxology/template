@@ -16,7 +16,7 @@ import sys
 import types
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from infrastructure.core.bytecode_audit import MAX_CACHE_BYTES, MAX_EXECUTIONS
 from infrastructure.core.files.secure_write import (
@@ -40,6 +40,10 @@ from infrastructure.reporting.native_source_external_admission import (
 from infrastructure.reporting.release_readiness_snapshot import json_object_from_bytes
 
 from infrastructure.reporting.native_code_runtime import observe_native_code_runtime
+
+if TYPE_CHECKING:
+    from infrastructure.reporting.native_stage_payloads import StagePayloadWriter
+
 
 NATIVE_WORKER_MODULE = "infrastructure.reporting.native_format_acceptance_worker"
 OFFICE_CONTROL_WORKER_MODULE = "infrastructure.reporting.native_office_diagram_control_worker"
@@ -152,6 +156,7 @@ def retain_selected_sdk_execution_closure(
         "executions": [],
         "errors": [],
     }
+    stage_payloads: StagePayloadWriter | None = None
     retained_bytes = 0
     payload_count = 0
     retained_bindings: list[dict[str, Any]] = []
@@ -162,6 +167,8 @@ def retain_selected_sdk_execution_closure(
         retained_bytes += len(raw)
         if retained_bytes > MAX_CACHE_BYTES:
             raise ValueError("selected SDK closure exceeds the existing 64 MiB byte ceiling")
+        if stage_payloads is not None:
+            return stage_payloads.retain(raw)
         name = f"payload-{payload_count:06d}.bin"
         payload_count += 1
         atomic_write_bytes_confined(
@@ -181,6 +188,11 @@ def retain_selected_sdk_execution_closure(
 
     try:
         remaining(deadline)
+        if required_worker_module == STAGE_CHILD_WORKER_MODULE:
+            from infrastructure.reporting import native_stage_payloads
+
+            value["schema_version"] = native_stage_payloads.STAGE_CLOSURE_SCHEMA
+            stage_payloads = native_stage_payloads.StagePayloadWriter(deadline=deadline)
         if sys.pycache_prefix is None:
             raise ValueError("selected SDK closure lost the original fresh bytecode prefix")
         prefix = Path(sys.pycache_prefix).absolute()
@@ -260,6 +272,9 @@ def retain_selected_sdk_execution_closure(
         )
         if not any(row["source_path"] == worker_path and row["runs"] for row in executions):
             raise ValueError("selected SDK closure lacks actual selected native worker execution")
+        if stage_payloads is not None:
+            value["payload_bundle"] = stage_payloads.publish(closure_directory, closure_directory_identity)
+            retained_bindings.append(value["payload_bundle"])
         # These closing checks occur while the original prefix still exists.
         verify_implementation_custody(implementation, fresh_pycache_prefix=prefix)
         for root in roots:
@@ -287,7 +302,8 @@ def retain_selected_sdk_execution_closure(
     try:
         remaining(deadline)
         receipt = (json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n").encode()
-        if retained_bytes + len(receipt) > MAX_CACHE_BYTES:
+        stored_bytes = stage_payloads.stored_bytes if stage_payloads is not None else retained_bytes
+        if max(retained_bytes, stored_bytes) + len(receipt) > MAX_CACHE_BYTES:
             raise ValueError("selected SDK closure receipt exceeds the existing byte ceiling")
         atomic_write_bytes_confined(
             closure_directory,
@@ -329,6 +345,19 @@ def native_project_audit_roots(
     if original_root is None:
         return roots
     return tuple(original_root / path.relative_to(selected.root) for path in roots)
+
+
+def stage_bytecode_prefix(root: Path, leaf: Path) -> Path:
+    """Give one stage its own private scratch outside the original packet tree.
+
+    Only executed cache bytes belong in the child closure. The prefix itself
+    also holds Python's incidental imports from the installed environment.
+    """
+    relative = leaf.relative_to(root / "output" / "readiness")
+    if not relative.parts or ".." in relative.parts or "native-stage" not in relative.parts:
+        raise ValueError("stage bytecode needs a confined native stage directory")
+    key = hashlib.sha256(relative.as_posix().encode()).hexdigest()
+    return root / "output" / "readiness" / "native-stage-bytecode" / key
 
 
 def format_selected_sdk_native_bootstrap(
@@ -384,11 +413,13 @@ def format_selected_sdk_native_bootstrap(
             "   sys.stdout.flush()\n"
         )
     )
-    cache_context = (
-        f"with __import__('contextlib').nullcontext({str(closure_directory.parent / 'bytecode')!r}) as cache:\n"
-        if required_worker_module == STAGE_CHILD_WORKER_MODULE
-        else "with tempfile.TemporaryDirectory(prefix='template-native-sdk-bytecode-') as cache:\n"
-    )
+    if required_worker_module == STAGE_CHILD_WORKER_MODULE:
+        if not provider_audit_roots or provider_audit_roots[0].name != "scripts":
+            raise ValueError("stage bytecode requires the original Source scripts root")
+        prefix = stage_bytecode_prefix(provider_audit_roots[0].parent, closure_directory.parent)
+        cache_context = f"with __import__('contextlib').nullcontext({str(prefix)!r}) as cache:\n"
+    else:
+        cache_context = "with tempfile.TemporaryDirectory(prefix='template-native-sdk-bytecode-') as cache:\n"
     stage_prefix_guard = (
         " import os,stat\n"
         " _stage_prefix=Path(cache)\n"

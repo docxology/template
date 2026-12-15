@@ -25,7 +25,10 @@ from infrastructure.reporting.native_format_acceptance_contracts import (
 )
 from infrastructure.reporting.native_format_joint_source import source_environment
 from infrastructure.reporting.native_source_external_admission import NativeSourceContext
-from infrastructure.reporting.native_source_provider_bootstrap import format_selected_sdk_native_bootstrap
+from infrastructure.reporting.native_source_provider_bootstrap import (
+    format_selected_sdk_native_bootstrap,
+    stage_bytecode_prefix,
+)
 from infrastructure.reporting.native_stage_child_contracts import (
     PURPOSE,
     SCHEMA,
@@ -121,7 +124,7 @@ class NativeStageChildPreparation:
         if (
             directory_identity(self.directory) != tuple(spec["directory_identity"])
             or directory_identity(self.closure) != tuple(spec["closure_identity"])
-            or directory_identity(self.directory / "bytecode") != tuple(spec["prefix_identity"])
+            or directory_identity(stage_bytecode_prefix(reader.root, self.directory)) != tuple(spec["prefix_identity"])
             or spec["source"] != json.loads(self.source._descriptor_data(self.scope, deadline=self.deadline))
             or spec["parent_pid"] != self.owner.owner_pid
             or spec["parent_directory"]
@@ -168,7 +171,7 @@ class NativeStageChildPreparation:
             or dict(env) != dict(self.environment)
             or deadline != self.deadline
             or any(self.closure.iterdir())
-            or any((self.directory / "bytecode").iterdir())
+            or any(stage_bytecode_prefix(reader.root, self.directory).iterdir())
             or (self.directory / "result.json").exists()
             or (self.directory / "observation.json").exists()
         ):
@@ -324,7 +327,8 @@ def _prepare_native_stage_child_data(
     nonce = secrets.token_hex(16)
     leaf = directory / ("child-" + nonce)
     create_private_native_directory(root, leaf)
-    for child in (leaf / "closure", leaf / "bytecode"):
+    cache = stage_bytecode_prefix(root, leaf)
+    for child in (leaf / "closure", cache):
         create_private_native_directory(root, child)
     atomic_write_bytes_confined(root, leaf / "request.json", held.content, mode=0o600)
     atomic_write_bytes_confined(
@@ -353,7 +357,7 @@ def _prepare_native_stage_child_data(
         "deadline_monotonic": float(deadline),
         "parent_deadline_monotonic": owner.deadline,
         "closure_identity": list(directory_identity(leaf / "closure")),
-        "prefix_identity": list(directory_identity(leaf / "bytecode")),
+        "prefix_identity": list(directory_identity(cache)),
         "directory_identity": list(directory_identity(leaf)),
         "source_audit_roots": [
             str(path) for path in audit_roots(root, source.bindings.selected_sdk_package_root, scope)
@@ -405,7 +409,7 @@ def _prepare_native_stage_child_data(
     ):
         raise ValueError("native stage factory accepts only the actual resolved Source environment DATA")
     selected_env.update(source_environment(source))
-    selected_env["PYTHONPYCACHEPREFIX"] = str(leaf / "bytecode")
+    selected_env["PYTHONPYCACHEPREFIX"] = str(cache)
     if payload.get("stage_admission") is not None:
         for key, name in (
             ("run_id", "PIPELINE_RUN_ID"),

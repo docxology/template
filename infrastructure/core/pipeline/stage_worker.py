@@ -31,7 +31,18 @@ from infrastructure.core.pipeline.stage_admission import validate_stage_admissio
 from infrastructure.core.runtime.python_binding import admit_current_analysis_runtime
 
 
-def main() -> int:
+def _require_private_cache(repo: Path, scratch: Path, *, native_stage: bool) -> Path:
+    expected = scratch / "bytecode"
+    if native_stage:
+        from infrastructure.core.pipeline.native_stage_launch import verified_native_stage_cache
+
+        expected = verified_native_stage_cache(repo, scratch)
+    if sys.pycache_prefix is None or Path(sys.pycache_prefix) != expected:
+        raise ValueError("Python stage did not use its private launcher cache")
+    return expected
+
+
+def main(*, native_stage: bool = False) -> int:
     """Retain the script exit while refusing unbound source or bytecode."""
     request, expected_digest = Path(sys.argv[1]), sys.argv[2]
     scratch = request.parent
@@ -57,9 +68,7 @@ def main() -> int:
     ):
         raise ValueError("Actual stage working directory differs from its admitted request")
     definition = Path(payload["definition"]) if payload["definition"] is not None else None
-    prefix = Path(sys.pycache_prefix or "")
-    if sys.pycache_prefix is None or prefix != scratch / "bytecode":
-        raise ValueError("Python stage did not use its private launcher cache")
+    prefix = _require_private_cache(repo, scratch, native_stage=native_stage)
     # Preserve the resolved stage environment's declared import paths. -I keeps
     # ambient Python startup options from overriding the trusted bootstrap.
     for location in reversed(os.environ.get("PYTHONPATH", "").split(os.pathsep)):

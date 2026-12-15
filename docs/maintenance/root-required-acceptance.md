@@ -13,7 +13,10 @@ installed Python distributions and actual provider environment keys. Private
 contract controls use tracked public fixtures; private checkouts and credentials
 are not prerequisites. External Requests/FastAPI fixture trees and timeseries
 data must be prepared before their original controls can pass. Rendering needs
-the declared native tools, including a prepared browser for Mermaid. Git clone
+the declared native tools, including a prepared browser for Mermaid and
+`rsvg-convert` for SVG front matter. Ubuntu supplies the converter through
+[librsvg2-bin](https://manpages.ubuntu.com/manpages/noble/man1/rsvg-convert.1.html).
+The macOS workflow uses [Homebrew librsvg](https://formulae.brew.sh/formula/librsvg). Git clone
 revision controls require actual Git 2.51 or newer. The original tests remain
 responsible for tool version, daemon, prepared model and rendering behavior.
 
