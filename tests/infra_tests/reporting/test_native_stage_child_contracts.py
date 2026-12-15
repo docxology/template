@@ -199,6 +199,12 @@ def test_fixed_bootstrap_covers_all_actual_source_lanes_and_original_stage_deadl
     assert repr(str(cache)) in command
     assert not cache.is_relative_to(leaf)
     assert cache != stage_bytecode_prefix(root, leaf.with_name("sibling"))
+    from infrastructure.core.pipeline.stage_worker import _require_private_cache
+
+    with pytest.raises(ValueError, match="actual live worker directory"):
+        _require_private_cache(root, leaf, native_stage=True)
+    with pytest.raises(ValueError, match="private launcher cache"):
+        _require_private_cache(root, leaf, native_stage=False)
     with pytest.raises(ValueError):
         stage_bytecode_prefix(root, leaf / ".." / "sibling")
     with pytest.raises(ValueError):
