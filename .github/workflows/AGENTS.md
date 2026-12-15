@@ -9,9 +9,10 @@ These are functional checks, with no full-suite coverage or native acceptance cl
 
 Ordinary functional infrastructure and document-consuming contract jobs import
 one genuine same-run Source-bound Linux store, then revalidate pinned tools.
-The producer's 75-minute envelope includes capture/upload; consumer envelopes,
+The producer has 300 minutes including capture and upload. Consumer envelopes,
 ten-minute smoke-execution steps and original deep-contract clocks are unchanged.
-Project feedback remains independent; Search retains its own converter preparation.
+The project matrix waits for the producer. Only Search restores its snapshot
+and verifies the converter, with 180 minutes for the job and ten minutes for tests.
 See [the canonical CI guide](../../docs/development/ci.md) for custody and budgets.
 
 Manual CI dispatch accepts an optional exact public `coverage-project` and calls
@@ -570,7 +571,7 @@ hidden files for thirty days. Optional author mode creates only a canonical
 Linux 3.14 draft from an exhaustive reviewed committed template; the other three
 targets collect again and refuse any template/member/fixture drift. It cannot
 install policy, push, tag, publish or satisfy required runtime acceptance.
-One shared 135-minute Ubuntu preparation job transports the genuine complete
+One shared 300-minute Ubuntu preparation job transports the genuine complete
 Nix store only within the same Source/run/attempt/client. Linux consumers keep
 root ownership, original trust metadata and unconditional source/body/signature
 verification. Each of the four policy jobs still has its original 75-minute

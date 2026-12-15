@@ -60,7 +60,7 @@ still runs its declared locked reconciliation. Reused downloads or environments
 are preparation inputs, never accepted runtime results.
 
 Ordinary CI runs actionlint, lint/types and Source-derived selection before one
-`prepare-linux-documents` producer. Its 75-minute envelope includes the genuine
+`prepare-linux-documents` producer. Its 300-minute limit includes the genuine
 Source-pinned converter build, root-owned replay-closure capture (pinned outputs,
 every declared derivation output and fetched sources) with the complete
 registration database, and upload.
@@ -73,9 +73,10 @@ The snapshot is preparation DATA, never a cached test result or acceptance.
 The producer and every consumer remain blocking in `CI Gate`; neither a missing
 artifact nor failed revalidation falls back to an unverified tool.
 
-Project smoke starts independently from that producer. Search keeps its own
-converter preparation, so unrelated project feedback does not wait for a cold
-document build. The infrastructure smoke's 540-second body and ten-minute
+All project smoke jobs wait for the shared producer. Search retrieves and
+verifies its snapshot within a 180-minute job. Other project jobs have 10
+minutes. All project test steps remain capped at 10 minutes.
+The infrastructure smoke's 540-second body and ten-minute
 execution step, deep-contract budgets and coverage floors are unchanged.
 Hosted completion and timing must establish whether this preparation route fits;
 offline actionlint or a prior preparation run cannot establish that result.
