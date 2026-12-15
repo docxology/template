@@ -247,9 +247,7 @@ def test_custom_formalism_resolves_forward_across_rendered_chapters(tmp_path: Pa
         ("ass:finite", '::: {.assumption title="see #ass:finite here"}\nBody\n:::'),
     ],
 )
-def test_custom_formalism_does_not_exempt_unrelated_citations(
-    tmp_path: Path, label: str, body: str
-) -> None:
+def test_custom_formalism_does_not_exempt_unrelated_citations(tmp_path: Path, label: str, body: str) -> None:
     md = tmp_path / "paper.md"
     (tmp_path / "references.bib").write_text(BIB, encoding="utf-8")
     md.write_text(
