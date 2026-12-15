@@ -37,8 +37,8 @@ jobs:
   prepare-linux-documents:
     name: Prepare one genuine same-run Linux document store
     runs-on: ubuntu-24.04
-    # Explicit owner authorization: unchanged 7200s provider operation plus
-    # bounded transport, not an extension of any 75-minute Root original.
+    # Only this producer may seed the pinned build. Capture a fresh, complete
+    # snapshot for this attempt. Keep the separate Root collection clocks.
     timeout-minutes: 135
     outputs:
       snapshot-id: ${{ steps.snapshot-upload.outputs.artifact-id }}
@@ -82,6 +82,7 @@ jobs:
       - uses: ./.github/actions/setup-acceptance-documents
         with:
           mode: converter
+          nix-store-cache: "true"
       - name: Capture the actual root-owned complete store and trust metadata
         id: snapshot
         shell: bash

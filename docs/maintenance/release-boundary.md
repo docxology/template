@@ -68,6 +68,23 @@ does not authorize adopting an earlier draft, overwriting assets, implicitly
 creating a tag or replaying publication. Acceptance and the separate explicit
 archival-consent requirement remain unchanged.
 
+## Retrying required acceptance
+
+For another qualification attempt, dispatch the entire
+[required acceptance workflow](../../.github/workflows/platform-required-acceptance.yml)
+on the intended final revision. Verify that the run's head SHA still matches.
+Preserve the prior attempt and its failure evidence.
+
+The Linux document store is bound to the commit, run ID and attempt number.
+If preparation succeeded, a failed-jobs-only rerun can receive the old
+artifact ID while the restarted consumers require the new attempt number.
+A refusal at **Verify the exact same-attempt Linux preparation artifact**
+then occurs before the affected tests run. Check both the producer's
+artifact name and the consumer's original step results before attributing
+a failure to the project. Never rename a snapshot or reuse evidence across
+attempts. This guidance applies to qualification only. Follow the separate
+create-only procedure for an in-flight release.
+
 ## External archival consent
 
 This repository's active GitHub release-to-Zenodo integration automatically
