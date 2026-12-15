@@ -67,9 +67,10 @@ One shared Ubuntu 3.14 preparation job builds the genuine Linux converters
 before the four collection jobs. Only that producer may seed its build with
 the pinned Linux store cache. It still evaluates the Source inputs, verifies
 the binaries and captures a fresh complete snapshot for this attempt.
-The 135-minute job limit bounds the entire preparation, including the
-900-second capture. Each policy census job retains its 75-minute outer
-and 660-second collection clocks.
+The shared producer has the same 300-minute job limit as CI. A cold build
+can exceed 135 minutes. The provider still has 14,400 seconds, followed by
+a 900-second capture and the artifact upload. Each policy census job retains
+its 75-minute outer and 660-second collection clocks.
 The flat snapshot belongs only to that exact Source/run/attempt/client and holds
 complete original SQLite registrations and NAR bodies, not invented trust flags
 or a cross-run cache. Consumers refuse a busy, nonempty or incompatible store,

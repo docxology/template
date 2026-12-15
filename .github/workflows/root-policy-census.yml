@@ -39,7 +39,9 @@ jobs:
     runs-on: ubuntu-24.04
     # Only this producer may seed the pinned build. Capture a fresh, complete
     # snapshot for this attempt. Keep the separate Root collection clocks.
-    timeout-minutes: 135
+    # Match the CI producer. A cold build can outlast 135 minutes. The pinned
+    # provider has a 14400s deadline, followed by capture (900s) and upload.
+    timeout-minutes: 300
     outputs:
       snapshot-id: ${{ steps.snapshot-upload.outputs.artifact-id }}
       manifest-sha256: ${{ steps.snapshot.outputs.manifest-sha256 }}
