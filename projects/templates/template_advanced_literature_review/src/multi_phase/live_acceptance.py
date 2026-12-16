@@ -252,8 +252,11 @@ def run_live(
                 generator.generate(
                     annotation_prompt(
                         source,
-                        "Does this abstract report an observational measurement or evaluate an observational method "
-                        "on a named target? Return label yes or no plus an exact source_quote.",
+                        "Decide if the study reports an actual measurement or evaluates an observational "
+                        "technique on a specified target. Exclude proposals, denials of evidence, and "
+                        "descriptions lacking a measurement or evaluation. Include results with stated "
+                        'uncertainty and measured null results. Set label to "no" for exclusion or "yes" '
+                        "for inclusion. Copy source_quote exactly.",
                     ),
                     annotation_schema(source, labels=labels),
                 ),
