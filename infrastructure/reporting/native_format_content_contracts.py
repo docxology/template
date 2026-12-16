@@ -239,6 +239,7 @@ class SemanticContentContract(NativeContentContract):
     metadata_placements: tuple[tuple[int, str, str], ...] = ()
     section_links: tuple[tuple[str, str], ...] = ()
     section_edition_sha256: str = ""
+    section_destinations: tuple[tuple[str, str, str | None], ...] = ()
     link_labels: tuple[tuple[str, str | None], ...] = ()
 
     def browser_images(self) -> tuple[tuple[str, str, str], ...]:
@@ -270,6 +271,8 @@ class SemanticContentContract(NativeContentContract):
         )
         if self.registered_images:
             result["registered_images"] = list(self.registered_images)
+        if self.section_destinations:
+            result["section_destinations"] = [list(item) for item in self.section_destinations]
         if self.section_links:
             result["section_links"] = [list(item) for item in self.section_links]
             result["section_edition_sha256"] = self.section_edition_sha256

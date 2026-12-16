@@ -80,7 +80,13 @@ def _inputs(root: Path) -> None:
     (root / PAGE.path).write_text(DATA + "".join(f'<a href="{url}">link</a>' for url in HREFS))
 
 
-def _ast(*, links: tuple[str, ...] = LINKS, other: str = "sec:quality", duplicate: bool = False) -> bytes:
+def _ast(
+    *,
+    links: tuple[str, ...] = LINKS,
+    other: str = "sec:quality",
+    duplicate: bool = False,
+    label: dict[str, Any] | None = None,
+) -> bytes:
     def marker(token: str) -> dict[str, Any]:
         return {"t": "RawBlock", "c": ["html", f"<!--{token}-->"]}
 
@@ -88,7 +94,9 @@ def _ast(*, links: tuple[str, ...] = LINKS, other: str = "sec:quality", duplicat
         return {"t": "Header", "c": [1, [name, [], []], [{"t": "Str", "c": "Heading"}]]}
 
     first, second = source_context_tokens(tuple(body for _, body in SOURCES))
-    inline = [{"t": "Link", "c": [["", [], []], [{"t": "Str", "c": "link"}], [url, ""]]} for url in links]
+    if label is None:
+        label = {"t": "Str", "c": "link"}
+    inline = [{"t": "Link", "c": [["", [], []], [label], [url, ""]]} for url in links]
     blocks = [
         marker(first[0]),
         heading("sec:data"),
@@ -109,6 +117,116 @@ def _bind(reader: SnapshotReader, ast: bytes, *, deadline: float | None = None) 
     return bind_section_links(
         contract, PAGE, SCOPE, SOURCES, ast, reader, deadline=time.monotonic() + 30 if deadline is None else deadline
     )
+
+
+def test_incoming_fragment_requires_the_visible_source_element_on_its_own_page(tmp_path: Path) -> None:
+    from infrastructure.reporting.native_html_section_links import inspect_destinations
+
+    _inputs(tmp_path)
+    ast = _ast()
+    reader = SnapshotReader(tmp_path)
+    artifact = NativeArtifact("section:05_quality.md:html", "html", WEB + "/" + OTHER)
+    projection = semantic_contract_ast(tmp_path, SCOPE, artifact, SOURCES, ast)
+    raw = semantic_content_contract_from_ast(artifact.id, SOURCES, projection)
+    contract = bind_section_links(raw, artifact, SCOPE, SOURCES, ast, reader, deadline=time.monotonic() + 30)
+    assert not contract.section_links
+    assert contract.section_destinations == (("sec:quality", "h1", "Heading"),)
+    assert contract.digest != raw.digest
+    row = {
+        "id": "sec:quality",
+        "tag": "h1",
+        "content": "Heading",
+        "available": True,
+        "box": [10, 12, 90, 24],
+        "hidden": False,
+        "clipped": False,
+    }
+    dom = {"width": 390, "height": 900, "fragment_destinations": [row]}
+    assert not inspect_destinations(contract, dom)
+    for rows in ([], [row, row], [{**row, "tag": "span"}], [{**row, "id": "sec:data"}]):
+        assert inspect_destinations(contract, {**dom, "fragment_destinations": rows})
+    for defect in (
+        {"available": False},
+        {"content": "Other heading"},
+        {"hidden": True},
+        {"clipped": True},
+        {"box": [0, 0, 0, 0]},
+        {"box": [428, 0, 10, 10]},
+    ):
+        assert inspect_destinations(contract, {**dom, "fragment_destinations": [{**row, **defect}]})
+    with pytest.raises(ValueError, match="destination census"):
+        inspect_destinations(contract, {})
+
+
+def test_combined_page_rechecks_deployed_ids_including_index_only_references(tmp_path: Path) -> None:
+    _inputs(tmp_path)
+    ast = _ast()
+    reader = SnapshotReader(tmp_path)
+    artifact = NativeArtifact("manuscript:html", "html", WEB + "/index.html")
+    projection = semantic_contract_ast(tmp_path, SCOPE, artifact, SOURCES, ast)
+    raw = semantic_content_contract_from_ast(artifact.id, SOURCES, projection)
+    contract = bind_section_links(raw, artifact, SCOPE, SOURCES, ast, reader, deadline=time.monotonic() + 30)
+    assert contract.to_dict()["section_destinations"] == [
+        ["sec:data", "h1", "Heading"],
+        ["sec:quality", "h1", "Heading"],
+        ["ref-paper", "div", None],
+    ]
+    assert not contract.section_links
+
+    from infrastructure.reporting.native_html_section_links import inspect_destinations
+
+    rows = [
+        dict(id=k, tag=t, content=v, available=True, hidden=False, clipped=False, box=[0, 0, 30, 12])
+        for k, t, v in contract.section_destinations
+    ]
+    dom = {"width": 390, "height": 900, "fragment_destinations": rows}
+    assert not inspect_destinations(contract, dom)
+    rows[0]["id"], rows[1]["id"] = rows[1]["id"], rows[0]["id"]
+    assert any(f["code"] == "html.link.heading-order" for f in inspect_destinations(contract, dom))
+
+
+def test_highlighted_code_target_must_contain_the_original_listing(tmp_path: Path) -> None:
+    from infrastructure.reporting.native_html_section_links import inspect_destinations
+
+    _inputs(tmp_path)
+    source = json.loads(_ast())
+    source["blocks"][1] = {"t": "CodeBlock", "c": [["sec:data", ["python"], []], "print(1)"]}
+    ast = json.dumps(source).encode()
+    originals = {p: p.read_text() for p in (tmp_path / WEB / "index.html", tmp_path / PAGE.path)}
+    for tag, highlighted in (("div", True), ("pre", False)):
+        element = (
+            '<pre id="sec:data"><code>print(1)</code></pre>'
+            if tag == "pre"
+            else '<div class="sourceCode" id="sec:data"><pre class="sourceCode python"><code class="sourceCode python">print(1)</code></pre></div>'
+        )
+        for path, original in originals.items():
+            path.write_text(original.replace(DATA, element))
+        contract = _bind(SnapshotReader(tmp_path), ast)
+        assert contract.section_destinations == (("sec:data", "pre", "print(1)"),)
+        row = dict(
+            id="sec:data",
+            tag=tag,
+            highlighted=highlighted,
+            content="print(1)",
+            available=True,
+            hidden=False,
+            clipped=False,
+            box=[0, 0, 90, 12],
+        )
+        dom = {"width": 390, "height": 900, "fragment_destinations": [row]}
+        assert not inspect_destinations(contract, dom)
+        for change in ({"content": "print(2)"}, {"tag": "div", "highlighted": False}):
+            assert inspect_destinations(contract, {**dom, "fragment_destinations": [{**row, **change}]})
+
+
+def test_closing_foreign_paths_do_not_exhaust_the_html_ancestry_budget(tmp_path: Path) -> None:
+    _inputs(tmp_path)
+    path = tmp_path / WEB / OTHER
+    path.write_text("<svg hidden>" + "<path/>" * 300 + "</svg>" + QUALITY)
+    assert _bind(SnapshotReader(tmp_path), _ast()).section_links
+    path.write_text("<div hidden/>" + QUALITY)
+    with pytest.raises(ValueError, match="anchor"):
+        _bind(SnapshotReader(tmp_path), _ast())
 
 
 def test_source_links_stay_raw_and_split_routes_are_bound_to_every_held_page(tmp_path: Path) -> None:
@@ -170,6 +288,22 @@ def test_a_physical_page_cannot_nominate_or_steal_an_anchor(tmp_path: Path, chan
         _bind(SnapshotReader(tmp_path), _ast())
 
 
+@pytest.mark.parametrize("attribute", ["hidden", "inert", 'aria-hidden="true"'])
+def test_section_anchors_inherit_ancestor_visibility_but_not_sibling_state(tmp_path: Path, attribute: str) -> None:
+    _inputs(tmp_path)
+    for member, anchor in ((PAGE.path, DATA), (WEB + "/" + OTHER, QUALITY), (WEB + "/index.html", QUALITY)):
+        path = tmp_path / member
+        original = path.read_text()
+        visible = f"<section {attribute}><p>Other text</p></section><div>{anchor}</div>"
+        path.write_text(original.replace(anchor, visible))
+        assert _bind(SnapshotReader(tmp_path), _ast()).section_links
+        hidden = f'<section {attribute}><p>Other text</p><div aria-hidden="false">{anchor}</div></section>'
+        path.write_text(original.replace(anchor, hidden))
+        with pytest.raises(ValueError, match="anchor"):
+            _bind(SnapshotReader(tmp_path), _ast())
+        path.write_text(original)
+
+
 def test_source_ownership_is_recomputed_even_when_the_local_projection_is_identical(tmp_path: Path) -> None:
     _inputs(tmp_path)
     reader = SnapshotReader(tmp_path)
@@ -197,22 +331,26 @@ def test_encoded_spelling_survives_and_literal_plus_decoded_owners_are_ambiguous
         _bind(reader, _ast(links=links, other="sec%3Aquality", duplicate=True))
 
 
+def _placement_dom(hrefs: list[str], labels: list[str]) -> dict[str, Any]:
+    return {
+        "links": hrefs,
+        "link_placements": [
+            {"box": [0, 0, 20, 12], "href": href, "interactive": True, "text": label, "text_indices": [i]}
+            for i, (href, label) in enumerate(zip(hrefs, labels, strict=True))
+        ],
+        "text": [{"text": label} for label in labels],
+        "width": 240,
+        "height": 200,
+    }
+
+
 def test_fragment_placement_belongs_to_visible_interactive_text(tmp_path: Path) -> None:
     from infrastructure.reporting.native_html_section_links import link_placements
 
     _inputs(tmp_path)
     contract = _bind(SnapshotReader(tmp_path), _ast())
-    rows = [
-        {"box": [0, 0, 20, 12], "href": href, "interactive": True, "text": "link", "text_indices": [i]}
-        for i, href in enumerate(HREFS)
-    ]
-    dom = {
-        "links": HREFS,
-        "link_placements": rows,
-        "text": [{"text": "link"} for _ in rows],
-        "width": 240,
-        "height": 200,
-    }
+    dom = _placement_dom(HREFS, ["link"] * len(HREFS))
+    rows = dom["link_placements"]
     required: set[int] = set()
     assert not link_placements(contract, dom, required)
     assert required == set(range(len(rows)))
@@ -228,3 +366,35 @@ def test_fragment_placement_belongs_to_visible_interactive_text(tmp_path: Path) 
         assert link_placements(contract, {**dom, "link_placements": changed}, set())
     with pytest.raises(ValueError, match="geometry census"):
         link_placements(contract, {**dom, "link_placements": []}, set())
+
+
+@pytest.mark.parametrize(
+    ("kind", "label", "altered"),
+    [("DoubleQuote", "“link”", "link"), ("SingleQuote", "‘link’", "“link”"), ("Code", "x  y", "x y")],
+)
+def test_local_and_split_link_placements_preserve_pandoc_labels(
+    tmp_path: Path, kind: str, label: str, altered: str
+) -> None:
+    from infrastructure.reporting.native_html_section_links import link_placements
+
+    _inputs(tmp_path)
+    if kind == "Code":
+        inline = {"t": "Code", "c": [["", [], []], "x  y"]}
+        html = "<code>x  y</code>"
+    else:
+        inline = {"t": "Quoted", "c": [{"t": kind}, [{"t": "Str", "c": "link"}]]}
+        html = label
+    hrefs = HREFS[:2]
+    (tmp_path / PAGE.path).write_text(DATA + "".join(f'<a href="{href}">{html}</a>' for href in hrefs))
+    contract = _bind(SnapshotReader(tmp_path), _ast(links=LINKS[:2], label=inline))
+    assert [href for _, href in contract.section_links] == hrefs
+    assert [text for _, text in contract.link_labels] == [label, label]
+    required: set[int] = set()
+    assert not link_placements(contract, _placement_dom(hrefs, [label, label]), required)
+    assert required == {0, 1}
+    for index, (identity, _) in enumerate(contract.section_links):
+        changed = [label, label]
+        changed[index] = altered
+        assert link_placements(contract, _placement_dom(hrefs, changed), set()) == [
+            {"code": "html.link.label", "source_id": identity}
+        ]

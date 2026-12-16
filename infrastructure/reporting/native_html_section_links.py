@@ -35,6 +35,29 @@ def _keys(target: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys((fragment, decoded)))
 
 
+def _targets(ast: bytes, deadline: float) -> set[str]:
+    """Include incoming links from other sections, even on a page with no links."""
+    pending = [(json_object_from_bytes(ast)["blocks"], 0)]
+    names: set[str] = set()
+    count = 0
+    while pending:
+        node, depth = pending.pop()
+        count += 1
+        if depth > 256 or count + len(pending) > 500_000:
+            raise ValueError("section target AST exceeds its finite budget")
+        if count % 2048 == 0:
+            remaining_seconds(deadline)
+        if isinstance(node, dict):
+            if node.get("t") == "Link":
+                target = node["c"][2][0]
+                if target.startswith("#"):
+                    names.update(_keys(target))
+            pending.extend((part, depth + 1) for part in node.values())
+        elif isinstance(node, list):
+            pending.extend((part, depth + 1) for part in node)
+    return names
+
+
 def _owners(
     full_ast: bytes,
     bodies: tuple[bytes, ...],
@@ -42,11 +65,12 @@ def _owners(
     index: NativeArtifact,
     wanted: set[str],
     deadline: float,
-) -> dict[str, NativeArtifact]:
+) -> tuple[dict[str, NativeArtifact], dict[str, tuple[str, str | None]]]:
     """Assign typed IDs to exact source boundaries. Unframed generated refs belong to index."""
     tokens = source_context_tokens(bodies)
     markers = {f"<!--{token}-->": 2 * i + side for i, pair in enumerate(tokens) for side, token in enumerate(pair)}
     ids: dict[str, NativeArtifact] = {}
+    elements: dict[str, tuple[str, str | None]] = {}
     owner = index
     nodes = 0
 
@@ -74,6 +98,12 @@ def _owners(
                     if name in ids:
                         raise ValueError("duplicate source anchor")
                     ids[name] = owner
+                    if tag == "Header":
+                        elements[name] = (f"h{c[0]}", link_label(c[2]))
+                    elif tag == "CodeBlock":
+                        elements[name] = ("pre", c[1])
+                    else:
+                        elements[name] = ({"Image": "img", "Link": "a"}.get(tag, tag.lower()), None)
             for child in value.values():
                 walk(child, depth + 1)
 
@@ -91,7 +121,10 @@ def _owners(
         walk(block, 0)
     if cursor != len(markers):
         raise ValueError("missing source anchor boundaries")
-    return ids
+    return ids, elements
+
+
+_VOID = frozenset("area base br col embed hr img input link meta param source track wbr".split())
 
 
 class _EditionDocument(_FragmentDocument):
@@ -99,6 +132,7 @@ class _EditionDocument(_FragmentDocument):
 
     def __init__(self, text: str) -> None:
         self.unavailable: set[str] = set()
+        self.parents: list[tuple[str, bool]] = []
         super().__init__(text)
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -106,16 +140,35 @@ class _EditionDocument(_FragmentDocument):
             raise ValueError("ambiguous edition URL or anchor")
         fields = dict(attrs)
         name = fields.get("id")
-        if name and (
-            "hidden" in fields
+        suppressed = (
+            bool(self.parents and self.parents[-1][1])
+            or "hidden" in fields
             or "inert" in fields
-            or (fields.get("aria-hidden") or "").lower() == "true"
+            or (fields.get("aria-hidden") or "").strip().lower() == "true"
             or tag in ("template", "script", "style", "noscript", "meta", "head", "link")
-        ):
+        )
+        if name and suppressed:
             self.unavailable.add(name)
+        if tag not in _VOID:
+            if len(self.parents) >= 256:
+                raise ValueError("section anchor ancestry exceeds its finite budget")
+            self.parents.append((tag, suppressed))
         super().handle_starttag(tag, attrs)
 
-    handle_startendtag = handle_starttag
+    def handle_endtag(self, tag: str) -> None:
+        super().handle_endtag(tag)
+        for index in range(len(self.parents) - 1, -1, -1):
+            if self.parents[index][0] == tag:
+                del self.parents[index:]
+                break
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        # HTML ignores a terminal slash on nonvoid elements. Foreign content
+        # such as a series of SVG paths uses genuine self-closing tags.
+        foreign = tag in {"math", "svg"} or any(name in {"math", "svg"} for name, _ in self.parents)
+        self.handle_starttag(tag, attrs)
+        if foreign and tag not in _VOID:
+            self.handle_endtag(tag)
 
 
 def _verify_edition(
@@ -169,16 +222,20 @@ def bind_section_links(
     deadline: float,
 ) -> SemanticContentContract:
     """Retain original links separately from deployment expectations for split HTML."""
-    if not (artifact.id.startswith("section:") and artifact.id.endswith(":html")):
+    section = artifact.id.startswith("section:") and artifact.id.endswith(":html")
+    if not section and artifact.id != "manuscript:html":
         return contract
     remaining_seconds(deadline)
-    fragments = {target: _keys(target) for _, target in contract.link_sources if target.startswith("#")}
-    if not fragments:
-        return contract
     if len(full_ast) > 32 * 1024 * 1024 or len(sources) > _MAX_PAGES or contract.artifact_id != artifact.id:
         raise ValueError("invalid section source roster")
     from infrastructure.reporting.native_format_semantic_source import semantic_contract_ast
 
+    wanted = _targets(full_ast, deadline)
+    if not wanted:
+        if section and any(target.startswith("#") for _, target in contract.link_sources):
+            raise ValueError("section fragment has no complete source context")
+        return contract
+    fragments = {target: _keys(target) for _, target in contract.link_sources if section and target.startswith("#")}
     root = reader.root
     owned = semantic_contract_ast(root, scope, artifact, sources, full_ast)
     if hashlib.sha256(owned).hexdigest() != contract.ast_sha256:
@@ -201,8 +258,18 @@ def bind_section_links(
     split = [page for page in pages if page != index]
     if len(set(split)) != len(split) or set(split) | {index} != set(roster):
         raise ValueError("section sources do not cover the exact declared edition")
-    wanted = {name for keys in fragments.values() for name in keys}
-    owners = _owners(full_ast, tuple(body for _, body in sources), tuple(pages), index, wanted, deadline)
+    owners, elements = _owners(full_ast, tuple(body for _, body in sources), tuple(pages), index, wanted, deadline)
+    destinations = tuple(
+        (name, *elements[name]) for name, page in owners.items() if artifact == index or artifact == page
+    )
+    unresolved = tuple(
+        f"unsupported section heading label at {name}"
+        for name, tag, label in destinations
+        if tag.startswith("h") and not label
+    )
+    contract = replace(contract, section_destinations=destinations, blockers=contract.blockers + unresolved)
+    if not fragments:
+        return contract
     deployed = {}
     for target, keys in fragments.items():
         matches = [owners[key] for key in keys if key in owners]
@@ -250,6 +317,13 @@ def link_label(nodes: list[Any], depth: int = 0) -> str | None:
             parts.append(" ")
         elif tag == "Code":
             parts.append(node["c"][1])
+        elif tag == "Quoted":
+            kind, children = node["c"]
+            pair = {"DoubleQuote": "“”", "SingleQuote": "‘’"}.get(kind["t"])
+            inner = link_label(children, depth + 1)
+            if pair is None or inner is None:
+                return None
+            parts.extend((pair[0], inner, pair[1]))
         elif tag in ("Emph", "Strong", "SmallCaps", "Underline", "Strikeout", "Span", "Superscript", "Subscript"):
             child = link_label(node["c"][1] if tag == "Span" else node["c"], depth + 1)
             if child is None:
@@ -258,6 +332,46 @@ def link_label(nodes: list[Any], depth: int = 0) -> str | None:
         else:
             return None
     return "".join(parts)
+
+
+def inspect_destinations(contract: SemanticContentContract, dom: dict[str, Any]) -> list[dict[str, str]]:
+    """Recheck every referenced ID on its receiving page in each actual viewport."""
+    from infrastructure.reporting.native_format_browser_structure import _box_findings
+
+    if not contract.section_destinations:
+        return []
+    rows = dom.get("fragment_destinations")
+    if not isinstance(rows, list) or len(rows) > 32768:
+        raise ValueError("browser omitted the bounded destination census")
+    by_id: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get("id"), str):
+            raise ValueError("invalid browser destination observation")
+        by_id.setdefault(row["id"], []).append(row)
+    findings = []
+    headings = [name for name, tag, _ in contract.section_destinations if tag.startswith("h")]
+    selected = set(headings)
+    if [row["id"] for row in rows if row["id"] in selected] != headings:
+        findings.append({"code": "html.link.heading-order", "source_id": contract.artifact_id})
+    for name, tag, label in contract.section_destinations:
+        hits = by_id.get(name, [])
+        if (
+            len(hits) != 1
+            or (
+                hits[0].get("tag") != tag
+                and not (tag == "pre" and hits[0].get("tag") == "div" and hits[0].get("highlighted") is True)
+            )
+            or hits[0].get("available") is not True
+            or any(type(hits[0].get(flag)) is not bool for flag in ("hidden", "clipped"))
+        ):
+            findings.append({"code": "html.link.destination", "source_id": name})
+            continue
+        if label is not None:
+            actual = hits[0].get("content")
+            if not isinstance(actual, str) or (actual != label if tag == "pre" else actual.split() != label.split()):
+                findings.append({"code": "html.link.destination-text", "source_id": name})
+        findings.extend(_box_findings(hits[0], dom, "link.destination", name))
+    return findings
 
 
 def link_placements(contract: SemanticContentContract, dom: dict[str, Any], required: set[int]) -> list[dict[str, str]]:
@@ -293,7 +407,7 @@ def link_placements(contract: SemanticContentContract, dom: dict[str, Any], requ
         if (
             not label
             or not isinstance(text, str)
-            or re.sub(r"[ \t\r\n\f]+", " ", text) != label
+            or (text != label and re.sub(r" *[\t\r\n\f][ \t\r\n\f]*", " ", text) != label)
             or not indices
             or observed.get("interactive") is not True
         ):

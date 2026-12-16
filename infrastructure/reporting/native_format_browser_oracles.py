@@ -127,6 +127,24 @@ addEventListener('load', async () => {
   source_math:window.MathJax?.startup?.document ? [...window.MathJax.startup.document.math].map(m=>m.math) : [],
   math_errors:document.querySelectorAll('mjx-merror,.MathJax_Error').length,
   citations:[...document.querySelectorAll('.citation[data-cites]')].map(c=>c.getAttribute('data-cites').split(/\s+/)),
+  fragment_destinations:[...document.querySelectorAll('body [id]')].slice(0,32769).map(e=>{
+   const visible=n=>n.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})&&
+    !n.closest('[inert],[hidden],[aria-hidden="true" i]');
+   const highlighted=e.matches('div.sourceCode')&&e.childElementCount===1&&
+    e.firstElementChild.matches('pre.sourceCode')&&e.textContent.trim()===e.firstElementChild.textContent.trim();
+   const pre=highlighted?e.firstElementChild:e;
+   let content=null;
+   if(pre.matches('pre')&&pre.childElementCount===1&&pre.firstElementChild.matches('code')&&
+      (!highlighted||pre.firstElementChild.matches('code.sourceCode'))&&visible(pre)&&visible(pre.firstElementChild))
+    content=pre.firstElementChild.textContent;
+   if(e.matches('h1,h2,h3,h4,h5,h6')){
+    content=e.innerText;
+    const number=e.firstElementChild;
+    if(number?.matches('span.header-section-number')&&number.textContent===e.dataset.number&&
+       content.startsWith(number.textContent))content=content.slice(number.textContent.length);
+   }
+   return {...elementState(e),id:e.id,tag:e.localName,content,highlighted,
+    available:document.getElementById(e.id)===e&&visible(e)};}),
   link_placements:[...document.querySelectorAll('a[href]')].map(a=>({
    ...elementState(a),href:a.getAttribute('href'),text:a.textContent,text_indices:textIndices(a),
    interactive:!a.closest('[inert],[aria-hidden="true"],[aria-disabled="true"]')&&
@@ -207,10 +225,15 @@ def inspect_browser_dom(
             findings.append({"code": "html.citation.source"})
         if dom.get("math_errors"):
             findings.append({"code": "html.math.error"})
-        from infrastructure.reporting.native_html_section_links import inspect_section_links, link_placements
+        from infrastructure.reporting.native_html_section_links import (
+            inspect_destinations,
+            inspect_section_links,
+            link_placements,
+        )
 
         findings.extend(inspect_section_links(contract, dom.get("links", [])))
         findings.extend(link_placements(contract, dom, required))
+        findings.extend(inspect_destinations(contract, dom))
         used_images: set[int] = set()
         findings.extend(registry_census(contract.registered_images, dom["images"]))
         registered = {item["source_id"]: item for item in contract.registered_images}
