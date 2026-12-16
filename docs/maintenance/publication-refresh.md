@@ -32,6 +32,13 @@ that single worker. Each dependent project runs analysis and refresh in one
 sequential command chain. A nonzero or unaccepted analysis result ends the
 chain before refresh.
 
+The dispatch first checks that `source_sha` equals the workflow commit. The
+[Linux document producer](../../.github/workflows/prepare-linux-documents.yml)
+then prepares the pinned converters and captures a fresh store snapshot.
+The refresh job retrieves that exact artifact and passes its manifest digest
+to native setup. Setup verifies the attempt, provider inputs and executable
+bodies again. This snapshot is separate from the review and diagnostic archives.
+
 Before generation, the workflow prepares the exact locked Root and own project
 environments and checks the actual SDK version and source origin. The existing
 native preparation action supplies the Source-pinned Lean, document/browser,
