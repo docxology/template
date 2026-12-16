@@ -216,7 +216,7 @@ This is a publication-systems claim, not a domain result. A stale hydrated value
 Compose order and renderer bindings from `manuscript/sheaf/tracks.yaml`.
 
 | Order | Track id | Label | Renderer | Paper role | Paper use | Optional |
-| ---: | --- | --- | --- | --- | --- | --- |
+| ---: | --------- | ------- | --------- | ------- | -------- | ----- |
 | 10 | `prose` | Narrative prose | `markdown` | Narrative framing and argument flow | Supports the narrative spine for each composed paper section. | No |
 | 20 | `formalism` | Mathematical formalism | `markdown` | Mathematical definitions and equations | States the finite equations, laws, and boundary assumptions used by prose claims. | No |
 | 30 | `simulation` | Analytical simulation notes | `markdown` | Deterministic toy analysis evidence | Connects analytical sweeps and toy simulations to results claims. | No |
@@ -264,22 +264,22 @@ The complete cell-level matrix is stored in `output/data/sheaf_coverage_matrix.j
 | Section | Present tracks (P) | Missing tracks (M) |
 | --- | --- | --- |
 | **Introduction (group)** | — | — |
-| ↳ Motivation and scope | `prose` | — |
-| ↳ Contributions | `prose`, `visualization`, `ontology` | — |
+| - Motivation and scope | `prose` | — |
+| - Contributions | `prose`, `visualization`, `ontology` | — |
 | **Methods (group)** | — | — |
-| ↳ Bernoulli–Ising analytical model | `prose`, `formalism`, `simulation`, `assumption_index`, `visualization`, `gnn`, `ontology` | — |
-| ↳ pymdp simulation harness | `prose`, `formalism`, `pymdp`, `interop`, `visualization`, `gnn`, `ontology` | — |
-| ↳ Lean formalization boundary | `prose`, `visualization`, `lean`, `model_checking`, `theorem_traceability`, `proof_extraction` | — |
-| ↳ Sheaf composition | `prose`, `formalism`, `layers`, `provenance`, `counterexample`, `adversarial_audit`, `evidence_fields`, `release_bundle`, `gate_ergonomics`, `artifact_diffoscope`, `artifact_license`, `scholarship`, `security_posture`, `manuscript_staleness`, `visualization` | — |
+| - Bernoulli–Ising analytical model | `prose`, `formalism`, `simulation`, `assumption_index`, `visualization`, `gnn`, `ontology` | — |
+| - pymdp simulation harness | `prose`, `formalism`, `pymdp`, `interop`, `visualization`, `gnn`, `ontology` | — |
+| - Lean formalization boundary | `prose`, `visualization`, `lean`, `model_checking`, `theorem_traceability`, `proof_extraction` | — |
+| - Sheaf composition | `prose`, `formalism`, `layers`, `provenance`, `counterexample`, `adversarial_audit`, `evidence_fields`, `release_bundle`, `gate_ergonomics`, `artifact_diffoscope`, `artifact_license`, `scholarship`, `security_posture`, `manuscript_staleness`, `visualization` | — |
 | **Results (group)** | — | — |
-| ↳ Mutual-information parameter sweep | `prose`, `formalism`, `simulation`, `visualization` | — |
-| ↳ Free-energy decomposition | `prose`, `visualization` | — |
-| ↳ T-maze active-inference rollout | `prose`, `pymdp`, `visualization` | — |
-| ↳ Validation invariants | `prose`, `simulation`, `replay_matrix`, `sensitivity`, `uncertainty`, `benchmark`, `visualization`, `state_space_catalog`, `causal_ablation` | — |
+| - Mutual-information parameter sweep | `prose`, `formalism`, `simulation`, `visualization` | — |
+| - Free-energy decomposition | `prose`, `visualization` | — |
+| - T-maze active-inference rollout | `prose`, `pymdp`, `visualization` | — |
+| - Validation invariants | `prose`, `simulation`, `replay_matrix`, `sensitivity`, `uncertainty`, `benchmark`, `visualization`, `state_space_catalog`, `causal_ablation` | — |
 | **Discussion (group)** | — | — |
-| ↳ Limitations and outlook | `prose`, `simulation`, `scholarship`, `ontology`, `release_notes` | — |
+| - Limitations and outlook | `prose`, `simulation`, `scholarship`, `ontology`, `release_notes` | — |
 | **Appendix (group)** | — | — |
-| ↳ Appendix: full track coverage | `prose`, `formalism`, `simulation`, `assumption_index`, `pymdp`, `interop`, `provenance`, `replay_matrix`, `counterexample`, `adversarial_audit`, `evidence_fields`, `release_bundle`, `gate_ergonomics`, `artifact_diffoscope`, `artifact_license`, `scholarship`, `security_posture`, `sensitivity`, `uncertainty`, `benchmark`, `manuscript_staleness`, `visualization`, `lean`, `model_checking`, `theorem_traceability`, `proof_extraction`, `state_space_catalog`, `causal_ablation`, `gnn`, `ontology`, `animation`, `animation_delta`, `release_notes` | — |
+| - Appendix: full track coverage | `prose`, `formalism`, `simulation`, `assumption_index`, `pymdp`, `interop`, `provenance`, `replay_matrix`, `counterexample`, `adversarial_audit`, `evidence_fields`, `release_bundle`, `gate_ergonomics`, `artifact_diffoscope`, `artifact_license`, `scholarship`, `security_posture`, `sensitivity`, `uncertainty`, `benchmark`, `manuscript_staleness`, `visualization`, `lean`, `model_checking`, `theorem_traceability`, `proof_extraction`, `state_space_catalog`, `causal_ablation`, `gnn`, `ontology`, `animation`, `animation_delta`, `release_notes` | — |
 
 **Totals:** {{coverage_present}} present / {{coverage_bound}} bound / {{coverage_missing}} missing.
 
