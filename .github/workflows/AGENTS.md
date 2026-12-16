@@ -9,18 +9,25 @@ These are functional checks, with no full-suite coverage or native acceptance cl
 
 Ordinary functional infrastructure and document-consuming contract jobs import
 one genuine same-run Source-bound Linux store, then revalidate pinned tools.
-The producer's 75-minute envelope includes capture/upload; consumer envelopes,
+The producer has 300 minutes including capture and upload. Consumer envelopes,
 ten-minute smoke-execution steps and original deep-contract clocks are unchanged.
-Project feedback remains independent; Search retains its own converter preparation.
+The project matrix waits for the producer. Only Search restores its snapshot
+and verifies the converter, with 180 minutes for the job and ten minutes for tests.
 See [the canonical CI guide](../../docs/development/ci.md) for custody and budgets.
 
 Manual CI dispatch accepts an optional exact public `coverage-project` and calls
 `exemplar-coverage.yml` for its own locked release-profile measurement. The
 **Public exemplar coverage** workflow calls the same job across the complete
-Source-derived roster in one dispatch, with four concurrent projects and separate
+Source-derived roster in one dispatch, with up to eight concurrent projects and separate
 commit/input-hash bound artifacts. Its optional project input selects exactly
 one public exemplar. Require every selected measurement and the final matrix
 gate, then verify the retrieved artifacts before updating coverage provenance.
+The public matrix and CI share one Linux document preparation workflow. Each
+run creates its own verified store artifact. Search and Textbook restore it in
+converter mode. EDA restores it in native mode. These three jobs require an exact
+artifact ID, manifest digest and fresh provider verification. The public matrix
+skips preparation for single-project requests without document dependencies.
+All coverage jobs retain their 135-minute limit and original test budgets.
 The reusable coverage job prepares converters for Search's real HTML/citeproc
 and Textbook's real EPUB consumer, and native providers for EDA's real
 XeLaTeX/font test. Other own suites retain their locked Python readers and
@@ -570,7 +577,7 @@ hidden files for thirty days. Optional author mode creates only a canonical
 Linux 3.14 draft from an exhaustive reviewed committed template; the other three
 targets collect again and refuse any template/member/fixture drift. It cannot
 install policy, push, tag, publish or satisfy required runtime acceptance.
-One shared 135-minute Ubuntu preparation job transports the genuine complete
+One shared 300-minute Ubuntu preparation job transports the genuine complete
 Nix store only within the same Source/run/attempt/client. Linux consumers keep
 root ownership, original trust metadata and unconditional source/body/signature
 verification. Each of the four policy jobs still has its original 75-minute

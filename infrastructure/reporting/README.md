@@ -48,6 +48,22 @@ one held Source boundary, then closes the original Source, SDK and fixture check
 before returning. `native_preparation_progress.py` emits bounded phase labels and
 remaining time for diagnostics; progress output never grants native admission.
 
+The HTML image reader checks the registry at the project’s exact output path.
+A labeled image must belong to one source figure and retain its full caption.
+Each decorative reuse needs its own empty alternative. The browser verifies
+occurrence counts, accessibility relationships, paths and decoded pixels.
+Registry agreement leaves independent figure production evidence outstanding.
+
+HTML source replay compares both Crossref streams for the body and for the
+separate metadata parser. Each completed comparison belongs to its own
+reader, invocation, source and deadline. Metadata assignments cover exact
+config values, command options and the reviewed filter profile. Authored
+collisions and unknown fields keep their source obligations.
+
+Split HTML links retain the authored fragment alongside their deployed
+destination. The reader resolves anchor ownership in the full document,
+then checks the held pages and the browser’s ordered links.
+
 `native_worker_startup_diagnostics.py` embeds fixed, bounded startup observations
 in the Source-owned native worker command without importing candidate code before
 SDK admission. Samples show an anchored worker/bootstrap frame and its callers,

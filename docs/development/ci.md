@@ -60,7 +60,7 @@ still runs its declared locked reconciliation. Reused downloads or environments
 are preparation inputs, never accepted runtime results.
 
 Ordinary CI runs actionlint, lint/types and Source-derived selection before one
-`prepare-linux-documents` producer. Its 75-minute envelope includes the genuine
+`prepare-linux-documents` producer. Its 300-minute limit includes the genuine
 Source-pinned converter build, root-owned replay-closure capture (pinned outputs,
 every declared derivation output and fetched sources) with the complete
 registration database, and upload.
@@ -73,9 +73,10 @@ The snapshot is preparation DATA, never a cached test result or acceptance.
 The producer and every consumer remain blocking in `CI Gate`; neither a missing
 artifact nor failed revalidation falls back to an unverified tool.
 
-Project smoke starts independently from that producer. Search keeps its own
-converter preparation, so unrelated project feedback does not wait for a cold
-document build. The infrastructure smoke's 540-second body and ten-minute
+All project smoke jobs wait for the shared producer. Search retrieves and
+verifies its snapshot within a 180-minute job. Other project jobs have 10
+minutes. All project test steps remain capped at 10 minutes.
+The infrastructure smoke's 540-second body and ten-minute
 execution step, deep-contract budgets and coverage floors are unchanged.
 Hosted completion and timing must establish whether this preparation route fits;
 offline actionlint or a prior preparation run cannot establish that result.
@@ -210,12 +211,19 @@ uv run python scripts/docgen/counts.py --check
 
 Stale provenance remains a failure in those owning checks. Manually dispatch
 **Public exemplar coverage** to measure the complete Source-derived public roster
-in one run, with at most four projects executing concurrently. An optional exact
+in one run, with at most eight projects executing concurrently. An optional exact
 qualified `coverage-project` limits an investigative run to one public exemplar.
 The reusable coverage job preserves each project's tools, locked profile, full
 suite, coverage floor and original timeout. It checks the checkout commit before
 and after measurement and uploads a separate artifact per project. The final
 matrix gate requires every selected project to pass.
+
+The public matrix and CI share one Linux document preparation workflow. Each
+run creates its own verified store artifact. Search and Textbook restore it in
+converter mode. EDA restores it in native mode. These three jobs require an exact
+artifact ID, manifest digest and fresh provider verification. The public matrix
+skips preparation for single-project requests without document dependencies.
+All coverage jobs retain their 135-minute limit and original test budgets.
 
 CI's existing optional `coverage-project` input calls the same reusable job.
 For either route, retrieve the original measurement artifact and verify its

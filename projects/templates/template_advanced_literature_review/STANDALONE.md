@@ -69,7 +69,7 @@ rsync -a \
 ## Standalone environment
 
 From an independent project root, use Python 3.14 or 3.15 and the genuine
-`research-project-template==5.2.0` and
+`research-project-template==5.3.0` and
 `template-literature-meta-analysis==0.2.0` wheels matching `pyproject.toml`.
 Reuse the [shared preparation boundary](https://github.com/docxology/template/blob/main/projects/README.md#run-surface),
 with this project's additional Meta provider:

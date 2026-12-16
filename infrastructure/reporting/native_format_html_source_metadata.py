@@ -14,6 +14,7 @@ import yaml
 from infrastructure.reporting.native_format_acceptance_contracts import NativeArtifact
 from infrastructure.reporting.native_format_html_metadata import bind_html_metadata_ast, compile_html_config_metadata
 from infrastructure.core.pipeline.fingerprints import canonical_digest
+from infrastructure.reporting.native_html_metadata_ownership import MetadataInputs, metadata_assignments
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader, json_object_from_bytes
 from infrastructure.validation.output.render_formats import render_config_manuscript_dir
 from infrastructure.validation.publication.rendered_provenance import (
@@ -69,7 +70,7 @@ def html_metadata_plan(
     """Bind original and selected config, plus the actual current hydration bridge.
 
     Body and metadata observations both use the canonical global config context;
-    finalized split pages inherit that resolved document's head and metadata.
+    split pages inherit the full head while the index owns the visible byline.
     """
     if artifact.format != "html":
         raise ValueError("HTML config metadata cannot belong to another format")
@@ -105,7 +106,7 @@ def html_metadata_plan(
                 raise ValueError("HTML metadata pre-hydration source drifted")
             source = binding(snapshot)
         consumption.append({"rendered": binding(rendered), "source": source})
-    metadata = compile_html_config_metadata(config.relative, config.content)
+    metadata = compile_html_config_metadata(config.relative, config.content, artifact_id=artifact.id)
     if metadata["pandoc_args"] != WebRenderer._pandoc_metadata_args(selected):
         raise ValueError("HTML metadata compiler differs from the current renderer's consumed argv")
     custody = {
@@ -159,22 +160,32 @@ def portable_metadata_document(ast_bytes: bytes, bibliography_paths: tuple[tuple
 
 
 def metadata_contract(
-    source: dict[str, Any], ast: bytes, body_ast: bytes, bibliography_paths: tuple[tuple[str, bytes], ...]
+    source: dict[str, Any],
+    ast: bytes,
+    body_ast: bytes,
+    bibliography_paths: tuple[tuple[str, bytes], ...],
+    *,
+    inputs: MetadataInputs,
 ) -> dict[str, Any]:
     """Preserve every native metadata node and retain unsupported placement forms."""
     bound = bind_html_metadata_ast(source, ast)
     document = portable_metadata_document(ast, bibliography_paths)
     body = json_object_from_bytes(body_ast)
+    portable_body = portable_metadata_document(body_ast, bibliography_paths)
+    if (
+        canonical_digest(document["meta"]) != canonical_digest(portable_body["meta"])
+        or document["pandoc-api-version"] != body["pandoc-api-version"]
+    ):
+        raise ValueError("HTML body and separate config parse metadata differ")
+    assignments = metadata_assignments(bound, body, bibliography_paths, inputs)
     blockers = list(bound["blockers"])
     if document["blocks"] != body.get("blocks"):
         blockers.append(
             "config metadata changes native body semantics: complete combined source integration unsupported"
         )
     records: list[dict[str, Any]] = []
-    configured = {row["key"] for row in source["records"]}
-    writer_keys = {"bibliography", "references", "link-citations", "linkReferences"}
     for key in document["meta"]:
-        if key not in configured | writer_keys:
+        if key not in assignments:
             blockers.append(f"native metadata {key}: source-specific page placement unsupported")
 
     def census(value: Any, path: str, depth: int = 0) -> None:
@@ -197,6 +208,7 @@ def metadata_contract(
         **bound,
         "blockers": blockers,
         "native_metadata_occurrences": records,
+        "metadata_assignments": assignments,
         "portable_native_ast_sha256": canonical_digest(document),
     }
     result.pop("digest")

@@ -9,6 +9,8 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot
+
 from infrastructure.reporting.native_format_content_contracts import (
     SemanticContentContract,
     semantic_content_contract_from_ast,
@@ -43,6 +45,7 @@ def inspect_original_source(
     projected: SemanticContentContract,
     *,
     web_comparison_ast: bytes | None = None,
+    html_registry: ArtifactSnapshot | None = None,
 ) -> dict[str, Any]:
     """Keep all original occurrences; check recognized semantic survival.
 
@@ -51,7 +54,7 @@ def inspect_original_source(
     ledger and citation records are retained and independently reconstructed.
     Raw and unknown source nodes always retain their unsupported obligations.
     """
-    original = semantic_content_contract_from_ast(artifact_id, sources, original_ast)
+    original = semantic_content_contract_from_ast(artifact_id, sources, original_ast, html_registry=html_registry)
     document = copy.deepcopy(json.loads(original_ast if web_comparison_ast is None else web_comparison_ast))
 
     def separate_citation_display(value: Any) -> None:
@@ -65,7 +68,9 @@ def inspect_original_source(
                 separate_citation_display(child)
 
     separate_citation_display(document)
-    comparison = semantic_content_contract_from_ast(artifact_id, sources, json.dumps(document).encode())
+    comparison = semantic_content_contract_from_ast(
+        artifact_id, sources, json.dumps(document).encode(), html_registry=html_registry
+    )
     findings = []
     projected_blocks = [
         *[list(block.tokens) for block in projected.blocks],
@@ -99,6 +104,8 @@ def inspect_original_source(
         else:
             cursor = position + 1
     projected_images = [target for _, target, _ in projected.image_sources]
+    original_records = {row["source_id"]: row for row in original.registered_images}
+    projected_records = {row["source_id"]: row for row in projected.registered_images}
     cursor = 0
     for source_id, target, _ in original.image_sources:
         # Both contracts compile the same consumed sources; the HTML deployment
@@ -109,6 +116,12 @@ def inspect_original_source(
         if position is None:
             findings.append({"code": "html.original.figure", "source_id": source_id})
         else:
+            actual = projected_records.get(projected.image_sources[position][0])
+            expected = original_records.get(source_id)
+            if (actual is None) != (expected is None) or (
+                actual is not None and expected is not None and actual != {**expected, "source_id": actual["source_id"]}
+            ):
+                findings.append({"code": "html.original.figure-registry", "source_id": source_id})
             cursor = position + 1
     projected_citations = [
         tuple(key for key in keys if not key.startswith(CROSS_REFERENCE_KEY_PREFIXES))
@@ -229,6 +242,7 @@ def observe_original_source(
     deadline: float,
     run_id: str,
     web_comparison_ast: bytes | None = None,
+    html_registry: ArtifactSnapshot | None = None,
 ) -> tuple[SemanticContentContract, dict[str, Any]]:
     """Obtain an actual unfiltered pre-transform AST under the original deadline."""
     from infrastructure.core.files.secure_write import atomic_write_bytes_confined
@@ -255,6 +269,7 @@ def observe_original_source(
         ast,
         projected,
         web_comparison_ast=web_comparison_ast,
+        html_registry=html_registry,
     )
     bound = _bind_original(projected, ast, survival)
     if not reader.unchanged():
@@ -287,6 +302,7 @@ def replay_original_source(
     env: dict[str, str],
     deadline: float,
     web_comparison_ast: bytes | None = None,
+    html_registry: ArtifactSnapshot | None = None,
 ) -> SemanticContentContract:
     """Independently reparse original sources and all unsupported occurrences."""
     from infrastructure.reporting.native_format_current_pandoc import current_pandoc_reader
@@ -318,6 +334,7 @@ def replay_original_source(
         ast.content,
         projected,
         web_comparison_ast=web_comparison_ast,
+        html_registry=html_registry,
     )
     _validate_survival_candidate_witness(raw.get("survival"), survival)
     with current_pandoc_reader(root, reader, env=env, deadline=deadline, purpose="html-original-ast") as current:
@@ -329,6 +346,7 @@ def replay_original_source(
             process["stdout"].encode(),
             projected,
             web_comparison_ast=web_comparison_ast,
+            html_registry=html_registry,
         )
         expected = copy.deepcopy(survival)
         actual = copy.deepcopy(independent)

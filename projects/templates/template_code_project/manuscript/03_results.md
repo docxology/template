@@ -6,9 +6,9 @@ The results come from `scripts/optimization_analysis.py` and are read from its C
 
 ### Convergence Trajectories
 
-[@fig:convergence] compares gradient-descent trajectories from the configured initial point $x_0 = {{CONFIG_INITIAL_POINT}}$. The update is $x_{k+1} = x_k - \alpha \nabla f(x_k)$.
+[@fig:convergence] compares gradient-descent trajectories from the configured initial point $x_0 = {{CONFIG_INITIAL_POINT}}$. The plotted objective histories come from the same `gradient_descent()` runs listed in [@tbl:opt_results]. The update is $x_{k+1} = x_k - \alpha \nabla f(x_k)$.
 
-![Objective value $f(x_k)$ versus iteration $k$ at {{CONFIG_NUM_STEP_SIZES}} configured step sizes. The plot uses the objective histories returned by the same `gradient_descent()` runs recorded in [@tbl:opt_results]. The y-axis limits keep the contracting trajectories visible. The dashed reference marks the analytic optimum $f(x^\ast)={{RESULT_OPTIMUM_F}}$.](../output/figures/convergence_plot.png){#fig:convergence}
+![Objective value $f(x_k)$ versus iteration $k$ at {{CONFIG_NUM_STEP_SIZES}} configured step sizes. The y-axis limits keep the contracting trajectories visible. The dashed reference marks the analytic optimum $f(x^\ast)={{RESULT_OPTIMUM_F}}$.](../output/figures/convergence_plot.png){#fig:convergence}
 
 **Key observations from [@fig:convergence]:**
 

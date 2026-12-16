@@ -7,6 +7,43 @@ source and contracts; each exemplar retains its own package and publication
 versions. Confidential and local workspaces outside the canonical public roster
 are excluded.
 
+## [5.3.0] - 2026-12-15
+
+See the [5.3.0 notes](docs/releases/v5.3.0.md) and the
+[release boundary](docs/maintenance/release-boundary.md).
+
+- Coordinate Root SDK compatibility across the 25 public exemplars while
+  preserving their own versions, publication identifiers and provider choices.
+- Preserve the selected Python environment for HTML font inspection and match
+  PDF table text around inline math and citations within a single paragraph.
+- Check all 140 Template comparison ratings against the figure data and
+  split the appendix into two tables with readable tool names.
+- Regenerate Template architecture figures and manuscript metrics before
+  rendering so they use the current SDK version.
+- Clarify the EDA manuscript and give Madlib evidence paths more table space.
+- Reduce repeated native child verification and check retained files per
+  project with individual digest, size and physical identity checks.
+- Store repeated loader bytes by digest and compress stage payloads with
+  independent validation of the decoded bytes. Keep bytecode caches outside
+  retained stage packets.
+- Verify the held candidate graph before and after synchronous traversal.
+- Check registered HTML images, decorative reuses and long descriptions
+  against individual source occurrences and the rendered page.
+- Bind independent HTML parser comparisons to their original invocations
+  and check the ownership of projected metadata.
+- Resolve split-page HTML links against source anchors and the held edition.
+  Use the same section filenames in the writer and verifier. Move references
+  from two figure captions into the accompanying prose.
+- Use full-size note labels in both Template comparison matrices. Verify
+  ordered PDF filter inputs, both reference reproductions and the shared
+  one-hour reference limit within the original job budget.
+- Install and check the SVG converter on Linux and macOS for the front-matter
+  tests.
+- Isolate ordinary runtime subprocess cache writes and report failures from the
+  full two-runtime receipt.
+- Respect provider retry instructions and allow more time between Crossref
+  retries within the existing attempt and deadline limits.
+
 ## [5.2.0] - 2026-11-25
 
 See the [5.2.0 candidate notes](docs/releases/v5.2.0.md). This minor preparation

@@ -508,7 +508,7 @@ jobs:
             echo "::error::publication output gate failed (exit $gate_status); the rebind will not be pushed"
             exit 1
           fi
-          if ! printf '%s\n' "$gate_output" | grep -q 'blocking=0, review_required=0'; then
+          if ! grep -Eq '^publication outputs: [1-9][0-9]* project\(s\), mode=strict, blocking=0, review_required=0 ' "$RUNNER_TEMP/publication-gate.txt"; then
             echo "::error::publication output gate did not report blocking=0, review_required=0; the rebind will not be pushed"
             exit 1
           fi

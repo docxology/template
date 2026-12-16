@@ -23,6 +23,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       matrix: ${{ steps.roster.outputs.matrix }}
+      documents: ${{ inputs.coverage-project == '' || inputs.coverage-project == 'templates/template_eda_notebook' || inputs.coverage-project == 'templates/template_search_project' || inputs.coverage-project == 'templates/template_textbook' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,9 +50,20 @@ jobs:
           print("matrix=" + json.dumps({"include": rows}, separators=(",", ":")))
           PYTHON
 
+  prepare-linux-documents:
+    needs: select
+    if: needs.select.outputs.documents == 'true'
+    uses: ./.github/workflows/prepare-linux-documents.yml
+    permissions:
+      contents: read
+
   coverage:
     name: Own coverage (${{ matrix.name }})
-    needs: select
+    needs: [select, prepare-linux-documents]
+    if: >-
+      !cancelled() && needs.select.result == 'success' &&
+      ((needs.select.outputs.documents == 'true' && needs.prepare-linux-documents.result == 'success') ||
+       (needs.select.outputs.documents == 'false' && needs.prepare-linux-documents.result == 'skipped'))
     strategy:
       fail-fast: false
       max-parallel: 8
@@ -61,12 +73,14 @@ jobs:
       contents: read
     with:
       coverage-project: ${{ matrix.project }}
+      snapshot-id: ${{ needs.prepare-linux-documents.outputs.snapshot-id }}
+      manifest-sha256: ${{ needs.prepare-linux-documents.outputs.manifest-sha256 }}
       artifact-name: public-exemplar-coverage-${{ matrix.name }}
 
   coverage-complete:
     name: Public exemplar coverage complete
     if: always()
-    needs: [select, coverage]
+    needs: [select, prepare-linux-documents, coverage]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -74,5 +88,7 @@ jobs:
         env:
           NEEDS_JSON: ${{ toJson(needs) }}
         run: |
-          jq -e 'type == "object" and keys == ["coverage", "select"]
-            and all(.[]; .result == "success")' <<< "$NEEDS_JSON"
+          jq -e 'type == "object" and keys == ["coverage", "prepare-linux-documents", "select"]
+            and .select.result == "success" and .coverage.result == "success"
+            and ((.select.outputs.documents == "true" and .["prepare-linux-documents"].result == "success")
+              or (.select.outputs.documents == "false" and .["prepare-linux-documents"].result == "skipped"))' <<< "$NEEDS_JSON"
