@@ -36,6 +36,7 @@ from infrastructure.rendering.manuscript_discovery import discover_manuscript_fi
 from infrastructure.rendering.manuscript_hydration_replay import (
     SharedHydrationWriter,
     combine_held_manuscripts,
+    combine_held_pdf_sections,
     require_shared_hydration,
 )
 from infrastructure.rendering._web_markdown_preprocess import html_safe_markdown
@@ -187,6 +188,7 @@ def _pdf_body(
     reader: SnapshotReader,
     scope: str,
     *,
+    source_paths: tuple[str, ...],
     deadline: float,
 ) -> tuple[bytes | None, list[dict[str, Any]], list[str]]:
     """Apply actual PDF composition to held bytes without launching Mermaid.
@@ -195,12 +197,13 @@ def _pdf_body(
     This body stays transient and is exposed only by a genuine observation or
     externally authenticated replay, never by deserializing its graph hash.
     """
-    separator = "\n```{=latex}\n\\newpage\n```\n" if _rendering_options(settings)["section_breaks"] else ""
+    section_breaks = _rendering_options(settings)["section_breaks"]
+    separator = "\n```{=latex}\n\\newpage\n```\n" if section_breaks else ""
     names = declared_frontmatter(settings)
     joined = (
         compose_frontmatter(bodies, len(names), separator).encode()
         if names
-        else combine_held_manuscripts(bodies, separator=separator)
+        else combine_held_pdf_sections(bodies, source_paths, section_breaks=section_breaks)
     )
     rewritten, mermaid_rows, mermaid_gaps = reconstruct_inline_mermaid_source(joined, scope, reader, deadline=deadline)
     if rewritten is None:
@@ -423,7 +426,7 @@ def _reconstruct(
         else None
     )
     pdf_body, mermaid_rows, mermaid_gaps = _pdf_body(
-        tuple(bodies), settings, dotted_vars, reader, scope, deadline=deadline
+        tuple(bodies), settings, dotted_vars, reader, scope, source_paths=ordered_paths, deadline=deadline
     )
     gaps.extend(mermaid_gaps)
     if pdf_body is None:

@@ -63,6 +63,7 @@ def test_actual_combined_producer_reconstructs_exact_bytes(tmp_path: Path, web: 
         None,
         SnapshotReader(tmp_path),
         "templates/template_code_project",
+        source_paths=tuple(path.relative_to(tmp_path).as_posix() for path in paths),
         deadline=time.monotonic() + 600,
     )
     # Then both actual consumers reconstruct exactly the producer's retained bytes.
@@ -76,6 +77,7 @@ def test_actual_combined_producer_reconstructs_exact_bytes(tmp_path: Path, web: 
         None,
         SnapshotReader(tmp_path),
         "templates/template_code_project",
+        source_paths=tuple(path.relative_to(tmp_path).as_posix() for path in reversed(paths)),
         deadline=time.monotonic() + 600,
     )
     assert _combined_body(receipt.algorithm, tuple(reversed(bodies)), settings, swapped_pdf) != combined.read_bytes()
