@@ -361,6 +361,41 @@ def test_real_archive_table_paginator_leaves_unrecognized_shapes_intact(tmp_path
         assert result.stdout.count(f"BoundRow{index:02d}") == 1
 
 
+@pytest.mark.parametrize("writer", ("latex", "beamer"))
+def test_table_header_prefers_whole_words_before_splitting_identifiers(tmp_path: Path, writer: str) -> None:
+    """Read the rendered words, since joining fragments would hide a mid-word break."""
+    import pdfplumber
+
+    headers = ["Trial groups", "Sample sites", "File count", "Source files", "Data format"]
+    token = "LongIdentifier0123456789"
+    markdown = (
+        "## Research data\n\n| "
+        + " | ".join(headers)
+        + f" | `{token}` |\n"
+        + "|"
+        + "--------------|" * 6
+        + "\n| A | B | C | D | E | F |\n"
+    )
+    lua = Path(__file__).parents[3] / "infrastructure/rendering/_table_header_breaks.lua"
+    tex = tmp_path / "labels.tex"
+    subprocess.run(
+        ["pandoc", "--standalone", "--to", writer, "--lua-filter", str(lua), "-o", str(tex)],
+        input=markdown,
+        text=True,
+        check=True,
+        timeout=20,
+    )
+    pdf = compile_latex(tex, tmp_path, compiler="xelatex", passes=1)
+    assert "Overfull" not in pdf.with_suffix(".log").read_text(errors="replace")
+    with pdfplumber.open(pdf) as rendered:
+        words = rendered.pages[0].extract_words()
+        assert set(" ".join(headers).split()) <= {word["text"] for word in words}
+        # The long code header still needs multiple lines in the final column.
+        anchor = next(word for word in words if word["text"] == "F")
+        fragments = [w["text"] for w in words if w["x0"] >= anchor["x0"] - 1 and w["top"] < anchor["top"]]
+        assert len(fragments) > 1 and "".join(fragments) == token
+
+
 @pytest.mark.parametrize("writer", ("article", "beamer"))
 def test_real_header_breaks_preserve_all_matrix_cells_and_fit_columns(tmp_path: Path, writer: str) -> None:
     """All ten real-style tool names wrap within their own native cell."""
@@ -415,7 +450,7 @@ def test_real_header_breaks_preserve_all_matrix_cells_and_fit_columns(tmp_path: 
         # explicit projection metadata must retain the same header pass there.
         replay = subprocess.run(pre_crossref_json_command(command, "latex"), capture_output=True, text=True, timeout=20)
         assert replay.returncode == 0, replay.stderr
-        assert r"\\allowbreak{}" in replay.stdout
+        assert r"\\penalty1000{}" in replay.stdout
         assert all(f"{chr(97 + col)}{row:02d}" in replay.stdout for row in range(14) for col in range(10))
         pdf = compile_latex(tex, tmp_path, compiler="xelatex", passes=2)
     log = pdf.with_suffix(".log").read_text(errors="replace")
@@ -459,7 +494,7 @@ def test_real_header_breaks_preserve_all_matrix_cells_and_fit_columns(tmp_path: 
     negative = tmp_path / "no-header-breaks"
     negative.mkdir()
     tex = negative / "matrix.tex"
-    tex.write_text(pdf.with_suffix(".tex").read_text().replace(r"\allowbreak{}", ""))
+    tex.write_text(pdf.with_suffix(".tex").read_text().replace(r"\penalty1000{}", ""))
     failed_geometry_pdf = compile_latex(tex, negative, compiler="xelatex", passes=1)
     assert "Overfull \\hbox" in failed_geometry_pdf.with_suffix(".log").read_text(errors="replace")
 
@@ -499,10 +534,10 @@ def test_real_header_filter_preserves_body_and_unsupported_shapes(tmp_path: Path
     )
     assert result.returncode == 0, result.stderr
     assert "BodyScientificToken" in result.stdout and "BodyCodeToken" in result.stdout
-    assert "Body\\allowbreak" not in result.stdout
+    assert "Body\\penalty1000" not in result.stdout
     assert "Snakemake" in result.stdout if shape != "raw" else "\\textbf{RawHeader}" in result.stdout
     if shape == "nested-table":
-        assert r"\allowbreak" not in result.stdout
+        assert r"\penalty1000" not in result.stdout
 
 
 @pytest.mark.parametrize("small_labels", (False, True), ids=("readable-panels", "unreadable-panels-refused"))

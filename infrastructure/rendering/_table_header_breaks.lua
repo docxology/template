@@ -12,7 +12,9 @@ local function broken(text)
     if letter == '_' then letter = '\\_' end
     letters[#letters + 1] = letter
   end
-  return table.concat(letters, '\\allowbreak{}')
+  -- A zero penalty ties ordinary spaces in ragged columns. Prefer whole
+  -- words, keeping a finite penalty (< 10000) for tokens wider than a cell.
+  return table.concat(letters, '\\penalty1000{}')
 end
 
 local function rewrite(inlines)
