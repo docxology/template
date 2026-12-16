@@ -51,7 +51,6 @@ from infrastructure.reporting.native_format_process_custody import (
 from infrastructure.project.public_acceptance_cli import positive_int
 from infrastructure.project.public_acceptance_evidence import (
     evidence_directory,
-    read_json,
     write_json,
 )
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
@@ -69,7 +68,7 @@ from infrastructure.reporting.readiness_receipts import (
 )
 from infrastructure.reporting.release_readiness_profile import required_profile
 from infrastructure.reporting.release_readiness_profile import Requirement
-from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
 
 from infrastructure.reporting.native_full_worker_pdfium import NativePDFiumSelection, admit_full_worker_pdfium_providers
@@ -306,6 +305,12 @@ def _run_admitted_native_format_acceptance(
         )
 
 
+def _read_native_execution(reader: SnapshotReader, cell: Path) -> tuple[ArtifactSnapshot, dict[str, Any]]:
+    """Bind the worker outcome and its digest to the same bounded native member."""
+    snapshot = reader.read((cell / "native-execution.json").relative_to(reader.root).as_posix())
+    return snapshot, snapshot.json_object()
+
+
 def _run_original_native_cells(
     root: Path,
     *,
@@ -525,43 +530,52 @@ def _run_original_native_cells(
                 timed_out=observation["exit_code"] != 130,
                 diagnostic="original native operation expired before guardian completion",
             )
+        terminal_reader = SnapshotReader(root)
+        closure_snapshot = None
         try:
-            closure_snapshot = SnapshotReader(root).read(
-                (closure_directory / "receipt.json").relative_to(root).as_posix()
-            )
+            closure_snapshot = terminal_reader.read((closure_directory / "receipt.json").relative_to(root).as_posix())
             observation["sdk_closure_artifact"] = {
                 "path": closure_snapshot.relative,
                 "sha256": closure_snapshot.sha256,
             }
         except (OSError, ValueError):
             pass
-        process = write_json(root, cell / "process.json", observation)
-        item["process"] = process
-        raw_binding: dict[str, str] | None = None
-        raw: dict[str, Any] = {}
+        # Persist the observed OS outcome before decoding a large record.
+        # Even if persistence fails, bind available worker bytes for the
+        # outer failure report. Only the supervisor can admit a launch.
+        item["original_launch"] = None
+        write_error = None
+        execution = None
         try:
-            raw = read_json(root, cell / "native-execution.json")
-            snapshot = SnapshotReader(root).read((cell / "native-execution.json").relative_to(root).as_posix())
-            raw_binding = {"path": snapshot.relative, "sha256": snapshot.sha256}
-        except (OSError, ValueError):
-            pass
-        item.update(raw_binding=raw_binding, raw=raw, original_launch=None)
-        closure_binding = observation["sdk_closure_artifact"]
-        if isinstance(closure_binding, dict) and raw_binding is not None:
+            process = write_json(root, cell / "process.json", observation)
+            item["process"] = process
+        except (OSError, ValueError) as error:
+            write_error = error
+        try:
+            execution, raw = _read_native_execution(terminal_reader, cell)
+            item.update(raw_binding={"path": execution.relative, "sha256": execution.sha256}, raw=raw)
+        except (OSError, ValueError, RecursionError) as error:
+            reason = f"native execution record unavailable ({type(error).__name__}): {str(error)[:256]}"
+            observation["diagnostic"] = "; ".join(filter(None, (observation.get("diagnostic"), reason)))
+        if write_error is not None:
+            raise write_error
+        if execution is None:
+            item["process"] = write_json(root, cell / "process.json", observation)
+        if closure_snapshot is not None and execution is not None:
             try:
-                terminal_reader = SnapshotReader(root)
-                item["original_launch"] = supervisor.finish(
-                    terminal_reader.read(process["path"]),
-                    terminal_reader.read(closure_binding["path"]),
-                    terminal_reader.read(raw_binding["path"]),
-                )
+                held_process = terminal_reader.read(process["path"])
+                if held_process.sha256 != process["sha256"]:
+                    raise ValueError("native terminal process changed before supervisor readback")
+                launch = supervisor.finish(held_process, closure_snapshot, execution)
+                if not terminal_reader.unchanged():
+                    raise ValueError("native terminal evidence changed during supervisor readback")
+                item["original_launch"] = launch
             except (OSError, ValueError, TypeError, KeyError) as error:
                 # Preserve the actual signed OS outcome and all raw original
                 # bytes. Failed terminal Source/Code custody cannot mint a GO.
                 observation["custody_refused"] = True
-                observation["diagnostic"] = str(error)
-                process = write_json(root, cell / "process.json", observation)
-                item["process"] = process
+                observation["diagnostic"] = "; ".join(filter(None, (observation.get("diagnostic"), str(error))))
+                item["process"] = write_json(root, cell / "process.json", observation)
         original_cell_progress("terminal-observed", scope, deadline)
         if observation["exit_code"] != 0 or observation["custody_refused"]:
             break
