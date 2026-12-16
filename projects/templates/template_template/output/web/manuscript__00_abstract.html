@@ -828,72 +828,17 @@ mjx-container[display="true"] {
 <main id="main-content" tabindex="-1">
 <h1 data-number="1" id="abstract"><span
 class="header-section-number">1</span> Abstract</h1>
-<p>The reproducibility problem in computational research is partly
-structural: research artifacts are often distributed across editors,
-notebooks, scripts, and manual publication steps without a shared
-mechanism that keeps code, data, and manuscript synchronized. Existing
-tools address important parts of this lifecycle: workflow managers
-orchestrate computation, literate-programming systems render documents,
-and data-versioning tools track artifacts. <code>template/</code>
-combines those concerns with test and provenance gates by applying
-Infrastructure as Code to the research lifecycle. Its Two-Layer
-Architecture separates 31 infrastructure subdirectories (28 importable
-Python packages, about 1399 modules, validated by about 13,352 tests)
-from self-contained project workspaces. A YAML-declared pipeline (17
-stages; 10 in a default full run) coordinates environment checks, test
-execution, analysis, Pandoc/XeLaTeX rendering, SHA-256 hashing with
-optional steganographic watermarking, structural validation, and
-optional LLM review. The declared quality floors—90% for project source
-and 60% for infrastructure source—are injected from executable
-configuration rather than copied into the manuscript. Documentation
-Duality equips repository directories with human-facing
-<code>README.md</code> and agent-facing <code>AGENTS.md</code> files;
-skill-enabled infrastructure packages additionally expose structured
-<code>SKILL.md</code> descriptors so agents can discover supported
-capabilities from versioned interfaces.</p>
-<p>The generated public exemplar roster
-(<code>templates/template_active_inference</code>,
-<code>templates/template_advanced_literature_review</code>,
-<code>templates/template_autopoiesis</code>,
-<code>templates/template_autoresearch_project</code>,
-<code>templates/template_autoscientists</code>,
-<code>templates/template_code_project</code>,
-<code>templates/template_data_descriptor</code>,
-<code>templates/template_eda_notebook</code>,
-<code>templates/template_experiment_tree</code>,
-<code>templates/template_formal</code>,
-<code>templates/template_gold_refinement</code>,
-<code>templates/template_literature_meta_analysis</code>,
-<code>templates/template_madlib</code>,
-<code>templates/template_methods_paper</code>,
-<code>templates/template_newspaper</code>,
-<code>templates/template_pitch_deck</code>,
-<code>templates/template_pools_rules_tools</code>,
-<code>templates/template_prose_project</code>,
-<code>templates/template_redacted_report</code>,
-<code>templates/template_registered_report</code>,
-<code>templates/template_search_project</code>,
-<code>templates/template_sia</code>,
-<code>templates/template_storybook</code>,
-<code>templates/template_template</code>,
-<code>templates/template_textbook</code>) supplies heterogeneous
-control-positive layouts, including optimization
-(<code>template_code_project</code>, 260 discovered tests), prose
-(<code>template_prose_project</code>, 165 discovered tests), and
-AutoResearch readiness (<code>template_autoresearch_project</code>, 313
-discovered tests). Each declares the same 90% project-source floor and
-consumes the shared pipeline without project-to-project imports. This
-manuscript adds a reflexive artifact: <code>template_template</code>
-(159 discovered tests) follows the same analysis and render path while
-injecting repository counters and figures from live introspection. The
-result is a self-documenting build whose quantitative repository claims
-are generated artifacts, whose manuscript claims are checked against an
-evidence registry, and whose output can be validated and optionally
-watermarked. A versioned comparative matrix situates
-<code>template/</code> against peer tools across the capabilities
-reported in the Results section. Code is released under the Apache
-License 2.0 at <code>github.com/docxology/template</code>; the work
-remains open-ended.</p>
+<p>When software changes, the same measurement can go stale in a figure,
+a table and the sentence that explains them. We use the repository that
+builds this paper as a case study in keeping those representations
+consistent. The analysis reads the source tree and pipeline
+configuration, writes a machine-readable inventory and supplies values
+for the manuscript. Of 31 infrastructure directories, 28 are importable
+packages under the project’s counting rule. We show how to reproduce
+this distinction, trace a published count to its inputs and check the
+resulting documents. The case study measures the structure of a software
+release. Independent reproduction of a scientific result requires a
+separate test of the underlying analysis.</p>
 </main>
 </body>
 </html>

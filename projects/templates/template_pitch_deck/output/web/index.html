@@ -928,28 +928,29 @@ fires the cliché gate on a deliberately generic phrase.</p>
 <p><strong>One content source, six artifacts.</strong>
 <code>manuscript/deck_content_{short,medium,long}.yaml</code> define the
 slide-by-slide narrative at three lengths; the live token builder
-(<code>src/deck_tokens.py</code>) supplies the facts.
-<code>scripts/20_render_decks.py</code> resolves tokens once and calls
-both renderers —
+(<code>src/template_pitch_deck/deck_tokens.py</code>) supplies the
+facts. <code>scripts/20_render_decks.py</code> resolves tokens once and
+calls both renderers —
 <code>infrastructure.rendering.slide_deck.render_pdf</code> and
 <code>infrastructure.rendering.pptx_deck.render_pptx</code> — against
 the identical resolved content, so PDF and PPTX cannot drift from each
 other.</p>
 <p><strong>Facts, not fabrication.</strong> Every numeric claim produced
-by <code>src/deck_tokens.py</code> about the pitch subject
-(<code>template_template</code>) is generated from a live read of that
-project’s own <code>README.md</code>/<code>AGENTS.md</code> or the
-repository’s public exemplar roster — never hand-typed, never a
-plausible-sounding invented metric. <code>src/token_resolution.py</code>
-raises loudly if any <code>{{TOKEN}}</code> in the content source has no
-corresponding resolved value, and a rendered artifact’s extracted text
-is checked to contain zero leftover <code>{{</code> literals.</p>
+by <code>src/template_pitch_deck/deck_tokens.py</code> about the pitch
+subject (<code>template_template</code>) is generated from a live read
+of that project’s own <code>README.md</code>/<code>AGENTS.md</code> or
+the repository’s public exemplar roster — never hand-typed, never a
+plausible-sounding invented metric.
+<code>src/template_pitch_deck/token_resolution.py</code> raises loudly
+if any <code>{{TOKEN}}</code> in the content source has no corresponding
+resolved value, and a rendered artifact’s extracted text is checked to
+contain zero leftover <code>{{</code> literals.</p>
 <p><strong>Cliché is a lint, not a vibe.</strong>
-<code>src/cliche_lint.py</code> runs a word-boundary denylist of
-pitch-deck stock phrases over every resolved slide before render. A
-pitch that reads as generic — regardless of how factually accurate it is
-— fails the same way an uncovered line of code fails a coverage gate.
-Negative control:
+<code>src/template_pitch_deck/cliche_lint.py</code> runs a word-boundary
+denylist of pitch-deck stock phrases over every resolved slide before
+render. A pitch that reads as generic — regardless of how factually
+accurate it is — fails the same way an uncovered line of code fails a
+coverage gate. Negative control:
 <code>test_lint_text_word_boundary_avoids_false_positive_on_substring</code>
 proves the word-boundary rule fires only on real hits, not
 substrings.</p>
@@ -970,14 +971,18 @@ class="header-section-number">3.1</span> Content model</h2>
 <p><code>infrastructure/rendering/slide_deck.py</code> defines the
 format-agnostic content model shared by both renderers:</p>
 <ul>
-<li><code>Slide</code> — one slide’s title, bullets, an optional
-speaker-notes string, an optional local figure path, and a
-<code>kind</code> — one of six layout hints: <code>title</code> (deck
-opener/closer), <code>section</code> (section-divider),
-<code>content</code> (default: title + bullets), <code>stat</code> (one
-large highlighted number + label), <code>quote</code> (a pull-quote +
-attribution), or <code>diagram</code> (title + a large full-bleed
-figure, e.g. a rendered Mermaid diagram).</li>
+<li><code>Slide</code> holds a title and bullets, with optional speaker
+notes and a local figure path. Its <code>kind</code> selects one of six
+layouts.
+<ul>
+<li><code>title</code> opens or closes the deck.</li>
+<li><code>section</code> introduces a section.</li>
+<li><code>content</code> shows the title and bullets by default.</li>
+<li><code>stat</code> highlights a single number with a label.</li>
+<li><code>quote</code> pairs a quotation with its attribution.</li>
+<li><code>diagram</code> shows a title and a large figure, such as a
+Mermaid diagram.</li>
+</ul></li>
 <li><code>DeckContent</code> — a deck title/subtitle plus an ordered
 tuple of <code>Slide</code>.</li>
 <li><code>SlideBudget</code> — the three published maximum lengths
@@ -1056,22 +1061,23 @@ the next slide with the same citation. Executable tests derive the exact
 names from <code>PUBLIC_PROJECT_NAMES</code> and bind each authored deck
 to its declared budget.</p>
 <p>The infrastructure subpackage donut also treats percentage contrast
-as a validated content property. <code>src/chart_rendering.py</code>
-composites each real wedge artist over the white canvas, chooses
-theme-black or theme-white by WCAG relative luminance, compares the
-result with the executable method constant <code>4.5:1</code>, and fails
-closed below that threshold. Outside slice labels remain black on the
-white background.</p>
+as a validated content property.
+<code>src/template_pitch_deck/chart_rendering.py</code> composites each
+real wedge artist over the white canvas, chooses theme-black or
+theme-white by WCAG relative luminance, compares the result with the
+executable method constant <code>4.5:1</code>, and fails closed below
+that threshold. Outside slice labels remain black on the white
+background.</p>
 <h2 data-number="4.2" id="token-resolution"><span
 class="header-section-number">4.2</span> Token resolution</h2>
-<p><code>src/token_resolution.py</code> implements the same
-<code>{{TOKEN}}</code> convention used by
+<p><code>src/template_pitch_deck/token_resolution.py</code> implements
+the same <code>{{TOKEN}}</code> convention used by
 <code>infrastructure/rendering/manuscript_injection.py</code>
 (<code>\{\{[A-Z][A-Z0-9_]*\}\}</code>), scoped to
 <code>manuscript/deck_content_*.yaml</code> instead of
 <code>manuscript/*.md</code>. <code>resolve_tokens</code> raises if any
 token in the content has no matching key in the live token set from
-<code>src/deck_tokens.py</code> — mirroring
+<code>src/template_pitch_deck/deck_tokens.py</code> — mirroring
 <code>template_madlib</code>’s
 <code>test_all_manuscript_tokens_are_generated</code> pre-substitution
 coverage check, adapted to deck content.
@@ -1081,13 +1087,22 @@ both failure modes are proven to actually fire (a deliberately-broken
 fixture triggers each) before the real content is checked clean.</p>
 <h2 data-number="4.3" id="cliché-lint"><span
 class="header-section-number">4.3</span> Cliché lint</h2>
-<p><code>src/cliche_lint.py</code> maintains a word-boundary-safe
-denylist of pitch-deck stock phrases (“synergy,” “disrupt,” “10x,”
-“game-changing,” “rocket ship,” “paradigm shift,” and more). It is
-checked against every resolved slide across all three lengths as part of
-the same audit script, and — like the token check — is proven to fire on
-a deliberately cliché-laden sentence before the real content’s
-cleanliness is trusted.</p>
+<p>The audit checks every resolved slide in all three decks before
+rendering. The denylist in
+<code>src/template_pitch_deck/cliche_lint.py</code> includes these
+examples.</p>
+<ul>
+<li>synergy</li>
+<li>disrupt</li>
+<li>10x</li>
+<li>game-changing</li>
+<li>rocket ship</li>
+<li>paradigm shift</li>
+</ul>
+<p>The check ignores case and requires whole words. A hyphen creates a
+word boundary, so a phrase like “disruptive-looking” matches
+“disruptive”. The tests check that the lint catches several banned terms
+in one sentence and leaves unrelated words alone.</p>
 
 <hr />
 
@@ -1095,12 +1110,12 @@ cleanliness is trusted.</p>
 class="header-section-number">5</span> Reproducibility</h1>
 <p><code>scripts/20_render_decks.py</code> is deterministic: given the
 same repository state (<code>manuscript/deck_content_*.yaml</code>, the
-live tokens from <code>src/deck_tokens.py</code>, and the live facts
-<code>src/deck_tokens.py</code> reads from
-<code>template_template</code>’s own files and the public exemplar
-roster), two consecutive runs produce byte-identical PDF and PPTX
-output. No wall-clock timestamps appear in slide content; the only place
-a generation time is recorded is deck metadata, following the
+live tokens from <code>src/template_pitch_deck/deck_tokens.py</code>,
+and the live facts <code>src/template_pitch_deck/deck_tokens.py</code>
+reads from <code>template_template</code>’s own files and the public
+exemplar roster), two consecutive runs produce byte-identical PDF and
+PPTX output. No wall-clock timestamps appear in slide content; the only
+place a generation time is recorded is deck metadata, following the
 <code>STEGANOGRAPHY_DETERMINISTIC</code>-style convention already used
 elsewhere in this repository for reproducible builds.</p>
 <div class="sourceCode" id="cb1"><pre
@@ -1130,14 +1145,14 @@ model rather than authored slide-by-slide.</p>
 class="header-section-number">6.1</span> Deck construction</h2>
 <p><code>manuscript/deck_content_{short,medium,long}.yaml</code> are the
 single source of truth for slide content across three lengths.
-<code>src/deck_tokens.py</code> resolves live repository facts
-(<code>{{TOKEN}}</code> placeholders) from
+<code>src/template_pitch_deck/deck_tokens.py</code> resolves live
+repository facts (<code>{{TOKEN}}</code> placeholders) from
 <code>template_template</code>’s own <code>manuscript/config.yaml</code>
 and the public exemplar roster — never hand-typed literals.
-<code>src/render_orchestration.py</code> then renders the resolved model
-into PDF (via reportlab) and PPTX (via python-pptx) through
-<code>scripts/20_render_decks.py</code>, with both renderers consuming
-one shared content model.</p>
+<code>src/template_pitch_deck/render_orchestration.py</code> then
+renders the resolved model into PDF (via reportlab) and PPTX (via
+python-pptx) through <code>scripts/20_render_decks.py</code>, with both
+renderers consuming one shared content model.</p>
 <h2 data-number="6.2" id="validation"><span
 class="header-section-number">6.2</span> Validation</h2>
 <p>Three offline audits run as real gates before the deck ships:</p>
@@ -1157,17 +1172,17 @@ class="header-section-number">6.2</span> Validation</h2>
 <tbody>
 <tr>
 <td>Token resolution</td>
-<td><code>src/token_resolution.py</code></td>
+<td><code>src/template_pitch_deck/token_resolution.py</code></td>
 <td>any unresolved <code>{{TOKEN}}</code> fails the run</td>
 </tr>
 <tr>
 <td>Cliché lint</td>
-<td><code>src/cliche_lint.py</code></td>
+<td><code>src/template_pitch_deck/cliche_lint.py</code></td>
 <td>any stock pitch phrase fails the run</td>
 </tr>
 <tr>
 <td>Diligence citations</td>
-<td><code>src/diligence_audit.py</code></td>
+<td><code>src/template_pitch_deck/diligence_audit.py</code></td>
 <td>any fact-bearing slide lacking a source fails</td>
 </tr>
 </tbody>
@@ -1181,6 +1196,10 @@ PowerPoint/PDF slide-count parity is verified for every render.</p>
 
 <h1 data-number="7" id="sec:references"><span
 class="header-section-number">7</span> References</h1>
+<p>Across all three deck lengths, the diligence audit checks slides that
+use live repository facts. Each such slide must cite its source. Title
+slides are exempt. The manuscript uses a separate bibliography for cited
+works.</p>
 <div id="refs" role="list">
 
 </div>

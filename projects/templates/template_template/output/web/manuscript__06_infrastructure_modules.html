@@ -829,478 +829,153 @@ mjx-container[display="true"] {
 <h1 data-number="6" id="infrastructure-module-reference"><span
 class="header-section-number">6</span> Infrastructure Module
 Reference</h1>
-<p>This section inventories every Layer‑1 subdirectory returned by
-<code>31</code> <code>discover_infrastructure_modules(repo_root)</code>.
-File totals use <code>1399</code> Python sources across infra +
-<code>13,352</code> infra tests guarding them. Documentation Duality =
-paired <code>README.md</code> + <code>AGENTS.md</code>; optional
-<code>SKILL.md</code> manifests feed
-<code>python -m infrastructure.skills</code>.</p>
-<div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
-<colgroup>
-<col style="width: 12%" />
-<col style="width: 20%" />
-<col style="width: 23%" />
-<col style="width: 23%" />
-<col style="width: 20%" />
-</colgroup>
-<thead>
-<tr>
-<th>Module</th>
-<th style="text-align: center;">Python Files</th>
-<th style="text-align: center;">Has AGENTS.md</th>
-<th style="text-align: center;">Has README.md</th>
-<th>Key Exports</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>autoresearch</code></td>
-<td style="text-align: center;">11</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td><code>build_autoresearch_plan</code>, readiness validation CLI</td>
-</tr>
-<tr>
-<td><code>benchmark</code></td>
-<td style="text-align: center;">4</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td>Template harness scoring + comparative gates</td>
-</tr>
-<tr>
-<td><code>config</code></td>
-<td style="text-align: center;">0</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td>Repository defaults + hardened templates</td>
-</tr>
-<tr>
-<td><code>core</code></td>
-<td style="text-align: center;">206</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td><code>get_logger</code>, <code>load_config</code>,
-<code>TemplateError</code></td>
-</tr>
-<tr>
-<td><code>docker</code></td>
-<td style="text-align: center;">0</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td>Containerisation scaffolding</td>
-</tr>
-<tr>
-<td><code>doctor</code></td>
-<td style="text-align: center;">14</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td>Checkout diagnose/fix/undo repairs</td>
-</tr>
-<tr>
-<td><code>documentation</code></td>
-<td style="text-align: center;">23</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td><code>FigureManager</code>, <code>build_api_index</code>,
-<code>generate_markdown_table</code></td>
-</tr>
-<tr>
-<td><code>fonds</code></td>
-<td style="text-align: center;">6</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td>—</td>
-</tr>
-<tr>
-<td><code>formal_contracts</code></td>
-<td style="text-align: center;">5</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td>—</td>
-</tr>
-<tr>
-<td><code>llm</code></td>
-<td style="text-align: center;">57</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td>Ollama helpers, sanitization, review + translation pipelines</td>
-</tr>
-<tr>
-<td><code>logrotate.d</code></td>
-<td style="text-align: center;">0</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td>Rotation snippets (documentation-first)</td>
-</tr>
-<tr>
-<td><code>metadata</code></td>
-<td style="text-align: center;">3</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td><code>normalized_repository_url</code>,
-<code>generate_metadata_package</code></td>
-</tr>
-<tr>
-<td><code>methods</code></td>
-<td style="text-align: center;">10</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td><code>build_methods_orchestration_plan</code>, methods-stage
-contracts + validation</td>
-</tr>
-<tr>
-<td><code>orchestration</code></td>
-<td style="text-align: center;">14</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td><code>PipelineRunner</code>, entry point for
-<code>./run.sh</code></td>
-</tr>
-<tr>
-<td><code>project</code></td>
-<td style="text-align: center;">126</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td><code>discover_projects</code>, workspace management</td>
-</tr>
-<tr>
-<td><code>prose</code></td>
-<td style="text-align: center;">9</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td>Markdown readability + prose tooling</td>
-</tr>
-<tr>
-<td><code>provenance</code></td>
-<td style="text-align: center;">9</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td>—</td>
-</tr>
-<tr>
-<td><code>publishing</code></td>
-<td style="text-align: center;">91</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td>Zenodo, executable bundle, archival targets</td>
-</tr>
-<tr>
-<td><code>reference</code></td>
-<td style="text-align: center;">16</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td>BibTeX models, parsers, converters</td>
-</tr>
-<tr>
-<td><code>rendering</code></td>
-<td style="text-align: center;">135</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td>PDF/HTML/slide rendering, Pandoc filters</td>
-</tr>
-<tr>
-<td><code>reporting</code></td>
-<td style="text-align: center;">435</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td>Coverage parsers, dashboards, executive artefacts</td>
-</tr>
-<tr>
-<td><code>research</code></td>
-<td style="text-align: center;">3</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td>—</td>
-</tr>
-<tr>
-<td><code>rules</code></td>
-<td style="text-align: center;">6</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td>—</td>
-</tr>
-<tr>
-<td><code>scientific</code></td>
-<td style="text-align: center;">4</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td><code>check_numerical_stability</code>,
-<code>benchmark_function</code></td>
-</tr>
-<tr>
-<td><code>search</code></td>
-<td style="text-align: center;">77</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td><code>infrastructure.search.literature</code> clients + cache</td>
-</tr>
-<tr>
-<td><code>sia</code></td>
-<td style="text-align: center;">10</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td>Self-Improving-AI loop: task validation, harness, metric
-capture</td>
-</tr>
-<tr>
-<td><code>skills</code></td>
-<td style="text-align: center;">8</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td><code>discover_skills</code>, SKILL manifest regeneration</td>
-</tr>
-<tr>
-<td><code>steganography</code></td>
-<td style="text-align: center;">15</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td>Watermark overlays + hash manifests</td>
-</tr>
-<tr>
-<td><code>tools</code></td>
-<td style="text-align: center;">6</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td>—</td>
-</tr>
-<tr>
-<td><code>transmission</code></td>
-<td style="text-align: center;">6</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td>—</td>
-</tr>
-<tr>
-<td><code>validation</code></td>
-<td style="text-align: center;">90</td>
-<td style="text-align: center;">✓</td>
-<td style="text-align: center;">✓</td>
-<td>PDF + Markdown + integrity CLIs</td>
-</tr>
-</tbody>
-</table></div>
-<h2 data-number="6.1" id="alphabetical-summaries"><span
-class="header-section-number">6.1</span> Alphabetical summaries</h2>
-<p>Below, <code>${module_*_python_file_count}</code> placeholders expand
-per subdirectory at render-time.</p>
-<h3 data-number="6.1.1" id="infrastructure.autoresearch-11-files"><span
+<p>The inventory counts 1403 Python files under 31 immediate
+subdirectories of <code>infrastructure/</code>. Discovery skips names
+starting with a dot or underscore. The 28 directories with an
+<code>__init__.py</code> file form the package list below. Each count
+includes Python files in nested directories. The count measures the size
+of the source tree in files and gives no estimate of execution time.</p>
+<h2 data-number="6.1" id="planning-and-running-a-study"><span
+class="header-section-number">6.1</span> Planning and running a
+study</h2>
+<h3 data-number="6.1.1" id="infrastructure.project-127-files"><span
 class="header-section-number">6.1.1</span>
-<code>infrastructure.autoresearch</code> (11 files)</h3>
-<p>Readiness planner, validation CLI, and report models for
-AutoResearch-style project promotion
-(<code>infrastructure/autoresearch/</code>).</p>
-<h3 data-number="6.1.2" id="infrastructure.benchmark-4-files"><span
+<code>infrastructure.project</code> (127 files)</h3>
+<p>Discovers project workspaces and checks their layout.</p>
+<h3 data-number="6.1.2" id="infrastructure.research-3-files"><span
 class="header-section-number">6.1.2</span>
-<code>infrastructure.benchmark</code> (4 files)</h3>
-<p>Template harness scoring and comparative gate helpers exercised in CI
-smoke paths.</p>
-<h3 data-number="6.1.3"
-id="infrastructureconfig-non-package-subdirectory"><span
+<code>infrastructure.research</code> (3 files)</h3>
+<p>Defines research stages and their expected outputs.</p>
+<h3 data-number="6.1.3" id="infrastructure.methods-10-files"><span
 class="header-section-number">6.1.3</span>
-<code>infrastructure/config</code> (non-package subdirectory)</h3>
-<p>Repository-wide YAML templates and secure manifests
-(<code>.env.template</code>, hardened defaults referenced by Docker +
-CLI). <code>config/</code> carries no <code>__init__.py</code>, so it is
-a configuration subdirectory rather than an importable package.</p>
+<code>infrastructure.methods</code> (10 files)</h3>
+<p>Connects the manuscript’s methods to an ordered plan of executable
+stages.</p>
 <h3 data-number="6.1.4" id="infrastructure.core-206-files"><span
 class="header-section-number">6.1.4</span>
 <code>infrastructure.core</code> (206 files)</h3>
-<p>Checkpointing, logging, pipeline YAML parsing, telemetry bridges,
-filesystem helpers, hardened exceptions. Everything else imports logging
-+ error taxonomy from here first.</p>
-<h3 data-number="6.1.5" id="infrastructure.doctor-14-files"><span
+<p>Reads pipeline settings, logs events and records checkpoints.</p>
+<h3 data-number="6.1.5" id="infrastructure.orchestration-14-files"><span
 class="header-section-number">6.1.5</span>
-<code>infrastructure.doctor</code> (14 files)</h3>
-<p>Checkout diagnose/fix/undo repairs for broken local workspace
-states.</p>
-<h3 data-number="6.1.6" id="infrastructure.docker-0-files"><span
-class="header-section-number">6.1.6</span>
-<code>infrastructure.docker</code> (0 files)</h3>
-<p>Pinned images / compose scaffolding for reproducible CI + remote
-builds.</p>
-<h3 data-number="6.1.7" id="infrastructure.documentation-23-files"><span
-class="header-section-number">6.1.7</span>
-<code>infrastructure.documentation</code> (23 files)</h3>
-<p>Figure registries plus glossary tooling feeding manuscript
-automation.</p>
-<h3 data-number="6.1.8"
-id="infrastructure.formal_contracts-5-files"><span
-class="header-section-number">6.1.8</span>
-<code>infrastructure.formal_contracts</code> (5 files)</h3>
-<p>Typed, machine-checkable manuscript contract layer: frozen block
-model, evidence-tier policies, monoidal composition, and a fail-closed
-checker with stable <code>FORMAL.*</code> diagnostics.</p>
-<h3 data-number="6.1.9" id="infrastructure.fonds-6-files"><span
-class="header-section-number">6.1.9</span>
-<code>infrastructure.fonds</code> (6 files)</h3>
-<p>Resource pool management for curated fonds (tracked reference
-datasets, bibliographic collections, and evidence corpora). Fonds mirror
-<code>projects/templates/</code> with git-tracked
-<code>templates/*</code> exemplars and sidecar-linked private lifecycle
-folders.</p>
-<h3 data-number="6.1.10" id="infrastructure.llm-57-files"><span
-class="header-section-number">6.1.10</span>
-<code>infrastructure.llm</code> (57 files)</h3>
-<p>Ollama integrations, sanitization adapters, templated reviewer flows.
-<strong>Literature ingestion now lives primarily in
-<code>search/literature</code> + citation helpers in
-<code>reference/</code>.</strong></p>
-<h3 data-number="6.1.11" id="infrastructure.metadata-3-files"><span
-class="header-section-number">6.1.11</span>
-<code>infrastructure.metadata</code> (3 files)</h3>
-<p>Shared publication-metadata leaves: repository-URL normalization
-(<code>normalized_repository_url</code>) and ebook metadata package
-generation (ONIX, <code>metadata.json</code>, EPUB OPF). Consumed by
-publishing, rendering, documentation, and project layers; extracted from
-<code>publishing</code> by RENDERING-LAYERING-1 so renderers import it
-without an inverted publishing dependency.</p>
-<h3 data-number="6.1.12" id="infrastructure.methods-10-files"><span
-class="header-section-number">6.1.12</span>
-<code>infrastructure.methods</code> (10 files)</h3>
-<p>Deterministic methods-orchestration contracts
-(<code>MethodStage</code>, <code>MethodsOrchestrationPlan</code>,
-<code>MethodsIssue</code>): builds and validates an ordered methods plan
-for a research project so the manuscript’s “Methods” track stays bound
-to executable stages.</p>
-<h3 data-number="6.1.13"
-id="infrastructure.orchestration-14-files"><span
-class="header-section-number">6.1.13</span>
 <code>infrastructure.orchestration</code> (14 files)</h3>
-<p><code>python -m infrastructure.orchestration</code> exposes
-interactive menus, subprocess wiring for thin shell wrappers
-(<code>run.sh</code>, <code>secure_run.sh</code>), and stubs used in CI
-for menu parsing tests.</p>
-<h3 data-number="6.1.14" id="infrastructure.project-126-files"><span
-class="header-section-number">6.1.14</span>
-<code>infrastructure.project</code> (126 files)</h3>
-<p>Canonical discovery (<code>discover_projects</code>) enforcing
-<code>src/</code> + <code>tests/</code>, slug validation, nested WIP
-namespaces.</p>
-<h3 data-number="6.1.15" id="infrastructure.prose-9-files"><span
-class="header-section-number">6.1.15</span>
-<code>infrastructure.prose</code> (9 files)</h3>
-<p>Readability metrics + Markdown tooling for prose-centric manuscripts
-/ CI gates.</p>
-<h3 data-number="6.1.16" id="infrastructure.provenance-9-files"><span
-class="header-section-number">6.1.16</span>
-<code>infrastructure.provenance</code> (9 files)</h3>
-<p>Content-addressed provenance DAG. Records artifact lineage (which run
-produced which file, from which inputs) as a verifiable graph of
-artifact/run/source/claim nodes connected by
-produced/consumed/derived-from/supports/refutes edges. Includes a
-structured Review system with severity (blocking/major/minor/info) and
-verdict (refutes/supports). Features a CLI and pipeline integration
-hooks for automatic lineage recording after every stage.</p>
-<h3 data-number="6.1.17" id="infrastructure.publishing-91-files"><span
-class="header-section-number">6.1.17</span>
-<code>infrastructure.publishing</code> (91 files)</h3>
-<p>Metadata models, APA/BibTeX/MLA formatters, optional Zenodo
-clients.</p>
-<h3 data-number="6.1.18" id="infrastructure.reference-16-files"><span
-class="header-section-number">6.1.18</span>
-<code>infrastructure.reference</code> (16 files)</h3>
-<p>Citation/BibTeX parsing + conversion utilities leveraged by
-manuscripts and retrieval scripts.</p>
-<h3 data-number="6.1.19" id="infrastructure.rendering-135-files"><span
-class="header-section-number">6.1.19</span>
-<code>infrastructure.rendering</code> (135 files)</h3>
-<p>Pandoc shim, Unicode/XeLaTeX postprocessors, combined PDF/HTML/slide
-exporters.</p>
-<h3 data-number="6.1.20" id="infrastructure.reporting-435-files"><span
-class="header-section-number">6.1.20</span>
-<code>infrastructure.reporting</code> (435 files)</h3>
-<p>Parses pytest + coverage artefacts for dashboards; pairs with
-Stage 01 summaries and downstream executive exports.</p>
-<h3 data-number="6.1.21" id="infrastructure.research-3-files"><span
-class="header-section-number">6.1.21</span>
-<code>infrastructure.research</code> (3 files)</h3>
-<p>Seven-stage research workflow (SCOPE → LITERATURE → REASON → DESIGN →
-COMPUTE → SYNTHESIZE → WRITE) defined as typed ResearchStage data
-classes with explicit outputs, skills, and template commands per stage.
-Includes a full PRISMA-adapted literature review prompt and a research
-workflow prompt referencing template/ infrastructure commands.</p>
-<h3 data-number="6.1.22" id="infrastructure.rules-6-files"><span
-class="header-section-number">6.1.22</span>
-<code>infrastructure.rules</code> (6 files)</h3>
-<p>Governance rules layer for validating project lifecycle transitions,
-sidecar sync policies, and pipeline gate orchestration. Rules mirror
-<code>projects/templates/</code> with git-tracked
-<code>templates/*</code> exemplars.</p>
-<h3 data-number="6.1.23" id="infrastructure.scientific-4-files"><span
-class="header-section-number">6.1.23</span>
-<code>infrastructure.scientific</code> (4 files)</h3>
-<p>Stability probing, benchmarking hooks—consumed heavily by
-optimization exemplars (<code>template_code_project</code> scripts).</p>
-<h3 data-number="6.1.24" id="infrastructure.search-77-files"><span
-class="header-section-number">6.1.24</span>
+<p>Connects the interactive menus to the commands that run each
+stage.</p>
+<h3 data-number="6.1.6" id="infrastructure.doctor-14-files"><span
+class="header-section-number">6.1.6</span>
+<code>infrastructure.doctor</code> (14 files)</h3>
+<p>Diagnoses checkout problems and supports reversible repairs.</p>
+<h2 data-number="6.2" id="sources-and-analysis"><span
+class="header-section-number">6.2</span> Sources and analysis</h2>
+<h3 data-number="6.2.1" id="infrastructure.fonds-6-files"><span
+class="header-section-number">6.2.1</span>
+<code>infrastructure.fonds</code> (6 files)</h3>
+<p>Manages curated collections of datasets, references and evidence.</p>
+<h3 data-number="6.2.2" id="infrastructure.search-77-files"><span
+class="header-section-number">6.2.2</span>
 <code>infrastructure.search</code> (77 files)</h3>
-<p>Two-tier search architecture: the <code>literature/</code> client
-stack (client.py, backends, caches) powers literature search with arXiv,
-Crossref, local, and Paperclip backends. <code>connectors/</code>
-exposes the built-in scientific database adapters through a uniform
-<code>ConnectorRegistry</code>; OpenAlex, UniProt, PDB, Semantic
-Scholar, European PMC, bioRxiv, and other registered adapters share
-list/search CLI commands with HTTP timeout, retry, and TTL caching.
-<code>monid/</code> provides an opt-in paid gateway
-(<code>discover</code> / <code>inspect</code> / <code>run</code>) with
-offline USD/1k pricing reference in <code>monid/PRICING.md</code>.
-<code>deep_research/</code> dispatches long-horizon provider-neutral
-manuscript research (PAID, opt-in). The live registry, not this prose,
-is authoritative for connector count.</p>
-<h3 data-number="6.1.25" id="infrastructure.sia-10-files"><span
-class="header-section-number">6.1.25</span>
+<p>Queries literature indexes, local collections and scientific
+databases.</p>
+<h3 data-number="6.2.3" id="infrastructure.reference-16-files"><span
+class="header-section-number">6.2.3</span>
+<code>infrastructure.reference</code> (16 files)</h3>
+<p>Parses citations and converts bibliographic records.</p>
+<h3 data-number="6.2.4" id="infrastructure.scientific-4-files"><span
+class="header-section-number">6.2.4</span>
+<code>infrastructure.scientific</code> (4 files)</h3>
+<p>Checks numerical stability and measures function performance.</p>
+<h3 data-number="6.2.5" id="infrastructure.autoresearch-11-files"><span
+class="header-section-number">6.2.5</span>
+<code>infrastructure.autoresearch</code> (11 files)</h3>
+<p>Checks whether a project is ready for automated research runs.</p>
+<h3 data-number="6.2.6" id="infrastructure.sia-10-files"><span
+class="header-section-number">6.2.6</span>
 <code>infrastructure.sia</code> (10 files)</h3>
-<p>Generic Self-Improving-AI loop utilities: task-layout validation,
-execution harness, and metric capture reused by
-<code>template_sia</code> (fixture-replay by default).</p>
-<h3 data-number="6.1.26" id="infrastructure.skills-8-files"><span
-class="header-section-number">6.1.26</span>
+<p>Validates task layouts and records metrics across iterative
+experiments.</p>
+<h2 data-number="6.3" id="writing-and-review"><span
+class="header-section-number">6.3</span> Writing and review</h2>
+<h3 data-number="6.3.1" id="infrastructure.documentation-23-files"><span
+class="header-section-number">6.3.1</span>
+<code>infrastructure.documentation</code> (23 files)</h3>
+<p>Maintains figure registries, glossaries and API indexes.</p>
+<h3 data-number="6.3.2" id="infrastructure.prose-9-files"><span
+class="header-section-number">6.3.2</span>
+<code>infrastructure.prose</code> (9 files)</h3>
+<p>Analyzes readability and processes Markdown.</p>
+<h3 data-number="6.3.3" id="infrastructure.llm-57-files"><span
+class="header-section-number">6.3.3</span>
+<code>infrastructure.llm</code> (57 files)</h3>
+<p>Prepares prompts and runs optional review and translation tasks.</p>
+<h3 data-number="6.3.4" id="infrastructure.skills-8-files"><span
+class="header-section-number">6.3.4</span>
 <code>infrastructure.skills</code> (8 files)</h3>
-<p>Discovers <code>SKILL.md</code> frontmatter →
-<code>.agents/skill_manifest.json</code>.</p>
-<h3 data-number="6.1.27"
-id="infrastructure.steganography-15-files"><span
-class="header-section-number">6.1.27</span>
-<code>infrastructure.steganography</code> (15 files)</h3>
-<p>Watermark overlays, hashing companions triggered by secure pipeline
-path.</p>
-<h3 data-number="6.1.28" id="infrastructure.tools-6-files"><span
-class="header-section-number">6.1.28</span>
+<p>Reads <code>SKILL.md</code> descriptors and builds a registry of
+available skills.</p>
+<h3 data-number="6.3.5" id="infrastructure.tools-6-files"><span
+class="header-section-number">6.3.5</span>
 <code>infrastructure.tools</code> (6 files)</h3>
-<p>Invocable tool definitions registered by resource-pool governance;
-tools mirror <code>projects/templates/</code> with git-tracked
-<code>templates/*</code> exemplars.</p>
-<h3 data-number="6.1.29" id="infrastructure.transmission-6-files"><span
-class="header-section-number">6.1.29</span>
+<p>Registers tools that projects can invoke.</p>
+<h2 data-number="6.4" id="checking-the-evidence"><span
+class="header-section-number">6.4</span> Checking the evidence</h2>
+<h3 data-number="6.4.1"
+id="infrastructure.formal_contracts-5-files"><span
+class="header-section-number">6.4.1</span>
+<code>infrastructure.formal_contracts</code> (5 files)</h3>
+<p>Checks manuscript blocks against declared evidence requirements.</p>
+<h3 data-number="6.4.2" id="infrastructure.rules-6-files"><span
+class="header-section-number">6.4.2</span>
+<code>infrastructure.rules</code> (6 files)</h3>
+<p>Checks project transitions and the rules for running pipeline
+stages.</p>
+<h3 data-number="6.4.3" id="infrastructure.benchmark-4-files"><span
+class="header-section-number">6.4.3</span>
+<code>infrastructure.benchmark</code> (4 files)</h3>
+<p>Scores benchmark runs and compares results against acceptance
+criteria.</p>
+<h3 data-number="6.4.4" id="infrastructure.provenance-9-files"><span
+class="header-section-number">6.4.4</span>
+<code>infrastructure.provenance</code> (9 files)</h3>
+<p>Records which sources and runs produced an artifact and which claims
+it supports.</p>
+<h3 data-number="6.4.5" id="infrastructure.validation-91-files"><span
+class="header-section-number">6.4.5</span>
+<code>infrastructure.validation</code> (91 files)</h3>
+<p>Checks Markdown, rendered documents and artifact integrity.</p>
+<h3 data-number="6.4.6" id="infrastructure.reporting-437-files"><span
+class="header-section-number">6.4.6</span>
+<code>infrastructure.reporting</code> (437 files)</h3>
+<p>Reads test and coverage results and checks publication evidence.</p>
+<h2 data-number="6.5" id="rendering-and-distribution"><span
+class="header-section-number">6.5</span> Rendering and distribution</h2>
+<h3 data-number="6.5.1" id="infrastructure.metadata-3-files"><span
+class="header-section-number">6.5.1</span>
+<code>infrastructure.metadata</code> (3 files)</h3>
+<p>Normalizes repository addresses and prepares publication
+metadata.</p>
+<h3 data-number="6.5.2" id="infrastructure.rendering-135-files"><span
+class="header-section-number">6.5.2</span>
+<code>infrastructure.rendering</code> (135 files)</h3>
+<p>Converts manuscript sources into documents, web pages and slides.</p>
+<h3 data-number="6.5.3" id="infrastructure.steganography-15-files"><span
+class="header-section-number">6.5.3</span>
+<code>infrastructure.steganography</code> (15 files)</h3>
+<p>Produces optional watermarks and file digests.</p>
+<h3 data-number="6.5.4" id="infrastructure.transmission-6-files"><span
+class="header-section-number">6.5.4</span>
 <code>infrastructure.transmission</code> (6 files)</h3>
-<p>Rendered-release transmission leaves: LaTeX single-page bookends
-(<code>transmission_bookends</code>), page-check validation for Stage 04
-(<code>transmission_page_check</code>), barcode strips, figure
-embedding, and shared models. Consumed by the publishing release
-workflow; regular package so the documentation module-reference guard
-resolves nested refs on disk.</p>
-<h3 data-number="6.1.30" id="infrastructure.validation-90-files"><span
-class="header-section-number">6.1.30</span>
-<code>infrastructure.validation</code> (90 files)</h3>
-<p>Markdown + PDF + integrity CLIs underpinning Stage 04
-diagnostics.</p>
-<h3 data-number="6.1.31" id="infrastructurelogrotate.d-0-files"><span
-class="header-section-number">6.1.31</span>
-<code>infrastructure/logrotate.d</code> (0 files)</h3>
-<p>Operational templates for deployments (documentation-first;
-intentionally minimal Python footprint).</p>
-<hr />
-<p><strong>Documentation maturity:</strong> Coverage statements in
-Results pull from introspection—not hand-maintained denominators—so
-newly promoted modules automatically flow into manuscripts after
-<code>generate_manuscript_metrics.py</code>.</p>
-<p><strong>FAIR+RSE linkage:</strong> MCP-ready <code>SKILL.md</code>
-artefacts align with evaluator heuristics (executability + metadata
-richness) emphasized by FAIRsoft guidance <span class="citation"
-data-cites="garijo2024fairsoft">(<a href="index.html#ref-garijo2024fairsoft"
-role="doc-biblioref"><span class="nocase">Garijo et al.</span>
-2024</a>)</span>.</p>
+<p>Creates and checks the pages that identify a rendered release.</p>
+<h3 data-number="6.5.5" id="infrastructure.publishing-91-files"><span
+class="header-section-number">6.5.5</span>
+<code>infrastructure.publishing</code> (91 files)</h3>
+<p>Formats citations, prepares release bundles and connects to
+archives.</p>
+<h2 data-number="6.6" id="supporting-directories"><span
+class="header-section-number">6.6</span> Supporting directories</h2>
+<p>The inventory also includes <code>infrastructure/config</code> for
+shared settings, <code>infrastructure/docker</code> for container builds
+and <code>infrastructure/logrotate.d</code> for log rotation. These
+directories account for the difference between the two counts in the
+abstract.</p>
 </main>
 </body>
 </html>

@@ -133,7 +133,7 @@
   },
   "fig:precision_sweep": {
     "alt_text": "Dual-axis line plot of how the T-maze policy posterior q(pi) = softmax(-gamma G) sharpens as the precision gamma increases from 0 to 16. The left axis plots the Shannon entropy of the posterior in nats, decreasing from ln 4 at gamma=0 and saturating at the ln(|optimal set|) floor (a dashed reference line) because two policies tie at the expected-free-energy minimum. The right axis plots the probability mass placed on the expected-free-energy optimal policy set, rising from 0.5 toward 1 and crossing the selection threshold; the precision at which it crosses is marked.",
-    "caption": "Precision sweep over the closed-form T-maze policy posterior $q(\\pi)\\propto\\exp(-\\gamma G)$ across 33 grid points up to $\\gamma$=16. Entropy falls from $\\ln 4$ to the $\\ln|\\Pi^\\star|$ floor (2 tied optima, second action irrelevant under the absorbing goal); the optimal-set mass crosses 0.99 at $\\gamma$=3. Entropy at $\\gamma$=1 is 1.1458 nats. Computed in closed form (no sampling).",
+    "caption": "Precision sweep over the closed-form T-maze policy posterior $q(\\pi)\\propto\\exp(-\\gamma G)$ across 33 grid points up to $\\gamma$=16. Entropy falls from $\\ln 4$ toward its lower bound of $\\ln|\\Pi^\\star|$. The absorbing goal makes the second action irrelevant, leaving 2 tied optima. The optimal-set mass crosses 0.99 at $\\gamma$=3. Entropy at $\\gamma$=1 is 1.1458 nats. Computed in closed form (no sampling).",
     "evidence_role": "formal",
     "figure_id": "precision_sweep",
     "filename": "precision_sweep.png",

@@ -858,12 +858,11 @@ differ by category — a consequence of each category’s data having a
 naturally different canonical representation (BibTeX for citations, YAML
 for structured contact records, YAML for dataset metadata).</p>
 <figure id="fig:taxonomy">
-<a class="figure-full-size-link" href="../figures/fond_taxonomy.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Schema taxonomy comparison across the three fond types."><img src="../figures/fond_taxonomy.png" style="width:85.0%"
+<a class="figure-full-size-link" href="../figures/fond_taxonomy.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Each fond declares its type in a manifest."><img src="../figures/fond_taxonomy.png" style="width:85.0%"
 alt="Taxonomy diagram comparing shared manifest fields and category-specific schemas for three fond types." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 2: Schema taxonomy comparison
-across the three fond types. Each fond declares a manifest and a
-<code>type</code> field; source-of-truth format, secondary mirror, and
-dedup key differ by category.</figcaption>
+<figcaption>Figure 2: Each fond declares its type in
+a manifest. The three categories differ in their primary file format,
+secondary copy, and key for detecting duplicates.</figcaption>
 </figure>
 <h2 data-number="4.2" id="the-three-template-fonds"><span
 class="header-section-number">4.2</span> The Three Template Fonds</h2>
@@ -960,18 +959,15 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 <span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>contacts <span class="op">=</span> read_contacts_fond()       <span class="co"># dict | None</span></span>
 <span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>datasets <span class="op">=</span> read_datasets_fond()       <span class="co"># dict | None</span></span>
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>all_fonds <span class="op">=</span> read_all_fonds()          <span class="co"># {&quot;bibliography&quot;: ..., &quot;contacts&quot;: ..., &quot;datasets&quot;: ...}</span></span></code></pre></div>
-<p>Each reader resolves the repository root from
-<code>pathlib.Path(__file__).resolve().parents[6]</code>, checks that
-the manifest and data files exist before touching them, and wraps the
-actual YAML parse in a
-<code>try/except (OSError, UnicodeDecodeError, yaml.YAMLError)</code>
-block. A missing path or a malformed file both degrade the same way — a
-logged warning and a <code>None</code> return — so the integration
-pipeline keeps going when a fond has not yet been populated by a
-parallel agent <span class="citation" data-cites="Taschuk2017ten">(<a
+<p>The readers look for public fonds in the installed package first,
+then in an exported project, and finally in the repository checkout.
+Each reader checks for a manifest and the required data files. If a file
+is missing or the reader cannot parse the YAML, it logs a warning and
+returns no result for that fond. The pipeline can then process the
+remaining fonds <span class="citation" data-cites="Taschuk2017ten">(<a
 href="index.html#ref-Taschuk2017ten" role="doc-biblioref">Taschuk and Wilson
-2017</a>)</span>. In the current run, 3 of 3 expected fonds were
-successfully loaded (see fig. <a href="manuscript__06_integration.html#fig:counts">5</a>).</p>
+2017</a>)</span>. In this run, the readers loaded 3 of 3 expected fonds
+(see fig. <a href="manuscript__06_integration.html#fig:counts">5</a>).</p>
 <h2 data-number="4.5" id="resilience-by-design"><span
 class="header-section-number">4.5</span> Resilience by Design</h2>
 <p>The fond layer enforces resilience at two levels. At the

@@ -828,163 +828,45 @@ mjx-container[display="true"] {
 <main id="main-content" tabindex="-1">
 <h1 data-number="3" id="methods"><span
 class="header-section-number">3</span> Methods</h1>
-<p>The <code>template/</code> architecture is deliberately bifurcated
-into a globally shared <code>infrastructure/</code> layer and
-project-specific <code>projects/</code> silos. This section describes
-the four core design patterns, the YAML-declared pipeline (17 stages;
-default full 10) pipeline that operationalizes them, and the AI
-collaboration model that distinguishes this system from conventional
-research templates.</p>
-<h2 data-number="3.1" id="the-two-layer-architecture"><span
-class="header-section-number">3.1</span> The Two-Layer Architecture</h2>
-<p>The repository is organized into two strictly separated layers:</p>
-<p><strong>Infrastructure Layer</strong> (<code>infrastructure/</code>):
-31 infrastructure subdirectories—28 of them independently-importable
-Python packages—comprising about 1399 modules and providing reusable
-services. Each importable package has its own <code>__init__.py</code>,
-<code>AGENTS.md</code>, and <code>README.md</code>, and exports a
-well-defined public API (the remaining subdirectories,
-e.g. <code>config/</code>, hold shared configuration). The
-infrastructure layer knows nothing about any specific project—it
-provides generic capabilities (logging, rendering, validation,
-steganography) that any project may consume.</p>
-<p><strong>Project Layer</strong> (<code>projects/</code>):
-Self-contained research workspaces. Each project directory contains:</p>
-<div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
-<thead>
-<tr>
-<th>Directory</th>
-<th>Purpose</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>manuscript/</code></td>
-<td>Markdown chapters and <code>config.yaml</code></td>
-</tr>
-<tr>
-<td><code>scripts/</code></td>
-<td>Thin orchestrator scripts (Stage 02)</td>
-</tr>
-<tr>
-<td><code>src/</code></td>
-<td>Project-specific Python modules</td>
-</tr>
-<tr>
-<td><code>tests/</code></td>
-<td>Project-specific test suite</td>
-</tr>
-<tr>
-<td><code>data/</code></td>
-<td>Input datasets and generated data</td>
-</tr>
-<tr>
-<td><code>output/</code></td>
-<td>Pipeline artifacts: PDF, figures, reports, logs</td>
-</tr>
-<tr>
-<td><code>docs/</code></td>
-<td>Project-specific architecture documentation</td>
-</tr>
-</tbody>
-</table></div>
-<p>The two layers communicate exclusively through Python imports and
-filesystem paths. No project modifies infrastructure code; no
-infrastructure module references a specific project by name (except via
-runtime project discovery).</p>
-<h2 data-number="3.2" id="the-standalone-project-paradigm"><span
-class="header-section-number">3.2</span> The Standalone Project
-Paradigm</h2>
-<p>Projects are designed to be completely self-contained. Adding a new
-project requires no changes to the infrastructure layer, no
-modifications to <code>pyproject.toml</code>, and no updates to the
-pipeline orchestrator. A project is automatically discovered if and only
-if it satisfies two conditions:</p>
-<ol type="1">
-<li>It exists as a subdirectory of <code>projects/</code>.</li>
-<li>It contains the file <code>manuscript/config.yaml</code>.</li>
-</ol>
-<p>This paradigm enables horizontal scaling: N researchers can maintain
-N independent projects within a single repository, sharing
-infrastructure without coupling. Each project declares its own testing
-tolerances, manuscript metadata, LLM review preferences, and rendering
-configuration in its <code>config.yaml</code>. The system currently
-hosts its public canonical exemplars under
-<code>projects/templates/</code>
-(<code>templates/template_active_inference</code>,
-<code>templates/template_advanced_literature_review</code>,
-<code>templates/template_autopoiesis</code>,
-<code>templates/template_autoresearch_project</code>,
-<code>templates/template_autoscientists</code>,
-<code>templates/template_code_project</code>,
-<code>templates/template_data_descriptor</code>,
-<code>templates/template_eda_notebook</code>,
-<code>templates/template_experiment_tree</code>,
-<code>templates/template_formal</code>,
-<code>templates/template_gold_refinement</code>,
-<code>templates/template_literature_meta_analysis</code>,
-<code>templates/template_madlib</code>,
-<code>templates/template_methods_paper</code>,
-<code>templates/template_newspaper</code>,
-<code>templates/template_pitch_deck</code>,
-<code>templates/template_pools_rules_tools</code>,
-<code>templates/template_prose_project</code>,
-<code>templates/template_redacted_report</code>,
-<code>templates/template_registered_report</code>,
-<code>templates/template_search_project</code>,
-<code>templates/template_sia</code>,
-<code>templates/template_storybook</code>,
-<code>templates/template_template</code>,
-<code>templates/template_textbook</code>), including this
-meta-manuscript at
-<code>projects/templates/template_template/</code>.</p>
-<h2 data-number="3.3" id="the-thin-orchestrator-pattern"><span
-class="header-section-number">3.3</span> The Thin Orchestrator
-Pattern</h2>
-<p>All scripts in <code>scripts/</code> (both infrastructure-level and
-project-level) follow the Thin Orchestrator pattern <span
-class="citation" data-cites="gamma1995design">(<a
-href="index.html#ref-gamma1995design" role="doc-biblioref">Gamma et al.
-1995</a>)</span>:</p>
-<ul>
-<li><strong>No domain logic</strong>: Scripts contain zero algorithmic
-implementation. They import functions from <code>src/</code> modules and
-wire them to infrastructure services.</li>
-<li><strong>Configuration-driven</strong>: Behavior is parameterized by
-<code>config.yaml</code>, not by hardcoded values.</li>
-<li><strong>Stateless</strong>: Scripts read inputs, call functions,
-write outputs. They maintain no persistent state between
-invocations.</li>
-<li><strong>Logged</strong>: Every significant action is logged via
-<code>infrastructure.core.logging.utils.get_logger</code>.</li>
-</ul>
-<p>This pattern ensures that all testable logic lives in
-<code>src/</code> where it is subject to the Zero-Mock testing policy,
-while scripts remain thin enough to be audited by visual inspection. The
-separation draws on the Mediator pattern from Gamma et al. <span
-class="citation" data-cites="gamma1995design">(<a
-href="index.html#ref-gamma1995design" role="doc-biblioref">Gamma et al.
-1995</a>)</span>, where scripts mediate between infrastructure services
-and project-specific code without implementing any logic of their
-own.</p>
-<p>To make this concrete, the following contrasts the anti-pattern with
-the correct pattern:</p>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># ANTI-PATTERN: domain logic embedded in script</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> calculate_average(data):          <span class="co"># ← never put computation here</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">sum</span>(data) <span class="op">/</span> <span class="bu">len</span>(data)</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> calculate_average([<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>])</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="co"># CORRECT PATTERN: script imports from src/ and only wires</span></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> projects.my_project.src.statistics <span class="im">import</span> calculate_average</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> calculate_average([<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>])  <span class="co"># ← scripts wire, never compute</span></span></code></pre></div>
-<p>The critical property is that <code>calculate_average</code> in the
-correct pattern lives in a testable <code>src/</code> module, is covered
-by the Zero-Mock test suite, and can be independently imported, tested,
-and reused—whereas the anti-pattern buries logic in a script that is
-invisible to coverage tools.</p>
+<h2 data-number="3.1" id="measuring-the-repository"><span
+class="header-section-number">3.1</span> Measuring the repository</h2>
+<p>The project keeps its analysis in <code>src/</code>, its tests in
+<code>tests/</code> and its narrative in <code>manuscript/</code>. The
+shared infrastructure runs the analysis and converts the manuscript into
+documents. To repeat a measurement, record the source revision and use
+its dependency lockfile. Keep the analysis output with the rendered copy
+so another reader can check which values the build used <span
+class="citation" data-cites="gentleman2007research">(<a
+href="index.html#ref-gentleman2007research" role="doc-biblioref">Gentleman and
+Temple Lang 2007</a>)</span>.</p>
+<p>The inventory first enumerates the immediate directories under
+<code>infrastructure/</code>, skipping names that start with a dot or
+underscore. It then checks each directory for <code>__init__.py</code>.
+Adding a configuration directory increases the first count. Adding the
+package marker increases the second. The <a
+href="manuscript__06_infrastructure_modules.html#infrastructure-module-reference">package
+list</a> makes the second count independently checkable.</p>
+<h2 data-number="3.2" id="from-analysis-to-a-document"><span
+class="header-section-number">3.2</span> From analysis to a
+document</h2>
+<p>The pipeline declares 17 stages in
+<code>infrastructure/core/pipeline/pipeline.yaml</code>. The runner
+selects 10 stages for a default full run and 8 for core mode.
+Dependencies determine the execution order. Core mode skips stages
+tagged for language models.</p>
+<p>The analysis writes the inventory to JSON and fills the manuscript’s
+named fields in a separate output directory. Each of the four figures
+has a panel manifest that tells the slide renderer how to split a large
+image. The plotting code uses a 16 point reference size for primary
+labels and a resolution of 200 dots per inch.</p>
+<h2 data-number="3.3" id="checking-the-result"><span
+class="header-section-number">3.3</span> Checking the result</h2>
+<p>The configured coverage floors are 60% for infrastructure and 90% for
+this project. To establish actual coverage, run the tests on the
+recorded revision and inspect the coverage report. Then compare the JSON
+counts to the abstract and check the labels on the rendered figures. A
+passing test of the counting rule alone cannot detect a clipped
+label.</p>
 </main>
 </body>
 </html>
