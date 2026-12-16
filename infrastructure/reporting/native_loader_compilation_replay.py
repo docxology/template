@@ -31,7 +31,7 @@ _FIELDS = frozenset(
 )
 
 
-def validate_compilation_data(
+def _validate_compilation_data(
     binding: dict[str, str],
     reader: SnapshotReader,
     *,
@@ -40,13 +40,15 @@ def validate_compilation_data(
     run_id: str,
     original_deadline: float,
     original_completion: float,
+    replay_deadline: float,
 ) -> tuple[dict[str, Any], bytes]:
     """Reconstruct actual compiler commands and every selected retained header."""
     from infrastructure.reporting.native_loader_replay import _bound
     from infrastructure.reporting.native_tool_replay import validate_native_tool_data
 
-    deadline = reader.native_operation.deadline if reader.native_operation is not None else original_deadline
-    remaining(deadline)
+    # The enclosing loader selected this live clock. The two original
+    # compiler invocations remain bound to the historical timestamps.
+    remaining(replay_deadline)
     raw = _bound(binding, reader).json_object()
     flags = list(FLAGS) + (["-mno-outline-atomics"] if raw.get("architecture") == "aarch64" else [])
     if (
@@ -125,7 +127,7 @@ def validate_compilation_data(
         raise ValueError("loader compilation omitted its exact Source body or full selected header cohort")
     names, physical_names, total = set(), set(), 0
     for row, entry in zip(headers, consumed[1:], strict=True):
-        remaining(deadline)
+        remaining(replay_deadline)
         if set(row) != {"observation", "compiler_paths", "artifact"}:
             raise ValueError("loader compiler header row has an unknown exact schema")
         observed = row["observation"]
