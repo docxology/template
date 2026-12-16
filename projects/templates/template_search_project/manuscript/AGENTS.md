@@ -12,7 +12,7 @@ Markdown source, LaTeX preamble, and bibliography for the literature-search manu
 | [`preamble.md`](preamble.md) | Shared LaTeX for PDF |
 | [`00_abstract.md`](00_abstract.md) … section files | Body |
 | [`99_references.md`](99_references.md) | Pointer to BibTeX |
-| [`S01_literature_review.md`](S01_literature_review.md) | Auto-composed deep-search supplement (`s_compose_literature_review.py`) |
+| [`S01_literature_review.md`](S01_literature_review.md) | Curated example using [archived records](../docs/deep_search_snapshot.md). New compositions write S02. |
 | [`references.bib`](references.bib) | Single-query pipeline / review |
 | [`references_deep.bib`](references_deep.bib) | Deep-search unified bibliography |
 
