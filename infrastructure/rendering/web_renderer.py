@@ -129,7 +129,7 @@ class WebRenderer:
                     self._write_favicon_file(output_file.parent)
                     # Per-section pages must receive the same reading-width and
                     # figure-detail styling as the combined publication page.
-                    self._embed_css(output_file)
+                    self._embed_css(output_file, link_color=self.config.link_color)
                     self._normalize_figure_paths_in_file(output_file)
                     self._enhance_accessibility(
                         output_file,
@@ -367,7 +367,7 @@ class WebRenderer:
             atomic_write_text_confined(output_dir, section_file, content, mode=mode)
             self._harden_mathjax_script(section_file, asset_mode=self.config.web_asset_mode)
             self._embed_favicon(section_file)
-            self._embed_css(section_file)
+            self._embed_css(section_file, link_color=self.config.link_color)
             self._normalize_figure_paths_in_file(section_file)
             self._enhance_accessibility(
                 section_file,
@@ -382,7 +382,7 @@ class WebRenderer:
             self._harden_mathjax_script(output_file, asset_mode=self.config.web_asset_mode)
             self._embed_favicon(output_file)
             self._write_favicon_file(output_file.parent)
-            self._embed_css(output_file)
+            self._embed_css(output_file, link_color=self.config.link_color)
             self._normalize_figure_paths_in_file(output_file)
             self._enhance_accessibility(
                 output_file,
@@ -548,5 +548,5 @@ class WebRenderer:
         web_postprocess.write_favicon_file(output_dir)
 
     @staticmethod
-    def _embed_css(html_file: Path) -> None:
-        web_postprocess.embed_css(html_file, Path(__file__).parent / "ide_style.css")
+    def _embed_css(html_file: Path, *, link_color: str | None = None) -> None:
+        web_postprocess.embed_css(html_file, Path(__file__).parent / "ide_style.css", link_color=link_color)
