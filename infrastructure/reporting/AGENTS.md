@@ -330,6 +330,7 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_format_scientific_pdf_observer.py` | Admitted scientific PDF occurrences and real portable source witness replay. |
 | `native_format_scope_replay.py` | Bind one complete configured suite and one fresh Current scope per original. |
 | `native_format_semantic_ast.py` | Bounded source-only Pandoc occurrence and scientific structure compilation. |
+| `native_format_semantic_equations.py` | Prove the default numbered-display transformation of a complete HTML edition. |
 | `native_format_semantic_original.py` | Retained pre-transform source semantics and independent survival obligations. |
 | `native_format_semantic_source.py` | Actual bounded source parsing for independent HTML semantic obligations. |
 | `native_format_tex_reference.py` | Bounded actual XeTeX references with explicit backend and dependency custody. |

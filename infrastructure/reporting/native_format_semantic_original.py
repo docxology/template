@@ -9,6 +9,11 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+from infrastructure.reporting.native_format_semantic_equations import (
+    CrossrefContext,
+    owns_numbered_displays,
+    prove_numbered_displays,
+)
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot
 
 from infrastructure.reporting.native_format_content_contracts import (
@@ -45,6 +50,7 @@ def inspect_original_source(
     projected: SemanticContentContract,
     *,
     web_comparison_ast: bytes | None = None,
+    crossref: CrossrefContext | None = None,
     html_registry: ArtifactSnapshot | None = None,
 ) -> dict[str, Any]:
     """Keep all original occurrences; check recognized semantic survival.
@@ -56,6 +62,17 @@ def inspect_original_source(
     """
     original = semantic_content_contract_from_ast(artifact_id, sources, original_ast, html_registry=html_registry)
     document = copy.deepcopy(json.loads(original_ast if web_comparison_ast is None else web_comparison_ast))
+
+    findings: list[dict[str, Any]] = []
+    equations: dict[str, str] = {}
+    if crossref is not None and web_comparison_ast is None and owns_numbered_displays(artifact_id, sources):
+        if artifact_id != projected.artifact_id:
+            raise ValueError("numbered display belongs to a different semantic artifact")
+        proof = prove_numbered_displays(document, sources, projected, crossref)
+        if proof is None:
+            findings.append({"code": "html.original.equation"})
+        else:
+            equations = proof
 
     def separate_citation_display(value: Any) -> None:
         if isinstance(value, dict):
@@ -71,7 +88,6 @@ def inspect_original_source(
     comparison = semantic_content_contract_from_ast(
         artifact_id, sources, json.dumps(document).encode(), html_registry=html_registry
     )
-    findings = []
     projected_blocks = [
         *[list(block.tokens) for block in projected.blocks],
         *[block["tokens"] for note in projected.footnote_sources for block in note["blocks"]],
@@ -98,6 +114,7 @@ def inspect_original_source(
     projected_math = [tex for _, tex in projected.mathematical_sources]
     cursor = 0
     for source_id, tex in original.mathematical_sources:
+        tex = equations.get(source_id, tex)
         position = next((i for i in range(cursor, len(projected_math)) if projected_math[i] == tex), None)
         if position is None:
             findings.append({"code": "html.original.math", "source_id": source_id})
@@ -242,6 +259,7 @@ def observe_original_source(
     deadline: float,
     run_id: str,
     web_comparison_ast: bytes | None = None,
+    crossref: CrossrefContext | None = None,
     html_registry: ArtifactSnapshot | None = None,
 ) -> tuple[SemanticContentContract, dict[str, Any]]:
     """Obtain an actual unfiltered pre-transform AST under the original deadline."""
@@ -269,6 +287,7 @@ def observe_original_source(
         ast,
         projected,
         web_comparison_ast=web_comparison_ast,
+        crossref=crossref,
         html_registry=html_registry,
     )
     bound = _bind_original(projected, ast, survival)
@@ -302,6 +321,7 @@ def replay_original_source(
     env: dict[str, str],
     deadline: float,
     web_comparison_ast: bytes | None = None,
+    crossref: CrossrefContext | None = None,
     html_registry: ArtifactSnapshot | None = None,
 ) -> SemanticContentContract:
     """Independently reparse original sources and all unsupported occurrences."""
@@ -334,6 +354,7 @@ def replay_original_source(
         ast.content,
         projected,
         web_comparison_ast=web_comparison_ast,
+        crossref=crossref,
         html_registry=html_registry,
     )
     _validate_survival_candidate_witness(raw.get("survival"), survival)
@@ -346,6 +367,7 @@ def replay_original_source(
             process["stdout"].encode(),
             projected,
             web_comparison_ast=web_comparison_ast,
+            crossref=crossref,
             html_registry=html_registry,
         )
         expected = copy.deepcopy(survival)
