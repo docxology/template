@@ -11,6 +11,7 @@ from infrastructure.rendering._pdf_combined_transmission import (
     _inject_toc_after_begin_transmission,
 )
 from infrastructure.rendering._pdf_latex_helpers import extract_preamble
+from infrastructure.rendering.config import _validated_link_color
 from infrastructure.rendering.latex_texttt import VERBATIM_WRAP_PREAMBLE
 from infrastructure.rendering._pdf_title_page import (
     generate_title_page_body,
@@ -26,6 +27,7 @@ def inject_latex_preamble(
     *,
     skip_title_page: bool = False,
     paper_frontmatter: bool = False,
+    link_color: str | None = None,
 ) -> str:
     """Extract preamble from preamble.md and config.yaml, inject before \\begin{document}."""
     preamble_file = manuscript_dir / "preamble.md"
@@ -110,6 +112,16 @@ def inject_latex_preamble(
         if preamble_content:
             combined_preamble += preamble_content + "\n\n"
         combined_preamble += VERBATIM_WRAP_PREAMBLE + "\n\n"
+        if link_color is not None:
+            # Apply last so Pandoc and manuscript preamble defaults agree. Leave
+            # authored text, labels and unrelated uses of named colors intact.
+            rgb = _validated_link_color(link_color)[1:]
+            logger.info("Applying project link color #%s after preamble defaults", rgb)
+            combined_preamble += (
+                "\\usepackage{xcolor}\n"
+                f"\\definecolor{{TemplateLinkColor}}{{HTML}}{{{rgb}}}\n"
+                "\\hypersetup{colorlinks=true,allcolors=TemplateLinkColor}\n\n"
+            )
         tex_content = tex_content[:begin_doc_idx] + combined_preamble + tex_content[begin_doc_idx:]
         begin_doc_idx += len(combined_preamble)
         logger.debug(f"✓ Inserted preamble ({len(combined_preamble)} chars) before \\begin{{document}}")

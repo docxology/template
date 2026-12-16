@@ -29,6 +29,13 @@ _FORMAT_TOGGLES = {
 }
 
 
+def _validated_link_color(value: object) -> str:
+    """Return a literal RGB value safe for both CSS and xcolor's HTML model."""
+    if not isinstance(value, str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", value):
+        raise ValueError('render.link_color must be a quoted six-digit RGB color such as "#174E82"')
+    return value.upper()
+
+
 def _strict_yaml_bool(value: Any, key: str) -> bool:
     """Return a YAML boolean, rejecting string truthiness traps."""
     if not isinstance(value, bool):
@@ -132,9 +139,14 @@ class RenderingConfig:
     enable_docx: bool = False
     enable_epub: bool = False
 
-    def __post_init__(self) -> None:
-        """Validate the opt-in slide contract independently of archive composition."""
+    # Shared by manuscript PDF and web output. None keeps each format's defaults.
+    link_color: str | None = None
 
+    def __post_init__(self) -> None:
+        """Validate rendering options before invoking external tools."""
+
+        if self.link_color is not None:
+            self.link_color = _validated_link_color(self.link_color)
         if self.web_asset_mode not in {"cdn", "local"}:
             raise ValueError("web_asset_mode must be cdn or local")
         if self.security_profile not in {"trusted-local", "untrusted"}:
@@ -299,6 +311,9 @@ class RenderingConfig:
             return base
         formats = render_block.get("formats") or {}
         overrides: dict[str, Any] = {}
+        if "link_color" in render_block:
+            # A bare # in YAML starts a comment and silently produces null.
+            overrides["link_color"] = _validated_link_color(render_block["link_color"])
         if isinstance(formats, dict):
             for yaml_key, (attr, env_var) in _FORMAT_TOGGLES.items():
                 if yaml_key in formats:
