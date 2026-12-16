@@ -553,7 +553,7 @@ def test_injection_retains_exact_inputs_for_native_hydration(tmp_path: Path) -> 
     from infrastructure.rendering.manuscript_hydration_replay import SharedHydrationWriter, require_shared_hydration
 
     source = Path(__file__).resolve().parents[1]
-    project = tmp_path.resolve() / "templates" / source.name
+    project = tmp_path.resolve() / "templates" / "renamed_review"
     (project / "scripts").mkdir(parents=True)
     shutil.copy2(source / "pyproject.toml", project)
     for name in ("05_inject_variables.py", "_bootstrap.py"):
@@ -574,7 +574,7 @@ def test_injection_retains_exact_inputs_for_native_hydration(tmp_path: Path) -> 
 
     def invoke(*args: str, failure: str = "") -> None:
         result = run_bounded_subprocess(
-            [sys.executable, "-IB", str(project / "scripts/05_inject_variables.py"), "--project", source.name, *args],
+            [sys.executable, "-IB", str(project / "scripts/05_inject_variables.py"), "--project", project.name, *args],
             cwd=project,
             env=build_bounded_env(),
             timeout=60,
@@ -606,6 +606,18 @@ def test_injection_retains_exact_inputs_for_native_hydration(tmp_path: Path) -> 
     assert saved == (retained.read_bytes(), rendered.read_bytes())
 
     section.write_text("{{SEARCH_TERM}}\n", encoding="utf-8")
+    manifest = rendered.parent / "hydration_manifest.json"
+    ownership = manifest.read_bytes()
+    previous = output / "prior_data"
+    data.rename(previous)
+    data.write_bytes(b"occupied")
+    for args in (("--dry-run",), ()):
+        invoke(*args, failure="require a data directory")
+        assert data.read_bytes() == b"occupied"
+        assert rendered.read_bytes() == saved[1]
+        assert manifest.read_bytes() == ownership
+    data.unlink()
+    previous.rename(data)
     outside = tmp_path / "outside.json"
     outside.write_bytes(b"untouched")
     retained.unlink()
