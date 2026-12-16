@@ -472,17 +472,64 @@ jobs:
           path: ${{ steps.export_prepare.outputs.upload_path }}
           if-no-files-found: error
           retention-days: 1
-      - name: Actual same artifact download
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          artifact-ids: ${{ steps.export_upload.outputs.artifact-id }}
-          path: output/readiness/sandbox-download
-      - name: Independently verify actual API and retrieved bytes
+      # The official downloader lists run artifacts before selecting the ID.
+      # A just-finalized upload can still be absent from that listing.
+      - name: Verify the exact Root export is visible in this run
+        timeout-minutes: 2
         env:
           UPLOAD_OUTPUTS: ${{ toJSON(steps.export_upload.outputs) }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          output/runtime-envs/3.14/bin/python -c 'import os;from pathlib import Path;Path("output/readiness/export-upload-outputs.json").write_text(os.environ["UPLOAD_OUTPUTS"])'
+          output/runtime-envs/3.14/bin/python -IB - <<'PYTHON'
+          import json, os, re, subprocess, time
+          from pathlib import Path
+
+          raw = os.environ["UPLOAD_OUTPUTS"]
+          with Path("output/readiness/export-upload-outputs.json").open("x") as output:
+              output.write(raw)
+          upload = json.loads(raw)
+          artifact_id = upload["artifact-id"]
+          digest = upload["artifact-digest"]
+          if not re.fullmatch(r"[1-9][0-9]{0,18}", artifact_id) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+              raise ValueError("Invalid Root export upload ID or digest")
+          if os.path.lexists("output/readiness/sandbox-download"):
+              raise ValueError("Root export download directory already exists")
+          run = int(os.environ["GITHUB_RUN_ID"])
+          repo = int(os.environ["GITHUB_REPOSITORY_ID"])
+          endpoint = f'repos/{os.environ["GITHUB_REPOSITORY"]}/actions/runs/{run}/artifacts'
+          for delay in (0, 1, 2, 4, 8, 16):
+              time.sleep(delay)
+              listing = json.loads(subprocess.check_output(
+                  ["gh", "api", "--hostname", "github.com", endpoint + "?name=root-candidate-export&per_page=100"],
+                  timeout=12,
+              ))
+              rows = listing["artifacts"]
+              if rows == [] and listing["total_count"] == 0:
+                  continue
+              if not isinstance(rows, list) or len(rows) != 1 or listing["total_count"] != 1:
+                  raise ValueError("Ambiguous Root export listing")
+              row = rows[0]
+              source = row["workflow_run"]
+              if (row["id"] != int(artifact_id) or row["name"] != "root-candidate-export"
+                      or row["expired"] is not False or row["digest"] != "sha256:" + digest
+                      or source["id"] != run or source["head_sha"] != os.environ["GITHUB_SHA"]
+                      or source["repository_id"] != repo or source["head_repository_id"] != repo):
+                  raise ValueError("Root export metadata differs from the original upload or source")
+              break
+          else:
+              raise TimeoutError("Root export was never visible in its original run")
+          PYTHON
+      - name: Actual same artifact download
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          artifact-ids: ${{ steps.export_upload.outputs.artifact-id }}
+          digest-mismatch: error
+          path: output/readiness/sandbox-download
+      - name: Independently verify actual API and retrieved bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
           output/runtime-envs/3.14/bin/python -m infrastructure.project.public_acceptance_auxiliary_cli \
             --emit-transfer --export-receipt output/readiness/installed/receipt.json \
             --upload-outputs output/readiness/export-upload-outputs.json \
@@ -1395,6 +1442,7 @@ jobs:
           repo-root: ${{ github.workspace }}
           directory: ${{ github.workspace }}/output/readiness/failed-native-transport
           kind: failed-native
+          cell: ${{ matrix.cell }}
           # Failure evidence, not a primary acceptance index. Every one of this
           # workflow's 31 failures retained its transport and then expired after
           # one day before anyone read it, so the refusal that blocks every
