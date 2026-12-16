@@ -3,11 +3,11 @@
   "projects": {
     "template_active_inference": {
       "coverage_pct": "91.14 %",
-      "source_hash": "a2a5aa71d6d5045a5b6d8320033468a800f3076df5ff091e93100939cb0a1aa0"
+      "source_hash": "eea3935f21de3174928b1efb90a1e374ea0a9a494420793b294ca6eea6f957cd"
     },
     "template_advanced_literature_review": {
-      "coverage_pct": "94.12 %",
-      "source_hash": "6bebe48e76669e23e022ed8fa2980eb997c16610d1a1c3aa661bc1b5cb1fc1bf"
+      "coverage_pct": "94.31 %",
+      "source_hash": "7e5cd59c5917f3a25ff640ca4506ccfa17430dc015437c50de83e7065949b970"
     },
     "template_autopoiesis": {
       "coverage_pct": "91.43 %",
@@ -46,8 +46,8 @@
       "source_hash": "30b1b8529d02ccd17ea76bb44053b5be302955115f05442ea2c366811b70afcc"
     },
     "template_literature_meta_analysis": {
-      "coverage_pct": "95.48 %",
-      "source_hash": "e2678123d3ebfdbe7465a881bcc8011a09200b658622f2a53468633b6ffe8701"
+      "coverage_pct": "95.50 %",
+      "source_hash": "244fa6a2c250957a1a9d729666f03318c5512c51f17722286a64b5490905c174"
     },
     "template_madlib": {
       "coverage_pct": "99.11 %",
@@ -63,11 +63,11 @@
     },
     "template_pitch_deck": {
       "coverage_pct": "96.43 %",
-      "source_hash": "15932760a07263969108c6ea16b793f8ef683cd88725e1e11c4bb01da3417134"
+      "source_hash": "89d21c86ae16784798a2b6fa63a8fd7db6e924d4db1dba82642f5cdd70b36a9d"
     },
     "template_pools_rules_tools": {
       "coverage_pct": "94.67 %",
-      "source_hash": "5b6fca96fddec98f6918b41a698cdcd26029a1d804704d431eb60815c3af59b0"
+      "source_hash": "4485db6aa3f357bd436ce325c9f0a6496e919861ccad1f757746df493af90169"
     },
     "template_prose_project": {
       "coverage_pct": "91.67 %",
@@ -83,7 +83,7 @@
     },
     "template_search_project": {
       "coverage_pct": "92.00 %",
-      "source_hash": "922a5718ec189678a29e30669369f5d0801bcc324529378447705b0c2166c742"
+      "source_hash": "b37e65219cea1bae634ffcf33eec97265c1f36c7508074837593e117e6c95f1c"
     },
     "template_sia": {
       "coverage_pct": "92.72 %",
@@ -94,8 +94,8 @@
       "source_hash": "2564bf31052113369843218a469e65a35d03279317b333c2205755fe59bafaa7"
     },
     "template_template": {
-      "coverage_pct": "95.78 %",
-      "source_hash": "aa173b6a1b6b567371172c6d9f894c6fbd2ef615ffeefdf2e7298fb29b36b17a"
+      "coverage_pct": "95.12 %",
+      "source_hash": "a5399b22da9dfb7080651a9264d1872adf6b19fba5c3cd9e534935a6d73ec9af"
     },
     "template_textbook": {
       "coverage_pct": "96.07 %",
@@ -103,7 +103,7 @@
     }
   },
   "schema_version": 5,
-  "source_commit": "dacea2aad0227cc4d498c9e8f71fb39fa3550568",
+  "source_commit": "ad853a718b5b17bf84f19a07e9c479d030ba1774",
   "source_inventory_mode": "tracked-and-nonignored-coverage-inputs-v3",
   "source_tree_identity": {
     "algorithm": "sha256",
@@ -205,8 +205,8 @@
       }
     },
     "projects": {
-      "template_active_inference": "a2a5aa71d6d5045a5b6d8320033468a800f3076df5ff091e93100939cb0a1aa0",
-      "template_advanced_literature_review": "6bebe48e76669e23e022ed8fa2980eb997c16610d1a1c3aa661bc1b5cb1fc1bf",
+      "template_active_inference": "eea3935f21de3174928b1efb90a1e374ea0a9a494420793b294ca6eea6f957cd",
+      "template_advanced_literature_review": "7e5cd59c5917f3a25ff640ca4506ccfa17430dc015437c50de83e7065949b970",
       "template_autopoiesis": "83ba261ea5aa979d7936e89028224d7f8b841f35025aed4745b8206dd36a2cc2",
       "template_autoresearch_project": "7e2667e772b4e35290c7db2b1bf15896e1b2155135a218ff06ce68f283f3174e",
       "template_autoscientists": "bfdacf52d00acd9dce0315cf7be8c16e333eedc1d265903cd3c83084065d08b6",
@@ -216,19 +216,19 @@
       "template_experiment_tree": "8883e2a268460fedaa0aa8ebf9153e8cf6ec9b9d38479b8c7739e78961ab2d12",
       "template_formal": "b428fd96c30898d274cee78edb347c6bc9a94ecebc2efaf09ccb789f8e7c8cf6",
       "template_gold_refinement": "30b1b8529d02ccd17ea76bb44053b5be302955115f05442ea2c366811b70afcc",
-      "template_literature_meta_analysis": "e2678123d3ebfdbe7465a881bcc8011a09200b658622f2a53468633b6ffe8701",
+      "template_literature_meta_analysis": "244fa6a2c250957a1a9d729666f03318c5512c51f17722286a64b5490905c174",
       "template_madlib": "35367434c87fe285562ceaf05faeffd2088470602482d5284a3fdfa6c610024a",
       "template_methods_paper": "78e54edbcd45ec060798c579d5ad141325d433db42fe7c8756e38c3d40312ada",
       "template_newspaper": "d61013a68f8c70a950f203af1994b4b7d3ade5d21188dbd6d4e118040cd88004",
-      "template_pitch_deck": "15932760a07263969108c6ea16b793f8ef683cd88725e1e11c4bb01da3417134",
-      "template_pools_rules_tools": "5b6fca96fddec98f6918b41a698cdcd26029a1d804704d431eb60815c3af59b0",
+      "template_pitch_deck": "89d21c86ae16784798a2b6fa63a8fd7db6e924d4db1dba82642f5cdd70b36a9d",
+      "template_pools_rules_tools": "4485db6aa3f357bd436ce325c9f0a6496e919861ccad1f757746df493af90169",
       "template_prose_project": "492a7090331852f0e7ed59e431d2f9bced032804d92c6689fe0897ea260e2641",
       "template_redacted_report": "78069f00d07e88bcbb00d2053a6eef7b41e36bfe9cea91f2fad45a0598730305",
       "template_registered_report": "099002139bdc96986dad4e3144d292e923757bc03d5e5ad29e40314f2980dab6",
-      "template_search_project": "922a5718ec189678a29e30669369f5d0801bcc324529378447705b0c2166c742",
+      "template_search_project": "b37e65219cea1bae634ffcf33eec97265c1f36c7508074837593e117e6c95f1c",
       "template_sia": "9cc8e11f4f714be3f488a4ff3d0bbf09be5dba3e7e87534a7b3fca80b9cc5e89",
       "template_storybook": "2564bf31052113369843218a469e65a35d03279317b333c2205755fe59bafaa7",
-      "template_template": "aa173b6a1b6b567371172c6d9f894c6fbd2ef615ffeefdf2e7298fb29b36b17a",
+      "template_template": "a5399b22da9dfb7080651a9264d1872adf6b19fba5c3cd9e534935a6d73ec9af",
       "template_textbook": "86648ccad1e438ce571785e0dac81143782724dea5b9b87946a1ae5e34ef4b0c"
     }
   }
