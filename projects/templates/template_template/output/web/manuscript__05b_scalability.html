@@ -839,7 +839,7 @@ interactive menu.</p>
 <p>We have validated scaling with 25 canonical exemplars under
 <code>projects/templates/</code>—always present for onboarding and
 tooling—and with this manuscript from
-<code>projects/templates/template_template</code> (155 tests) as a
+<code>projects/templates/template_template</code> (159 tests) as a
 git-tracked public exemplar in the same automated discovery menus.</p>
 <p>Canonical trio:</p>
 <ul>
@@ -853,25 +853,27 @@ manuscript emphasizing narrative structure and bibliography discipline,
 with 165 discovered tests and the same declared project-source floor;
 tests exercise rendering and Markdown integrity without heavyweight
 numerics.</li>
-<li><strong><code>template_autoresearch_project</code></strong>:
-AutoResearch readiness workflow — bounded ML task loop (deterministic
-MNIST run), plan validation (<code>infrastructure.autoresearch</code>),
-evidence-registry reports, and manuscript hydration; its own scripts
-(<code>run_autoresearch_loop.py</code>,
-<code>z_generate_manuscript_variables.py</code>) stay thin over
-<code>src/</code> logic.
-<strong><code>template_search_project</code></strong> exercises
-literature-search workflows (remote corpus JSON fusion,
-<code>y_generate_search_figures.py</code>, review reports).</li>
+<li><strong><code>template_autoresearch_project</code></strong> runs a
+bounded, deterministic MNIST loop, checks the plan with
+<code>infrastructure.autoresearch</code>, records evidence and fills the
+manuscript with results. The scripts
+<code>run_autoresearch_loop.py</code> and
+<code>z_generate_manuscript_variables.py</code> call the implementation
+in <code>src/</code>.</li>
 </ul>
+<p>A separate example,
+<strong><code>template_search_project</code></strong>, combines
+literature records from corpus JSON files, draws figures with
+<code>y_generate_search_figures.py</code> and produces review
+reports.</p>
 <p>Meta manuscript
 (<strong><code>projects/templates/template_template</code></strong>)
 analyzes the repository via <code>src/template_template/</code>
 introspection metrics; it now lives alongside the other public exemplars
 under <code>projects/templates/</code>.</p>
 <p>These workspaces share no project-level code—only Layer 1 (31
-infrastructure subdirectories, ~1393 Python files)—validating insulation
-between domain repos and reusable services.</p>
+infrastructure subdirectories, about 1399 Python files)—validating
+insulation between domain repos and reusable services.</p>
 <h3 data-number="5.2.1" id="multi-project-orchestration"><span
 class="header-section-number">5.2.1</span> Multi-Project
 Orchestration</h3>
@@ -887,54 +889,47 @@ visibility without requiring any project-specific reporting code.</p>
 <h3 data-number="5.2.2" id="scaling-metrics"><span
 class="header-section-number">5.2.2</span> Scaling Metrics</h3>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
-<colgroup>
-<col style="width: 12%" />
-<col style="width: 25%" />
-<col style="width: 41%" />
-<col style="width: 19%" />
-</colgroup>
 <thead>
 <tr>
-<th>Metric</th>
-<th style="text-align: center;"><code>template_code_project</code></th>
-<th style="text-align: center;"><code>template_prose_project</code></th>
-<th
-style="text-align: center;"><code>template_autoresearch_project</code></th>
+<th style="text-align: left;">Metric</th>
+<th style="text-align: center;">Code</th>
+<th style="text-align: center;">Prose</th>
+<th style="text-align: center;">AutoResearch</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Source modules</td>
+<td style="text-align: left;">Source modules</td>
 <td style="text-align: center;">25</td>
 <td style="text-align: center;">8</td>
 <td style="text-align: center;">61</td>
 </tr>
 <tr>
-<td>Test files</td>
+<td style="text-align: left;">Test files</td>
 <td style="text-align: center;">16</td>
 <td style="text-align: center;">13</td>
 <td style="text-align: center;">22</td>
 </tr>
 <tr>
-<td>Test count</td>
+<td style="text-align: left;">Test count</td>
 <td style="text-align: center;">260</td>
 <td style="text-align: center;">165</td>
 <td style="text-align: center;">313</td>
 </tr>
 <tr>
-<td>Manuscript chapters</td>
+<td style="text-align: left;">Manuscript chapters</td>
 <td style="text-align: center;">9</td>
 <td style="text-align: center;">8</td>
 <td style="text-align: center;">6</td>
 </tr>
 <tr>
-<td>Analysis scripts</td>
+<td style="text-align: left;">Analysis scripts</td>
 <td style="text-align: center;">9</td>
 <td style="text-align: center;">5</td>
 <td style="text-align: center;">5</td>
 </tr>
 <tr>
-<td>Figures (auto-generated)</td>
+<td style="text-align: left;">Figures (auto-generated)</td>
 <td style="text-align: center;">9</td>
 <td style="text-align: center;">5</td>
 <td style="text-align: center;">27</td>
