@@ -8,6 +8,7 @@ from pathlib import Path
 from infrastructure.core.logging import DiagnosticEvent, DiagnosticSeverity
 from infrastructure.core.logging.utils import get_logger
 from infrastructure.rendering._pandoc_filters import CROSS_REFERENCE_KEY_PREFIXES
+from infrastructure.validation.content.formalism_labels import formalism_targets
 from infrastructure.validation.content.diagnostic_codes import BibtexCode
 from infrastructure.validation.content.markdown_strip import strip_code_and_math
 from infrastructure.validation.content.validator_pitfalls import NON_RENDERED_MANUSCRIPT_FILES
@@ -77,11 +78,13 @@ def validate_citations(
 
     bib_label = bib_names[0] if len(bib_names) == 1 else ", ".join(bib_names)
 
-    for path in md_paths:
-        path_obj = Path(path)
-        if not include_documentation and path_obj.name in NON_RENDERED_MANUSCRIPT_FILES:
-            continue
-        text = path_obj.read_text(encoding="utf-8")
+    chapters = {
+        Path(path): Path(path).read_text(encoding="utf-8")
+        for path in md_paths
+        if include_documentation or Path(path).name not in NON_RENDERED_MANUSCRIPT_FILES
+    }
+    targets = formalism_targets(chapters)
+    for path_obj, text in chapters.items():
         try:
             rel: str | Path = path_obj.relative_to(repo_root_path)
         except ValueError:
@@ -92,7 +95,7 @@ def validate_citations(
         seen_in_file: set[str] = set()
         for m in CITE_KEY_PATTERN.finditer(prose):
             key = m.group(1)
-            if key in known_keys or key in seen_in_file:
+            if key in known_keys or key in targets or key in seen_in_file:
                 continue
             if key.startswith(CROSSREF_PREFIXES):
                 continue
