@@ -254,11 +254,11 @@
         },
         "docx": {
           "files": 2,
-          "size_bytes": 1416496
+          "size_bytes": 1416495
         },
         "epub": {
           "files": 1,
-          "size_bytes": 1522106
+          "size_bytes": 1522107
         },
         "figures": {
           "files": 130,
@@ -294,11 +294,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-16T14:59:56Z",
+  "timestamp": "2026-12-15T19:10:08Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "a6ee649052f743dd5c00805ce8146f0f6df878a63cdbf3c3090d4c2b8945fcca",
+      "sha256": "0e3df2ea0d9dab471ca901efe37b1be0e318127e9ab7741d09d9d147c5b226e7",
       "size_bytes": 68522
     },
     "combined_manuscript": {
@@ -614,15 +614,15 @@
       },
       "output": {
         "file_count": 194,
-        "sha256": "25b440231d8ebafc157b5401393cb18f323c8750a8fdd2c421796c64bffbebe1"
+        "sha256": "42ea217aa9e096bab2be5152dcc288ec96a6cf421f35dbfe7ce9ebc24f2ef040"
       },
       "source": {
         "file_count": 94,
         "sha256": "8f6518bf134f4338ebfd43447b1b6d74dddb0fec8b4125e10ecbc963b177a10d"
       },
       "stage": {
-        "file_count": 1795,
-        "sha256": "94a981215f65ea723557299a2786fc5ebef845d52f7365b3815e941e2f8cbb08"
+        "file_count": 1796,
+        "sha256": "506f5a3f6882e22a53af7b4d26df12700b764a786045db7bda4914372ecf792c"
       }
     },
     "project": "templates/template_textbook",
