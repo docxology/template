@@ -20,7 +20,7 @@ from typing import Any
 from infrastructure.core.files.secure_write import read_bytes_confined
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.reporting.native_format_acceptance_contracts import (
-    native_deadline_guard,
+    native_shaping_deadline,
 )
 
 _TOKEN = object()
@@ -243,7 +243,7 @@ class SourceHTMLShaper:
         blob = face = font = buffer = None
         original: BaseException | None = None
         try:
-            with native_deadline_guard(deadline):
+            with native_shaping_deadline(deadline):
                 storage = ctypes.create_string_buffer(font_bytes)
                 blob = library.hb_blob_create(storage, len(font_bytes), 0, None, None)
                 face = library.hb_face_create(blob, face_index) if blob else None

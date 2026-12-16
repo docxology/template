@@ -10,6 +10,7 @@ import signal
 import threading
 import time
 from contextlib import contextmanager
+from contextvars import ContextVar
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -90,7 +91,8 @@ def native_deadline_guard(deadline: float) -> Iterator[None]:
         raise NativeDeadlineUnavailable("native admission/finalization requires a POSIX main-thread deadline")
     previous_handler = signal.getsignal(signal.SIGALRM)
     previous_timer = signal.getitimer(signal.ITIMER_REAL)
-    if any(previous_timer):
+    owner = _NATIVE_ALARM.get()
+    if any(previous_timer) or (owner is not None and owner.active):
         raise NativeDeadlineUnavailable("an active caller-owned real-time timer prevents independent native admission")
     remaining = deadline - time.monotonic()
     if remaining <= 0:
@@ -105,11 +107,68 @@ def native_deadline_guard(deadline: float) -> Iterator[None]:
             signal.setitimer(signal.ITIMER_REAL, remaining)
         except (OverflowError, OSError, ValueError) as error:
             raise ValueError("native deadline cannot be represented by the selected operating system timer") from error
-        yield
+        alarm = _NativeAlarm(os.getpid(), deadline, expired, time.monotonic() + remaining)
+        token = _NATIVE_ALARM.set(alarm)
+        try:
+            yield
+        finally:
+            alarm.active = False
+            _NATIVE_ALARM.reset(token)
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
         signal.signal(signal.SIGALRM, previous_handler)
         signal.setitimer(signal.ITIMER_REAL, *previous_timer)
+
+
+# Only the shaper may join a surrounding native observation. A generic
+# admission must always acquire an independent, previously unused timer.
+@dataclass
+class _NativeAlarm:
+    pid: int
+    deadline: float
+    handler: object
+    latest: float
+    active: bool = True
+
+
+_NATIVE_ALARM: ContextVar[_NativeAlarm | None] = ContextVar("native_alarm", default=None)
+
+
+@contextmanager
+def native_shaping_deadline(deadline: float) -> Iterator[None]:
+    """Use the existing whole-operation alarm for contextual font runs."""
+    owner = _NATIVE_ALARM.get()
+    if owner is None:
+        with native_deadline_guard(deadline):
+            yield
+        return
+
+    def verify() -> None:
+        now = time.monotonic()
+        if now >= owner.deadline:
+            raise NativeDeadlineExpired("original native shaping deadline expired")
+        if (
+            not owner.active
+            or owner.pid != os.getpid()
+            or threading.current_thread() is not threading.main_thread()
+            or deadline != owner.deadline
+            or signal.getsignal(signal.SIGALRM) is not owner.handler
+        ):
+            raise NativeDeadlineUnavailable("font shaping requires the original native timer owner")
+        remaining, interval = signal.getitimer(signal.ITIMER_REAL)
+        # Bracket the kernel sample. Timer resolution differs across the
+        # supported hosts. The absolute monotonic deadline stays unchanged.
+        if (
+            remaining <= 0
+            or interval != 0
+            or now + remaining > owner.latest + 0.01
+            or time.monotonic() + remaining < deadline - 0.01
+        ):
+            raise NativeDeadlineUnavailable("font shaping requires the original active one-shot timer")
+
+    verify()
+    yield
+    verify()
 
 
 SOURCE_RENDER_ENV_NAMES = frozenset(
