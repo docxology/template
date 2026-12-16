@@ -160,6 +160,7 @@ class RenderSlidesConfig(TypedDict, total=False):
 class RenderConfig(TypedDict, total=False):
     """YAML schema for the ``render:`` section of config.yaml."""
 
+    link_color: str
     formats: RenderFormatsConfig
     slides: RenderSlidesConfig
 
@@ -278,6 +279,13 @@ def generate_manuscript_config_schema(
         "render": {
             "type": "object",
             "properties": {
+                "link_color": {
+                    "type": "string",
+                    "minLength": 7,
+                    "maxLength": 7,
+                    "pattern": "^#[0-9A-Fa-f]{6}$",
+                    "description": "Quoted RGB color shared by manuscript PDF and HTML links",
+                },
                 "formats": {
                     "type": "object",
                     "properties": {

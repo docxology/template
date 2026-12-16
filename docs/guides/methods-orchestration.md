@@ -107,6 +107,36 @@ PDF/UA evidence.
 - Treat the methods plan as a traceability map: method prose → declared stages
   → generated figures/claims → evidence and artifact reports → rendered output.
 
+### Make competing predictions testable
+
+Give each condition a stable row ID and reuse it in the analysis records.
+Use the [manuscript table syntax](manuscript-semantics.md#4-tables) for
+cross-references and keep the row IDs as plain text.
+This example compares two proposed keys for a file parser's cache.
+
+```markdown
+For each row in [@tbl:cache_keys], start with an empty cache and parse
+file A once. Count parser calls on the next request only. Assume no
+eviction or separate invalidation. Each miss calls the parser once.
+
+| ID | Next request                  | Path key | Byte key |
+|----|-------------------------------|---------:|---------:|
+| C0 | Same path, same bytes         |        0 |        0 |
+| C1 | New path, same bytes          |        1 |        0 |
+| C2 | Same path, different bytes    |        0 |        1 |
+: Predicted parser calls by cache key. {#tbl:cache_keys}
+
+C0 is a negative control. If it triggers a parse, check the setup before
+interpreting C1 and C2. A call in C1 alone favors a path key. A call in
+C2 alone favors a key based on file contents. Calls in both or neither
+conflict with both predictions. These counts cannot establish a speedup.
+```
+
+Keep predictions separate from observations. When reporting results,
+generate the observed cells from records keyed by ID and flag missing
+records explicitly. An absent record for C0 cannot confirm its
+predicted count of zero.
+
 ## Publication Gate
 
 A project is not methods-ready when any of these conditions holds:

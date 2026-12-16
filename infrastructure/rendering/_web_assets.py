@@ -14,6 +14,7 @@ from infrastructure.rendering._html_attributes import (
     remove_html_attribute_assignment,
     remove_unquoted_whitespace_only_lines,
 )
+from infrastructure.rendering.config import _validated_link_color
 from infrastructure.rendering._web_io import write_if_changed
 from infrastructure.core.files.secure_write import read_text_confined
 from infrastructure.rendering._shared_web_fonts import shared_web_font_script
@@ -335,13 +336,18 @@ def write_favicon_file(output_dir: Path) -> None:
         logger.warning("Failed to write favicon.ico: %s", exc)
 
 
-def embed_css(html_file: Path, css_file: Path) -> None:
+def embed_css(html_file: Path, css_file: Path, *, link_color: str | None = None) -> None:
     """Embed the shared design tokens and renderer CSS into ``html_file``."""
     try:
         if not css_file.exists():
             logger.warning("CSS file not found: %s, skipping CSS embedding", css_file)
             return
         css_content = SHARED_DESIGN_TOKENS_CSS + "\n" + css_file.read_text(encoding="utf-8")
+        if link_color is not None:
+            # Match the renderer's selectors. The higher-specificity skip-link
+            # rules keep their own contrast, and focus outlines remain intact.
+            color = _validated_link_color(link_color)
+            css_content += f"\na, a:visited, .toc a, #TOC a {{ color: {color}; }}\n"
         content = read_text_confined(html_file.parent, html_file, max_bytes=64 * 1024 * 1024)
         if "</head>" not in content and "<head>" not in content:
             logger.warning("Could not find <head> tag in HTML, CSS not embedded")
