@@ -44,7 +44,7 @@
     },
     {
       "rendered_path": "output/manuscript/06_reproducibility.md",
-      "rendered_sha256": "88ccaf37aa16b0e389e82bb405d0eeb393f96bf10ed251813ff17ce6dbe4d997",
+      "rendered_sha256": "49b7e23378664d782a166ea712d79fc90a39000192efe9ff8c0c74fa52cf67d4",
       "source_path": "manuscript/06_reproducibility.md",
       "source_sha256": "9160d7cf011ca7feb015ae49daa17536ef93d6bf359e887d27dc357499d4d0dc"
     },
@@ -76,23 +76,23 @@
   "evidence_files": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "8f10cf4f2b67a6aed647113f55914c982211ec801b1e26352b7d0e865feb8b60",
+      "sha256": "9d77c64368bce92769149cfe89d4541cf75dea15cafe5d12af0bae11eb62e3b0",
       "size_bytes": 24134
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
-      "sha256": "7158fa04075229c8b48348849b2528378ea9672fbd0a3ee009a61d261da84a37",
+      "sha256": "38607f409d24df4f75b7056104610325444360b895f1fb97f38044e1e3526590",
       "size_bytes": 106867
     },
     "composition_manifest": {
       "path": "output/reports/manuscript_composition.json",
-      "sha256": "1e5c8557d6df3695ddb85d6445c91838c36a10f3be2a8316548cb51f14027fec",
+      "sha256": "5d6d361c6c56b1da05b493e1c276696c26c34632246d7eb55790116207255b88",
       "size_bytes": 2942
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "29e93162cdb2b30f8edb15caa81a394d3bed7a19619d793b8fdac4e5133c422e",
-      "size_bytes": 13003
+      "sha256": "9d784d5b8e612cf0d4ee8c1fee829aac579e1066d6c0244c263858cf9d7c38f6",
+      "size_bytes": 13002
     }
   },
   "evidence_mode": "validated-co-snapshot-fingerprint-bridge",
@@ -103,7 +103,7 @@
     },
     "output": {
       "file_count": 74,
-      "sha256": "9d7cf361b135d3d4820b9638790ec3ccf1256890f6abc4b4105c8dc32ee2c0d8"
+      "sha256": "568741ceb798d174c9fba91250f18169f3a942fbc1847fb1dbdd24b17251ab54"
     },
     "source": {
       "file_count": 46,
@@ -111,7 +111,7 @@
     },
     "stage": {
       "file_count": 1795,
-      "sha256": "9a56fea98b961aa0f91be554da73ce36e0aae12c435b6d1868a411acec036ce5"
+      "sha256": "94a981215f65ea723557299a2786fc5ebef845d52f7365b3815e941e2f8cbb08"
     }
   },
   "project": "templates/template_gold_refinement",
