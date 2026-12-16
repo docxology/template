@@ -14,7 +14,7 @@ from typing import Any
 from infrastructure.core.files.secure_write import atomic_write_text_confined, read_bytes_confined
 from infrastructure.publishing.release_plan import (
     MAX_BYTES,
-    _prepare,
+    _checked_release_bytes,
     canonical,
     check_release_plan,
     git,
@@ -42,10 +42,7 @@ def apply_release_plan(root: Path, plan: dict[str, Any], *, reviewed_sha256: str
     journal = journal.absolute()
     if sha256(canonical(plan)) != reviewed_sha256:
         raise ValueError("release plan does not match the explicitly reviewed SHA256")
-    check_release_plan(root, plan)
-    actual, after = _prepare(root, plan["root_after"], plan["root_before"], release_kind=plan["release_kind"])
-    if actual != plan:
-        raise ValueError("release plan changed before application")
+    after = _checked_release_bytes(root, plan)
     if journal.is_relative_to(root) or journal.exists() or journal.is_symlink():
         raise ValueError("release journal must be fresh and outside the checkout")
     if journal.parent.resolve(strict=True) != journal.parent:
