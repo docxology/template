@@ -231,7 +231,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 9.322989463806152
+      "total_size_mb": 9.32309627532959
     },
     "figures": {
       "files": 28,
@@ -240,7 +240,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 1.4531631469726562
+      "size_mb": 1.4532699584960938
     },
     "stable_inventory": {
       "categories": {
@@ -258,7 +258,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 1523752
+          "size_bytes": 1523864
         },
         "release": {
           "files": 2,
@@ -279,7 +279,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 119,
-      "total_size_bytes": 9775863
+      "total_size_bytes": 9775975
     }
   },
   "recommendations": [],
@@ -290,11 +290,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-14T17:48:29Z",
+  "timestamp": "2026-12-15T20:48:07Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "e501264576cae0a0c1bc14a4713057f823cab6a9ad80979b65d1f1f6c85c0a4b",
+      "sha256": "219b4e2799b781d75c592291962a8a4384d107b038b80a7606b1e3d08f33cfad",
       "size_bytes": 38942
     },
     "combined_manuscript": {
@@ -360,19 +360,19 @@
     "fingerprints": {
       "config": {
         "file_count": 23,
-        "sha256": "b4528e0507615fc46c855cc32da58a3f7e2af79fb17abcd169d01b52d90429e8"
+        "sha256": "fd910e5d8da95bc103f26f56983674890976364f982890defc226df689095309"
       },
       "output": {
         "file_count": 119,
-        "sha256": "7dc260726997980f61eecd5f3f179076e36ba9ad073f27a56487f4fe2f7bb963"
+        "sha256": "89378c1845489384f6599c2cd26bde7b4ea812a145e463b5ed71e014448218ed"
       },
       "source": {
         "file_count": 89,
         "sha256": "e1a8b5570508abcdf661972a6b5bd06dc2e6875c5b8e4fc38f68630e3525547c"
       },
       "stage": {
-        "file_count": 1790,
-        "sha256": "87cee41415cf6fd2b9053d35802a51c75179f48fe400ac31c25ff03022e9b544"
+        "file_count": 1795,
+        "sha256": "fe57752d40e1ceae318ec15955bfc01c5c98d2a4614b8b1af8cd95ad7be17265"
       }
     },
     "project": "templates/template_autoresearch_project",

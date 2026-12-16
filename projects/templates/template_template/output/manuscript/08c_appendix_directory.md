@@ -21,8 +21,8 @@ template/
 |   |-- published/               # Non-rendered published (symlinked, private)
 |   |-- archive/                 # Non-rendered retired (symlinked, private)
 |   `-- other/                   # Non-rendered misc (symlinked, private)
-|-- docs/ (20 top-level areas, 394+ markdown files per live counter)
-|-- tests/                       # Infra suites (1006+ files)
+|-- docs/ (20 top-level areas, 395+ markdown files per live counter)
+|-- tests/                       # Infra suites (1022+ files)
 |-- AGENTS.md / README.md / pyproject.toml
 |-- run.sh / secure_run.sh
 `-- output/ …                    # Mirrors after copy stage

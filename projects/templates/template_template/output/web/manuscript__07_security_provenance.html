@@ -1041,7 +1041,7 @@ environments. SLSA defines four graduated levels of build integrity:</p>
 <tr>
 <td style="text-align: center;">3</td>
 <td>Isolated build environment</td>
-<td>~ Docker support exists but not enforced in CI</td>
+<td>Docker is available but optional in CI</td>
 </tr>
 <tr>
 <td style="text-align: center;">4</td>
@@ -1061,21 +1061,18 @@ id="relationship-to-fair-and-formal-provenance-standards"><span
 class="header-section-number">7.7</span> Relationship to FAIR and Formal
 Provenance Standards</h2>
 <p>The steganographic layer supports the FAIR for Research Software
-(FAIR4RS) principles <span class="citation"
-data-cites="barker2022fair4rs">(<a href="index.html#ref-barker2022fair4rs"
-role="doc-biblioref">Barker et al. 2022</a>)</span> at the artifact
-level. PDFs carry embedded metadata (Findability) in standardized XMP
-format (Interoperability). The SHA-256 hash manifest enables persistent
-integrity verification (a prerequisite for Reusability). The
-Documentation Duality standard ensures that the software producing the
-artifact is inspectable and well-documented (satisfying FAIRsoft <span
+principles <span class="citation" data-cites="barker2022fair4rs">(<a
+href="index.html#ref-barker2022fair4rs" role="doc-biblioref">Barker et al.
+2022</a>)</span>. Embedded metadata helps readers find PDFs, and the XMP
+standard lets different tools read that metadata. The SHA-256 manifest
+lets a reader check file integrity before reuse. Documentation Duality
+helps readers inspect the software that produced a file and addresses
+the FAIRsoft metadata and documentation indicators <span
 class="citation" data-cites="garijo2024fairsoft">(<a
 href="index.html#ref-garijo2024fairsoft" role="doc-biblioref"><span
-class="nocase">Garijo et al.</span> 2024</a>)</span> metadata and
-documentation indicators). Full PROV-compliant provenance
-traces—capturing the derivation chain from source data through analysis
-scripts to rendered PDF—are a natural extension and a primary target for
-future development.</p>
+class="nocase">Garijo et al.</span> 2024</a>)</span>.</p>
+<p>A future PROV trace could record each step from source data through
+analysis scripts to the rendered PDF.</p>
 <p>Software Heritage <span class="citation"
 data-cites="cosmo2020softwareheritage">(<a
 href="index.html#ref-cosmo2020softwareheritage" role="doc-biblioref">Di Cosmo et
