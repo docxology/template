@@ -451,6 +451,7 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_pdf_literal_roles.py` | Exact Source Code/Link roles in existing complete PDF native observations. |
 | `native_pdf_stream_bounds.py` | Bounded indexed-PDF admission before unbounded native stream parsing. |
 | `native_pdf_stream_decode.py` | Finite supported PDF stream decoders used before native page parsing. |
+| `native_pdf_reference_figures.py` | Freeze Source-selected PNGs and verify both reference compilers consumed their exact bytes. |
 | `native_pdf_whole_cohort.py` | Complete native PDF cohort observation and genuine current reproduction. |
 | `native_pdf_whole_control_effect.py` | Actual native effects of complete Source-selected whole-PDF controls. |
 | `native_pdf_whole_control_replay.py` | Independent whole-PDF control replay under genuine original Source custody. |

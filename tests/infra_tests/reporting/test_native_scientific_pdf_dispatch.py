@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import os
 import shutil
+import subprocess
 import time
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -72,6 +74,60 @@ def test_actual_scientific_source_asset_and_native_witness_stay_scoped(
     assert observation["status"] == "blocked"
     assert all(blocker in observation["blockers"] for blocker in ENCLOSING_BLOCKERS)
     assert any("independently admitted source figure/caption positions" in item for item in observation["blockers"])
+
+
+def test_whole_reference_freezes_each_direct_operand_and_requires_actual_dependencies(tmp_path: Path) -> None:
+    from infrastructure.reporting.native_pdf_reference_figures import (
+        freeze_pdf_reference_figures,
+        verify_pdf_reference_figures,
+    )
+    from infrastructure.reporting.native_pdf_citation_runtime import file_observation
+
+    deadline = time.monotonic() + 60
+    original = inputs(b"![First](../figures/a.png)\n\n![Second](../figures/a.png)\n")
+    ast = parsed(original.content)
+    asset = tmp_path / "projects" / SCOPE / "output/figures/a.png"
+    asset.parent.mkdir(parents=True)
+    asset.write_bytes(source_asset())
+    directory = tmp_path / "output/readiness/reference"
+    directory.mkdir(parents=True)
+    tex = subprocess.run(
+        ["pandoc", "-f", "json", "-t", "latex"], input=ast, capture_output=True, check=True, timeout=15
+    ).stdout.decode()
+
+    def freeze(value: str) -> list[dict[str, str]]:
+        return freeze_pdf_reference_figures(tmp_path, directory, SCOPE, original, ast, value, deadline=deadline)
+
+    assert tex.count("../figures/a.png") == 2
+    for bad in (tex + tex, tex.replace("a.png", "b.png", 1), tex.replace("../figures/", "/", 1)):
+        with pytest.raises(ProjectionSourceUnsupported):
+            freeze(bad)
+    assert not (directory / "figures").exists()
+    rows = freeze(tex)
+    assert len(rows) == len({row["identity"] for row in rows}) == 2
+    staged = directory / "figures/a.png"
+    assert staged.read_bytes() == asset.read_bytes()
+    before = [file_observation(staged)]
+
+    def verify(observed: list[dict[str, Any]], after: list[dict[str, Any]]) -> None:
+        verify_pdf_reference_figures(
+            rows,
+            {"before": observed, "after": after},
+            directory,
+            directory.relative_to(tmp_path),
+            SnapshotReader(tmp_path),
+            deadline=deadline,
+        )
+
+    verify(before, before)
+    for wrong in ([], [file_observation(asset)], [*before, file_observation(asset)]):
+        with pytest.raises(ValueError):
+            verify(wrong, wrong)
+    with pytest.raises(ValueError):
+        verify(before, [])
+    staged.write_bytes(b"changed")
+    with pytest.raises(ValueError):
+        verify(before, before)
 
 
 def test_source_repeated_images_keep_each_occurrence(tmp_path: Path) -> None:
