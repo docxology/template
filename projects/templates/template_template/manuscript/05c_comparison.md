@@ -2,9 +2,9 @@
 
 ## Comparison to Existing Tools
 
-The [comparative matrix](08f_appendix_matrix.md#appendix-matrix) records which capabilities each tool provides. Consider a workflow that computes a result on a cluster and publishes it in a paper. Nextflow can schedule the computation and record workflow lineage [@ditommaso2017nextflow]. DVC can track the resulting data by content [@iterative2024dvc]. Quarto can render a document that describes the result [@allaire2024quarto]. A reader still needs to know which data file supplied the value in a particular sentence.
+The matrix in [@sec:matrix] records which capabilities each tool provides. Consider a workflow that computes a result on a cluster and publishes it in a paper. Nextflow can schedule the computation and record workflow lineage [@ditommaso2017nextflow]. DVC can track the resulting data by content [@iterative2024dvc]. Quarto can render a document that describes the result [@allaire2024quarto]. A reader still needs to know which data file supplied the value in a particular sentence.
 
-In this example, the metric name links the sentence to a field in the analysis output. The definition of that field lives in the source. A change to the counting rule can affect every document that uses it. Reviewing the definition alongside the [results](04_results.md#results) helps distinguish a change in the software from a change in how we measured it.
+In this example, the metric name links the sentence to a field in the analysis output. The definition of that field lives in the source. A change to the counting rule can affect every document that uses it. Reviewing the definition alongside the measurements in [@sec:results] helps distinguish a change in the software from a change in how we measured it.
 
 ## The Zero-Mock Tradeoff
 
