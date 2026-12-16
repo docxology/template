@@ -365,6 +365,32 @@ def test_normalization_across_token_start_and_end_keeps_exact_resulting_interval
         assert row.replacement_sha256 == hashlib.sha256(b"<home>").hexdigest()
 
 
+def test_autopoiesis_hydration_replays_the_typed_original_and_held_chapters() -> None:
+    scope = "templates/template_autopoiesis"
+    project = REPO / "projects" / scope
+    original = json.loads((project / "output/data/manuscript_variables.json").read_bytes())
+    flat = shared_hydration_writer_values(scope, original)
+    assert flat == {key: str(value) for key, value in original.items()}
+    assert shared_hydration_writer_values(scope, {**original, "TEST_COUNT": "pending"})["TEST_COUNT"] == "pending"
+    observed = set()
+    for chapter in (project / "manuscript").glob("[0-9][0-9]_*.md"):
+        held = (project / "output/manuscript" / chapter.name).read_bytes()
+        proof = require_shared_hydration(chapter.read_bytes(), flat, held, writer=SharedHydrationWriter.RESOLVED_TREE)
+        observed.update(row.key for row in proof.occurrences)
+    assert {"DOMAIN_COUNT", "OPTIMIZATION_EXAMPLE_LEARNING_RATE", "TEST_COUNT"} <= observed
+    for change in (
+        {"EXTRA": 1},
+        {"TEST_COUNT": "101"},
+        {"DEP_COUNT": False},
+        {"DOMAIN_LIST": []},
+        {"OPTIMIZATION_EXAMPLE_LEARNING_RATE": float("inf")},
+    ):
+        with pytest.raises(ValueError, match="Autopoiesis"):
+            shared_hydration_writer_values(scope, {**original, **change})
+    with pytest.raises(ValueError, match="Autopoiesis"):
+        shared_hydration_writer_values(scope, {key: value for key, value in original.items() if key != "GRAMMAR_SEED"})
+
+
 def test_experiment_tree_shared_hydration_replays_its_writer_projection(tmp_path: Path) -> None:
     project = REPO / "projects/templates/template_experiment_tree"
     sys.path.insert(0, str(project / "src"))
