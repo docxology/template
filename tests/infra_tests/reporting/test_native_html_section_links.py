@@ -398,3 +398,116 @@ def test_local_and_split_link_placements_preserve_pandoc_labels(
         assert link_placements(contract, _placement_dom(hrefs, changed), set()) == [
             {"code": "html.link.label", "source_id": identity}
         ]
+
+
+def test_split_html_keeps_all_parser_inputs_and_only_the_owned_original(tmp_path: Path) -> None:
+    """Real two-chapter Pandoc parses with equal basenames but distinct ownership."""
+    import hashlib
+    import shutil
+    import subprocess
+    from copy import deepcopy
+
+    from infrastructure.rendering._web_source_context import compose_web_source_context, web_section_filename
+    from infrastructure.reporting.native_format_acceptance_contracts import native_artifact_contract
+    from infrastructure.reporting.native_format_html_fidelity_components import compile_html_fidelity_source
+    from infrastructure.reporting.native_format_semantic_original import (
+        _bind_original,
+        inspect_original_source,
+        original_source_bytes,
+    )
+    from infrastructure.reporting.native_format_semantic_source import semantic_owned_sources
+    from infrastructure.reporting.native_oracle_axis_facts import _document_census
+
+    pandoc = shutil.which("pandoc")
+    if pandoc is None:
+        pytest.skip("Pandoc is required for the section AST and its independent original")
+
+    def parse(content: bytes) -> bytes:
+        return subprocess.run(
+            [pandoc, "--from=markdown+tex_math_dollars+raw_tex+header_attributes", "--to=json"],
+            input=content,
+            check=True,
+            capture_output=True,
+            timeout=15,
+        ).stdout
+
+    manuscript = tmp_path / PROJECT / "manuscript"
+    (manuscript / "nested").mkdir(parents=True)
+    (manuscript / "config.yaml").write_text("front_matter:\n  files: [chapter.md, nested/chapter.md]\n")
+    first, second = manuscript / "chapter.md", manuscript / "nested/chapter.md"
+    first.write_bytes(b"# One\n\nAlpha. Alpha.\n")
+    second.write_bytes(b"# Two\n\nBeta.\n")
+    bib = manuscript / "references.bib"
+    bib.write_bytes(b"@book{item, title={Example}}\n")
+    sources = tuple((path.relative_to(tmp_path).as_posix(), path.read_bytes()) for path in (first, second))
+    expected = tuple((name, hashlib.sha256(data).hexdigest()) for name, data in sources)
+    references = ((bib.relative_to(tmp_path).as_posix(), bib.read_bytes()),)
+    inputs = (*sources, *references)
+    artifact = NativeArtifact("section:chapter.md:html", "html", WEB + "/" + web_section_filename(first, manuscript))
+    assert artifact in native_artifact_contract(tmp_path, SCOPE, ("html",), SnapshotReader(tmp_path))
+    full = parse(compose_web_source_context(tuple(data for _, data in sources)).encode())
+    projected = semantic_contract_ast(tmp_path, SCOPE, artifact, sources, full)
+    contract = semantic_content_contract_from_ast(artifact.id, inputs, projected)
+    owned = (*semantic_owned_sources(tmp_path, SCOPE, artifact, sources), *references)
+    assert owned == (sources[0], *references)
+    original = parse(original_source_bytes(owned))
+    survival = inspect_original_source(artifact.id, owned, original, contract)
+    contract = _bind_original(contract, original, survival)
+    fidelity = compile_html_fidelity_source(
+        inputs, original, projected, metadata_source=None, deadline=time.monotonic() + 30
+    )
+    body = {
+        "contract": contract.to_dict(),
+        "bibliographies": [{"path": references[0][0], "sha256": hashlib.sha256(references[0][1]).hexdigest()}],
+        "original_source": {"ast": {"sha256": hashlib.sha256(original).hexdigest()}, "survival": survival},
+    }
+    observer: dict[str, Any] = {
+        "semantic_source": {"body": body},
+        "content_contract": contract.to_dict(),
+        "observation": {"source_fidelity": fidelity},
+    }
+
+    def census(row: dict[str, Any]) -> tuple[str, ...]:
+        return _document_census(artifact, SCOPE, expected, row, {})
+
+    assert census(observer) == tuple(fidelity["blockers"])
+    retained = deepcopy(observer)
+    retained["observation"]["source_fidelity"]["blockers"].append("unresolved-source-lineage")
+    assert "unresolved-source-lineage" in census(retained)
+    with pytest.raises(ValueError, match="held Source manuscript"):
+        _document_census(artifact, SCOPE, expected[::-1], observer, {})
+    for defect in ("foreign", "omitted", "digest", "other-chapter", "bibliography", "ast", "original", "projected"):
+        changed = deepcopy(observer)
+        raw = changed["semantic_source"]["body"]
+        rows = raw["contract"]["sources"]
+        if defect == "foreign":
+            rows.append({"path": PROJECT + "/manuscript/extra.md", "sha256": expected[0][1]})
+            assert any("unaccounted" in reason for reason in census(changed))
+            continue
+        if defect == "omitted":
+            rows.pop(1)
+        elif defect == "digest":
+            rows[1]["sha256"] = expected[0][1]
+        elif defect == "other-chapter":
+            raw["original_source"]["survival"]["contract"]["sources"][0] = rows[1]
+        elif defect == "bibliography":
+            raw["bibliographies"].clear()
+        elif defect == "ast":
+            changed["observation"]["source_fidelity"]["projected_ast_sha256"] = hashlib.sha256(full).hexdigest()
+        elif defect == "original":
+            raw["original_source"]["survival"]["contract"]["source_occurrences"].pop()
+        else:
+            raw["contract"]["source_occurrences"].pop()
+        with pytest.raises(ValueError, match="held Source manuscript|split HTML"):
+            census(changed)
+
+
+def test_section_pdf_still_excludes_other_source_documents() -> None:
+    import hashlib
+
+    from infrastructure.reporting.native_oracle_axis_facts import _document_census
+
+    inputs = tuple((path, hashlib.sha256(data).hexdigest()) for path, data in SOURCES)
+    artifact = NativeArtifact("section:02_data.md:pdf", "pdf", PROJECT + "/output/pdf/02_data.pdf")
+    pdf = {"source_predicates": {"source_plan": {"sources": inputs}}}
+    assert any("unaccounted" in reason for reason in _document_census(artifact, SCOPE, inputs, {}, pdf))
