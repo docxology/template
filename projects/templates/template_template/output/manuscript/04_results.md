@@ -1,4 +1,4 @@
-# Results
+# Results {#sec:results}
 
 ## Multi-Project Pipeline Execution
 
@@ -22,8 +22,8 @@ The stage diagram [@fig:template-pipeline-flow] shows which tags a reader can us
 
 ![Infrastructure directories ranked by Python file count.](../output/figures/module_inventory.png){#fig:template-module-inventory data-slide-manifest="../output/figures/module_inventory.panels.json" height="210mm" style="height: auto !important;"}
 
-## Comparative Feature Analysis
+## Comparative Feature Analysis {#sec:comparison}
 
-The heatmap [@fig:template-comparative-matrix] compares 14 capabilities across ten tools. Yellow marks partial support or a feature supplied by a plugin. For instance, workflow lineage can identify the job that produced a data file while leaving the connection to a published sentence unspecified. The [appendix tables](08f_appendix_matrix.md#appendix-matrix) give the ratings and explain these distinctions.
+The heatmap [@fig:template-comparative-matrix] compares 14 capabilities across ten tools. Yellow marks partial support or a feature supplied by a plugin. For instance, workflow lineage can identify the job that produced a data file while leaving the connection to a published sentence unspecified. The tables in [@sec:matrix] give the ratings and explain these distinctions.
 
 ![Green indicates native support, yellow partial support and red an absent capability.](../output/figures/comparative_feature_matrix.png){#fig:template-comparative-matrix data-slide-manifest="../output/figures/comparative_feature_matrix.panels.json"}

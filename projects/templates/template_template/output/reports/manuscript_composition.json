@@ -1,9 +1,9 @@
 {
   "algorithm": "web-renderer-source-context-v2",
-  "binding_sha256": "d996b679b3a6e09b1c4726677dc3359371e8a655adeb211440e19ea4f53433b1",
+  "binding_sha256": "c4c201a06b1c271debdcc15bd627e838f51c2c316e4f5ffcbf805d4c0e08f988",
   "combined_path": "output/web/_combined_manuscript.md",
-  "combined_sha256": "fb1904980022d7bc9a2215de3b56db247239a7f7ea74f3af1bd25230ac51d386",
-  "combined_size_bytes": 21122,
+  "combined_sha256": "3c43da5ec572e0daa6c4b2f14e7a70d91389a3aa56fbef9663ec53e3ced8c8c0",
+  "combined_size_bytes": 20876,
   "input_root_kind": "hydrated",
   "ordered_inputs": [
     {
@@ -21,38 +21,38 @@
     {
       "ordinal": 3,
       "path": "output/manuscript/02_introduction.md",
-      "sha256": "30f4ac7c2463557424460be381a927550ed56de053b43cd4a4b55cbc93e91b0c",
-      "size_bytes": 3277
+      "sha256": "6d95ef777e91f900c340cc14704f210464476bf2c639a096edb9523f119980ee",
+      "size_bytes": 3176
     },
     {
       "ordinal": 4,
       "path": "output/manuscript/03a_architecture.md",
-      "sha256": "d25193d9028f54b25745dc91de34207c331588aa13f08483ea25d6d2476b963a",
-      "size_bytes": 1847
+      "sha256": "76851f0b0e8b142b42d69c600f8d915b77b6ccfcc8dc3e23e8077c21588f4ea0",
+      "size_bytes": 1817
     },
     {
       "ordinal": 5,
       "path": "output/manuscript/04_results.md",
-      "sha256": "1eba3b965a67d05c7ea4c219a286859a8247f36b0dd0233714f8d4da6fb003fe",
-      "size_bytes": 2172
+      "sha256": "2bc418c2a38a6395a39a606ccef6cc79abedad07f4285c1d145805c41bc48472",
+      "size_bytes": 2171
     },
     {
       "ordinal": 6,
       "path": "output/manuscript/05c_comparison.md",
-      "sha256": "db61657c500452adf0ddcabbb4f2859bc5c870ff8e5ec31ac068c4ee53bbfecf",
-      "size_bytes": 2328
+      "sha256": "e5000d998d634ad9f3b9508cf14513628df0d1e9c9260fc87c338b9dcd4e69f7",
+      "size_bytes": 2289
     },
     {
       "ordinal": 7,
       "path": "output/manuscript/06_infrastructure_modules.md",
-      "sha256": "68abea78833885b44481521fda544c9600b3b86f42a5d79ce1d96abdde7d6390",
-      "size_bytes": 3809
+      "sha256": "8c6399dcee8f7811153b072581670741183c1dd2586581f18c1e8a300e60ce8e",
+      "size_bytes": 3825
     },
     {
       "ordinal": 8,
       "path": "output/manuscript/08f_appendix_matrix.md",
-      "sha256": "d789bfc59de85e960fcd21cd6e4bf77472dea3c88b7148e4a2fa6e847c663a52",
-      "size_bytes": 2776
+      "sha256": "7e26e6e90e1cd53210bcaa64e4c0e620f479c22fec42c2e90061141d7cc2a6cf",
+      "size_bytes": 2685
     },
     {
       "ordinal": 9,
@@ -61,7 +61,7 @@
       "size_bytes": 595
     }
   ],
-  "ordered_inputs_sha256": "7652f33d0fd1fd0010c16d31bfb71d05119f48111d3c2d89741b969c4dab2863",
+  "ordered_inputs_sha256": "3b1bc41ce3ecf1fbbcc7c1e1b448fbccd88e5f2090c758dcee78cc86a5a147fc",
   "project": "templates/template_template",
   "schema_version": "template-manuscript-composition-v1"
 }

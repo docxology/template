@@ -831,26 +831,26 @@ class="header-section-number">5</span> Discussion</h1>
 <h2 data-number="5.1" id="comparison-to-existing-tools"><span
 class="header-section-number">5.1</span> Comparison to Existing
 Tools</h2>
-<p>The <a href="manuscript__08f_appendix_matrix.html#appendix-matrix">comparative
-matrix</a> records which capabilities each tool provides. Consider a
-workflow that computes a result on a cluster and publishes it in a
-paper. Nextflow can schedule the computation and record workflow lineage
-<span class="citation" data-cites="ditommaso2017nextflow">(<a
-href="index.html#ref-ditommaso2017nextflow" role="doc-biblioref">Di Tommaso et al.
-2017</a>)</span>. DVC can track the resulting data by content <span
-class="citation" data-cites="iterative2024dvc">(<a
-href="index.html#ref-iterative2024dvc" role="doc-biblioref">Iterative, Inc.
-2024</a>)</span>. Quarto can render a document that describes the result
-<span class="citation" data-cites="allaire2024quarto">(<a
-href="index.html#ref-allaire2024quarto" role="doc-biblioref">Allaire et al.
-2024</a>)</span>. A reader still needs to know which data file supplied
-the value in a particular sentence.</p>
+<p>The matrix in sec. <a href="manuscript__08f_appendix_matrix.html#sec:matrix">7.1</a> records which
+capabilities each tool provides. Consider a workflow that computes a
+result on a cluster and publishes it in a paper. Nextflow can schedule
+the computation and record workflow lineage <span class="citation"
+data-cites="ditommaso2017nextflow">(<a href="index.html#ref-ditommaso2017nextflow"
+role="doc-biblioref">Di Tommaso et al. 2017</a>)</span>. DVC can track
+the resulting data by content <span class="citation"
+data-cites="iterative2024dvc">(<a href="index.html#ref-iterative2024dvc"
+role="doc-biblioref">Iterative, Inc. 2024</a>)</span>. Quarto can render
+a document that describes the result <span class="citation"
+data-cites="allaire2024quarto">(<a href="index.html#ref-allaire2024quarto"
+role="doc-biblioref">Allaire et al. 2024</a>)</span>. A reader still
+needs to know which data file supplied the value in a particular
+sentence.</p>
 <p>In this example, the metric name links the sentence to a field in the
 analysis output. The definition of that field lives in the source. A
 change to the counting rule can affect every document that uses it.
-Reviewing the definition alongside the <a
-href="manuscript__04_results.html#results">results</a> helps distinguish a change in
-the software from a change in how we measured it.</p>
+Reviewing the definition alongside the measurements in sec. <a
+href="manuscript__04_results.html#sec:results">4</a> helps distinguish a change in the software
+from a change in how we measured it.</p>
 <h2 data-number="5.2" id="the-zero-mock-tradeoff"><span
 class="header-section-number">5.2</span> The Zero-Mock Tradeoff</h2>
 <p>The project tests exercise the metrics script in a temporary project

@@ -1,9 +1,9 @@
 # Appendices
 
-## Appendix: Comparative Tool Matrix {#appendix-matrix}
+## Appendix: Comparative Tool Matrix {#sec:matrix}
 
 **Y** means full native support, **P** means partial or plugin-based support, and **N** means absent. The numbers in P1, P2 and P3 refer to the notes below the tables.
-See the [comparative feature matrix in the Results section](04_results.md#comparative-feature-analysis) for a colour-coded heatmap of both tables.
+The heatmap in [@sec:comparison] shows both tables together.
 
 \begin{table}[h]
 \caption{Support for 14 capabilities across ten tools, grouped into two tables of five tools each.}

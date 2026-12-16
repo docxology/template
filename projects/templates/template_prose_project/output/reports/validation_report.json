@@ -310,11 +310,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-16T20:24:26Z",
+  "timestamp": "2026-12-16T22:37:31Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "08993c73f0f5bba78497c59c79700a330e2cdeb76823b9f8253a63352c5e8555",
+      "sha256": "d49d56b8c56bf601cd392b701c040a97776e7be2595c0c0447181d42d3890af3",
       "size_bytes": 20411
     },
     "combined_manuscript": {
@@ -396,7 +396,7 @@
       },
       "output": {
         "file_count": 62,
-        "sha256": "1fa6a5990539dd0280ae52bda26a520e230ed4c6462ec95a9fed103d4b9126b2"
+        "sha256": "fcbe63766da4818a41abf14a6cda66fe0521c728a593f83724a66f455ba23c87"
       },
       "source": {
         "file_count": 33,
@@ -404,7 +404,7 @@
       },
       "stage": {
         "file_count": 1799,
-        "sha256": "bf73db5f15805c379b21d0721a3e2c71803fb4dc4087b7da71e7fbe4700917a2"
+        "sha256": "9d9da2292f22e010943eccba4bf65fefa384024c67a5de04de74fe058d9a6e3a"
       }
     },
     "project": "templates/template_prose_project",

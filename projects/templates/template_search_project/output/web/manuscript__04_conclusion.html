@@ -828,56 +828,12 @@ mjx-container[display="true"] {
 <main id="main-content" tabindex="-1">
 <h1 data-number="5" id="sec:conclusion"><span
 class="header-section-number">5</span> Conclusion</h1>
-<p><code>template_search_project</code> packages a complete,
-configurable, reproducible literature workflow into the Research Project
-Template’s two-layer architecture. By keeping discovery, export, and
-synthesis in three orthogonal infrastructure modules, the project
-demonstrates that ambitious research automation can still respect the
-template’s principles:</p>
-<ul>
-<li><strong>Single source of truth</strong> — <code>Paper</code> for
-discovery, <code>BibEntry</code> for export, structured
-<code>SynthesisResult</code> records for LLM output.</li>
-<li><strong>Test-driven development</strong> — every module is covered
-by real-data tests; HTTP backends are exercised through
-<code>pytest-httpserver</code>, the LLM bridge through deterministic
-local callables.</li>
-<li><strong>Thin orchestrator pattern</strong> —
-<code>scripts/run_search_pipeline.py</code> does only argument parsing,
-configuration loading, and I/O; all logic lives in
-<code>infrastructure/</code> or <code>src/</code>.</li>
-<li><strong>No mocks</strong> — neither in the new infrastructure
-modules nor in the project test suite.</li>
-<li><strong>Multi-project support</strong> — the project lives alongside
-<code>template_code_project/</code> and follows the same layout, so the
-existing pipeline runner discovers and executes it without
-modification.</li>
-<li><strong>Reproducibility</strong> — deterministic search caching,
-on-disk enrichment caching, and pinned LLM seeds make a single
-<code>manuscript/config.yaml</code> the only artifact a reviewer
-needs.</li>
-</ul>
-<p>We close with three concrete extensions that build naturally on this
-foundation:</p>
-<ol type="1">
-<li><strong>Crossref TDM full-text fetch</strong> for non-arXiv DOIs,
-completing the abstract-to-fulltext picture without changing the
-project’s API.</li>
-<li><strong>CSL-JSON export</strong> alongside BibTeX, enabling Zotero /
-Mendeley / Pandoc-CSL workflows from the same
-<code>BibDatabase</code>.</li>
-<li><strong>Vector recall on <code>LocalBackend</code></strong> for
-sufficiently large curated corpora, gated behind an optional dependency
-and an explicit benchmark-derived crossover threshold.</li>
-</ol>
-<p>The infrastructure modules are deliberately small and stable; the
-project that exercises them is deliberately small and explicit. Together
-they show that <em>domain-specific research automation</em> and
-<em>template-strict architectural discipline</em> are compatible — and,
-in fact, mutually reinforcing.</p>
-<p>The bundled <code>data/corpus.json</code> is a deterministic workflow
-fixture containing citation-shaped optimisation records <span
-class="citation"
+<p>The offline example separates discovery, citation management and
+optional synthesis. A reviewer can repeat the search over the bundled
+corpus, inspect the resulting BibTeX database and compare its
+identifiers with the references in the manuscript.</p>
+<p>The small <code>data/corpus.json</code> fixture contains records for
+testing this workflow <span class="citation"
 data-cites="boyd2004convex nocedal2006numerical nesterov2013gradient kingma2014adam reddi2018convergence peng2011reproducible">(<a
 href="index.html#ref-boyd2004convex" role="doc-biblioref">Boyd and Vandenberghe
 2004</a>; <a href="index.html#ref-nocedal2006numerical"
@@ -886,10 +842,13 @@ href="index.html#ref-nesterov2013gradient" role="doc-biblioref">Nesterov 2013</a
 <a href="index.html#ref-kingma2014adam" role="doc-biblioref">Kingma and Ba
 2014</a>; <a href="index.html#ref-reddi2018convergence" role="doc-biblioref">Reddi
 et al. 2018</a>; <a href="index.html#ref-peng2011reproducible"
-role="doc-biblioref">Peng 2011</a>)</span>. It ensures that the
-auto-generated <code>manuscript/references.bib</code> contains
-citation-ready entries that downstream tooling can resolve; it does not
-establish empirical literature findings.</p>
+role="doc-biblioref">Peng 2011</a>)</span>. Drawing scientific
+conclusions from a search would require a documented selection method
+and an assessment of the underlying studies.</p>
+<p>For a live review, preserve the configuration, software revision,
+query results and selected records. A provider can update its index
+between two requests. A saved result lets another reader check the
+selection even after the index changes.</p>
 </main>
 </body>
 </html>
