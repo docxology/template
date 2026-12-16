@@ -362,6 +362,8 @@ def test_private_directory_refuses_linked_ancestor_without_external_side_effect(
         create_private_native_directory(root, target)
 
 
+# Reserve SIGALRM for the native one-shot guard while pytest keeps a finite independent timer.
+@pytest.mark.timeout(120, method="thread")
 def test_actual_observer_expiry_escapes_routine_error_capture_and_restores_timer() -> None:
     original = signal.getsignal(signal.SIGALRM)
     previous = signal.getitimer(signal.ITIMER_REAL)
@@ -390,6 +392,7 @@ def test_actual_observer_expiry_escapes_routine_error_capture_and_restores_timer
         signal.setitimer(signal.ITIMER_REAL, *previous)
 
 
+@pytest.mark.timeout(120, method="thread")
 def test_actual_cli_oversized_timer_refuses_before_admission(tmp_path: Path) -> None:
     previous_handler = signal.getsignal(signal.SIGALRM)
     previous_timer = signal.getitimer(signal.ITIMER_REAL)
@@ -449,6 +452,7 @@ def test_actual_cli_oversized_timer_refuses_before_admission(tmp_path: Path) -> 
 
 
 @pytest.mark.parametrize("exit_code", [7, 130])
+@pytest.mark.timeout(120, method="thread")
 def test_actual_child_outcome_survives_confined_persistence_refusal(tmp_path: Path, exit_code: int) -> None:
     root = tmp_path / "repo"
     root.mkdir()
@@ -485,6 +489,7 @@ def test_actual_child_outcome_survives_confined_persistence_refusal(tmp_path: Pa
     failure = _executed_failure_result(state, ValueError("actual post-launch evidence custody refusal"))
     assert failure["exit_code"] == (130 if exit_code == 130 else 1) and failure["receipt"] is None
     assert failure["native_formats"]["results"][0]["observation"] == observed
+    assert "symlink" in failure["native_formats"]["persistence_diagnostic"]
     assert list(outside.iterdir()) == []
     state["deadline"] = time.monotonic() - 1
     expired = _executed_failure_result(state, ValueError("post-launch finalization failed"))

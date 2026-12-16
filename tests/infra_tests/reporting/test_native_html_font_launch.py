@@ -27,7 +27,21 @@ def test_font_probe_preserves_installed_python_launcher(tmp_path: Path) -> None:
     request = {
         "schema_version": "template-native-html-platform-font-request-v1",
         "font_provider": "source-web-font-assets-v1",
-        "fonts": [{"postscript_name": "LiberationMono-Bold", "characters": "A"}],
+        "fonts": [
+            {
+                "postscript_name": "LiberationMono-Bold",
+                "characters": "A",
+                "contextual_runs": [
+                    {
+                        "text": "A",
+                        "source_id": "glyph-source:blocks/0:line:0",
+                        "source_run_id": "glyph-source:blocks/0",
+                        "source_start": 0,
+                        "source_end": 1,
+                    }
+                ],
+            }
+        ],
     }
     provider = select_html_font_provider(request, deadline=deadline)
     assert provider is not None
@@ -49,9 +63,95 @@ def test_font_probe_preserves_installed_python_launcher(tmp_path: Path) -> None:
     probe = json.loads(tool["stdout"])
     provider.validate_probe(request, probe, deadline=deadline)
     assert probe["fonts"][0]["glyph_ids"][0] > 0
+
+    observed = probe["fonts"][0]["contextual_runs"]
+    assert observed["physical_provider_before"] == observed["physical_provider_after"]
+    assert observed["actual_provider_symbols_before"] == observed["actual_provider_symbols_after"]
+    (run,) = observed["runs"]
+    assert run["source_run_id"] == "glyph-source:blocks/0"
+    assert (run["source_start"], run["source_end"]) == (0, 1)
+    assert run["source_id"] == "glyph-source:blocks/0:line:0"
+    assert run["shaping"]["original_text"] == "A"
+    assert run["shaping"]["glyphs"][0]["glyph_id"] == probe["fonts"][0]["glyph_ids"][0]
     process = reader.read(tool["native_process_artifact"]["path"]).json_object()
     assert process["launcher_preserved"] is True
     assert tool["command"][0] == sys.executable
     assert process["nomination"]["resolved_path"] == str(Path(sys.executable).resolve(strict=True))
     assert tool["original_exit_code"] == 0
     assert reader.unchanged()
+
+
+@pytest.mark.timeout(30, method="thread")
+def test_contextual_shaping_shares_only_its_own_exact_probe_timer() -> None:
+    import signal
+    from contextvars import copy_context
+
+    from infrastructure.reporting.native_format_acceptance_contracts import (
+        NativeDeadlineExpired,
+        NativeDeadlineUnavailable,
+        native_deadline_guard,
+    )
+    from infrastructure.reporting.native_format_acceptance_contracts import native_shaping_deadline
+
+    original = signal.getsignal(signal.SIGALRM)
+    assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0)
+    deadline = time.monotonic() + 30
+    for interval in (0.0, 30.0):
+        try:
+            signal.signal(signal.SIGALRM, signal.SIG_IGN)
+            signal.setitimer(signal.ITIMER_REAL, 30, interval)
+            with pytest.raises(NativeDeadlineUnavailable):
+                with native_shaping_deadline(deadline):
+                    pytest.fail("unrelated caller's timer was admitted")
+            assert signal.getsignal(signal.SIGALRM) is signal.SIG_IGN
+            assert signal.getitimer(signal.ITIMER_REAL)[1] == interval
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, original)
+    with native_shaping_deadline(deadline):
+        assert signal.getitimer(signal.ITIMER_REAL)[0] > 0
+    with native_deadline_guard(deadline):
+        expired_owner = copy_context()
+        owner = signal.getsignal(signal.SIGALRM)
+        before, _ = signal.getitimer(signal.ITIMER_REAL)
+        with native_shaping_deadline(deadline):
+            assert signal.getsignal(signal.SIGALRM) is owner
+        with pytest.raises(NativeDeadlineUnavailable):
+            with native_deadline_guard(deadline):
+                pytest.fail("generic nested admission was allowed")
+        for other in (deadline - 1, deadline + 1):
+            with pytest.raises(NativeDeadlineUnavailable):
+                with native_shaping_deadline(other):
+                    pytest.fail("changed timer was admitted")
+        assert signal.getsignal(signal.SIGALRM) is owner
+        assert 0 < signal.getitimer(signal.ITIMER_REAL)[0] <= before
+
+    def stale() -> None:
+        with native_shaping_deadline(deadline):
+            pytest.fail("retired probe timer was admitted")
+
+    with pytest.raises(NativeDeadlineUnavailable):
+        expired_owner.run(stale)
+    # A retained context and reinstalled handler do not restore a retired owner.
+    try:
+        signal.signal(signal.SIGALRM, owner)
+        signal.setitimer(signal.ITIMER_REAL, deadline - time.monotonic())
+        with pytest.raises(NativeDeadlineUnavailable):
+            expired_owner.run(stale)
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, original)
+    for duration, interval in ((0, 0), (60, 0), (30, 1)):
+        with native_deadline_guard(deadline):
+            signal.setitimer(signal.ITIMER_REAL, duration, interval)
+            with pytest.raises(NativeDeadlineUnavailable):
+                with native_deadline_guard(deadline):
+                    pytest.fail("nested admission replaced an existing native owner")
+            with pytest.raises(NativeDeadlineUnavailable):
+                stale()
+    end = time.monotonic() + 0.2
+    with pytest.raises(NativeDeadlineExpired):
+        with native_deadline_guard(end), native_shaping_deadline(end):
+            time.sleep(2)
+    assert signal.getsignal(signal.SIGALRM) is original
+    assert not any(signal.getitimer(signal.ITIMER_REAL))
