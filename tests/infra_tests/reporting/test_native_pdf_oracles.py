@@ -261,6 +261,35 @@ def test_crossref_section_reference_projects_out_of_the_literal_expectation() ->
     assert all(not any(token.startswith("@") or "(sec" in token for token in block.tokens) for block in body)
 
 
+def test_empty_bibliography_div_retains_its_blocker_and_only_consumes_the_exact_pair() -> None:
+    source = "projects/templates/template_pitch_deck/manuscript/99_references.md"
+    raw = (REPO / source).read_bytes()
+    pair = b"::: {#refs}\n:::"
+    assert pair in raw
+    contract = content_contract_from_bytes("manuscript:pdf", ((source, raw),))
+    line = raw[: raw.index(pair)].count(b"\n") + 1
+    assert f"{source}:{line}: markup/math/citation projection unsupported" in contract.blockers
+    assert not any(block.line == line + 1 for block in contract.blocks)
+    mixed = b"Before.\n\n" + pair + b"\n\nAfter."
+    projected = content_contract_from_bytes("manuscript:pdf", (("example.md", mixed),))
+    assert projected.blockers == ("example.md:3: markup/math/citation projection unsupported",)
+    assert [(b.line, b.tokens) for b in projected.blocks] == [(1, ("Before", ".")), (6, ("After", "."))]
+    for close in (
+        b":::",
+        b"::: {#other}\n:::",
+        b"::: {#refs}\nVisible.\n:::",
+        b"::: {#refs}\n::::",
+        b" ::: {#refs}\n:::",
+        b"Text.\n" + pair,
+        pair + b"\nText.",
+    ):
+        other = content_contract_from_bytes("manuscript:pdf", (("example.md", close),))
+        assert any(b.tokens.count(":") >= 3 for b in other.blocks), close
+        assert other.sources != projected.sources
+        if b"Visible." in close:
+            assert any("Visible" in b.tokens for b in other.blocks)
+
+
 def test_email_at_sign_stays_a_literal_expectation() -> None:
     contract = content_contract_from_bytes("manuscript:pdf", (("contact.md", b"Write to name@example.com today.\n"),))
     assert contract.blockers == ()
