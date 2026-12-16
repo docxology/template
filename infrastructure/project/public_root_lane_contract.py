@@ -35,7 +35,10 @@ def write(root: Path, path: Path, payload: object, identity: list[int]) -> dict[
     if len(identity) != 2 or any(type(value) is not int for value in identity):
         raise ValueError("Root lane write requires the original physical directory identity")
     target = evidence_directory(root, path.parent) / path.name
-    text = json.dumps(payload, indent=2, sort_keys=True, allow_nan=False) + "\n"
+    from infrastructure.project.public_root_leaf_encoding import encode_observations
+
+    stored = encode_observations(path.name, payload)
+    text = json.dumps(stored, indent=2, sort_keys=True, allow_nan=False) + "\n"
     atomic_write_text_confined(root, target, text, expected_root_identity=(identity[0], identity[1]))
     return {"path": target.relative_to(root).as_posix(), "sha256": hashlib.sha256(text.encode()).hexdigest()}
 
