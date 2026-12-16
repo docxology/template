@@ -84,9 +84,9 @@ figures:
     caption: >-
       Precision sweep over the closed-form T-maze policy posterior
       $q(\pi)\propto\exp(-\gamma G)$ across {{precision_gamma_grid_points}} grid
-      points up to $\gamma$={{precision_gamma_max}}. Entropy falls from $\ln 4$ to the
-      $\ln|\Pi^\star|$ floor ({{precision_optimal_set_size}} tied optima, second action
-      irrelevant under the absorbing goal); the optimal-set mass crosses
+      points up to $\gamma$={{precision_gamma_max}}. Entropy falls from $\ln 4$ toward its
+      lower bound of $\ln|\Pi^\star|$. The absorbing goal makes the second action
+      irrelevant, leaving {{precision_optimal_set_size}} tied optima. The optimal-set mass crosses
       {{precision_selection_threshold}} at $\gamma$={{precision_gamma_deterministic}}.
       Entropy at $\gamma$=1 is {{precision_entropy_at_gamma_one_formatted}} nats.
       Computed in closed form (no sampling).

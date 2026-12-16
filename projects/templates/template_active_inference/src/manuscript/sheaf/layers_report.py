@@ -55,7 +55,7 @@ def render_track_registry_table(registry: TrackRegistry) -> str:
         "Compose order and renderer bindings from `manuscript/sheaf/tracks.yaml`.",
         "",
         "| Order | Track id | Label | Renderer | Paper role | Paper use | Optional |",
-        "| ---: | --- | --- | --- | --- | --- | --- |",
+        "| ---: | --------- | ------- | --------- | ------- | -------- | ----- |",
     ]
     for track_id, spec in sorted(registry.tracks.items(), key=lambda item: item[1].order):
         optional = "Yes" if spec.optional else "No"
@@ -95,7 +95,7 @@ def render_binding_matrix_table(
         "| --- | --- | --- |",
     ]
     for row in matrix.sections:
-        prefix = "↳ " * row.depth
+        prefix = "- " * row.depth
         title = f"{prefix}{row.title}"
         if row.kind == "group":
             title = f"**{title} (group)**"
