@@ -17,6 +17,7 @@ from infrastructure.reporting.native_office_source_coverage import scientific_so
 _COMPACT = (
     "\\thispagestyle{empty}\n\\setlength{\\parskip}{0pt}\n\\setlength{\\itemsep}{0pt}\n\\begin{samepage}\n\\scriptsize"
 )
+_END_BREAK = "% transmission-end-page-break\n\\newpage"
 _END_BEGIN = "% transmission-end-bookend\n\\clearpage\n" + _COMPACT
 
 
@@ -38,7 +39,8 @@ def office_raw_source_roles(ast: bytes) -> tuple[dict[str, Any], ...]:
     import json
 
     roles = []
-    for occurrence in scientific_source_occurrences(ast):
+    occurrences = scientific_source_occurrences(ast)
+    for occurrence in occurrences:
         if occurrence.kind not in {"RawBlock", "RawInline"}:
             continue
         raw = json.loads(occurrence.content_json)
@@ -75,6 +77,23 @@ def office_raw_source_roles(ast: bytes) -> tuple[dict[str, Any], ...]:
                     )
                 elif text in {"\\newpage", "\\clearpage"}:
                     role.update(kind="page-break", count=1)
+                elif (
+                    raw == ["latex", _END_BREAK]
+                    and occurrence.kind == "RawBlock"
+                    and len(occurrence.location) == 2
+                    and occurrence.location[0] == "blocks"
+                    and isinstance(occurrence.location[1], int)
+                    and occurrence.ordinal + 1 < len(occurrences)
+                ):
+                    # Consecutive raw occurrences may have visible prose between
+                    # them. Require neighboring top-level blocks in the actual AST.
+                    following = occurrences[occurrence.ordinal + 1]
+                    if (
+                        following.kind == "RawBlock"
+                        and following.location == ("blocks", occurrence.location[1] + 1)
+                        and json.loads(following.content_json) == ["latex", _END_BEGIN]
+                    ):
+                        role.update(kind="transmission-end-boundary", shared_page_break_with=following.ordinal)
                 elif text in {_COMPACT, _END_BEGIN}:
                     role.update(
                         kind="compact-start",

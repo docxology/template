@@ -315,3 +315,105 @@ def test_actual_source_writer_and_reader_reject_independent_scientific_mutants(t
             assert observed["status"] == "observed", observed
         else:
             assert code in codes, observed
+
+
+@pytest.mark.parametrize("kind", ("docx", "epub"))
+def test_real_office_end_bookend_and_its_adjacent_separator_share_one_break(tmp_path: Path, kind: str) -> None:
+    from infrastructure.rendering._epub_xhtml_sanitizer import sanitize_epub_xhtml
+    from infrastructure.rendering._pdf_markdown_combine import combine_manuscript_markdown_sections
+    from infrastructure.rendering.epub_renderer import _EPUB_IDENTIFIER_PLACEHOLDER, _normalize_epub_archive
+    from infrastructure.transmission.transmission_bookends import END_FILENAME
+
+    pandoc = shutil.which("pandoc")
+    if not pandoc:
+        pytest.skip("actual configured Pandoc source provider unavailable")
+
+    def actual(args: list[str], data: bytes = b"") -> bytes:
+        return subprocess.run(
+            [pandoc, *args], input=data, cwd=tmp_path, capture_output=True, timeout=30, check=True
+        ).stdout
+
+    chapter, bookend = tmp_path / "01_chapter.md", tmp_path / END_FILENAME
+    chapter.write_text("# Chapter\n\nA visible paragraph.\n", encoding="utf-8")
+    bookend.write_text(
+        r"""```{=latex}
+% transmission-end-bookend
+\clearpage
+\thispagestyle{empty}
+\setlength{\parskip}{0pt}
+\setlength{\itemsep}{0pt}
+\begin{samepage}
+\scriptsize
+```
+
+The bookend remains visible.
+
+```{=latex}
+\end{samepage}
+```
+""",
+        encoding="utf-8",
+    )
+    markdown = combine_manuscript_markdown_sections([chapter, bookend]).encode()
+    parse = ["--from=markdown+yaml_metadata_block", "--standalone"]
+    source_ast = actual([*parse, "--to=json"], markdown)
+    source = json.loads(source_ast)
+    marker, opener = source["blocks"][2:4]
+    assert marker == {"t": "RawBlock", "c": ["latex", "% transmission-end-page-break\n\\newpage"]}
+    boundary, start, end = office_raw_source_roles(source_ast)
+    assert boundary["kind"] == "transmission-end-boundary"
+    assert boundary["shared_page_break_with"] == start["source_occurrence"]
+    assert start["kind"] == "compact-start" and start["page_breaks"] == 1
+    assert end["kind"] == "compact-end" and end["page_breaks"] == 0
+
+    filters = [
+        "--metadata=title:Chapter boundary control",
+        "--lua-filter",
+        str(office_semantics_filter_path()),
+        "--lua-filter",
+        str(formalism_filter_path()),
+        "--lua-filter",
+        str(office_semantics_filter_path()),
+    ]
+    filtered = actual([*parse, "--to=json", f"--metadata=office-native-target:{kind}", *filters], markdown)
+    assert marker not in json.loads(filtered)["blocks"]
+    package = tmp_path / f"bookend.{kind}"
+    if kind == "epub":
+        filters.append(f"--metadata=identifier:{_EPUB_IDENTIFIER_PLACEHOLDER}")
+    actual([*parse, f"--to={kind}", *filters, "--output", str(package)], markdown)
+    if kind == "docx":
+        project_docx_transmission_layout(package)
+    else:
+        sanitize_epub_xhtml(package)
+    original = package.read_bytes()
+    for control in ("baseline", "lost-pagebreak"):
+        package.write_bytes(mutate_office_scientific_package(original, kind, control))
+        if kind == "epub":
+            _normalize_epub_archive(package, source_date_epoch=946684800)
+        native = actual([str(package), f"--from={kind}", "--to=json", "--standalone"])
+        result = inspect_office_source_survival(source_ast, filtered, native, package.read_bytes(), kind, (), {})
+        assert not result["blockers"], result
+        if control == "baseline":
+            assert result["status"] == "observed", result
+            assert [row["role"] for row in result["witnesses"] if row["kind"] == "RawRole"] == [
+                "transmission-end-boundary",
+                "compact-start",
+                "compact-end",
+            ]
+        else:
+            assert {"code": "office.source.page_breaks", "expected": 1, "observed": 0} in result["findings"]
+
+    # A raw occurrence index alone cannot prove block adjacency. Altered
+    # syntax, extra commands, nested blocks and missing openers stay unsupported.
+    altered = dict(marker, c=["latex", marker["c"][1] + "\n\\textbf{Visible}"])
+    for blocks in (
+        [marker],
+        [marker, source["blocks"][1], opener],
+        [marker, altered],
+        [altered, opener],
+        [dict(marker, c=["tex", marker["c"][1]]), opener],
+        [{"t": "Para", "c": [dict(marker, t="RawInline")]}, opener],
+        [{"t": "Div", "c": [["", [], []], [marker, opener]]}],
+    ):
+        changed = json.dumps(dict(source, blocks=blocks)).encode()
+        assert office_raw_source_roles(changed)[0]["kind"] == "unsupported"
