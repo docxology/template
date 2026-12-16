@@ -1,10 +1,10 @@
-# Methods
+# Methods {#sec:methods}
 
 ## Measuring the repository
 
 The project keeps its analysis in `src/`, its tests in `tests/` and its narrative in `manuscript/`. The shared infrastructure runs the analysis and converts the manuscript into documents. To repeat a measurement, record the source revision and use its dependency lockfile. Keep the analysis output with the rendered copy so another reader can check which values the build used [@gentleman2007research].
 
-The inventory first enumerates the immediate directories under `infrastructure/`, skipping names that start with a dot or underscore. It then checks each directory for `__init__.py`. Adding a configuration directory increases the first count. Adding the package marker increases the second. The [package list](06_infrastructure_modules.md#infrastructure-module-reference) makes the second count independently checkable.
+The inventory first enumerates the immediate directories under `infrastructure/`, skipping names that start with a dot or underscore. It then checks each directory for `__init__.py`. Adding a configuration directory increases the first count. Adding the package marker increases the second. The package list in [@sec:packages] makes the second count independently checkable.
 
 ## From analysis to a document
 

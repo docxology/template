@@ -1,4 +1,4 @@
-# Infrastructure Module Reference
+# Infrastructure Module Reference {#sec:packages}
 
 The inventory counts ${total_infra_python_files} Python files under ${module_count} immediate subdirectories of `infrastructure/`. Discovery skips names starting with a dot or underscore. The ${importable_package_count} directories with an `__init__.py` file form the package list below. Each count includes Python files in nested directories. The count measures the size of the source tree in files and gives no estimate of execution time.
 
