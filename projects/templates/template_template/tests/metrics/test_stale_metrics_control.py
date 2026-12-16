@@ -106,8 +106,10 @@ def test_metrics_dict_does_not_contain_private_project_names() -> None:
 
 
 def test_manuscript_refresh_only_retires_held_unchanged_chapters(tmp_path: Path) -> None:
+    import hashlib
+
     from infrastructure.rendering.manuscript_composition import COMBINED_RELATIVE_PATH, write_manuscript_composition
-    from template_template.metrics.inject_metrics import render_all_chapters
+    from template_template.metrics.inject_metrics import _retired_chapters, render_all_chapters
 
     source = tmp_path / "manuscript"
     source.mkdir()
@@ -119,36 +121,49 @@ def test_manuscript_refresh_only_retires_held_unchanged_chapters(tmp_path: Path)
     end = dest / "99_zz_transmission_end.md"
     start.write_bytes(b"Start")
     end.write_bytes(b"End")
-    inputs = [start, *chapters, end]
+    notes = dest / "10_private.md"
+    notes.write_bytes(b"Preserve")
+    inputs = [start, *chapters, notes, end]
+    # Own only the two original outputs. The renderer also read a private note.
+    owned = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in chapters[1:]}
     combined = tmp_path / COMBINED_RELATIVE_PATH
     combined.parent.mkdir()
     combined.write_bytes(b"\n".join(c.read_bytes() for c in inputs))
     write_manuscript_composition(tmp_path, "templates/template_template", inputs, combined)
-    notes = dest / "10_private.md"
-    notes.write_bytes(b"Preserve")
     for path in chapters[1:]:
         (source / path.name).unlink()
+    assert _retired_chapters(source, dest, owned) == chapters[1:]
     last = chapters[-1]
     original = last.read_bytes()
     last.write_bytes(original.upper())
     with pytest.raises(ValueError, match="differs from its last composition"):
-        render_all_chapters(source, {"value": "new"}, dest)
+        _retired_chapters(source, dest, owned)
     assert all(path.exists() for path in inputs)
     last.unlink()
     last.symlink_to(notes)
     with pytest.raises((ValueError, OSError)):
-        render_all_chapters(source, {"value": "new"}, dest)
+        _retired_chapters(source, dest, owned)
     assert last.is_symlink() and chapters[1].is_file()
     last.unlink()
     last.write_bytes(original)
     active = source / chapters[0].name
     active.rename(source / "draft")
     with pytest.raises(ValueError, match="active manuscript"):
-        render_all_chapters(source, {}, dest)
+        _retired_chapters(source, dest, owned)
     assert last.is_file()
     (source / "draft").rename(active)
+    # A fresh, valid composition still cannot authorize an unrelated path or
+    # replace the recorded digest of a chapter approved for retirement.
+    last.write_bytes(original.upper())
+    combined.write_bytes(b"\n".join(c.read_bytes() for c in inputs))
+    write_manuscript_composition(tmp_path, "templates/template_template", inputs, combined)
+    with pytest.raises(ValueError, match="approved content"):
+        _retired_chapters(source, dest, owned)
     for _ in range(2):
+        write_manuscript_composition(tmp_path, "templates/template_template", inputs, combined)
         assert render_all_chapters(source, {"value": "new"}, dest) == chapters[:1]
-    assert not any(p.exists() for p in chapters[1:])
+        combined.write_bytes(b"\n".join(c.read_bytes() for c in inputs))
+        assert all(p.exists() for p in inputs)
+    assert last.read_bytes() == original.upper()
     assert notes.read_bytes() == b"Preserve" and start.read_bytes() == b"Start" and end.read_bytes() == b"End"
     assert b"new" in chapters[0].read_bytes()
