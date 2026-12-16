@@ -83,7 +83,7 @@
     },
     "template_search_project": {
       "coverage_pct": "92.00 %",
-      "source_hash": "b37e65219cea1bae634ffcf33eec97265c1f36c7508074837593e117e6c95f1c"
+      "source_hash": "6852e532221ff81fc894c9ecf6c1ad1ce35aecfb6a8d78440d1296d7aef78542"
     },
     "template_sia": {
       "coverage_pct": "92.72 %",
@@ -95,7 +95,7 @@
     },
     "template_template": {
       "coverage_pct": "95.12 %",
-      "source_hash": "a5399b22da9dfb7080651a9264d1872adf6b19fba5c3cd9e534935a6d73ec9af"
+      "source_hash": "5021990d5d787bb050e3f4c3be4bc0a2ed7a8fb3446ebc0d909849b52ed3ead1"
     },
     "template_textbook": {
       "coverage_pct": "96.07 %",
@@ -103,7 +103,7 @@
     }
   },
   "schema_version": 5,
-  "source_commit": "ad853a718b5b17bf84f19a07e9c479d030ba1774",
+  "source_commit": "07f239002da84bcb0399f23494a0bb4d0c33301f",
   "source_inventory_mode": "tracked-and-nonignored-coverage-inputs-v3",
   "source_tree_identity": {
     "algorithm": "sha256",
@@ -225,10 +225,10 @@
       "template_prose_project": "492a7090331852f0e7ed59e431d2f9bced032804d92c6689fe0897ea260e2641",
       "template_redacted_report": "78069f00d07e88bcbb00d2053a6eef7b41e36bfe9cea91f2fad45a0598730305",
       "template_registered_report": "099002139bdc96986dad4e3144d292e923757bc03d5e5ad29e40314f2980dab6",
-      "template_search_project": "b37e65219cea1bae634ffcf33eec97265c1f36c7508074837593e117e6c95f1c",
+      "template_search_project": "6852e532221ff81fc894c9ecf6c1ad1ce35aecfb6a8d78440d1296d7aef78542",
       "template_sia": "9cc8e11f4f714be3f488a4ff3d0bbf09be5dba3e7e87534a7b3fca80b9cc5e89",
       "template_storybook": "2564bf31052113369843218a469e65a35d03279317b333c2205755fe59bafaa7",
-      "template_template": "a5399b22da9dfb7080651a9264d1872adf6b19fba5c3cd9e534935a6d73ec9af",
+      "template_template": "5021990d5d787bb050e3f4c3be4bc0a2ed7a8fb3446ebc0d909849b52ed3ead1",
       "template_textbook": "86648ccad1e438ce571785e0dac81143782724dea5b9b87946a1ae5e34ef4b0c"
     }
   }
