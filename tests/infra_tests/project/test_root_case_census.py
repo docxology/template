@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import sys
 from dataclasses import asdict
 import json
@@ -112,14 +113,29 @@ def test_readback_observes_actual_implementation_once_per_current_boundary(
     genuine_census: tuple[Path, dict[str, Any], RootCasePolicy],
 ) -> None:
     from infrastructure.core.implementation_custody import capture_implementation_custody
+    from infrastructure.project.public_root_case_readback import _runtime_file
 
     root, bundle, policy = genuine_census
+    receipt = _json(SnapshotReader(root).read(bundle["receipt_artifact"]["path"]))
+    providers = [
+        (definition["origin"]["scope"], definition["origin"]["path"], definition["origin"]["sha256"])
+        for case in receipt["cases"]
+        for definitions in case["fixtures"].values()
+        for definition in definitions
+        if definition["origin"]["scope"].startswith("runtime-")
+    ]
+    assert len(providers) > len(set(providers)) > 0
+    selected_digests = {digest for _, _, digest in providers}
+    provider_reads = 0
     actual_code = capture_implementation_custody.__code__
     calls = 0
     original_profiler = sys.getprofile()
 
     def count_actual_call(frame: Any, event: str, argument: Any) -> None:
-        nonlocal calls
+        nonlocal calls, provider_reads
+        if event == "return" and frame.f_code is _runtime_file.__code__ and argument is not None:
+            if argument[1] in selected_digests:
+                provider_reads += 1
         if event == "call" and frame.f_code is actual_code:
             calls += 1
         if original_profiler is not None:
@@ -132,6 +148,61 @@ def test_readback_observes_actual_implementation_once_per_current_boundary(
         sys.setprofile(original_profiler)
     assert len(census["nodeids"]) == 3
     assert calls == 1, "source/runtime/distribution are captured once at this actual reader boundary"
+    assert provider_reads == 2 * len(set(providers)), "each selected local provider needs opening and closing reads"
+
+
+def test_local_census_providers_bind_every_reference_and_reopen_the_selected_file(tmp_path: Path) -> None:
+    from infrastructure.project.public_root_case_contract import _origin
+    from infrastructure.project.public_root_case_readback import _RuntimeOrigins
+
+    root = tmp_path.resolve()
+    pure, plat, std = (root / name for name in ("purelib", "platlib", "stdlib"))
+    locations = {path.name: str(path) for path in (pure, plat, std)}
+    for path in (pure, plat, std):
+        path.mkdir()
+        (path / "fixture.py").write_text(path.name, encoding="utf-8")
+    selected = plat / "fixture.py"
+    site = {"scope": "runtime-site", "path": selected.name, "sha256": hashlib.sha256(selected.read_bytes()).hexdigest()}
+    other = dict(site, sha256=hashlib.sha256((pure / selected.name).read_bytes()).hexdigest())
+    standard = dict(site, scope="runtime-stdlib", sha256=hashlib.sha256((std / selected.name).read_bytes()).hexdigest())
+    local = _RuntimeOrigins(locations)
+    for row in (site, standard, site, standard):
+        _origin(row, {}, locations, context=local)
+    local.verify()
+    for invalid in (other, dict(site, sha256=site["sha256"].upper()), dict(site, path="./fixture.py"), dict(site, x=1)):
+        with pytest.raises(ValueError):
+            _origin(invalid, {}, locations, context=local)
+
+    replacement = root / "replacement"
+    replacement.write_bytes(selected.read_bytes())
+    replacement.replace(selected)
+    with pytest.raises(ValueError, match="changed during collection"):
+        local.verify()
+
+    fresh = _RuntimeOrigins(locations)
+    _origin(site, {}, locations, context=fresh)
+    fresh.verify()
+    selected.write_bytes(b"edited")
+    with pytest.raises(ValueError, match="changed during collection"):
+        fresh.verify()
+    with pytest.raises(ValueError, match="differs from selected runtime bytes"):
+        _origin(site, {}, locations, context=_RuntimeOrigins(locations))
+
+    selected.write_text(plat.name, encoding="utf-8")
+    bound = _RuntimeOrigins(locations)
+    _origin(site, {}, locations, context=bound)
+    (pure / selected.name).write_bytes(selected.read_bytes())
+    selected.unlink()
+    with pytest.raises(ValueError, match="disappeared during collection"):
+        bound.verify()
+    selected.symlink_to(pure / selected.name)
+    with pytest.raises(ValueError):
+        bound.verify()
+    (pure / selected.name).rename(root / "target")
+    selected.unlink()
+    selected.symlink_to(root / "target")
+    with pytest.raises(ValueError):
+        _origin(site, {}, locations, context=_RuntimeOrigins(locations))
 
 
 def test_genuine_plain_reader_preserves_original_worker_bytecode_plane(
