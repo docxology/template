@@ -217,3 +217,43 @@ def test_the_prefix_colon_is_load_bearing(tmp_path: Path, prefix: str) -> None:
     md_paths, root, bib = _write_case(tmp_path, f"# Related work\n\nAs shown by @{key}, it holds.\n")
     problems = validate_citations(md_paths, root, bib)
     assert [p.message for p in problems] == [f"Undefined citation key '@{key}' (not in references.bib)"]
+
+
+def test_custom_formalism_resolves_forward_across_rendered_chapters(tmp_path: Path) -> None:
+    first = tmp_path / "01.md"
+    later = tmp_path / "02.md"
+    (tmp_path / "references.bib").write_text(BIB, encoding="utf-8")
+    first.write_text(
+        "---\nformalism_kinds:\n  assumption: Assumption\n---\n"
+        "By [@ass:finite; @parr2022active] and [@special:limit].\n",
+        encoding="utf-8",
+    )
+    later.write_text(
+        '::: {#ass:finite .assumption title="Finite law"}\nFinite.\n:::\n\n'
+        "::: {.proposition #special:limit}\nA bound.\n:::\n",
+        encoding="utf-8",
+    )
+    assert validate_citations([str(first), str(later)], tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    "label,body",
+    [
+        ("ass:other", "::: {.assumption #ass:finite}\nBody\n:::"),
+        ("ass:finite", "::: {.other #ass:finite}\nBody\n:::"),
+        ("ass:finite", "::: {.assumption .unnumbered #ass:finite}\nBody\n:::"),
+        ("ass:finite", "::: {.assumption .theorem-box #ass:finite}\nBody\n:::"),
+        ("ass:finite", "```md\n::: {.assumption #ass:finite}\nBody\n:::\n```"),
+        ("ass:finite", '::: {.assumption title="see #ass:finite here"}\nBody\n:::'),
+    ],
+)
+def test_custom_formalism_does_not_exempt_unrelated_citations(tmp_path: Path, label: str, body: str) -> None:
+    md = tmp_path / "paper.md"
+    (tmp_path / "references.bib").write_text(BIB, encoding="utf-8")
+    md.write_text(
+        f"---\nformalism_kinds:\n  assumption: Assumption\n---\n\n{body}\n\nSee [@{label}].",
+        encoding="utf-8",
+    )
+    problems = validate_citations([str(md)], tmp_path)
+    assert len(problems) == 1
+    assert label in problems[0].message

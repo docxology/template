@@ -19,6 +19,7 @@ from infrastructure.core.pipeline.artifacts import (
     collect_stable_output_inventory,
 )
 from infrastructure.rendering._bibliography import resolve_bibliography
+from infrastructure.validation.content.formalism_labels import formalism_targets
 from infrastructure.validation.evidence_registry import (
     ClaimOccurrence,
     EvidenceFact,
@@ -415,6 +416,7 @@ def _register_markdown_labels(
     registry: VerifiedEvidenceRegistry,
     manuscript_files: Iterable[Path],
 ) -> None:
+    chapters: dict[Path, str] = {}
     for markdown_path in manuscript_files:
         try:
             # Keep evidence collection diagnostic rather than crash-only when
@@ -424,6 +426,8 @@ def _register_markdown_labels(
         except OSError:
             continue
         relative = _relative_to_project(markdown_path, project_root)
+        if ":::" in text or "formalism_kinds" in text:
+            chapters[markdown_path] = text
         for label in _FIGURE_LABEL_RE.findall(text):
             registry.add(EvidenceFact(kind="figure", value=label, source=str(relative), source_path=str(relative)))
         for label in _TABLE_LABEL_RE.findall(text):
@@ -434,6 +438,10 @@ def _register_markdown_labels(
             registry.add(EvidenceFact(kind="equation", value=label, source=str(relative), source_path=str(relative)))
         for label in _LISTING_LABEL_RE.findall(text):
             registry.add(EvidenceFact(kind="listing", value=label, source=str(relative), source_path=str(relative)))
+
+    for label, path in formalism_targets(chapters).items():
+        source = str(_relative_to_project(path, project_root))
+        registry.add(EvidenceFact(kind="formalism", value=label, source=source, source_path=source))
 
 
 def _register_output_artifacts(
