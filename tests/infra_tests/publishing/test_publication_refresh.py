@@ -37,6 +37,7 @@ from infrastructure.publishing.publication_refresh_custody import (
     CODE_ANALYSIS_SCOPE,
     DEPENDENT_ANALYSIS_SCOPE,
     SEARCH_ANALYSIS_SCOPE,
+    TEMPLATE_ANALYSIS_SCOPE,
     _AUTORESEARCH_INPUTS,
     _AUTORESEARCH_PRODUCERS,
     _AUTORESEARCH_SCRIPTS,
@@ -44,6 +45,8 @@ from infrastructure.publishing.publication_refresh_custody import (
     _DASHBOARD_PRODUCERS,
     _DEPENDENT_INPUTS,
     _DEPENDENT_PRODUCERS,
+    _TEMPLATE_PRODUCERS,
+    _TEMPLATE_SCRIPTS,
     _inventory_plan,
     build_plan,
     check_footprint,
@@ -132,7 +135,14 @@ def repository(tmp_path: Path) -> Path:
     )
     # Real current producer/input bytes are fixture Source, never a substitute
     # for executing the canonical analysis in a hosted publication run.
-    for relative in (*_DEPENDENT_INPUTS, *_DEPENDENT_PRODUCERS, *_AUTORESEARCH_INPUTS, *_AUTORESEARCH_PRODUCERS):
+    for relative in (
+        *_DEPENDENT_INPUTS,
+        *_DEPENDENT_PRODUCERS,
+        *_AUTORESEARCH_INPUTS,
+        *_AUTORESEARCH_PRODUCERS,
+        *_TEMPLATE_PRODUCERS,
+        "infrastructure/_version.py",
+    ):
         if not (root / relative).exists():
             _write(root, relative, (ROOT / relative).read_bytes())
     config = root / _AUTORESEARCH_INPUTS[0]
@@ -542,6 +552,7 @@ def test_dependent_pitch_analysis_plan_is_exact_source_bound_at_either_root_vers
         AUTORESEARCH_ANALYSIS_SCOPE,
         CODE_ANALYSIS_SCOPE,
         SEARCH_ANALYSIS_SCOPE,
+        TEMPLATE_ANALYSIS_SCOPE,
     }
     assert plan["publication_copies"] == [scope for scope in PUBLIC_PROJECT_NAMES if scope in (ACTIVE, META)]
     bound = plan["dependent_analysis"][DEPENDENT_ANALYSIS_SCOPE]
@@ -655,6 +666,50 @@ def test_search_refresh_requires_offline_source_configuration(
         _plan(repository)
 
 
+def test_template_refresh_regenerates_versioned_figures_and_injected_chapters(repository: Path) -> None:
+    scope = TEMPLATE_ANALYSIS_SCOPE
+    plan = _plan(repository)
+    bound = plan["dependent_analysis"][scope]
+    assert [entry["path"] for entry in bound["analysis_scripts"]] == [
+        f"projects/{scope}/scripts/generate_architecture_viz.py",
+        f"projects/{scope}/scripts/generate_manuscript_metrics.py",
+    ]
+    assert {entry["path"] for entry in bound["inputs"]} >= {
+        "pyproject.toml",
+        "infrastructure/__init__.py",
+        "infrastructure/_version.py",
+        f"projects/{scope}/pyproject.toml",
+        f"projects/{scope}/manuscript/config.yaml",
+        f"projects/{scope}/manuscript/01_authored.md",
+    }
+    for group in ("analysis_scripts", "inputs", "producers"):
+        for entry in bound[group]:
+            assert entry["path"] not in plan["allowed"]
+    commands = generation_commands(repository, plan, [scope])
+    assert len(commands) == 2
+    assert commands[0][1][1:] == ["scripts/pipeline/stage_02_analysis.py", "--project", scope]
+    assert "--project" in commands[1][1] and scope in commands[1][1]
+    (repository / f"projects/{scope}/manuscript/01_authored.md").write_text("different chapter")
+    with pytest.raises(ValueError, match="differs"):
+        check_footprint(repository, plan)
+
+
+@pytest.mark.parametrize("change", ["omit", "reverse", "extra"])
+def test_template_refresh_refuses_changed_stage_order(repository: Path, change: str) -> None:
+    config = repository / "projects" / TEMPLATE_ANALYSIS_SCOPE / "manuscript/config.yaml"
+    scripts = [Path(path).name for path in _TEMPLATE_SCRIPTS]
+    if change == "extra":
+        _write(repository, f"projects/{TEMPLATE_ANALYSIS_SCOPE}/scripts/unplanned.py", "print('extra')\n")
+    else:
+        config.write_text(
+            config.read_text()
+            + yaml.safe_dump({"analysis": {"scripts": scripts[:-1] if change == "omit" else scripts[::-1]}})
+        )
+    _commit(repository)
+    with pytest.raises(ValueError, match="architecture before manuscript metrics"):
+        _plan(repository)
+
+
 @pytest.mark.parametrize("subject", ["private_subject", "../template_template", "root"])
 def test_dependent_analysis_refuses_private_or_unknown_subjects(repository: Path, subject: str) -> None:
     config = repository / ("projects/" + DEPENDENT_ANALYSIS_SCOPE + "/manuscript/config.yaml")
@@ -674,6 +729,7 @@ def test_dependent_analysis_refuses_private_or_unknown_subjects(repository: Path
         _DEPENDENT_INPUTS[0],
         f"projects/{CODE_ANALYSIS_SCOPE}/scripts/build_dashboard.py",
         f"projects/{SEARCH_ANALYSIS_SCOPE}/data/corpus.json",
+        _TEMPLATE_PRODUCERS[-1],
     ],
 )
 def test_dependent_analysis_refuses_missing_tracked_producer_or_input(repository: Path, target: str) -> None:

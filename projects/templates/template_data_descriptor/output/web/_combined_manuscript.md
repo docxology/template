@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-0-start-->
+<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-0-start-->
 ```
 
 # Abstract
@@ -22,7 +22,7 @@ demonstration dataset: it makes no scientific claim about the data, only about
 how to describe and release a dataset responsibly.
 
 ```{=html}
-<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-0-end-->
+<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-0-end-->
 ```
 
 
@@ -32,7 +32,7 @@ how to describe and release a dataset responsibly.
 
 
 ```{=html}
-<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-1-start-->
+<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-1-start-->
 ```
 
 # Introduction {#sec:introduction}
@@ -76,7 +76,7 @@ binds the descriptor to the bytes it names ([@sec:quality]), and close with
 usage and forking notes ([@sec:usage]).
 
 ```{=html}
-<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-1-end-->
+<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-1-end-->
 ```
 
 
@@ -86,7 +86,7 @@ usage and forking notes ([@sec:usage]).
 
 
 ```{=html}
-<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-2-start-->
+<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-2-start-->
 ```
 
 # Data description {#sec:data}
@@ -107,9 +107,10 @@ The descriptor declares each file’s media type, sha256 checksum, and row count
 [@fig:file_inventory] shows the declared row counts, read directly from the
 descriptor by `file_inventory_rows()` in `src/data_descriptor/figures.py` and
 plotted by the thin analysis script
-[`scripts/generate_figures.py`](../scripts/generate_figures.py).
+[`scripts/generate_figures.py`](../scripts/generate_figures.py). The quality
+gate in [@sec:quality] compares the declared counts with the rows in each file.
 
-![File inventory: declared row counts per file, from `file_inventory_rows()`. The measurement table is the larger of the two files; the subject table is its dimension companion. Both are declared as `text/csv`. The bar values are the row counts recorded in the descriptor, not re-derived here — the quality gate ([@sec:quality]) is where declared and actual counts are reconciled.](../output/figures/file_inventory.png){#fig:file_inventory}
+![Declared row counts per file from `file_inventory_rows()`. The measurement table has more rows than its companion subject table. Both files have the declared media type `text/csv`. The bars show the counts recorded in the descriptor.](../output/figures/file_inventory.png){#fig:file_inventory}
 
 Running the script regenerates the figures under `output/figures/`; the prose
 below and in later sections describes what those artifacts show. Because the
@@ -126,7 +127,7 @@ bytes are public and small, so they are shipped alongside the descriptor and use
 to demonstrate end-to-end verification.
 
 ```{=html}
-<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-2-end-->
+<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-2-end-->
 ```
 
 
@@ -136,7 +137,7 @@ to demonstrate end-to-end verification.
 
 
 ```{=html}
-<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-3-start-->
+<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-3-start-->
 ```
 
 # Schema and data dictionary {#sec:schema}
@@ -184,7 +185,7 @@ shipped descriptor none of these fire — the data dictionary above is complete,
 the readiness score is unpenalised (see [@sec:quality]).
 
 ```{=html}
-<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-3-end-->
+<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-3-end-->
 ```
 
 
@@ -194,7 +195,7 @@ the readiness score is unpenalised (see [@sec:quality]).
 
 
 ```{=html}
-<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-4-start-->
+<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-4-start-->
 ```
 
 # Provenance {#sec:provenance}
@@ -235,7 +236,7 @@ way they require. For a real dataset, these steps would cite concrete tools,
 versions, and operators rather than the template’s synthetic agents.
 
 ```{=html}
-<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-4-end-->
+<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-4-end-->
 ```
 
 
@@ -245,7 +246,7 @@ versions, and operators rather than the template’s synthetic agents.
 
 
 ```{=html}
-<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-5-start-->
+<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-5-start-->
 ```
 
 # Quality validation {#sec:quality}
@@ -307,7 +308,7 @@ an integration test that runs the figure script end to end and asserts real PNGs
 are written. Coverage exceeds the 90% project gate with no mocks.
 
 ```{=html}
-<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-5-end-->
+<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-5-end-->
 ```
 
 
@@ -317,7 +318,7 @@ are written. Coverage exceeds the 90% project gate with no mocks.
 
 
 ```{=html}
-<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-6-start-->
+<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-6-start-->
 ```
 
 # Usage notes {#sec:usage}
@@ -366,7 +367,7 @@ describing a dataset precisely and verifiably, not by over-claiming what the
 dataset shows.
 
 ```{=html}
-<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-6-end-->
+<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-6-end-->
 ```
 
 
@@ -376,7 +377,7 @@ dataset shows.
 
 
 ```{=html}
-<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-7-start-->
+<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-7-start-->
 ```
 
 # References {#sec:references}
@@ -398,5 +399,5 @@ uv run python -m infrastructure.reference.citation.cli validate \
 ```
 
 ```{=html}
-<!--template-web-source-ce632b88cd88a85af3ec0a42f7e0e18b5819f205d5de1baa9a1f004113d46500-7-end-->
+<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-7-end-->
 ```

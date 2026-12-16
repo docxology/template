@@ -149,6 +149,10 @@ def cell_environment(interpreter: Path, directory: Path, *, repo_root: Path | No
         COVERAGE_FILE=str(directory / ".coverage"),
         HYPOTHESIS_STORAGE_DIRECTORY=str(directory / ".hypothesis"),
         MPLBACKEND="Agg",
+        # Ordinary subprocesses inherit the cell environment but not Python's
+        # -B flag. Keep their cache writes out of concurrently inspected Source.
+        # The isolated audited launcher still owns its private bytecode prefix.
+        PYTHONDONTWRITEBYTECODE="1",
         PYTHONUNBUFFERED="1",
         UV_NO_SYNC="1",
         UV_OFFLINE="1",

@@ -112,7 +112,7 @@ constant.
 ### Standalone repository (project root)
 
 Use Python 3.14 or 3.15 and reviewed standalone installation metadata/lock that
-resolve `research-project-template==5.2.0` against the actual released SDK.
+resolve `research-project-template==5.3.0` against the actual released SDK.
 The canonical editable `../../..` SDK binding is monorepo-only: a raw source
 export is not an install-ready standalone release. Missing SDK publication or
 the reviewed installation projection remains a prerequisite.

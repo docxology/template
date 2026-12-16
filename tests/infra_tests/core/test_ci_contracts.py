@@ -282,6 +282,27 @@ def test_acceptance_workflow_never_calls_python_before_the_readiness_action() ->
     assert readiness_step["with"]["matrix-cell"] == "${{ matrix.cell }}"
 
 
+@pytest.mark.parametrize("result", ["success", "failure"])
+def test_native_duration_observes_the_original_step_without_replacing_its_exit(tmp_path: Path, result: str) -> None:
+    workflow = yaml.safe_load(ACCEPTANCE_WORKFLOW.read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["native-original-cell"]["steps"]
+    position = next(index for index, step in enumerate(steps) if step.get("id") == "native")
+    start, native, summary = steps[position - 1 : position + 2]
+    assert start["id"] == "native_clock" and summary["id"] == "native_duration"
+    assert start["continue-on-error"] and summary["continue-on-error"] and not native.get("continue-on-error")
+    assert "--timeout 14400" in native["run"] and f"steps.native.outcome == '{result}'" in summary["if"]
+    assert summary["env"]["RESULT"] == "${{ steps.native.outcome }}"
+    output, report = tmp_path / "output", tmp_path / "summary"
+    environment = dict(os.environ, GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(report))
+    subprocess.run(["bash", "-eu", "-c", start["run"]], check=True, env=environment)
+    key, stamp = output.read_text().strip().split("=")
+    assert key == "start" and stamp.isdecimal()
+    environment.update(START_NS=stamp, CELL="template_formal", RESULT=result)
+    subprocess.run(["bash", "-eu", "-c", summary["run"]], check=True, env=environment)
+    line = report.read_text()
+    assert "`template_formal`" in line and f" s** ({result})" in line
+
+
 def test_prepare_ci_lean_authenticates_only_the_api_asset_request(tmp_path: Path) -> None:
     script = (ROOT / "scripts/shell/prepare_ci_lean.sh").read_text(encoding="utf-8")
     start = script.index("fetch_archive() {")

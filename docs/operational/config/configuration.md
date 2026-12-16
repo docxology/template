@@ -254,6 +254,23 @@ The untrusted profile strips inherited credentials, redirects child
 composer separately preflights AST, TeX, and raster inputs. See the
 [renderer boundary reference](../../../infrastructure/rendering/README.md#opt-in-to-accessible-presentation-composition).
 
+#### Manuscript link color
+
+Set `render.link_color` in `manuscript/config.yaml` to share one color across
+the combined PDF and the manuscript HTML pages in a trusted local build.
+Add this field to the existing `render` mapping alongside `formats`.
+
+```yaml
+render:
+  link_color: "#174E82"
+```
+
+Use exactly six hexadecimal digits after the hash. Keep the quotes because
+YAML treats an unquoted hash as a comment. Null values, short hex codes,
+named colors and alpha channels fail validation. Omit the field to retain
+the existing per-format defaults. Check the chosen color against the page
+and contents backgrounds. The renderer does not enforce a contrast ratio.
+
 #### Render-format YAML block
 
 Per-project format defaults live in `projects/<name>/manuscript/config.yaml`

@@ -57,8 +57,8 @@
       "status": "passed"
     },
     {
-      "actual_sha256": "bc5720e336d670a05a4018b48c178ed2767a7d6a3ce02b832eff6a25102ac534",
-      "expected_sha256": "bc5720e336d670a05a4018b48c178ed2767a7d6a3ce02b832eff6a25102ac534",
+      "actual_sha256": "1744795b5fdc0d580ca664e22d5ee855505c812710ef5a48aa98cdb946f3fa31",
+      "expected_sha256": "1744795b5fdc0d580ca664e22d5ee855505c812710ef5a48aa98cdb946f3fa31",
       "path": "manuscript/config.yaml",
       "status": "passed"
     },
@@ -81,14 +81,14 @@
       "status": "passed"
     },
     {
-      "actual_sha256": "00be60932004e89d71ca3455d8ce67be09c3d2782bd32a98213783b437a2e697",
-      "expected_sha256": "00be60932004e89d71ca3455d8ce67be09c3d2782bd32a98213783b437a2e697",
+      "actual_sha256": "da35f0f38638ba4846476d52da768a9e8b1a5dc7de40db4a67bc6fff565f5044",
+      "expected_sha256": "da35f0f38638ba4846476d52da768a9e8b1a5dc7de40db4a67bc6fff565f5044",
       "path": "output/data/benchmark_scores.json",
       "status": "passed"
     },
     {
-      "actual_sha256": "e5295df987dad172c2f5d5d50086652a272576a46ca4dcd2f414db9bb6735ebe",
-      "expected_sha256": "e5295df987dad172c2f5d5d50086652a272576a46ca4dcd2f414db9bb6735ebe",
+      "actual_sha256": "394a11c1e64d10417ab04a63d6a1b6b68047b74db5038efb49bd0aafa5bc579f",
+      "expected_sha256": "394a11c1e64d10417ab04a63d6a1b6b68047b74db5038efb49bd0aafa5bc579f",
       "path": "output/data/idea_ledger.json",
       "status": "passed"
     },
@@ -117,8 +117,8 @@
       "status": "passed"
     },
     {
-      "actual_sha256": "1835da83ebffab3fc1a13a657256d808f579168ab2ecc6644acc4cc4b29e8cc9",
-      "expected_sha256": "1835da83ebffab3fc1a13a657256d808f579168ab2ecc6644acc4cc4b29e8cc9",
+      "actual_sha256": "05af9a812570c51f3227d12e36e1ec42119112fb1683cfc1a4c1ee162a765a99",
+      "expected_sha256": "05af9a812570c51f3227d12e36e1ec42119112fb1683cfc1a4c1ee162a765a99",
       "path": "output/data/ml_candidate_ledger.json",
       "status": "passed"
     },
@@ -225,8 +225,8 @@
       "status": "passed"
     },
     {
-      "actual_sha256": "abe6182d03945431781b36a1d91dce2e62eb8caa749bbfe0d35c6544b76f1a7e",
-      "expected_sha256": "abe6182d03945431781b36a1d91dce2e62eb8caa749bbfe0d35c6544b76f1a7e",
+      "actual_sha256": "bc22f5656458863491d09db9691c89d36e985a4f1fff9949a3b276b170abe9e5",
+      "expected_sha256": "bc22f5656458863491d09db9691c89d36e985a4f1fff9949a3b276b170abe9e5",
       "path": "output/data/review_decisions.json",
       "status": "passed"
     },
@@ -264,7 +264,7 @@
   ],
   "claim_boundary": "Checksums attest local files observed by this run; they are not externally signed provenance.",
   "external_signature": false,
-  "generated_at": "2026-12-14T17:48:29+00:00",
+  "generated_at": "2026-12-16T04:05:21+00:00",
   "local_attestation": true,
   "mismatch_count": 0,
   "missing_count": 0,

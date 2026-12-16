@@ -336,7 +336,11 @@ class PDFRenderer:
         config_path = manuscript_dir / "config.yaml"
         bookends_enabled = transmission_bookends_enabled(config_path) if config_path.is_file() else False
         tex_content = inject_latex_preamble(
-            tex_content, manuscript_dir, skip_title_page=bookends_enabled, paper_frontmatter=bool(layout.frontmatter)
+            tex_content,
+            manuscript_dir,
+            skip_title_page=bookends_enabled,
+            paper_frontmatter=bool(layout.frontmatter),
+            link_color=self.config.link_color,
         )
         if layout.frontmatter:
             tex_content = place_frontmatter_latex(

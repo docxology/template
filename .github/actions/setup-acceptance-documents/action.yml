@@ -3,8 +3,8 @@ description: >-
   Prepare Source-pinned dynamic Linux builds or exact official macOS document
   archives, JuliaMono and native readers on the owned hosted runner. Linux
   store-producer callers opt into seeding the pinned Nix store and its
-  registrations through the Actions cache, keyed by the pinned provider
-  manifest, so the genuine source build reuses exact derivations instead of
+  registrations through the Actions cache, keyed by the platform, mode, pinned
+  provider manifest and preparation sources, so the genuine source build reuses exact derivations instead of
   re-rolling substituter availability. Native Linux callers seed and restore
   the pristine frozen TeX Live 2025-final tree through the Actions cache,
   keyed by this action's recipe, so the 3,059-package install runs once
@@ -251,13 +251,16 @@ runs:
       if: runner.os == 'Linux' && inputs.nix-store-cache == 'true'
       shell: bash
       env:
+        PREPARATION_MODE: ${{ steps.preparation-mode.outputs.mode }}
         PROVIDER_CONFIG_SHA256: ${{ hashFiles('infrastructure/config/native-document-providers.json') }}
+        PREPARATION_SHA256: ${{ hashFiles('infrastructure/config/native-document-build.*', 'infrastructure/config/native-document-*.patch', 'infrastructure/reporting/native_document_*.py', '.github/actions/setup-acceptance-documents/action.yml', '.github/actions/setup-acceptance-documents/*.py', '.github/actions/setup-acceptance-documents/*.sh') }}
       run: |
         set -euo pipefail
-        # The complete provider manifest pins the flake lock and every built
-        # body; hashing it keeps the store cache exact to those pins.
+        # Refuse missing identities. No prefix fallback to the old manifest-only store.
+        [[ "$PREPARATION_MODE" == converter || "$PREPARATION_MODE" == native ]]
         [[ "$PROVIDER_CONFIG_SHA256" =~ ^[0-9a-f]{64}$ ]]
-        echo "key=nix-doc-runtime-v1-$RUNNER_OS-$PROVIDER_CONFIG_SHA256" >> "$GITHUB_OUTPUT"
+        [[ "$PREPARATION_SHA256" =~ ^[0-9a-f]{64}$ ]]
+        echo "key=nix-doc-runtime-v2-$RUNNER_OS-$RUNNER_ARCH-$PREPARATION_MODE-$PROVIDER_CONFIG_SHA256-$PREPARATION_SHA256" >> "$GITHUB_OUTPUT"
     - name: Admit the disposable Nix store to the cache transport
       if: runner.os == 'Linux' && inputs.nix-store-cache == 'true'
       shell: bash
@@ -526,9 +529,9 @@ runs:
           "$chrome" --version
           echo "CHROME_EXECUTABLE_PATH=$chrome" >> "$GITHUB_ENV"
           bash "$GITHUB_ACTION_PATH/ubuntu_archive_apt.sh" update
-          bash "$GITHUB_ACTION_PATH/ubuntu_archive_apt.sh" install -y --no-install-recommends poppler-utils zbar-tools fonts-dejavu
+          bash "$GITHUB_ACTION_PATH/ubuntu_archive_apt.sh" install -y --no-install-recommends poppler-utils zbar-tools fonts-dejavu librsvg2-bin
         else
-          brew install poppler zbar
+          brew install poppler zbar librsvg
           export PATH="/Library/TeX/texbin:$PATH"
           echo /Library/TeX/texbin >> "$GITHUB_PATH"
           if [ ! -x /Library/TeX/texbin/xelatex ]; then
@@ -546,6 +549,7 @@ runs:
         if [ "$RUNNER_OS" = macOS ]; then
           sudo /Library/TeX/texbin/tlmgr install fontsize soul algorithm2e placeins ifoddpage relsize seqsplit
         fi
+        rsvg-convert --version
         pdftoppm -v
         pdffonts -v
         xelatex --version

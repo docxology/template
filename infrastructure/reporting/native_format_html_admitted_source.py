@@ -9,7 +9,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from infrastructure.reporting.native_html_crossref import HTMLFilterReplay
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.project.public_reference import PublicReference
@@ -89,6 +92,8 @@ def _compile(
     reference: PublicReference,
     verify: SourceCorrespondence,
     *,
+    replay: HTMLFilterReplay | None,
+    run_id: str,
     deadline: float,
 ) -> AdmittedHTMLSource:
     """Bind retained actual parser ASTs after their genuine source replay."""
@@ -156,6 +161,8 @@ def _compile(
         # The observation or replay above already derived this exact comparison.
         comparison = _file(body["web_projection"]["ast"], reader)
         web_image_alt_ast = semantic_contract_ast(root, scope, artifact, sources, comparison.content)
+    from infrastructure.reporting.native_html_registry import held_registry
+
     fidelity = compile_html_fidelity_source(
         (*sources, *bibliographies),
         original.content,
@@ -163,6 +170,7 @@ def _compile(
         metadata_source=metadata,
         source_styles=source_styles,
         web_image_alt_ast=web_image_alt_ast,
+        html_registry=held_registry(reader, scope),
         deadline=deadline,
     )
     fidelity.pop("digest")
@@ -179,8 +187,15 @@ def _compile(
     parser = _file(body["tool"]["artifact"], reader).json_object()
     if "--filter" in parser.get("command", []):
         from infrastructure.reporting.native_format_current_pandoc import CROSSREF_CUSTODY_BLOCKER
+        from infrastructure.reporting.native_html_crossref import _html_crossref_records
 
-        fidelity["blockers"].append(CROSSREF_CUSTODY_BLOCKER)
+        crossref = _html_crossref_records(
+            semantic, reader, scope=scope, run_id=run_id, deadline=deadline, replay=replay
+        )
+        if crossref:
+            fidelity["source_admission"]["crossref"] = crossref
+        else:
+            fidelity["blockers"].append(CROSSREF_CUSTODY_BLOCKER)
     fidelity["digest"] = canonical_digest(fidelity)
     result = AdmittedHTMLSource(fidelity, metadata, reference, verify)
     result.close(root, reader, deadline=deadline)
@@ -223,6 +238,8 @@ def observe_admitted_html_source(
         metadata,
         reference,
         verify,
+        replay=None,
+        run_id=run_id,
         deadline=deadline,
     )
     remaining_seconds(deadline)
@@ -247,6 +264,9 @@ def replay_admitted_html_source(
     reference, verify = require_html_source_context(
         root, reader, source_reference, verify_source_correspondence, deadline=deadline
     )
+    from infrastructure.reporting.native_html_crossref import HTMLFilterReplay
+
+    replay = HTMLFilterReplay(reader, scope=scope, run_id=run_id, deadline=deadline)
     contract, metadata = replay_html_source_witness(
         root,
         directory,
@@ -254,6 +274,7 @@ def replay_admitted_html_source(
         artifact,
         raw,
         reader,
+        replay=replay,
         run_id=run_id,
         custody=custody,
         deadline=deadline,
@@ -269,6 +290,8 @@ def replay_admitted_html_source(
         metadata,
         reference,
         verify,
+        replay=replay,
+        run_id=run_id,
         deadline=deadline,
     )
     remaining_seconds(deadline)

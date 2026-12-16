@@ -7,28 +7,28 @@
       "kind": "input",
       "path": "<home>/work/template/template/pyproject.toml",
       "required": false,
-      "sha256": "0503be31b319f7cd66f11edf6a2b97100351f182b5ec5cf8e979320c7c44950e"
+      "sha256": "0e790d5f45e34ef69c0f40b11031d7f688fc8da950a71d6d2fd6fd6e287f1718"
     },
     {
       "id": "root_uv_lock",
       "kind": "input",
       "path": "<home>/work/template/template/uv.lock",
       "required": false,
-      "sha256": "c7ffa491e0699312e3b880e87c3c9af1aed15cb6b7ac5dbc4490635c779acb81"
+      "sha256": "f02326b74cfa203766ad11d54c0023014ac8876d6d761c8a4c078fa0b3fa7c73"
     },
     {
       "id": "project_pyproject",
       "kind": "input",
       "path": "pyproject.toml",
       "required": false,
-      "sha256": "2b72e7992a82310c6fd690e0ead0415d91fb6f4302b259168afe03c4d6ae09b1"
+      "sha256": "ba8c9bdc05e2f1df3e5da1373e734d7bac882e57e90c05968b31b0d8a82dcfa6"
     },
     {
       "id": "project_uv_lock",
       "kind": "input",
       "path": "uv.lock",
       "required": false,
-      "sha256": "21cf5ecfccbcc6c45d740d06868f069dd9556051941a287165ec9efa201239bf"
+      "sha256": "0d422ed16be9df908cc2aae3363a5f01e92d6db133d252f9a9c5a86d14344cb9"
     },
     {
       "id": "autoresearch_config",
@@ -98,7 +98,7 @@
       "kind": "input",
       "path": "manuscript/config.yaml",
       "required": true,
-      "sha256": "bc5720e336d670a05a4018b48c178ed2767a7d6a3ce02b832eff6a25102ac534"
+      "sha256": "1744795b5fdc0d580ca664e22d5ee855505c812710ef5a48aa98cdb946f3fa31"
     },
     {
       "id": "generated-001",
@@ -126,14 +126,14 @@
       "kind": "generated_artifact",
       "path": "output/data/benchmark_scores.json",
       "required": true,
-      "sha256": "00be60932004e89d71ca3455d8ce67be09c3d2782bd32a98213783b437a2e697"
+      "sha256": "da35f0f38638ba4846476d52da768a9e8b1a5dc7de40db4a67bc6fff565f5044"
     },
     {
       "id": "generated-005",
       "kind": "generated_artifact",
       "path": "output/data/idea_ledger.json",
       "required": true,
-      "sha256": "e5295df987dad172c2f5d5d50086652a272576a46ca4dcd2f414db9bb6735ebe"
+      "sha256": "394a11c1e64d10417ab04a63d6a1b6b68047b74db5038efb49bd0aafa5bc579f"
     },
     {
       "id": "generated-006",
@@ -168,7 +168,7 @@
       "kind": "generated_artifact",
       "path": "output/data/ml_candidate_ledger.json",
       "required": true,
-      "sha256": "1835da83ebffab3fc1a13a657256d808f579168ab2ecc6644acc4cc4b29e8cc9"
+      "sha256": "05af9a812570c51f3227d12e36e1ec42119112fb1683cfc1a4c1ee162a765a99"
     },
     {
       "id": "generated-011",
@@ -294,7 +294,7 @@
       "kind": "generated_artifact",
       "path": "output/data/review_decisions.json",
       "required": true,
-      "sha256": "abe6182d03945431781b36a1d91dce2e62eb8caa749bbfe0d35c6544b76f1a7e"
+      "sha256": "bc22f5656458863491d09db9691c89d36e985a4f1fff9949a3b276b170abe9e5"
     },
     {
       "id": "generated-029",
@@ -328,7 +328,7 @@
   "cyclonedx_complete": false,
   "formal_sbom": false,
   "format": "template_autoresearch_local_inventory",
-  "generated_at": "2026-12-14T17:48:29+00:00",
+  "generated_at": "2026-12-16T04:05:21+00:00",
   "not_external_signing": true,
   "not_network_security_assessment": true,
   "not_runtime_monitoring": true,

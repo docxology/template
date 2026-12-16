@@ -8,11 +8,13 @@ Canonical trio:
 
 - **`template_code_project`**: Numerical optimization example with gradient-descent narration and ${project_template_code_project_test_count} discovered tests. Its `pyproject.toml` declares the ${coverage_floor_project}% project-source floor. Minimal footprint: compact `src/`, scripted analysis, short manuscript sections.
 - **`template_prose_project`**: Prose-heavy manuscript emphasizing narrative structure and bibliography discipline, with ${project_template_prose_project_test_count} discovered tests and the same declared project-source floor; tests exercise rendering and Markdown integrity without heavyweight numerics.
-- **`template_autoresearch_project`**: AutoResearch readiness workflow — bounded ML task loop (deterministic MNIST run), plan validation (`infrastructure.autoresearch`), evidence-registry reports, and manuscript hydration; its own scripts (`run_autoresearch_loop.py`, `z_generate_manuscript_variables.py`) stay thin over `src/` logic. **`template_search_project`** exercises literature-search workflows (remote corpus JSON fusion, `y_generate_search_figures.py`, review reports).
+- **`template_autoresearch_project`** runs a bounded, deterministic MNIST loop, checks the plan with `infrastructure.autoresearch`, records evidence and fills the manuscript with results. The scripts `run_autoresearch_loop.py` and `z_generate_manuscript_variables.py` call the implementation in `src/`.
+
+A separate example, **`template_search_project`**, combines literature records from corpus JSON files, draws figures with `y_generate_search_figures.py` and produces review reports.
 
 Meta manuscript (**`projects/templates/template_template`**) analyzes the repository via `src/template_template/` introspection metrics; it now lives alongside the other public exemplars under `projects/templates/`.
 
-These workspaces share no project-level code—only Layer 1 (${module_count} infrastructure subdirectories, ~${total_infra_python_files} Python files)—validating insulation between domain repos and reusable services.
+These workspaces share no project-level code—only Layer 1 (${module_count} infrastructure subdirectories, about ${total_infra_python_files} Python files)—validating insulation between domain repos and reusable services.
 
 ### Multi-Project Orchestration
 
@@ -20,8 +22,8 @@ When the `--all-projects` flag is passed to `run.sh`, the pipeline executes each
 
 ### Scaling Metrics
 
-| Metric | `template_code_project` | `template_prose_project` | `template_autoresearch_project` |
-|--------|:--------------:|:------------------------:|:----------:|
+| Metric | Code | Prose | AutoResearch |
+|:--------------------------|:----------:|:----------:|:-------------:|
 | Source modules | ${project_template_code_project_src_module_count} | ${project_template_prose_project_src_module_count} | ${project_template_autoresearch_project_src_module_count} |
 | Test files | ${project_template_code_project_test_file_count} | ${project_template_prose_project_test_file_count} | ${project_template_autoresearch_project_test_file_count} |
 | Test count | ${project_template_code_project_test_count} | ${project_template_prose_project_test_count} | ${project_template_autoresearch_project_test_count} |

@@ -843,41 +843,41 @@ introspection, and the coverage column states each exemplar’s declared
 policy floor rather than an unversioned observed percentage.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
-<col style="width: 12%" />
-<col style="width: 31%" />
-<col style="width: 24%" />
-<col style="width: 32%" />
+<col style="width: 29%" />
+<col style="width: 19%" />
+<col style="width: 26%" />
+<col style="width: 25%" />
 </colgroup>
 <thead>
 <tr>
-<th>Project</th>
-<th>Effective core stages¹</th>
-<th style="text-align: right;">Discovered tests</th>
-<th style="text-align: right;">Declared project floor</th>
+<th style="text-align: left;">Project</th>
+<th style="text-align: right;">Core stages</th>
+<th style="text-align: right;">Tests discovered</th>
+<th style="text-align: right;">Coverage floor</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>template_code_project</code></td>
-<td>8</td>
+<td style="text-align: left;">Code</td>
+<td style="text-align: right;">8</td>
 <td style="text-align: right;">260</td>
 <td style="text-align: right;">90%</td>
 </tr>
 <tr>
-<td><code>template_prose_project</code></td>
-<td>8</td>
+<td style="text-align: left;">Prose</td>
+<td style="text-align: right;">8</td>
 <td style="text-align: right;">165</td>
 <td style="text-align: right;">90%</td>
 </tr>
 <tr>
-<td><code>template_autoresearch_project</code></td>
-<td>8</td>
+<td style="text-align: left;">AutoResearch</td>
+<td style="text-align: right;">8</td>
 <td style="text-align: right;">313</td>
 <td style="text-align: right;">90%</td>
 </tr>
 </tbody>
 </table></div>
-<p>¹“Core-only” excludes LLM-tagged and other opt-in stages according to
+<p>“Core-only” excludes LLM-tagged and other opt-in stages according to
 the YAML stage tags. A fresh run must be used to establish completion
 status or wall-clock performance for a particular machine and dependency
 set.</p>
@@ -897,11 +897,11 @@ class="header-section-number">4.2</span> Infrastructure Test Suite</h2>
 <tbody>
 <tr>
 <td>Test files</td>
-<td>1006+</td>
+<td>1023+</td>
 </tr>
 <tr>
 <td>Total tests</td>
-<td>~13,198</td>
+<td>about 13,352</td>
 </tr>
 <tr>
 <td>Infrastructure coverage gate</td>
@@ -1081,14 +1081,14 @@ contracts + validation</td>
 </tr>
 <tr>
 <td><code>rendering</code></td>
-<td style="text-align: center;">134</td>
+<td style="text-align: center;">135</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 <td>PDF/HTML/slide rendering, Pandoc filters</td>
 </tr>
 <tr>
 <td><code>reporting</code></td>
-<td style="text-align: center;">430</td>
+<td style="text-align: center;">435</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 <td>Coverage parsers, dashboards, executive artefacts</td>
@@ -1203,7 +1203,7 @@ and workflows</td>
 </tr>
 </tbody>
 </table></div>
-<p><code>394+</code> Markdown shards under <code>docs/</code> capture
+<p><code>395+</code> Markdown shards under <code>docs/</code> capture
 operational knowledge without duplicating auto-generated
 inventories.</p>
 <h2 data-number="4.5" id="dag-reference-declarative-executor"><span
@@ -1213,6 +1213,8 @@ Executor)</h2>
 LLM nodes) from 17 YAML declarations; core mode selects 8. Separately
 tagged opt-in extensions are omitted here. Entries follow dependency
 order rather than numeric script filenames.</p>
+<p>Script names in this table are relative to
+<code>scripts/pipeline/</code>.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 19%" />
@@ -1223,9 +1225,9 @@ order rather than numeric script filenames.</p>
 <thead>
 <tr>
 <th>Name</th>
-<th>Typical script / method</th>
+<th>Script or method</th>
 <th>Responsibility</th>
-<th>Failure semantics</th>
+<th>Failure handling</th>
 </tr>
 </thead>
 <tbody>
@@ -1237,61 +1239,58 @@ order rather than numeric script filenames.</p>
 </tr>
 <tr>
 <td>Environment Setup</td>
-<td><code>scripts/pipeline/stage_00_setup.py</code></td>
+<td><code>stage_00_setup.py</code></td>
 <td>Validates tooling, PYTHONPATH scaffolding</td>
 <td>Blocking</td>
 </tr>
 <tr>
 <td>Infrastructure Tests</td>
-<td><code>scripts/pipeline/stage_01_test.py</code>
-<code>--infra-only</code> <code>--infra-scope</code>
-<code>pipeline-smoke</code></td>
+<td><code>stage_01_test.py</code> <code>--infra-only</code>
+<code>--infra-scope</code> <code>pipeline-smoke</code></td>
 <td>Focused infrastructure smoke contracts</td>
 <td>Required tests must pass</td>
 </tr>
 <tr>
 <td>Project Tests</td>
-<td><code>scripts/pipeline/stage_01_test.py</code>
-<code>--project-only</code></td>
+<td><code>stage_01_test.py</code> <code>--project-only</code></td>
 <td>Project-local tests + coverage gates</td>
 <td>Required tests and coverage must pass</td>
 </tr>
 <tr>
 <td>Project Analysis</td>
-<td><code>scripts/pipeline/stage_02_analysis.py</code></td>
-<td>Executes <code>projects/&lt;name&gt;/scripts/*.py</code></td>
+<td><code>stage_02_analysis.py</code></td>
+<td>Runs each project’s analysis scripts</td>
 <td>Blocking</td>
 </tr>
 <tr>
 <td>PDF Rendering</td>
-<td><code>scripts/pipeline/stage_03_render.py</code></td>
+<td><code>stage_03_render.py</code></td>
 <td>Pandoc → XeLaTeX manuscripts</td>
 <td>Blocking</td>
 </tr>
 <tr>
 <td>Output Validation</td>
-<td><code>scripts/pipeline/stage_04_validate.py</code></td>
+<td><code>stage_04_validate.py</code></td>
 <td>Structural PDF/markdown probes</td>
 <td>Blocking / warnings</td>
 </tr>
 <tr>
 <td>LLM Manuscript Review</td>
-<td><code>scripts/pipeline/stage_06_llm_review.py</code>
-<code>--reviews-only</code></td>
+<td><code>stage_06_llm_review.py</code> <code>--reviews-only</code></td>
 <td>Local Ollama reviews</td>
 <td>Fresh policy-bound skip; required live acceptance remains
 blocking</td>
 </tr>
 <tr>
 <td>LLM Translations</td>
-<td><code>scripts/pipeline/stage_06_llm_review.py</code>
+<td><code>stage_06_llm_review.py</code>
 <code>--translations-only</code></td>
 <td>Optional translations</td>
 <td>Fresh policy-bound skip</td>
 </tr>
 <tr>
 <td>Copy Outputs</td>
-<td><code>scripts/pipeline/stage_05_copy.py</code></td>
+<td><code>stage_05_copy.py</code></td>
 <td>Mirrors deliverables → <code>output/&lt;project&gt;/</code></td>
 <td>Blocking</td>
 </tr>
@@ -1362,8 +1361,11 @@ where it compounds, not spread evenly by fiat.</p>
 <h2 data-number="4.8" id="comparative-feature-analysis"><span
 class="header-section-number">4.8</span> Comparative Feature
 Analysis</h2>
-<p>The comparative feature matrix below summarizes the Appendix F
-capability matrix.</p>
+<p>The heatmap compares 14 capabilities across ten tools. A yellow cell
+can mean that a plugin supplies a feature or that the tool covers one
+part of the workflow. The numbered notes explain how this distinction
+affects the provenance and distributed execution ratings in the <a
+href="manuscript__08f_appendix_matrix.html#appendix-matrix">appendix tables</a>.</p>
 <figure id="fig:template-comparative-matrix">
 <a class="figure-full-size-link" href="../figures/comparative_feature_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 4, 14 × 10 heatmap annotated in appendix text—green ✓ full native capability, yellow partial /…"><img src="../figures/comparative_feature_matrix.png"
 data-slide-manifest="../output/figures/comparative_feature_matrix.panels.json"
@@ -1374,12 +1376,12 @@ partial / plugin-hosted, red <strong>—</strong> unavailable. Rows group
 <em>Core Pipeline</em>, <em>Quality &amp; Security</em>, then
 <em>Ecosystem</em>.</figcaption>
 </figure>
-<p>¹ Nextflow lineage records exist at workflow scope, not per rendered
-PDF citation graph.</p>
-<p>² DVC: content-addressed artifacts without native prose
-rendering.</p>
-<p>³ DVC: remote object stores (S3, GCS, Azure) without turnkey CI
-manuscript gates.</p>
+<p>Note 1. Nextflow records lineage at the workflow level. A citation
+graph for each rendered PDF falls outside that scope.</p>
+<p>Note 2. DVC uses content-addressed artifacts and relies on external
+tools for prose rendering.</p>
+<p>Note 3. DVC supports remote object stores (S3, GCS, Azure).
+Manuscript checks require separate CI configuration.</p>
 <h2 data-number="4.9" id="test-quality-metrics"><span
 class="header-section-number">4.9</span> Test Quality Metrics</h2>
 <ul>

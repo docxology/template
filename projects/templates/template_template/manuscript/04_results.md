@@ -6,20 +6,20 @@ This section reports repository facts produced by the meta-project's live intros
 
 The `./run.sh` interactive orchestrator can execute the public roster through the shared DAG. The table below is a structural snapshot, not a timing benchmark: counts come from repository introspection, and the coverage column states each exemplar's declared policy floor rather than an unversioned observed percentage.
 
-| Project | Effective core stages¹ | Discovered tests | Declared project floor |
-|---------|-----------------------|-----------------:|-----------------------:|
-| `template_code_project` | ${pipeline_stages_core_only} | ${project_template_code_project_test_count} | ${coverage_floor_project}% |
-| `template_prose_project` | ${pipeline_stages_core_only} | ${project_template_prose_project_test_count} | ${coverage_floor_project}% |
-| `template_autoresearch_project` | ${pipeline_stages_core_only} | ${project_template_autoresearch_project_test_count} | ${coverage_floor_project}% |
+| Project | Core stages | Tests discovered | Coverage floor |
+|:-------------------|------------:|-----------------:|----------------:|
+| Code | ${pipeline_stages_core_only} | ${project_template_code_project_test_count} | ${coverage_floor_project}% |
+| Prose | ${pipeline_stages_core_only} | ${project_template_prose_project_test_count} | ${coverage_floor_project}% |
+| AutoResearch | ${pipeline_stages_core_only} | ${project_template_autoresearch_project_test_count} | ${coverage_floor_project}% |
 
-¹“Core-only” excludes LLM-tagged and other opt-in stages according to the YAML stage tags. A fresh run must be used to establish completion status or wall-clock performance for a particular machine and dependency set.
+“Core-only” excludes LLM-tagged and other opt-in stages according to the YAML stage tags. A fresh run must be used to establish completion status or wall-clock performance for a particular machine and dependency set.
 
 ## Infrastructure Test Suite
 
 | Metric | Value |
 |--------|-------|
 | Test files | ${infra_test_file_count}+ |
-| Total tests | ~${infra_test_count_approx} |
+| Total tests | about ${infra_test_count_approx} |
 | Infrastructure coverage gate | ≥${coverage_floor_infrastructure}% configured floor |
 | Prohibited mock-framework imports | Checked by the static no-mocks gate |
 
@@ -47,18 +47,20 @@ All ${module_count} enumerated subdirectories carry Tier‑1/`README.md` and Tie
 
 The table summarizes the ${pipeline_stages_default_full} default full-run stages (core plus live LLM nodes) from ${pipeline_stages_declared} YAML declarations; core mode selects ${pipeline_stages_core_only}. Separately tagged opt-in extensions are omitted here. Entries follow dependency order rather than numeric script filenames.
 
-| Name | Typical script / method | Responsibility | Failure semantics |
+Script names in this table are relative to `scripts/pipeline/`.
+
+| Name | Script or method | Responsibility | Failure handling |
 |--------------|------------------------|----------------|------------------|
 | Clean Output Directories | `_run_clean_outputs` | Deletes stale `output/` trees | Blocking |
-| Environment Setup | `scripts/pipeline/stage_00_setup.py` | Validates tooling, PYTHONPATH scaffolding | Blocking |
-| Infrastructure Tests | `scripts/pipeline/stage_01_test.py` `--infra-only` `--infra-scope` `pipeline-smoke` | Focused infrastructure smoke contracts | Required tests must pass |
-| Project Tests | `scripts/pipeline/stage_01_test.py` `--project-only` | Project-local tests + coverage gates | Required tests and coverage must pass |
-| Project Analysis | `scripts/pipeline/stage_02_analysis.py` | Executes `projects/<name>/scripts/*.py` | Blocking |
-| PDF Rendering | `scripts/pipeline/stage_03_render.py` | Pandoc → XeLaTeX manuscripts | Blocking |
-| Output Validation | `scripts/pipeline/stage_04_validate.py` | Structural PDF/markdown probes | Blocking / warnings |
-| LLM Manuscript Review | `scripts/pipeline/stage_06_llm_review.py` `--reviews-only` | Local Ollama reviews | Fresh policy-bound skip; required live acceptance remains blocking |
-| LLM Translations | `scripts/pipeline/stage_06_llm_review.py` `--translations-only` | Optional translations | Fresh policy-bound skip |
-| Copy Outputs | `scripts/pipeline/stage_05_copy.py` | Mirrors deliverables → `output/<project>/` | Blocking |
+| Environment Setup | `stage_00_setup.py` | Validates tooling, PYTHONPATH scaffolding | Blocking |
+| Infrastructure Tests | `stage_01_test.py` `--infra-only` `--infra-scope` `pipeline-smoke` | Focused infrastructure smoke contracts | Required tests must pass |
+| Project Tests | `stage_01_test.py` `--project-only` | Project-local tests + coverage gates | Required tests and coverage must pass |
+| Project Analysis | `stage_02_analysis.py` | Runs each project’s analysis scripts | Blocking |
+| PDF Rendering | `stage_03_render.py` | Pandoc → XeLaTeX manuscripts | Blocking |
+| Output Validation | `stage_04_validate.py` | Structural PDF/markdown probes | Blocking / warnings |
+| LLM Manuscript Review | `stage_06_llm_review.py` `--reviews-only` | Local Ollama reviews | Fresh policy-bound skip; required live acceptance remains blocking |
+| LLM Translations | `stage_06_llm_review.py` `--translations-only` | Optional translations | Fresh policy-bound skip |
+| Copy Outputs | `stage_05_copy.py` | Mirrors deliverables → `output/<project>/` | Blocking |
 
 `scripts/pipeline/stage_07_executive_report.py` provides separate **multi-project executive reporting**, not an additional single-project DAG node (`execute_pipeline.py`). The multi-project executor writes its aggregate summary after project execution.
 
@@ -80,16 +82,16 @@ The long tail of small, single-purpose packages beside a handful of larger ones 
 
 ## Comparative Feature Analysis
 
-The comparative feature matrix below summarizes the Appendix F capability matrix.
+The heatmap compares 14 capabilities across ten tools. A yellow cell can mean that a plugin supplies a feature or that the tool covers one part of the workflow. The numbered notes explain how this distinction affects the provenance and distributed execution ratings in the [appendix tables](08f_appendix_matrix.md#appendix-matrix).
 
 
 ![14 × 10 heatmap annotated in appendix text—green **✓** full native capability, yellow partial / plugin-hosted, red **—** unavailable. Rows group *Core Pipeline*, *Quality & Security*, then *Ecosystem*.](../output/figures/comparative_feature_matrix.png){#fig:template-comparative-matrix data-slide-manifest="../output/figures/comparative_feature_matrix.panels.json"}
 
-¹ Nextflow lineage records exist at workflow scope, not per rendered PDF citation graph.
+Note 1. Nextflow records lineage at the workflow level. A citation graph for each rendered PDF falls outside that scope.
 
-² DVC: content-addressed artifacts without native prose rendering.
+Note 2. DVC uses content-addressed artifacts and relies on external tools for prose rendering.
 
-³ DVC: remote object stores (S3, GCS, Azure) without turnkey CI manuscript gates.
+Note 3. DVC supports remote object stores (S3, GCS, Azure). Manuscript checks require separate CI configuration.
 
 ## Test Quality Metrics
 

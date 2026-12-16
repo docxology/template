@@ -7,6 +7,7 @@ does not discharge unsupported Source nodes, scientific values or controls.
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -118,6 +119,72 @@ def _raster(
             raise ValueError("whole PDF raster current independently nominated executable differs")
 
 
+def _reference_timing(
+    original: dict[str, Any],
+    version: dict[str, Any],
+    parser: dict[str, Any],
+    version_process: dict[str, Any],
+    parser_process: dict[str, Any],
+) -> None:
+    """Join both retained budgets to the same original tool phase, never the current host clock."""
+    from infrastructure.reporting.native_format_pdf_projection import PDF_REFERENCE_CEILING_SECONDS
+
+    def number(value: Any) -> float:
+        if type(value) not in (int, float) or not math.isfinite(value):
+            raise ValueError("nonfinite PDF phase measurement")
+        return float(value)
+
+    def times(receipt: dict[str, Any]) -> tuple[float, float]:
+        budget = number(receipt.get("execution_budget_seconds"))
+        elapsed = number(receipt.get("elapsed_seconds"))
+        if not 0 <= elapsed < budget <= PDF_REFERENCE_CEILING_SECONDS:
+            raise ValueError("PDF phase exceeded its retained budget")
+        return budget, elapsed
+
+    from infrastructure.reporting.native_tool_replay import _stamp
+
+    def require_interval(tool: dict[str, Any], process: dict[str, Any], start: float, finish: float) -> None:
+        begin = _stamp(process.get("operation_begin"))
+        stop = _stamp(process.get("operation_end"))
+        expiry = number(tool.get("original_deadline_monotonic"))
+        if (
+            expiry != number(process.get("original_deadline_monotonic"))
+            or not 0 < expiry <= end
+            or not start <= begin <= stop <= finish
+            or stop >= expiry
+        ):
+            raise ValueError("PDF reference tool outside the retained phase")
+
+    whole, duration = times(original)
+    projection, part = times(original["projection"])
+    end = number(parser.get("caller_deadline_monotonic"))
+    if (
+        projection > whole
+        or whole - duration > projection - part
+        or end != number(version.get("caller_deadline_monotonic"))
+    ):
+        raise ValueError("PDF projection differs from the enclosing reference phase")
+    transition = end - projection + part
+    require_interval(version, version_process, end - projection, transition)
+    require_interval(parser, parser_process, transition, end - whole + duration)
+
+
+def _projection_launcher(projection: dict[str, Any], reader: SnapshotReader, root_label: Path) -> str:
+    """Resolve the actual Pandoc operand after enclosing filter admission."""
+    from infrastructure.reporting.native_crossref_pair import parent_launcher_binding, parent_observation
+
+    parent = parent_observation(projection["crossref_filter"], reader)
+    launcher = _file(parent_launcher_binding(parent), reader)
+    operand = str(root_label / launcher.relative)
+    args = projection["pandoc_arguments"]
+    if not isinstance(args, list) or args.count("--filter") != 1:
+        raise ValueError("whole PDF projection expected one Crossref filter")
+    index = args.index("--filter") + 1
+    if index >= len(args) or args[index] != operand:
+        raise ValueError("whole PDF projection differs from its authenticated parent launcher")
+    return operand
+
+
 def replay_whole_pdf_reference(
     root: Path,
     directory: Path,
@@ -224,20 +291,39 @@ def replay_whole_pdf_reference(
         raise ValueError("whole PDF original actual parser stdout differs from current complete Source")
     if len(old_projection["tool_artifacts"]) != 2 or len(new_projection["tool_artifacts"]) != 2:
         raise ValueError("whole PDF projection omitted its actual Crossref/Pandoc cohort")
-    _tool(
+    version = _tool(
         old_projection["tool_artifacts"][0], reader, run_id, "pandoc-crossref", "source-crossref-version", ["--version"]
     )
+
     from infrastructure.reporting.native_crossref_replay import CrossrefFilterReaderOperation
+    from infrastructure.reporting.native_format_pdf_projection import verify_pdf_projection_data
+
+    _reference_timing(
+        original,
+        version,
+        original_parser,
+        _file(version["native_process_artifact"], reader).json_object(),
+        _file(original_parser["native_process_artifact"], reader).json_object(),
+    )
 
     CrossrefFilterReaderOperation(
         operation.source, old_projection["crossref_filter"], reader, scope=scope, run_id=run_id, deadline=deadline
     ).replay()
+    host = reader.read(operation.originals[scope].process_relative).json_object()["host_before"]
+    verify_pdf_projection_data(
+        old_projection,
+        inputs,
+        reader,
+        producer_root=original_root,
+        sdk=Path(authority["source"]["selected_sdk"]["package_root"]),
+        relative=Path(original_binding["path"]).parent / "projection",
+        read_source=operation.source.reference.read,
+        linux=host["system"] == "Linux",
+    )
     old_arguments = old_projection["pandoc_arguments"]
     current_arguments = new_projection["pandoc_arguments"]
-    old_child = _file(old_projection["crossref_filter"], reader).json_object()
-    current_child = _file(new_projection["crossref_filter"], current_reader).json_object()
-    old_wrapper = str(original_root / old_child["launcher"]["path"])
-    new_wrapper = str(root / current_child["launcher"]["path"])
+    old_wrapper = _projection_launcher(old_projection, reader, original_root)
+    new_wrapper = _projection_launcher(new_projection, current_reader, root)
     old_projection_directory = original_directory / "projection"
     new_projection_directory = directory / "projection"
     normalized = [
@@ -279,6 +365,7 @@ def replay_whole_pdf_reference(
         )
         if parity[label]["status"] != "pass":
             raise ValueError("whole PDF current independently reproduced reference differs on native pages")
+    noninterference = None
     if set(old_refs) == {"uninstrumented", "instrumented"}:
         noninterference = inspect_pdf_reference_parity(
             _file(old_refs["instrumented"]["pdf"], reader).content,
@@ -316,6 +403,7 @@ def replay_whole_pdf_reference(
         "current_run_id": owner.run_id,
         "current_reference": current,
         "every_page_reproduction": parity,
+        "original_instrumentation_noninterference": noninterference,
         "original_blockers": original["blockers"],
         "semantic_reproduction": semantic_replay,
         "status": "blocked",

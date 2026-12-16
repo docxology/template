@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import json
+import time
+from copy import deepcopy
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +16,7 @@ from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.reporting.native_oracle_axis_facts import (
     _component,
     _pages,
+    _pdf,
     _pdf_current,
     _pdf_witness,
     _office_mermaid_reference,
@@ -277,3 +282,194 @@ def test_current_whole_pdf_preserves_aggregate_only_control_residuals(tmp_path: 
     current["current_whole_pdf"]["source_predicates"]["blockers"] = None
     with pytest.raises(ValueError, match="explicit residuals"):
         _pdf_current(current)
+
+
+@pytest.mark.parametrize("paired", (False, True))
+def test_pdf_filter_operand_is_the_held_parent_launcher(tmp_path: Path, paired: bool) -> None:
+    from infrastructure.reporting.native_crossref_pair import PARENT_SCHEMA
+    from infrastructure.reporting.native_pdf_whole_reference_replay import _projection_launcher
+    from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+
+    def retain(name: str, content: bytes) -> dict[str, str]:
+        target = tmp_path / "tests/launcher" / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(content)
+        return {"path": target.relative_to(tmp_path).as_posix(), "sha256": hashlib.sha256(content).hexdigest()}
+
+    # Test only launcher path selection. No JSON grants process authority.
+    launcher = retain("parent", b"held parent bytes")
+    slot = retain("slot", b"held slot bytes")
+    if paired:
+        child = {"launcher": slot, "pair_invocation": {"launcher": launcher}}
+        envelope: dict[str, Any] = {
+            "schema_version": PARENT_SCHEMA,
+            "scope": "templates/template_code_project",
+            "run_id": "sample",
+            "filter": retain("leg.json", json.dumps(child).encode()),
+            "parent_loader_qualification": {},
+        }
+    else:
+        envelope = {"launcher": launcher}
+    binding = retain("observation.json", json.dumps(envelope).encode())
+    label = Path("/transported/original")
+    args = ["--to=latex", "--filter", str(label / "tests/launcher/parent")]
+    projection = {"crossref_filter": binding, "pandoc_arguments": args}
+    reader = SnapshotReader(tmp_path)
+    assert _projection_launcher(projection, reader, label) == args[-1]
+    for altered in (args[:-1], [*args[:-1], str(label / "tests/launcher/slot")], [*args, *args[-2:]]):
+        with pytest.raises(ValueError, match="whole PDF projection"):
+            _projection_launcher({**projection, "pandoc_arguments": altered}, reader, label)
+    (tmp_path / "tests/launcher/parent").write_bytes(b"changed")
+    with pytest.raises(ValueError, match="bytes differ"):
+        _projection_launcher(projection, SnapshotReader(tmp_path), label)
+
+
+def _replayed_pdf_row(tmp_path: Path, *, identical: bool = False) -> dict[str, Any]:
+    from PIL import Image
+    from PIL.PngImagePlugin import PngInfo
+    from pypdf import PdfWriter
+
+    from infrastructure.reporting.native_format_pdf_reference_parity import inspect_pdf_reference_parity
+
+    # Metadata distinguishes bytes without changing any native page or pixel.
+    def reference(name: str) -> tuple[bytes, tuple[bytes, ...]]:
+        document = BytesIO()
+        writer = PdfWriter()
+        writer.add_metadata({"/Title": name})
+        rasters = []
+        for page in range(2):
+            writer.add_blank_page(width=72, height=72)
+            pixels = BytesIO()
+            info = PngInfo()
+            info.add_text("identity", f"{name}-{page}")
+            Image.new("RGB", (150, 150), "white").save(pixels, format="PNG", pnginfo=info)
+            rasters.append(pixels.getvalue())
+        writer.write(document)
+        return document.getvalue(), tuple(rasters)
+
+    def comparison(left: tuple[bytes, tuple[bytes, ...]], right: tuple[bytes, tuple[bytes, ...]]) -> dict[str, Any]:
+        return inspect_pdf_reference_parity(left[0], right[0], left[1], right[1], deadline=time.monotonic() + 30)
+
+    def bindings(name: str, item: tuple[bytes, tuple[bytes, ...]]) -> dict[str, Any]:
+        return {
+            "pdf": {"path": f"{name}/oracle.pdf", "sha256": hashlib.sha256(item[0]).hexdigest()},
+            "rasters": [
+                {"path": f"{name}/page-{i}.png", "sha256": hashlib.sha256(body).hexdigest()}
+                for i, body in enumerate(item[1], 1)
+            ],
+        }
+
+    candidate = reference("candidate")
+    old_plain = candidate if identical else reference("original plain")
+    old_instrumented = candidate if identical else reference("original instrumented")
+    new_plain = candidate if identical else reference("fresh plain")
+    new_instrumented = candidate if identical else reference("fresh instrumented")
+    plan, witness = _plan_and_witness(tmp_path)
+    predicates = {"source_plan": plan, "witness": witness, "assets": {}, "findings": [], "blockers": ["control"]}
+    return {
+        "source_predicates": predicates,
+        "whole_reference": {"path": "held"},
+        "every_page_parity": comparison(candidate, old_plain),
+        "current_reproduction": {
+            "candidate_current_every_page_parity": comparison(candidate, new_plain),
+            "original_instrumentation_noninterference": comparison(old_instrumented, old_plain),
+            "every_page_reproduction": {
+                "uninstrumented": comparison(old_plain, new_plain),
+                "instrumented": comparison(old_instrumented, new_instrumented),
+            },
+            "current_reference": {
+                "instrumentation_noninterference": comparison(new_instrumented, new_plain),
+                "references": {
+                    "uninstrumented": bindings("uninstrumented", new_plain),
+                    "instrumented": bindings("instrumented", new_instrumented),
+                },
+            },
+        },
+    }
+
+
+def test_pdf_axis_uses_both_real_page_comparisons_and_preserves_residuals(tmp_path: Path) -> None:
+    row = _replayed_pdf_row(tmp_path)
+    current = row["current_reproduction"]
+    pair = current["every_page_reproduction"]
+
+    def axes(reproductions: object) -> tuple[tuple[str, ...], ...]:
+        return _pdf({**row, "current_reproduction": {**current, "every_page_reproduction": reproductions}})
+
+    assert _pdf(_replayed_pdf_row(tmp_path, identical=True)) == (("control",),) * 3
+    assert axes(pair) == (("control",),) * 3
+    assert axes(pair["instrumented"])[2] != ("control",)
+    assert axes({**pair, "third": pair["instrumented"]})[2] != ("control",)
+    other = {**pair["uninstrumented"], "input_sha256": "a" * 64}
+    with pytest.raises(ValueError, match="whole PDF reproduction changed"):
+        axes({**pair, "uninstrumented": other})
+    for name, result in pair.items():
+        assert axes({name: result})[2] != ("control",)
+        assert axes({**pair, name: {**result, "pages": []}})[2] != ("control",)
+        assert axes({**pair, name: {**result, "blockers": ["unresolved"]}})[2] == ("control", "unresolved")
+        with pytest.raises(ValueError, match="still has findings"):
+            axes({**pair, name: {**result, "findings": [{"code": "pdf.reference.pixels"}]}})
+        for pages in (result["pages"][:1], list(reversed(result["pages"]))):
+            with pytest.raises(ValueError, match="whole PDF reproduction changed"):
+                axes({**pair, name: {**result, "pages": pages}})
+
+
+def test_replayed_pdf_axis_rejects_swapped_roles_and_forged_digests(tmp_path: Path) -> None:
+    row = _replayed_pdf_row(tmp_path)
+    current = row["current_reproduction"]
+    pair = current["every_page_reproduction"]
+    fresh = current["current_reference"]
+    references = fresh["references"]
+    for roles in (pair, references):
+        roles["uninstrumented"], roles["instrumented"] = roles["instrumented"], roles["uninstrumented"]
+        with pytest.raises(ValueError, match="whole PDF reproduction changed"):
+            _pdf(row)
+        roles["uninstrumented"], roles["instrumented"] = roles["instrumented"], roles["uninstrumented"]
+
+    def reject_change(record: dict[str, Any], field: str) -> None:
+        saved = record[field]
+        record[field] = "a" * 64
+        with pytest.raises(ValueError, match="whole PDF reproduction changed"):
+            _pdf(row)
+        record[field] = saved
+
+    for observation in (
+        row["every_page_parity"],
+        current["candidate_current_every_page_parity"],
+        current["original_instrumentation_noninterference"],
+        fresh["instrumentation_noninterference"],
+        *pair.values(),
+    ):
+        reject_change(observation, "input_sha256")
+        reject_change(observation, "reference_sha256")
+        reject_change(observation["pages"][1], "raster_sha256")
+        reject_change(observation["pages"][1], "reference_raster_sha256")
+        observation["pages"][1]["pixels_match"] = False
+        with pytest.raises(ValueError, match="whole PDF reproduction changed"):
+            _pdf(row)
+        observation["pages"][1]["pixels_match"] = True
+    for binding in references.values():
+        reject_change(binding["pdf"], "sha256")
+        reject_change(binding["rasters"][1], "sha256")
+        binding["rasters"].reverse()
+        with pytest.raises(ValueError, match="whole PDF reproduction changed"):
+            _pdf(row)
+        binding["rasters"].reverse()
+    assert _pdf(row) == (("control",),) * 3
+
+
+def test_replayed_pdf_axis_requires_both_instrumentation_checks_and_candidate_parity(tmp_path: Path) -> None:
+    row = _replayed_pdf_row(tmp_path)
+    for field in (
+        "original_instrumentation_noninterference",
+        "candidate_current_every_page_parity",
+        "instrumentation_noninterference",
+        "references",
+    ):
+        altered = deepcopy(row)
+        current = altered["current_reproduction"]
+        parent = current if field in current else current["current_reference"]
+        del parent[field]
+        assert _pdf(altered)[2] != ("control",)
+        current["every_page_reproduction"]["instrumented"]["blockers"] = ["unresolved"]
+        assert "unresolved" in _pdf(altered)[2]
