@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import math
+import os
 import sys
+from pathlib import Path
 from typing import Any
 
+from infrastructure.core.pipeline.fingerprint_files import anchored_parent, digest_file, observation
 from infrastructure.project.public_acceptance_case_observer import RootCaseObserver
 from infrastructure.project.public_acceptance_case_policy import RootCasePolicy, compile_case_plan
 from infrastructure.project.public_root_case_contract import (
@@ -30,6 +33,55 @@ def _within_deadline(value: object, timeout: int) -> bool:
         and math.isfinite(value)
         and 0 <= value < timeout
     )
+
+
+def _runtime_file(path: Path) -> tuple[tuple[int, ...], str]:
+    """Observe fresh provider bytes and identity under a checked physical parent."""
+    with anchored_parent(path) as parent:
+        if parent is None:
+            raise ValueError("census fixture provider requires an existing physical directory")
+        directory = os.fstat(parent)
+        current = os.stat(path.name, dir_fd=parent, follow_symlinks=False)
+        identity = (directory.st_dev, directory.st_ino, *observation(current))
+        digest = digest_file(path, parent, path.name, current, max_bytes=64 * 1024 * 1024)
+        return identity, digest
+
+
+class _RuntimeOrigins:
+    """Bind local provider references for one collection observation only."""
+
+    def __init__(self, locations: dict[str, str]) -> None:
+        self.locations = locations.copy()
+        self.files: dict[tuple[str, str], tuple[Path, tuple[int, ...], str]] = {}
+
+    def provider(self, scope: str, relative: str, expected: str) -> None:
+        """Check each declaration after _origin validates its exact shape and lexical path."""
+        key = scope, relative
+        held = self.files.get(key)
+        if held is not None:
+            if expected != held[2]:
+                raise ValueError("census fixture provider has contradictory bytes")
+            return
+        choices = ("purelib", "platlib") if scope == "runtime-site" else ("stdlib",)
+        for name in choices:
+            path = Path(self.locations[name]) / relative
+            try:
+                identity, digest = _runtime_file(path)
+            except FileNotFoundError:
+                continue
+            if digest == expected:
+                self.files[key] = path, identity, digest
+                return
+        raise ValueError("census fixture provider differs from selected runtime bytes")
+
+    def verify(self) -> None:
+        """Reopen the selected files without switching roots or trusting metadata alone."""
+        for path, identity, digest in self.files.values():
+            try:
+                if _runtime_file(path) != (identity, digest):
+                    raise ValueError("census fixture provider changed during collection observation")
+            except FileNotFoundError as exc:
+                raise ValueError("census fixture provider disappeared during collection observation") from exc
 
 
 def _observe_collection(
@@ -132,6 +184,8 @@ def _observe_collection(
         or not isinstance(receipt.get("nodeids"), list)
     ):
         raise ValueError("original canonical collection/process evidence is incomplete or inconsistent")
+    local = None if origin else _RuntimeOrigins(spec["runtime_locations"])
+    context = origin if local is None else local
     for case in receipt["cases"]:
         if not isinstance(case, dict) or set(case) != {
             "family",
@@ -147,20 +201,20 @@ def _observe_collection(
             raise ValueError("canonical collection requires exact case metadata fields")
         for key in ("function_origin", "module_origin", "class_origin"):
             if case[key] is not None or key != "class_origin":
-                _origin(case[key], spec["source_hashes"], spec["runtime_locations"], context=origin)
+                _origin(case[key], spec["source_hashes"], spec["runtime_locations"], context=context)
         if not isinstance(case["markers"], list) or not isinstance(case["fixtures"], dict):
             raise ValueError("case marker and fixture declarations are incomplete")
         for marker in case["markers"]:
             if not isinstance(marker, dict) or set(marker) != {"name", "args", "kwargs", "inherited_from", "origin"}:
                 raise ValueError("case marker inheritance is incomplete")
-            _origin(marker["origin"], spec["source_hashes"], spec["runtime_locations"], context=origin)
+            _origin(marker["origin"], spec["source_hashes"], spec["runtime_locations"], context=context)
         for definitions in case["fixtures"].values():
             if not isinstance(definitions, list):
                 raise ValueError("case fixture definition list is incomplete")
             for definition in definitions:
                 if not isinstance(definition, dict) or set(definition) != {"scope", "baseid", "dependencies", "origin"}:
                     raise ValueError("case fixture closure is incomplete")
-                _origin(definition["origin"], spec["source_hashes"], spec["runtime_locations"], context=origin)
+                _origin(definition["origin"], spec["source_hashes"], spec["runtime_locations"], context=context)
     # Reuse normalization only; these assignments do not purport to execute pytest.
     normalized = RootCaseObserver(reader, spec["source_hashes"])
     normalized.nodeids, normalized.cases = receipt["nodeids"], receipt["cases"]
@@ -171,6 +225,8 @@ def _observe_collection(
     )
     if receipt.get("census") != census or not reader.unchanged():
         raise ValueError("canonical collection metadata or source changed after original observation")
+    if local is not None:
+        local.verify()
     return spec, census
 
 
