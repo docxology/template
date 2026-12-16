@@ -80,7 +80,8 @@ def observe_pdf_source_projection(
         run_id=run_id,
         purpose="source-crossref-version",
     )
-    rendering = RenderingConfig(figures_dir=str(directory / "figures"))
+    rendering = RenderingConfig.from_project_config(config, env={})
+    rendering.figures_dir = str(directory / "figures")
     tex = directory / "source-only.tex"
     command = build_pandoc_tex_command(rendering, source, tex, source_dir)
     filter_bindings = []
@@ -154,7 +155,12 @@ def observe_pdf_source_projection(
         front_matter_figure_height_fraction=options["front_matter_figure_height_fraction"],
     )
     bookends = transmission_bookends_enabled(source_dir / "config.yaml")
-    text = inject_latex_preamble(text, source_dir, skip_title_page=bookends)
+    text = inject_latex_preamble(
+        text,
+        source_dir,
+        skip_title_page=bookends,
+        link_color=rendering.link_color,
+    )
     text = inject_bibliography(
         text,
         bool(inputs.bibliographies),
