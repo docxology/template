@@ -2,17 +2,19 @@
 
 The Standalone Project Paradigm enables horizontal scaling: a project supplies its manuscript/config, isolated source and tests, thin analysis scripts, and declared dependencies. New projects use existing infrastructure interfaces; admission to the tracked public roster and release matrix remains explicit. The `run.sh` orchestrator automatically discovers new projects and presents them in its interactive menu.
 
-We have validated scaling with 25 canonical exemplars under `projects/templates/`—always present for onboarding and tooling—and with this manuscript from `projects/templates/template_template` (155 tests) as a git-tracked public exemplar in the same automated discovery menus.
+We have validated scaling with 25 canonical exemplars under `projects/templates/`—always present for onboarding and tooling—and with this manuscript from `projects/templates/template_template` (159 tests) as a git-tracked public exemplar in the same automated discovery menus.
 
 Canonical trio:
 
 - **`template_code_project`**: Numerical optimization example with gradient-descent narration and 260 discovered tests. Its `pyproject.toml` declares the 90% project-source floor. Minimal footprint: compact `src/`, scripted analysis, short manuscript sections.
 - **`template_prose_project`**: Prose-heavy manuscript emphasizing narrative structure and bibliography discipline, with 165 discovered tests and the same declared project-source floor; tests exercise rendering and Markdown integrity without heavyweight numerics.
-- **`template_autoresearch_project`**: AutoResearch readiness workflow — bounded ML task loop (deterministic MNIST run), plan validation (`infrastructure.autoresearch`), evidence-registry reports, and manuscript hydration; its own scripts (`run_autoresearch_loop.py`, `z_generate_manuscript_variables.py`) stay thin over `src/` logic. **`template_search_project`** exercises literature-search workflows (remote corpus JSON fusion, `y_generate_search_figures.py`, review reports).
+- **`template_autoresearch_project`** runs a bounded, deterministic MNIST loop, checks the plan with `infrastructure.autoresearch`, records evidence and fills the manuscript with results. The scripts `run_autoresearch_loop.py` and `z_generate_manuscript_variables.py` call the implementation in `src/`.
+
+A separate example, **`template_search_project`**, combines literature records from corpus JSON files, draws figures with `y_generate_search_figures.py` and produces review reports.
 
 Meta manuscript (**`projects/templates/template_template`**) analyzes the repository via `src/template_template/` introspection metrics; it now lives alongside the other public exemplars under `projects/templates/`.
 
-These workspaces share no project-level code—only Layer 1 (31 infrastructure subdirectories, ~1393 Python files)—validating insulation between domain repos and reusable services.
+These workspaces share no project-level code—only Layer 1 (31 infrastructure subdirectories, about 1399 Python files)—validating insulation between domain repos and reusable services.
 
 ### Multi-Project Orchestration
 
@@ -20,8 +22,8 @@ When the `--all-projects` flag is passed to `run.sh`, the pipeline executes each
 
 ### Scaling Metrics
 
-| Metric | `template_code_project` | `template_prose_project` | `template_autoresearch_project` |
-|--------|:--------------:|:------------------------:|:----------:|
+| Metric | Code | Prose | AutoResearch |
+|:--------------------------|:----------:|:----------:|:-------------:|
 | Source modules | 25 | 8 | 61 |
 | Test files | 16 | 13 | 22 |
 | Test count | 260 | 165 | 313 |

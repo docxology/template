@@ -340,8 +340,12 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_hosted_original_producer.py` | Deterministic bounded transport of genuinely supervised native originals. |
 | `native_hosted_reader.py` | Cold installed Source reader with actual authenticated original custody. |
 | `native_hosted_transport_archive.py` | Closed Source-native archive bounds and confined member decoding. |
+| `native_html_crossref.py` | Bind each live parser comparison to its own authenticated original filter invocation. |
 | `native_html_hydration_ordinals.py` | Own HTML hydration ordinals in genuine body and original-source parsers. |
 | `native_html_mermaid_ordinals.py` | Carry exact ordinal markers through a verified Web Mermaid substitution. |
+| `native_html_metadata_ownership.py` | Assign projected metadata to the exact config, command and typed Crossref defaults. |
+| `native_html_registry.py` | Compare labeled and decorative image occurrences with the held figure registry and native page. |
+| `native_html_section_links.py` | Resolve split HTML fragments from typed source anchors and check the held edition. |
 | `native_hydration_reconstruction.py` | Actual Source/SDK-bound hydration and combined-byte reconstruction. |
 | `native_installed_custody_capture.py` | Observe the real cold installed SDK against its separately admitted wheel. |
 | `native_installed_invocation.py` | Cold installed SDK capture/controller invocation under the original clock. |

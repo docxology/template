@@ -1296,13 +1296,13 @@ diverging colour map on the fixed range <span class="math inline">\([-1,
 resting heart rate is only weakly related to the other two.</figcaption>
 </figure>
 <p><code>strongest_pairs(matrix, top_n=3)</code> ranks the distinct
-feature pairs by absolute correlation while preserving sign. On the
-shipped data the dominant relationship is <strong>height ~
-weight</strong> (a strong positive correlation, by design), followed by
-the comparatively weak <strong>height ~ resting heart rate</strong>
-(slightly negative) and <strong>weight ~ resting heart rate</strong>.
-This ranking is the single most useful artifact of the first pass: it
-points directly at the relationship worth modelling next.</p>
+feature pairs by absolute correlation while preserving sign. In the
+sample data, <strong>height and weight</strong> show the strongest
+correlation, a positive relationship built into the dataset.
+<strong>Height and resting heart rate</strong> show a weak negative
+correlation. The weakest correlation is between <strong>weight and
+resting heart rate</strong>. This ranking points to height and weight as
+the first pair worth modelling.</p>
 <h2 data-number="4.5" id="summary-statistics"><span
 class="header-section-number">4.5</span> Summary statistics</h2>
 <p>The analysis script writes a per-column summary table to

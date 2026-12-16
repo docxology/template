@@ -1,19 +1,19 @@
 # Release boundary
 
-The root package metadata declares the **5.2.0** candidate. This explicit minor
-preparation coordinates the Root SDK and all 25 canonical exemplar compatibility
-bindings while preserving exemplar own versions, published identifiers and
-provider declarations. Dependency locks remain project-owned; the reviewed
-refresh records the changed tzdata and Active Inference JAX/jaxlib entries in
-those project locks. The [5.2.0 notes](../releases/v5.2.0.md) describe
-its Source behavior and pending qualification. The
-[5.1.0 notes](../releases/v5.1.0.md) describe the preceding candidate.
+The root package metadata declares the **5.3.0** candidate. This minor
+preparation coordinates the Root SDK and all 25 canonical exemplar
+compatibility bindings while preserving each project's own versions,
+published identifiers and provider declarations. The
+[5.3.0 notes](../releases/v5.3.0.md) describe the changes to rendering,
+verification and runtime diagnostics. The earlier
+[5.2.0 preparation](../releases/v5.2.0.md) and
+[5.1.0 preparation](../releases/v5.1.0.md) retain their historical records.
 
 **Final metadata must precede expensive release evidence.** Freeze the final
 implementation, dependency locks and authored release materials. Run the
 Source-owned publication producers in current provider order. Current Source
 regenerates all 25 canonical public scopes in `refresh` mode. Canonical Stage 02
-precedes the refresh for Pitch, Autoresearch, Code and Search. Unchanged-output
+precedes the refresh for Pitch, Autoresearch, Code, Search and Template. Unchanged-output
 rebinds require explicit `rebind-only` mode. Derive the exact plan from tracked
 ownership. Require the unchanged all-project
 exemplar-config guard and both strict publication audits on the committed tree.
@@ -67,6 +67,23 @@ A failed attempt leaves its draft and evidence for owner-managed recovery; it
 does not authorize adopting an earlier draft, overwriting assets, implicitly
 creating a tag or replaying publication. Acceptance and the separate explicit
 archival-consent requirement remain unchanged.
+
+## Retrying required acceptance
+
+For another qualification attempt, dispatch the entire
+[required acceptance workflow](../../.github/workflows/platform-required-acceptance.yml)
+on the intended final revision. Verify that the run's head SHA still matches.
+Preserve the prior attempt and its failure evidence.
+
+The Linux document store is bound to the commit, run ID and attempt number.
+If preparation succeeded, a failed-jobs-only rerun can receive the old
+artifact ID while the restarted consumers require the new attempt number.
+A refusal at **Verify the exact same-attempt Linux preparation artifact**
+then occurs before the affected tests run. Check both the producer's
+artifact name and the consumer's original step results before attributing
+a failure to the project. Never rename a snapshot or reuse evidence across
+attempts. This guidance applies to qualification only. Follow the separate
+create-only procedure for an in-flight release.
 
 ## External archival consent
 

@@ -831,6 +831,8 @@ class="header-section-number">8</span> Appendices</h1>
 <h2 data-number="8.1" id="appendix-pipeline"><span
 class="header-section-number">8.1</span> Appendix: Pipeline Stage
 Reference</h2>
+<p>Stage scripts are relative to <code>scripts/pipeline/</code> unless
+the table gives another path.</p>
 <h3 data-number="8.1.1" id="preparation-and-analysis"><span
 class="header-section-number">8.1.1</span> Preparation and analysis</h3>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
@@ -861,31 +863,29 @@ class="header-section-number">8.1.1</span> Preparation and analysis</h3>
 </tr>
 <tr>
 <td>Environment Setup</td>
-<td><code>scripts/pipeline/stage_00_setup.py</code></td>
+<td><code>stage_00_setup.py</code></td>
 <td>toolchain probes</td>
 <td>scaffold dirs, env exports</td>
 <td>Blocking</td>
 </tr>
 <tr>
 <td>Infrastructure Tests</td>
-<td><code>scripts/pipeline/stage_01_test.py</code>
-<code>--infra-only</code> <code>--infra-scope</code>
-<code>pipeline-smoke</code></td>
+<td><code>stage_01_test.py</code> <code>--infra-only</code>
+<code>--infra-scope</code> <code>pipeline-smoke</code></td>
 <td><code>tests/infra_tests/</code></td>
 <td>smoke-test results</td>
 <td>Required smoke tests must pass</td>
 </tr>
 <tr>
 <td>Project Tests</td>
-<td><code>scripts/pipeline/stage_01_test.py</code>
-<code>--project-only</code></td>
+<td><code>stage_01_test.py</code> <code>--project-only</code></td>
 <td><code>projects/&lt;name&gt;/tests/</code></td>
 <td>coverage artefacts</td>
 <td>Nonempty tests, own coverage, verifier, and runner</td>
 </tr>
 <tr>
 <td>Project Analysis</td>
-<td><code>scripts/pipeline/stage_02_analysis.py</code></td>
+<td><code>stage_02_analysis.py</code></td>
 <td>thin scripts</td>
 <td><code>figures/</code>, <code>data/</code>, reports</td>
 <td>Blocking</td>
@@ -915,7 +915,7 @@ rendering</h3>
 <tbody>
 <tr>
 <td>Connector Search</td>
-<td><code>scripts/pipeline/stage_08_connector_search.py</code></td>
+<td><code>stage_08_connector_search.py</code></td>
 <td><code>manuscript/config.yaml</code></td>
 <td><code>output/data/connector_search/</code></td>
 <td>opt-in (<code>science</code> tag); fresh policy-bound skip if
@@ -923,8 +923,8 @@ unconfigured</td>
 </tr>
 <tr>
 <td>Provenance Record</td>
-<td><code>scripts/pipeline/stage_09_provenance_record.py</code>
-<code>--stage</code> <code>"Connector Search"</code></td>
+<td><code>stage_09_provenance_record.py</code> <code>--stage</code>
+<code>"Connector Search"</code></td>
 <td>prior stage outputs</td>
 <td><code>.provenance/graph.json</code></td>
 <td>opt-in (<code>provenance</code> tag); fresh policy-bound skip if
@@ -932,14 +932,14 @@ unconfigured</td>
 </tr>
 <tr>
 <td>PDF Rendering</td>
-<td><code>scripts/pipeline/stage_03_render.py</code></td>
+<td><code>stage_03_render.py</code></td>
 <td><code>manuscript/</code>, placeholders</td>
 <td><code>.pdf</code>/<code>.tex</code> bundles</td>
 <td>Blocking</td>
 </tr>
 <tr>
 <td>Output Validation</td>
-<td><code>scripts/pipeline/stage_04_validate.py</code></td>
+<td><code>stage_04_validate.py</code></td>
 <td>render tree</td>
 <td>Markdown + PDF diagnostics JSON</td>
 <td>Enabled formats, bookends, and provenance block; prose diagnostics
@@ -951,26 +951,25 @@ advisory</td>
 class="header-section-number">8.1.3</span> Review and delivery</h3>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
-<col style="width: 16%" />
-<col style="width: 17%" />
-<col style="width: 30%" />
-<col style="width: 22%" />
 <col style="width: 14%" />
+<col style="width: 29%" />
+<col style="width: 17%" />
+<col style="width: 17%" />
+<col style="width: 21%" />
 </colgroup>
 <thead>
 <tr>
-<th>Stage name</th>
-<th>Script / method</th>
-<th>Primary inputs</th>
-<th>Outputs / artefacts</th>
+<th>Stage</th>
+<th>Command</th>
+<th>Inputs</th>
+<th>Outputs</th>
 <th>Failure mode</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>LLM Manuscript Review</td>
-<td><code>scripts/pipeline/stage_06_llm_review.py</code>
-<code>--reviews-only</code></td>
+<td><code>stage_06_llm_review.py</code> <code>--reviews-only</code></td>
 <td>resolved manuscript artefacts</td>
 <td>textual reviews</td>
 <td>Fresh policy-bound skip; required live acceptance remains
@@ -978,7 +977,7 @@ blocking</td>
 </tr>
 <tr>
 <td>LLM Translations</td>
-<td><code>scripts/pipeline/stage_06_llm_review.py</code>
+<td><code>stage_06_llm_review.py</code>
 <code>--translations-only</code></td>
 <td>abstract metadata</td>
 <td>multilingual snippets</td>
@@ -987,7 +986,7 @@ blocking</td>
 </tr>
 <tr>
 <td>Copy Outputs</td>
-<td><code>scripts/pipeline/stage_05_copy.py</code></td>
+<td><code>stage_05_copy.py</code></td>
 <td>validated tree</td>
 <td>mirrored <code>output/&lt;name&gt;/…</code></td>
 <td>Blocking</td>
@@ -999,39 +998,39 @@ class="header-section-number">8.1.4</span> Optional packaging and
 publication</h3>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
-<col style="width: 16%" />
-<col style="width: 17%" />
-<col style="width: 30%" />
-<col style="width: 22%" />
 <col style="width: 14%" />
+<col style="width: 26%" />
+<col style="width: 22%" />
+<col style="width: 20%" />
+<col style="width: 16%" />
 </colgroup>
 <thead>
 <tr>
-<th>Stage name</th>
-<th>Script / method</th>
-<th>Primary inputs</th>
-<th>Outputs / artefacts</th>
+<th>Stage</th>
+<th>Script</th>
+<th>Inputs</th>
+<th>Outputs</th>
 <th>Failure mode</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Ebook Generation</td>
-<td><code>scripts/pipeline/stage_11_ebook.py</code></td>
+<td><code>stage_11_ebook.py</code></td>
 <td>rendered combined markdown</td>
-<td><code>output/ebook/</code> (EPUB/MOBI/DOCX)</td>
+<td><code>output/ebook/</code> EPUB, MOBI, DOCX</td>
 <td>opt-in (<code>ebook</code> tag); blocking when invoked</td>
 </tr>
 <tr>
 <td>docxplus Export</td>
-<td><code>scripts/pipeline/stage_13_docxplus.py</code></td>
+<td><code>stage_13_docxplus.py</code></td>
 <td>project source tree + metadata</td>
 <td><code>output/docxplus/</code> (.docx, .docxplus)</td>
 <td>opt-in (<code>docxplus</code> tag); blocking when invoked</td>
 </tr>
 <tr>
 <td>Metadata Package</td>
-<td><code>scripts/pipeline/stage_12_metadata.py</code></td>
+<td><code>stage_12_metadata.py</code></td>
 <td><code>manuscript/config.yaml</code></td>
 <td><code>output/metadata/</code> (ONIX/JSON/OPF)</td>
 <td>opt-in (<code>metadata</code> tag); blocking when invoked</td>

@@ -21,8 +21,14 @@ from infrastructure.reporting.native_format_pdf_positions import (
     source_math_paint_from_pdf,
     source_math_positions_from_aux,
 )
-from infrastructure.reporting.native_format_pdf_projection import observe_pdf_source_projection
+from infrastructure.reporting.native_format_pdf_projection import (
+    observe_pdf_source_projection,
+    pdf_reference_elapsed,
+    pdf_reference_phase_deadline,
+    require_pdf_reference_owner,
+)
 from infrastructure.reporting.native_format_pdf_reference_parity import inspect_pdf_reference_parity
+from infrastructure.reporting.native_format_pdf_semantic_plan import is_pandoc_text_leaf
 from infrastructure.reporting.native_format_pdf_source import PDFSourceInputs
 from infrastructure.reporting.native_format_scientific_math import scientific_math_from_ast
 from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime, compile_reference
@@ -44,6 +50,8 @@ def _raw_obligations(ast: bytes) -> list[dict[str, str]]:
         if count > 100_000:
             raise ValueError("complete-source raw node census exceeds its finite budget")
         if isinstance(value, dict):
+            if is_pandoc_text_leaf(value):
+                return
             if value.get("t") in {"RawInline", "RawBlock"}:
                 kind, source = value["c"]
                 rows.append({"identity": path, "format": kind, "sha256": hashlib.sha256(source.encode()).hexdigest()})
@@ -77,9 +85,13 @@ def observe_pdf_whole_reference(
     retains those unresolved obligations; it cannot admit a publication itself.
     """
     started = time.monotonic()
-    budget = deadline - started
-    if not 0 < budget <= 3600:
-        raise ValueError("complete-source reference requires an original finite budget")
+    # The scoped producer owns the entire cell. Its children share one shorter
+    # end time. Unscoped callers still have to supply a bounded phase themselves.
+    phase = pdf_reference_phase_deadline(
+        deadline, started=started, inherited=deadline if source_scope is None else None
+    )
+    if source_scope is not None:
+        require_pdf_reference_owner(root, run_id=run_id, deadline=deadline)
     create_private_native_directory(root, directory)
     ast_path = directory / "admitted-original.ast.json"
     atomic_write_bytes_confined(root, ast_path, ast_bytes, mode=0o600)
@@ -111,7 +123,14 @@ def observe_pdf_whole_reference(
             }
         )
     projection = observe_pdf_source_projection(
-        root, directory / "projection", inputs, env=env, deadline=deadline, run_id=run_id, source_scope=source_scope
+        root,
+        directory / "projection",
+        inputs,
+        env=env,
+        deadline=deadline,
+        run_id=run_id,
+        source_scope=source_scope,
+        phase_deadline=phase,
     )
     original_parser = native_tool_record(
         root,
@@ -123,7 +142,7 @@ def observe_pdf_whole_reference(
             "--to=json",
         ],
         env=env,
-        deadline=deadline,
+        deadline=phase,
         run_id=run_id,
         purpose="whole-reference-original-source-ast",
     )
@@ -159,17 +178,21 @@ def observe_pdf_whole_reference(
         "math_bindings": list(bindings),
         "semantic_references": None,
         "blockers": blockers,
-        "execution_budget_seconds": budget,
+        "execution_budget_seconds": phase - started,
     }
     # Never compile unresolved external inputs or silently partial Math ledgers.
     if projection["blockers"] or position_blockers or len(bindings) != len(nodes):
-        return {**common, "component_status": "blocked", "elapsed_seconds": time.monotonic() - started}
+        return {
+            **common,
+            "component_status": "blocked",
+            "elapsed_seconds": pdf_reference_elapsed(started, time.monotonic(), phase),
+        }
     if not inputs.bibliographies:
         return {
             **common,
             "component_status": "blocked",
             "blockers": blockers + ["full BibTeX source reference requires declared bibliography inputs"],
-            "elapsed_seconds": time.monotonic() - started,
+            "elapsed_seconds": pdf_reference_elapsed(started, time.monotonic(), phase),
         }
     references = {}
     native_inputs = {}
@@ -213,7 +236,7 @@ def observe_pdf_whole_reference(
         )
 
     for label, tex in (("uninstrumented", original_tex), ("instrumented", instrumented.encode())):
-        runtime = CitationRuntime(root, directory / label, env=environment, deadline=deadline, run_id=run_id)
+        runtime = CitationRuntime(root, directory / label, env=environment, deadline=phase, run_id=run_id)
         for bibliography_path, content in inputs.bibliographies:
             runtime.freeze(Path(bibliography_path).name, content)
         pdf, custody = compile_reference(runtime, tex)
@@ -222,7 +245,7 @@ def observe_pdf_whole_reference(
         if pdf_snapshot.content != pdf:
             raise ValueError("complete-source compiled PDF changed before bounded raster admission")
         try:
-            preflight_pdf_streams(pdf, deadline=deadline, max_objects=4_000_000)
+            preflight_pdf_streams(pdf, deadline=phase, max_objects=4_000_000)
         except ValueError as error:
             references[label] = {
                 "pdf": {"path": pdf_snapshot.relative, "sha256": pdf_snapshot.sha256},
@@ -236,7 +259,7 @@ def observe_pdf_whole_reference(
                 "component_status": "blocked",
                 "admission_status": "blocked",
                 "blockers": [*blockers, str(error)],
-                "elapsed_seconds": time.monotonic() - started,
+                "elapsed_seconds": pdf_reference_elapsed(started, time.monotonic(), phase),
             }
         raster = audit_pdf_raster(
             root,
@@ -244,7 +267,7 @@ def observe_pdf_whole_reference(
             pdf_snapshot,
             parse_native_bytes("pdf", pdf),
             env=environment,
-            deadline=deadline,
+            deadline=phase,
             run_id=run_id,
             ordinal=0,
         )
@@ -270,13 +293,13 @@ def observe_pdf_whole_reference(
             "raster": raster,
         }
     positions = source_math_positions_from_aux((directory / "instrumented" / "oracle.aux").read_bytes(), bindings)
-    paint = source_math_paint_from_pdf(native_inputs["instrumented"][0], bindings, deadline=deadline)
+    paint = source_math_paint_from_pdf(native_inputs["instrumented"][0], bindings, deadline=phase)
     parity = inspect_pdf_reference_parity(
         native_inputs["instrumented"][0],
         native_inputs["uninstrumented"][0],
         native_inputs["instrumented"][1],
         native_inputs["uninstrumented"][1],
-        deadline=deadline,
+        deadline=phase,
     )
     semantic = None
     if source_scope is not None:
@@ -290,13 +313,12 @@ def observe_pdf_whole_reference(
             scope=source_scope,
             env=env,
             deadline=deadline,
+            phase_deadline=phase,
             run_id=run_id,
         )
     for row in implementations:
         if hashlib.sha256(Path(row["original_path"]).read_bytes()).hexdigest() != row["sha256"]:
             raise ValueError("actual loaded complete-source reference implementation changed during execution")
-    if time.monotonic() >= deadline:
-        raise TimeoutError("complete-source reference exhausted its original finite budget")
     return {
         **common,
         "references": references,
@@ -308,7 +330,7 @@ def observe_pdf_whole_reference(
         "environment": {
             name: environment[name] for name in ("TEXMFHOME", "TEXMFCONFIG", "TEXMFVAR", "openin_any", "openout_any")
         },
-        "elapsed_seconds": time.monotonic() - started,
+        "elapsed_seconds": pdf_reference_elapsed(started, time.monotonic(), phase),
         "component_status": "pass" if parity["status"] == "pass" else "fail",
         "admission_status": "blocked",
     }

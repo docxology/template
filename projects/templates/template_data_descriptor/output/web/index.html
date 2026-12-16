@@ -1008,17 +1008,17 @@ row counts, read directly from the descriptor by
 <code>file_inventory_rows()</code> in
 <code>src/data_descriptor/figures.py</code> and plotted by the thin
 analysis script <a
-href="https://github.com/docxology/template/blob/main/projects/templates/template_data_descriptor/scripts/generate_figures.py"><code>scripts/generate_figures.py</code></a>.</p>
+href="https://github.com/docxology/template/blob/main/projects/templates/template_data_descriptor/scripts/generate_figures.py"><code>scripts/generate_figures.py</code></a>.
+The quality gate in sec. <a href="#sec:quality">6</a> compares the
+declared counts with the rows in each file.</p>
 <figure id="fig:file_inventory">
-<a class="figure-full-size-link" href="../figures/file_inventory.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, File inventory: declared row counts per file, from file_inventory_rows() ."><img src="../figures/file_inventory.png"
+<a class="figure-full-size-link" href="../figures/file_inventory.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Declared row counts per file from file_inventory_rows() ."><img src="../figures/file_inventory.png"
 alt="2 horizontal bars encode descriptor-declared row counts: fixtures/measurements.csv: 12; fixtures/subjects.csv: 6. Largest declared count 12 occurs for fixtures/measurements.csv. Declared counts alone do not verify file bytes." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 1: File inventory: declared row
-counts per file, from <code>file_inventory_rows()</code>. The
-measurement table is the larger of the two files; the subject table is
-its dimension companion. Both are declared as <code>text/csv</code>. The
-bar values are the row counts recorded in the descriptor, not re-derived
-here — the quality gate (sec. <a href="#sec:quality">6</a>) is where
-declared and actual counts are reconciled.</figcaption>
+<figcaption>Figure 1: Declared row counts per file
+from <code>file_inventory_rows()</code>. The measurement table has more
+rows than its companion subject table. Both files have the declared
+media type <code>text/csv</code>. The bars show the counts recorded in
+the descriptor.</figcaption>
 </figure>
 <p>Running the script regenerates the figures under
 <code>output/figures/</code>; the prose below and in later sections

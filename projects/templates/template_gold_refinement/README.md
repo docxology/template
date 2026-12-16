@@ -96,7 +96,7 @@ belong to the template monorepo, not the standalone repository.
 
 ### Standalone repository (project root)
 
-Use Python 3.14 or 3.15 and a genuine `research-project-template==5.2.0`
+Use Python 3.14 or 3.15 and a genuine `research-project-template==5.3.0`
 wheel matching `pyproject.toml`, following the
 [shared standalone preparation boundary](https://github.com/docxology/template/blob/main/projects/README.md#run-surface).
 The editable `../../..` SDK binding is monorepo-only; the explicit wheel

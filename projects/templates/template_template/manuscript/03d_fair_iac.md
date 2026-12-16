@@ -4,7 +4,7 @@ The template's design aligns with both the original FAIR principles [@wilkinson2
 
 ### Principle-by-Principle Alignment
 
-**Findability.** Outputs are *Findable* through standardized directory structures, manifest files, and machine-readable metadata embedded in PDFs. Every project's `config.yaml` provides structured metadata (title, authors, DOIs, keywords) in a format parseable by both Pandoc and external indexing services. The `metrics.json` output provides a machine-readable inventory of all generated artifacts, their locations, and their provenance hashes.
+**Findability.** Standard directories and manifests help readers locate outputs. Each project's `config.yaml` supplies the title, authors, DOIs and keywords in a form Pandoc and indexing services can read. PDFs also carry embedded metadata. The artifact manifest lists generated files, their paths and their hashes.
 
 **Accessibility.** Outputs are *Accessible* via open-source distribution on GitHub, with metadata embedded in the artifact itself rather than in a separate registry. The steganographic layer embeds provenance information directly in the PDF—including SHA-256 content hashes, build timestamps, and QR-encoded metadata—ensuring accessibility even when the PDF circulates outside the repository.
 

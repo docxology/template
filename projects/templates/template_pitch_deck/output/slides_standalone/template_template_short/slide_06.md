@@ -2,9 +2,9 @@
 
 *Slide 6 of 11 — template_template pitch, short deck — kind: `stat`*
 
-## 158 tests
+## 166 tests
 
-95.55% coverage on template_template's own source — the same gate every exemplar in the repo must pass.
+95.78% coverage on template_template's own source — the same gate every exemplar in the repo must pass.
 
 ---
 

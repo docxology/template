@@ -2,7 +2,7 @@
   "exemplar_coverage": [
     [
       "template_madlib",
-      198,
+      199,
       99.11
     ],
     [
@@ -41,14 +41,14 @@
       95.99
     ],
     [
+      "template_template",
+      166,
+      95.78
+    ],
+    [
       "template_storybook",
       45,
       95.57
-    ],
-    [
-      "template_template",
-      158,
-      95.55
     ],
     [
       "template_literature_meta_analysis",
@@ -82,7 +82,7 @@
     ],
     [
       "template_gold_refinement",
-      337,
+      338,
       92.81
     ],
     [
@@ -113,7 +113,7 @@
     [
       "template_active_inference",
       986,
-      91.16
+      91.14
     ],
     [
       "template_eda_notebook",
@@ -129,7 +129,7 @@
   "infrastructure_python": [
     [
       "reporting",
-      430
+      435
     ],
     [
       "core",

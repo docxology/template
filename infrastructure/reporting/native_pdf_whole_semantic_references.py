@@ -7,6 +7,7 @@ Current. These records and byte adapters are DATA; they never create an owner.
 from __future__ import annotations
 
 import hashlib
+import time
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -15,7 +16,8 @@ from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_format_acceptance_checks import audit_pdf_raster, parse_native_bytes
 from infrastructure.reporting.native_format_acceptance_contracts import create_private_native_directory
 from infrastructure.reporting.native_format_acceptance_evidence import _file, _tool
-from infrastructure.reporting.native_format_pdf_semantic_plan import PDFSemanticPlan, strict_ast
+from infrastructure.reporting.native_format_pdf_projection import pdf_reference_phase_deadline
+from infrastructure.reporting.native_format_pdf_semantic_plan import PDFSemanticPlan, is_pandoc_text_leaf, strict_ast
 from infrastructure.reporting.native_format_pdf_source import PDFSourceInputs
 from infrastructure.reporting.native_format_scientific_math import (
     _math_body,
@@ -66,6 +68,8 @@ def source_crossref_keys(ast: bytes, *, deadline: float) -> tuple[str, ...]:
         if count > 100_000 or depth > 256:
             raise ValueError("whole PDF declared Crossref census exceeds its existing AST bound")
         if isinstance(value, dict):
+            if depth < 256 and is_pandoc_text_leaf(value):
+                return
             kind, content = value.get("t"), value.get("c")
             if kind in roles:
                 index = 1 if kind == "Header" else 0
@@ -159,6 +163,7 @@ def observe_whole_pdf_semantic_references(
     env: dict[str, str],
     deadline: float,
     run_id: str,
+    phase_deadline: float | None = None,
 ) -> dict[str, Any]:
     """Execute existing independent natbib/math algorithms once for this Source.
 
@@ -174,11 +179,13 @@ def observe_whole_pdf_semantic_references(
         or owner.source.bindings.current_root != root
     ):
         raise ValueError("whole PDF semantic references require the genuine enclosing live Source owner")
+    phase = pdf_reference_phase_deadline(deadline, started=time.monotonic(), inherited=phase_deadline)
     reader = SnapshotReader(root, native_producer_operation=owner)
     owner.verify(reader, run_id=run_id, deadline=deadline)
+    remaining(phase)
     create_private_native_directory(root, directory)
-    crossrefs = source_crossref_keys(ast, deadline=deadline)
-    citation_blockers = _citation_blockers(inputs, ast, crossrefs, deadline=deadline)
+    crossrefs = source_crossref_keys(ast, deadline=phase)
+    citation_blockers = _citation_blockers(inputs, ast, crossrefs, deadline=phase)
     citations = None
     if not citation_blockers:
         citations = observe_natbib_reference(
@@ -191,7 +198,7 @@ def observe_whole_pdf_semantic_references(
             preamble=inputs.preamble,
             crossref_keys=crossrefs,
             env=env,
-            deadline=deadline,
+            deadline=phase,
             run_id=run_id,
             artifact_id="manuscript:pdf",
         )
@@ -201,9 +208,7 @@ def observe_whole_pdf_semantic_references(
     if nodes and not math_blockers:
         leaf = directory / "mathematics"
         create_private_native_directory(root, leaf)
-        interpreted = observe_scientific_math_reference(
-            root, leaf, ast, inputs, env=env, deadline=deadline, run_id=run_id
-        )
+        interpreted = observe_scientific_math_reference(root, leaf, ast, inputs, env=env, deadline=phase, run_id=run_id)
         pdf = _file(interpreted["pdf"], reader)
         mathematics = {
             "reference": interpreted,
@@ -213,7 +218,7 @@ def observe_whole_pdf_semantic_references(
                 pdf,
                 parse_native_bytes("pdf", pdf.content),
                 env=env,
-                deadline=deadline,
+                deadline=phase,
                 run_id=run_id,
                 ordinal=0,
             ),
@@ -232,7 +237,7 @@ def observe_whole_pdf_semantic_references(
     }
     seen: set[str] = set()
     for binding in _tool_bindings(result):
-        remaining(deadline)
+        remaining(phase)
         if binding["path"] in seen:
             raise ValueError("whole PDF semantic references repeat an actual ToolAPI event")
         seen.add(binding["path"])
@@ -240,6 +245,7 @@ def observe_whole_pdf_semantic_references(
     if not reader.unchanged():
         raise ValueError("whole PDF independent semantic inputs/process/dependency bytes changed")
     owner.verify(reader, run_id=run_id, deadline=deadline)
+    remaining(phase)
     return result
 
 

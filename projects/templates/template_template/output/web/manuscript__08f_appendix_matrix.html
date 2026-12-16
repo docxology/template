@@ -829,34 +829,160 @@ mjx-container[display="true"] {
 <h2 data-number="8.6" id="appendix-matrix"><span
 class="header-section-number">8.6</span> Appendix: Comparative Tool
 Matrix</h2>
-<p><strong>Symbol key</strong> (applies to all cells):
-<strong>Y</strong> = full native support · <strong>~</strong> = partial
-or plugin-based · <strong>N</strong> = absent. See the <a
+<p><strong>Y</strong> means full native support, <strong>P</strong>
+means partial or plugin-based support, and <strong>N</strong> means
+absent. The numbers in P1, P2 and P3 refer to the notes below the
+tables. See the <a
 href="manuscript__04_results.html#comparative-feature-analysis">comparative feature
-matrix in the Results section</a> for a colour-coded heatmap rendering
-of this table.</p>
-<div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table style="width:100%;" data-responsive-table="true">
+matrix in the Results section</a> for a colour-coded heatmap of both
+tables.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
-<col style="width: 13%" />
-<col style="width: 9%" />
+<col style="width: 35%" />
+<col style="width: 14%" />
+<col style="width: 16%" />
+<col style="width: 14%" />
 <col style="width: 8%" />
-<col style="width: 8%" />
-<col style="width: 6%" />
-<col style="width: 7%" />
-<col style="width: 10%" />
-<col style="width: 8%" />
-<col style="width: 5%" />
 <col style="width: 11%" />
-<col style="width: 10%" />
 </colgroup>
 <thead>
 <tr>
-<th>Capability</th>
+<th style="text-align: left;">Capability</th>
 <th style="text-align: center;"><code>template/</code></th>
 <th style="text-align: center;">Snakemake</th>
 <th style="text-align: center;">Nextflow</th>
 <th style="text-align: center;">CWL</th>
 <th style="text-align: center;">Quarto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Pipeline orchestration</td>
+<td style="text-align: center;">Y</td>
+<td style="text-align: center;">Y</td>
+<td style="text-align: center;">Y</td>
+<td style="text-align: center;">Y</td>
+<td style="text-align: center;">P</td>
+</tr>
+<tr>
+<td style="text-align: left;">Manuscript rendering</td>
+<td style="text-align: center;">Y</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">Y</td>
+</tr>
+<tr>
+<td style="text-align: left;">Testing enforcement</td>
+<td style="text-align: center;">Y</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+</tr>
+<tr>
+<td style="text-align: left;">Coverage thresholds</td>
+<td style="text-align: center;">Y</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+</tr>
+<tr>
+<td style="text-align: left;">Cryptographic provenance</td>
+<td style="text-align: center;">Y</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">P1</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+</tr>
+<tr>
+<td style="text-align: left;">Steganographic watermarking</td>
+<td style="text-align: center;">Y</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+</tr>
+<tr>
+<td style="text-align: left;">Multi-project management</td>
+<td style="text-align: center;">Y</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+</tr>
+<tr>
+<td style="text-align: left;">AI-agent documentation</td>
+<td style="text-align: center;">Y</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+</tr>
+<tr>
+<td style="text-align: left;">Agentic skill protocol (SKILL.md /
+MCP)</td>
+<td style="text-align: center;">Y</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+</tr>
+<tr>
+<td style="text-align: left;">Interactive TUI</td>
+<td style="text-align: center;">Y</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+</tr>
+<tr>
+<td style="text-align: left;">Zero-mock policy</td>
+<td style="text-align: center;">Y</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+</tr>
+<tr>
+<td style="text-align: left;">Container support</td>
+<td style="text-align: center;">P</td>
+<td style="text-align: center;">Y</td>
+<td style="text-align: center;">Y</td>
+<td style="text-align: center;">Y</td>
+<td style="text-align: center;">N</td>
+</tr>
+<tr>
+<td style="text-align: left;">Distributed execution</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">Y</td>
+<td style="text-align: center;">Y</td>
+<td style="text-align: center;">Y</td>
+<td style="text-align: center;">N</td>
+</tr>
+<tr>
+<td style="text-align: left;">Multi-language (R/Julia)</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">Y</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">Y</td>
+<td style="text-align: center;">Y</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table style="width:100%;" data-responsive-table="true">
+<colgroup>
+<col style="width: 31%" />
+<col style="width: 15%" />
+<col style="width: 16%" />
+<col style="width: 7%" />
+<col style="width: 12%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Capability</th>
 <th style="text-align: center;">Jupyter Book</th>
 <th style="text-align: center;">R Markdown</th>
 <th style="text-align: center;">DVC</th>
@@ -866,12 +992,7 @@ of this table.</p>
 </thead>
 <tbody>
 <tr>
-<td>Pipeline orchestration</td>
-<td style="text-align: center;">Y</td>
-<td style="text-align: center;">Y</td>
-<td style="text-align: center;">Y</td>
-<td style="text-align: center;">Y</td>
-<td style="text-align: center;">~</td>
+<td style="text-align: left;">Pipeline orchestration</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">Y</td>
@@ -879,12 +1000,7 @@ of this table.</p>
 <td style="text-align: center;">N</td>
 </tr>
 <tr>
-<td>Manuscript rendering</td>
-<td style="text-align: center;">Y</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">Y</td>
+<td style="text-align: left;">Manuscript rendering</td>
 <td style="text-align: center;">Y</td>
 <td style="text-align: center;">Y</td>
 <td style="text-align: center;">N</td>
@@ -892,25 +1008,7 @@ of this table.</p>
 <td style="text-align: center;">Y</td>
 </tr>
 <tr>
-<td>Testing enforcement</td>
-<td style="text-align: center;">Y</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-</tr>
-<tr>
-<td>Coverage thresholds</td>
-<td style="text-align: center;">Y</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
+<td style="text-align: left;">Testing enforcement</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
@@ -918,25 +1016,7 @@ of this table.</p>
 <td style="text-align: center;">N</td>
 </tr>
 <tr>
-<td>Cryptographic provenance</td>
-<td style="text-align: center;">Y</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">~¹</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">~²</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-</tr>
-<tr>
-<td>Steganographic watermarking</td>
-<td style="text-align: center;">Y</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
+<td style="text-align: left;">Coverage thresholds</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
@@ -944,38 +1024,15 @@ of this table.</p>
 <td style="text-align: center;">N</td>
 </tr>
 <tr>
-<td>Multi-project management</td>
-<td style="text-align: center;">Y</td>
+<td style="text-align: left;">Cryptographic provenance</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
+<td style="text-align: center;">P2</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">~</td>
-<td style="text-align: center;">~</td>
 </tr>
 <tr>
-<td>AI-agent documentation</td>
-<td style="text-align: center;">Y</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">~</td>
-<td style="text-align: center;">~</td>
-</tr>
-<tr>
-<td>Agentic skill protocol (SKILL.md / MCP)</td>
-<td style="text-align: center;">Y</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
+<td style="text-align: left;">Steganographic watermarking</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
@@ -983,12 +1040,24 @@ of this table.</p>
 <td style="text-align: center;">N</td>
 </tr>
 <tr>
-<td>Interactive TUI</td>
-<td style="text-align: center;">Y</td>
+<td style="text-align: left;">Multi-project management</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
+<td style="text-align: center;">P</td>
+<td style="text-align: center;">P</td>
+</tr>
+<tr>
+<td style="text-align: left;">AI-agent documentation</td>
 <td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">P</td>
+<td style="text-align: center;">P</td>
+</tr>
+<tr>
+<td style="text-align: left;">Agentic skill protocol (SKILL.md /
+MCP)</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
@@ -996,25 +1065,7 @@ of this table.</p>
 <td style="text-align: center;">N</td>
 </tr>
 <tr>
-<td>Zero-mock policy</td>
-<td style="text-align: center;">Y</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">N</td>
-</tr>
-<tr>
-<td>Container support</td>
-<td style="text-align: center;">~</td>
-<td style="text-align: center;">Y</td>
-<td style="text-align: center;">Y</td>
-<td style="text-align: center;">Y</td>
-<td style="text-align: center;">N</td>
+<td style="text-align: left;">Interactive TUI</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
@@ -1022,25 +1073,31 @@ of this table.</p>
 <td style="text-align: center;">N</td>
 </tr>
 <tr>
-<td>Distributed execution</td>
-<td style="text-align: center;">N</td>
-<td style="text-align: center;">Y</td>
-<td style="text-align: center;">Y</td>
-<td style="text-align: center;">Y</td>
+<td style="text-align: left;">Zero-mock policy</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
-<td style="text-align: center;">~³</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
 </tr>
 <tr>
-<td>Multi-language (R/Julia)</td>
+<td style="text-align: left;">Container support</td>
 <td style="text-align: center;">N</td>
-<td style="text-align: center;">Y</td>
 <td style="text-align: center;">N</td>
-<td style="text-align: center;">Y</td>
-<td style="text-align: center;">Y</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+</tr>
+<tr>
+<td style="text-align: left;">Distributed execution</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">P3</td>
+<td style="text-align: center;">N</td>
+<td style="text-align: center;">N</td>
+</tr>
+<tr>
+<td style="text-align: left;">Multi-language (R/Julia)</td>
 <td style="text-align: center;">Y</td>
 <td style="text-align: center;">Y</td>
 <td style="text-align: center;">Y</td>
@@ -1049,14 +1106,16 @@ of this table.</p>
 </tr>
 </tbody>
 </table></div>
-<p>¹ Nextflow lineage records operate at workflow scope rather than as a
-rendered-document citation graph. ² DVC provides content-addressed
-versioning for data artifacts via its object store. ³ DVC integrates
-with remote storage (S3, GCS, Azure) but does not natively orchestrate
-distributed compute. This matrix is a versioned manuscript snapshot, not
-a continuously updated product survey. A future refresh should re-check
-every external capability against current primary documentation before
-changing a cell.</p>
+<p>Note 1. Nextflow records lineage at the workflow level. A citation
+graph for each rendered document falls outside that scope.</p>
+<p>Note 2. DVC provides content-addressed versioning for data artifacts
+via its object store.</p>
+<p>Note 3. DVC integrates with remote storage (S3, GCS, Azure) but does
+not natively orchestrate distributed compute.</p>
+<p>This matrix is a versioned manuscript snapshot, not a continuously
+updated product survey. A future refresh should re-check every external
+capability against current primary documentation before changing a
+cell.</p>
 </main>
 </body>
 </html>

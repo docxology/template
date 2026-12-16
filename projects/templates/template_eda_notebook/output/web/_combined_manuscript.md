@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-0-start-->
+<!--template-web-source-b122fae2c42322e2a2e894a959edebd4ef580283728d90d4d2ba3e523de1844f-0-start-->
 ```
 
 # Abstract {#sec:abstract}
@@ -32,7 +32,7 @@ test — verified by a zero-mock suite and a structural notebook-binding check
 ([@sec:reproducibility]).
 
 ```{=html}
-<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-0-end-->
+<!--template-web-source-b122fae2c42322e2a2e894a959edebd4ef580283728d90d4d2ba3e523de1844f-0-end-->
 ```
 
 
@@ -42,7 +42,7 @@ test — verified by a zero-mock suite and a structural notebook-binding check
 
 
 ```{=html}
-<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-1-start-->
+<!--template-web-source-b122fae2c42322e2a2e894a959edebd4ef580283728d90d4d2ba3e523de1844f-1-start-->
 ```
 
 # Introduction {#sec:introduction}
@@ -116,7 +116,7 @@ missing-data path honestly.
   mistaken for a general-purpose EDA toolkit.
 
 ```{=html}
-<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-1-end-->
+<!--template-web-source-b122fae2c42322e2a2e894a959edebd4ef580283728d90d4d2ba3e523de1844f-1-end-->
 ```
 
 
@@ -126,7 +126,7 @@ missing-data path honestly.
 
 
 ```{=html}
-<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-2-start-->
+<!--template-web-source-b122fae2c42322e2a2e894a959edebd4ef580283728d90d4d2ba3e523de1844f-2-start-->
 ```
 
 # Methodology {#sec:methodology}
@@ -218,7 +218,7 @@ count, value range) so reviewers can navigate from the PDF to the code without
 inferring hidden defaults.
 
 ```{=html}
-<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-2-end-->
+<!--template-web-source-b122fae2c42322e2a2e894a959edebd4ef580283728d90d4d2ba3e523de1844f-2-end-->
 ```
 
 
@@ -228,7 +228,7 @@ inferring hidden defaults.
 
 
 ```{=html}
-<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-3-start-->
+<!--template-web-source-b122fae2c42322e2a2e894a959edebd4ef580283728d90d4d2ba3e523de1844f-3-start-->
 ```
 
 # Results {#sec:results}
@@ -275,11 +275,11 @@ and the matrix is symmetric.
 ![Feature correlation heatmap: values from `correlation_heatmap_data()` (which wraps `correlation_matrix(method="pearson")`) rendered with a diverging colour map on the fixed range $[-1, 1]$. Height and weight are strongly positively correlated; resting heart rate is only weakly related to the other two.](../output/figures/correlation_heatmap.png){#fig:correlation_heatmap}
 
 `strongest_pairs(matrix, top_n=3)` ranks the distinct feature pairs by absolute
-correlation while preserving sign. On the shipped data the dominant relationship
-is **height ~ weight** (a strong positive correlation, by design), followed by
-the comparatively weak **height ~ resting heart rate** (slightly negative) and
-**weight ~ resting heart rate**. This ranking is the single most useful artifact
-of the first pass: it points directly at the relationship worth modelling next.
+correlation while preserving sign. In the sample data, **height and weight**
+show the strongest correlation, a positive relationship built into the dataset.
+**Height and resting heart rate** show a weak negative correlation. The weakest
+correlation is between **weight and resting heart rate**. This ranking points
+to height and weight as the first pair worth modelling.
 
 ## Summary statistics
 
@@ -328,7 +328,7 @@ regenerated on demand, the prose here describes structure and provenance rather
 than transcribing values that would drift the moment the data changed.
 
 ```{=html}
-<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-3-end-->
+<!--template-web-source-b122fae2c42322e2a2e894a959edebd4ef580283728d90d4d2ba3e523de1844f-3-end-->
 ```
 
 
@@ -338,7 +338,7 @@ than transcribing values that would drift the moment the data changed.
 
 
 ```{=html}
-<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-4-start-->
+<!--template-web-source-b122fae2c42322e2a2e894a959edebd4ef580283728d90d4d2ba3e523de1844f-4-start-->
 ```
 
 # Conclusion {#sec:conclusion}
@@ -409,7 +409,7 @@ in [@sec:results], wrote `output/data/summary_statistics.csv`, and rendered this
 markdown together with `config.yaml` into PDF.
 
 ```{=html}
-<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-4-end-->
+<!--template-web-source-b122fae2c42322e2a2e894a959edebd4ef580283728d90d4d2ba3e523de1844f-4-end-->
 ```
 
 
@@ -419,7 +419,7 @@ markdown together with `config.yaml` into PDF.
 
 
 ```{=html}
-<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-5-start-->
+<!--template-web-source-b122fae2c42322e2a2e894a959edebd4ef580283728d90d4d2ba3e523de1844f-5-start-->
 ```
 
 # Experimental Setup {#sec:experimental_setup}
@@ -493,7 +493,7 @@ This table is descriptive documentation only; it is not executed as code during
 the build.
 
 ```{=html}
-<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-5-end-->
+<!--template-web-source-b122fae2c42322e2a2e894a959edebd4ef580283728d90d4d2ba3e523de1844f-5-end-->
 ```
 
 
@@ -503,7 +503,7 @@ the build.
 
 
 ```{=html}
-<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-6-start-->
+<!--template-web-source-b122fae2c42322e2a2e894a959edebd4ef580283728d90d4d2ba3e523de1844f-6-start-->
 ```
 
 # Reproducibility {#sec:reproducibility}
@@ -574,7 +574,7 @@ that its `from src` imports resolve to the library’s public surface, and that 
 cell defines its own logic.
 
 ```{=html}
-<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-6-end-->
+<!--template-web-source-b122fae2c42322e2a2e894a959edebd4ef580283728d90d4d2ba3e523de1844f-6-end-->
 ```
 
 
@@ -584,7 +584,7 @@ cell defines its own logic.
 
 
 ```{=html}
-<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-7-start-->
+<!--template-web-source-b122fae2c42322e2a2e894a959edebd4ef580283728d90d4d2ba3e523de1844f-7-start-->
 ```
 
 # Scope, Related Work, and Positioning {#sec:scope}
@@ -640,7 +640,7 @@ verified notebook — remain visible rather than buried under analytical
 complexity.
 
 ```{=html}
-<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-7-end-->
+<!--template-web-source-b122fae2c42322e2a2e894a959edebd4ef580283728d90d4d2ba3e523de1844f-7-end-->
 ```
 
 
@@ -650,7 +650,7 @@ complexity.
 
 
 ```{=html}
-<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-8-start-->
+<!--template-web-source-b122fae2c42322e2a2e894a959edebd4ef580283728d90d4d2ba3e523de1844f-8-start-->
 ```
 
 # References {#sec:references}
@@ -665,5 +665,5 @@ uv run python -m infrastructure.reference.citation.cli validate \
 ```
 
 ```{=html}
-<!--template-web-source-90fdbf2b65abc20a56b60cdabdc0a5310c658f14211410d5103e7af36078834b-8-end-->
+<!--template-web-source-b122fae2c42322e2a2e894a959edebd4ef580283728d90d4d2ba3e523de1844f-8-end-->
 ```
