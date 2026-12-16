@@ -342,7 +342,7 @@ def validate_text_against_registry(
         severity = "error" if strict or line_zone == "strict" else "warning"
         bucket = errors if severity == "error" else warnings
         line_sha256 = hashlib.sha256(line.encode("utf-8")).hexdigest()
-        claim_line = _strip_nonclaim_markdown(raw_line)
+        claim_line = _strip_nonclaim_markdown(raw_line).replace("−", "-")
         line_citations = _CITATION_RE.findall(claim_line)
         bibliographic_table = line.startswith("|") and any(
             registry.has("citation", citation) for citation in line_citations
@@ -413,7 +413,7 @@ def validate_text_against_registry(
             elif citation.startswith("lst:"):
                 supported = registry.has("listing", citation)
             else:
-                supported = registry.has("citation", citation)
+                supported = registry.has("citation", citation) or registry.has("formalism", citation)
             if not supported:
                 bucket.append(
                     EvidenceIssue(

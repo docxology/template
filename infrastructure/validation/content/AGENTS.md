@@ -37,6 +37,12 @@ LaTeX/pandoc warnings.
 - `validator_pitfalls.py` - `validate_pandoc_pitfalls`: bare `|word|` and
   escaped table-cell `\|` patterns Pandoc turns into `\mid`; defines
   `NON_RENDERED_MANUSCRIPT_FILES`
+- `formalism_labels.py` - collect exact numbered Div targets across chapters for
+  citation validation and the evidence registry, including classes declared in
+  YAML `formalism_kinds`. The collector requires `pandoc` on PATH to parse the
+  Markdown syntax tree. If parsing is unavailable or fails, the collector
+  supplies no targets for the affected input. Only numbered manuscript Divs
+  contribute targets.
 - `validator_citations.py` - `validate_citations`: every `[@key]` resolves in
   the manuscript `*.bib` union (ERROR, `BIBTEX.UNDEFINED_KEY`); keys carrying a
   cross-reference prefix from `infrastructure/rendering/_pandoc_filters.py`

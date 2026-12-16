@@ -243,7 +243,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 13.784953117370605
+      "total_size_mb": 13.784954071044922
     },
     "figures": {
       "files": 27,
@@ -252,7 +252,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 4.87591552734375
+      "size_mb": 4.875916481018066
     },
     "stable_inventory": {
       "categories": {
@@ -270,7 +270,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 5112768
+          "size_bytes": 5112769
         },
         "release": {
           "files": 1,
@@ -291,7 +291,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 74,
-      "total_size_bytes": 14454571
+      "total_size_bytes": 14454572
     }
   },
   "recommendations": [],
@@ -302,21 +302,21 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-16T14:59:56Z",
+  "timestamp": "2026-12-15T19:10:08Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "9d77c64368bce92769149cfe89d4541cf75dea15cafe5d12af0bae11eb62e3b0",
+      "sha256": "8f10cf4f2b67a6aed647113f55914c982211ec801b1e26352b7d0e865feb8b60",
       "size_bytes": 24134
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
-      "sha256": "38607f409d24df4f75b7056104610325444360b895f1fb97f38044e1e3526590",
+      "sha256": "7158fa04075229c8b48348849b2528378ea9672fbd0a3ee009a61d261da84a37",
       "size_bytes": 106867
     },
     "composition_manifest": {
       "path": "output/reports/manuscript_composition.json",
-      "sha256": "5d6d361c6c56b1da05b493e1c276696c26c34632246d7eb55790116207255b88",
+      "sha256": "1e5c8557d6df3695ddb85d6445c91838c36a10f3be2a8316548cb51f14027fec",
       "size_bytes": 2942
     },
     "consumed_manuscript": [
@@ -364,7 +364,7 @@
       },
       {
         "rendered_path": "output/manuscript/06_reproducibility.md",
-        "rendered_sha256": "49b7e23378664d782a166ea712d79fc90a39000192efe9ff8c0c74fa52cf67d4",
+        "rendered_sha256": "88ccaf37aa16b0e389e82bb405d0eeb393f96bf10ed251813ff17ce6dbe4d997",
         "source_path": "manuscript/06_reproducibility.md",
         "source_sha256": "9160d7cf011ca7feb015ae49daa17536ef93d6bf359e887d27dc357499d4d0dc"
       },
@@ -400,15 +400,15 @@
       },
       "output": {
         "file_count": 74,
-        "sha256": "568741ceb798d174c9fba91250f18169f3a942fbc1847fb1dbdd24b17251ab54"
+        "sha256": "9d7cf361b135d3d4820b9638790ec3ccf1256890f6abc4b4105c8dc32ee2c0d8"
       },
       "source": {
         "file_count": 46,
         "sha256": "4d2df989c6bcdb4b1f90a9753bdd2a25458978ffc633255eb929cf6861985613"
       },
       "stage": {
-        "file_count": 1795,
-        "sha256": "94a981215f65ea723557299a2786fc5ebef845d52f7365b3815e941e2f8cbb08"
+        "file_count": 1796,
+        "sha256": "506f5a3f6882e22a53af7b4d26df12700b764a786045db7bda4914372ecf792c"
       }
     },
     "project": "templates/template_gold_refinement",
