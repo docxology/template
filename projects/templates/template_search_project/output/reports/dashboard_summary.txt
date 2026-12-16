@@ -3,8 +3,8 @@ Literature Search Coverage Dashboard
 6 papers · 6 years · 1 sources · every floor and filter is CLI-configurable.
 
 project:           template_search_project
-generated:         2026-12-16T04:05:21Z
-git rev:           7ca4703c0
+generated:         2026-12-16T14:59:56Z
+git rev:           dbd5d1a39
 panels:            4
 controls:          0
 invariants:        8
