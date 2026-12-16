@@ -118,59 +118,10 @@ jobs:
           if-no-files-found: error
 
   prepare-linux-documents:
-    name: Prepare one genuine same-run Linux document store
     needs: [actionlint, lint, detect-projects]
-    runs-on: ubuntu-24.04
-    # Preparation DATA only: the genuine nix source-build fallback on
-    # substituter misses measures up to the 14400s preparation budget plus
-    # bounded snapshot capture and upload. The pinned /nix/store Actions cache
-    # seeds the exact derivations so a warm job reuses them instead of
-    # re-rolling substituter availability.
-    timeout-minutes: 300
-    outputs:
-      snapshot-id: ${{ steps.snapshot-upload.outputs.artifact-id }}
-      manifest-sha256: ${{ steps.snapshot.outputs.manifest-sha256 }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-          submodules: true
-          persist-credentials: false
-      - uses: ./.github/actions/setup-python-env
-        with:
-          dependency-group: installed-build
-      - run: uv sync --locked --group installed-build
-      - uses: ./.github/actions/setup-acceptance-documents
-        with:
-          mode: converter
-          nix-store-cache: "true"
-      - name: Capture the root-owned replay closure and complete trust registrations
-        id: snapshot
-        shell: bash
-        run: |
-          set -euo pipefail
-          preparation_python="$GITHUB_WORKSPACE/.venv/bin/python"
-          report=$(sudo -n --preserve-env=GITHUB_ACTIONS,GITHUB_REPOSITORY,GITHUB_SHA,GITHUB_RUN_ID,GITHUB_RUN_ATTEMPT \
-            timeout --signal=TERM --kill-after=5s 900s \
-            "$preparation_python" -I -B \
-            "$GITHUB_WORKSPACE/.github/actions/setup-acceptance-documents/nix_store_snapshot.py" \
-            capture "$RUNNER_TEMP/template-linux-document-store" --nix-binary "$(command -v nix)" --scope replay)
-          printf '%s\n' "$report" > "$RUNNER_TEMP/linux-document-store-capture.json"
-          manifest_sha=$("$preparation_python" -I -c \
-            'import json, sys; print(json.load(open(sys.argv[1]))["manifest_sha256"])' \
-            "$RUNNER_TEMP/linux-document-store-capture.json")
-          [[ "$manifest_sha" =~ ^[0-9a-f]{64}$ ]]
-          printf 'manifest-sha256=%s\n' "$manifest_sha" >> "$GITHUB_OUTPUT"
-          cat "$RUNNER_TEMP/linux-document-store-capture.json"
-      - name: Retain the immutable same-run preparation snapshot
-        id: snapshot-upload
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: functional-linux-document-store-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/template-linux-document-store/
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 30
+    uses: ./.github/workflows/prepare-linux-documents.yml
+    permissions:
+      contents: read
 
   test-infra:
     name: "Infrastructure Smoke (${{ matrix.shard }})"
@@ -444,12 +395,15 @@ jobs:
 
   own-exemplar-coverage:
     name: Requested exemplar coverage
+    needs: prepare-linux-documents
     if: github.event_name == 'workflow_dispatch' && inputs.coverage-project != ''
     uses: ./.github/workflows/exemplar-coverage.yml
     permissions:
       contents: read
     with:
       coverage-project: ${{ inputs.coverage-project }}
+      snapshot-id: ${{ needs.prepare-linux-documents.outputs.snapshot-id }}
+      manifest-sha256: ${{ needs.prepare-linux-documents.outputs.manifest-sha256 }}
 
   ci-gate:
     name: CI Gate

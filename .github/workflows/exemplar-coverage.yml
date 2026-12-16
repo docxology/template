@@ -7,6 +7,14 @@ on:
         description: Exact Source-declared public qualified project name
         required: true
         type: string
+      snapshot-id:
+        description: Exact document artifact ID for document consumers
+        type: string
+        default: ""
+      manifest-sha256:
+        description: SHA-256 from the same-run preparation job
+        type: string
+        default: ""
       artifact-name:
         description: Unique artifact name for this caller
         required: false
@@ -108,10 +116,35 @@ jobs:
         with:
           python-executable: projects/${{ inputs.coverage-project }}/.venv/bin/python
       # Own-suite consumers only; complete native acceptance remains independent.
-      - uses: ./.github/actions/setup-acceptance-documents
-        if: inputs.coverage-project == 'templates/template_eda_notebook' || inputs.coverage-project == 'templates/template_search_project' || inputs.coverage-project == 'templates/template_textbook'
+      - name: Admit document inputs for the selected project
+        id: documents
+        shell: bash
+        env:
+          SNAPSHOT_ID: ${{ inputs.snapshot-id }}
+          MANIFEST_SHA256: ${{ inputs.manifest-sha256 }}
+        run: |
+          set -euo pipefail
+          case "$COVERAGE_PROJECT" in
+            templates/template_eda_notebook) mode=native ;;
+            templates/template_search_project|templates/template_textbook) mode=converter ;;
+            *) exit 0 ;;
+          esac
+          [[ "$SNAPSHOT_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+      - name: Retrieve only this run's Linux document store
+        if: steps.documents.outputs.mode != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          mode: ${{ inputs.coverage-project == 'templates/template_eda_notebook' && 'native' || 'converter' }}
+          artifact-ids: ${{ inputs.snapshot-id }}
+          path: ${{ runner.temp }}/template-linux-document-store
+          digest-mismatch: error
+      - uses: ./.github/actions/setup-acceptance-documents
+        if: steps.documents.outputs.mode != ''
+        with:
+          mode: ${{ steps.documents.outputs.mode }}
+          nix-store-snapshot: ${{ runner.temp }}/template-linux-document-store
+          nix-store-manifest-sha256: ${{ inputs.manifest-sha256 }}
       - name: Prepare the selected pinned Lean toolchain
         if: inputs.coverage-project == 'templates/template_active_inference' || inputs.coverage-project == 'templates/template_formal'
         timeout-minutes: 15
