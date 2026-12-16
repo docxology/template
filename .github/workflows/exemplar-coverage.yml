@@ -129,8 +129,8 @@ jobs:
             templates/template_search_project|templates/template_textbook) mode=converter ;;
             *) exit 0 ;;
           esac
-          [[ "$SNAPSHOT_ID" =~ ^[1-9][0-9]*$ ]]
-          [[ "$MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$SNAPSHOT_ID" =~ ^[1-9][0-9]*$ ]] || exit 1
+          [[ "$MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ ]] || exit 1
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
       - name: Retrieve only this run's Linux document store
         if: steps.documents.outputs.mode != ''

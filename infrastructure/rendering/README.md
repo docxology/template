@@ -247,8 +247,13 @@ fallback environment.
 
 Use `render.link_color` in `manuscript/config.yaml` or pass
 `RenderingConfig(link_color="#174E82")` to the trusted local renderers.
-The [configuration guide](../../docs/operational/config/configuration.md#manuscript-link-color)
-shows the quoted six-digit RGB syntax. Omitting it preserves the defaults.
+Quote the six-digit RGB value in YAML so the leading `#` stays part of the
+color. Omit the setting to preserve the defaults.
+
+```yaml
+render:
+  link_color: "#174E82"
+```
 
 The combined PDF applies the color to hyperlinks, citations and cross-references
 after loading the manuscript preamble. The HTML index, section pages and
