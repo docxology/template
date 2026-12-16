@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-0-start-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-0-start-->
 ```
 
 ```{=latex}
@@ -59,7 +59,7 @@ Structured manifest: `../data/transmission_manifest.json`
 <!-- BEGINNING OF TRANSMISSION -->
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-0-end-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-0-end-->
 ```
 
 
@@ -69,17 +69,17 @@ Structured manifest: `../data/transmission_manifest.json`
 
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-1-start-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-1-start-->
 ```
 
 # Abstract
 
-The reproducibility problem in computational research is partly structural: research artifacts are often distributed across editors, notebooks, scripts, and manual publication steps without a shared mechanism that keeps code, data, and manuscript synchronized. Existing tools address important parts of this lifecycle: workflow managers orchestrate computation, literate-programming systems render documents, and data-versioning tools track artifacts. `template/` combines those concerns with test and provenance gates by applying Infrastructure as Code to the research lifecycle. Its Two-Layer Architecture separates 31 infrastructure subdirectories (28 importable Python packages, about 1399 modules, validated by about 13,339 tests) from self-contained project workspaces. A YAML-declared pipeline (17 stages; 10 in a default full run) coordinates environment checks, test execution, analysis, Pandoc/XeLaTeX rendering, SHA-256 hashing with optional steganographic watermarking, structural validation, and optional LLM review. The declared quality floors—90% for project source and 60% for infrastructure source—are injected from executable configuration rather than copied into the manuscript. Documentation Duality equips repository directories with human-facing `README.md` and agent-facing `AGENTS.md` files; skill-enabled infrastructure packages additionally expose structured `SKILL.md` descriptors so agents can discover supported capabilities from versioned interfaces.
+The reproducibility problem in computational research is partly structural: research artifacts are often distributed across editors, notebooks, scripts, and manual publication steps without a shared mechanism that keeps code, data, and manuscript synchronized. Existing tools address important parts of this lifecycle: workflow managers orchestrate computation, literate-programming systems render documents, and data-versioning tools track artifacts. `template/` combines those concerns with test and provenance gates by applying Infrastructure as Code to the research lifecycle. Its Two-Layer Architecture separates 31 infrastructure subdirectories (28 importable Python packages, about 1399 modules, validated by about 13,352 tests) from self-contained project workspaces. A YAML-declared pipeline (17 stages; 10 in a default full run) coordinates environment checks, test execution, analysis, Pandoc/XeLaTeX rendering, SHA-256 hashing with optional steganographic watermarking, structural validation, and optional LLM review. The declared quality floors—90% for project source and 60% for infrastructure source—are injected from executable configuration rather than copied into the manuscript. Documentation Duality equips repository directories with human-facing `README.md` and agent-facing `AGENTS.md` files; skill-enabled infrastructure packages additionally expose structured `SKILL.md` descriptors so agents can discover supported capabilities from versioned interfaces.
 
 The generated public exemplar roster (`templates/template_active_inference`, `templates/template_advanced_literature_review`, `templates/template_autopoiesis`, `templates/template_autoresearch_project`, `templates/template_autoscientists`, `templates/template_code_project`, `templates/template_data_descriptor`, `templates/template_eda_notebook`, `templates/template_experiment_tree`, `templates/template_formal`, `templates/template_gold_refinement`, `templates/template_literature_meta_analysis`, `templates/template_madlib`, `templates/template_methods_paper`, `templates/template_newspaper`, `templates/template_pitch_deck`, `templates/template_pools_rules_tools`, `templates/template_prose_project`, `templates/template_redacted_report`, `templates/template_registered_report`, `templates/template_search_project`, `templates/template_sia`, `templates/template_storybook`, `templates/template_template`, `templates/template_textbook`) supplies heterogeneous control-positive layouts, including optimization (`template_code_project`, 260 discovered tests), prose (`template_prose_project`, 165 discovered tests), and AutoResearch readiness (`template_autoresearch_project`, 313 discovered tests). Each declares the same 90% project-source floor and consumes the shared pipeline without project-to-project imports. This manuscript adds a reflexive artifact: `template_template` (159 discovered tests) follows the same analysis and render path while injecting repository counters and figures from live introspection. The result is a self-documenting build whose quantitative repository claims are generated artifacts, whose manuscript claims are checked against an evidence registry, and whose output can be validated and optionally watermarked. A versioned comparative matrix situates `template/` against peer tools across the capabilities reported in the Results section. Code is released under the Apache License 2.0 at `github.com/docxology/template`; the work remains open-ended.
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-1-end-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-1-end-->
 ```
 
 
@@ -89,7 +89,7 @@ The generated public exemplar roster (`templates/template_active_inference`, `te
 
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-2-start-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-2-start-->
 ```
 
 # Introduction
@@ -158,7 +158,7 @@ No existing system addresses all six concerns within a single enforced pipeline.
 
 1. **Ergonomic Modularity**: A Two-Layer Architecture cleanly separates globally shared infrastructure (logging, rendering, validation, steganography) from project-specific logic (manuscripts, scripts, data). 31 infrastructure subdirectories (28 importable packages) comprising about 1399 Python modules provide reusable services; projects consume them without modification.
 
-2. **Execution Integrity**: Pipeline advancement is contingent on test passage. The configured source-coverage floors are 60% for infrastructure and 90% for each project. The static gate rejects prohibited mock-framework imports, while the suites exercise real filesystem and subprocess behavior and use local protocol servers or explicitly enabled live services for network boundaries. About 13,339 infrastructure tests and 6342+ project tests are discovered by the introspection build.
+2. **Execution Integrity**: Pipeline advancement is contingent on test passage. The configured source-coverage floors are 60% for infrastructure and 90% for each project. The static gate rejects prohibited mock-framework imports, while the suites exercise real filesystem and subprocess behavior and use local protocol servers or explicitly enabled live services for network boundaries. About 13,352 infrastructure tests and 6342+ project tests are discovered by the introspection build.
 
 3. **Automated Provenance**: Steganographic watermarking and cryptographic hashing are integrated directly into the rendering pipeline. Every generated PDF carries SHA-256 (and, when enabled, SHA-512) fingerprints, an alpha-channel watermark (configurable text or QR overlay), per-page provenance footers and barcode strips, and embedded PDF metadata recording the build timestamp, document identifier, and Git commit hash. Provenance is not asserted by policy; it is enforced by architecture.
 
@@ -182,7 +182,7 @@ This paper is itself a product of the template it describes. The metrics populat
 The [Methods](03a_architecture.md#methods) describe the Two-Layer Architecture, Thin Orchestrator pattern, pipeline stages, and AI collaboration model. [Results](04_results.md#results) present quantitative metrics from multi-project execution, coverage analysis, and steganographic benchmarks. The [Discussion](05a_zeromock_tradeoff.md#the-zero-mock-tradeoff) addresses the Zero-Mock tradeoff, scalability implications, a detailed tool comparison, and future directions. The [Infrastructure Module Reference](06_infrastructure_modules.md#infrastructure-module-reference) provides detailed documentation for all 31 subdirectories. [Security and Provenance](07_security_provenance.md#security-and-provenance) describes the steganographic and cryptographic integrity layer. The [Appendices](08a_appendix_pipeline.md#appendix-pipeline) provide pipeline, configuration, and comparative references.
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-2-end-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-2-end-->
 ```
 
 
@@ -192,7 +192,7 @@ The [Methods](03a_architecture.md#methods) describe the Two-Layer Architecture, 
 
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-3-start-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-3-start-->
 ```
 
 # Methods
@@ -257,7 +257,7 @@ result = calculate_average([1, 2, 3])  # ← scripts wire, never compute
 The critical property is that `calculate_average` in the correct pattern lives in a testable `src/` module, is covered by the Zero-Mock test suite, and can be independently imported, tested, and reused—whereas the anti-pattern buries logic in a script that is invisible to coverage tools.
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-3-end-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-3-end-->
 ```
 
 
@@ -267,7 +267,7 @@ The critical property is that `calculate_average` in the correct pattern lives i
 
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-4-start-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-4-start-->
 ```
 
 ## DAG Pipeline Declared by `pipeline.yaml`
@@ -317,7 +317,7 @@ Selecting **`d` alone** after a passing multi-project run exits immediately once
 Executes Python `secure` path: standard pipeline artefact reproduction **then** invokes `run_secure_pipeline` for steganographic PDF hardening (`infrastructure.steganography`). Original PDFs stay immutable; hardened companions carry QR overlays plus hash manifests sidecars.
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-4-end-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-4-end-->
 ```
 
 
@@ -327,7 +327,7 @@ Executes Python `secure` path: standard pipeline artefact reproduction **then** 
 
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-5-start-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-5-start-->
 ```
 
 ## Documentation Duality and AI Collaboration {#documentation-duality-and-ai-collaboration}
@@ -384,7 +384,7 @@ The opt-in `infrastructure.mcp_server` exposes the existing operation catalog, p
 An agent can inspect these catalogs and choose supported operations while retaining the pipeline's declared dependencies and acceptance gates. Discovery alone does not establish successful execution or publication. The `SKILL.md` files parallel Voyager's skill library [@wang2023voyager]—Voyager's agent accumulates a growing library of executable Minecraft skills represented as JavaScript functions; `template/`'s agent accumulates a curated library of research pipeline skills represented as YAML-frontmattered `SKILL.md` files. In both cases, the skill representation is machine-readable, version-controlled, and self-describing. Wang et al.'s LLM agent survey [@wang2024llmagents] identifies tool use, planning, and memory as the three fundamental capabilities of autonomous agents; Yao et al.'s ReAct framework [@yao2023react] demonstrates that interleaving reasoning traces with tool actions dramatically improves agent reliability in interactive settings. The `template/` skill architecture maps cleanly onto these three capabilities: the `SKILL.md` descriptors supply the tool-use layer, the declarative DAG of `17` `pipeline.yaml` stages (a default full run executes `10`) supplies the planning scaffold, and the per-criterion checkpoint system supplies the memory layer.
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-5-end-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-5-end-->
 ```
 
 
@@ -394,7 +394,7 @@ An agent can inspect these catalogs and choose supported operations while retain
 
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-6-start-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-6-start-->
 ```
 
 ## FAIR Alignment and Research Infrastructure as Code
@@ -420,7 +420,7 @@ Every component of the research pipeline—the test suite, the analysis scripts,
 Software Heritage [@cosmo2020softwareheritage] provides persistent SWHIDs (Software Hash Identifiers) for source code snapshots, enabling stable citation of any specific version of `template/` as a discrete software artifact—closing the loop from research infrastructure to citable scientific contribution. Combined with Zenodo DOI registration (supported by `infrastructure.publishing`), this creates a dual-identifier citation chain: SWHID for source provenance, DOI for publication metadata [@katz2021software].
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-6-end-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-6-end-->
 ```
 
 
@@ -430,7 +430,7 @@ Software Heritage [@cosmo2020softwareheritage] provides persistent SWHIDs (Softw
 
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-7-start-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-7-start-->
 ```
 
 ## Quality Assurance
@@ -466,7 +466,7 @@ These thresholds are enforced at Stage 01 of the pipeline. A project test run be
 
 The repository maintains three test suites:
 
-- **Infrastructure tests** (`tests/`): about 13,339 tests validating the 31 infrastructure subdirectories, covering logging, rendering, validation, steganography, reporting, and LLM integration.
+- **Infrastructure tests** (`tests/`): about 13,352 tests validating the 31 infrastructure subdirectories, covering logging, rendering, validation, steganography, reporting, and LLM integration.
 - **Project tests** (`projects/*/tests/`): Per-project suites whose sizes scale with each exemplar's surface area — for example 313 tests in `template_autoresearch_project` and 260 in `template_code_project`, with several exemplars larger still. (A true min/max span would require dedicated `project_test_count_min`/`project_test_count_max` tokens in `build_manuscript_metrics_dict`; see the meta-template's generator backlog.)
 - **Integration tests**: Embedded within infrastructure tests, these exercise full pipeline stages against real manuscript inputs, validating end-to-end behavior from Markdown source to rendered PDF.
 
@@ -483,7 +483,7 @@ All generated figures must meet accessibility requirements:
 The `tests/figures/test_architecture_viz.py` suite verifies that each real figure generator writes a non-empty PNG and that the comparative matrix has its declared shape and value domain. The font and render-resolution values above are injected from `src/template_template/figures/viz_palette.py`, preventing prose and implementation from drifting even though visual accessibility still requires human inspection of rendered figures.
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-7-end-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-7-end-->
 ```
 
 
@@ -493,7 +493,7 @@ The `tests/figures/test_architecture_viz.py` suite verifies that each real figur
 
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-8-start-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-8-start-->
 ```
 
 # Results
@@ -516,8 +516,8 @@ The `./run.sh` interactive orchestrator can execute the public roster through th
 
 | Metric | Value |
 |--------|-------|
-| Test files | 1022+ |
-| Total tests | about 13,339 |
+| Test files | 1023+ |
+| Total tests | about 13,352 |
 | Infrastructure coverage gate | ≥60% configured floor |
 | Prohibited mock-framework imports | Checked by the static no-mocks gate |
 
@@ -640,7 +640,7 @@ Note 3. DVC supports remote object stores (S3, GCS, Azure). Manuscript checks re
 - **`template_autoresearch_project`** exercises the AutoResearch readiness planner (`infrastructure/autoresearch/`). **`template_search_project`** exercises literature-search workflows.
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-8-end-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-8-end-->
 ```
 
 
@@ -650,14 +650,14 @@ Note 3. DVC supports remote object stores (S3, GCS, Azure). Manuscript checks re
 
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-9-start-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-9-start-->
 ```
 
 # Discussion
 
 ## The Zero-Mock Tradeoff
 
-The [Zero-Mock testing policy](03e_quality.md#zero-mock-testing-policy) is `template/`'s most distinctive design decision. By prohibiting all mock objects, we gain confidence that tests exercise real code paths---a pytest run against the template genuinely invokes `pandoc`, writes to disk, and parses real YAML. The cost is test duration: the full infrastructure test suite (about 13,339 tests) runs for minutes rather than the sub-second execution typical of heavily-mocked suites. This manuscript deliberately reports no wall-clock figure, consistent with the Results section's discipline of declining timing claims without a versioned benchmark artifact.
+The [Zero-Mock testing policy](03e_quality.md#zero-mock-testing-policy) is `template/`'s most distinctive design decision. By prohibiting all mock objects, we gain confidence that tests exercise real code paths---a pytest run against the template genuinely invokes `pandoc`, writes to disk, and parses real YAML. The cost is test duration: the full infrastructure test suite (about 13,352 tests) runs for minutes rather than the sub-second execution typical of heavily-mocked suites. This manuscript deliberately reports no wall-clock figure, consistent with the Results section's discipline of declining timing claims without a versioned benchmark artifact.
 
 We argue this tradeoff is strongly favorable for research software. Unlike web applications where millisecond latency and thousands of daily deploys demand fast feedback loops, research pipelines run infrequently (once per manuscript revision) and correctness vastly outweighs speed. A mocked test that passes while the real renderer fails is worse than a slow test that catches the failure. The analogy to statistical methodology is precise: just as Simmons et al.'s *researcher degrees of freedom* [@simmons2011falsepositive] inflate false-positive rates through undisclosed analytical flexibility, mock objects create *testing degrees of freedom* that make integration failures invisible. The Zero-Mock policy closes this loophole by the same mechanism that pre-registration [@nosek2018preregistration] closes the p-hacking loophole: removing flexibility before the fact. As Peng [@peng2011reproducible] argues, computational reproducibility requires independent verification---and mock-only tests verify assumptions rather than results. Garijo et al.'s FAIRsoft evaluator [@garijo2024fairsoft] identifies *executability* as a primary quality indicator; the Zero-Mock policy operationalizes executability at the unit level.
 
@@ -676,7 +676,7 @@ The template enforces zero-mock compliance at three levels:
 However, the policy requires careful management of external dependencies. Tests requiring Ollama (the local LLM backend) use `@pytest.mark.requires_ollama` and are skipped in environments where the service is unavailable. Tests requiring network access use `@pytest.mark.network`. This marker system preserves the Zero-Mock principle while acknowledging that not all environments provide all services, especially computationally intensive ones. The key distinction is between *replacing* an external dependency (which mock objects do, hiding failures) and *skipping* a test when a dependency is absent (which markers do, preserving transparency).
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-9-end-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-9-end-->
 ```
 
 
@@ -686,7 +686,7 @@ However, the policy requires careful management of external dependencies. Tests 
 
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-10-start-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-10-start-->
 ```
 
 ## Scalability: From 1 to N Projects
@@ -725,7 +725,7 @@ When the `--all-projects` flag is passed to `run.sh`, the pipeline executes each
 The infrastructure overhead per project is constant regardless of project size: the same 31 modules, the same 17 declared pipeline stages, the same rendering and validation logic. The shared implementation does not grow with the project roster; execution time and output volume still grow with the work performed.
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-10-end-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-10-end-->
 ```
 
 
@@ -735,7 +735,7 @@ The infrastructure overhead per project is constant regardless of project size: 
 
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-11-start-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-11-start-->
 ```
 
 ## Comparison to Existing Tools
@@ -753,7 +753,7 @@ Since the FAIR4RS principles were published [@barker2022fair4rs], the community 
 In Gentleman and Temple Lang's terminology [@gentleman2007research], `template/` is a *research compendium* scaled to the repository level—bundling not just one study's code and data but N studies, with shared infrastructure, automated testing, and embedded provenance. Nüst et al.'s executable research compendium (ERC) [@nust2017containerization] extends this vision with containerized reproduction environments; `template/` complements containerization by adding the testing enforcement, multi-project management, and provenance embedding layers that ERCs do not address.
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-11-end-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-11-end-->
 ```
 
 
@@ -763,7 +763,7 @@ In Gentleman and Temple Lang's terminology [@gentleman2007research], `template/`
 
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-12-start-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-12-start-->
 ```
 
 ## The AI Collaboration Model
@@ -795,7 +795,7 @@ The Thin Orchestrator pattern imposes a cognitive overhead on researchers accust
 - **AI-native writing tools**: `template/` does not include an integrated AI writing assistant comparable to Overleaf's Copilot features or OpenAI Prism's GPT-5.2 context-aware editing. The `infrastructure.llm` module provides LLM review as a pipeline stage but not as an interactive writing environment.
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-12-end-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-12-end-->
 ```
 
 
@@ -805,7 +805,7 @@ The Thin Orchestrator pattern imposes a cognitive overhead on researchers accust
 
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-13-start-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-13-start-->
 ```
 
 ## Future Directions
@@ -828,7 +828,7 @@ The Thin Orchestrator pattern imposes a cognitive overhead on researchers accust
 The template is not merely a build tool; it is an epistemological commitment. It asserts that a research paper is not a static document but a build artifact—reproducible, verifiable, and traceable to the code that generated it. As Knuth observed, programs should be written for humans to read and only incidentally for machines to execute [@knuth1984literate]. We extend this dictum: research manuscripts should be *built* for verification and only incidentally for reading. In an era of generative AI, AI-native research workspaces, and synthetic media—where the boundary between human-authored and machine-generated text grows increasingly indeterminate [@gruenpeter2021research]—the provenance chain from source code to published PDF is not an administrative convenience. It is the epistemic ground on which scientific trust must be rebuilt. That this manuscript was itself built, tested, and watermarked by the pipeline it describes—its metrics computed from the repository it inhabits, its figures rendered by the code it documents—demonstrates one reproducible artifact path; broader reliability claims require the declared checks and candidate-bound execution evidence.
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-13-end-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-13-end-->
 ```
 
 
@@ -838,12 +838,12 @@ The template is not merely a build tool; it is an epistemological commitment. It
 
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-14-start-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-14-start-->
 ```
 
 # Infrastructure Module Reference
 
-This section inventories every Layer‑1 subdirectory returned by `31` `discover_infrastructure_modules(repo_root)`. File totals use `1399` Python sources across infra + `13,339` infra tests guarding them. Documentation Duality = paired `README.md` + `AGENTS.md`; optional `SKILL.md` manifests feed `python -m infrastructure.skills`.
+This section inventories every Layer‑1 subdirectory returned by `31` `discover_infrastructure_modules(repo_root)`. File totals use `1399` Python sources across infra + `13,352` infra tests guarding them. Documentation Duality = paired `README.md` + `AGENTS.md`; optional `SKILL.md` manifests feed `python -m infrastructure.skills`.
 
 | Module | Python Files | Has AGENTS.md | Has README.md | Key Exports |
 |--------|:-----------:|:-------------:|:-------------:|-------------|
@@ -1022,7 +1022,7 @@ Operational templates for deployments (documentation-first; intentionally minima
 **FAIR+RSE linkage:** MCP-ready `SKILL.md` artefacts align with evaluator heuristics (executability + metadata richness) emphasized by FAIRsoft guidance [@garijo2024fairsoft].
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-14-end-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-14-end-->
 ```
 
 
@@ -1032,7 +1032,7 @@ Operational templates for deployments (documentation-first; intentionally minima
 
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-15-start-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-15-start-->
 ```
 
 # Security and Provenance
@@ -1138,7 +1138,7 @@ A future PROV trace could record each step from source data through analysis scr
 Software Heritage [@cosmo2020softwareheritage] complements this picture at the source-code level: by archiving the `template/` repository and assigning a reproducible SWHID (Software Hash Identifier) to each commit, Software Heritage makes the pipeline itself—not just its output—a citable, persistent digital artifact. A published SWHID alongside the PDF DOI creates a complete, two-artifact citation record: the paper's content is versioned via DOI; the code that generated it is versioned via SWHID. This combination satisfies the Katz et al. [@katz2021software] software citation principles' requirement that software used in research be independently citable and permanently accessible.
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-15-end-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-15-end-->
 ```
 
 
@@ -1148,7 +1148,7 @@ Software Heritage [@cosmo2020softwareheritage] complements this picture at the s
 
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-16-start-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-16-start-->
 ```
 
 # Appendices
@@ -1204,7 +1204,7 @@ Stage scripts are relative to `scripts/pipeline/` unless the table gives another
 Opt-in stages also prevent completion when invoked and unsuccessful. An allowed skip requires a fresh policy-bound reason receipt; it is not a successful execution. The executable DAG and its contracts remain authoritative.
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-16-end-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-16-end-->
 ```
 
 
@@ -1214,7 +1214,7 @@ Opt-in stages also prevent completion when invoked and unsuccessful. An allowed 
 
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-17-start-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-17-start-->
 ```
 
 ## Appendix: Configuration Reference {#appendix-config}
@@ -1283,7 +1283,7 @@ testing:
 ```
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-17-end-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-17-end-->
 ```
 
 
@@ -1293,7 +1293,7 @@ testing:
 
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-18-start-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-18-start-->
 ```
 
 ## Appendix: Repository Directory Structure {#appendix-directory}
@@ -1320,7 +1320,7 @@ template/
 |   |-- archive/                 # Non-rendered retired (symlinked, private)
 |   `-- other/                   # Non-rendered misc (symlinked, private)
 |-- docs/ (20 top-level areas, 395+ markdown files per live counter)
-|-- tests/                       # Infra suites (1022+ files)
+|-- tests/                       # Infra suites (1023+ files)
 |-- AGENTS.md / README.md / pyproject.toml
 |-- run.sh / secure_run.sh
 `-- output/ …                    # Mirrors after copy stage
@@ -1328,7 +1328,7 @@ template/
 See `docs/_generated/active_projects.md` for regenerated slugs (`uv run python scripts/docgen/active_projects.py`).
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-18-end-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-18-end-->
 ```
 
 
@@ -1338,7 +1338,7 @@ See `docs/_generated/active_projects.md` for regenerated slugs (`uv run python s
 
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-19-start-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-19-start-->
 ```
 
 ## Appendix: Exemplar Project Summary {#appendix-exemplars}
@@ -1359,7 +1359,7 @@ The full public exemplar roster is: `templates/template_active_inference`, `temp
 The meta manuscript lives in `projects/templates/template_template/` beside the public exemplar set. Discovery and rendering include `projects/templates/**` and optional `projects/active/**` by default. The root `AGENTS.md` describes qualified invocations for `projects/working/**`, `projects/ongoing/**`, and `projects/archive/**`.
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-19-end-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-19-end-->
 ```
 
 
@@ -1369,7 +1369,7 @@ The meta manuscript lives in `projects/templates/template_template/` beside the 
 
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-20-start-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-20-start-->
 ```
 
 ## Appendix: Documentation Inventory {#appendix-docs}
@@ -1400,7 +1400,7 @@ Within `docs/`, the directories group related tasks.
 Every count in this appendix is injected from live repository introspection rather than hand-maintained: `395` counts every Markdown file beneath `docs/` recursively, `20` counts its first-level subdirectories, and `22` counts the workflow subdirectories that each carry a `SKILL.md` descriptor. This is the same discipline the manuscript argues for throughout—a hand-typed documentation total silently rots as the tree grows, whereas a token re-resolves on every render. A reader onboarding to the repository should start at `docs/core/`, follow the graduated `docs/guides/` skill ladder, and consult the per-directory `AGENTS.md`/`README.md` pair nearest to whatever code they are editing; AI agents begin with root `AGENTS.md` and `.agents/AGENTS.md`, then read local contracts and available `SKILL.md` descriptors. The shared skill manifest supplies discovery; client-specific entrypoints reference the shared contracts.
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-20-end-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-20-end-->
 ```
 
 
@@ -1410,7 +1410,7 @@ Every count in this appendix is injected from live repository introspection rath
 
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-21-start-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-21-start-->
 ```
 
 ## Appendix: Comparative Tool Matrix {#appendix-matrix}
@@ -1466,7 +1466,7 @@ Note 3. DVC integrates with remote storage (S3, GCS, Azure) but does not nativel
 This matrix is a versioned manuscript snapshot, not a continuously updated product survey. A future refresh should re-check every external capability against current primary documentation before changing a cell.
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-21-end-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-21-end-->
 ```
 
 
@@ -1476,7 +1476,7 @@ This matrix is a versioned manuscript snapshot, not a continuously updated produ
 
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-22-start-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-22-start-->
 ```
 
 ```{=latex}
@@ -1507,5 +1507,5 @@ This matrix is a versioned manuscript snapshot, not a continuously updated produ
 <!-- END OF TRANSMISSION -->
 
 ```{=html}
-<!--template-web-source-b48e7036ebbe6a3995f60583e141aa8ad9d894934cccc0f8877926f3bb99008c-22-end-->
+<!--template-web-source-745150f455c3e8246cb7585afab83cdd7de4eba2d1756b0d9be8e4027718af6f-22-end-->
 ```
