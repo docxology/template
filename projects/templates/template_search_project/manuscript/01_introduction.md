@@ -8,8 +8,8 @@ Reproducible computational research demands that every claim be traceable back t
 
 `template_search_project` exists to demonstrate one disciplined solution. The pipeline outputs are summarised in [@sec:methodology] (overview figure at the start of that section):
 
-* [Search](../../../../infrastructure/search/) combines results across providers. It uses identifiers to detect duplicates and stores responses by query.
-* The [reference module](../../../../infrastructure/reference/) reads and writes BibTeX records for the manuscript.
-* The [synthesis module](../src/template_search_project/pipeline/synthesis.py) prepares prompts and assembles a reading report when a language model is available.
+* The search module combines results across providers. It uses identifiers to detect duplicates and stores responses by query.
+* The reference module reads and writes BibTeX records for the manuscript.
+* The reporting module assembles the reading report. When a language model is enabled, the synthesis module supplies optional notes.
 
 A reader can trace a citation from a search result to a bibliography entry and then to the rendered document. The worked example [@sec:supplemental_s1] shows why the title alone can be misleading.
