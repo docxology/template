@@ -61,6 +61,11 @@ class FigureAltRegistry:
                 context={"registry": str(registry_path)},
             ) from exc
 
+        return cls.from_payload(registry_path, payload)
+
+    @classmethod
+    def from_payload(cls, registry_path: Path, payload: object) -> FigureAltRegistry:
+        """Validate a decoded registry using the supplied path only for diagnostics."""
         exact_value_artifact = _parse_exact_value_artifact(payload, registry_path)
         raw_records = _registry_records(payload, registry_path)
         records: list[FigureAltRecord] = []

@@ -17,7 +17,10 @@ from typing import Any
 import pytest
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
-from infrastructure.reporting.native_source_provider_bootstrap import format_selected_sdk_native_bootstrap
+from infrastructure.reporting.native_source_provider_bootstrap import (
+    format_selected_sdk_native_bootstrap,
+    stage_bytecode_prefix,
+)
 from infrastructure.reporting.native_stage_child import current_native_stage_directory, prepare_native_stage_child
 from infrastructure.reporting.native_stage_child_contracts import (
     OBSERVATION_SCHEMA,
@@ -28,7 +31,13 @@ from infrastructure.reporting.native_stage_child_contracts import (
     validate_specification,
     verify_stage_observation,
 )
-from infrastructure.reporting.native_stage_child_custody import NativeStageChildReaderOperation
+from infrastructure.reporting.native_stage_child_custody import (
+    NativeStageChildReaderOperation,
+    _check_nested_tool_data,
+    _check_parent_edge_data,
+    _index_parent_edges_data,
+    _STAGE_HELPERS,
+)
 from infrastructure.reporting.native_stage_child_scope import (
     _render_stage,
     _standalone_analysis_leaf,
@@ -185,6 +194,21 @@ def test_fixed_bootstrap_covers_all_actual_source_lanes_and_original_stage_deadl
     assert "native_stage_child_worker" in command
     assert "STAGE_CHILD_CLOSURE_V1 " in command
     assert "nullcontext" in command
+    leaf = root / "output/readiness/native-stage/run/stage/child"
+    cache = stage_bytecode_prefix(root, leaf)
+    assert repr(str(cache)) in command
+    assert not cache.is_relative_to(leaf)
+    assert cache != stage_bytecode_prefix(root, leaf.with_name("sibling"))
+    from infrastructure.core.pipeline.stage_worker import _require_private_cache
+
+    with pytest.raises(ValueError, match="actual live worker directory"):
+        _require_private_cache(root, leaf, native_stage=True)
+    with pytest.raises(ValueError, match="private launcher cache"):
+        _require_private_cache(root, leaf, native_stage=False)
+    with pytest.raises(ValueError):
+        stage_bytecode_prefix(root, leaf / ".." / "sibling")
+    with pytest.raises(ValueError):
+        stage_bytecode_prefix(root, root / "scripts")
 
 
 def test_arbitrary_worker_module_is_refused_before_any_execution(tmp_path: Path) -> None:
@@ -309,6 +333,62 @@ def test_late_retained_roster_row_refuses_repeats_paths_and_status_minting(
     value[field] = rows
     with pytest.raises(ValueError):
         verify_stage_observation(spec, value, child_pid=17, request=request)
+
+
+@pytest.mark.parametrize(
+    "damage", ["missing", "wrong-hash", "split", "repeated", "foreign-child", "duplicate-child", "other-cohort"]
+)
+def test_nested_process_requires_its_unique_declaring_parent(tmp_path: Path, damage: str) -> None:
+    process = _snapshot(tmp_path, "output/readiness/tool.json", {"owner_pid": 17})
+    child = binding(_snapshot(tmp_path, "output/readiness/child.json", {"process_artifact": binding(process)}))
+    row = {"stage_children": [child], "nested_tool_artifacts": [binding(process)], "stage_artifacts": []}
+    other: dict[str, list[dict[str, str]]] = {"stage_children": [], "nested_tool_artifacts": [], "stage_artifacts": []}
+    parent = _snapshot(tmp_path, "output/readiness/parent.json", row)
+    sibling = _snapshot(tmp_path, "output/readiness/sibling.json", other)
+    deadline = time.monotonic() + 30
+    _check_parent_edge_data(_index_parent_edges_data([sibling, parent], deadline), parent, child, process)
+    if damage == "missing":
+        row["nested_tool_artifacts"].clear()
+    elif damage == "wrong-hash":
+        row["nested_tool_artifacts"][0]["sha256"] = "0" * 64
+    elif damage == "split":
+        other["nested_tool_artifacts"] = row.pop("nested_tool_artifacts")
+        row["nested_tool_artifacts"] = []
+    elif damage == "repeated":
+        other["stage_artifacts"].append(binding(process))
+    elif damage == "foreign-child":
+        row["stage_children"] = [dict(child, sha256="0" * 64)]
+    elif damage == "duplicate-child":
+        other["stage_children"].append(child)
+    changed_parent = _snapshot(tmp_path, parent.relative, row)
+    peers = [changed_parent, _snapshot(tmp_path, sibling.relative, other)]
+    with pytest.raises(ValueError, match="parent"):
+        edges = _index_parent_edges_data(peers, deadline)
+        _check_parent_edge_data(edges, parent if damage == "other-cohort" else changed_parent, child, process)
+
+
+@pytest.mark.parametrize("damage", ["wrong-pid", "no-launch", "no-bootstrap", "wrong-sdk"])
+def test_nested_tool_requires_actual_parent_pid_and_executed_sdk_pair(tmp_path: Path, damage: str) -> None:
+    sdk = tmp_path / "installed" / "infrastructure"
+    modules = ["reporting/native_stage_child.py", "reporting/native_source_provider_bootstrap.py"]
+    executions = [{"source_path": str(sdk / name), "runs": 1} for name in modules]
+    data = {
+        "source": {"selected_sdk": {"package_root": str(sdk)}},
+        "closure": {"executions": executions},
+        "process": {"pid": 17},
+    }
+    event = _snapshot(tmp_path, "output/readiness/tool.json", {"owner_pid": 17})
+    _check_nested_tool_data(data, event, _STAGE_HELPERS)
+    if damage == "wrong-pid":
+        event = _snapshot(tmp_path, event.relative, {"owner_pid": 18})
+    elif damage == "no-launch":
+        executions[0]["runs"] = 0
+    elif damage == "no-bootstrap":
+        executions.pop()
+    else:
+        executions[0]["source_path"] = str(tmp_path / modules[0])
+    with pytest.raises(ValueError, match="owner|SDK"):
+        _check_nested_tool_data(data, event, _STAGE_HELPERS)
 
 
 def test_data_packet_cannot_open_a_source_owner_stage_directory_or_reader(tmp_path: Path) -> None:

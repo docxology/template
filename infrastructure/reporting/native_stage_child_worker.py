@@ -13,6 +13,7 @@ from infrastructure.project.public_acceptance_evidence import write_json
 from infrastructure.reporting.native_format_acceptance_contracts import native_deadline_guard
 from infrastructure.reporting.native_source_external_admission import admit_explicitly_bound_native_source
 from infrastructure.reporting.native_stage_child import directory_identity
+from infrastructure.reporting.native_source_provider_bootstrap import stage_bytecode_prefix
 from infrastructure.reporting.native_stage_child_contracts import (
     OBSERVATION_SCHEMA,
     audit_roots,
@@ -73,6 +74,7 @@ def main() -> int:
         if source is None or json.loads(source.descriptor(spec["scope"], deadline=args.deadline)) != spec["source"]:
             raise ValueError("native stage child lacks fresh independent full Source/SDK correspondence")
         leaf = root / spec["directory"]
+        cache = stage_bytecode_prefix(root, leaf)
         if (
             specification.path != leaf / "specification.json"
             or spec["parent_pid"] != os.getppid()
@@ -82,8 +84,8 @@ def main() -> int:
             != [str(path) for path in audit_roots(root, source.bindings.selected_sdk_package_root, spec["scope"])]
             or directory_identity(leaf) != tuple(spec["directory_identity"])
             or directory_identity(leaf / "closure") != tuple(spec["closure_identity"])
-            or directory_identity(leaf / "bytecode") != tuple(spec["prefix_identity"])
-            or sys.pycache_prefix != str(leaf / "bytecode")
+            or directory_identity(cache) != tuple(spec["prefix_identity"])
+            or sys.pycache_prefix != str(cache)
         ):
             raise ValueError("native stage actual child differs from its independently observed parent/roots/cache")
         request = reader.read(spec["request"]["path"])
@@ -110,7 +112,7 @@ def main() -> int:
                 previous_argv = list(sys.argv)
                 try:
                     sys.argv = ["native-stage-child", str(request.path), spec["request_digest"], protocol]
-                    returned = stage_main()
+                    returned = stage_main(native_stage=True)
                     if type(returned) is not int or not 0 <= returned <= 255:
                         raise ValueError("existing Source stage worker returned an invalid intent convention")
                     code = returned

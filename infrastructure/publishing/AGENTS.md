@@ -1,7 +1,7 @@
 # Publishing Module
 
 The coordinated publication refresh v4 plan regenerates all 25 canonical public
-projects. For Pitch, Autoresearch, Code and Search it first runs canonical Stage 02
+projects. For Pitch, Autoresearch, Code, Search and Template it first runs canonical Stage 02
 in the same prepared provider wave. A failed analysis stops that project's
 refresh. Source-bound input and producer hashes preserve custody. Generated
 ownership comes from tracked output and sheaf paths and verified artifact

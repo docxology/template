@@ -87,13 +87,15 @@ The steganographic provenance layer operates at the *document level*—it certif
 |:----------:|-------------|-------------------|
 | 1 | Provenance document exists | ✓ SHA-256 manifest + steganographic metadata |
 | 2 | Version-controlled build scripts | ✓ All scripts in git |
-| 3 | Isolated build environment | ~ Docker support exists but not enforced in CI |
+| 3 | Isolated build environment | Docker is available but optional in CI |
 | 4 | Hermetic, reproducible builds | N – future work |
 
 Future versions of `template/` may generate SLSA-compatible provenance attestations alongside the steganographic watermarks, creating a two-layer provenance model: in-toto attests that the build pipeline was executed with the claimed source code, while the steganographic layer attests that the PDF was produced by that pipeline at a specific time.
 
 ## Relationship to FAIR and Formal Provenance Standards
 
-The steganographic layer supports the FAIR for Research Software (FAIR4RS) principles [@barker2022fair4rs] at the artifact level. PDFs carry embedded metadata (Findability) in standardized XMP format (Interoperability). The SHA-256 hash manifest enables persistent integrity verification (a prerequisite for Reusability). The Documentation Duality standard ensures that the software producing the artifact is inspectable and well-documented (satisfying FAIRsoft [@garijo2024fairsoft] metadata and documentation indicators). Full PROV-compliant provenance traces—capturing the derivation chain from source data through analysis scripts to rendered PDF—are a natural extension and a primary target for future development.
+The steganographic layer supports the FAIR for Research Software principles [@barker2022fair4rs]. Embedded metadata helps readers find PDFs, and the XMP standard lets different tools read that metadata. The SHA-256 manifest lets a reader check file integrity before reuse. Documentation Duality helps readers inspect the software that produced a file and addresses the FAIRsoft metadata and documentation indicators [@garijo2024fairsoft].
+
+A future PROV trace could record each step from source data through analysis scripts to the rendered PDF.
 
 Software Heritage [@cosmo2020softwareheritage] complements this picture at the source-code level: by archiving the `template/` repository and assigning a reproducible SWHID (Software Hash Identifier) to each commit, Software Heritage makes the pipeline itself—not just its output—a citable, persistent digital artifact. A published SWHID alongside the PDF DOI creates a complete, two-artifact citation record: the paper's content is versioned via DOI; the code that generated it is versioned via SWHID. This combination satisfies the Katz et al. [@katz2021software] software citation principles' requirement that software used in research be independently citable and permanently accessible.

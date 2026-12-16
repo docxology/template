@@ -27,6 +27,18 @@ MAX_TEXT_BLOCKS = 20_000
 MAX_TOKENS = 250_000
 
 
+def is_pandoc_text_leaf(node: dict[str, Any]) -> bool:
+    """Recognize only complete scalar text constructors for structural walks.
+
+    Charge the node itself and retain its original bytes, path and text. The
+    exact fields prove there is no descendant to inspect. Unknown fields or
+    non-string content still require the complete recursive walk.
+    """
+    if len(node) == 1:
+        return node.get("t") in ("Space", "SoftBreak", "LineBreak")
+    return len(node) == 2 and node.get("t") == "Str" and isinstance(node.get("c"), str)
+
+
 def exact_figure_caption_alias(node: dict[str, Any]) -> tuple[list[dict[str, Any]], list[str | int]] | None:
     """Recognize the actual modern Figure's one equal visible/alt AST pair.
 

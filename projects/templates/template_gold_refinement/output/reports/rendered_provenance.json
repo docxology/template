@@ -38,13 +38,13 @@
     },
     {
       "rendered_path": "output/manuscript/05_conclusion.md",
-      "rendered_sha256": "90421cbd6d7c7d20dd217ea13f1f6d2df57d008c11d3fbbcbcd8658689a7a9f0",
+      "rendered_sha256": "e2680a62e521597f2236d1f291910efd4edc7c2629567c16f86fc695daf35ade",
       "source_path": "manuscript/05_conclusion.md",
       "source_sha256": "b1ff45d46c0805bac6df75595883f1bb3138d15e433bdf73b046ff6521bdabd0"
     },
     {
       "rendered_path": "output/manuscript/06_reproducibility.md",
-      "rendered_sha256": "a47390246e9613e455d157602dfe8812e724c4d4c1d1e841a7283422cf968a00",
+      "rendered_sha256": "88ccaf37aa16b0e389e82bb405d0eeb393f96bf10ed251813ff17ce6dbe4d997",
       "source_path": "manuscript/06_reproducibility.md",
       "source_sha256": "9160d7cf011ca7feb015ae49daa17536ef93d6bf359e887d27dc357499d4d0dc"
     },
@@ -76,22 +76,22 @@
   "evidence_files": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "8474a14bcbfb2a9ab7842d7d61d4efae0bf8321e68b8accc5381496231b84fec",
+      "sha256": "8f10cf4f2b67a6aed647113f55914c982211ec801b1e26352b7d0e865feb8b60",
       "size_bytes": 24134
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
-      "sha256": "db114da9ef193960e847f0b00c00cedf61f691e23b19817fc8dc090ee52519e6",
+      "sha256": "7158fa04075229c8b48348849b2528378ea9672fbd0a3ee009a61d261da84a37",
       "size_bytes": 106867
     },
     "composition_manifest": {
       "path": "output/reports/manuscript_composition.json",
-      "sha256": "4c11855368ddbe0e29cd73d6706c56e60af3b1237fad20451ed423447d3ebec2",
+      "sha256": "1e5c8557d6df3695ddb85d6445c91838c36a10f3be2a8316548cb51f14027fec",
       "size_bytes": 2942
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "ebfbd8cb6e4d2729e913b3451650af31697c5c5ab491869f3969d51a6b8b4f40",
+      "sha256": "17ad5965169b05b938f9d1699e8730c0ba3b524c3ad98030157e983f33dd8ea7",
       "size_bytes": 13003
     }
   },
@@ -99,19 +99,19 @@
   "fingerprints": {
     "config": {
       "file_count": 16,
-      "sha256": "d69bd82389aa73a643dd260042416eaad4b9e82aaad380b87c18ffc219ac47c1"
+      "sha256": "5891c8653c21608f0aa6a653d077f6aa2fd2134dead95506225f481adb8845b9"
     },
     "output": {
       "file_count": 74,
-      "sha256": "bcd160ff23a6059426bda67825f6d971c7400fd3f24426b84a62c3829681c30c"
+      "sha256": "9d7cf361b135d3d4820b9638790ec3ccf1256890f6abc4b4105c8dc32ee2c0d8"
     },
     "source": {
       "file_count": 46,
       "sha256": "4d2df989c6bcdb4b1f90a9753bdd2a25458978ffc633255eb929cf6861985613"
     },
     "stage": {
-      "file_count": 1791,
-      "sha256": "1044dcfcc91cfad8ab492dff9f2d0ad84d79cb95f036493f04ddd173d7d567a4"
+      "file_count": 1796,
+      "sha256": "506f5a3f6882e22a53af7b4d26df12700b764a786045db7bda4914372ecf792c"
     }
   },
   "project": "templates/template_gold_refinement",

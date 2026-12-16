@@ -1,8 +1,6 @@
 """Web/HTML rendering module."""
 
-import hashlib
 import os
-import re
 import secrets
 import shutil
 import stat
@@ -38,6 +36,7 @@ from infrastructure.rendering._web_source_context import (
     WEB_PAPER_SOURCE_ALGORITHM,
     WEB_SOURCE_ALGORITHM,
     compose_web_source_context,
+    web_section_filename,
     split_canonical_html,
 )
 from infrastructure.transmission.transmission_bookends import is_transmission_bookend
@@ -129,7 +128,7 @@ class WebRenderer:
                     self._write_favicon_file(output_file.parent)
                     # Per-section pages must receive the same reading-width and
                     # figure-detail styling as the combined publication page.
-                    self._embed_css(output_file)
+                    self._embed_css(output_file, link_color=self.config.link_color)
                     self._normalize_figure_paths_in_file(output_file)
                     self._enhance_accessibility(
                         output_file,
@@ -148,23 +147,7 @@ class WebRenderer:
 
     def _output_file_for_source(self, source_file: Path) -> Path:
         """Bind nested and sanitized section names to their complete Source path."""
-        output_dir = Path(self.config.web_dir)
-        source = Path(os.path.abspath(source_file))
-        manuscript = Path(os.path.abspath(self.config.manuscript_dir))
-        try:
-            identity = source.relative_to(manuscript)
-            nested = len(identity.parts) > 1
-        except ValueError:
-            identity = source
-            nested = True
-        parent_name = source.parent.name
-        raw_stem = f"{parent_name}__{source.stem}" if parent_name else source.stem
-        safe_stem = re.sub(r"[^A-Za-z0-9._-]+", "-", raw_stem).strip("-._") or "section"
-        if nested or safe_stem != raw_stem:
-            # The reserved separator cannot occur in an unhashed safe name.
-            digest = hashlib.sha256(identity.as_posix().encode("utf-8")).hexdigest()
-            safe_stem = f"{safe_stem[:160]}~{digest}"
-        return output_dir / f"{safe_stem}.html"
+        return Path(self.config.web_dir) / web_section_filename(source_file, Path(self.config.manuscript_dir))
 
     def render_combined(
         self,
@@ -367,7 +350,7 @@ class WebRenderer:
             atomic_write_text_confined(output_dir, section_file, content, mode=mode)
             self._harden_mathjax_script(section_file, asset_mode=self.config.web_asset_mode)
             self._embed_favicon(section_file)
-            self._embed_css(section_file)
+            self._embed_css(section_file, link_color=self.config.link_color)
             self._normalize_figure_paths_in_file(section_file)
             self._enhance_accessibility(
                 section_file,
@@ -382,7 +365,7 @@ class WebRenderer:
             self._harden_mathjax_script(output_file, asset_mode=self.config.web_asset_mode)
             self._embed_favicon(output_file)
             self._write_favicon_file(output_file.parent)
-            self._embed_css(output_file)
+            self._embed_css(output_file, link_color=self.config.link_color)
             self._normalize_figure_paths_in_file(output_file)
             self._enhance_accessibility(
                 output_file,
@@ -548,5 +531,5 @@ class WebRenderer:
         web_postprocess.write_favicon_file(output_dir)
 
     @staticmethod
-    def _embed_css(html_file: Path) -> None:
-        web_postprocess.embed_css(html_file, Path(__file__).parent / "ide_style.css")
+    def _embed_css(html_file: Path, *, link_color: str | None = None) -> None:
+        web_postprocess.embed_css(html_file, Path(__file__).parent / "ide_style.css", link_color=link_color)

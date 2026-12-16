@@ -8,7 +8,7 @@ Unknown selected generated figures retain their own precise residual.
 from __future__ import annotations
 
 import hashlib
-from pathlib import Path, PurePosixPath
+from pathlib import PurePosixPath
 from typing import Any
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
@@ -60,32 +60,16 @@ def _capture_execution(
     source: NativeSourceContext, reader: SnapshotReader, stage: dict[str, Any], *, deadline: float
 ) -> dict[str, Any] | None:
     """Reopen the enclosing authenticated stage's actual executed SDK body."""
-    binding = stage["native_stage_original"]["source_closure"]
-    snapshot = reader.read(binding["path"], max_bytes=64 * 1024 * 1024)
-    if snapshot.sha256 != binding["sha256"]:
-        raise ValueError("Code figure actual stage Source closure changed")
-    closure = snapshot.json_object()
-    nominated = str(Path(closure["source_roots"][0]) / CAPTURE)
-    expected = source.reference.read("infrastructure/" + CAPTURE)
-    found = []
-    for row in closure["executions"]:
-        remaining(deadline)
-        if row["source_path"] != nominated:
-            continue
-        held = reader.read(
-            (snapshot.path.parent / row["source"]["path"]).relative_to(reader.root).as_posix(), max_bytes=1024 * 1024
-        )
-        if (
-            not row["runs"]
-            or held.sha256 != row["source"]["sha256"]
-            or len(held.content) != row["source"]["bytes"]
-            or held.content != expected
-        ):
-            raise ValueError("Code figure executed SDK capture body differs from admitted Source")
-        found.append({"closure": binding, "execution": row, "held_source": _binding(held)})
-    if len(found) > 1:
-        raise ValueError("Code figure actual capture execution roster is duplicated")
-    return found[0] if found else None
+    from infrastructure.reporting.native_stage_child_code_closure import stage_sdk_execution
+
+    remaining(deadline)
+    return stage_sdk_execution(
+        reader,
+        stage["native_stage_original"]["source_closure"],
+        CAPTURE,
+        source.reference.read("infrastructure/" + CAPTURE),
+        deadline=deadline,
+    )
 
 
 def join_code_figure_domains(

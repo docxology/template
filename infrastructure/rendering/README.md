@@ -243,6 +243,25 @@ emitting an unnumbered export. Beamer rendering includes the filter when it is
 available and retains a diagnostic warning when a caller intentionally uses a
 fallback environment.
 
+### Manuscript link color
+
+Use `render.link_color` in `manuscript/config.yaml` or pass
+`RenderingConfig(link_color="#174E82")` to the trusted local renderers.
+Quote the six-digit RGB value in YAML so the leading `#` stays part of the
+color. Omit the setting to preserve the defaults.
+
+```yaml
+render:
+  link_color: "#174E82"
+```
+
+The combined PDF applies the color to hyperlinks, citations and cross-references
+after loading the manuscript preamble. The HTML index, section pages and
+single-page previews use it for ordinary, visited and contents links. Skip
+links and keyboard focus indicators retain their contrasting styles. Raw
+TeX compilation, individual PDF previews, slides, DOCX, EPUB and the
+isolated untrusted HTML path keep their own styles.
+
 ### Web link post-processing
 
 WebRenderer font-bearing pages share one local `assets/source-web-fonts.js`

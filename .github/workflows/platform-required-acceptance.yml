@@ -581,7 +581,8 @@ jobs:
           def exit_code(value):
               return value if type(value) is int and -255 <= value <= 255 else None
 
-          receipt = read_original("output/readiness/projects/receipt.json")
+          # The full two-runtime roster includes per-case evidence exceeding 2 MiB.
+          receipt = read_original("output/readiness/projects/receipt.json", limit=8 * 1024 * 1024)
           streams = {name: read_original(f"{originals}/runtime.{name}") for name in ("stdout", "stderr")}
           streams["exit-code"] = read_original(f"{originals}/runtime.exit-code", limit=32)
           exit_record = streams["exit-code"]
@@ -1324,6 +1325,12 @@ jobs:
       - name: Prepare the pinned local model for the AutoScientists native suite
         if: matrix.cell == 'template_autoscientists'
         uses: ./.github/actions/setup-acceptance-model
+      - name: Start native inventory timer
+        id: native_clock
+        continue-on-error: true
+        shell: bash
+        run: |
+          python3 -IB -c 'import time; print("start=" + str(time.monotonic_ns()))' >> "$GITHUB_OUTPUT"
       - name: Original authenticated installed native format inventory (one project)
         id: native
         run: >-
@@ -1343,6 +1350,25 @@ jobs:
           --current-root "$RUNNER_TEMP/template-native-original-root"
           --scratch "$RUNNER_TEMP/template-native-original-scratch"
           --epubcheck-jar "$TEMPLATE_NATIVE_EPUBCHECK" --java-executable "$TEMPLATE_NATIVE_JAVA"
+      - name: Report native inventory duration
+        id: native_duration
+        if: ${{ !cancelled() && steps.native_clock.outcome == 'success' && (steps.native.outcome == 'success' || steps.native.outcome == 'failure') }}
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          START_NS: ${{ steps.native_clock.outputs.start }}
+          CELL: ${{ matrix.cell }}
+          RESULT: ${{ steps.native.outcome }}
+        shell: bash
+        run: |
+          python3 -IB - <<'PYTHON' >> "$GITHUB_STEP_SUMMARY"
+          import os, re, time
+          seconds = (time.monotonic_ns() - int(os.environ["START_NS"])) / 1_000_000_000
+          cell, result = os.environ["CELL"], os.environ["RESULT"]
+          if seconds < 0 or not re.fullmatch(r"template_[a-z0-9_]+", cell) or result not in ("success", "failure"):
+              raise SystemExit("Invalid native inventory timing inputs")
+          print(f"Native inventory for `{cell}` took **{seconds:.1f} s** ({result}).")
+          PYTHON
       - name: Stop only the owned AutoScientists model daemon and descendants
         if: always() && matrix.cell == 'template_autoscientists'
         shell: bash

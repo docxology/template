@@ -12,9 +12,9 @@ from pathlib import Path
 from typing import Any, cast
 from urllib.parse import unquote, urlsplit
 
+from infrastructure.reporting.native_html_registry import matches_image_context, registry_census
 from infrastructure.reporting.native_format_content_contracts import NativeContentContract, SemanticContentContract
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
-from infrastructure.rendering._web_postprocess import deployed_figure_path
 
 
 def _solid_background(layers: Any) -> tuple[int, int, int, int] | None:
@@ -67,8 +67,9 @@ def inspect_browser_figures(
     with Image.open(BytesIO(pixels)) as page:
         page.load()
         used_images: set[int] = set()
-        for identity, target, alt in contract.image_sources:
-            deployed = deployed_figure_path(target)
+        findings.extend(registry_census(contract.registered_images, dom["images"]))
+        registered = {item["source_id"]: item for item in contract.registered_images}
+        for identity, deployed, alt in contract.browser_images():
             parsed = urlsplit(deployed)
             if parsed.scheme or parsed.netloc or parsed.path.startswith("/"):
                 blockers.append(f"{identity}: independent external figure source bytes unavailable")
@@ -93,7 +94,11 @@ def inspect_browser_figures(
             image = dom["images"][image_index]
             if type(image.get("alt_present")) is not bool:
                 raise ValueError("actual native figure omitted image alt presence")
-            if alt and (not image["alt_present"] or image.get("alt") != alt):
+            if identity in registered and not matches_image_context(registered[identity], image):
+                findings.append(
+                    {"code": "html.figure.registry-context", "source_id": identity, "image_index": image_index}
+                )
+            if (alt or identity in registered) and (not image["alt_present"] or image.get("alt") != alt):
                 findings.append({"code": "html.figure.alt", "source_id": identity, "image_index": image_index})
             with Image.open(BytesIO(source.content)) as source_image:
                 if getattr(source_image, "n_frames", 1) != 1:

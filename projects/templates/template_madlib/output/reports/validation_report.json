@@ -40,7 +40,7 @@
           "file_count": 10,
           "largest_file": "madlib_cover_overview.png",
           "largest_file_path": "figures/madlib_cover_overview.png",
-          "size_mb": "0.81"
+          "size_mb": "0.91"
         },
         "llm": {
           "exists": false,
@@ -64,7 +64,7 @@
           "file_count": 1,
           "largest_file": "template_madlib_combined.pdf",
           "largest_file_path": "pdf/template_madlib_combined.pdf",
-          "size_mb": "0.94"
+          "size_mb": "0.97"
         },
         "release": {
           "exists": true,
@@ -90,14 +90,14 @@
           "file_count": 12,
           "largest_file": "03_results_slides.pdf",
           "largest_file_path": "slides/03_results_slides.pdf",
-          "size_mb": "0.99"
+          "size_mb": "1.14"
         },
         "web": {
           "exists": true,
           "file_count": 16,
           "largest_file": "source-web-fonts.js",
           "largest_file_path": "web/assets/source-web-fonts.js",
-          "size_mb": "2.40"
+          "size_mb": "2.39"
         }
       },
       "file_counts": {
@@ -122,7 +122,7 @@
           "combined_pdf": {
             "exists": true,
             "readable": true,
-            "size_mb": 0.94
+            "size_mb": 0.97
           },
           "data": {
             "exists": true,
@@ -152,7 +152,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 0.81
+            "size_mb": 0.91
           },
           "llm": {
             "exists": false,
@@ -182,7 +182,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 0.94
+            "size_mb": 0.97
           },
           "release": {
             "exists": true,
@@ -213,7 +213,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 0.99
+            "size_mb": 1.14
           },
           "web": {
             "exists": true,
@@ -221,7 +221,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 2.4
+            "size_mb": 2.39
           }
         },
         "inventory_mode": "stable-shippable-output-v1",
@@ -231,16 +231,16 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 5.410408973693848
+      "total_size_mb": 5.690483093261719
     },
     "figures": {
       "files": 10,
-      "size_mb": 0.8138113021850586
+      "size_mb": 0.9105758666992188
     },
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 0.9361543655395508
+      "size_mb": 0.9744129180908203
     },
     "stable_inventory": {
       "categories": {
@@ -250,7 +250,7 @@
         },
         "figures": {
           "files": 10,
-          "size_bytes": 853343
+          "size_bytes": 954808
         },
         "manuscript": {
           "files": 15,
@@ -258,7 +258,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 981629
+          "size_bytes": 1021746
         },
         "release": {
           "files": 2,
@@ -270,16 +270,16 @@
         },
         "slides": {
           "files": 12,
-          "size_bytes": 1037942
+          "size_bytes": 1196019
         },
         "web": {
           "files": 16,
-          "size_bytes": 2515647
+          "size_bytes": 2509667
         }
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 68,
-      "total_size_bytes": 5673225
+      "total_size_bytes": 5966904
     }
   },
   "recommendations": [],
@@ -290,21 +290,21 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-15T18:43:01Z",
+  "timestamp": "2026-12-15T19:10:08Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "9fd6ac029b0ac86a05e797c7cc22642f46d0640ff763aeef4eb8a4fa72479341",
-      "size_bytes": 20532
+      "sha256": "dd6d0735e683e3a05ab99cbac7a6103fb3634305ca565ea2cc7ea294e68c5d77",
+      "size_bytes": 22235
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
-      "sha256": "c4336ee5353cc8f77c5ad2ac36ce6ba1e94d730c33cf5ab44330f63e264e7a7a",
+      "sha256": "680f745ab96e12e25509d4927e57d7139d48cc6ba1822169cf28efdd7d082a9c",
       "size_bytes": 76151
     },
     "composition_manifest": {
       "path": "output/reports/manuscript_composition.json",
-      "sha256": "21edf5b11fe37ae7e3481549b214727ca907a1232cfdf24e2cbe710d4f793e6f",
+      "sha256": "358d9de74872c65ff720905fc80fc574aab3d0320edd6e3b0c3f2b195b517e6f",
       "size_bytes": 2936
     },
     "consumed_manuscript": [
@@ -352,7 +352,7 @@
       },
       {
         "rendered_path": "output/manuscript/07_reproducibility.md",
-        "rendered_sha256": "5564cf031d0d6dd11bb3b9a489229c34c2314f2b12ad7ae5e9920d7b04a55512",
+        "rendered_sha256": "e0c6f484821a863aa17a8b7cbb73037aa542f24127885f043e78ef85a4db42d9",
         "source_path": "manuscript/07_reproducibility.md",
         "source_sha256": "c159af59625c5aa2a96f227a6face4df46caca09df75437fd7df4676b871cbfa"
       },
@@ -384,19 +384,19 @@
     "fingerprints": {
       "config": {
         "file_count": 17,
-        "sha256": "ac713b2ec9d953ea5eb885b6471649e2ef12318f6c450b060f6eb298d7f22577"
+        "sha256": "062a8eb2d26c13f8c73954ca0a01caf2520246e6ad2459867c1a79e948fdfffd"
       },
       "output": {
         "file_count": 68,
-        "sha256": "993e98e887be1e06c1c99831059a913ab72df9f02cb9c651cce5d97796ade5d1"
+        "sha256": "91bb56788ee075b98be1e584fd572cfedef1e8c3f9676a97054bb02f7f89648e"
       },
       "source": {
         "file_count": 42,
         "sha256": "fd4bf0fedcfdfe8455d3479e17d4d907163683d68b5e674b6fa28ecf6cff257c"
       },
       "stage": {
-        "file_count": 1791,
-        "sha256": "1044dcfcc91cfad8ab492dff9f2d0ad84d79cb95f036493f04ddd173d7d567a4"
+        "file_count": 1796,
+        "sha256": "506f5a3f6882e22a53af7b4d26df12700b764a786045db7bda4914372ecf792c"
       }
     },
     "project": "templates/template_madlib",

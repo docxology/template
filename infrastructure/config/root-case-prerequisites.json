@@ -401,6 +401,17 @@
       "platforms": [],
       "paths": [],
       "packages": []
+    },
+    {
+      "id": "rsvg-convert",
+      "kind": "tool",
+      "environment_keys": [],
+      "executables": [
+        "rsvg-convert"
+      ],
+      "platforms": [],
+      "paths": [],
+      "packages": []
     }
   ]
 }

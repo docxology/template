@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from infrastructure.reporting.native_html_crossref import HTMLFilterReplay
 
 from infrastructure.core.files.secure_write import atomic_write_bytes_confined
 from infrastructure.project.public_acceptance_evidence import write_json
@@ -29,6 +32,7 @@ from infrastructure.reporting.native_format_semantic_source import (
     semantic_source_plan,
     semantic_parser_options,
 )
+from infrastructure.reporting.native_html_metadata_ownership import bind_projected_metadata, retained_inputs
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
 
@@ -138,8 +142,13 @@ def observe_html_source_witness(
     ast = reader.read(ast_path.relative_to(root).as_posix())
     body_ast = _file(body["ast"], reader)
     metadata = metadata_contract(
-        source, ast.content, body_ast.content, _producer_bibliographies(root, directory, body, reader)
+        source,
+        ast.content,
+        body_ast.content,
+        _producer_bibliographies(root, directory, body, reader),
+        inputs=retained_inputs(reader, body, crossref_filter, transcript["command"]),
     )
+    contract = bind_projected_metadata(contract, metadata)
     observation = {
         "schema_version": METADATA_OBSERVATION_SCHEMA,
         "config_custody": custody,
@@ -164,6 +173,7 @@ def replay_html_source_witness(
     raw: dict[str, Any],
     reader: SnapshotReader,
     *,
+    replay: HTMLFilterReplay,
     run_id: str,
     custody: dict[str, str],
     deadline: float,
@@ -176,7 +186,17 @@ def replay_html_source_witness(
     plan = html_metadata_plan(root, scope, artifact, reader)
     body = raw["body"]
     contract = replay_html_source(
-        root, directory, scope, artifact, body, reader, run_id=run_id, custody=custody, deadline=deadline, env=env
+        root,
+        directory,
+        scope,
+        artifact,
+        body,
+        reader,
+        replay=replay,
+        run_id=run_id,
+        custody=custody,
+        deadline=deadline,
+        env=env,
     )
     observation = raw["source_metadata"]
     if plan is None:
@@ -202,16 +222,12 @@ def replay_html_source_witness(
         raise ValueError("HTML metadata AST belongs to another artifact/attempt")
     transcript = _body_transcript(body, reader, run_id)
     args = list(transcript["command"][1:])
+    has_filter = False
     if "--filter" in args:
-        from infrastructure.reporting.native_crossref_replay import CrossrefFilterReaderOperation
-        from infrastructure.reporting.native_format_joint_source import require_native_operation
-
-        operation = require_native_operation(reader)
-        CrossrefFilterReaderOperation(
-            operation.source, observation["crossref_filter"], reader, scope=scope, run_id=run_id, deadline=deadline
-        ).replay()
         from infrastructure.reporting.native_crossref_pair import parent_observation, parent_launcher_binding
 
+        replay.authenticate(METADATA_PURPOSE, observation)
+        has_filter = True
         graph = parent_observation(observation["crossref_filter"], reader)
         wrapper = _file(parent_launcher_binding(graph), reader)
         args[args.index("--filter") + 1] = str(producer_path(custody, root, wrapper.path))
@@ -239,7 +255,13 @@ def replay_html_source_witness(
         for index, (_, data) in enumerate(bibliographies)
     )
     body_ast = _file(body["ast"], reader)
-    metadata = metadata_contract(source, ast.content, body_ast.content, original_bibs)
+    metadata = metadata_contract(
+        source,
+        ast.content,
+        body_ast.content,
+        original_bibs,
+        inputs=retained_inputs(reader, body, observation["crossref_filter"], transcript["command"]),
+    )
     if observation.get("contract") != metadata:
         raise ValueError("HTML metadata source contract was not derived from retained current-source native AST")
     with current_pandoc_reader(
@@ -255,6 +277,8 @@ def replay_html_source_witness(
         for index, entry in enumerate(body["filters"]):
             local_filter = current.runtime.freeze(f"filter-{index}.lua", _file(entry["consumed"], reader).content)
             local_args.extend(["--lua-filter", str(local_filter)])
+        if (current.crossref is None) != (not has_filter):
+            raise ValueError("HTML metadata changed Crossref selection across parser roles")
         if current.crossref is not None:
             local_args.extend(["--filter", current.crossref])
         local_bibs: list[tuple[str, bytes]] = []
@@ -265,16 +289,26 @@ def replay_html_source_witness(
         if bibliographies:
             local_args.extend(["--citeproc", "--metadata=link-citations:true"])
         if current.crossref is not None:
-            result, _ = current.source_crossref_tool(
+            result, current_filter = current.source_crossref_tool(
                 local_args, "current-html-metadata-ast", scope=scope, output_format="json"
+            )
+            replay.compare(
+                METADATA_PURPOSE,
+                current,
+                current_filter,
+                result,
+                original_bibs=original_bibs,
+                current_bibs=tuple(local_bibs),
             )
         else:
             result = current.tool("pandoc", local_args, "current-html-metadata-ast")
         independent = portable_metadata_document(result["stdout"].encode(), tuple(local_bibs))
         retained = portable_metadata_document(ast.content, original_bibs)
-        if independent != retained:
+        from infrastructure.core.pipeline.fingerprints import canonical_digest
+
+        if canonical_digest(independent) != canonical_digest(retained):
             raise ValueError("independent full native source/metadata AST occurrences differ")
     if not reader.unchanged():
         raise ValueError("HTML reader config/body/hydration/native evidence changed during replay")
     remaining_seconds(deadline)
-    return contract, metadata
+    return bind_projected_metadata(contract, metadata), metadata

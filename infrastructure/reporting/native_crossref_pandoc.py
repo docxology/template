@@ -38,6 +38,7 @@ def source_crossref_pandoc(
     cwd: Path | None = None,
     output_paths: tuple[Path, ...] = (),
     compiled: CompiledNativeLoader | None = None,
+    phase_deadline: float | None = None,
 ) -> tuple[dict[str, Any], dict[str, str]]:
     """Replace the one Source-selected --filter operand before actual Popen."""
     owner = current_native_producer_operation()
@@ -45,6 +46,12 @@ def source_crossref_pandoc(
         raise ValueError(
             "crossref Pandoc adapter requires its genuine current Source/SDK producer and same original clock"
         )
+    # Keep the paired runtime's caller identity. A containing phase can only
+    # shorten the independent compiler, Pandoc and filter observation limits.
+    phase = runtime.deadline if phase_deadline is None else phase_deadline
+    remaining(phase)
+    if phase > runtime.deadline:
+        raise ValueError("crossref Pandoc phase cannot extend the original clock")
     reader = SnapshotReader(runtime.root, native_producer_operation=owner)
     owner.verify(reader, run_id=runtime.run_id, deadline=runtime.deadline)
     indices = [index for index, value in enumerate(arguments) if value == "--filter"]
@@ -68,7 +75,7 @@ def source_crossref_pandoc(
                 runtime.root,
                 runtime.directory / ("source-loader-build-" + purpose),
                 env=runtime.env,
-                deadline=runtime.deadline,
+                deadline=phase,
                 run_id=runtime.run_id,
             )
             compiled = compile_native_loader(compiler)
@@ -109,13 +116,16 @@ def source_crossref_pandoc(
                     owner._validate_tool_data(payload[key], tool, reader, run_id=runtime.run_id)
                     if tool["tool"] != "cc" or tool["purpose"] != role or tool["original_exit_code"] != 0:
                         raise ValueError("Crossref parser/parent reuse omitted the genuine successful compiler ToolAPI")
+        remaining(phase)
         with prepare_source_crossref_pair(
             runtime.root,
             runtime.directory / ("source-filter-pair-" + purpose),
             scope,
             reader,
             env=runtime.env,
+            # The pair starts its own observation clock after both archives.
             deadline=None,
+            phase_deadline=phase,
             output_format=output_format,
             compiled=compiled,
             purpose=purpose,
@@ -155,11 +165,11 @@ def source_crossref_pandoc(
             )
             if not reader.unchanged():
                 raise ValueError("paired crossref original Source/filter/input evidence changed")
-            remaining(runtime.deadline)
+            remaining(phase)
             return result, binding
     if compiled is not None:
         raise ValueError("Source compiler reuse requires the actual supported Linux parent path")
-    deadline = min(runtime.deadline, time.monotonic() + NATIVE_OBSERVATION_CEILING_SECONDS)
+    deadline = min(phase, time.monotonic() + NATIVE_OBSERVATION_CEILING_SECONDS)
     leaf = runtime.directory / ("source-filter-" + purpose)
     with prepare_source_crossref_filter(
         runtime.root,
@@ -192,7 +202,7 @@ def source_crossref_pandoc(
         binding = original.finish(runtime.tools[-1])
         if not reader.unchanged():
             raise ValueError("actual crossref Pandoc original input/filter/Source evidence changed")
-        remaining(runtime.deadline)
+        remaining(phase)
         return result, binding
 
 

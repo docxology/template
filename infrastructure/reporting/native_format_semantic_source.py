@@ -207,9 +207,17 @@ def observe_html_source(
     atomic_write_bytes_confined(root, ast_path, ast, mode=0o600)
     ast_snapshot = snapshot_reader.read(ast_path.relative_to(root).as_posix())
     consumed = snapshot_reader.read(source.relative_to(root).as_posix())
+    from infrastructure.reporting.native_html_registry import held_registry
+    from infrastructure.reporting.native_html_section_links import bind_section_links
+
+    html_registry = held_registry(reader, scope)
     contract = semantic_content_contract_from_ast(
-        artifact.id, (*sources, *bibliographies), semantic_contract_ast(root, scope, artifact, sources, ast)
+        artifact.id,
+        (*sources, *bibliographies),
+        semantic_contract_ast(root, scope, artifact, sources, ast),
+        html_registry=html_registry,
     )
+    contract = bind_section_links(contract, artifact, scope, sources, ast, reader, deadline=deadline)
     from infrastructure.reporting.native_format_semantic_original import observe_original_source
 
     contract, original_source = observe_original_source(
@@ -221,6 +229,7 @@ def observe_html_source(
         deadline=deadline,
         run_id=run_id,
         web_comparison_ast=web_comparison_ast,
+        html_registry=html_registry,
     )
     if artifact.id != "manuscript:html" and not (artifact.id.startswith("section:") and artifact.id.endswith(":html")):
         from dataclasses import replace

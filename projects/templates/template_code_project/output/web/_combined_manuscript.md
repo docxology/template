@@ -248,9 +248,9 @@ The results come from `scripts/optimization_analysis.py` and are read from its C
 
 ### Convergence Trajectories
 
-[@fig:convergence] compares gradient-descent trajectories from the configured initial point $x_0 = 0.0$. The update is $x_{k+1} = x_k - \alpha \nabla f(x_k)$.
+[@fig:convergence] compares gradient-descent trajectories from the configured initial point $x_0 = 0.0$. The plotted objective histories come from the same `gradient_descent()` runs listed in [@tbl:opt_results]. The update is $x_{k+1} = x_k - \alpha \nabla f(x_k)$.
 
-![Objective value $f(x_k)$ versus iteration $k$ at 4 configured step sizes. The plot uses the objective histories returned by the same `gradient_descent()` runs recorded in [@tbl:opt_results]. The y-axis limits keep the contracting trajectories visible. The dashed reference marks the analytic optimum $f(x^\ast)=-0.5$.](../figures/convergence_plot.png){#fig:convergence}
+![Objective value $f(x_k)$ versus iteration $k$ at 4 configured step sizes. The y-axis limits keep the contracting trajectories visible. The dashed reference marks the analytic optimum $f(x^\ast)=-0.5$.](../figures/convergence_plot.png){#fig:convergence}
 
 **Key observations from [@fig:convergence]:**
 
@@ -532,7 +532,7 @@ Performance benchmarking spans problem dimensions $d \in \{1, 2, 5\}$, from the 
 - **Python**: 3.14.10
 - **NumPy**: 2.5.5
 - **Platform**: Linux x86_64
-- **Generated**: 2026-12-14T17:48:29Z
+- **Generated**: 2026-12-16T04:05:21Z
 
 ## Pipeline ordering
 
@@ -572,7 +572,7 @@ This section records the configuration, generated artifacts, and numerical check
 
 | Property                          | Value                 |
 | --------------------------------- | --------------------- |
-| Config hash (SHA-256, truncated)  | `2164234994012192`     |
+| Config hash (SHA-256, truncated)  | `a7babbfbee11bdfe`     |
 | Paper version                     | 3.0.0    |
 | First author                      | Daniel Ari Friedman |
 | Keywords                          | optimization algorithms, gradient descent, convergence analysis, numerical methods, mathematical programming, reproducible research, infrastructure automation   |

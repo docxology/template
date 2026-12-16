@@ -48,6 +48,22 @@ one held Source boundary, then closes the original Source, SDK and fixture check
 before returning. `native_preparation_progress.py` emits bounded phase labels and
 remaining time for diagnostics; progress output never grants native admission.
 
+The HTML image reader checks the registry at the project’s exact output path.
+A labeled image must belong to one source figure and retain its full caption.
+Each decorative reuse needs its own empty alternative. The browser verifies
+occurrence counts, accessibility relationships, paths and decoded pixels.
+Registry agreement leaves independent figure production evidence outstanding.
+
+HTML source replay compares both Crossref streams for the body and for the
+separate metadata parser. Each completed comparison belongs to its own
+reader, invocation, source and deadline. Metadata assignments cover exact
+config values, command options and the reviewed filter profile. Authored
+collisions and unknown fields keep their source obligations.
+
+Split HTML links retain the authored fragment alongside their deployed
+destination. The reader resolves anchor ownership in the full document,
+then checks the held pages and the browser’s ordered links.
+
 `native_worker_startup_diagnostics.py` embeds fixed, bounded startup observations
 in the Source-owned native worker command without importing candidate code before
 SDK admission. Samples show an anchored worker/bootstrap frame and its callers,
@@ -522,6 +538,13 @@ resource dictionaries remain unsupported. Incremental,
 encrypted, hybrid, Form, Type3 and pattern programs remain unsupported and blocked.
 These controls retain original PDF bytes and do not grant publication acceptance.
 
+Each native stage child seals a single `payload-stage.bin` beside its receipt.
+The stage reader checks the complete file binding and consumes the hook,
+implementation, Source, Code and cache records in order. Every record has
+an exact compressed range, decoded length and SHA-256 digest. Both stored
+and decoded totals include the receipt under the existing 64 MiB limit.
+Other worker roles retain their own closure format.
+
 `native_stage_child_completion.py` closes one actual fixed child after ToolAPI
 return under a fresh synchronous Source boundary. Private DATA validators keep
 every original Code/SDK/PID/request/process predicate. Complete Source/Git/SDK
@@ -536,6 +559,15 @@ retain every owner, process, physical library, declaration, launcher, environmen
 and deadline predicate. They do not cache admission or span actual tool execution;
 each public verification and live callback still opens fresh Source custody.
 
+
+Loader callbacks read each original descriptor in full and retain each distinct
+body chunk under its SHA-256 in `output/readiness/native-loader-bodies/`.
+A shared path must match the actual bytes just read. Each cell independently
+carries its ordered bindings, full byte accounting and original process
+observations. The fixed stage worker uses a separate, fresh private bytecode
+prefix for each child under `output/readiness/native-stage-bytecode/`. Its
+authenticated closure retains the executed cache bytes. Incidental Python
+cache files stay outside the stage packet tree.
 
 Native hosted transport accepts one declared matrix scope or the complete ordered
 public roster; each receipt must match that exact completed selection. Original

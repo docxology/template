@@ -12,9 +12,9 @@ shared `prepare-linux-documents` producer starts. That producer uses the existin
 [document-preparation action](../actions/setup-acceptance-documents/action.yml)
 in converter mode and captures the verified replay closure of the pinned provider
 outputs, every declared output of their derivations and the producer's fetched
-sources together with the complete registration database. Its **75-minute
-job includes setup, provider preparation, capture and upload**; the policy-census
-workflow's separate 135-minute authorization does not enlarge ordinary CI.
+sources together with the complete registration database. The **300-minute
+producer job includes setup, provider preparation, capture and upload**.
+The consumer jobs keep their separate execution limits.
 
 Infrastructure smoke and the existing document-consuming contract cells retrieve
 the producer's immutable artifact by exact artifact ID and take the expected
@@ -39,11 +39,10 @@ retain their 6,600-second whole-module ceiling, explicit case clocks and
 Source/SDK, pre-import/live-original and closing custody, unprivileged/offline
 execution, native observation clocks and coverage floors remain unchanged.
 
-The project matrix depends only on `detect-projects`, not the shared producer,
-so project feedback stays independent of that preparation. Search retains its
-original independent converter preparation and 75-minute job; other project
-jobs retain their 10-minute outer limit. Actual project smoke steps stay capped
-at 10 minutes.
+The project matrix waits for both `detect-projects` and the shared producer.
+Only Search retrieves the exact snapshot and verifies the converter. Its job
+allows 180 minutes including preparation. Other project jobs have 10 minutes.
+Each project smoke test step still has a 10-minute limit.
 
 `CI Gate` requires the shared producer and the full existing selected job union,
 then verifies the complete disjoint infrastructure smoke/contract receipts.
@@ -55,10 +54,16 @@ acceptance. See [the ordinary CI contract](../../docs/development/ci.md).
 Manual CI dispatch accepts an optional exact public `coverage-project` and calls
 `exemplar-coverage.yml` for its own locked release-profile measurement. The
 **Public exemplar coverage** workflow calls the same job across the complete
-Source-derived roster in one dispatch, with four concurrent projects and separate
+Source-derived roster in one dispatch, with up to eight concurrent projects and separate
 commit/input-hash bound artifacts. Its optional project input selects exactly
 one public exemplar. Require every selected measurement and the final matrix
 gate, then verify the retrieved artifacts before updating coverage provenance.
+The public matrix and CI share one Linux document preparation workflow. Each
+run creates its own verified store artifact. Search and Textbook restore it in
+converter mode. EDA restores it in native mode. These three jobs require an exact
+artifact ID, manifest digest and fresh provider verification. The public matrix
+skips preparation for single-project requests without document dependencies.
+All coverage jobs retain their 135-minute limit and original test budgets.
 The reusable coverage job prepares converters for Search's real HTML/citeproc
 and Textbook's real EPUB consumer, and native providers for EDA's real
 XeLaTeX/font test. Other own suites retain their locked Python readers and
@@ -345,7 +350,7 @@ hidden files for thirty days. Optional author mode creates only a canonical
 Linux 3.14 draft from an exhaustive reviewed committed template; the other three
 targets collect again and refuse any template/member/fixture drift. It cannot
 install policy, push, tag, publish or satisfy required runtime acceptance.
-One shared 135-minute Ubuntu preparation job transports the genuine complete
+One shared 300-minute Ubuntu preparation job transports the genuine complete
 Nix store only within the same Source/run/attempt/client. Linux consumers keep
 root ownership, original trust metadata and unconditional source/body/signature
 verification. Each of the four policy jobs still has its original 75-minute

@@ -51,14 +51,24 @@ def artifact_graph_paths(
             for item in value:
                 walk(item, parent)
 
+    # One synchronous traversal of immutable observations. Bind the original
+    # mapping and every entry before accepting any additions. No tool runs
+    # between the two complete physical checks or inherits their result.
+    remaining(deadline)
+    if reader.root != root or not reader.unchanged():
+        raise ValueError("candidate graph member changed before packing census")
+    snapshots = reader.snapshots
+    expected_snapshots = snapshots.copy()
     while pending:
         remaining(deadline)
         label, expected, expected_size = pending.pop()
-        reader.public_path(label)
+        path = reader.public_path(label)
         prior = paths.get(label)
         if prior is not None and expected is not None and prior != expected:
             raise ValueError("candidate graph has conflicting exact artifact bindings")
         held = reader.read(label)
+        if held.path != path or expected_snapshots.setdefault(path, held) is not held:
+            raise ValueError("candidate graph lost its held artifact binding")
         remaining(deadline)
         if expected is not None and held.sha256 != expected:
             raise ValueError(
@@ -83,9 +93,14 @@ def artifact_graph_paths(
             if isinstance(payload, dict) and payload.get("schema_version") == CENSUS_ENCODING_SCHEMA:
                 payload = decode(payload)
             walk(payload, held.path.parent)
-        remaining(deadline)
-        if not reader.unchanged():
-            raise ValueError("candidate graph member changed during packing census")
-        remaining(deadline)
+    remaining(deadline)
+    if (
+        reader.root != root
+        or reader.snapshots is not snapshots
+        or len(snapshots) != len(expected_snapshots)
+        or any(snapshots.get(path) is not item for path, item in expected_snapshots.items())
+        or not reader.unchanged()
+    ):
+        raise ValueError("candidate graph member changed during packing census")
     remaining(deadline)
     return paths

@@ -108,7 +108,7 @@ requirements. Replace the wheel path with the actual reviewed artifact:
 ```bash
 python3.14 -m venv .venv
 . .venv/bin/activate
-python -m pip install /absolute/path/to/research_project_template-5.2.0-py3-none-any.whl
+python -m pip install /absolute/path/to/research_project_template-5.3.0-py3-none-any.whl
 python -m pip install '.[dev]'
 python -IB -m pytest tests/ --cov=src --cov-fail-under=90
 ```

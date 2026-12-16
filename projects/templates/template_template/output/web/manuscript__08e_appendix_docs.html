@@ -853,7 +853,7 @@ Inventory</h2>
 </tr>
 <tr>
 <td><code>docs/</code> directory</td>
-<td style="text-align: center;">394 files across 20 subdirectories</td>
+<td style="text-align: center;">395 files across 20 subdirectories</td>
 <td>User guides, API reference, troubleshooting</td>
 </tr>
 <tr>
@@ -870,23 +870,32 @@ modules and public exemplars</td>
 </tr>
 </tbody>
 </table></div>
-<p>The <code>docs/</code> subdirectories cover: <code>core/</code>
-(essential docs), <code>guides/</code> (progressive skill-level guides),
-<code>architecture/</code> (system design), <code>usage/</code> (content
-authoring), <code>operational/</code> (build, config, logging,
-troubleshooting), <code>reference/</code> (API, FAQ, glossary),
-<code>modules/</code> (31 infrastructure modules),
-<code>development/</code> (contributing, testing),
-<code>maintenance/</code> (long-horizon maintenance: private projects,
-CI-local, regression, archival, bundle), <code>best-practices/</code>
-(version control, migration), <code>plans/</code> (strategic plans and
-decision records), <code>rules/</code> (contributor norms),
-<code>prompts/</code> (22 AI prompt templates), <code>security/</code>
-(steganography, hashing), <code>streams/</code> (livestream notes), and
-<code>audit/</code> (review reports), plus the machine-generated
-<code>_generated/</code> snippets and <code>images/</code> assets.</p>
+<p>Within <code>docs/</code>, the directories group related tasks.</p>
+<ul>
+<li><strong>Getting started.</strong> <code>core/</code> covers the
+essentials, <code>guides/</code> offers tutorials at several levels, and
+<code>usage/</code> explains how to author content.</li>
+<li><strong>Design and interfaces.</strong> <code>architecture/</code>
+describes the system, <code>modules/</code> covers the 31 infrastructure
+modules, and <code>reference/</code> contains the API, FAQ and
+glossary.</li>
+<li><strong>Running the pipeline.</strong> <code>operational/</code>
+covers builds, configuration, logging and troubleshooting.
+<code>security/</code> describes steganography and hashing.</li>
+<li><strong>Contributing.</strong> <code>development/</code> covers
+contributions and tests, <code>rules/</code> records conventions, and
+<code>best-practices/</code> covers version control and migration.</li>
+<li><strong>Maintenance.</strong> <code>maintenance/</code> covers
+private projects, local CI, regression checks, archival and bundles.
+<code>plans/</code> holds plans and decision records, and
+<code>audit/</code> holds reviews.</li>
+<li><strong>Supporting materials.</strong> <code>prompts/</code>
+contains 22 AI prompt templates, <code>streams/</code> contains
+livestream notes, and <code>_generated/</code> and <code>images/</code>
+hold generated snippets and images.</li>
+</ul>
 <p>Every count in this appendix is injected from live repository
-introspection rather than hand-maintained: <code>394</code> counts every
+introspection rather than hand-maintained: <code>395</code> counts every
 Markdown file beneath <code>docs/</code> recursively, <code>20</code>
 counts its first-level subdirectories, and <code>22</code> counts the
 workflow subdirectories that each carry a <code>SKILL.md</code>

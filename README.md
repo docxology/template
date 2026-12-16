@@ -2,7 +2,7 @@
 
 **Publication:** 🚀 Research Project Template — Daniel Ari Friedman. Archived on Zenodo: [10.5281/zenodo.19139090](https://doi.org/10.5281/zenodo.19139090) · [Cite this work](CITATION.cff)
 
-**Release line: 5.2.0.** See the [release notes](docs/releases/v5.2.0.md)
+**Release line: 5.3.0.** See the [release notes](docs/releases/v5.3.0.md)
 and [acceptance/publication boundary](docs/maintenance/release-boundary.md).
 This coordinated minor preparation preserves exemplar own versions and historical
 tags. Final publication outputs, measured coverage and the complete exact-source
@@ -16,7 +16,7 @@ does not establish acceptance or publication.
 [![Documentation](https://img.shields.io/badge/docs-documentation--index-lightgrey)](docs/documentation-index.md)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.19139090.svg)](https://doi.org/10.5281/zenodo.19139090)
 
-> **📄 Publication reference**: [*A template/ approach to Reproducible Generative Research: Architecture and Ergonomics from Configuration through Publication*](https://zenodo.org/records/19139090) — declared DOI: [10.5281/zenodo.19139090](https://doi.org/10.5281/zenodo.19139090). This reference does not establish availability of the prepared 5.2.0 release.
+> **📄 Publication reference**: [*A template/ approach to Reproducible Generative Research: Architecture and Ergonomics from Configuration through Publication*](https://zenodo.org/records/19139090) — declared DOI: [10.5281/zenodo.19139090](https://doi.org/10.5281/zenodo.19139090). This reference does not establish availability of the prepared 5.3.0 release.
 >
 > **Template Repository** - Click "Use this template" to create a research project with this structure
 

@@ -233,6 +233,24 @@ class SemanticContentContract(NativeContentContract):
     source_occurrences: tuple[dict[str, Any], ...] = ()
     original_ast_sha256: str = ""
     original_source_occurrences: tuple[dict[str, Any], ...] = ()
+    registered_images: tuple[dict[str, str], ...] = ()
+    # In-memory positions only. The retained contract already binds each raw
+    # blocker and typed AST occurrence, and replay recomputes these positions.
+    metadata_placements: tuple[tuple[int, str, str], ...] = ()
+    section_links: tuple[tuple[str, str], ...] = ()
+    section_edition_sha256: str = ""
+    section_destinations: tuple[tuple[str, str, str | None], ...] = ()
+    link_labels: tuple[tuple[str, str | None], ...] = ()
+
+    def browser_images(self) -> tuple[tuple[str, str, str], ...]:
+        """Project expected deployment paths while preserving all authored targets."""
+        from infrastructure.rendering._web_postprocess import deployed_figure_path
+
+        targets = {row["source_id"]: row["native_target"] for row in self.registered_images}
+        return tuple(
+            (identity, targets.get(identity, deployed_figure_path(target)), alt)
+            for identity, target, alt in self.image_sources
+        )
 
     def to_dict(self) -> dict[str, Any]:
         result = super().to_dict()
@@ -251,11 +269,23 @@ class SemanticContentContract(NativeContentContract):
                 "original_source_occurrences": list(self.original_source_occurrences),
             }
         )
+        if self.registered_images:
+            result["registered_images"] = list(self.registered_images)
+        if self.section_destinations:
+            result["section_destinations"] = [list(item) for item in self.section_destinations]
+        if self.section_links:
+            result["section_links"] = [list(item) for item in self.section_links]
+            result["section_edition_sha256"] = self.section_edition_sha256
+            result["link_labels"] = [list(item) for item in self.link_labels]
         return result
 
 
 def semantic_content_contract_from_ast(
-    artifact_id: str, sources: tuple[tuple[str, bytes], ...], ast_bytes: bytes
+    artifact_id: str,
+    sources: tuple[tuple[str, bytes], ...],
+    ast_bytes: bytes,
+    *,
+    html_registry: ArtifactSnapshot | None = None,
 ) -> SemanticContentContract:
     """Project actual admitted Pandoc JSON without deleting unknown constructs.
 
@@ -264,7 +294,7 @@ def semantic_content_contract_from_ast(
     """
     from infrastructure.reporting.native_format_semantic_ast import compile_semantic_ast
 
-    result = compile_semantic_ast(sources, ast_bytes)
+    result = compile_semantic_ast(sources, ast_bytes, html_registry=html_registry)
     return SemanticContentContract(
         artifact_id=artifact_id,
         sources=tuple((name, hashlib.sha256(data).hexdigest()) for name, data in sources),
@@ -273,7 +303,10 @@ def semantic_content_contract_from_ast(
         ast_sha256=hashlib.sha256(ast_bytes).hexdigest(),
         mathematical_sources=tuple(result["maths"]),
         image_sources=tuple(result["images"]),
+        registered_images=tuple(result["registered_images"]),
+        metadata_placements=tuple(result["metadata_placements"]),
         link_sources=tuple(result["links"]),
+        link_labels=tuple(result["link_labels"]),
         citation_sources=tuple(result["citations"]),
         table_sources=tuple(result["tables"]),
         footnote_sources=tuple(result["footnotes"]),

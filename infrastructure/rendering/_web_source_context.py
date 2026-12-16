@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import re
+from pathlib import Path
 from html.parser import HTMLParser
 
 from infrastructure.core.exceptions import RenderingError
@@ -21,6 +24,26 @@ _VOID = frozenset(
     {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 )
 _EXTRA_RAW_TEXT = frozenset({"textarea", "title", "xmp", "iframe", "noembed", "noframes", "plaintext"})
+
+
+def web_section_filename(source_file: Path, manuscript_dir: Path) -> str:
+    """Bind nested and sanitized HTML paths to the complete source identity."""
+    source = Path(os.path.abspath(source_file))
+    manuscript = Path(os.path.abspath(manuscript_dir))
+    try:
+        identity = source.relative_to(manuscript)
+        nested = len(identity.parts) > 1
+    except ValueError:
+        identity = source
+        nested = True
+    parent_name = source.parent.name
+    raw_stem = f"{parent_name}__{source.stem}" if parent_name else source.stem
+    safe_stem = re.sub(r"[^A-Za-z0-9._-]+", "-", raw_stem).strip("-._") or "section"
+    if nested or safe_stem != raw_stem:
+        # The reserved separator cannot occur in an unhashed safe name.
+        digest = hashlib.sha256(identity.as_posix().encode("utf-8")).hexdigest()
+        safe_stem = f"{safe_stem[:160]}~{digest}"
+    return f"{safe_stem}.html"
 
 
 def source_context_tokens(bodies: tuple[bytes, ...]) -> tuple[tuple[str, str], ...]:
