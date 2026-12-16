@@ -11,7 +11,7 @@ Stage 02 (Analysis)
 ├── generate_architecture_viz.py → output/figures/*.png (4 figures)
 └── generate_manuscript_metrics.py
     ├── introspection.py → output/data/metrics.json
-    └── inject_metrics.py → output/manuscript/*.md (21 rendered chapters)
+    └── inject_metrics.py → output/manuscript/*.md (seven rendered chapters)
 
 Stage 03 (Rendering)
 ├── Discovers output/manuscript/*.md (preference over manuscript/)
@@ -90,7 +90,7 @@ projects/templates/template_template/output/
 │   ├── 00_abstract.md               # Rendered (no ${} tokens)
 │   ├── 02_introduction.md
 │   ├── 03a_architecture.md
-│   ├── ...                          # 21 files total
+│   ├── ...                          # 04_results through 08f_appendix_matrix
 │   ├── references.bib               # Copied verbatim
 │   ├── config.yaml                  # Copied verbatim
 │   └── preamble.md                  # Copied verbatim

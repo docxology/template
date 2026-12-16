@@ -1,3 +1,5 @@
+# Appendices
+
 ## Appendix: Comparative Tool Matrix {#appendix-matrix}
 
 **Y** means full native support, **P** means partial or plugin-based support, and **N** means absent. The numbers in P1, P2 and P3 refer to the notes below the tables.

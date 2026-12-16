@@ -36,7 +36,7 @@ projects/templates/template_template/
 │   ├── core/                      # test_meta, test_contracts, test_confidentiality, test_edge_cases, test_script_entrypoints
 │   ├── metrics/                   # test_metrics, test_evidence_contract, test_stale_metrics_control
 │   └── figures/                   # test_architecture_viz
-├── manuscript/                    # 21 Markdown chapters + references.bib
+├── manuscript/                    # seven Markdown chapters + references.bib
 ├── docs/                          # This directory
 ├── output/                        # Generated artifacts (figures, PDFs, data)
 ├── data/                          # Versioned claim/evidence inputs
@@ -72,7 +72,7 @@ introspection.py → metrics.json → inject_metrics.py → output/manuscript/*.
 1. This file — Understand project structure and conventions
 2. `architecture.md` — Understand module boundaries and data flow
 3. `testing_philosophy.md` — Understand test requirements before writing code
-4. `manuscript_guide.md` — Understand the 21-file manuscript structure
+4. `manuscript_guide.md` — Understand the seven-chapter manuscript structure
 5. `rendering_pipeline.md` — Understand how manuscript becomes PDF
 6. `VERIFICATION.md` — Run the verification routine after making changes
 
