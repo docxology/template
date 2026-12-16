@@ -26,7 +26,7 @@ classDiagram
 
 ## On-disk layout
 
-The project keeps committed input data in `data/`, regeneratable outputs in `output/` (gitignored), and the manuscript source in `manuscript/`. The Mermaid flowchart in this subsection illustrates every artefact the standard pipeline writes:
+The project keeps committed input data in `data/`, regeneratable outputs in `output/`, and the manuscript source in `manuscript/`. The Mermaid flowchart in this subsection illustrates every artefact the standard pipeline writes:
 
 * `data/corpus.json` — the bundled offline corpus, CI-safe default for `LocalBackend`.
 * `output/search/results.json` — raw `SearchResult` JSON from the latest run.
@@ -41,13 +41,13 @@ The project keeps committed input data in `data/`, regeneratable outputs in `out
 * `output/enrichment_log.json` — one entry per fetcher per paper.
 * `output/reading_report.md` — final markdown reading report.
 * `output/run_summary.json` — one-line metadata for the run.
-* `manuscript/references.bib` — auto-populated, Pandoc-ready BibTeX.
+* `output/bibliography/references.bib` contains the generated BibTeX records.
 
 ```mermaid
 flowchart TB
     P["projects/templates/template_search_project/"]
     P --> DAT["data/<br/>committed"]
-    P --> OUT["output/<br/>regeneratable · gitignored"]
+    P --> OUT["output/<br/>generated files"]
     P --> MAN["manuscript/"]
 
     DAT --> CORP_IN[corpus.json<br/>bundled offline corpus<br/>CI-safe default]
@@ -77,21 +77,22 @@ flowchart TB
 
     DD --> MV[manuscript_variables.json]
 
-    MAN --> BIB[references.bib<br/>auto-populated · Pandoc-ready]
+    MAN --> CURATED[Curated bibliographies]
+    OUT --> BIB[bibliography/references.bib]
 
     classDef dir fill:#0f172a,stroke:#0f172a,color:#fff
     classDef gen fill:#0f766e,stroke:#0f172a,color:#fff
     classDef src fill:#1e3a8a,stroke:#0f172a,color:#fff
     class P,DAT,OUT,MAN,SR,CC,LD,FIG,DD dir
     class CORP_OUT,ELOG,RR,RS,SR_R,SR_C,CC_A,CC_P,LD_S,LD_PP,F1,F2,F3,MV,BIB gen
-    class CORP_IN src
+    class CORP_IN,CURATED src
 ```
 
 ## Citation-key collision handling
 
-`paper_to_bibentry()` generates citation keys as `<author><year><title-word>` (with stop-words filtered and unicode folded). When two papers in the same result set produce the same key — common when one author publishes multiple papers in the same year on closely related topics — `src/pipeline/pipeline.py::_disambiguate_citation_key` appends a deterministic suffix from the alphabet (`a`, `b`, …, `z`, then two-letter combinations `aa`, `ab`, …) until uniqueness is restored, with a numeric `_1`, `_2`, … fallback for the pathological case. The mapping is exposed to downstream stages via `LiteratureRunArtifacts.citation_keys`, and the report uses these keys verbatim, so the LLM synthesis and the BibTeX file always agree.
+A bibliography key combines an author name, a publication year and a word from the title. Two chapters in the supplement [@sec:supplemental_s1] share the same first choice of key. The standard search keeps the first key and tries letter suffixes in order, beginning with `a` and `b`. It considers suffixes up to three letters long before falling back to a numeric counter.
 
-The deep-search workflow has its own collision handler in `src/search/deep_search.py::run_deep_search` that operates over the post-deduplication aggregate roster — see [@sec:deep_search] — and the unified `references_deep.bib` reflects the same mapping.
+The pipeline records the final key for each paper and uses that mapping for both the bibliography and the reading report. Deep search assigns keys across all keywords after deduplication [@sec:deep_search].
 
 ## Failure isolation
 

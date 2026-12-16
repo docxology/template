@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-2d6eaf7df192edca76138ee6215b6f97c4bc2974414b8d72f41ca98108c5204c-0-start-->
+<!--template-web-source-760285e4e1a732745c3b7612bde80b4b19a5dd4f206a6e46672778271938add6-0-start-->
 ```
 
 ```{=latex}
@@ -59,7 +59,7 @@ Structured manifest: `../data/transmission_manifest.json`
 <!-- BEGINNING OF TRANSMISSION -->
 
 ```{=html}
-<!--template-web-source-2d6eaf7df192edca76138ee6215b6f97c4bc2974414b8d72f41ca98108c5204c-0-end-->
+<!--template-web-source-760285e4e1a732745c3b7612bde80b4b19a5dd4f206a6e46672778271938add6-0-end-->
 ```
 
 
@@ -69,7 +69,7 @@ Structured manifest: `../data/transmission_manifest.json`
 
 
 ```{=html}
-<!--template-web-source-2d6eaf7df192edca76138ee6215b6f97c4bc2974414b8d72f41ca98108c5204c-1-start-->
+<!--template-web-source-760285e4e1a732745c3b7612bde80b4b19a5dd4f206a6e46672778271938add6-1-start-->
 ```
 
 # Abstract
@@ -77,7 +77,7 @@ Structured manifest: `../data/transmission_manifest.json`
 When software changes, the same measurement can go stale in a figure, a table and the sentence that explains them. We use the repository that builds this paper as a case study in keeping those representations consistent. The analysis reads the source tree and pipeline configuration, writes a machine-readable inventory and supplies values for the manuscript. Of 31 infrastructure directories, 28 are importable packages under the project's counting rule. We show how to reproduce this distinction, trace a published count to its inputs and check the resulting documents. The case study measures the structure of a software release. Independent reproduction of a scientific result requires a separate test of the underlying analysis.
 
 ```{=html}
-<!--template-web-source-2d6eaf7df192edca76138ee6215b6f97c4bc2974414b8d72f41ca98108c5204c-1-end-->
+<!--template-web-source-760285e4e1a732745c3b7612bde80b4b19a5dd4f206a6e46672778271938add6-1-end-->
 ```
 
 
@@ -87,7 +87,7 @@ When software changes, the same measurement can go stale in a figure, a table an
 
 
 ```{=html}
-<!--template-web-source-2d6eaf7df192edca76138ee6215b6f97c4bc2974414b8d72f41ca98108c5204c-2-start-->
+<!--template-web-source-760285e4e1a732745c3b7612bde80b4b19a5dd4f206a6e46672778271938add6-2-start-->
 ```
 
 # Introduction
@@ -118,7 +118,7 @@ uv run python scripts/pipeline/stage_02_analysis.py \
 
 Open `output/data/metrics.json` under `projects/templates/template_template`. Compare `module_count` and `importable_package_count` with the two counts in `output/manuscript/00_abstract.md`. To check the distinction independently, inspect `infrastructure/config` and `infrastructure/core`. Both contribute to the directory count. Only the latter contains the package marker `__init__.py`.
 
-The [methods](03a_architecture.md#methods) describe the build. The [results](04_results.md#results) show the inventory, and the [module reference](06_infrastructure_modules.md#infrastructure-module-reference) explains what each package does.
+Follow the build in [@sec:methods], inspect the inventory in [@sec:results] and check each package against the reference in [@sec:packages].
 
 ## Scope
 
@@ -127,7 +127,7 @@ The project measurements cover the following public exemplars. The analysis read
 `templates/template_active_inference`, `templates/template_advanced_literature_review`, `templates/template_autopoiesis`, `templates/template_autoresearch_project`, `templates/template_autoscientists`, `templates/template_code_project`, `templates/template_data_descriptor`, `templates/template_eda_notebook`, `templates/template_experiment_tree`, `templates/template_formal`, `templates/template_gold_refinement`, `templates/template_literature_meta_analysis`, `templates/template_madlib`, `templates/template_methods_paper`, `templates/template_newspaper`, `templates/template_pitch_deck`, `templates/template_pools_rules_tools`, `templates/template_prose_project`, `templates/template_redacted_report`, `templates/template_registered_report`, `templates/template_search_project`, `templates/template_sia`, `templates/template_storybook`, `templates/template_template`, `templates/template_textbook`
 
 ```{=html}
-<!--template-web-source-2d6eaf7df192edca76138ee6215b6f97c4bc2974414b8d72f41ca98108c5204c-2-end-->
+<!--template-web-source-760285e4e1a732745c3b7612bde80b4b19a5dd4f206a6e46672778271938add6-2-end-->
 ```
 
 
@@ -137,16 +137,16 @@ The project measurements cover the following public exemplars. The analysis read
 
 
 ```{=html}
-<!--template-web-source-2d6eaf7df192edca76138ee6215b6f97c4bc2974414b8d72f41ca98108c5204c-3-start-->
+<!--template-web-source-760285e4e1a732745c3b7612bde80b4b19a5dd4f206a6e46672778271938add6-3-start-->
 ```
 
-# Methods
+# Methods {#sec:methods}
 
 ## Measuring the repository
 
 The project keeps its analysis in `src/`, its tests in `tests/` and its narrative in `manuscript/`. The shared infrastructure runs the analysis and converts the manuscript into documents. To repeat a measurement, record the source revision and use its dependency lockfile. Keep the analysis output with the rendered copy so another reader can check which values the build used [@gentleman2007research].
 
-The inventory first enumerates the immediate directories under `infrastructure/`, skipping names that start with a dot or underscore. It then checks each directory for `__init__.py`. Adding a configuration directory increases the first count. Adding the package marker increases the second. The [package list](06_infrastructure_modules.md#infrastructure-module-reference) makes the second count independently checkable.
+The inventory first enumerates the immediate directories under `infrastructure/`, skipping names that start with a dot or underscore. It then checks each directory for `__init__.py`. Adding a configuration directory increases the first count. Adding the package marker increases the second. The package list in [@sec:packages] makes the second count independently checkable.
 
 ## From analysis to a document
 
@@ -159,7 +159,7 @@ The analysis writes the inventory to JSON and fills the manuscript's named field
 The configured coverage floors are 60% for infrastructure and 90% for this project. To establish actual coverage, run the tests on the recorded revision and inspect the coverage report. Then compare the JSON counts to the abstract and check the labels on the rendered figures. A passing test of the counting rule alone cannot detect a clipped label.
 
 ```{=html}
-<!--template-web-source-2d6eaf7df192edca76138ee6215b6f97c4bc2974414b8d72f41ca98108c5204c-3-end-->
+<!--template-web-source-760285e4e1a732745c3b7612bde80b4b19a5dd4f206a6e46672778271938add6-3-end-->
 ```
 
 
@@ -169,10 +169,10 @@ The configured coverage floors are 60% for infrastructure and 90% for this proje
 
 
 ```{=html}
-<!--template-web-source-2d6eaf7df192edca76138ee6215b6f97c4bc2974414b8d72f41ca98108c5204c-4-start-->
+<!--template-web-source-760285e4e1a732745c3b7612bde80b4b19a5dd4f206a6e46672778271938add6-4-start-->
 ```
 
-# Results
+# Results {#sec:results}
 
 ## Multi-Project Pipeline Execution
 
@@ -196,14 +196,14 @@ The stage diagram [@fig:template-pipeline-flow] shows which tags a reader can us
 
 ![Infrastructure directories ranked by Python file count.](../output/figures/module_inventory.png){#fig:template-module-inventory data-slide-manifest="../output/figures/module_inventory.panels.json" height="210mm" style="height: auto !important;"}
 
-## Comparative Feature Analysis
+## Comparative Feature Analysis {#sec:comparison}
 
-The heatmap [@fig:template-comparative-matrix] compares 14 capabilities across ten tools. Yellow marks partial support or a feature supplied by a plugin. For instance, workflow lineage can identify the job that produced a data file while leaving the connection to a published sentence unspecified. The [appendix tables](08f_appendix_matrix.md#appendix-matrix) give the ratings and explain these distinctions.
+The heatmap [@fig:template-comparative-matrix] compares 14 capabilities across ten tools. Yellow marks partial support or a feature supplied by a plugin. For instance, workflow lineage can identify the job that produced a data file while leaving the connection to a published sentence unspecified. The tables in [@sec:matrix] give the ratings and explain these distinctions.
 
 ![Green indicates native support, yellow partial support and red an absent capability.](../output/figures/comparative_feature_matrix.png){#fig:template-comparative-matrix data-slide-manifest="../output/figures/comparative_feature_matrix.panels.json"}
 
 ```{=html}
-<!--template-web-source-2d6eaf7df192edca76138ee6215b6f97c4bc2974414b8d72f41ca98108c5204c-4-end-->
+<!--template-web-source-760285e4e1a732745c3b7612bde80b4b19a5dd4f206a6e46672778271938add6-4-end-->
 ```
 
 
@@ -213,16 +213,16 @@ The heatmap [@fig:template-comparative-matrix] compares 14 capabilities across t
 
 
 ```{=html}
-<!--template-web-source-2d6eaf7df192edca76138ee6215b6f97c4bc2974414b8d72f41ca98108c5204c-5-start-->
+<!--template-web-source-760285e4e1a732745c3b7612bde80b4b19a5dd4f206a6e46672778271938add6-5-start-->
 ```
 
 # Discussion
 
 ## Comparison to Existing Tools
 
-The [comparative matrix](08f_appendix_matrix.md#appendix-matrix) records which capabilities each tool provides. Consider a workflow that computes a result on a cluster and publishes it in a paper. Nextflow can schedule the computation and record workflow lineage [@ditommaso2017nextflow]. DVC can track the resulting data by content [@iterative2024dvc]. Quarto can render a document that describes the result [@allaire2024quarto]. A reader still needs to know which data file supplied the value in a particular sentence.
+The matrix in [@sec:matrix] records which capabilities each tool provides. Consider a workflow that computes a result on a cluster and publishes it in a paper. Nextflow can schedule the computation and record workflow lineage [@ditommaso2017nextflow]. DVC can track the resulting data by content [@iterative2024dvc]. Quarto can render a document that describes the result [@allaire2024quarto]. A reader still needs to know which data file supplied the value in a particular sentence.
 
-In this example, the metric name links the sentence to a field in the analysis output. The definition of that field lives in the source. A change to the counting rule can affect every document that uses it. Reviewing the definition alongside the [results](04_results.md#results) helps distinguish a change in the software from a change in how we measured it.
+In this example, the metric name links the sentence to a field in the analysis output. The definition of that field lives in the source. A change to the counting rule can affect every document that uses it. Reviewing the definition alongside the measurements in [@sec:results] helps distinguish a change in the software from a change in how we measured it.
 
 ## The Zero-Mock Tradeoff
 
@@ -237,7 +237,7 @@ A cryptographic digest lets a reader compare a file with a trusted reference cop
 The review at RDA Virtual Plenary 24 [@honeyman2024fair4rs] considered how to make reproducibility explicit in research software guidance. Work on practical guidance for the 17 FAIR4RS principles [@resa2024actionable] raises a useful question for this case study. What can a reader verify with the released materials? Here a reader can inspect a package marker, rerun the inventory and compare the reported counts. Applying the same approach to a scientific claim requires specifying the observation, the computation and the expected agreement for that claim.
 
 ```{=html}
-<!--template-web-source-2d6eaf7df192edca76138ee6215b6f97c4bc2974414b8d72f41ca98108c5204c-5-end-->
+<!--template-web-source-760285e4e1a732745c3b7612bde80b4b19a5dd4f206a6e46672778271938add6-5-end-->
 ```
 
 
@@ -247,10 +247,10 @@ The review at RDA Virtual Plenary 24 [@honeyman2024fair4rs] considered how to ma
 
 
 ```{=html}
-<!--template-web-source-2d6eaf7df192edca76138ee6215b6f97c4bc2974414b8d72f41ca98108c5204c-6-start-->
+<!--template-web-source-760285e4e1a732745c3b7612bde80b4b19a5dd4f206a6e46672778271938add6-6-start-->
 ```
 
-# Infrastructure Module Reference
+# Infrastructure Module Reference {#sec:packages}
 
 The inventory counts 1403 Python files under 31 immediate subdirectories of `infrastructure/`. Discovery skips names starting with a dot or underscore. The 28 directories with an `__init__.py` file form the package list below. Each count includes Python files in nested directories. The count measures the size of the source tree in files and gives no estimate of execution time.
 
@@ -381,7 +381,7 @@ Formats citations, prepares release bundles and connects to archives.
 The inventory also includes `infrastructure/config` for shared settings, `infrastructure/docker` for container builds and `infrastructure/logrotate.d` for log rotation. These directories account for the difference between the two counts in the abstract.
 
 ```{=html}
-<!--template-web-source-2d6eaf7df192edca76138ee6215b6f97c4bc2974414b8d72f41ca98108c5204c-6-end-->
+<!--template-web-source-760285e4e1a732745c3b7612bde80b4b19a5dd4f206a6e46672778271938add6-6-end-->
 ```
 
 
@@ -391,15 +391,15 @@ The inventory also includes `infrastructure/config` for shared settings, `infras
 
 
 ```{=html}
-<!--template-web-source-2d6eaf7df192edca76138ee6215b6f97c4bc2974414b8d72f41ca98108c5204c-7-start-->
+<!--template-web-source-760285e4e1a732745c3b7612bde80b4b19a5dd4f206a6e46672778271938add6-7-start-->
 ```
 
 # Appendices
 
-## Appendix: Comparative Tool Matrix {#appendix-matrix}
+## Appendix: Comparative Tool Matrix {#sec:matrix}
 
 **Y** means full native support, **P** means partial or plugin-based support, and **N** means absent. The numbers in P1, P2 and P3 refer to the notes below the tables.
-See the [comparative feature matrix in the Results section](04_results.md#comparative-feature-analysis) for a colour-coded heatmap of both tables.
+The heatmap in [@sec:comparison] shows both tables together.
 
 \begin{table}[h]
 \caption{Support for 14 capabilities across ten tools, grouped into two tables of five tools each.}
@@ -449,7 +449,7 @@ Note 3. DVC integrates with remote storage (S3, GCS, Azure) but does not nativel
 This matrix is a versioned manuscript snapshot, not a continuously updated product survey. A future refresh should re-check every external capability against current primary documentation before changing a cell.
 
 ```{=html}
-<!--template-web-source-2d6eaf7df192edca76138ee6215b6f97c4bc2974414b8d72f41ca98108c5204c-7-end-->
+<!--template-web-source-760285e4e1a732745c3b7612bde80b4b19a5dd4f206a6e46672778271938add6-7-end-->
 ```
 
 
@@ -459,7 +459,7 @@ This matrix is a versioned manuscript snapshot, not a continuously updated produ
 
 
 ```{=html}
-<!--template-web-source-2d6eaf7df192edca76138ee6215b6f97c4bc2974414b8d72f41ca98108c5204c-8-start-->
+<!--template-web-source-760285e4e1a732745c3b7612bde80b4b19a5dd4f206a6e46672778271938add6-8-start-->
 ```
 
 ```{=latex}
@@ -490,5 +490,5 @@ This matrix is a versioned manuscript snapshot, not a continuously updated produ
 <!-- END OF TRANSMISSION -->
 
 ```{=html}
-<!--template-web-source-2d6eaf7df192edca76138ee6215b6f97c4bc2974414b8d72f41ca98108c5204c-8-end-->
+<!--template-web-source-760285e4e1a732745c3b7612bde80b4b19a5dd4f206a6e46672778271938add6-8-end-->
 ```

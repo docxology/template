@@ -26,7 +26,7 @@ uv run python scripts/pipeline/stage_02_analysis.py \
 
 Open `output/data/metrics.json` under `projects/templates/template_template`. Compare `module_count` and `importable_package_count` with the two counts in `output/manuscript/00_abstract.md`. To check the distinction independently, inspect `infrastructure/config` and `infrastructure/core`. Both contribute to the directory count. Only the latter contains the package marker `__init__.py`.
 
-The [methods](03a_architecture.md#methods) describe the build. The [results](04_results.md#results) show the inventory, and the [module reference](06_infrastructure_modules.md#infrastructure-module-reference) explains what each package does.
+Follow the build in [@sec:methods], inspect the inventory in [@sec:results] and check each package against the reference in [@sec:packages].
 
 ## Scope
 

@@ -2,14 +2,7 @@
 
 Project-specific overlay on the canonical [`docs/guides/manuscript-semantics.md`](../../../../docs/guides/manuscript-semantics.md) — read that file first; this file documents **search_project**-specific conventions.
 
-The search exemplar is the only one of the three template projects that **auto-populates** its bibliography. Two `.bib` files coexist:
-
-| File | Source | Pipeline |
-|---|---|---|
-| [`references.bib`](references.bib) | Hand-curated **plus** auto-populated by `scripts/run_search_pipeline.py` | Standard single-query workflow |
-| [`references_deep.bib`](references_deep.bib) | Auto-populated only — overwritten on every `run_deep_search.py` invocation | Deep-search workflow ([@sec:deep_search]) |
-
-The Pandoc invocation merges every `manuscript/*.bib` at render time, so citations resolve uniformly across the union of the two files.
+The standard [bibliography](references.bib) and [deep-search bibliography](references_deep.bib) are curated inputs. The search scripts write separate databases to `output/bibliography/`. The hydrator checks for conflicting records and places extra keys in `output/manuscript/generated_search.bib`. Renderers use all prepared bibliography files together.
 
 ## Citations
 
@@ -42,10 +35,10 @@ uv run python -m infrastructure.reference.citation.cli validate \
 | `05_pipeline_internals.md` | Pipeline Internals | `{#sec:pipeline_internals}` |
 | `06_reproducibility.md` | Reproducibility | `{#sec:reproducibility}` |
 | `07_deep_search.md` | Deep Search | `{#sec:deep_search}` |
-| `S01_literature_review.md` | Supplemental S1 (auto-composed) | `{#sec:supplemental_s1}` |
+| `S01_literature_review.md` | Supplemental S1 (authored citation example) | `{#sec:supplemental_s1}` |
 | `99_references.md` | References | `{#sec:references}` |
 
-`S01_*.md` files render after the `99_*.md` references list because lexicographic order treats `S` > `9`. Add a `\newpage` LaTeX directive before the supplemental H1 (already in the script) to push it onto a fresh page.
+Manuscript discovery places supplements before the references section. Keep the page break before the supplement heading.
 
 ## Figure label registry
 

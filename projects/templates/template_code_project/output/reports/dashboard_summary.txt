@@ -3,8 +3,8 @@ Optimization Exemplar — Interactive Convergence Suite
 Live gradient-descent diagnostics on the configurable quadratic f(x) = (1/2) x^T A x − b^T x. Defaults read from manuscript/config.yaml; every knob is CLI-overridable.
 
 project:           template_code_project
-generated:         2026-12-16T20:24:26Z
-git rev:           4fcf69d3d
+generated:         2026-12-16T22:37:31Z
+git rev:           9365b3750
 panels:            5
 controls:          2
 invariants:        14

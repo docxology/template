@@ -846,7 +846,7 @@ class="toc-section-number">2.2</span> Reproducing a count</a></li>
 <li><a href="#scope" id="toc-scope"><span
 class="toc-section-number">2.3</span> Scope</a></li>
 </ul></li>
-<li><a href="#methods" id="toc-methods"><span
+<li><a href="#sec:methods" id="toc-sec:methods"><span
 class="toc-section-number">3</span> Methods</a>
 <ul>
 <li><a href="#measuring-the-repository"
@@ -859,7 +859,7 @@ document</a></li>
 <li><a href="#checking-the-result" id="toc-checking-the-result"><span
 class="toc-section-number">3.3</span> Checking the result</a></li>
 </ul></li>
-<li><a href="#results" id="toc-results"><span
+<li><a href="#sec:results" id="toc-sec:results"><span
 class="toc-section-number">4</span> Results</a>
 <ul>
 <li><a href="#multi-project-pipeline-execution"
@@ -869,8 +869,7 @@ Execution</a></li>
 <li><a href="#reading-the-inventory"
 id="toc-reading-the-inventory"><span
 class="toc-section-number">4.2</span> Reading the inventory</a></li>
-<li><a href="#comparative-feature-analysis"
-id="toc-comparative-feature-analysis"><span
+<li><a href="#sec:comparison" id="toc-sec:comparison"><span
 class="toc-section-number">4.3</span> Comparative Feature
 Analysis</a></li>
 </ul></li>
@@ -890,8 +889,7 @@ class="toc-section-number">5.3</span> Security and Provenance</a></li>
 <li><a href="#conclusion" id="toc-conclusion"><span
 class="toc-section-number">5.4</span> Conclusion</a></li>
 </ul></li>
-<li><a href="#infrastructure-module-reference"
-id="toc-infrastructure-module-reference"><span
+<li><a href="#sec:packages" id="toc-sec:packages"><span
 class="toc-section-number">6</span> Infrastructure Module Reference</a>
 <ul>
 <li><a href="#planning-and-running-a-study"
@@ -1036,7 +1034,7 @@ class="toc-section-number">6.6</span> Supporting directories</a></li>
 <li><a href="#appendices" id="toc-appendices"><span
 class="toc-section-number">7</span> Appendices</a>
 <ul>
-<li><a href="#appendix-matrix" id="toc-appendix-matrix"><span
+<li><a href="#sec:matrix" id="toc-sec:matrix"><span
 class="toc-section-number">7.1</span> Appendix: Comparative Tool
 Matrix</a></li>
 </ul></li>
@@ -1182,11 +1180,9 @@ check the distinction independently, inspect
 <code>infrastructure/config</code> and <code>infrastructure/core</code>.
 Both contribute to the directory count. Only the latter contains the
 package marker <code>__init__.py</code>.</p>
-<p>The <a href="manuscript__03a_architecture.html#methods">methods</a> describe the
-build. The <a href="manuscript__04_results.html#results">results</a> show the
-inventory, and the <a
-href="manuscript__06_infrastructure_modules.html#infrastructure-module-reference">module
-reference</a> explains what each package does.</p>
+<p>Follow the build in sec. <a href="#sec:methods">3</a>, inspect the
+inventory in sec. <a href="#sec:results">4</a> and check each package
+against the reference in sec. <a href="#sec:packages">6</a>.</p>
 <h2 data-number="2.3" id="scope"><span
 class="header-section-number">2.3</span> Scope</h2>
 <p>The project measurements cover the following public exemplars. The
@@ -1220,7 +1216,7 @@ public project registry.</p>
 
 <hr />
 
-<h1 data-number="3" id="methods"><span
+<h1 data-number="3" id="sec:methods"><span
 class="header-section-number">3</span> Methods</h1>
 <h2 data-number="3.1" id="measuring-the-repository"><span
 class="header-section-number">3.1</span> Measuring the repository</h2>
@@ -1237,9 +1233,9 @@ Temple Lang 2007</a>)</span>.</p>
 <code>infrastructure/</code>, skipping names that start with a dot or
 underscore. It then checks each directory for <code>__init__.py</code>.
 Adding a configuration directory increases the first count. Adding the
-package marker increases the second. The <a
-href="manuscript__06_infrastructure_modules.html#infrastructure-module-reference">package
-list</a> makes the second count independently checkable.</p>
+package marker increases the second. The package list in sec. <a
+href="#sec:packages">6</a> makes the second count independently
+checkable.</p>
 <h2 data-number="3.2" id="from-analysis-to-a-document"><span
 class="header-section-number">3.2</span> From analysis to a
 document</h2>
@@ -1264,7 +1260,7 @@ label.</p>
 
 <hr />
 
-<h1 data-number="4" id="results"><span
+<h1 data-number="4" id="sec:results"><span
 class="header-section-number">4</span> Results</h1>
 <h2 data-number="4.1" id="multi-project-pipeline-execution"><span
 class="header-section-number">4.1</span> Multi-Project Pipeline
@@ -1326,16 +1322,16 @@ alt="A horizontal bar chart compares Python file counts across infrastructure mo
 <figcaption>Figure 3: Infrastructure directories
 ranked by Python file count.</figcaption>
 </figure>
-<h2 data-number="4.3" id="comparative-feature-analysis"><span
+<h2 data-number="4.3" id="sec:comparison"><span
 class="header-section-number">4.3</span> Comparative Feature
 Analysis</h2>
 <p>The heatmap fig. <a href="#fig:template-comparative-matrix">4</a>
 compares 14 capabilities across ten tools. Yellow marks partial support
 or a feature supplied by a plugin. For instance, workflow lineage can
 identify the job that produced a data file while leaving the connection
-to a published sentence unspecified. The <a
-href="manuscript__08f_appendix_matrix.html#appendix-matrix">appendix tables</a> give
-the ratings and explain these distinctions.</p>
+to a published sentence unspecified. The tables in sec. <a
+href="#sec:matrix">7.1</a> give the ratings and explain these
+distinctions.</p>
 <figure id="fig:template-comparative-matrix">
 <a class="figure-full-size-link" href="../figures/comparative_feature_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 4, Green indicates native support, yellow partial support and red an absent capability."><img src="../figures/comparative_feature_matrix.png"
 data-slide-manifest="../output/figures/comparative_feature_matrix.panels.json"
@@ -1351,26 +1347,26 @@ class="header-section-number">5</span> Discussion</h1>
 <h2 data-number="5.1" id="comparison-to-existing-tools"><span
 class="header-section-number">5.1</span> Comparison to Existing
 Tools</h2>
-<p>The <a href="manuscript__08f_appendix_matrix.html#appendix-matrix">comparative
-matrix</a> records which capabilities each tool provides. Consider a
-workflow that computes a result on a cluster and publishes it in a
-paper. Nextflow can schedule the computation and record workflow lineage
-<span class="citation" data-cites="ditommaso2017nextflow">(<a
-href="#ref-ditommaso2017nextflow" role="doc-biblioref">Di Tommaso et al.
-2017</a>)</span>. DVC can track the resulting data by content <span
-class="citation" data-cites="iterative2024dvc">(<a
-href="#ref-iterative2024dvc" role="doc-biblioref">Iterative, Inc.
-2024</a>)</span>. Quarto can render a document that describes the result
-<span class="citation" data-cites="allaire2024quarto">(<a
-href="#ref-allaire2024quarto" role="doc-biblioref">Allaire et al.
-2024</a>)</span>. A reader still needs to know which data file supplied
-the value in a particular sentence.</p>
+<p>The matrix in sec. <a href="#sec:matrix">7.1</a> records which
+capabilities each tool provides. Consider a workflow that computes a
+result on a cluster and publishes it in a paper. Nextflow can schedule
+the computation and record workflow lineage <span class="citation"
+data-cites="ditommaso2017nextflow">(<a href="#ref-ditommaso2017nextflow"
+role="doc-biblioref">Di Tommaso et al. 2017</a>)</span>. DVC can track
+the resulting data by content <span class="citation"
+data-cites="iterative2024dvc">(<a href="#ref-iterative2024dvc"
+role="doc-biblioref">Iterative, Inc. 2024</a>)</span>. Quarto can render
+a document that describes the result <span class="citation"
+data-cites="allaire2024quarto">(<a href="#ref-allaire2024quarto"
+role="doc-biblioref">Allaire et al. 2024</a>)</span>. A reader still
+needs to know which data file supplied the value in a particular
+sentence.</p>
 <p>In this example, the metric name links the sentence to a field in the
 analysis output. The definition of that field lives in the source. A
 change to the counting rule can affect every document that uses it.
-Reviewing the definition alongside the <a
-href="manuscript__04_results.html#results">results</a> helps distinguish a change in
-the software from a change in how we measured it.</p>
+Reviewing the definition alongside the measurements in sec. <a
+href="#sec:results">4</a> helps distinguish a change in the software
+from a change in how we measured it.</p>
 <h2 data-number="5.2" id="the-zero-mock-tradeoff"><span
 class="header-section-number">5.2</span> The Zero-Mock Tradeoff</h2>
 <p>The project tests exercise the metrics script in a temporary project
@@ -1404,7 +1400,7 @@ computation and the expected agreement for that claim.</p>
 
 <hr />
 
-<h1 data-number="6" id="infrastructure-module-reference"><span
+<h1 data-number="6" id="sec:packages"><span
 class="header-section-number">6</span> Infrastructure Module
 Reference</h1>
 <p>The inventory counts 1403 Python files under 31 immediate
@@ -1559,16 +1555,14 @@ abstract.</p>
 
 <h1 data-number="7" id="appendices"><span
 class="header-section-number">7</span> Appendices</h1>
-<h2 data-number="7.1" id="appendix-matrix"><span
+<h2 data-number="7.1" id="sec:matrix"><span
 class="header-section-number">7.1</span> Appendix: Comparative Tool
 Matrix</h2>
 <p><strong>Y</strong> means full native support, <strong>P</strong>
 means partial or plugin-based support, and <strong>N</strong> means
 absent. The numbers in P1, P2 and P3 refer to the notes below the
-tables. See the <a
-href="manuscript__04_results.html#comparative-feature-analysis">comparative feature
-matrix in the Results section</a> for a colour-coded heatmap of both
-tables.</p>
+tables. The heatmap in sec. <a href="#sec:comparison">4.3</a> shows both
+tables together.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 35%" />
