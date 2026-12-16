@@ -17,6 +17,7 @@ from infrastructure.reporting.native_format_joint_source import require_native_o
 from infrastructure.reporting.native_format_pdf_reference_parity import inspect_pdf_reference_parity
 from infrastructure.reporting.native_format_pdf_source import PDFSourceInputs
 from infrastructure.reporting.native_format_pdf_whole_reference import observe_pdf_whole_reference
+from infrastructure.reporting.native_pdf_reference_figures import verify_pdf_reference_figures
 from infrastructure.reporting.native_pdf_citation_runtime import dependency_identity
 from infrastructure.reporting.native_tool_producer import current_native_producer_operation
 from infrastructure.reporting.native_tool_replay import authenticate_original_native_artifact
@@ -218,6 +219,8 @@ def replay_whole_pdf_reference(
         required_sdk_modules=(
             "reporting/native_format_pdf_whole_reference.py",
             "reporting/native_format_pdf_projection.py",
+            "reporting/native_pdf_reference_figures.py",
+            "reporting/native_format_scientific_pdf_observer.py",
             "reporting/native_tool_process.py",
             "reporting/native_pdf_whole_semantic_references.py",
             "reporting/native_pdf_citations.py",
@@ -339,6 +342,7 @@ def replay_whole_pdf_reference(
         _file(old_projection["source_tex"], reader).content
         != _file(new_projection["source_tex"], current_reader).content
         or original["math_bindings"] != current["math_bindings"]
+        or original["figure_inputs"] != current["figure_inputs"]
         or original["raw_source_obligations"] != current["raw_source_obligations"]
         or original["blockers"] != current["blockers"]
     ):
@@ -352,6 +356,14 @@ def replay_whole_pdf_reference(
             continue
         old, fresh = old_refs[label], new_refs[label]
         _dependencies(old["dependency_custody"], fresh["dependency_custody"], reader)
+        verify_pdf_reference_figures(
+            current["figure_inputs"],
+            old["dependency_custody"],
+            original_directory,
+            Path(original_binding["path"]).parent,
+            reader,
+            deadline=deadline,
+        )
         _compile_tools(old, fresh, reader, run_id=run_id)
         if "raster" not in old or "raster" not in fresh:
             raise ValueError("whole PDF compiled reference lacks a complete original/current native raster")
