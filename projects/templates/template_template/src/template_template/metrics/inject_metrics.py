@@ -16,13 +16,16 @@ Public API:
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
 import shutil
 from pathlib import Path
 from string import Template
 from typing import Any
 
+from infrastructure.core.files.secure_write import read_bytes_confined, unlink_confined
 from infrastructure.core.logging.utils import get_logger
 
 logger = get_logger(__name__)
@@ -121,6 +124,46 @@ def render_chapter(source_md: Path, metrics: dict[str, Any], output_dir: Path) -
     return dest
 
 
+def _retired_chapters(source: Path, destination: Path) -> list[Path]:
+    """Select only unmodified, previously composed output chapters with no source."""
+    root = source.parent
+    if source.name != "manuscript" or destination != root / "output/manuscript":
+        return []
+    # Never grant a directory listing authority to delete generated files.
+    # The last actual composition must identify every removed chapter.
+    from infrastructure.rendering.manuscript_composition import COMPOSITION_RELATIVE_PATH, read_manuscript_composition
+    from infrastructure.transmission.transmission_bookends import is_transmission_bookend
+
+    receipt = root / COMPOSITION_RELATIVE_PATH
+    if not receipt.exists():
+        return []
+    if source.is_symlink() or receipt.is_symlink() or receipt.parent.is_symlink():
+        raise ValueError("Refusing aliased manuscript or composition evidence")
+    if not any(p.is_file() and not p.is_symlink() for p in source.glob("[0-9]*.md")):
+        raise ValueError("Cannot retire chapters without an active manuscript")
+    previous = read_manuscript_composition(receipt)
+    if previous.project != "templates/template_template" or previous.input_root_kind != "hydrated":
+        return []
+    retired = []
+    for entry in previous.ordered_inputs:
+        relative = Path(entry.path)
+        target = root / relative
+        if (
+            relative.parent != Path("output/manuscript")
+            or relative.suffix != ".md"
+            or not _CHAPTER_PATTERN.match(relative.name)
+            or is_transmission_bookend(relative)
+            or os.path.lexists(source / relative.name)
+            or not os.path.lexists(target)
+        ):
+            continue
+        data = read_bytes_confined(root, target, max_bytes=4 * 1024 * 1024)
+        if len(data) != entry.size_bytes or hashlib.sha256(data).hexdigest() != entry.sha256:
+            raise ValueError(f"Retired chapter differs from its last composition: {relative}")
+        retired.append(target)
+    return retired
+
+
 def render_all_chapters(manuscript_dir: Path, metrics: dict[str, Any], output_dir: Path) -> list[Path]:
     """Process all numbered chapter files and copy ancillary files.
 
@@ -141,6 +184,7 @@ def render_all_chapters(manuscript_dir: Path, metrics: dict[str, Any], output_di
         raise FileNotFoundError(f"Manuscript directory not found: {manuscript_dir}")
 
     output_dir.mkdir(parents=True, exist_ok=True)
+    retired = _retired_chapters(manuscript_dir, output_dir)
     written: list[Path] = []
 
     for item in sorted(manuscript_dir.iterdir()):
@@ -157,6 +201,11 @@ def render_all_chapters(manuscript_dir: Path, metrics: dict[str, Any], output_di
             shutil.copy2(item, dest)
             written.append(dest)
             logger.debug(f"Copied ancillary file: {item.name}")
+
+    if retired and retired != _retired_chapters(manuscript_dir, output_dir):
+        raise ValueError("Retired chapter set changed during rendering")
+    for chapter in retired:
+        unlink_confined(manuscript_dir.parent, chapter)
 
     logger.info(f"render_all_chapters: {len(written)} files written to {output_dir}")
 
