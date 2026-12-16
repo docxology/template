@@ -54,10 +54,16 @@ acceptance. See [the ordinary CI contract](../../docs/development/ci.md).
 Manual CI dispatch accepts an optional exact public `coverage-project` and calls
 `exemplar-coverage.yml` for its own locked release-profile measurement. The
 **Public exemplar coverage** workflow calls the same job across the complete
-Source-derived roster in one dispatch, with four concurrent projects and separate
+Source-derived roster in one dispatch, with up to eight concurrent projects and separate
 commit/input-hash bound artifacts. Its optional project input selects exactly
 one public exemplar. Require every selected measurement and the final matrix
 gate, then verify the retrieved artifacts before updating coverage provenance.
+The public matrix and CI share one Linux document preparation workflow. Each
+run creates its own verified store artifact. Search and Textbook restore it in
+converter mode. EDA restores it in native mode. These three jobs require an exact
+artifact ID, manifest digest and fresh provider verification. The public matrix
+skips preparation for single-project requests without document dependencies.
+All coverage jobs retain their 135-minute limit and original test budgets.
 The reusable coverage job prepares converters for Search's real HTML/citeproc
 and Textbook's real EPUB consumer, and native providers for EDA's real
 XeLaTeX/font test. Other own suites retain their locked Python readers and

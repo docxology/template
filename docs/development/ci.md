@@ -211,12 +211,19 @@ uv run python scripts/docgen/counts.py --check
 
 Stale provenance remains a failure in those owning checks. Manually dispatch
 **Public exemplar coverage** to measure the complete Source-derived public roster
-in one run, with at most four projects executing concurrently. An optional exact
+in one run, with at most eight projects executing concurrently. An optional exact
 qualified `coverage-project` limits an investigative run to one public exemplar.
 The reusable coverage job preserves each project's tools, locked profile, full
 suite, coverage floor and original timeout. It checks the checkout commit before
 and after measurement and uploads a separate artifact per project. The final
 matrix gate requires every selected project to pass.
+
+The public matrix and CI share one Linux document preparation workflow. Each
+run creates its own verified store artifact. Search and Textbook restore it in
+converter mode. EDA restores it in native mode. These three jobs require an exact
+artifact ID, manifest digest and fresh provider verification. The public matrix
+skips preparation for single-project requests without document dependencies.
+All coverage jobs retain their 135-minute limit and original test budgets.
 
 CI's existing optional `coverage-project` input calls the same reusable job.
 For either route, retrieve the original measurement artifact and verify its
