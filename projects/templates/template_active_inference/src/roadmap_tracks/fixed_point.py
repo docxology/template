@@ -87,10 +87,10 @@ def _confined_path_state(
     content_sensitive: bool = True,
 ) -> str:
     """Return a race-checked state token without following any symlink."""
-    relative = _normalized_rel(rel)
-    cursor = root.resolve()
+    parts = _normalized_rel(rel).parts
+    cursor = root  # The caller resolves the project root once per traversal.
     leaf_stat: os.stat_result | None = None
-    for index, part in enumerate(relative.parts):
+    for index, part in enumerate(parts):
         cursor /= part
         try:
             current_stat = cursor.lstat()
@@ -98,7 +98,7 @@ def _confined_path_state(
             return "missing"
         if stat.S_ISLNK(current_stat.st_mode):
             raise RuntimeError(f"semantic fixed-point observed path must not contain symlinks: {cursor}")
-        if index < len(relative.parts) - 1:
+        if index < len(parts) - 1:
             if not stat.S_ISDIR(current_stat.st_mode):
                 raise RuntimeError(f"semantic fixed-point observed parent is not a directory: {cursor}")
             continue
@@ -144,10 +144,10 @@ def _walk_generation_inputs(root: Path, dirname: str) -> set[str]:
     pending = [base]
     while pending:
         directory = pending.pop()
+        relative_dir = directory.relative_to(root)
         with os.scandir(directory) as entries:
             for entry in sorted(entries, key=lambda item: item.name):
-                path = Path(entry.path)
-                rel = path.relative_to(root).as_posix()
+                path = directory / entry.name
                 if entry.is_symlink():
                     raise RuntimeError(f"semantic fixed-point input tree must not contain symlinks: {path}")
                 if entry.is_dir(follow_symlinks=False):
@@ -164,13 +164,13 @@ def _walk_generation_inputs(root: Path, dirname: str) -> set[str]:
                         and _confined_path_state(root, "lean/lakefile.lean", content_sensitive=False) == "file"
                     ):
                         continue
-                    rels.add(rel)
+                    rels.add((relative_dir / entry.name).as_posix())
                     pending.append(path)
                 elif entry.is_file(follow_symlinks=False):
                     if entry.name in _FINGERPRINT_IGNORED_NAMES:
                         continue
                     if path.suffix.lower() in _FINGERPRINT_INPUT_SUFFIXES or entry.name in _FINGERPRINT_INPUT_NAMES:
-                        rels.add(rel)
+                        rels.add((relative_dir / entry.name).as_posix())
                 else:
                     raise RuntimeError(f"semantic fixed-point input tree contains a special file: {path}")
     return rels
@@ -326,8 +326,8 @@ def _write_contract_artifacts(root: Path) -> dict[str, Path]:
 
 
 def _fingerprint(root: Path) -> str:
-    digest = hashlib.sha256()
-    digest.update(b"source-inputs\0")
+    root = root.resolve()
+    digest = hashlib.sha256(b"source-inputs\0")
     digest.update(_source_input_sha256(root).encode("ascii"))
     digest.update(b"\0")
     for rel in _observed_output_rels(root):
