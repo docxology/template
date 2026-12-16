@@ -222,7 +222,7 @@ def validate_project_selection(project_root: Path, supplied: str) -> Path:
     return root
 
 
-def validate_hydration_paths(project_root: Path) -> None:
+def validate_hydration_paths(project_root: Path, *, retain_variables: bool = False) -> None:
     """Refuse linked input/output directories before project variable computation."""
     root = validate_project_selection(project_root, project_root.name)
     source = root / "manuscript"
@@ -234,6 +234,15 @@ def validate_hydration_paths(project_root: Path) -> None:
     for directory in (root / "output", root / "output" / "manuscript"):
         if directory.is_symlink() or directory.exists() and not directory.is_dir():
             raise ValueError("hydration refuses linked or non-directory output paths")
+    if retain_variables:
+        variables_path = root / "output/data/manuscript_variables.json"
+        parent = variables_path.parent
+        if parent.is_symlink() or variables_path.is_symlink():
+            raise ValueError("manuscript variables refuse linked output paths")
+        if parent.exists() and not parent.is_dir():
+            raise ValueError("manuscript variables require a data directory")
+        if variables_path.exists() and not variables_path.is_file():
+            raise ValueError("manuscript variables require a regular file")
 
 
 def _hydration_source_bytes(root: Path) -> dict[str, bytes]:
@@ -353,6 +362,7 @@ def hydrate_manuscript_tree(
     render: Callable[[str, str], str],
     *,
     dry_run: bool = False,
+    variables: dict[str, str] | None = None,
 ) -> tuple[int, int]:
     """Prepare every source before confined writes; retain unrelated destination files.
 
@@ -362,10 +372,20 @@ def hydrate_manuscript_tree(
     Only unchanged files bound by the prior ownership manifest can be removed.
     Unowned numbered render inputs refuse admission without modifying their bytes.
     The two enabled transmission bookends belong to the separate render stage.
-    Dry runs perform the same validation and never create output directories.
+    When provided, the flat substitution map is retained for native replay
+    after successful injection. Dry runs validate it without creating files.
     """
-    validate_hydration_paths(project_root)
+    validate_hydration_paths(project_root, retain_variables=variables is not None)
     root = project_root.absolute()
+    variable_bytes = None
+    if variables is not None:
+        if any(not isinstance(key, str) or not isinstance(value, str) for key, value in variables.items()):
+            raise ValueError("manuscript variables require exact string keys and values")
+        variable_bytes = (json.dumps(variables, ensure_ascii=False, sort_keys=True, allow_nan=False) + "\n").encode(
+            "utf-8"
+        )
+        if len(variable_bytes) > _HYDRATION_FILE_BYTES:
+            raise ValueError("manuscript variables exceed the native reader's 8 MiB limit")
     source = root / "manuscript"
     destination = root / "output" / "manuscript"
     originals = _hydration_source_bytes(root)
@@ -427,4 +447,6 @@ def hydrate_manuscript_tree(
             raise ValueError("stale generated manuscript changed before removal")
         unlink_confined(root, path)
     atomic_write_bytes_confined(root, manifest_path, manifest_bytes)
+    if variable_bytes is not None:
+        atomic_write_bytes_confined(root, root / "output/data/manuscript_variables.json", variable_bytes)
     return changed, injected
