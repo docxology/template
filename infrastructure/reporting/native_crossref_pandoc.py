@@ -123,7 +123,9 @@ def source_crossref_pandoc(
             scope,
             reader,
             env=runtime.env,
-            deadline=phase_deadline,
+            # The pair starts its own observation clock after both archives.
+            deadline=None,
+            phase_deadline=phase,
             output_format=output_format,
             compiled=compiled,
             purpose=purpose,
