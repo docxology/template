@@ -61,6 +61,8 @@ def test_track_registry_table_row_count(project_root: Path) -> None:
     ]
     assert cells[0] == ["Order", "Track id", "Label", "Renderer", "Paper role", "Paper use", "Optional"]
     assert all(len(row) == len(cells[0]) for row in cells)
+    # Both identifier columns need room for 15-character literal names.
+    assert len(cells[1][1]) == len(cells[1][3]) > len(cells[1][2])
     ordered_tracks = sorted(registry.tracks.items(), key=lambda item: item[1].order)
     assert len(cells[2:]) == len(ordered_tracks)
     for row, (track_id, spec) in zip(cells[2:], ordered_tracks, strict=True):
@@ -115,7 +117,7 @@ def test_binding_matrix_summary_is_complete_and_deterministic(project_root: Path
     assert len(data_lines) == len(matrix.sections)
     for row, line in zip(matrix.sections, data_lines, strict=True):
         section_text, present_text, missing_text = [part.strip() for part in line.strip("|").split("|")]
-        expected_section = f"{'↳ ' * row.depth}{row.title}"
+        expected_section = f"{'- ' * row.depth}{row.title}"
         if row.kind == "group":
             expected_section = f"**{expected_section} (group)**"
         assert section_text == expected_section
