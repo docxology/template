@@ -1,8 +1,8 @@
-# `template/` manuscript (WIP)
+# Reproducing a repository measurement
 
-Twenty-one numbered Markdown chapters (Abstract through **`08f`**) plus ancillary `preamble.md`, `config.yaml`, `references.bib`. Methods (**`03*`**) split architecture, declarative pipelines, docs policy, FAIR framing, QA. Discussion arcs (**`05*`**) analyse Zero-Mock cost, scalability, comparisons, collaborator guidance, roadmap.
+Seven chapters follow one measurement from the source tree to a published figure. Start with the [introduction](02_introduction.md) for a runnable example. The [guide](../docs/manuscript_guide.md) describes the metrics, figures and chapter order.
 
-Appendices (**`08a–08f`**) consolidate pipeline YAML mapping, directory sketches, canonical exemplars, documentation inventories, comparative matrices.
+Keep the source templates here. The analysis fills the numbered files in `output/manuscript/` and copies `preamble.md`, `config.yaml` and `references.bib` alongside them.
 
 ## Regenerate placeholders + outputs
 

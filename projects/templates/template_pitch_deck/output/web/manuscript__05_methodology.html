@@ -834,14 +834,14 @@ model rather than authored slide-by-slide.</p>
 class="header-section-number">6.1</span> Deck construction</h2>
 <p><code>manuscript/deck_content_{short,medium,long}.yaml</code> are the
 single source of truth for slide content across three lengths.
-<code>src/deck_tokens.py</code> resolves live repository facts
-(<code>{{TOKEN}}</code> placeholders) from
+<code>src/template_pitch_deck/deck_tokens.py</code> resolves live
+repository facts (<code>{{TOKEN}}</code> placeholders) from
 <code>template_template</code>’s own <code>manuscript/config.yaml</code>
 and the public exemplar roster — never hand-typed literals.
-<code>src/render_orchestration.py</code> then renders the resolved model
-into PDF (via reportlab) and PPTX (via python-pptx) through
-<code>scripts/20_render_decks.py</code>, with both renderers consuming
-one shared content model.</p>
+<code>src/template_pitch_deck/render_orchestration.py</code> then
+renders the resolved model into PDF (via reportlab) and PPTX (via
+python-pptx) through <code>scripts/20_render_decks.py</code>, with both
+renderers consuming one shared content model.</p>
 <h2 data-number="6.2" id="validation"><span
 class="header-section-number">6.2</span> Validation</h2>
 <p>Three offline audits run as real gates before the deck ships:</p>
@@ -861,17 +861,17 @@ class="header-section-number">6.2</span> Validation</h2>
 <tbody>
 <tr>
 <td>Token resolution</td>
-<td><code>src/token_resolution.py</code></td>
+<td><code>src/template_pitch_deck/token_resolution.py</code></td>
 <td>any unresolved <code>{{TOKEN}}</code> fails the run</td>
 </tr>
 <tr>
 <td>Cliché lint</td>
-<td><code>src/cliche_lint.py</code></td>
+<td><code>src/template_pitch_deck/cliche_lint.py</code></td>
 <td>any stock pitch phrase fails the run</td>
 </tr>
 <tr>
 <td>Diligence citations</td>
-<td><code>src/diligence_audit.py</code></td>
+<td><code>src/template_pitch_deck/diligence_audit.py</code></td>
 <td>any fact-bearing slide lacking a source fails</td>
 </tr>
 </tbody>

@@ -848,28 +848,29 @@ fires the cliché gate on a deliberately generic phrase.</p>
 <p><strong>One content source, six artifacts.</strong>
 <code>manuscript/deck_content_{short,medium,long}.yaml</code> define the
 slide-by-slide narrative at three lengths; the live token builder
-(<code>src/deck_tokens.py</code>) supplies the facts.
-<code>scripts/20_render_decks.py</code> resolves tokens once and calls
-both renderers —
+(<code>src/template_pitch_deck/deck_tokens.py</code>) supplies the
+facts. <code>scripts/20_render_decks.py</code> resolves tokens once and
+calls both renderers —
 <code>infrastructure.rendering.slide_deck.render_pdf</code> and
 <code>infrastructure.rendering.pptx_deck.render_pptx</code> — against
 the identical resolved content, so PDF and PPTX cannot drift from each
 other.</p>
 <p><strong>Facts, not fabrication.</strong> Every numeric claim produced
-by <code>src/deck_tokens.py</code> about the pitch subject
-(<code>template_template</code>) is generated from a live read of that
-project’s own <code>README.md</code>/<code>AGENTS.md</code> or the
-repository’s public exemplar roster — never hand-typed, never a
-plausible-sounding invented metric. <code>src/token_resolution.py</code>
-raises loudly if any <code>{{TOKEN}}</code> in the content source has no
-corresponding resolved value, and a rendered artifact’s extracted text
-is checked to contain zero leftover <code>{{</code> literals.</p>
+by <code>src/template_pitch_deck/deck_tokens.py</code> about the pitch
+subject (<code>template_template</code>) is generated from a live read
+of that project’s own <code>README.md</code>/<code>AGENTS.md</code> or
+the repository’s public exemplar roster — never hand-typed, never a
+plausible-sounding invented metric.
+<code>src/template_pitch_deck/token_resolution.py</code> raises loudly
+if any <code>{{TOKEN}}</code> in the content source has no corresponding
+resolved value, and a rendered artifact’s extracted text is checked to
+contain zero leftover <code>{{</code> literals.</p>
 <p><strong>Cliché is a lint, not a vibe.</strong>
-<code>src/cliche_lint.py</code> runs a word-boundary denylist of
-pitch-deck stock phrases over every resolved slide before render. A
-pitch that reads as generic — regardless of how factually accurate it is
-— fails the same way an uncovered line of code fails a coverage gate.
-Negative control:
+<code>src/template_pitch_deck/cliche_lint.py</code> runs a word-boundary
+denylist of pitch-deck stock phrases over every resolved slide before
+render. A pitch that reads as generic — regardless of how factually
+accurate it is — fails the same way an uncovered line of code fails a
+coverage gate. Negative control:
 <code>test_lint_text_word_boundary_avoids_false_positive_on_substring</code>
 proves the word-boundary rule fires only on real hits, not
 substrings.</p>

@@ -44,7 +44,7 @@ rule:
 
 The `enforcement: fail_on_violation` field signals that a pipeline must halt and report when this rule is violated. Strong rules are suitable for invariants that, if broken, indicate a genuine defect rather than a style preference: coverage below the source-declared threshold means tests are missing; a manuscript section without an abstract means the document is incomplete.
 
-![Rule hierarchy: the two template rule sets, each split into a machine-enforceable `strong/` branch and a guidance-only `soft/` branch.](figures/rule_hierarchy.png){#fig:rulehier width=85%}
+![Both template rule sets separate strong rules, which software can enforce, from soft rules, which offer guidance.](figures/rule_hierarchy.png){#fig:rulehier width=85%}
 
 ## The Two Template Rule Sets
 

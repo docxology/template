@@ -826,125 +826,61 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h2 data-number="5.3" id="comparison-to-existing-tools"><span
-class="header-section-number">5.3</span> Comparison to Existing
+<h1 data-number="5" id="discussion"><span
+class="header-section-number">5</span> Discussion</h1>
+<h2 data-number="5.1" id="comparison-to-existing-tools"><span
+class="header-section-number">5.1</span> Comparison to Existing
 Tools</h2>
-<p>The <a href="manuscript__02_introduction.html#the-gap">gap analysis</a> established
-that no single tool integrates all six cross-cutting concerns. Here we
-synthesize the <a
-href="manuscript__08f_appendix_matrix.html#appendix-matrix">fourteen-dimension
-comparison</a> into three structural insights. First, the landscape
-bifurcates: workflow managers (Snakemake <span class="citation"
-data-cites="koster2012snakemake">(<a href="index.html#ref-koster2012snakemake"
-role="doc-biblioref">Köster and Rahmann 2012</a>)</span>, Nextflow <span
-class="citation" data-cites="ditommaso2017nextflow">(<a
+<p>The <a href="manuscript__08f_appendix_matrix.html#appendix-matrix">comparative
+matrix</a> records which capabilities each tool provides. Consider a
+workflow that computes a result on a cluster and publishes it in a
+paper. Nextflow can schedule the computation and record workflow lineage
+<span class="citation" data-cites="ditommaso2017nextflow">(<a
 href="index.html#ref-ditommaso2017nextflow" role="doc-biblioref">Di Tommaso et al.
-2017</a>)</span>, CWL <span class="citation"
-data-cites="amstutz2016cwl">(<a href="index.html#ref-amstutz2016cwl"
-role="doc-biblioref">Amstutz et al. 2016</a>)</span>) provide
-distributed execution but no manuscript support; publication tools
-(Quarto <span class="citation" data-cites="allaire2024quarto">(<a
-href="index.html#ref-allaire2024quarto" role="doc-biblioref">Allaire et al.
-2024</a>)</span>, Jupyter Book, R Markdown <span class="citation"
-data-cites="xie2018dynamic">(<a href="index.html#ref-xie2018dynamic"
-role="doc-biblioref">Xie et al. 2018</a>)</span>, Overleaf <span
-class="citation" data-cites="overleaf2025">(<a href="index.html#ref-overleaf2025"
-role="doc-biblioref">Overleaf (Digital Science) 2025</a>)</span>, Prism
-<span class="citation" data-cites="openai2026prism">(<a
-href="index.html#ref-openai2026prism" role="doc-biblioref">OpenAI
-2026</a>)</span>) author documents but embed no integrity guarantees;
-and DVC <span class="citation" data-cites="iterative2024dvc">(<a
+2017</a>)</span>. DVC can track the resulting data by content <span
+class="citation" data-cites="iterative2024dvc">(<a
 href="index.html#ref-iterative2024dvc" role="doc-biblioref">Iterative, Inc.
-2024</a>)</span> versions artifacts without orchestrating pipelines.
-<code>template/</code> occupies the intersection, sacrificing
-distributed execution for unified enforcement of testing, provenance,
-and documentation. This positioning is complementary—a mature deployment
-might use Nextflow upstream and <code>template/</code> for rendering,
-testing enforcement, and provenance downstream. Typst <span
-class="citation" data-cites="madje2023typst">(<a
-href="index.html#ref-madje2023typst" role="doc-biblioref">Mädje and Haug
-2023</a>)</span>, with its faster compilation cycle, is not one of the
-nine compared peers but could serve as an alternative rendering backend
-if a Pandoc writer were contributed.</p>
-<p>Second, the eight enforcement capabilities <code>template/</code>
-co-locates—testing enforcement, coverage thresholds, steganographic
-watermarking, multi-project management, AI-agent documentation, the
-agentic skill protocol, an interactive TUI, and Zero-Mock policy—are
-individually straightforward (and several, such as multi-project
-management and AI-agent documentation, are matched in part by individual
-peers). Their value here lies in a shared pipeline contract: required
-test and documentation gates run together, while selected provenance
-stages carry their own validation. The FAIR4RS principles <span
-class="citation" data-cites="barker2022fair4rs lamprecht2020towards">(<a
-href="index.html#ref-barker2022fair4rs" role="doc-biblioref">Barker et al.
-2022</a>; <a href="index.html#ref-lamprecht2020towards"
-role="doc-biblioref">Lamprecht et al. 2020</a>)</span> articulate what
-research software quality requires; FAIRsoft <span class="citation"
-data-cites="garijo2024fairsoft">(<a href="index.html#ref-garijo2024fairsoft"
-role="doc-biblioref"><span class="nocase">Garijo et al.</span>
-2024</a>)</span> scores compliance observationally;
-<code>template/</code> operationalizes part of this agenda by failing
-project tests below the declared 90% floor and validating provenance
-artifacts when those stages are enabled. Cohen et al.’s four pillars of
-research software engineering <span class="citation"
-data-cites="cohen2021four">(<a href="index.html#ref-cohen2021four"
-role="doc-biblioref">Cohen et al. 2021</a>)</span>—sustainability,
-quality, community, and policy—are addressed primarily through the first
-two pillars via quality-gated automation.</p>
-<p>Third, the AI-agent documentation dimension reveals an underserved
-need. Overleaf and Prism provide AI <em>writing</em> assistance, but
-neither exposes structured documentation for <em>external</em> agents to
-consume. <code>template/</code>’s <code>AGENTS.md</code> +
-<code>SKILL.md</code> layer enables an agent entering the repository to
-discover capabilities, understand API contracts, and invoke modules
-without prior training (<a
-href="manuscript__03c_documentation.html#documentation-duality-and-ai-collaboration">Documentation
-Duality</a>, <a
-href="manuscript__05d_ai_collaboration.html#the-ai-collaboration-model">AI
-Collaboration</a>).</p>
-<h3 data-number="5.3.1" id="fair4rs-evolution-20242026"><span
-class="header-section-number">5.3.1</span> FAIR4RS Evolution
-(2024–2026)</h3>
-<p>Since the FAIR4RS principles were published <span class="citation"
-data-cites="barker2022fair4rs">(<a href="index.html#ref-barker2022fair4rs"
-role="doc-biblioref">Barker et al. 2022</a>)</span>, the community has
-moved toward operationalization. The RDA Virtual Plenary 24 (April 2025)
-featured a two-year retrospective review <span class="citation"
+2024</a>)</span>. Quarto can render a document that describes the result
+<span class="citation" data-cites="allaire2024quarto">(<a
+href="index.html#ref-allaire2024quarto" role="doc-biblioref">Allaire et al.
+2024</a>)</span>. A reader still needs to know which data file supplied
+the value in a particular sentence.</p>
+<p>In this example, the metric name links the sentence to a field in the
+analysis output. The definition of that field lives in the source. A
+change to the counting rule can affect every document that uses it.
+Reviewing the definition alongside the <a
+href="manuscript__04_results.html#results">results</a> helps distinguish a change in
+the software from a change in how we measured it.</p>
+<h2 data-number="5.2" id="the-zero-mock-tradeoff"><span
+class="header-section-number">5.2</span> The Zero-Mock Tradeoff</h2>
+<p>The project tests exercise the metrics script in a temporary project
+and inspect its output files. This catches errors in path handling and
+data exchange that an isolated calculation could miss. Running the
+document converters adds dependencies and work. A focused check can
+compare the count with the filesystem first. A publication run must also
+check the rendered pages, where a long identifier can obscure an
+adjacent value.</p>
+<h2 data-number="5.3" id="security-and-provenance"><span
+class="header-section-number">5.3</span> Security and Provenance</h2>
+<p>A cryptographic digest lets a reader compare a file with a trusted
+reference copy. A visible watermark serves a different purpose. The
+secure configuration illustrates the effect of opacity with a subtle
+mark at 0.02 and a strong mark at 0.30. Neither the digest nor the mark
+establishes that the analysis used an appropriate definition.</p>
+<h2 data-number="5.4" id="conclusion"><span
+class="header-section-number">5.4</span> Conclusion</h2>
+<p>The review at RDA Virtual Plenary 24 <span class="citation"
 data-cites="honeyman2024fair4rs">(<a href="index.html#ref-honeyman2024fair4rs"
-role="doc-biblioref">Honeyman et al. 2024</a>)</span> recommending
-principle amendments—notably adding <em>reproducibility</em> as an
-explicit requirement and clarifying “domain-relevant
-standards”—alongside a leadership refresh and parallel guidance
-activities. The ReSA Actionable FAIR4RS Task Force (launched December
-2024) analyzed the 17 principles into six actionable categories
-(identifiers, metadata for publication/discovery/reuse, standards,
-references, and licenses), with a first draft expected by September 2025
-<span class="citation" data-cites="resa2024actionable">(<a
-href="index.html#ref-resa2024actionable" role="doc-biblioref">Research Software
-Alliance 2024</a>)</span>. Tools for automated FAIR assessment have also
-matured: the F-UJI extension for research software evaluation now scores
-against FRSM-04 through FRSM-17 metrics, complementing Garijo et al.’s
-FAIRsoft evaluator <span class="citation"
-data-cites="garijo2024fairsoft">(<a href="index.html#ref-garijo2024fairsoft"
-role="doc-biblioref"><span class="nocase">Garijo et al.</span>
-2024</a>)</span>. <code>template/</code>’s pipeline-enforced quality
-gates—coverage thresholds, documentation completeness checks, and
-provenance embedding—anticipate this operationalization trend by
-implementing FAIR4RS not as a post-hoc assessment but as an
-architectural invariant.</p>
-<p>In Gentleman and Temple Lang’s terminology <span class="citation"
-data-cites="gentleman2007research">(<a href="index.html#ref-gentleman2007research"
-role="doc-biblioref">Gentleman and Temple Lang 2007</a>)</span>,
-<code>template/</code> is a <em>research compendium</em> scaled to the
-repository level—bundling not just one study’s code and data but N
-studies, with shared infrastructure, automated testing, and embedded
-provenance. Nüst et al.’s executable research compendium (ERC) <span
-class="citation" data-cites="nust2017containerization">(<a
-href="index.html#ref-nust2017containerization" role="doc-biblioref">Nüst et al.
-2017</a>)</span> extends this vision with containerized reproduction
-environments; <code>template/</code> complements containerization by
-adding the testing enforcement, multi-project management, and provenance
-embedding layers that ERCs do not address.</p>
+role="doc-biblioref">Honeyman et al. 2024</a>)</span> considered how to
+make reproducibility explicit in research software guidance. Work on
+practical guidance for the 17 FAIR4RS principles <span class="citation"
+data-cites="resa2024actionable">(<a href="index.html#ref-resa2024actionable"
+role="doc-biblioref">Research Software Alliance 2024</a>)</span> raises
+a useful question for this case study. What can a reader verify with the
+released materials? Here a reader can inspect a package marker, rerun
+the inventory and compare the reported counts. Applying the same
+approach to a scientific claim requires specifying the observation, the
+computation and the expected agreement for that claim.</p>
 </main>
 </body>
 </html>

@@ -830,12 +830,12 @@ mjx-container[display="true"] {
 class="header-section-number">5</span> Reproducibility</h1>
 <p><code>scripts/20_render_decks.py</code> is deterministic: given the
 same repository state (<code>manuscript/deck_content_*.yaml</code>, the
-live tokens from <code>src/deck_tokens.py</code>, and the live facts
-<code>src/deck_tokens.py</code> reads from
-<code>template_template</code>’s own files and the public exemplar
-roster), two consecutive runs produce byte-identical PDF and PPTX
-output. No wall-clock timestamps appear in slide content; the only place
-a generation time is recorded is deck metadata, following the
+live tokens from <code>src/template_pitch_deck/deck_tokens.py</code>,
+and the live facts <code>src/template_pitch_deck/deck_tokens.py</code>
+reads from <code>template_template</code>’s own files and the public
+exemplar roster), two consecutive runs produce byte-identical PDF and
+PPTX output. No wall-clock timestamps appear in slide content; the only
+place a generation time is recorded is deck metadata, following the
 <code>STEGANOGRAPHY_DETERMINISTIC</code>-style convention already used
 elsewhere in this repository for reproducible builds.</p>
 <div class="sourceCode" id="cb1"><pre
