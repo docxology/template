@@ -48,17 +48,36 @@ def _bound(value: object, reader: SnapshotReader) -> Any:
     return selected
 
 
-def validate_native_loader_data(
-    native: dict[str, Any], reader: SnapshotReader, *, original_deadline: float, original_completion: float
-) -> dict[str, Any]:
-    """Reconstruct exact bodies/ELF segments/lifecycle, a DATA predicate only."""
+def _loader_replay_deadline(reader: SnapshotReader, original_deadline: float) -> float:
+    """Select a live replay clock without changing any historical timestamps."""
+    deadline = original_deadline
     if reader.native_operation is not None:
         from infrastructure.reporting.native_format_joint_source import require_native_operation
 
         deadline = require_native_operation(reader).deadline
-    else:
-        deadline = original_deadline
+    elif reader.native_control_operation is not None:
+        from infrastructure.reporting.native_crossref_replay import CrossrefFilterReaderOperation
+        from infrastructure.reporting.native_stage_child_custody import NativeStageChildReaderOperation
+        from infrastructure.reporting.native_stage_loader_replay import require_current_stage_reader
+
+        # A render child can have completed inside its own phase limit long
+        # before the same worker checks its retained loader and compiler data.
+        # No packet can nominate the parent clock.
+        control = reader.native_control_operation
+        stage = control if type(control) is NativeStageChildReaderOperation else None
+        if type(control) is CrossrefFilterReaderOperation:
+            stage = getattr(control, "_renderer_stage_owner", None)
+        if stage is not None:
+            deadline = require_current_stage_reader(reader, stage).deadline
     remaining(deadline)
+    return deadline
+
+
+def validate_native_loader_data(
+    native: dict[str, Any], reader: SnapshotReader, *, original_deadline: float, original_completion: float
+) -> dict[str, Any]:
+    """Reconstruct exact bodies/ELF segments/lifecycle, a DATA predicate only."""
+    deadline = _loader_replay_deadline(reader, original_deadline)
     selected = _bound(native.get("loader_lifecycle"), reader)
     raw = selected.json_object()
     if not isinstance(raw, dict):
@@ -105,14 +124,15 @@ def validate_native_loader_data(
         or any(char not in "0123456789abcdef" for char in raw["token_sha256"])
     ):
         raise ValueError("loader lifecycle differs from its genuine original consuming ToolAPI/OS/clock")
-    from infrastructure.reporting.native_loader_compilation_replay import validate_compilation_data
+    from infrastructure.reporting.native_loader_compilation_replay import _validate_compilation_data
 
-    compiler, library_content = validate_compilation_data(
+    compiler, library_content = _validate_compilation_data(
         raw["compiler"],
         reader,
         native=native,
         source_binding=raw["source_binding"],
         run_id=raw["run_id"],
+        replay_deadline=deadline,
         original_deadline=original_deadline,
         original_completion=original_completion,
     )
