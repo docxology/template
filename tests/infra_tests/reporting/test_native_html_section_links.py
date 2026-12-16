@@ -507,7 +507,11 @@ def test_section_pdf_still_excludes_other_source_documents() -> None:
 
     from infrastructure.reporting.native_oracle_axis_facts import _document_census
 
-    inputs = tuple((path, hashlib.sha256(data).hexdigest()) for path, data in SOURCES)
-    artifact = NativeArtifact("section:02_data.md:pdf", "pdf", PROJECT + "/output/pdf/02_data.pdf")
+    documents = (
+        (PROJECT + "/manuscript/02_data.tex", rb"\section{Data}"),
+        (PROJECT + "/manuscript/05_quality.tex", rb"\section{Quality}"),
+    )
+    inputs = tuple((path, hashlib.sha256(data).hexdigest()) for path, data in documents)
+    artifact = NativeArtifact("section:02_data.tex:pdf", "pdf", PROJECT + "/output/pdf/02_data.pdf")
     pdf = {"source_predicates": {"source_plan": {"sources": inputs}}}
     assert any("unaccounted" in reason for reason in _document_census(artifact, SCOPE, inputs, {}, pdf))

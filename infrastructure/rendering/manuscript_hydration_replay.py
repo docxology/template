@@ -12,6 +12,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from enum import Enum
+from pathlib import Path
 
 from infrastructure.core.files.portability import _MACHINE_HOME_RE, sanitize_machine_local_text
 from infrastructure.rendering.manuscript_injection import (
@@ -205,19 +206,41 @@ def require_shared_hydration(
 
 
 def combine_held_manuscripts(bodies: tuple[bytes, ...], *, separator: str) -> bytes:
-    """Reconstruct the writer's ordered rstrip/newline/join/BOM composition.
+    """Reconstruct uniform separators selected by the Source composition algorithm."""
+    return _join_held(bodies, (separator,) * (len(bodies) - 1))
 
-    The caller chooses the separator from the actual Source algorithm, never
-    from a receipt's arbitrary string. Empty sections remain ordered members.
-    """
+
+def combine_held_pdf_sections(
+    bodies: tuple[bytes, ...], source_paths: tuple[str, ...], *, section_breaks: bool
+) -> bytes:
+    """Replay ordinary PDF/shared Markdown boundaries from the ordered held input identities."""
+    from infrastructure.rendering._pdf_combined_transmission import _TRANSMISSION_END_PAGE_BREAK
+    from infrastructure.transmission.transmission_bookends import END_FILENAME
+
+    if len(source_paths) != len(bodies) or any(not path for path in source_paths):
+        raise ValueError("PDF composition requires an ordered path for every held body")
+    if not section_breaks:
+        return combine_held_manuscripts(bodies, separator="")
+    # The writer marks the break *before* the named bookend. Never infer the
+    # boundary from final position, equal body bytes or a retained derivative.
+    breaks = (
+        _TRANSMISSION_END_PAGE_BREAK if Path(path).name == END_FILENAME else r"\newpage" for path in source_paths[1:]
+    )
+    return _join_held(bodies, tuple(f"\n```{{=latex}}\n{page_break}\n```\n" for page_break in breaks))
+
+
+def _join_held(bodies: tuple[bytes, ...], separators: tuple[str, ...]) -> bytes:
+    """Preserve the writer's ordered rstrip/newline/join/BOM behavior, including empty sections."""
+    if bodies and len(separators) != len(bodies) - 1:
+        raise ValueError("composition requires exactly one separator per section boundary")
     if not bodies or any(not isinstance(body, bytes) for body in bodies) or sum(map(len, bodies)) > 64 * 1024 * 1024:
         raise ValueError("composition requires the complete nonempty held input roster")
     parts = []
     for index, body in enumerate(bodies):
         text = body.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
         parts.append(text.rstrip() + "\n")
-        if index < len(bodies) - 1 and separator:
-            parts.append(separator)
+        if index < len(separators) and separators[index]:
+            parts.append(separators[index])
     combined = "\n\n".join(parts).lstrip("\n\r").removeprefix("\ufeff")
     if not combined.strip():
         raise ValueError("complete composed manuscript is empty")

@@ -183,10 +183,11 @@ def code_contextual_semantics(
     variable_binding = retain(variables, _json(canonical_variables))
     retain(observation, _json(canonical_capture))
     writer, writer_binding = source_manuscript_hydration_writer(source, analysis["scope"], reader)
-    projected_rows, bodies = [], []
+    projected_rows, bodies, source_paths = [], [], []
     for row in hydration["ordered_inputs"]:
         remaining(deadline)
         consumed = _held(row["consumed"], reader)
+        source_paths.append(consumed.relative)
         if row.get("transformation") == "Source-generated-transmission-boundary":
             details = row["bookend"]
             selected_config = _held(details["config"], reader)
@@ -242,7 +243,7 @@ def code_contextual_semantics(
     dotted = None if hydration["dotted_variables"] is None else _held(hydration["dotted_variables"], reader)
     settings = yaml.safe_load(config.content)
     canonical_pdf, mermaid, gaps = _pdf_body(
-        tuple(bodies), settings, dotted, reader, analysis["scope"], deadline=deadline
+        tuple(bodies), settings, dotted, reader, analysis["scope"], source_paths=tuple(source_paths), deadline=deadline
     )
     if canonical_pdf is None or mermaid or gaps:
         raise ValueError("Code contextual Source recomposition cannot normalize unsupported generated assets")
