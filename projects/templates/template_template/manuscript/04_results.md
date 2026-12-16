@@ -2,13 +2,13 @@
 
 ## Multi-Project Pipeline Execution
 
-The analysis counts test functions in three example projects. Each uses the same set of core stages. A parameterized function can supply several test cases, so a test runner may report a larger number. The final column gives the configured target.
+The table counts test functions in three example projects. All three use the same ${pipeline_stages_core_only} core stages. One parameterized function can supply several test cases, so a test runner may report a larger number.
 
-| Project | Core stages | Test functions | Coverage floor |
-|:-------------------|------------:|-----------------:|----------------:|
-| Code | ${pipeline_stages_core_only} | ${project_template_code_project_test_count} | ${coverage_floor_project}% |
-| Prose | ${pipeline_stages_core_only} | ${project_template_prose_project_test_count} | ${coverage_floor_project}% |
-| AutoResearch | ${pipeline_stages_core_only} | ${project_template_autoresearch_project_test_count} | ${coverage_floor_project}% |
+| Project | Test functions |
+|:-------------|---------------:|
+| Code | ${project_template_code_project_test_count} |
+| Prose | ${project_template_prose_project_test_count} |
+| AutoResearch | ${project_template_autoresearch_project_test_count} |
 
 ## Reading the inventory
 
