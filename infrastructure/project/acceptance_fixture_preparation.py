@@ -234,6 +234,13 @@ def _held_parent(
             os.close(descriptor)
 
 
+def _bounded_regular(parent: int, name: str) -> os.stat_result:
+    original = os.stat(name, dir_fd=parent, follow_symlinks=False)
+    if not stat.S_ISREG(original.st_mode) or original.st_size > MAX_FILE_BYTES:
+        raise ValueError("fixture input is not a bounded regular file")
+    return original
+
+
 def _read_regular(
     root: Path,
     relative: str,
@@ -243,9 +250,7 @@ def _read_regular(
     expected_observation: tuple[int, ...] | None = None,
 ) -> tuple[bytes, bool]:
     with _held_parent(root, relative, expected_root=expected_root) as (parent, name):
-        original = os.stat(name, dir_fd=parent, follow_symlinks=False)
-        if not stat.S_ISREG(original.st_mode) or original.st_size > MAX_FILE_BYTES:
-            raise ValueError("fixture input is not a bounded regular file")
+        original = _bounded_regular(parent, name)
         if expected_observation is not None and _identity(original) != expected_observation:
             raise ValueError("fixture held file identity changed")
         flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | os.O_NONBLOCK
@@ -512,6 +517,10 @@ def prepare_acceptance_fixtures(root: Path, *, archives: Path | None = None) -> 
 def _prepare_acceptance_fixtures(
     root: Path, *, archives: Path | None, expected_root: tuple[int, int]
 ) -> dict[str, Any]:
+    # Reject an unusable manifest before any Git process starts. The
+    # committed input still requires a fresh held read and a blob comparison.
+    with _held_parent(root, MANIFEST_PATH, expected_root=expected_root) as (parent, name):
+        _bounded_regular(parent, name)
     original_commit = _git(root, "rev-parse", "--verify", "HEAD^{commit}").decode("ascii").strip()
     inputs: dict[str, tuple[int, ...]] = {}
     manifest_bytes, _ = _committed_bytes(
