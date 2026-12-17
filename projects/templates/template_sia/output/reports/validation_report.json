@@ -302,11 +302,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-16T23:39:44Z",
+  "timestamp": "2026-12-17T09:12:05Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "ad7c0bb6beb0971d0bca180ab1674d70bec8e52c83f4942e9f84ddc2937e4a4a",
+      "sha256": "0ce0016cd576ac224fdbee8870d3e22275b02a12730029fb627f9de9486e1cbc",
       "size_bytes": 15248
     },
     "combined_manuscript": {
@@ -364,7 +364,7 @@
       },
       "output": {
         "file_count": 47,
-        "sha256": "d1fa43c202cb01b8ad0ed873508da3bc51f42f0e2f99748e03924b5335f6af7d"
+        "sha256": "6b4f293423667abfb0997c824e4c8afb6be3c2c7bab3d194dcd216af8af3930b"
       },
       "source": {
         "file_count": 56,
@@ -372,7 +372,7 @@
       },
       "stage": {
         "file_count": 1799,
-        "sha256": "9d9da2292f22e010943eccba4bf65fefa384024c67a5de04de74fe058d9a6e3a"
+        "sha256": "58ef5387bb1a8767f92664343e7fef2eeea52b4593d8f52ac72281e2932065f7"
       }
     },
     "project": "templates/template_sia",

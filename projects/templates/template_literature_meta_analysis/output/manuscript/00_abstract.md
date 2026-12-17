@@ -7,10 +7,10 @@ complete quantitative portrait of its literature. For this instance the term is
 **Modafinil**. The pipeline dispatches across 10 literature
 engines (arXiv, OpenAlex, Semantic Scholar, Crossref, PubMed, SovietRxiv, ChinaRxiv, Europe PMC, bioRxiv, and medRxiv), each degrading gracefully to a skipped source when an API
 key or the network is unavailable, then merges and de-duplicates records by a canonical
-identifier hierarchy (DOI $>$ arXiv ID $>$ Semantic Scholar ID $>$ OpenAlex ID $>$ title
+identifier hierarchy (DOI $>$ PMID $>$ arXiv ID $>$ Semantic Scholar ID $>$ OpenAlex ID $>$ title
 digest) into a retrieved corpus of $N = 2334$ records. Bibliometric analysis
-retains 2234 records; its dated subset contains
-2234 records spanning 2000--2026
+retains 2234 records. Of these, 2234
+have publication years from 2000 to 2026
 (26 years). The analyzed records are classified into a configurable 6-bucket
 subfield taxonomy (Clinical Sleep, Cognition, Pharmacology, Psychiatry, Safety, and Neuroscience); the largest subfield is **Clinical Sleep**
 (63.0\% of the classified corpus). The dated subset grows at a compound annual

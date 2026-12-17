@@ -958,31 +958,24 @@ merged corpus.</p>
 <h2 data-number="4.2" id="canonical-identifier-hierarchy"><span
 class="header-section-number">4.2</span> Canonical Identifier
 Hierarchy</h2>
-<p>Heterogeneous records are reconciled by a <strong>canonical
-identifier hierarchy</strong> — DOI <span
+<p>The pipeline ranks identifiers as DOI <span
+class="math inline">\(&gt;\)</span> PMID <span
 class="math inline">\(&gt;\)</span> arXiv ID <span
 class="math inline">\(&gt;\)</span> Semantic Scholar ID <span
-class="math inline">\(&gt;\)</span> OpenAlex ID <span
-class="math inline">\(&gt;\)</span> a stable digest of the normalized
-title. When two records share a canonical identifier they are merged,
-keeping the version with the most complete metadata (a count of non-None
-optional fields). The DOI is normalized: case-folded, resolver-prefix
-stripped, so the same paper returned by two engines under
-case/format-variant DOIs merges. For this run, 2260 records carry DOIs,
-923 carry OpenAlex IDs, and 1 carry arXiv IDs. The retained
-de-duplicated retrieval corpus holds <span class="math inline">\(N =
-2334\)</span> records. The separate analysis subset contains 2234
-records, of which 2234 have publication years in the observed 2000–2026
-analysis window.</p>
+class="math inline">\(&gt;\)</span> OpenAlex ID, with a stable digest of
+the normalized title as a fallback. It strips DOI resolver prefixes and
+ignores case. For duplicate keys it keeps the record with the largest
+number of populated optional fields. Identifier counts were 2260 for
+DOI, 923 for OpenAlex and 1 for arXiv. Retrieval yielded <span
+class="math inline">\(N = 2334\)</span> unique records. Of the 2234
+records in the analysis subset, 2234 date from 2000 to 2026.</p>
 <h2 data-number="4.3" id="relevance-filtering"><span
 class="header-section-number">4.3</span> Relevance Filtering</h2>
-<p>After de-duplication, a relevance filter drops papers whose title and
-abstract contain none of the configured relevance keywords (modafinil,
-armodafinil, provigil, wakefulness, narcolepsy, cognitive enhancement,
-alertness, sleep deprivation, vigilance, eugeroic). Keywords are matched
-case-insensitively; an empty keyword list is treated as no filter to
-avoid silently wiping the corpus. A year filter then excludes papers
-published before the configured start year (2000).</p>
+<p>After deduplication, we match any keyword (modafinil, armodafinil,
+provigil, wakefulness, narcolepsy, cognitive enhancement, alertness,
+sleep deprivation, vigilance, eugeroic) in titles or abstracts, ignoring
+case. An empty list skips this step. The search applies its configured
+year cutoff. The bibliometric series starts in 2000.</p>
 </main>
 </body>
 </html>

@@ -9,6 +9,7 @@ stays an explicit blocker, even when a glyph font's file hash is available.
 from __future__ import annotations
 
 import argparse
+import base64
 import ctypes
 import hashlib
 import json
@@ -17,6 +18,7 @@ import os
 import platform
 import sys
 import time
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -267,13 +269,71 @@ def _probe_darwin_platform_fonts(request: dict[str, Any], *, deadline: float) ->
     return result
 
 
+_COMPRESSED = "template-native-html-platform-font-zlib-v1"
+_MAX_PROBE_BYTES = 64 * 1024 * 1024
+_PLAIN_BYTES = 1024 * 1024
+
+
+def encode_font_probe(probe: dict[str, Any]) -> str:
+    """Keep small probes readable and larger glyph inventories within the tool budget."""
+    body = json.dumps(probe, sort_keys=True, allow_nan=False).encode("ascii")
+    if len(body) > _MAX_PROBE_BYTES:
+        raise ValueError("source font probe exceeds its decoded byte limit")
+    if len(body) <= _PLAIN_BYTES:
+        return body.decode("ascii")
+    return json.dumps(
+        {
+            "schema_version": _COMPRESSED,
+            "bytes": len(body),
+            "sha256": hashlib.sha256(body).hexdigest(),
+            "data": base64.b64encode(zlib.compress(body)).decode("ascii"),
+        },
+        sort_keys=True,
+    )
+
+
+def decode_font_probe(stdout: str) -> dict[str, Any]:
+    """Decode one exact, bounded JSON object after the transport is authenticated."""
+    from infrastructure.reporting.release_readiness_snapshot import json_object_from_bytes
+
+    packet = json_object_from_bytes(stdout.encode())
+    if packet.get("schema_version") == _COMPRESSED:
+        size = packet.get("bytes")
+        encoded = packet.get("data")
+        if (
+            set(packet) != {"schema_version", "bytes", "sha256", "data"}
+            or type(size) is not int
+            or not _PLAIN_BYTES < size <= _MAX_PROBE_BYTES
+            or not isinstance(encoded, str)
+        ):
+            raise ValueError("malformed source font probe envelope")
+        payload = base64.b64decode(encoded, validate=True)
+        decoder = zlib.decompressobj()
+        try:
+            body = decoder.decompress(payload, size + 1)
+        except zlib.error as exc:
+            raise ValueError("invalid source font probe stream") from exc
+        if (
+            not decoder.eof
+            or decoder.unused_data
+            or decoder.unconsumed_tail
+            or len(body) != size
+            or hashlib.sha256(body).hexdigest() != packet["sha256"]
+        ):
+            raise ValueError("source font probe stream differs from its declared bytes")
+        packet = json_object_from_bytes(body)
+    if packet.get("schema_version") != PROBE_SCHEMA:
+        raise ValueError("unexpected source font probe schema")
+    return packet
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--request", type=Path, required=True)
     parser.add_argument("--deadline", type=float, required=True)
     args = parser.parse_args()
     request = json.loads(read_bytes_confined(args.request.parent, args.request, max_bytes=8 * 1024 * 1024))
-    sys.stdout.write(json.dumps(probe_platform_fonts(request, deadline=args.deadline), sort_keys=True) + "\n")
+    sys.stdout.write(encode_font_probe(probe_platform_fonts(request, deadline=args.deadline)) + "\n")
 
 
 def _probe_source_web_fonts(request: dict[str, Any], *, deadline: float) -> dict[str, Any]:

@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-0-start-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-0-start-->
 ```
 
 # Abstract
@@ -35,7 +35,7 @@ leaving domain claims subject to source-backed review.
 **Keywords:** exoplanet atmospheres, literature review pipeline, systematic-review reporting, multi-phase search, LLM filtering, James Webb Space Telescope, atmospheric composition, transit spectroscopy, bibliometrics, cross-validation
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-0-end-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-0-end-->
 ```
 
 
@@ -45,7 +45,7 @@ leaving domain claims subject to source-backed review.
 
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-1-start-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-1-start-->
 ```
 
 # Introduction
@@ -94,7 +94,7 @@ the manifest and be traceable to the relevant method stage. Missing, stale, or
 misclassified evidence is a release finding, not a value to be filled by hand.
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-1-end-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-1-end-->
 ```
 
 
@@ -104,7 +104,7 @@ misclassified evidence is a release finding, not a value to be filled by hand.
 
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-2-start-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-2-start-->
 ```
 
 # Methods Overview
@@ -161,7 +161,7 @@ subfield taxonomy. `domain_profile.yaml` owns package and gate expectations;
 provenance tier and fixture/synthetic status of manuscript-facing claims.
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-2-end-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-2-end-->
 ```
 
 
@@ -171,7 +171,7 @@ provenance tier and fixture/synthetic status of manuscript-facing claims.
 
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-3-start-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-3-start-->
 ```
 
 # Retrieval and De-duplication
@@ -225,29 +225,24 @@ paper intentionally does not reconstruct source-specific counts from the merged 
 
 ## Canonical Identifier Hierarchy
 
-Heterogeneous records are reconciled by a **canonical identifier hierarchy** —
-DOI $>$ arXiv ID $>$ Semantic Scholar ID $>$ OpenAlex ID $>$ a stable digest of the
-normalized title. When two records share a canonical identifier they are merged, keeping
-the version with the most complete metadata (a count of non-None optional fields). The
-DOI is normalized: case-folded, resolver-prefix stripped, so the same paper returned by
-two engines under case/format-variant DOIs merges. For this run, 80 records
-carry DOIs, 12 carry OpenAlex IDs, and 0 carry arXiv
-IDs. The retrieved fixture contains 80 records. The configured
-phase union retains 46 unique records; the separate bibliometric
-analysis uses 70 records. Its dated temporal subset contains
-70 records published across 2000--2023. These are distinct artifact scopes, rather than interchangeable
-denominators.
+The pipeline ranks identifiers as DOI $>$ PMID $>$ arXiv ID $>$ Semantic Scholar
+ID $>$ OpenAlex ID, with a stable digest of the normalized title as a fallback.
+It strips DOI resolver prefixes and ignores case. For duplicate keys it keeps
+the record with the largest number of populated optional fields. Identifier
+counts were 80 for DOI, 12 for OpenAlex and
+0 for arXiv. The fixture contains 80 records.
+The union of search phases contains 46 unique records. Of the
+70 records in the separate bibliometric analysis,
+70 date from 2000 to 2023.
 
 ## Relevance Filtering
 
-After de-duplication, a relevance filter drops papers whose title and abstract contain
-none of the configured relevance keywords (exoplanet, atmosphere, transit spectroscopy, JWST, molecular detection, atmospheric composition). Keywords are matched
-case-insensitively; an empty keyword list is treated as no filter to avoid silently
-wiping the corpus. A year filter then excludes papers published before the configured
-start year (2000).
+After deduplication, we match any keyword (exoplanet, atmosphere, transit spectroscopy, JWST, molecular detection, atmospheric composition) in titles
+or abstracts, ignoring case. An empty list skips this step. The search applies
+its configured year cutoff. The bibliometric series starts in 2000.
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-3-end-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-3-end-->
 ```
 
 
@@ -257,7 +252,7 @@ start year (2000).
 
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-4-start-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-4-start-->
 ```
 
 # Full Text, Language, and Embeddings
@@ -315,7 +310,7 @@ geography of the literature, and a hierarchical clustering dendrogram
 ((Figure dendrogram)) that reveals the similarity structure of the document collection.
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-4-end-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-4-end-->
 ```
 
 
@@ -325,7 +320,7 @@ geography of the literature, and a hierarchical clustering dendrogram
 
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-5-start-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-5-start-->
 ```
 
 # Bibliometric and Temporal Analysis
@@ -333,7 +328,7 @@ geography of the literature, and a hierarchical clustering dendrogram
 Descriptive statistics summarize the corpus along every available axis: counts by year,
 venue, and author; citation-count distributions; and author productivity. Temporal
 analysis fits the publication time series, reporting a compound annual growth rate of
-6.76\% across 2000--2023 (a span of 23 years), with
+6.76\% from 2000 to 2023 (23 years), with
 a mean year-over-year growth rate of 38.9\% and a doubling time of
 2.1 years. The peak publication year is 2023 with
 9 records.
@@ -348,8 +343,9 @@ $$
 
 where $N_{\text{start}}$ is the publication count in the first year (2000) and $N_{\text{end}}$
 is the count in the last year (2023). The mean year-over-year growth rate
-$\bar{g}$ is the arithmetic mean of annual ratios. The doubling time is
-$t_d = \ln(2) / \ln(1 + \text{CAGR})$. These metrics are stored in `temporal_analysis.json`
+$\bar{g}$ averages the relative changes between successive annual counts.
+When this mean is positive, the estimated doubling time is
+$t_d = \ln(2) / \ln(1 + \bar{g})$. These metrics are stored in `temporal_analysis.json`
 and injected into the manuscript at render time.
 
 ## Subfield Classification
@@ -373,7 +369,7 @@ systematic-review practice [@page2021prisma], with every figure and statistic tr
 a committed artifact.
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-5-end-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-5-end-->
 ```
 
 
@@ -383,7 +379,7 @@ a committed artifact.
 
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-6-start-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-6-start-->
 ```
 
 # Optional Knowledge-Graph Layer
@@ -436,7 +432,7 @@ scope, come from configuration and are reported regardless of whether scoring ha
 The hypotheses explored in this instance are: H1 JWST Atmospheric Characterization; H2 Molecular Diversity Detection; H3 Cross-Method Consistency; H4 Theoretical-Observational Agreement.
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-6-end-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-6-end-->
 ```
 
 
@@ -446,7 +442,7 @@ The hypotheses explored in this instance are: H1 JWST Atmospheric Characterizati
 
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-7-start-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-7-start-->
 ```
 
 # Visualization and Manuscript Injection
@@ -499,7 +495,7 @@ artifacts, including:
 7. `hypothesis_scores.json`: per-hypothesis evidence scores
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-7-end-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-7-end-->
 ```
 
 
@@ -509,7 +505,7 @@ artifacts, including:
 
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-8-start-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-8-start-->
 ```
 
 # Multi-Phase Search Strategy and Results
@@ -568,8 +564,8 @@ instrumental capability or scientific findings requires live, source-backed revi
 
 ### Phase 3: Molecular Detection Studies
 
-**Objective:** Identify papers focused on detecting and analyzing specific
-atmospheric molecules (H₂O, CO₂, CH₄, H₂S, Na, K) in the configured domain.
+Our **objective** was to find studies that detect or analyze water vapor, carbon
+dioxide, methane, hydrogen sulfide, sodium or potassium in exoplanet atmospheres.
 
 **Queries:**
 1. `"water vapor" AND "exoplanet" AND ("detection" OR "abundance")`
@@ -604,9 +600,9 @@ connection statistic for the retained corpus; it does not establish methodologic
 coherence across the field.
 
 ### Combined Corpus
-The deduplicated combined phase corpus contains 46 unique papers spanning
-2000--2023 (23 years). It provides a multi-phase
-description of the retained retrieval slice, not a field-wide account.
+Combining the phases and removing duplicates left 46 papers.
+The separate bibliometric series covers 2000 to 2023
+(23 years). Each count describes its own sample.
 
 ## LLM-Based Content Filtering
 
@@ -628,7 +624,7 @@ they use a local Ollama LLM instance for cost-effective, privacy-preserving
 content classification.
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-8-end-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-8-end-->
 ```
 
 
@@ -638,7 +634,7 @@ content classification.
 
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-9-start-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-9-start-->
 ```
 
 # Results: Hypotheses and Evidence
@@ -676,7 +672,7 @@ claim ledger, source tier, freshness, and domain review. A fixture run can test 
 phase linkage, and serializer behavior, but cannot establish any of these hypotheses.
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-9-end-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-9-end-->
 ```
 
 
@@ -686,15 +682,15 @@ phase linkage, and serializer behavior, but cannot establish any of these hypoth
 
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-10-start-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-10-start-->
 ```
 
 # Results: Field Overview
 
 The bibliometric analysis corpus for **Exoplanet Atmospheres** contains
-$N = 70$ records. Its dated temporal subset contains
-70 records spanning 2000--2023 (23 years). Publication volume
-grows at a compound annual rate of 6.76\% (mean year-over-year growth
+$N = 70$ records. Of these, 70 have
+publication years from 2000 to 2023 (23 years).
+Publication volume grows at a compound annual rate of 6.76\% (mean year-over-year growth
 38.9\%, doubling time 2.1 years), peaking in 2023
 with 9 records that year. The growth curve is a first-order descriptive
 summary of this analyzed corpus; it is not a field-wide estimate of research activity.
@@ -709,10 +705,9 @@ coverage below use the retrieved fixture.
 
 ## RQ1: Field Size and Growth
 
-The temporal analysis describes a retained literature slice spanning 23
-years. The compound annual growth rate of 6.76\% implies a corpus doubling time
-of approximately 2.1 years under the configured retrieval and indexing
-conditions. The peak year 2023 contains 9 retained records;
+Across 23 years, the compound annual growth rate was 6.76\%.
+The arithmetic mean of annual growth rates implies a doubling time of
+2.1 years under the configured retrieval and indexing conditions. The peak year 2023 contains 9 retained records;
 that count may reflect both publication activity and delays or differences in source
 indexing, so it should not be interpreted as a causal trend without a live coverage audit.
 
@@ -830,7 +825,7 @@ the retained corpus and should not be generalized to citation behavior in the fi
 ![Author productivity for Exoplanet Atmospheres. The horizontal bar chart shows authors with the most retained records; names and counts depend on source coverage and deduplication.](../output/figures/author_productivity.png "Author Productivity"){#fig:author_productivity}
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-10-end-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-10-end-->
 ```
 
 
@@ -840,7 +835,7 @@ the retained corpus and should not be generalized to citation behavior in the fi
 
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-11-start-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-11-start-->
 ```
 
 # Results: Subfield Structure
@@ -870,7 +865,7 @@ synthetic in the evidence registry.
 | Theoretical Modeling | 10 | 14.3% |
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-11-end-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-11-end-->
 ```
 
 
@@ -880,7 +875,7 @@ synthetic in the evidence registry.
 
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-12-start-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-12-start-->
 ```
 
 # Results: Language, Topics, and Embeddings
@@ -1006,7 +1001,7 @@ These embeddings support semantic retrieval over the corpus and the visual map o
 literature's topical geography.
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-12-end-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-12-end-->
 ```
 
 
@@ -1016,7 +1011,7 @@ literature's topical geography.
 
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-13-start-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-13-start-->
 ```
 
 # Results: Citation Network
@@ -1122,7 +1117,7 @@ not by itself establish that the paper is a review or methodological bridge in t
 scientific field. Source-type and content review are required for that interpretation.
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-13-end-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-13-end-->
 ```
 
 
@@ -1132,7 +1127,7 @@ scientific field. Source-type and content review are required for that interpret
 
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-14-start-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-14-start-->
 ```
 
 # Results: Reproducibility Assessment
@@ -1177,7 +1172,7 @@ reported separately in Table 8 precisely so a low composite score can be diagnos
 rather than treated as a single undifferentiated verdict.
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-14-end-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-14-end-->
 ```
 
 
@@ -1187,7 +1182,7 @@ rather than treated as a single undifferentiated verdict.
 
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-15-start-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-15-start-->
 ```
 
 # Multi-Phase Results and Cross-Phase Analysis
@@ -1211,10 +1206,10 @@ that the phase is exhaustive or that any instrument caused a change in the field
 
 ### Molecular Detection Phase (Phase 3)
 
-Phase 3 retained 29 records under five configured molecule-oriented
-query groups: H₂O, CO₂, CH₄, H₂S, and Na/K. The query groups operationalize the review
-question; they do not assert that these are the most commonly detected species or that
-the fixture establishes a scientific trend.
+Phase 3 retained 29 records across five search groups. Four
+targeted water vapor, carbon dioxide, methane and hydrogen sulfide individually.
+The fifth covered sodium and potassium together. These fixture counts describe
+the search design. They cannot establish detection frequencies or trends.
 
 ## Knowledge Graph Results
 
@@ -1250,7 +1245,7 @@ transparency of each paper, evaluating source data availability, method
 documentation, experimental reproducibility, and output accessibility.
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-15-end-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-15-end-->
 ```
 
 
@@ -1260,7 +1255,7 @@ documentation, experimental reproducibility, and output accessibility.
 
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-16-start-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-16-start-->
 ```
 
 # Discussion
@@ -1303,7 +1298,7 @@ These limitations are represented as method-stage and review-required findings s
 publication decision can distinguish deterministic failures from editorial judgment.
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-16-end-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-16-end-->
 ```
 
 
@@ -1313,7 +1308,7 @@ publication decision can distinguish deterministic failures from editorial judgm
 
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-17-start-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-17-start-->
 ```
 
 # Conclusion
@@ -1338,7 +1333,7 @@ repository’s canonical normalized-diff rules. Any unexplained difference is a 
 finding. No generated output should be edited by hand.
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-17-end-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-17-end-->
 ```
 
 
@@ -1348,7 +1343,7 @@ finding. No generated output should be edited by hand.
 
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-18-start-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-18-start-->
 ```
 
 # Appendix A: Tooling and Reproduction
@@ -1455,7 +1450,7 @@ consumer contracts verify phase-aware integration. Installed acceptance binds
 the genuine provider wheel separately from Advanced's project wheel.
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-18-end-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-18-end-->
 ```
 
 
@@ -1465,7 +1460,7 @@ the genuine provider wheel separately from Advanced's project wheel.
 
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-19-start-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-19-start-->
 ```
 
 # Appendix B: Technical Notes
@@ -1525,9 +1520,10 @@ $$
 $$
 
 where $N_{\text{start}}$ and $N_{\text{end}}$ are the publication counts in the first and
-last years of the corpus, respectively. The doubling time is
-$t_d = \ln(2) / \ln(1 + \text{CAGR})$. For this run: CAGR = 6.76\%, doubling time
-= 2.1 years.
+last years of the analysis, respectively. The compound annual growth rate is
+6.76\%. To estimate doubling time, the pipeline uses the arithmetic
+mean of annual growth rates $\bar{g}$. For a positive mean, the estimate is
+$t_d = \ln(2) / \ln(1 + \bar{g})$, or 2.1 years in this run.
 
 ## Configuration Surface
 
@@ -1557,7 +1553,7 @@ Intermediate and final outputs live under `output/` and are disposable and regen
 | `fulltext_assessment.json` | 06 | Abstract/OA/PDF coverage report |
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-19-end-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-19-end-->
 ```
 
 
@@ -1567,7 +1563,7 @@ Intermediate and final outputs live under `output/` and are disposable and regen
 
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-20-start-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-20-start-->
 ```
 
 # Appendix C: Accessibility and Provenance
@@ -1622,7 +1618,7 @@ fixture-derived numbers as empirical findings about exoplanet atmospheres. Live 
 require a real retrieval run with regenerated artifacts and source-level provenance.
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-20-end-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-20-end-->
 ```
 
 
@@ -1632,7 +1628,7 @@ require a real retrieval run with regenerated artifacts and source-level provena
 
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-21-start-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-21-start-->
 ```
 
 # Glossary
@@ -1640,7 +1636,7 @@ require a real retrieval run with regenerated artifacts and source-level provena
 | Term | Meaning |
 | --- | --- |
 | **Record / Paper** | A single bibliographic entry with metadata and identifiers. |
-| **Canonical identifier** | The highest-priority available ID (DOI $>$ arXiv $>$ Semantic Scholar $>$ OpenAlex $>$ title digest) used for de-duplication and citation resolution. |
+| **Canonical identifier** | The highest-priority available ID (DOI $>$ PMID $>$ arXiv $>$ Semantic Scholar $>$ OpenAlex $>$ title digest) used for de-duplication and citation resolution. |
 | **Engine** | An independent literature source adapter (arXiv, OpenAlex, Semantic Scholar, and Crossref) with a uniform search interface and graceful skip-on-failure. |
 | **Subfield** | One of the 4 configurable keyword-defined buckets (Observational Methods, Atmospheric Molecules, Jwst Instruments, and Theoretical Modeling) into which records are classified. |
 | **Topic** | A latent theme from non-negative matrix factorization over the TF-IDF representation. |
@@ -1652,7 +1648,7 @@ require a real retrieval run with regenerated artifacts and source-level provena
 | **Living literature review** | A synthesis that can be re-executed as the field evolves, with every number regenerable. |
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-21-end-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-21-end-->
 ```
 
 
@@ -1662,7 +1658,7 @@ require a real retrieval run with regenerated artifacts and source-level provena
 
 
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-22-start-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-22-start-->
 ```
 
 # References
@@ -1676,16 +1672,6 @@ Pandoc's `--natbib` flag injects `\usepackage{natbib}` and
 
 \bibliography{references}
 
-<!--
-References management notes:
-
-* Entries are maintained in `references.bib` (BibTeX format).
-* Each entry must include `title`, `author` (or `editor`), and `year`.
-* DOIs are preferred over URLs where available.
-* When adding a new citation, run the integrity sweep documented in `AGENTS.md`
-  to confirm a 1:1 match between cited keys and bibliography entries.
--->
-
 ```{=html}
-<!--template-web-source-d4e2853765ee172764eea0e8b59e81ce7fc968491b5389add85046ee5c30e4ca-22-end-->
+<!--template-web-source-4816248c9ed79b236f1e70c88f27b3010310c96ed2f19520daae3e2552309094-22-end-->
 ```

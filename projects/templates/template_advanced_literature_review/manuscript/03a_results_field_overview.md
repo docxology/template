@@ -1,9 +1,9 @@
 # Results: Field Overview
 
 The bibliometric analysis corpus for **{{SEARCH_TERM_TITLE}}** contains
-$N = {{ANALYZED_CORPUS_SIZE}}$ records. Its dated temporal subset contains
-{{TEMPORAL_TOTAL_PAPERS}} records spanning {{YEAR_START}}--{{YEAR_END}} ({{YEAR_SPAN}} years). Publication volume
-grows at a compound annual rate of {{CAGR_PCT}}\% (mean year-over-year growth
+$N = {{ANALYZED_CORPUS_SIZE}}$ records. Of these, {{TEMPORAL_TOTAL_PAPERS}} have
+publication years from {{YEAR_START}} to {{YEAR_END}} ({{YEAR_SPAN}} years).
+Publication volume grows at a compound annual rate of {{CAGR_PCT}}\% (mean year-over-year growth
 {{MEAN_YOY_GROWTH_PCT}}\%, doubling time {{DOUBLING_TIME}} years), peaking in {{PEAK_YEAR}}
 with {{PEAK_YEAR_PUBS}} records that year. The growth curve is a first-order descriptive
 summary of this analyzed corpus; it is not a field-wide estimate of research activity.
@@ -18,10 +18,9 @@ coverage below use the retrieved fixture.
 
 ## RQ1: Field Size and Growth
 
-The temporal analysis describes a retained literature slice spanning {{YEAR_SPAN}}
-years. The compound annual growth rate of {{CAGR_PCT}}\% implies a corpus doubling time
-of approximately {{DOUBLING_TIME}} years under the configured retrieval and indexing
-conditions. The peak year {{PEAK_YEAR}} contains {{PEAK_YEAR_PUBS}} retained records;
+Across {{YEAR_SPAN}} years, the compound annual growth rate was {{CAGR_PCT}}\%.
+The arithmetic mean of annual growth rates implies a doubling time of
+{{DOUBLING_TIME}} years under the configured retrieval and indexing conditions. The peak year {{PEAK_YEAR}} contains {{PEAK_YEAR_PUBS}} retained records;
 that count may reflect both publication activity and delays or differences in source
 indexing, so it should not be interpreted as a causal trend without a live coverage audit.
 

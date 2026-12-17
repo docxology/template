@@ -49,22 +49,17 @@ paper intentionally does not reconstruct source-specific counts from the merged 
 
 ## Canonical Identifier Hierarchy
 
-Heterogeneous records are reconciled by a **canonical identifier hierarchy** —
-DOI $>$ arXiv ID $>$ Semantic Scholar ID $>$ OpenAlex ID $>$ a stable digest of the
-normalized title. When two records share a canonical identifier they are merged, keeping
-the version with the most complete metadata (a count of non-None optional fields). The
-DOI is normalized: case-folded, resolver-prefix stripped, so the same paper returned by
-two engines under case/format-variant DOIs merges. For this run, {{DOI_COUNT}} records
-carry DOIs, {{OPENALEX_ID_COUNT}} carry OpenAlex IDs, and {{ARXIV_ID_COUNT}} carry arXiv
-IDs. The retained de-duplicated retrieval corpus holds $N = {{CORPUS_SIZE}}$ records.
-The separate analysis subset contains {{ANALYZED_CORPUS_SIZE}} records, of which
-{{TEMPORAL_TOTAL_PAPERS}} have publication years in the observed
-{{YEAR_START}}--{{YEAR_END}} analysis window.
+The pipeline ranks identifiers as DOI $>$ PMID $>$ arXiv ID $>$ Semantic Scholar
+ID $>$ OpenAlex ID, with a stable digest of the normalized title as a fallback.
+It strips DOI resolver prefixes and ignores case. For duplicate keys it keeps
+the record with the largest number of populated optional fields. Identifier
+counts were {{DOI_COUNT}} for DOI, {{OPENALEX_ID_COUNT}} for OpenAlex and
+{{ARXIV_ID_COUNT}} for arXiv. Retrieval yielded $N = {{CORPUS_SIZE}}$ unique records. Of the
+{{ANALYZED_CORPUS_SIZE}} records in the analysis subset, {{TEMPORAL_TOTAL_PAPERS}}
+date from {{YEAR_START}} to {{YEAR_END}}.
 
 ## Relevance Filtering
 
-After de-duplication, a relevance filter drops papers whose title and abstract contain
-none of the configured relevance keywords ({{KEYWORDS_RELEVANCE}}). Keywords are matched
-case-insensitively; an empty keyword list is treated as no filter to avoid silently
-wiping the corpus. A year filter then excludes papers published before the configured
-start year ({{YEAR_START}}).
+After deduplication, we match any keyword ({{KEYWORDS_RELEVANCE}}) in titles
+or abstracts, ignoring case. An empty list skips this step. The search applies
+its configured year cutoff. The bibliometric series starts in {{YEAR_START}}.

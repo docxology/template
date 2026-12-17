@@ -323,11 +323,13 @@ def office_current_reader_context(
         if selection is not None:
             mermaid = current_source_mermaid_runtime_admission()
             if mermaid is None:
+                runtime_directory = directory / "mermaid-runtime"
+                create_private_native_directory(root, runtime_directory)
                 mermaid = admit_source_mermaid_selection(
                     selection.mermaid,
                     operation.source,
                     deadline=deadline,
-                    directory=directory / "mermaid-runtime",
+                    directory=runtime_directory,
                     env=env,
                 )
                 stack.enter_context(

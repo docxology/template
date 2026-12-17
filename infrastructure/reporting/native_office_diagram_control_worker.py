@@ -14,6 +14,7 @@ from infrastructure.project.public_acceptance_evidence import write_json
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_format_acceptance_contracts import (
     NativeArtifact,
+    create_private_native_directory,
     native_artifact_contract,
     native_deadline_guard,
 )
@@ -149,12 +150,14 @@ def main() -> int:
                 if any(not isinstance(item, Path) for item in nominations):
                     raise ValueError("Office Source11 requires independently command-pinned actual runtime nominations")
                 selection = NativeMermaidSelection(*nominations)
+                runtime_directory = directory / "source-mermaid-runtime"
+                create_private_native_directory(root, runtime_directory)
                 mermaid_runtime = readmit_source_mermaid_selection(
                     value["mermaid_selection"],
                     selection,
                     context,
                     deadline=args.deadline,
-                    directory=directory / "source-mermaid-runtime",
+                    directory=runtime_directory,
                     env=dict(os.environ),
                 )
                 runtime_scope.enter_context(

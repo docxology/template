@@ -8,13 +8,3 @@ Pandoc's `--natbib` flag injects `\usepackage{natbib}` and
 `preamble.md`.
 
 \bibliography{references}
-
-<!--
-References management notes:
-
-* Entries are maintained in `references.bib` (BibTeX format).
-* Each entry must include `title`, `author` (or `editor`), and `year`.
-* DOIs are preferred over URLs where available.
-* When adding a new citation, run the integrity sweep documented in `AGENTS.md`
-  to confirm a 1:1 match between cited keys and bibliography entries.
--->

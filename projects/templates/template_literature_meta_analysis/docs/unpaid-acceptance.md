@@ -30,9 +30,12 @@ statistics; required analysis outputs must be present and finite JSON. Undefined
 network assortativity is `null`, not a measured zero. A small biased sample and
 missing citation edges cannot establish bibliometric conclusions.
 
-One retrieved article must supply substantial exact-DOI full text. Publisher PDFs
-require an active deposited license matching their content version. Europe PMC
-XML must carry the selected DOI and embedded CC-BY-4.0 rights. Raw source bytes,
+One retrieved article must supply substantial full text matching its DOI. For
+each candidate, the producer tries NCBI PMC Open Archives, then Europe PMC,
+then eligible publisher PDFs. The NCBI converter, archive header and JATS
+metadata must agree on the article identity. Both archives require the selected
+DOI and embedded CC-BY-4.0 rights. Publisher PDFs require an active deposited
+license matching their content version. Raw source bytes,
 extraction bytes, and license evidence are retained; missing rights/full text is
 blocked and malformed responding content fails. No abstract substitutes for full
 text.

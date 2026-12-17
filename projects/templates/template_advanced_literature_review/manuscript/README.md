@@ -62,9 +62,12 @@ Output goes to `output/manuscript/`. Source files in `manuscript/` are never ove
 
 ## Adding New Citations
 
-1. Add a BibTeX entry to `references.bib`
-2. Use `\citep{key}` or `\citet{key}` in the relevant `.md` section
-3. The build system resolves citations via the `references.bib` file during PDF rendering
+1. Add a BibTeX entry to `references.bib` with a `title`, an `author` or `editor`,
+   and a `year`. Prefer a DOI when both a DOI and a URL are available.
+2. Cite the key in the relevant Markdown section using `\citep{key}` or `\citet{key}`.
+3. After each addition, run the citation integrity check. Verify that every cited
+   key has exactly one bibliography entry and every entry is cited. Render the
+   PDF and check that citations resolve.
 
 ---
 

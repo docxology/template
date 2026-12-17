@@ -19,10 +19,10 @@ that the phase is exhaustive or that any instrument caused a change in the field
 
 ### Molecular Detection Phase (Phase 3)
 
-Phase 3 retained {{PHASE_3_PAPERS}} records under five configured molecule-oriented
-query groups: H₂O, CO₂, CH₄, H₂S, and Na/K. The query groups operationalize the review
-question; they do not assert that these are the most commonly detected species or that
-the fixture establishes a scientific trend.
+Phase 3 retained {{PHASE_3_PAPERS}} records across five search groups. Four
+targeted water vapor, carbon dioxide, methane and hydrogen sulfide individually.
+The fifth covered sodium and potassium together. These fixture counts describe
+the search design. They cannot establish detection frequencies or trends.
 
 ## Knowledge Graph Results
 
