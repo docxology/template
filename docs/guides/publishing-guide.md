@@ -304,9 +304,10 @@ published and you need to decide whether to publish a new version.
 
 ### Root `docxology/template` release
 
-The root repository is the software publication for the framework itself. It
-uses the Zenodo concept DOI `10.5281/zenodo.19139090`; each GitHub release
-should produce or point at a Zenodo software version under that concept DOI.
+Zenodo groups the framework's [software releases](https://doi.org/10.5281/zenodo.16903351)
+under concept DOI `10.5281/zenodo.16903351`. Each archived release has its own
+version DOI. For example, [v5.0.0](https://doi.org/10.5281/zenodo.23955189)
+links to its matching GitHub tag.
 
 1. Check what changed since the last release tag:
 
@@ -330,8 +331,9 @@ should produce or point at a Zenodo software version under that concept DOI.
    uv run python scripts/audit/check_tracked_generated_artifacts.py
    ```
 
-   `pyproject.toml` and root `CITATION.cff` should name the release version;
-   `CITATION.cff` keeps the concept DOI, not a version DOI.
+   Match the software version in `pyproject.toml` and root `CITATION.cff`.
+   Keep the [paper's version DOI](https://doi.org/10.5281/zenodo.19139090)
+   for the preferred article citation in `CITATION.cff`.
 
 4. Follow the [release boundary](../maintenance/release-boundary.md).
    For 5.3.0, freeze the final source and outputs, require `CI Gate` on the

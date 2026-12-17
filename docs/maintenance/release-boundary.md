@@ -262,8 +262,9 @@ before the final Source freeze. The command creates no tag, release or acceptanc
    cannot substitute for this tuple.
 5. Verify the public release, downloaded asset hashes, publication identities,
    licenses and URLs. Check that Zenodo archived the same version and tag
-   under the existing software record. Confirm the version DOI resolves to
-   that record before reporting archival or refreshing publication records.
+   under [software concept DOI 10.5281/zenodo.16903351](https://doi.org/10.5281/zenodo.16903351).
+   Confirm the new version DOI resolves to the record for that tag before
+   reporting archival or refreshing publication records.
 
 Final changelog metadata describes the intended release. It cannot prove that a
 tag, release or external publication exists. No release, tag, or external
