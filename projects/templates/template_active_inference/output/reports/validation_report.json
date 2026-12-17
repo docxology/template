@@ -282,7 +282,7 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-17T09:12:05Z",
+  "timestamp": "2026-12-17T12:37:02Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
@@ -424,7 +424,7 @@
       },
       "stage": {
         "file_count": 1799,
-        "sha256": "58ef5387bb1a8767f92664343e7fef2eeea52b4593d8f52ac72281e2932065f7"
+        "sha256": "7ce3f82fbb37f2d78eeef13c11f7b67c295a8da84bd4a6d06618b8ab8ad2af17"
       }
     },
     "project": "templates/template_active_inference",
