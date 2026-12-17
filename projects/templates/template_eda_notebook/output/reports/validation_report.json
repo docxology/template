@@ -250,11 +250,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-17T06:30:48Z",
+  "timestamp": "2026-12-17T08:15:04Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "39095732160530c955bbf5b719d892456347b810974df4839d91ba86fdd7d2b1",
+      "sha256": "bf1d5517ce1698ef7489571a3cce015a0b51e4d04f233374e5a46fa92e443c67",
       "size_bytes": 11175
     },
     "combined_manuscript": {
@@ -330,7 +330,7 @@
       },
       "output": {
         "file_count": 34,
-        "sha256": "7ba7909414d47f3656807630c5de746bd5c83ff77cec338235d2862d3186511a"
+        "sha256": "1b283dff43ff83849edfd2faa63da481d3c5e598a64236759db1215b75651a02"
       },
       "source": {
         "file_count": 39,
@@ -338,7 +338,7 @@
       },
       "stage": {
         "file_count": 1799,
-        "sha256": "af585f72cd95f2df81db2568a60612cf6b40201038d59c43bf58414d5ff59796"
+        "sha256": "58ef5387bb1a8767f92664343e7fef2eeea52b4593d8f52ac72281e2932065f7"
       }
     },
     "project": "templates/template_eda_notebook",
