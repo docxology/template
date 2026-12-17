@@ -9,8 +9,8 @@ engines ({{ENGINE_LIST}}), each degrading gracefully to a skipped source when an
 key or the network is unavailable, then merges and de-duplicates records by a canonical
 identifier hierarchy (DOI $>$ arXiv ID $>$ Semantic Scholar ID $>$ OpenAlex ID $>$ title
 digest) into a retrieved corpus of $N = {{CORPUS_SIZE}}$ records. Bibliometric analysis
-retains {{ANALYZED_CORPUS_SIZE}} records; its dated subset contains
-{{TEMPORAL_TOTAL_PAPERS}} records spanning {{YEAR_START}}--{{YEAR_END}}
+retains {{ANALYZED_CORPUS_SIZE}} records. Of these, {{TEMPORAL_TOTAL_PAPERS}}
+have publication dates from {{YEAR_START}} to {{YEAR_END}}
 ({{YEAR_SPAN}} years). The analyzed records are classified into a configurable {{N_SUBFIELDS}}-bucket
 subfield taxonomy ({{SUBFIELD_LIST}}); the largest subfield is **{{TOP_SUBFIELD}}**
 ({{TOP_SUBFIELD_PCT}}\% of the classified corpus). The dated subset grows at a compound annual

@@ -1,9 +1,9 @@
 # Results: Field Overview
 
 The bibliometric analysis corpus for **{{SEARCH_TERM_TITLE}}** contains
-$N = {{ANALYZED_CORPUS_SIZE}}$ records. Its dated temporal subset contains
-{{TEMPORAL_TOTAL_PAPERS}} records spanning {{YEAR_START}}--{{YEAR_END}} ({{YEAR_SPAN}} years). Publication volume
-grows at a compound annual rate of {{CAGR_PCT}}\% (mean year-over-year growth
+$N = {{ANALYZED_CORPUS_SIZE}}$ records. Of these, {{TEMPORAL_TOTAL_PAPERS}} have
+publication dates from {{YEAR_START}} to {{YEAR_END}} ({{YEAR_SPAN}} years).
+Publication volume grows at a compound annual rate of {{CAGR_PCT}}\% (mean year-over-year growth
 {{MEAN_YOY_GROWTH_PCT}}\%, doubling time {{DOUBLING_TIME}} years), peaking in {{PEAK_YEAR}}
 with {{PEAK_YEAR_PUBS}} records that year. The growth curve is a first-order descriptive
 summary of this analyzed corpus; it is not a field-wide estimate of research activity.
