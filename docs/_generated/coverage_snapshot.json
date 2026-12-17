@@ -3,7 +3,7 @@
   "projects": {
     "template_active_inference": {
       "coverage_pct": "91.14 %",
-      "source_hash": "eea3935f21de3174928b1efb90a1e374ea0a9a494420793b294ca6eea6f957cd"
+      "source_hash": "d0a0c5011eb6a8cc070488866547cdaea4fbb0b26f5e1ce89e3d9e41923807be"
     },
     "template_advanced_literature_review": {
       "coverage_pct": "94.31 %",
@@ -103,7 +103,7 @@
     }
   },
   "schema_version": 5,
-  "source_commit": "4d5f834a99ed7b619fdbdd29d7f7932346112681",
+  "source_commit": "da734625373959277e20d027717a20fc77595661",
   "source_inventory_mode": "tracked-and-nonignored-coverage-inputs-v3",
   "source_tree_identity": {
     "algorithm": "sha256",
@@ -111,12 +111,12 @@
     "measurement_support": {
       "template_active_inference": {
         "algorithm": "sha256",
-        "digest": "9f0125573a2a20becc6ffbd170d71c1511056ee4e0a0b50e9a05b5f7e469dc97",
+        "digest": "d15072e99cde3e71caf84bdb485bf8c446174adf23f531b01aa50bff6496bec1",
         "entries": [
           {
             "identity": "sha256",
             "path": "AGENTS.md",
-            "sha256": "c43e312e014052c3de347de10d1ba950a92348e413f4f707956b1edd05facb7b",
+            "sha256": "b1777b0fecb5bcfb6b05d962166f853fa9cf43b3a7254674edec2c93a104dfff",
             "type": "file"
           },
           {
@@ -145,7 +145,7 @@
           {
             "identity": "sha256",
             "path": "docs/guides/publishing-guide.md",
-            "sha256": "6c18d3636a74e840b61ca01aa951d547c18496555d74cf37fcf1e531daca036f",
+            "sha256": "3457a392ea261c482b9f618f40190057eeb9c5fd2120ac0aafa8647a7a0479a4",
             "type": "file"
           },
           {
@@ -175,13 +175,13 @@
           {
             "identity": "sha256",
             "path": "docs/development/ci.md",
-            "sha256": "1f95d8d69fdd27e73ff3d643b2515cac19d6d6236647ad7560adb6de46068e6f",
+            "sha256": "f1aadbf90eb5906ed367c164520ca0b0653059466abac909dddf1f900e2b5160",
             "type": "file"
           },
           {
             "identity": "sha256",
             "path": "docs/development/public-runtime-matrix.md",
-            "sha256": "64c82b8274ed8a38d277d2367c5c58c9f2e28ef962ebf4614f3fe6d8589bab14",
+            "sha256": "00ea4853cd9b854e04c47c4010fc5a997ee4860bafe0e808127fbd883516e5ea",
             "type": "file"
           },
           {
@@ -205,7 +205,7 @@
       }
     },
     "projects": {
-      "template_active_inference": "eea3935f21de3174928b1efb90a1e374ea0a9a494420793b294ca6eea6f957cd",
+      "template_active_inference": "d0a0c5011eb6a8cc070488866547cdaea4fbb0b26f5e1ce89e3d9e41923807be",
       "template_advanced_literature_review": "3cd0b83ec243fad3faad115e1f2eac7c72caf8b2af03a73687a670a8cc48513c",
       "template_autopoiesis": "83ba261ea5aa979d7936e89028224d7f8b841f35025aed4745b8206dd36a2cc2",
       "template_autoresearch_project": "7e2667e772b4e35290c7db2b1bf15896e1b2155135a218ff06ce68f283f3174e",
