@@ -32231,11 +32231,11 @@
     },
     {
       "path": "tests/infra_tests/reporting/test_native_worker_failure_prefix.py",
-      "source_sha256": "528f211b0b0d3eb8e05dea7fa3525ab5471383b947806767d8b0b137337f6c36",
+      "source_sha256": "044a185dbf6f442828f7d8220e0ccbb13f3046ce0be2a1111913c28c4ec0002b",
       "families": [
         "tests/infra_tests/reporting/test_native_worker_failure_prefix.py::test_genuine_failed_stage_prefix_and_changed_capture_preserve_primary_closing_diagnostics"
       ],
-      "family_observations_sha256": "c300969b6348dbdd410bfc31843ecf5e80209241e818f4a97e23697df7a5a7c3",
+      "family_observations_sha256": "50b194cbe8d726c25b5256fdf666dfe2934fad79b2341a9da8c68552d948ba9e",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -32245,7 +32245,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/reporting/test_native_worker_failure_prefix.py",
-          "source_sha256": "528f211b0b0d3eb8e05dea7fa3525ab5471383b947806767d8b0b137337f6c36"
+          "source_sha256": "044a185dbf6f442828f7d8220e0ccbb13f3046ce0be2a1111913c28c4ec0002b"
         }
       ]
     },
