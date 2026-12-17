@@ -55,7 +55,7 @@ editor:
 | Tool | Returns |
 | --- | --- |
 | `list_operations` | the operation catalog |
-| `describe_pipeline` | the pipeline stage contract (`core_only` arg) |
+| `describe_pipeline` | the pipeline stage contract for the optional `mode`, `view` and `project` selectors |
 | `list_skills` | discovered `SKILL.md` descriptors |
 | `invoke_cli` | runs a **registered** `infrastructure.*` CLI; returns `{exit_code, stdout, stderr}` |
 
