@@ -369,3 +369,183 @@ def test_candidate_revalidates_hosted_api_before_admitting_portable_origin(tmp_p
             run_metadata=run_path,
             artifact_metadata=artifact_path,
         )
+
+
+def test_sdk_acceptance_requires_current_main_attempt() -> None:
+    run, artifact = _hosted()
+    run.update(event="workflow_dispatch", head_branch="main", run_attempt=2)
+    artifact.update(name="sdk-release-acceptance-123-2", size_in_bytes=412000000)
+    selection = dict(repository="docxology/template", revision="a" * 40, run_id="123", artifact_id="789")
+    validate_hosted_handoff(run, artifact, **selection, sdk=True)
+    with pytest.raises(ValueError):
+        validate_hosted_handoff(run, artifact, **selection)
+    for change in (
+        dict(event="push"),
+        dict(head_branch="topic"),
+        dict(run_attempt=1),
+        dict(run_attempt=True),
+        dict(head_repository={"id": 654, "full_name": "fork/template"}),
+        dict(conclusion="failure"),
+    ):
+        with pytest.raises(ValueError):
+            validate_hosted_handoff({**run, **change}, artifact, **selection, sdk=True)
+    for change in (dict(name=ARTIFACT_NAME), dict(expired=True), dict(size_in_bytes=1024**3 + 1), dict(id=456)):
+        with pytest.raises(ValueError):
+            validate_hosted_handoff(run, {**artifact, **change}, **selection, sdk=True)
+
+
+def test_sdk_ci_gate_requires_exact_main_push() -> None:
+    from infrastructure.publishing.sdk_release import verify_ci
+
+    run, _ = _hosted()
+    run.update(event="push", head_branch="main", path=".github/workflows/ci.yml", run_attempt=2)
+    job = dict(
+        name="CI Gate", id=789, run_id=123, run_attempt=2, head_sha="a" * 40, status="completed", conclusion="success"
+    )
+
+    def check(selected, *jobs):
+        return verify_ci(
+            selected,
+            dict(jobs=list(jobs), total_count=len(jobs)),
+            repository="docxology/template",
+            revision="a" * 40,
+            run_id=123,
+        )
+
+    assert check(run, job) == {"run": 123, "attempt": 2, "job": 789}
+    for field, value in (
+        ("event", "workflow_dispatch"),
+        ("head_branch", "topic"),
+        ("path", "other.yml"),
+        ("head_sha", "b" * 40),
+        ("id", 111),
+    ):
+        with pytest.raises(ValueError):
+            check({**run, field: value}, job)
+    for jobs in (
+        [],
+        [job, job],
+        [{**job, "run_attempt": 1}],
+        [{**job, "conclusion": "skipped"}],
+        [{**job, "head_sha": "b" * 40}],
+    ):
+        with pytest.raises(ValueError):
+            check(run, *jobs)
+
+
+def test_sdk_archive_requires_exact_confined_inventory(tmp_path: Path) -> None:
+    from infrastructure.publishing.sdk_release import RECEIPT, restore_sdk
+
+    path = tmp_path / "archive.zip"
+    root = tmp_path / "source"
+    root.mkdir()
+
+    def pack(member, size=3):
+        raw = json.dumps({"files": {member: size}}).encode()
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr(member, b"sdk")
+            archive.writestr(RECEIPT, raw)
+        meta = {
+            "digest": "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest(),
+            "size_in_bytes": path.stat().st_size,
+        }
+        return meta, hashlib.sha256(raw).hexdigest()
+
+    member = "installed/receipt.json"
+    for name in ("../../escape", "/absolute", "hidden//name", "x/../y", ".env", "installed/./receipt.json"):
+        with pytest.raises(ValueError):
+            restore_sdk(root, path, *pack(name))
+    with pytest.raises(ValueError):
+        restore_sdk(root, path, *pack(member, 4))
+    meta, digest = pack(member)
+    with pytest.raises(ValueError, match="receipt digest"):
+        restore_sdk(root, path, meta, "b" * 64)
+    with pytest.raises(ValueError, match="differs from GitHub"):
+        restore_sdk(root, path, {**meta, "digest": "sha256:" + "b" * 64}, digest)
+    assert not list(root.iterdir())
+    restore_sdk(root, path, meta, digest)
+    assert (root / "output/readiness" / member).read_bytes() == b"sdk"
+    with pytest.raises(ValueError, match="overwrite"):
+        restore_sdk(root, path, meta, digest)
+
+
+def test_sdk_qualification_keeps_full_and_scoped_evidence_separate() -> None:
+    import yaml
+
+    workflows = Path(__file__).resolve().parents[3] / ".github/workflows"
+    config = yaml.safe_load((workflows / "platform-required-acceptance.yml").read_text())
+    profile = config.get("on", config.get(True))["workflow_dispatch"]["inputs"]["profile"]
+    assert profile["default"] == "full" and profile["options"] == ["full", "sdk-v1"]
+    jobs = config["jobs"]
+    for name in (
+        "root-original",
+        "auxiliary-plan",
+        "auxiliary-original",
+        "native-plan",
+        "native-original",
+        "native-original-cell",
+        "complete",
+    ):
+        assert "inputs.profile == 'full'" in jobs[name]["if"]
+    common = jobs["common-original"]
+    assert common["needs"] == "native-linux-documents" and "if" not in common
+    assert "inputs.profile == 'sdk-v1'" in jobs["native-linux-documents"]["if"]
+    commands = "\n".join(
+        s.get("run", "")
+        for s in common["steps"]
+        if s.get("if") == "inputs.profile == 'sdk-v1'" and not s.get("continue-on-error")
+    )
+    steps = yaml.safe_load((workflows / "release.yml").read_text())["jobs"]["release"]["steps"]
+    tagged = "\n".join(s.get("run", "") for s in steps if not s.get("if") and not s.get("continue-on-error"))
+    assert "sdk_release seal" in commands
+    for required in (
+        "check_exemplar_configs.py",
+        "check_publication_outputs.py --all-public --strict",
+        "publication-audit --all-public --strict --rendered",
+    ):
+        assert required in commands and required in tagged
+    ids = [s.get("id") for s in steps]
+    verify = steps[ids.index("candidate_reader")]
+    assert "sdk_release verify" in verify["run"] and not (verify.get("if") or verify.get("continue-on-error"))
+    assert ids.index("candidate_reader") < ids.index("distributions") < ids.index("create_release")
+
+
+def test_sdk_reader_requires_original_exit_and_complete_runtime_product(tmp_path: Path) -> None:
+    from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+    from infrastructure.reporting.sdk_release_reader import MINORS, PROJECTS, _matrix
+
+    root = tmp_path / "output/readiness"
+    directory = root / "common-cli-originals"
+    directory.mkdir(parents=True)
+    (root / "projects").mkdir()
+    rows = [{"project": p, "python_version": m, "status": "pass"} for p in PROJECTS for m in MINORS]
+    size = len(rows)
+    matrix = dict(
+        source_current=True,
+        matrix_complete=True,
+        run_id="a" * 32,
+        counts=dict(unknown=0, fail=0, blocked=0, **{"pass": size}),
+        expected_cells=size,
+        observed_cells=size,
+        selected_cells=size,
+        results=rows,
+    )
+
+    def read(exit_code):
+        reader = SnapshotReader(tmp_path)
+        report = {"matrix": matrix}
+        path = root / "projects/receipt.json"
+        path.write_text(json.dumps(report))
+        source = reader.read("output/readiness/projects/receipt.json")
+        output = dict(matrix=matrix, exit_code=0, receipt=dict(path=source.relative, sha256=source.sha256))
+        (directory / "runtime.stdout").write_text(json.dumps(output, indent=2, sort_keys=True) + "\n")
+        (directory / "runtime.stderr").write_bytes(b"")
+        (directory / "runtime.exit-code").write_text(f"{exit_code}\n")
+        return _matrix(reader, source, report, installed=False)
+
+    assert len(read(0)) == size
+    with pytest.raises(ValueError, match="original exit"):
+        read(1)
+    rows[-1] = rows[0]
+    with pytest.raises(ValueError, match="duplicate"):
+        read(0)

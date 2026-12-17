@@ -4,10 +4,12 @@
 
 **Release line: 5.3.0.** See the [release notes](docs/releases/v5.3.0.md)
 and [acceptance/publication boundary](docs/maintenance/release-boundary.md).
-This coordinated minor preparation preserves exemplar own versions and historical
-tags. Final publication outputs, measured coverage and the complete exact-source
-acceptance handoff must precede the matching tag and release. Candidate metadata
-does not establish acceptance or publication.
+This SDK update preserves each exemplar's version and all historical tags.
+The `sdk-v1` profile requires final publication outputs, measured coverage and
+authenticated package and runtime checks on the exact `main` commit. Full
+scientific fidelity and Root stress qualification remain separate. Review the
+[known limitations](docs/releases/v5.3.0.md#scope-and-known-limitations)
+before relying on a rendered document.
 
 <!-- Badges are qualitative; measured coverage and test counts drift — use `uv run pytest` and CI for ground truth. See docs/RUN_GUIDE.md. -->
 [![Build](https://img.shields.io/badge/build-docs%20%26%20CI-blue)](docs/RUN_GUIDE.md)
@@ -73,7 +75,7 @@ For deeper guidance see [`docs/guides/getting-started.md`](docs/guides/getting-s
 
 **Thin-orchestrator gates:** after locked preparation, use `.venv/bin/python scripts/audit/check_template_drift.py --strict`, `.venv/bin/python scripts/gates/module_line_count_check.py`, and `.venv/bin/python -m infrastructure.core.health` — details in [`docs/architecture/thin-orchestrator-summary.md`](docs/architecture/thin-orchestrator-summary.md).
 
-**Fast local test loop:** after locked preparation, run the high-signal subset (`.venv/bin/python -m pytest tests/infra_tests/git_hook_smoke tests/infra_tests/core/test_pytest_orchestration.py tests/infra_tests/core/test_pipeline.py -q`) — see [`docs/operational/config/performance-optimization.md`](docs/operational/config/performance-optimization.md). Required `CI Gate` owns ordinary PR admission; complete Root/native acceptance is a separate release requirement, not the local edit loop.
+**Fast local test loop:** after locked preparation, run the high-signal subset (`.venv/bin/python -m pytest tests/infra_tests/git_hook_smoke tests/infra_tests/core/test_pytest_orchestration.py tests/infra_tests/core/test_pipeline.py -q`) — see [`docs/operational/config/performance-optimization.md`](docs/operational/config/performance-optimization.md). The required `CI Gate` governs pull requests. SDK publication and full Root/native qualification each require separate hosted evidence.
 
 **Assistants and editors** start with [`AGENTS.md`](AGENTS.md) for the repository contract and [`.agents/AGENTS.md`](.agents/AGENTS.md) for shared catalogs, workflows and local memory. The [workflow router](docs/prompts/SKILL.md) and [generated skill index](docs/_generated/skills_index.md) point to task-specific workflows.
 

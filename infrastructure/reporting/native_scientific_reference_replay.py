@@ -276,7 +276,10 @@ def replay_scientific_math_reference(
     if admitted(raw["source"]) != tex:
         raise ValueError("retained reference TeX differs from source-only reconstruction")
     if raw["environment"] != {
-        **{name: str(original_directory / name.lower()) for name in ("TEXMFHOME", "TEXMFCONFIG", "TEXMFVAR")},
+        **{
+            name: str(original_directory / name.lower())
+            for name in ("TEXMFHOME", "TEXMFCONFIG", "TEXMFVAR", "TEXMFLOCAL")
+        },
         "TEXMFOUTPUT": str(original_directory),
         "openin_any": "p",
         "openout_any": "p",

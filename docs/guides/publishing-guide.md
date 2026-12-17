@@ -333,15 +333,15 @@ should produce or point at a Zenodo software version under that concept DOI.
    `pyproject.toml` and root `CITATION.cff` should name the release version;
    `CITATION.cff` keeps the concept DOI, not a version DOI.
 
-4. For root 4+, follow the [release boundary](../maintenance/release-boundary.md):
-   freeze the final source and outputs, obtain a complete hosted acceptance
-   bundle at that exact revision, create its matching tag, and manually dispatch
-   `release.yml` with the run ID, exact artifact ID and receipt SHA256. The
-   workflow authenticates the handoff, publishes admitted assets and verifies
-   retrieved bytes. The root Zenodo archive must refer to that same tag; use
-   the configured integration or a new version of the existing root software
-   record after verifying the GitHub release. Include the related identifier
-   `https://github.com/docxology/template/tree/vX.Y.Z`.
+4. Follow the [release boundary](../maintenance/release-boundary.md).
+   For 5.3.0, freeze the final source and outputs, require `CI Gate` on the
+   final `main` SHA and obtain a successful `sdk-v1` handoff for that commit.
+   Create the matching annotated tag, then manually dispatch `release.yml` with
+   the run ID, exact artifact ID and logical receipt SHA-256. The workflow
+   checks the draft and public asset downloads. The configured integration
+   archives the public release on Zenodo. Verify its tag and version DOI
+   before recording the archive. Investigate a missing record before
+   considering any separate deposit.
 
 5. Verify both public surfaces after publishing:
 

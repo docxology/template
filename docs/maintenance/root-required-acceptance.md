@@ -1,5 +1,9 @@
 # Root required acceptance
 
+This page describes the default `full` profile. The
+[5.3.0 SDK release](release-boundary.md) uses `sdk-v1` and makes no claim
+about the four Root host/minor results or native scientific fidelity.
+
 The source-owned [literal policy](../../infrastructure/config/root-case-policy.json)
 binds every collected function, parameter member, source hash and fixture/marker
 metadata hash. The Root declaration requires schema 3 and the policy requires
@@ -112,8 +116,9 @@ The final aggregate independently validates the complete candidate profile and
 stages only its referenced public evidence. A failed, blocked or unknown candidate
 produces an audit and cannot upload `platform-required-acceptance`. A passed
 bundle includes `output/readiness/release-candidate/receipt.json` with exact
-`source_commit`; the release workflow independently verifies the successful
-same-repository exact-SHA run, artifact and receipt digest again.
+`source_commit`. Full admission requires the successful same-repository
+run, exact SHA, original artifacts and receipt digest. The SDK profile has its
+own receipt and cannot convert an incomplete full run into a pass.
 
 After integrating source changes, regenerate the original complete census and
 review/update every changed literal family/member/source/metadata binding.
