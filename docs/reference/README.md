@@ -38,6 +38,7 @@ covers the installed `research-template` command.
 
 ### Need API Details?
 
+Start with the [API and integration index](../api/README.md) for CLI, MCP and pipeline interfaces.
 Use the [Infrastructure API](api-reference.md) for shared packages and the
 [Project API reference](api-project-modules.md) to find an exemplar's own API.
 
