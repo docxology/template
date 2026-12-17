@@ -91,8 +91,8 @@ coherence across the field.
 
 ### Combined Corpus
 Combining the phases and removing duplicates left {{PHASE_CORPUS_SIZE}} papers.
-The review covers {{YEAR_START}} to {{YEAR_END}} ({{YEAR_SPAN}} years).
-These counts describe only the papers retained by the configured searches.
+The separate bibliometric series covers {{YEAR_START}} to {{YEAR_END}}
+({{YEAR_SPAN}} years). Each count describes its own sample.
 
 ## LLM-Based Content Filtering
 

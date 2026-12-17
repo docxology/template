@@ -61,5 +61,5 @@ date from 2000 to 2026.
 ## Relevance Filtering
 
 After deduplication, we match any keyword (modafinil, armodafinil, provigil, wakefulness, narcolepsy, cognitive enhancement, alertness, sleep deprivation, vigilance, eugeroic) in titles
-or abstracts, ignoring case. An empty list skips this step. We then exclude
-papers before the cutoff year. The earliest retained year was 2000.
+or abstracts, ignoring case. An empty list skips this step. The search applies
+its configured year cutoff. The bibliometric series starts in 2000.

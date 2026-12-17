@@ -17,8 +17,8 @@ The analysis answers the four research questions posed in the introduction:
 
 1. For **RQ1 (Growth)**, the 2234 dated modafinil records
    span 26 years, from 2000 to 2026. Publication counts
-   grew at a compound annual rate of 5.48\%, doubling every
-   9.2 years. The peak year 2025 produced 147
+   grew at a compound annual rate of 5.48\%. The mean year-over-year
+   growth rate implies a doubling time of 9.2 years. The peak year 2025 produced 147
    publications, indicating sustained and active research interest.
 
 2. **RQ2 (Subfields)**: The 6-bucket taxonomy reveals a multi-disciplinary
