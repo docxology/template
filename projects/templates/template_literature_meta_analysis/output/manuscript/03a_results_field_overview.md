@@ -1,10 +1,9 @@
 # Results: Field Overview
 
 The de-duplicated retrieval corpus for **Modafinil** contains
-$N = 2334$ records. The analyzed subset contains
-2234 records; 2234 have publication years
-spanning 2000--2026 (26 years). Publication volume
-within this dated subset
+$N = 2334$ records. Of the 2234 analyzed records,
+2234 have publication dates from 2000 to
+2026 (26 years). Publication volume in this dated subset
 grows at a compound annual rate of 5.48\% (mean year-over-year growth
 7.8\%, doubling time 9.2 years), peaking in 2025
 with 147 records that year. The growth curve is a first-order

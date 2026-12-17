@@ -49,23 +49,18 @@ paper intentionally does not reconstruct source-specific counts from the merged 
 
 ## Canonical Identifier Hierarchy
 
-Heterogeneous records are reconciled by a **canonical identifier hierarchy** —
-DOI $>$ arXiv ID $>$ Semantic Scholar ID $>$ OpenAlex ID $>$ a stable digest of the
-normalized title. When two records share a canonical identifier they are merged, keeping
-the version with the most complete metadata (a count of non-None optional fields). The
-DOI is normalized: case-folded, resolver-prefix stripped, so the same paper returned by
-two engines under case/format-variant DOIs merges. For this run, 80 records
-carry DOIs, 12 carry OpenAlex IDs, and 0 carry arXiv
-IDs. The retrieved fixture contains 80 records. The configured
-phase union retains 46 unique records; the separate bibliometric
-analysis uses 70 records. Its dated temporal subset contains
-70 records published across 2000--2023. These are distinct artifact scopes, rather than interchangeable
-denominators.
+The pipeline ranks identifiers as DOI $>$ PMID $>$ arXiv ID $>$ Semantic Scholar
+ID $>$ OpenAlex ID, with a stable digest of the normalized title as a fallback.
+It strips DOI resolver prefixes and ignores case. For duplicate keys it keeps
+the record with the largest number of populated optional fields. Identifier
+counts were 80 for DOI, 12 for OpenAlex and
+0 for arXiv. The fixture contains 80 records.
+The union of search phases contains 46 unique records. Of the
+70 records in the separate bibliometric analysis,
+70 date from 2000 to 2023.
 
 ## Relevance Filtering
 
-After de-duplication, a relevance filter drops papers whose title and abstract contain
-none of the configured relevance keywords (exoplanet, atmosphere, transit spectroscopy, JWST, molecular detection, atmospheric composition). Keywords are matched
-case-insensitively; an empty keyword list is treated as no filter to avoid silently
-wiping the corpus. A year filter then excludes papers published before the configured
-start year (2000).
+After deduplication, we match any keyword (exoplanet, atmosphere, transit spectroscopy, JWST, molecular detection, atmospheric composition) in titles
+or abstracts, ignoring case. An empty list skips this step. We then exclude
+papers before the cutoff year. The earliest retained year was 2000.
