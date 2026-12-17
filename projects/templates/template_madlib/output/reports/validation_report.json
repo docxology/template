@@ -231,7 +231,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 5.690458297729492
+      "total_size_mb": 5.690459251403809
     },
     "figures": {
       "files": 10,
@@ -270,7 +270,7 @@
         },
         "slides": {
           "files": 12,
-          "size_bytes": 1195994
+          "size_bytes": 1195995
         },
         "web": {
           "files": 16,
@@ -279,7 +279,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 68,
-      "total_size_bytes": 5966878
+      "total_size_bytes": 5966879
     }
   },
   "recommendations": [],
@@ -290,21 +290,21 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-16T23:39:44Z",
+  "timestamp": "2026-12-17T06:30:48Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "a3eb8f5466aff512106c4d2e9106e9e1b2694146ff6e3087bf71e5387f4059e9",
+      "sha256": "ab5f54c80b45131eca77f73ec7988da9b68c7accbc7d771ac5c663e99a1f95e4",
       "size_bytes": 22235
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
-      "sha256": "2661e3ed0277a1fdfa1f51c32ab6b69cafafb4842def5b19341d5d2a7fe35423",
+      "sha256": "b76faa5ed619eb4f4a8fb23642b5c119e629c6e5b9ed6c8154df759fbfbc6db1",
       "size_bytes": 76151
     },
     "composition_manifest": {
       "path": "output/reports/manuscript_composition.json",
-      "sha256": "fc004dd4b76ccd7dd9f7033ef3c20177ad1c539081ee01d5611f158545db0ea3",
+      "sha256": "f5053455e16d374efde3e44a7b1fac0c489d4a5b6acd1fa92db1142b031ff5af",
       "size_bytes": 2936
     },
     "consumed_manuscript": [
@@ -352,7 +352,7 @@
       },
       {
         "rendered_path": "output/manuscript/07_reproducibility.md",
-        "rendered_sha256": "103852a24e05075253356b34df8a63b69f58c8b4d8585c2924b8053978f2b2da",
+        "rendered_sha256": "c3827d27813a35a348cd00fee77c7b25088e800363044ee9239b830b85d14bc3",
         "source_path": "manuscript/07_reproducibility.md",
         "source_sha256": "c159af59625c5aa2a96f227a6face4df46caca09df75437fd7df4676b871cbfa"
       },
@@ -388,7 +388,7 @@
       },
       "output": {
         "file_count": 68,
-        "sha256": "c9784c089ab84f2e87e77c61eec7c99176e20f3e2a7810aca7bed4c2da829cf5"
+        "sha256": "a3299c321e39229d37cf8fa23a6099ca92ff366d334e16cb77ee6d3661023c92"
       },
       "source": {
         "file_count": 42,
@@ -396,7 +396,7 @@
       },
       "stage": {
         "file_count": 1799,
-        "sha256": "9d9da2292f22e010943eccba4bf65fefa384024c67a5de04de74fe058d9a6e3a"
+        "sha256": "af585f72cd95f2df81db2568a60612cf6b40201038d59c43bf58414d5ff59796"
       }
     },
     "project": "templates/template_madlib",

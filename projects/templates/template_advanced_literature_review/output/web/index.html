@@ -1466,32 +1466,24 @@ merged corpus.</p>
 <h2 data-number="4.2" id="canonical-identifier-hierarchy"><span
 class="header-section-number">4.2</span> Canonical Identifier
 Hierarchy</h2>
-<p>Heterogeneous records are reconciled by a <strong>canonical
-identifier hierarchy</strong> — DOI <span
+<p>The pipeline ranks identifiers as DOI <span
+class="math inline">\(&gt;\)</span> PMID <span
 class="math inline">\(&gt;\)</span> arXiv ID <span
 class="math inline">\(&gt;\)</span> Semantic Scholar ID <span
-class="math inline">\(&gt;\)</span> OpenAlex ID <span
-class="math inline">\(&gt;\)</span> a stable digest of the normalized
-title. When two records share a canonical identifier they are merged,
-keeping the version with the most complete metadata (a count of non-None
-optional fields). The DOI is normalized: case-folded, resolver-prefix
-stripped, so the same paper returned by two engines under
-case/format-variant DOIs merges. For this run, 80 records carry DOIs, 12
-carry OpenAlex IDs, and 0 carry arXiv IDs. The retrieved fixture
-contains 80 records. The configured phase union retains 46 unique
-records; the separate bibliometric analysis uses 70 records. Its dated
-temporal subset contains 70 records published across 2000–2023. These
-are distinct artifact scopes, rather than interchangeable
-denominators.</p>
+class="math inline">\(&gt;\)</span> OpenAlex ID, with a stable digest of
+the normalized title as a fallback. It strips DOI resolver prefixes and
+ignores case. For duplicate keys it keeps the record with the largest
+number of populated optional fields. Identifier counts were 80 for DOI,
+12 for OpenAlex and 0 for arXiv. The fixture contains 80 records. The
+union of search phases contains 46 unique records. Of the 70 records in
+the separate bibliometric analysis, 70 date from 2000 to 2023.</p>
 <h2 data-number="4.3" id="relevance-filtering"><span
 class="header-section-number">4.3</span> Relevance Filtering</h2>
-<p>After de-duplication, a relevance filter drops papers whose title and
-abstract contain none of the configured relevance keywords (exoplanet,
-atmosphere, transit spectroscopy, JWST, molecular detection, atmospheric
-composition). Keywords are matched case-insensitively; an empty keyword
-list is treated as no filter to avoid silently wiping the corpus. A year
-filter then excludes papers published before the configured start year
-(2000).</p>
+<p>After deduplication, we match any keyword (exoplanet, atmosphere,
+transit spectroscopy, JWST, molecular detection, atmospheric
+composition) in titles or abstracts, ignoring case. An empty list skips
+this step. The search applies its configured year cutoff. The
+bibliometric series starts in 2000.</p>
 
 <hr />
 
@@ -1566,10 +1558,10 @@ Analysis</h1>
 <p>Descriptive statistics summarize the corpus along every available
 axis: counts by year, venue, and author; citation-count distributions;
 and author productivity. Temporal analysis fits the publication time
-series, reporting a compound annual growth rate of 6.76% across
-2000–2023 (a span of 23 years), with a mean year-over-year growth rate
-of 38.9% and a doubling time of 2.1 years. The peak publication year is
-2023 with 9 records.</p>
+series, reporting a compound annual growth rate of 6.76% from 2000 to
+2023 (23 years), with a mean year-over-year growth rate of 38.9% and a
+doubling time of 2.1 years. The peak publication year is 2023 with 9
+records.</p>
 <h2 data-number="6.1" id="growth-metrics"><span
 class="header-section-number">6.1</span> Growth Metrics</h2>
 <p>The compound annual growth rate (CAGR) is computed as:</p>
@@ -1582,9 +1574,10 @@ span})} - 1
 publication count in the first year (2000) and <span
 class="math inline">\(N_{\text{end}}\)</span> is the count in the last
 year (2023). The mean year-over-year growth rate <span
-class="math inline">\(\bar{g}\)</span> is the arithmetic mean of annual
-ratios. The doubling time is <span class="math inline">\(t_d = \ln(2) /
-\ln(1 + \text{CAGR})\)</span>. These metrics are stored in
+class="math inline">\(\bar{g}\)</span> averages the relative changes
+between successive annual counts. When this mean is positive, the
+estimated doubling time is <span class="math inline">\(t_d = \ln(2) /
+\ln(1 + \bar{g})\)</span>. These metrics are stored in
 <code>temporal_analysis.json</code> and injected into the manuscript at
 render time.</p>
 <h2 data-number="6.2" id="subfield-classification"><span
@@ -1815,9 +1808,9 @@ requires live, source-backed review.</p>
 <h3 data-number="9.1.3" id="phase-3-molecular-detection-studies"><span
 class="header-section-number">9.1.3</span> Phase 3: Molecular Detection
 Studies</h3>
-<p><strong>Objective:</strong> Identify papers focused on detecting and
-analyzing specific atmospheric molecules (H₂O, CO₂, CH₄, H₂S, Na, K) in
-the configured domain.</p>
+<p>Our <strong>objective</strong> was to find studies that detect or
+analyze water vapor, carbon dioxide, methane, hydrogen sulfide, sodium
+or potassium in exoplanet atmospheres.</p>
 <p><strong>Queries:</strong> 1.
 <code>"water vapor" AND "exoplanet" AND ("detection" OR "abundance")</code>
 2.
@@ -1850,9 +1843,9 @@ connection statistic for the retained corpus; it does not establish
 methodological coherence across the field.</p>
 <h3 data-number="9.2.3" id="combined-corpus"><span
 class="header-section-number">9.2.3</span> Combined Corpus</h3>
-<p>The deduplicated combined phase corpus contains 46 unique papers
-spanning 2000–2023 (23 years). It provides a multi-phase description of
-the retained retrieval slice, not a field-wide account.</p>
+<p>Combining the phases and removing duplicates left 46 papers. The
+separate bibliometric series covers 2000 to 2023 (23 years). Each count
+describes its own sample.</p>
 <h2 data-number="9.3" id="llm-based-content-filtering"><span
 class="header-section-number">9.3</span> LLM-Based Content
 Filtering</h2>
@@ -1951,16 +1944,16 @@ serializer behavior, but cannot establish any of these hypotheses.</p>
 class="header-section-number">11</span> Results: Field Overview</h1>
 <p>The bibliometric analysis corpus for <strong>Exoplanet
 Atmospheres</strong> contains <span class="math inline">\(N =
-70\)</span> records. Its dated temporal subset contains 70 records
-spanning 2000–2023 (23 years). Publication volume grows at a compound
-annual rate of 6.76% (mean year-over-year growth 38.9%, doubling time
-2.1 years), peaking in 2023 with 9 records that year. The growth curve
-is a first-order descriptive summary of this analyzed corpus; it is not
-a field-wide estimate of research activity. The retrieved fixture
-contains 80 records, while the configured phase union contains 46 unique
-records. The figures and descriptive bibliometrics in this section use
-the separate 70-record analyzed corpus, with growth computed on its
-dated temporal subset; identifier and full-text coverage below use the
+70\)</span> records. Of these, 70 have publication years from 2000 to
+2023 (23 years). Publication volume grows at a compound annual rate of
+6.76% (mean year-over-year growth 38.9%, doubling time 2.1 years),
+peaking in 2023 with 9 records that year. The growth curve is a
+first-order descriptive summary of this analyzed corpus; it is not a
+field-wide estimate of research activity. The retrieved fixture contains
+80 records, while the configured phase union contains 46 unique records.
+The figures and descriptive bibliometrics in this section use the
+separate 70-record analyzed corpus, with growth computed on its dated
+temporal subset; identifier and full-text coverage below use the
 retrieved fixture.</p>
 <!-- FIGURE: growth_curve.png -->
 <figure id="fig:growth_curve">
@@ -1975,13 +1968,13 @@ total (line) show sustained growth from 2000 through 2023, peaking in
 <h2 data-number="11.1" id="rq1-field-size-and-growth"><span
 class="header-section-number">11.1</span> RQ1: Field Size and
 Growth</h2>
-<p>The temporal analysis describes a retained literature slice spanning
-23 years. The compound annual growth rate of 6.76% implies a corpus
-doubling time of approximately 2.1 years under the configured retrieval
-and indexing conditions. The peak year 2023 contains 9 retained records;
-that count may reflect both publication activity and delays or
-differences in source indexing, so it should not be interpreted as a
-causal trend without a live coverage audit.</p>
+<p>Across 23 years, the compound annual growth rate was 6.76%. The
+arithmetic mean of annual growth rates implies a doubling time of 2.1
+years under the configured retrieval and indexing conditions. The peak
+year 2023 contains 9 retained records; that count may reflect both
+publication activity and delays or differences in source indexing, so it
+should not be interpreted as a causal trend without a live coverage
+audit.</p>
 <p><strong>Table 1. Top publication years.</strong></p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <thead>
@@ -2978,11 +2971,11 @@ caused a change in the field.</p>
 <h3 data-number="16.1.3" id="molecular-detection-phase-phase-3"><span
 class="header-section-number">16.1.3</span> Molecular Detection Phase
 (Phase 3)</h3>
-<p>Phase 3 retained 29 records under five configured molecule-oriented
-query groups: H₂O, CO₂, CH₄, H₂S, and Na/K. The query groups
-operationalize the review question; they do not assert that these are
-the most commonly detected species or that the fixture establishes a
-scientific trend.</p>
+<p>Phase 3 retained 29 records across five search groups. Four targeted
+water vapor, carbon dioxide, methane and hydrogen sulfide individually.
+The fifth covered sodium and potassium together. These fixture counts
+describe the search design. They cannot establish detection frequencies
+or trends.</p>
 <h2 data-number="16.2" id="knowledge-graph-results"><span
 class="header-section-number">16.2</span> Knowledge Graph Results</h2>
 <p>The optional knowledge-graph stage reports <strong>pending</strong>
@@ -3309,10 +3302,12 @@ class="header-section-number">20.4</span> Growth Rate Estimation</h2>
 \]</span></p>
 <p>where <span class="math inline">\(N_{\text{start}}\)</span> and <span
 class="math inline">\(N_{\text{end}}\)</span> are the publication counts
-in the first and last years of the corpus, respectively. The doubling
-time is <span class="math inline">\(t_d = \ln(2) / \ln(1 +
-\text{CAGR})\)</span>. For this run: CAGR = 6.76%, doubling time = 2.1
-years.</p>
+in the first and last years of the analysis, respectively. The compound
+annual growth rate is 6.76%. To estimate doubling time, the pipeline
+uses the arithmetic mean of annual growth rates <span
+class="math inline">\(\bar{g}\)</span>. For a positive mean, the
+estimate is <span class="math inline">\(t_d = \ln(2) / \ln(1 +
+\bar{g})\)</span>, or 2.1 years in this run.</p>
 <h2 data-number="20.5" id="configuration-surface-1"><span
 class="header-section-number">20.5</span> Configuration Surface</h2>
 <p>A single <code>manuscript/config.yaml</code> controls the search
@@ -3496,6 +3491,7 @@ class="header-section-number">22</span> Glossary</h1>
 <tr>
 <td><strong>Canonical identifier</strong></td>
 <td>The highest-priority available ID (DOI <span
+class="math inline">\(&gt;\)</span> PMID <span
 class="math inline">\(&gt;\)</span> arXiv <span
 class="math inline">\(&gt;\)</span> Semantic Scholar <span
 class="math inline">\(&gt;\)</span> OpenAlex <span
@@ -3564,15 +3560,6 @@ Pandoc’s <code>--natbib</code> flag injects
 <code>\usepackage{natbib}</code> and
 <code>\bibliographystyle{plainnat}</code>, so neither directive appears
 in this section or in <code>preamble.md</code>.</p>
-<!--
-References management notes:
-
-* Entries are maintained in `references.bib` (BibTeX format).
-* Each entry must include `title`, `author` (or `editor`), and `year`.
-* DOIs are preferred over URLs where available.
-* When adding a new citation, run the integrity sweep documented in `AGENTS.md`
-  to confirm a 1:1 match between cited keys and bibliography entries.
--->
 
 <div id="refs" class="references csl-bib-body hanging-indent"
 role="list">
