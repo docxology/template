@@ -1,5 +1,5 @@
 {
-  "measured_at": "2026-12-16",
+  "measured_at": "2026-12-17",
   "projects": {
     "template_active_inference": {
       "coverage_pct": "91.14 %",
@@ -95,7 +95,7 @@
     },
     "template_template": {
       "coverage_pct": "95.12 %",
-      "source_hash": "5021990d5d787bb050e3f4c3be4bc0a2ed7a8fb3446ebc0d909849b52ed3ead1"
+      "source_hash": "5ce96e200038ee42d5440f110a89ea692c35c1f1e1cdeddd85aed6e0bbd294a9"
     },
     "template_textbook": {
       "coverage_pct": "96.07 %",
@@ -103,7 +103,7 @@
     }
   },
   "schema_version": 5,
-  "source_commit": "0f3ceaa698f453f35351d323b9e343a6d8b1e5ab",
+  "source_commit": "4d5f834a99ed7b619fdbdd29d7f7932346112681",
   "source_inventory_mode": "tracked-and-nonignored-coverage-inputs-v3",
   "source_tree_identity": {
     "algorithm": "sha256",
@@ -228,7 +228,7 @@
       "template_search_project": "6852e532221ff81fc894c9ecf6c1ad1ce35aecfb6a8d78440d1296d7aef78542",
       "template_sia": "9cc8e11f4f714be3f488a4ff3d0bbf09be5dba3e7e87534a7b3fca80b9cc5e89",
       "template_storybook": "2564bf31052113369843218a469e65a35d03279317b333c2205755fe59bafaa7",
-      "template_template": "5021990d5d787bb050e3f4c3be4bc0a2ed7a8fb3446ebc0d909849b52ed3ead1",
+      "template_template": "5ce96e200038ee42d5440f110a89ea692c35c1f1e1cdeddd85aed6e0bbd294a9",
       "template_textbook": "86648ccad1e438ce571785e0dac81143782724dea5b9b87946a1ae5e34ef4b0c"
     }
   }
