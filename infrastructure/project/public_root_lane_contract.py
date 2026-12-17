@@ -6,6 +6,7 @@ import os
 import hashlib
 import json
 import sys
+from itertools import groupby
 from pathlib import Path
 from typing import Any
 
@@ -51,24 +52,45 @@ def selection(admitted: RootCaseAdmission, unit_id: str) -> RootCaseUnit:
     return selected
 
 
+def _partitions(unit: RootCaseUnit) -> tuple[int, tuple[tuple[str, ...], ...]]:
+    """Return a supervisor limit and order-preserving, independently replayable chunks."""
+    nodes = unit.nodeids
+    if not nodes or len(set(nodes)) != len(nodes):
+        raise ValueError("Root lane execution requires a nonempty unique exact case set")
+    if unit.lane == "core":
+        size = 1000
+        if len(nodes) > size:
+            # Never overlap a module's fixtures with another copy of that module.
+            # If the policy order interleaves modules or a module itself exceeds
+            # the receipt ceiling, retain the original serial partition.
+            seen: set[str] = set()
+            chunks: list[tuple[str, ...]] = []
+            current: list[str] = []
+            for path, members in groupby(nodes, key=lambda node: node.partition("::")[0]):
+                module = tuple(members)
+                if not path.endswith(".py") or path in seen or len(module) > size:
+                    break
+                seen.add(path)
+                if len(current) + len(module) > size:
+                    chunks.append(tuple(current))
+                    current.clear()
+                current.extend(module)
+            else:
+                return 2, (*chunks, tuple(current))
+    elif unit.lane == "external-fixture" and len(nodes) > 1:
+        size = min(100, (len(nodes) + 3) // 4)
+        return 2, tuple(nodes[i : i + size] for i in range(0, len(nodes), size))
+    else:
+        size = 100
+    return 1, tuple(nodes[i : i + size] for i in range(0, len(nodes), size))
+
+
 def chunk_workers(unit: RootCaseUnit) -> int:
-    """Overlap only independently owned external-fixture subprocesses."""
-    return 2 if unit.lane == "external-fixture" and len(unit.nodeids) > 1 else 1
+    return _partitions(unit)[0]
 
 
 def groups(unit: RootCaseUnit) -> tuple[tuple[str, ...], ...]:
-    """Bound receipts while amortizing complete Source admission across core cases."""
-    nodeids = unit.nodeids
-    if not nodeids or len(set(nodeids)) != len(nodeids):
-        raise ValueError("Root lane execution requires a nonempty unique exact case set")
-    workers = chunk_workers(unit)
-    if unit.lane == "core":
-        size = 1000
-    elif workers == 1:
-        size = 100
-    else:
-        size = min(100, (len(nodeids) + 2 * workers - 1) // (2 * workers))
-    return tuple(nodeids[index : index + size] for index in range(0, len(nodeids), size))
+    return _partitions(unit)[1]
 
 
 def lane_command(
@@ -103,6 +125,7 @@ def arguments(root: Path, directory: Path, nodes: tuple[str, ...], timeout: int)
         "--benchmark-storage=" + str(directory / "benchmarks"),
         "-q",
         "--tb=short",
+        "--durations=25",
         *nodes,
     ]
 

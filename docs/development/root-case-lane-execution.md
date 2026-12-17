@@ -19,11 +19,17 @@ Network obligations additionally bind an actual reviewed public JSON record with
 
 A source-audited outer coordinator supervises source-owned admission, the lane coordinator, the output lock, source-owned chunks of at most 1000 core nodes or 100 nodes for other units, real pytest execution, coverage output, and independent readback under a finite whole budget. Each nested process receives only the remaining budget. Per-case timeouts remain explicit. Prelaunch invalid configuration yields `2`; executed arbitrary native `2` or `7` is failure `1`. Interruption `130` outranks timeout `124`, which outranks failure `1`, then block `75`, then success `0`. Original native and pytest return codes remain in the immutable run's retained evidence. On supported macOS/Linux workers, the canonical command explicitly selects the actual pytest-timeout signal method. A timeout outcome requires its actual armed handler and callback code, elapsed declared deadline, and original failing pytest result. Early direct calls to the genuine callback or failure text cannot authorize timeout classification. Every specification, receipt, native process record, raw coverage input, and aggregate write remains bound to the original admitted Root device/inode through the existing canonical confined atomic writer. Replacing the physical Root with identical source bytes refuses subsequent evidence writes. The API's caller-side source/spec setup and final artifact write are checked against the same elapsed budget; an enclosing supervised caller is required for a hard bound on those synchronous filesystem operations.
 
-Larger core batches amortize complete Source admission without filtering cases,
-caching admission or parallelizing pytest. Every bounded receipt retains its
-exact original collection metadata and setup/call/teardown reports.
+The core lane packs consecutive complete modules in policy order, up to
+1,000 cases per chunk. When the full unit exceeds that limit and every module
+fits in one contiguous group, two independently supervised chunks may overlap.
+Repeated module groups or a single module above the limit retain serial
+execution with the original size cap. Each pytest process stays serial.
+The retained process output includes the 25 slowest phases to help diagnose
+time spent inside pytest.
 
-Only `external-fixture` units overlap, with at most two independently guarded chunk processes and deterministic disjoint partitions targeting four chunks, each still capped at 100 nodes. The coordinator holds the original output lock; commands, prerequisite admission and artifact writes remain on its controller thread. Each child's pytest, actual collection observer, timer audit, fresh bytecode scope and in-memory coverage stay serial. This is not xdist: controller reports cannot substitute for metadata and custody observed in the executing child. A failed original stops further launches; every already launched sibling retains its own original result and cleanup.
+The `external-fixture` lane also allows two independently supervised chunks
+and targets four partitions of at most 100 nodes. Other lanes remain serial.
+The coordinator holds the original output lock; commands, prerequisite admission and artifact writes remain on its controller thread. Each child's pytest, actual collection observer, timer audit, fresh bytecode scope and in-memory coverage stay serial. This is not xdist: controller reports cannot substitute for metadata and custody observed in the executing child. A failed original stops further launches; every already launched sibling retains its own original result and cleanup.
 
 Lane-result and chunk-process schema 3 bind launch/finish offsets to the same coordinator clock. Every launch budget is exactly the remaining whole budget, not a per-partition reset. Independent readback checks each original interval, duration, enclosing boundary, launch causality and the source-owned concurrency limit; serial units remain serial. Neither the original 7200-second cohort ceiling nor the native operation or case clocks are increased.
 
