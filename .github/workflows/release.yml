@@ -40,7 +40,7 @@ jobs:
           INPUT_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          [[ "$INPUT_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$INPUT_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(rc|alpha|beta)[0-9]*(\.[0-9]+)*)?$ ]]
           test "$GITHUB_REF" = "refs/tags/$INPUT_TAG"
           echo "name=$INPUT_TAG" >> "$GITHUB_OUTPUT"
 
