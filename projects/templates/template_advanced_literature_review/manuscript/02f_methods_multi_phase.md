@@ -54,8 +54,8 @@ instrumental capability or scientific findings requires live, source-backed revi
 
 ### Phase 3: Molecular Detection Studies
 
-**Objective:** Identify papers focused on detecting and analyzing specific
-atmospheric molecules (H₂O, CO₂, CH₄, H₂S, Na, K) in the configured domain.
+Our **objective** was to find studies that detect or analyze water vapor, carbon
+dioxide, methane, hydrogen sulfide, sodium or potassium in exoplanet atmospheres.
 
 **Queries:**
 1. `"water vapor" AND "exoplanet" AND ("detection" OR "abundance")`
@@ -90,9 +90,9 @@ connection statistic for the retained corpus; it does not establish methodologic
 coherence across the field.
 
 ### Combined Corpus
-The deduplicated combined phase corpus contains {{PHASE_CORPUS_SIZE}} unique papers spanning
-{{YEAR_START}}--{{YEAR_END}} ({{YEAR_SPAN}} years). It provides a multi-phase
-description of the retained retrieval slice, not a field-wide account.
+Combining the phases and removing duplicates left {{PHASE_CORPUS_SIZE}} papers.
+The separate bibliometric series covers {{YEAR_START}} to {{YEAR_END}}
+({{YEAR_SPAN}} years). Each count describes its own sample.
 
 ## LLM-Based Content Filtering
 

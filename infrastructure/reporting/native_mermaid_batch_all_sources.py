@@ -143,11 +143,13 @@ def observe_all_current_mermaid_batch_sources(
     initial_pixels = decoded_budget.decoded_pixels
     if decoded_budget.expected_occurrences < initial_occurrences + 8 * len(sources):
         raise ValueError("all28 shared Source budget lacks its declared224 remaining decoded allocations")
+    original_runtime_directory = directory / "original-runtime"
+    create_private_native_directory(root, original_runtime_directory)
     original_runtime = admit_source_mermaid_selection(
         original_selection,
         source,
         deadline=deadline,
-        directory=directory / "original-runtime",
+        directory=original_runtime_directory,
         env=original_env,
     )
     original_custodian = CitationOriginalProcessCustodian(root, source, run_id=run_id, deadline=deadline)
@@ -190,11 +192,13 @@ def observe_all_current_mermaid_batch_sources(
         return selected.content
 
     reader_env = _environment(env, reader_selection.node_executable)
+    reader_runtime_directory = directory / "reader-runtime"
+    create_private_native_directory(root, reader_runtime_directory)
     reader_runtime = admit_source_mermaid_selection(
         reader_selection,
         source,
         deadline=deadline,
-        directory=directory / "reader-runtime",
+        directory=reader_runtime_directory,
         env=reader_env,
     )
     reader_custodian = CitationOriginalProcessCustodian(root, source, run_id=run_id, deadline=deadline)

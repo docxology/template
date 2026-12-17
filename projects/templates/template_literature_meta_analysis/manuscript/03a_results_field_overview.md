@@ -1,10 +1,9 @@
 # Results: Field Overview
 
 The de-duplicated retrieval corpus for **{{SEARCH_TERM_TITLE}}** contains
-$N = {{CORPUS_SIZE}}$ records. The analyzed subset contains
-{{ANALYZED_CORPUS_SIZE}} records; {{TEMPORAL_TOTAL_PAPERS}} have publication years
-spanning {{YEAR_START}}--{{YEAR_END}} ({{YEAR_SPAN}} years). Publication volume
-within this dated subset
+$N = {{CORPUS_SIZE}}$ records. Of the {{ANALYZED_CORPUS_SIZE}} analyzed records,
+{{TEMPORAL_TOTAL_PAPERS}} have publication years from {{YEAR_START}} to
+{{YEAR_END}} ({{YEAR_SPAN}} years). Publication volume in this dated subset
 grows at a compound annual rate of {{CAGR_PCT}}\% (mean year-over-year growth
 {{MEAN_YOY_GROWTH_PCT}}\%, doubling time {{DOUBLING_TIME}} years), peaking in {{PEAK_YEAR}}
 with {{PEAK_YEAR_PUBS}} records that year. The growth curve is a first-order
@@ -16,10 +15,9 @@ research activity would require a separate live coverage audit.
 
 ## RQ1: Field Size and Growth
 
-The temporal analysis describes a retained analyzed literature slice spanning
-{{YEAR_SPAN}} years. The compound annual growth rate of {{CAGR_PCT}}\% implies a corpus
-doubling time of approximately {{DOUBLING_TIME}} years under the configured retrieval,
-filtering, and indexing conditions. The peak year {{PEAK_YEAR}} contains
+Across {{YEAR_SPAN}} years, the compound annual growth rate was {{CAGR_PCT}}\%.
+The arithmetic mean of annual growth rates implies a doubling time of
+{{DOUBLING_TIME}} years under the configured retrieval and indexing conditions. The peak year {{PEAK_YEAR}} contains
 {{PEAK_YEAR_PUBS}} retained records. That count may reflect both publication activity
 and source-indexing delays; a causal trend would require a separate live coverage audit.
 

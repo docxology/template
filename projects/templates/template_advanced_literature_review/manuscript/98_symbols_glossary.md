@@ -3,7 +3,7 @@
 | Term | Meaning |
 | --- | --- |
 | **Record / Paper** | A single bibliographic entry with metadata and identifiers. |
-| **Canonical identifier** | The highest-priority available ID (DOI $>$ arXiv $>$ Semantic Scholar $>$ OpenAlex $>$ title digest) used for de-duplication and citation resolution. |
+| **Canonical identifier** | The highest-priority available ID (DOI $>$ PMID $>$ arXiv $>$ Semantic Scholar $>$ OpenAlex $>$ title digest) used for de-duplication and citation resolution. |
 | **Engine** | An independent literature source adapter ({{ENGINE_LIST}}) with a uniform search interface and graceful skip-on-failure. |
 | **Subfield** | One of the {{N_SUBFIELDS}} configurable keyword-defined buckets ({{SUBFIELD_LIST}}) into which records are classified. |
 | **Topic** | A latent theme from non-negative matrix factorization over the TF-IDF representation. |

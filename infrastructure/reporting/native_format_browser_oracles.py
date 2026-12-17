@@ -52,7 +52,7 @@ from infrastructure.reporting.native_format_html_local_paint import (
     inspect_local_paint,
 )
 
-BROWSER_SCHEMA = "template-native-browser-observation-v3"
+BROWSER_SCHEMA = "template-native-browser-observation-v4"
 BROWSER_POLICY: dict[str, Any] = {
     "schema_version": BROWSER_SCHEMA,
     "widths_px": [390, 1280],
@@ -594,6 +594,10 @@ def audit_browser_html(
         raise ValueError("admitted browser inputs changed during execution")
     if admitted_source is not None:
         admitted_source.close(root, reader, deadline=deadline)
+    findings = [finding for viewport in viewports for finding in viewport["findings"]]
+    blockers = sorted(
+        set([*contract.blockers, *asset_contract["blockers"], *(b for v in viewports for b in v["blockers"])])
+    )
     observation = {
         "schema_version": BROWSER_SCHEMA,
         "input": {"path": input_snapshot.relative, "sha256": input_snapshot.sha256},
@@ -612,20 +616,9 @@ def audit_browser_html(
         **({"consumed_cdn": cdn_bindings} if cdn_bindings else {}),
         "tools": tools,
         "viewports": viewports,
-        "blockers": sorted(
-            set(
-                [
-                    *contract.blockers,
-                    *asset_contract["blockers"],
-                    *(b for v in viewports for b in v["blockers"]),
-                ]
-            )
-        ),
-        "status": "fail"
-        if any(v["findings"] for v in viewports)
-        else "blocked"
-        if any(v["blockers"] for v in viewports) or asset_contract["blockers"]
-        else "pass",
+        "findings": findings,
+        "blockers": blockers,
+        "status": "fail" if findings else "blocked" if blockers else "pass",
     }
 
     remaining_seconds(deadline)
@@ -708,6 +701,10 @@ def require_browser_control_result(name: str, observation: dict[str, Any]) -> in
     viewports = observation.get("viewports")
     if not isinstance(viewports, list) or [item["dom"]["width"] for item in viewports] != BROWSER_POLICY["widths_px"]:
         raise ValueError("browser control omitted actual required viewports")
+    if observation.get("findings") != [finding for v in viewports for finding in v["findings"]]:
+        raise ValueError("browser control aggregate differs from original viewport findings")
+    if observation.get("blockers") != [] or observation.get("status") != ("pass" if name == "baseline" else "fail"):
+        raise ValueError("browser control aggregate has unexpected blockers or status")
     for viewport in viewports:
         codes = {item["code"] for item in viewport["findings"]}
         if viewport["blockers"] or codes != expected[name] or viewport["status"] != ("fail" if codes else "pass"):

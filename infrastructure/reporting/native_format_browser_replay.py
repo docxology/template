@@ -314,11 +314,15 @@ def replay_browser_observation(
                 "fidelity": fidelity,
             }
         )
-    if raw.get("blockers") != sorted(
-        set([*contract.blockers, *assets["blockers"], *(b for v in viewports for b in v["blockers"])])
-    ):
+    findings = [finding for v in fresh_viewports for finding in v["findings"]]
+    blockers = sorted(
+        set([*contract.blockers, *assets["blockers"], *(b for v in fresh_viewports for b in v["blockers"])])
+    )
+    if raw.get("findings") != findings:
+        raise ValueError("browser aggregate findings differ from independent viewport replay")
+    if raw.get("blockers") != blockers:
         raise ValueError("browser unsupported source/asset obligations changed")
-    expected_status = "fail" if any(v["findings"] for v in viewports) else "blocked" if raw["blockers"] else "pass"
+    expected_status = "fail" if findings else "blocked" if blockers else "pass"
     if raw.get("status") != expected_status:
         raise ValueError("browser aggregate source/native gate outcome differs")
     if not sdk_reader.unchanged():
@@ -331,10 +335,8 @@ def replay_browser_observation(
         remaining_seconds(deadline)
     return {
         "status": expected_status,
-        "findings": [f for v in fresh_viewports for f in v["findings"]],
-        "blockers": sorted(
-            set([*contract.blockers, *assets["blockers"], *(b for v in fresh_viewports for b in v["blockers"])])
-        ),
+        "findings": findings,
+        "blockers": blockers,
         "viewports": fresh_viewports,
         "asset_contract": assets,
         "source_fidelity": None if admitted_source is None else admitted_source.fidelity,

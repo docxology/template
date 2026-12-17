@@ -131,8 +131,8 @@ def execute_chunks(
 ) -> int:
     """Admit/write on the controller; drain every launched guardian before returning.
 
-    Only Source-declared external-fixture units overlap. Their cases operate on
-    private physical fixtures; other units retain original serial supervision.
+    Only disjoint core module groups and private external fixtures can overlap.
+    Each guarded child retains its own pytest, coverage and evidence directory.
     A failed observation stops new launches, without discarding a running sibling.
     """
     pieces = groups(selected)
@@ -165,8 +165,14 @@ def execute_chunks(
     with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="root-chunk") as executor:
         while pending or (next_index < len(pieces) and not code and failure is None):
             while next_index < len(pieces) and len(pending) < workers and not code and failure is None:
+                if any(child.done() for child in pending):
+                    break
                 try:
                     command, env = prepare(next_index)
+                    # Observe any sibling that finished during admission before
+                    # scheduling further work against the same whole budget.
+                    if any(child.done() for child in pending):
+                        break
                     future = executor.submit(
                         _supervise, root, command, env, spec, next_index, pieces[next_index], started
                     )

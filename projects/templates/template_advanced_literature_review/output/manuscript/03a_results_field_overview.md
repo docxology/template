@@ -1,9 +1,9 @@
 # Results: Field Overview
 
 The bibliometric analysis corpus for **Exoplanet Atmospheres** contains
-$N = 70$ records. Its dated temporal subset contains
-70 records spanning 2000--2023 (23 years). Publication volume
-grows at a compound annual rate of 6.76\% (mean year-over-year growth
+$N = 70$ records. Of these, 70 have
+publication years from 2000 to 2023 (23 years).
+Publication volume grows at a compound annual rate of 6.76\% (mean year-over-year growth
 38.9\%, doubling time 2.1 years), peaking in 2023
 with 9 records that year. The growth curve is a first-order descriptive
 summary of this analyzed corpus; it is not a field-wide estimate of research activity.
@@ -18,10 +18,9 @@ coverage below use the retrieved fixture.
 
 ## RQ1: Field Size and Growth
 
-The temporal analysis describes a retained literature slice spanning 23
-years. The compound annual growth rate of 6.76\% implies a corpus doubling time
-of approximately 2.1 years under the configured retrieval and indexing
-conditions. The peak year 2023 contains 9 retained records;
+Across 23 years, the compound annual growth rate was 6.76\%.
+The arithmetic mean of annual growth rates implies a doubling time of
+2.1 years under the configured retrieval and indexing conditions. The peak year 2023 contains 9 retained records;
 that count may reflect both publication activity and delays or differences in source
 indexing, so it should not be interpreted as a causal trend without a live coverage audit.
 

@@ -893,10 +893,12 @@ class="header-section-number">18.4</span> Growth Rate Estimation</h2>
 \]</span></p>
 <p>where <span class="math inline">\(N_{\text{start}}\)</span> and <span
 class="math inline">\(N_{\text{end}}\)</span> are the publication counts
-in the first and last years of the corpus, respectively. The doubling
-time is <span class="math inline">\(t_d = \ln(2) / \ln(1 +
-\text{CAGR})\)</span>. For this run: CAGR = 5.48%, doubling time = 9.2
-years.</p>
+in the first and last years of the analysis, respectively. The compound
+annual growth rate is 5.48%. To estimate doubling time, the pipeline
+uses the arithmetic mean of annual growth rates <span
+class="math inline">\(\bar{g}\)</span>. For a positive mean, the
+estimate is <span class="math inline">\(t_d = \ln(2) / \ln(1 +
+\bar{g})\)</span>, or 9.2 years in this run.</p>
 <h2 data-number="18.5" id="configuration-surface-1"><span
 class="header-section-number">18.5</span> Configuration Surface</h2>
 <p>A single <code>manuscript/config.yaml</code> controls the search
