@@ -83,7 +83,15 @@ def test_actual_stale_adjacent_exporter_cache_cannot_execute_in_canonical_child(
     current = exporter.read_bytes()
     marker = tmp_path / "invented-stale-exporter-executed"
     exporter.write_bytes(current + f"\nPath({str(marker)!r}).write_text('replayed stale exporter')\n".encode())
-    py_compile.compile(str(exporter), doraise=True, invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
+    # The isolated child does not inherit the test runner's private bytecode prefix.
+    adjacent = exporter.parent / "__pycache__" / f"{exporter.stem}.{sys.implementation.cache_tag}.pyc"
+    py_compile.compile(
+        str(exporter),
+        cfile=str(adjacent),
+        optimize=0,
+        doraise=True,
+        invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH,
+    )
     exporter.write_bytes(current)
     unsafe = subprocess.run(
         [

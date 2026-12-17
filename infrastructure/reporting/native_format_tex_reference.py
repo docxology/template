@@ -142,7 +142,9 @@ def observe_tex_reference(
     source = directory / "reference.tex"
     atomic_write_bytes_confined(root, source, tex_bytes, mode=0o600)
     environment = dict(env)
-    for name in ("TEXMFHOME", "TEXMFCONFIG", "TEXMFVAR"):
+    # Keep machine-local additions and their Kpathsea databases out of
+    # the isolated reference. The configured distribution stays mandatory.
+    for name in ("TEXMFHOME", "TEXMFCONFIG", "TEXMFVAR", "TEXMFLOCAL"):
         path = directory / name.lower()
         path.mkdir(parents=True, exist_ok=True, mode=0o700)
         environment[name] = str(path)
@@ -298,7 +300,12 @@ def observe_tex_reference(
         for path in admitted:
             resolved = path.resolve(strict=True)
             if not texmf_dependency_admitted(resolved, tuple(allowed_roots), installation) or not resolved.is_file():
-                raise ValueError("native reference dependency escapes the admitted public TeX distribution")
+                label = (
+                    str(resolved.relative_to(installation)) if resolved.is_relative_to(installation) else resolved.name
+                )
+                raise ValueError(
+                    f"native reference dependency escapes the admitted public TeX distribution: {label[:200]!r}"
+                )
         return sorted(admitted, key=str)
 
     discovered = dependencies(discovery_fls, discovery_backend)
@@ -372,7 +379,15 @@ def observe_tex_reference(
         "tool_artifacts": tools,
         "environment": {
             name: environment[name]
-            for name in ("TEXMFHOME", "TEXMFCONFIG", "TEXMFVAR", "TEXMFOUTPUT", "openin_any", "openout_any")
+            for name in (
+                "TEXMFHOME",
+                "TEXMFCONFIG",
+                "TEXMFVAR",
+                "TEXMFLOCAL",
+                "TEXMFOUTPUT",
+                "openin_any",
+                "openout_any",
+            )
         },
         "status": "pass",
     }

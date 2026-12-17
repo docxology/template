@@ -4,8 +4,11 @@ The root [`pyproject.toml`](../../pyproject.toml) declares Python 3.14 or newer.
 [`.python-version`](../../.python-version) selects Python 3.14 as the repository
 default. The [platform acceptance workflow](../../.github/workflows/platform-required-acceptance.yml)
 runs Python 3.14 and 3.15 for infrastructure and the canonical public
-exemplars. Root acceptance requires both supported minors on Linux and macOS.
-Release qualification requires successful execution in that matrix.
+exemplars. Full Root qualification requires both supported minors on
+Linux and macOS. The [5.3.0 SDK profile](release-boundary.md) requires
+installation of the Root and all exemplars on both minors, plus runtime and
+coverage checks for each exemplar on both minors. It does not certify the
+separate four-target Root suite.
 
 The previous Python 3.10/3.11 support belongs to platform 3.x. Raising the floor
 is a breaking platform change and does not relabel prior published releases.

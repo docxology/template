@@ -12,10 +12,10 @@ on:
         description: Successful exact-tag-SHA required-acceptance run ID
         required: true
       acceptance_artifact_id:
-        description: Exact platform-required-acceptance artifact ID from that run
+        description: Exact sdk-release-acceptance artifact ID for that run and attempt
         required: true
       acceptance_receipt_sha256:
-        description: SHA256 of output/readiness/release-candidate/receipt.json
+        description: SHA256 of output/readiness/sdk-release/receipt.json
         required: true
 
 permissions:
@@ -38,7 +38,11 @@ jobs:
         id: tag
         env:
           INPUT_TAG: ${{ inputs.tag }}
-        run: echo "name=$INPUT_TAG" >> "$GITHUB_OUTPUT"
+        run: |
+          set -euo pipefail
+          [[ "$INPUT_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$GITHUB_REF" = "refs/tags/$INPUT_TAG"
+          echo "name=$INPUT_TAG" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,6 +67,7 @@ jobs:
             echo "Checked-out commit '$ACTUAL' does not match requested tag '$TAG' at '$EXPECTED'."
             exit 1
           fi
+          test "$ACTUAL" = "$GITHUB_SHA"
           echo "source_commit=$ACTUAL" >> "$GITHUB_OUTPUT"
 
       - uses: ./.github/actions/setup-python-env
@@ -87,10 +92,13 @@ jobs:
       - uses: ./.github/actions/setup-acceptance-fixtures
 
       - name: Verify pristine published public exemplars
-        run: >-
-          uv run --no-sync --offline python scripts/audit/check_publication_outputs.py
-          --repo-root "$GITHUB_WORKSPACE" --all-public --strict --jobs 4
-          --receipts "$RUNNER_TEMP/publication-receipts"
+        run: |
+          set -euo pipefail
+          python=.venv/bin/python
+          directory="$RUNNER_TEMP/publication-receipts"
+          "$python" scripts/audit/check_exemplar_configs.py
+          "$python" scripts/audit/check_publication_outputs.py --all-public --strict --jobs 4 --receipts "$directory"
+          "$python" -m infrastructure.validation.cli publication-audit --all-public --strict --rendered --format json > "$directory/rendered.json"
       - name: Retain publication gate receipts
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -99,78 +107,27 @@ jobs:
           path: ${{ runner.temp }}/publication-receipts/
           if-no-files-found: error
 
-      - name: Require an exact-tag acceptance handoff
-        id: acceptance
-        env:
-          ACCEPTANCE_RUN_ID: ${{ inputs.acceptance_run_id }}
-          ACCEPTANCE_ARTIFACT_ID: ${{ inputs.acceptance_artifact_id }}
-          ACCEPTANCE_RECEIPT_SHA256: ${{ inputs.acceptance_receipt_sha256 }}
+      - name: Recreate locked runtime provider roots
         run: |
           set -euo pipefail
-          # Publication requires the complete original hosted carrier. Standalone
-          # composed-evidence validation does not replace this release handoff.
-          uv run --no-sync --offline python -m infrastructure.publishing.release_acceptance inputs \
-            --run-id "$ACCEPTANCE_RUN_ID" --artifact-id "$ACCEPTANCE_ARTIFACT_ID" \
-            --receipt-sha256 "$ACCEPTANCE_RECEIPT_SHA256" >> "$GITHUB_OUTPUT"
+          for minor in 3.14 3.15; do
+            UV_PROJECT_ENVIRONMENT="output/runtime-envs/$minor" uv sync --locked --group dev --group installed-build --group active-inference --python "$minor"
+          done
 
-      - name: Verify hosted required-acceptance provenance
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ACCEPTANCE_RUN_ID: ${{ inputs.acceptance_run_id }}
-          ACCEPTANCE_ARTIFACT_ID: ${{ inputs.acceptance_artifact_id }}
-        run: |
-          set -euo pipefail
-          # IDs were admitted before constructing these fixed, same-repository endpoints.
-          gh api --hostname github.com "repos/$GITHUB_REPOSITORY/actions/runs/$ACCEPTANCE_RUN_ID" \
-            > "$RUNNER_TEMP/root-release-acceptance-run.json"
-          gh api --hostname github.com "repos/$GITHUB_REPOSITORY/actions/artifacts/$ACCEPTANCE_ARTIFACT_ID" \
-            > "$RUNNER_TEMP/root-release-acceptance-artifact.json"
-          uv run --no-sync --offline python -m infrastructure.publishing.release_acceptance hosted \
-            --run-metadata "$RUNNER_TEMP/root-release-acceptance-run.json" \
-            --artifact-metadata "$RUNNER_TEMP/root-release-acceptance-artifact.json" \
-            --repository "$GITHUB_REPOSITORY" --revision "$(git rev-parse HEAD)" \
-            --run-id "$ACCEPTANCE_RUN_ID" --artifact-id "$ACCEPTANCE_ARTIFACT_ID"
-
-      - name: Select exact native reader Python release
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14.4"
-      - uses: ./.github/actions/setup-native-installed-readiness
-      - name: Verify complete authenticated candidate with independently installed current providers
+      - name: Authenticate and independently verify exact-tag SDK acceptance
         id: candidate_reader
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.name }}
           ACCEPTANCE_RECEIPT_SHA256: ${{ inputs.acceptance_receipt_sha256 }}
           ACCEPTANCE_RUN_ID: ${{ inputs.acceptance_run_id }}
           ACCEPTANCE_ARTIFACT_ID: ${{ inputs.acceptance_artifact_id }}
-        run: >-
-          .venv/bin/python -m infrastructure.reporting.native_installed_launcher --mode handoff --native-cell-union
-          --source-root "$GITHUB_WORKSPACE" --source-commit "$(git rev-parse HEAD)"
-          --source-identity "$(.venv/bin/python -c 'from pathlib import Path;from infrastructure.reporting.readiness_receipts import source_fingerprint;print(source_fingerprint(Path.cwd()))')"
-          --current-root "$RUNNER_TEMP/template-release-reader-root"
-          --scratch "$RUNNER_TEMP/template-release-reader-scratch"
-          --epubcheck-jar "$TEMPLATE_NATIVE_EPUBCHECK" --java-executable "$TEMPLATE_NATIVE_JAVA"
-          --python "$pythonLocation/bin/python" --uv "$(command -v uv)"
-          --expected-platform Linux --timeout 14400
-          --mermaid-package-root "$GITHUB_WORKSPACE/node_modules/@mermaid-js/mermaid-cli"
-          --mermaid-dependency-root "$GITHUB_WORKSPACE/node_modules"
-          --mermaid-node-executable "$(command -v node)"
-          --mermaid-chrome-executable "$CHROME_EXECUTABLE_PATH"
-          --office-font-directory /usr/share/fonts/truetype
-          --office-font-directory "/usr/local/share/fonts/template-acceptance-juliamono"
-          --repository "$GITHUB_REPOSITORY" --run-id "$ACCEPTANCE_RUN_ID"
-          --acceptance-artifact-id "$ACCEPTANCE_ARTIFACT_ID"
-          --acceptance-receipt-sha256 "$ACCEPTANCE_RECEIPT_SHA256"
+        run: output/runtime-envs/3.14/bin/python -m infrastructure.publishing.sdk_release verify
 
       - name: Verify core test contract on tagged SHA
         run: |
           set -euo pipefail
-          # Release gates must execute the real test contract on the exact
-          # tagged SHA, not merely static contracts. The bounded pipeline-smoke
-          # infra lane (the same contract project pipelines run) plus the
-          # no-mocks gate provide focused executable evidence. The manual
-          # Optional Hardening matrix and authenticated root 4+ required
-          # acceptance remain separate publication obligations.
+          # Independently exercise the tagged source before creating a draft.
           uv run --no-sync --offline python scripts/audit/verify_no_mocks.py
           uv run --no-sync --offline python scripts/pipeline/stage_01_test.py --infra-only --infra-scope pipeline-smoke
 
@@ -184,15 +141,15 @@ jobs:
 
       - name: Select source-bound installed publication inputs
         id: release_inputs
+        env:
+          EXPECTED_COMMIT: ${{ steps.tag_checkout.outputs.source_commit }}
         run: |
           set -euo pipefail
-          # The preceding fresh installed reader authenticated this complete candidate.
-          release_root="$RUNNER_TEMP/template-release-reader-root"
+          release_root="$GITHUB_WORKSPACE"
           installed_receipt="$release_root/output/readiness/installed/receipt.json"
           test -f "$installed_receipt"
-          expected=$(git --no-optional-locks -c core.fsmonitor=false -C "$GITHUB_WORKSPACE" rev-parse HEAD)
           actual=$(git --no-optional-locks -c core.fsmonitor=false -C "$release_root" rev-parse HEAD)
-          test "$actual" = "$expected"
+          test "$actual" = "$EXPECTED_COMMIT"
           {
             echo "root=$release_root"
             echo "installed_receipt=$installed_receipt"
@@ -230,7 +187,7 @@ jobs:
           {
             echo
             echo "Accepted source: [$candidate](https://github.com/$GITHUB_REPOSITORY/commit/$candidate)."
-            echo "Required acceptance: [run $ACCEPTANCE_RUN_ID](https://github.com/$GITHUB_REPOSITORY/actions/runs/$ACCEPTANCE_RUN_ID)."
+            echo "SDK acceptance (sdk-v1): [run $ACCEPTANCE_RUN_ID](https://github.com/$GITHUB_REPOSITORY/actions/runs/$ACCEPTANCE_RUN_ID)."
             echo "Acceptance artifact: [$ACCEPTANCE_ARTIFACT_ID](https://github.com/$GITHUB_REPOSITORY/actions/runs/$ACCEPTANCE_RUN_ID/artifacts/$ACCEPTANCE_ARTIFACT_ID)."
             echo "Acceptance receipt SHA-256: $ACCEPTANCE_RECEIPT_SHA256."
           } >> "$RUNNER_TEMP/template-release-notes.md"
@@ -304,6 +261,7 @@ jobs:
             and all(.assets[]; .state == "uploaded")' "$RUNNER_TEMP/template-root-draft-assets.json"
           destination="$RUNNER_TEMP/template-release-draft-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$destination"
+          unset GH_TOKEN
           uv run --no-sync --offline python -m infrastructure.publishing.root_release_artifacts \
             --verify --repo-root "$RELEASE_ROOT" --tag "$TAG" --manifest-sha256 "$MANIFEST_SHA256" --retrieved "$destination" \
             --installed-receipt "$INSTALLED_RECEIPT"
@@ -361,6 +319,7 @@ jobs:
           cmp "$RUNNER_TEMP/template-root-verified-asset-ids.json" "$RUNNER_TEMP/template-root-public-asset-ids.json"
           destination="$RUNNER_TEMP/template-release-retrieved-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$destination"
+          unset GH_TOKEN
           uv run --no-sync --offline python -m infrastructure.publishing.root_release_artifacts \
             --verify --repo-root "$RELEASE_ROOT" --tag "$TAG" --manifest-sha256 "$MANIFEST_SHA256" --retrieved "$destination" \
             --installed-receipt "$INSTALLED_RECEIPT"
@@ -370,8 +329,6 @@ jobs:
         env:
           TAG: ${{ steps.tag.outputs.name }}
           SOURCE_COMMIT: ${{ steps.tag_checkout.outputs.source_commit }}
-          REQUIRED_ACCEPTANCE: ${{ steps.acceptance.outputs.required }}
-          HANDOFF_INPUTS: ${{ steps.acceptance.outcome }}
           CANDIDATE_READER: ${{ steps.candidate_reader.outcome }}
           WHEEL_ADMISSION: ${{ steps.distributions.outcome }}
           MANIFEST_SHA256: ${{ steps.distributions.outputs.manifest_sha256 }}
@@ -388,8 +345,7 @@ jobs:
           {
             printf '### Release\n\nTag: `%s` · verified source: `%s` · job: `%s`\n\n' "$TAG" "${SOURCE_COMMIT:-not verified}" "$JOB_STATUS"
             printf '| Operation | Outcome | Detail |\n| --- | --- | --- |\n'
-            printf '| Required handoff inputs | %s | required=%s |\n' "${HANDOFF_INPUTS:-not run}" "${REQUIRED_ACCEPTANCE:-not admitted}"
-            printf '| Fresh installed candidate readback | %s | |\n' "${CANDIDATE_READER:-not run}"
+            printf '| Authenticated SDK handoff and original evidence verification | %s | |\n' "${CANDIDATE_READER:-not run}"
             printf '| Exact installed wheel/receipt and source distribution admission | %s | |\n' "${WHEEL_ADMISSION:-not run}"
             printf '| Admitted publication byte recheck | %s | |\n' "${ASSET_RECHECK:-not run}"
             printf '| New owned release draft and asset upload | %s | ID=%s |\n' "${OWNED_DRAFT:-not run}" "${RELEASE_ID:-not created}"

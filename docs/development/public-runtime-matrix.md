@@ -170,9 +170,10 @@ platform and provider obligations; recognized optional cases require their exact
 reviewed reason. Unexpected skips, deselections, failed cases and incomplete
 unions still refuse acceptance.
 
-Use `--mode live` for the complete release observation after preparing every
-source-declared prerequisite. Core mode retains the unmet live requirements as
-blocked release cells. The policy and its fixture controls establish the
+Use `--mode live` for the `full` profile's Root observation after preparing
+every source-declared prerequisite. Core mode retains unmet live requirements
+as blocked cells. The [5.3.0 SDK profile](../maintenance/release-boundary.md)
+does not establish Root stress qualification. The policy and its fixture controls establish the
 execution contract; the actual production Root observations on Python
 3.14/3.15 and Darwin/Linux must pass independently. See
 [`root-runtime-v2.md`](root-runtime-v2.md) for case custody, branch coverage,
