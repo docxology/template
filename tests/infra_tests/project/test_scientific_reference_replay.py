@@ -206,7 +206,7 @@ def test_deleted_owner_runtime_archive_and_producer_replay_requires_launch_custo
     assert not directory.exists()
     # Paranoid Kpathsea policy is retained exactly as replay requires it.
     assert raw["environment"] == {
-        **{name: str(directory / name.lower()) for name in ("TEXMFHOME", "TEXMFCONFIG", "TEXMFVAR")},
+        **{name: str(directory / name.lower()) for name in ("TEXMFHOME", "TEXMFCONFIG", "TEXMFVAR", "TEXMFLOCAL")},
         "TEXMFOUTPUT": str(directory),
         "openin_any": "p",
         "openout_any": "p",

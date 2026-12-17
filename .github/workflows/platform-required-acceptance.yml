@@ -2,6 +2,19 @@ name: Platform required acceptance
 
 on:
   workflow_dispatch:
+    inputs:
+      profile:
+        type: choice
+        description: Scope to verify
+        default: full
+        options: [full, sdk-v1]
+        required: true
+      ci_run_id:
+        type: string
+        description: Successful main push CI run for sdk-v1
+        required: false
+
+run-name: Platform required acceptance (${{ inputs.profile }}) ${{ github.sha }}
 
 permissions:
   contents: read
@@ -18,6 +31,7 @@ env:
 
 jobs:
   root-original:
+    if: inputs.profile == 'full'
     needs: native-linux-documents
     strategy:
       fail-fast: false
@@ -331,6 +345,24 @@ jobs:
           for minor in 3.14 3.15; do
             UV_PROJECT_ENVIRONMENT="output/runtime-envs/$minor" uv sync --locked --group dev --group installed-build --group active-inference --python "$minor"
           done
+      - name: Reject missing or stale main CI before running the SDK matrices
+        if: inputs.profile == 'sdk-v1'
+        env:
+          CI_RUN_ID: ${{ inputs.ci_run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: output/runtime-envs/3.14/bin/python -m infrastructure.publishing.sdk_release preflight
+      - name: Audit every published example on the SDK revision
+        if: inputs.profile == 'sdk-v1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python=output/runtime-envs/3.14/bin/python
+          directory=output/readiness/sdk-release/publication
+          "$python" scripts/audit/check_exemplar_configs.py
+          "$python" scripts/audit/check_publication_outputs.py --all-public --strict --jobs 4 --receipts "$directory"
+          "$python" -m infrastructure.validation.cli publication-audit --all-public --strict --rendered --format json > "$directory/rendered.json"
       - uses: ./.github/actions/setup-docs-lint
       - uses: ./.github/actions/setup-acceptance-documents
         with:
@@ -575,16 +607,22 @@ jobs:
                   assert not members(group), "Owned daemon descendants remain alive"
               (Path(directory) / "daemon-cleanup.json").write_text(json.dumps({"owned_group": group, "live_members_remaining": members(group), "original_exit": 0}))
           PYTHON
+      - name: Verify main CI and seal original SDK evidence
+        if: inputs.profile == 'sdk-v1'
+        env:
+          CI_RUN_ID: ${{ inputs.ci_run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: output/runtime-envs/3.14/bin/python -m infrastructure.publishing.sdk_release seal
       - name: Retain original source audit
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: required-source-common
+          name: ${{ inputs.profile == 'sdk-v1' && format('sdk-release-acceptance-{0}-{1}', github.run_id, github.run_attempt) || 'required-source-common' }}
           # Retain common-cli-originals/*.stdout, *.stderr and *.exit-code with
           # the unchanged installed/projects receipts and original member roots.
           path: output/readiness/
           if-no-files-found: error
-          retention-days: 1
+          retention-days: ${{ inputs.profile == 'sdk-v1' && 14 || 1 }}
       - name: Summarize the failed common runtime matrix
         id: runtime_diagnostic
         if: ${{ !cancelled() && steps.runtime_matrix.outcome == 'failure' }}
@@ -743,6 +781,7 @@ jobs:
           retention-days: 30
 
   auxiliary-plan:
+    if: inputs.profile == 'full'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
@@ -762,6 +801,7 @@ jobs:
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   auxiliary-original:
+    if: inputs.profile == 'full'
     needs: [auxiliary-plan, native-linux-documents]
     name: auxiliary-original (${{ matrix.cell }})
     strategy:
@@ -1119,7 +1159,7 @@ jobs:
   # Historical roster-wide diagnostics remain available with sharding disabled.
   # A full roster has not been qualified within this single launcher clock.
   native-original:
-    if: vars.NATIVE_SHARDING_CELLS != 'true'
+    if: inputs.profile == 'full' && vars.NATIVE_SHARDING_CELLS != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 320
     steps:
@@ -1200,7 +1240,7 @@ jobs:
   # Current hosted acceptance uses the complete Source-owned sharded lane.
   # The roster-wide diagnostic job is outside complete.needs.
   native-plan:
-    if: vars.NATIVE_SHARDING_CELLS == 'true'
+    if: inputs.profile == 'full' && vars.NATIVE_SHARDING_CELLS == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
@@ -1225,7 +1265,7 @@ jobs:
 
   native-linux-documents:
     name: Prepare a genuine same-run Linux document store for Search
-    if: vars.NATIVE_SHARDING_CELLS == 'true'
+    if: inputs.profile == 'sdk-v1' || vars.NATIVE_SHARDING_CELLS == 'true'
     runs-on: ubuntu-24.04
     # The genuine nix source-build fallback (substituter misses) measures up
     # to the 14400s preparation budget plus snapshot capture and upload, so
@@ -1280,7 +1320,7 @@ jobs:
     needs: [native-plan, native-linux-documents]
     name: native-original-cell (${{ matrix.cell }})
     # A failed preparation blocks the selected consumers at artifact admission. Other original cells still provide evidence.
-    if: ${{ !cancelled() && vars.NATIVE_SHARDING_CELLS == 'true' && needs.native-plan.result == 'success' }}
+    if: ${{ !cancelled() && inputs.profile == 'full' && vars.NATIVE_SHARDING_CELLS == 'true' && needs.native-plan.result == 'success' }}
     strategy:
       fail-fast: false
       max-parallel: 16
@@ -1452,7 +1492,7 @@ jobs:
 
   complete:
     needs: [root-original, common-original, auxiliary-original, native-plan, native-original-cell, native-linux-documents]
-    if: always() && !cancelled()
+    if: always() && !cancelled() && inputs.profile == 'full'
     runs-on: ubuntu-24.04
     timeout-minutes: 320
     steps:

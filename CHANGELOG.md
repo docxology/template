@@ -12,6 +12,13 @@ are excluded.
 See the [5.3.0 notes](docs/releases/v5.3.0.md) and the
 [release boundary](docs/maintenance/release-boundary.md).
 
+- Introduce `sdk-v1` for the 5.3.0 source and wheel release. Require exact
+  `main` CI, strict publication checks for every exemplar and all 153 package,
+  export, runtime, coverage and transfer gates. The default `full` profile
+  retains independent scientific and stress qualification. See the
+  [unresolved findings from run #91](docs/releases/v5.3.0.md#scope-and-known-limitations).
+- Preserve manuscript ownership during resource-only mirror refreshes, resolve
+  disposable Git paths in one call and isolate local TeX additions in reference builds.
 - Coordinate Root SDK compatibility across the 25 public exemplars while
   preserving their own versions, publication identifiers and provider choices.
 - Preserve the selected Python environment for HTML font inspection and match

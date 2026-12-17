@@ -746,7 +746,8 @@ def sync_exemplar(
             meta_provider=meta_provider,
             adapt_manuscript_layout=adapted_manuscript_layout,
         )
-        if adapted_manuscript_layout:
+        # A resource refresh cannot change ownership of a manuscript it never writes.
+        if adapted_manuscript_layout and not resource_roots:
             _migrate_active_manuscript_inventory(work)
         branch = _git(["symbolic-ref", "--short", "HEAD"], cwd=work).stdout.strip()
         destination_revision = _git(["rev-parse", "--verify", "HEAD^{commit}"], cwd=work).stdout.strip()

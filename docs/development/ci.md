@@ -264,9 +264,14 @@ failures remain failures. Same-run live collection authenticates every unique
 producer attempt and complete original graph. Darwin print, the four Root
 host/runtime artifacts, common installed/runtime and full native-format
 originals retain their separate owners. Installed cells use three bounded
-dependency-aware workers. The independent installed candidate and fresh release
-readers still require the complete Source-owned profile, all host/runtime
-obligations, coverage floors and original case limits.
+dependency-aware workers. The `full` reader still requires every host/runtime
+obligation, coverage floor and original case limit.
+
+For the [5.3.0 SDK release](../maintenance/release-boundary.md), require
+`CI Gate` on the exact `main` commit and explicitly dispatch `sdk-v1`.
+It shares the complete installed, export, runtime, coverage and transfer
+checks with `full`. Scientific fidelity and Root stress qualification
+require their own successful `full` run.
 
 Use the manual **Optional Hardening** workflow for the former complete
 infrastructure shards, Python 3.14/3.15 project suites, aggregate coverage,

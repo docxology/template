@@ -5,6 +5,28 @@ their runtime fits the smoke deadline. Unlisted helpers retain broad fallback.
 """
 
 SOURCE_TEST_OWNERS: dict[str, tuple[str, ...]] = {
+    "infrastructure/documentation/_coverage_workspace.py": (
+        "tests/infra_tests/documentation/test_counts_coverage_measurement.py",
+        "tests/infra_tests/documentation/test_counts_coverage_support.py",
+    ),
+    "infrastructure/publishing/sdk_release.py": (
+        "tests/infra_tests/publishing/test_release_acceptance.py",
+        "tests/infra_tests/publishing/test_root_release_artifacts.py",
+        "tests/infra_tests/publishing/test_root_release_contract.py",
+    ),
+    "infrastructure/reporting/sdk_release_reader.py": (
+        "tests/infra_tests/publishing/test_release_acceptance.py",
+        "tests/infra_tests/reporting/test_required_acceptance_aggregate.py",
+        "tests/infra_tests/reporting/test_required_readiness.py",
+    ),
+    "infrastructure/reporting/native_format_tex_reference.py": (
+        "tests/infra_tests/reporting/test_native_tex_root_admission.py",
+        "tests/infra_tests/project/test_scientific_reference_replay.py",
+    ),
+    "infrastructure/reporting/native_scientific_reference_replay.py": (
+        "tests/infra_tests/project/test_scientific_reference_replay.py",
+        "tests/infra_tests/reporting/test_native_tex_root_admission.py",
+    ),
     "infrastructure/core/testing/project_test_measurement.py": (
         "tests/infra_tests/core/test_project_test_measurement.py",
         "tests/infra_tests/project/test_public_acceptance_pipeline_measurement.py",
