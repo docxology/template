@@ -83,8 +83,26 @@ with native_producer_operation(source, run_id=run_id, deadline=deadline, scope=s
         with _retained_native_stage_prefix(raw, owner):
             first = stage("--help")
             assert first.child_exit_code == 0, first
-            failed = stage("--owned-unknown-render-option")
-            assert failed.child_exit_code == 2, failed
+            # Freeze the successful prefix. The real argument-error launch below
+            # also supplies the later authenticated child that must never replace it.
+            frozen = {"status": "fail", "execution_exit_code": 1, "diagnostic": "", "stage_children": []}
+            try:
+                with _retained_native_stage_prefix(frozen, owner) as capture:
+                    capture()
+                    held = deepcopy(frozen["stage_children"])
+                    failed = stage("--owned-unknown-render-option")
+                    assert failed.child_exit_code == 2, failed
+                    try:
+                        capture()
+                    except ValueError as error:
+                        assert "already captured" in str(error)
+                    else:
+                        raise AssertionError("a second capture must refuse")
+                    raise RuntimeError("observer failed after capture")
+            except RuntimeError as error:
+                assert str(error) == "observer failed after capture"
+            else:
+                raise AssertionError("capture suppressed the observer failure")
             raw["pipeline"] = {"outcomes": [first.to_dict(), failed.to_dict()]}
             raise ValueError("fresh source-owned core execution did not complete: " + failed.diagnostic)
     except ValueError as error:
@@ -127,41 +145,22 @@ with native_producer_operation(source, run_id=run_id, deadline=deadline, scope=s
 
     original_pipeline = deepcopy(raw["pipeline"])
 
-    # A genuinely later authenticated stage must not replace a captured prefix,
-    # including when an exception occurs after the graph capture boundary.
-    frozen = {"status": "fail", "execution_exit_code": 1, "diagnostic": primary, "stage_children": []}
-    try:
-        with _retained_native_stage_prefix(frozen, owner) as capture:
-            capture()
-            held = deepcopy(frozen["stage_children"])
-            later = stage("--help")
-            assert later.child_exit_code == 0, later
-            try:
-                capture()
-            except ValueError as error:
-                assert "already captured" in str(error)
-            else:
-                raise AssertionError("a second capture must refuse")
-            raise RuntimeError("observer failed after capture")
-    except RuntimeError:
-        pass
-    assert frozen["stage_children"] == held and len(held) == 2
-    assert len(owner.stage_children) == 3
+    assert frozen["stage_children"] == held == raw["stage_children"][:1]
     from infrastructure.reporting.native_source_provider_bootstrap import stage_bytecode_prefix
 
     caches = set()
-    for child in owner.stage_children:
-        packet = reader.read(child["path"]).json_object()
+    for packet in packets:
         sealed = reader.read(packet["closure_artifact"]["path"])
         assert sealed.sha256 == packet["closure_artifact"]["sha256"]
         prefix = Path(sealed.json_object()["prefix"])
         assert prefix == stage_bytecode_prefix(mirror, sealed.path.parent.parent)
         assert prefix not in caches
         caches.add(prefix)
+    assert reader.unchanged()
     try:
         _verify_native_stage_prefix(frozen, owner)
     except ValueError as error:
-        assert "completed=2, expected=3" in str(error)
+        assert "completed=1, expected=2" in str(error)
     else:
         raise AssertionError("a genuinely changed authenticated prefix must refuse")
 
