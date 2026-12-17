@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import sys
 import time
@@ -15,6 +16,7 @@ from infrastructure.reporting.native_format_acceptance_contracts import (
 )
 from infrastructure.reporting.native_format_html_font_provider import select_html_font_provider
 from infrastructure.reporting.native_format_html_reference_runtime import observe_font_probe
+from infrastructure.reporting.native_format_html_platform_font_probe import decode_font_probe, encode_font_probe
 from infrastructure.reporting.native_projection_contracts import ProjectionSourceUnsupported
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
@@ -63,6 +65,23 @@ def test_font_probe_preserves_installed_python_launcher(tmp_path: Path) -> None:
     probe = json.loads(tool["stdout"])
     provider.validate_probe(request, probe, deadline=deadline)
     assert probe["fonts"][0]["glyph_ids"][0] > 0
+
+    assert decode_font_probe(tool["stdout"]) == probe
+    # Exercise transport integrity with repeated bytes from the real child.
+    large = dict(probe, fonts=probe["fonts"] * (2_000_000 // len(json.dumps(probe["fonts"])) + 1))
+    wire = encode_font_probe(large)
+    assert decode_font_probe(wire) == large
+    packet = json.loads(wire)
+    compressed = base64.b64decode(packet["data"], validate=True)
+    for change in (
+        {"bytes": 65 * 1024 * 1024},
+        {"bytes": packet["bytes"] - 1},
+        {"sha256": "0" * 64},
+        {"data": base64.b64encode(compressed[:-1]).decode()},
+        {"data": base64.b64encode(compressed * 2).decode()},
+    ):
+        with pytest.raises(ValueError):
+            decode_font_probe(json.dumps({**packet, **change}))
 
     observed = probe["fonts"][0]["contextual_runs"]
     assert observed["physical_provider_before"] == observed["physical_provider_after"]

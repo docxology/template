@@ -29,6 +29,7 @@ from infrastructure.reporting.native_format_html_child_custody import (
 )
 from infrastructure.reporting.native_tool_process import run_native_tool_process
 from infrastructure.reporting.native_format_html_font_provider import HTMLFontProvider
+from infrastructure.reporting.native_format_html_platform_font_probe import decode_font_probe
 from infrastructure.reporting.native_format_html_font_driver_adapter import (
     bind_html_font_driver,
     replay_html_font_driver,
@@ -170,7 +171,7 @@ def observe_font_probe(
         "html-source-font-probe",
         list(command[1:]),
     )
-    probe = json_object_from_bytes(transcript["stdout"].encode())
+    probe = decode_font_probe(transcript["stdout"])
     provider.validate_probe(request, probe, deadline=deadline)
     if not reader.unchanged() or not sdk_reader.unchanged():
         raise ValueError("source font probe SDK/request/native evidence changed")
@@ -238,7 +239,7 @@ def replay_font_probe(
         "html-source-font-probe",
         list(command[1:]),
     )
-    if json_object_from_bytes(transcript["stdout"].encode()) != raw["probe"]:
+    if decode_font_probe(transcript["stdout"]) != raw["probe"]:
         raise ValueError("retained platform probe differs from genuine original stdout")
     local = work / "font-request.json"
     local.write_bytes(content)
@@ -254,7 +255,7 @@ def replay_font_probe(
     process = run_bounded_subprocess(command, cwd=work, env=env, timeout=remaining_seconds(deadline))
     if process.returncode != 0 or process.original_returncode != 0 or process.timed_out or process.custody_refused:
         raise ValueError("independent local source font probe did not preserve original exit0")
-    independent = json_object_from_bytes(process.stdout.encode())
+    independent = decode_font_probe(process.stdout)
     provider.validate_probe(request, independent, deadline=deadline)
     original_fonts = [
         (
