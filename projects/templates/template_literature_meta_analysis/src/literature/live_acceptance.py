@@ -161,7 +161,9 @@ def run_live(
             "bibtex_count": len(keys),
             "analysis": analysis,
         }
-        selected, text, fulltext_receipt = licensed_fulltext(session, records, europepmc_endpoint=europepmc_endpoint)
+        selected, text, fulltext_receipt = licensed_fulltext(
+            session, records, europepmc_endpoint=europepmc_endpoint, open_archives_first=True
+        )
         session.receipt["producer_results"]["fulltext"] = fulltext_receipt
         selected_domain = domain_paper(selected)
         source = text[:6000]

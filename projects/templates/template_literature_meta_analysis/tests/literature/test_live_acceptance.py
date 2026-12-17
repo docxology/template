@@ -68,6 +68,28 @@ def configure(
         records = records[:1]
     records[0]["DOI"] = DOI
     httpserver.expect_request("/works").respond_with_json({"message": {"items": records}}, status=status)
+    # The single-paper case exercises PMC directly, including the converter's
+    # DOI binding. Other cases require the independent Europe PMC fallback.
+    pmc_record = [{"doi": DOI, "pmcid": "PMC123"}] if single_year else []
+    httpserver.expect_request(
+        "/tools/idconv/api/v1/articles/",
+        query_string={"ids": DOI, "format": "json", "tool": "docxology-template"},
+    ).respond_with_json({"records": pmc_record})
+    if single_year:
+        identifier = "oai:pubmedcentral.nih.gov:123"
+        archive = (
+            '<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/"><GetRecord><record>'
+            f"<header><identifier>{identifier}</identifier></header>"
+            '<metadata><article xmlns="https://jats.nlm.nih.gov/ns/archiving/1.4/">'
+            f'<front><article-meta><article-id pub-id-type="doi">{DOI}</article-id>'
+            '<article-id pub-id-type="pmcid">PMC123</article-id>'
+            '<permissions><license><ali:license_ref xmlns:ali="http://www.niso.org/schemas/ali/1.0/">'
+            "https://creativecommons.org/licenses/by/4.0/</ali:license_ref></license></permissions>"
+            f"</article-meta></front><body><p>{SOURCE}</p></body></article></metadata></record></GetRecord></OAI-PMH>"
+        )
+        httpserver.expect_request(
+            "/api/oai/v1/mh/", query_string={"verb": "GetRecord", "identifier": identifier, "metadataPrefix": "pmc"}
+        ).respond_with_data(archive, content_type="application/xml")
     httpserver.expect_request("/search").respond_with_json(
         {"resultList": {"result": [{"doi": DOI, "isOpenAccess": "Y", "pmcid": "PMC123"}]}}
     )
@@ -122,6 +144,10 @@ def test_real_controlled_live_producers_and_independent_analysis(tmp_path, https
     receipt = json.loads(path.read_text())
     assert receipt["status"] == "passed", receipt["issues"]
     assert set(receipt["producer_results"]) == {"retrieval", "fulltext", "extraction", "local-model", "kg"}
+    fulltext = receipt["producer_results"]["fulltext"]
+    assert fulltext["doi"] == DOI
+    assert fulltext["provider"] == ("ncbi-pmc-oai" if single_year else "europepmc")
+    assert [row["provider"] for row in fulltext["attempts"]] == ([] if single_year else ["ncbi-pmc-oai"])
     assert receipt["producer_results"]["retrieval"]["analysis"]["independent_counts_match"]
     temporal = json.loads((path.parent / "analysis/data/temporal_analysis.json").read_text())
     if single_year:
