@@ -958,6 +958,32 @@ def test_actual_source_owned_policy_and_prerequisites_cannot_be_replaced(
             path.write_bytes(original)
 
 
+def test_core_chunks_keep_module_ownership_and_exact_case_order() -> None:
+    from infrastructure.project.public_root_case_units import RootCaseUnit
+    from infrastructure.project.public_root_lane_contract import chunk_workers, groups
+
+    def cases(module: str, size: int) -> tuple[str, ...]:
+        return tuple(f"tests/{module}.py::test_item[{i}]" for i in range(size))
+
+    first, second, last = cases("first", 750), cases("second", 400), cases("last", 600)
+    for nodes, workers, expected in (
+        (first, 1, (first,)),
+        (second + last, 1, (second + last,)),
+        (first + second + last, 2, (first, second + last)),
+        (first + second + ("tests/first.py::test_late",), 1, None),
+        (cases("oversized", 1001) + second, 1, None),
+    ):
+        unit = RootCaseUnit("core", "core", (), nodes, (), ("3.14", "3.15"), ("darwin", "linux"))
+        parts = groups(unit)
+        assert chunk_workers(unit) == workers
+        assert all(0 < len(part) <= 1000 for part in parts)
+        assert tuple(node for part in parts for node in part) == nodes
+        if expected is not None:
+            assert parts == expected
+        else:
+            assert parts == (nodes[:1000], nodes[1000:])
+
+
 def test_root_retained_leaf_encoding_is_lossless_and_rejects_changed_streams(tmp_path: Path) -> None:
     """Exercise confined storage and authenticated readback without granting acceptance."""
     import base64

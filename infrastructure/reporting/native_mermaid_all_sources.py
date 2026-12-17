@@ -108,11 +108,13 @@ def observe_all_current_mermaid_sources(
     root = source.bindings.current_root
     run_id = source.bindings.run_id
     original_env = _environment(env, original_selection.node_executable)
+    original_runtime_directory = directory / "original-runtime"
+    create_private_native_directory(root, original_runtime_directory)
     original_runtime = admit_source_mermaid_selection(
         original_selection,
         source,
         deadline=deadline,
-        directory=directory / "original-runtime",
+        directory=original_runtime_directory,
         env=original_env,
     )
     original_custodian = CitationOriginalProcessCustodian(root, source, run_id=run_id, deadline=deadline)
@@ -157,11 +159,13 @@ def observe_all_current_mermaid_sources(
         return selected.content
 
     reader_env = _environment(env, reader_selection.node_executable)
+    reader_runtime_directory = directory / "reader-runtime"
+    create_private_native_directory(root, reader_runtime_directory)
     reader_runtime = admit_source_mermaid_selection(
         reader_selection,
         source,
         deadline=deadline,
-        directory=directory / "reader-runtime",
+        directory=reader_runtime_directory,
         env=reader_env,
     )
     reader_custodian = CitationOriginalProcessCustodian(root, source, run_id=run_id, deadline=deadline)

@@ -200,8 +200,10 @@ def _supervise_office_cases(
                 dependencies.node_executable,
                 dependencies.chrome_executable,
             )
+            runtime_directory = child / "parent-mermaid-runtime"
+            create_private_native_directory(root, runtime_directory)
             admitted = admit_source_mermaid_selection(
-                selection, source, deadline=phase_deadline, directory=child / "parent-mermaid-runtime", env=env
+                selection, source, deadline=phase_deadline, directory=runtime_directory, env=env
             )
             mermaid_selection = admitted.spec_data()
         descriptor = json.loads(source.descriptor(scope, deadline=phase_deadline))

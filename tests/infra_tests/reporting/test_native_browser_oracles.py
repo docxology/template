@@ -104,7 +104,19 @@ def test_valid_native_browser_control(tmp_path: Path, name: str) -> None:
         deadline=time.monotonic() + 120,
         run_id="c" * 32,
     )
+    from infrastructure.reporting.native_format_observer_outcome import native_observer_outcome
+
     assert require_browser_control_result(name, observed) == (0 if name == "baseline" else 1)
+    outcome = native_observer_outcome({"format": "html", "observation": observed})
+    assert outcome["findings"] == [finding for v in observed["viewports"] for finding in v["findings"]]
+    assert outcome["status"] == ("pass" if name == "baseline" else "fail")
+    incomplete = dict(observed)
+    del incomplete["findings"]
+    with pytest.raises(ValueError, match="aggregate differs"):
+        require_browser_control_result(name, incomplete)
+    for altered in (dict(observed, blockers=["unsupported"]), dict(observed, status="blocked")):
+        with pytest.raises(ValueError, match="unexpected blockers or status"):
+            require_browser_control_result(name, altered)
     assert all(item["screenshot"]["height_px"] >= item["dom"]["height"] for item in observed["viewports"])
 
 
