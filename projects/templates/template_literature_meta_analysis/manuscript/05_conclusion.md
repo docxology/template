@@ -15,8 +15,9 @@ reproducible document embeddings, mapped the citation network ({{CITATION_NODES}
 
 The analysis answers the four research questions posed in the introduction:
 
-1. **RQ1 (Growth)**: The {{TEMPORAL_TOTAL_PAPERS}} dated {{SEARCH_TERM}} records span {{YEAR_SPAN}} years
-   ({{YEAR_START}}--{{YEAR_END}}) and grows at a CAGR of {{CAGR_PCT}}\%, doubling every
+1. For **RQ1 (Growth)**, the {{TEMPORAL_TOTAL_PAPERS}} dated {{SEARCH_TERM}} records
+   span {{YEAR_SPAN}} years, from {{YEAR_START}} to {{YEAR_END}}. Publication counts
+   grew at a compound annual rate of {{CAGR_PCT}}\%, doubling every
    {{DOUBLING_TIME}} years. The peak year {{PEAK_YEAR}} produced {{PEAK_YEAR_PUBS}}
    publications, indicating sustained and active research interest.
 

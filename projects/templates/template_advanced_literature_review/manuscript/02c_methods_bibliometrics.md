@@ -3,7 +3,7 @@
 Descriptive statistics summarize the corpus along every available axis: counts by year,
 venue, and author; citation-count distributions; and author productivity. Temporal
 analysis fits the publication time series, reporting a compound annual growth rate of
-{{CAGR_PCT}}\% across {{YEAR_START}}--{{YEAR_END}} (a span of {{YEAR_SPAN}} years), with
+{{CAGR_PCT}}\% from {{YEAR_START}} to {{YEAR_END}} ({{YEAR_SPAN}} years), with
 a mean year-over-year growth rate of {{MEAN_YOY_GROWTH_PCT}}\% and a doubling time of
 {{DOUBLING_TIME}} years. The peak publication year is {{PEAK_YEAR}} with
 {{PEAK_YEAR_PUBS}} records.
