@@ -147,9 +147,8 @@ def test_release_publication_inputs_require_exact_handoff(tmp_path: Path, case: 
     git(source, "commit", "--quiet", "-m", "Freeze test source")
     temporary = tmp_path / "runner temporary"
     temporary.mkdir()
-    mirror = temporary / "template-release-reader-root"
-    git(source, "clone", "--quiet", "--no-hardlinks", str(source), str(mirror))
-    root = source if case == "checkout-receipt-only" else mirror
+    expected = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip()
+    root = source
     relative = (
         "output/readiness/installed-release-123-1/receipt.json"
         if case == "checkout-receipt-only"
@@ -160,15 +159,14 @@ def test_release_publication_inputs_require_exact_handoff(tmp_path: Path, case: 
         receipt.parent.mkdir(parents=True)
         receipt.write_text("{}\n")  # Routing only; existing validators authenticate evidence.
     if case == "different-revision":
-        git(mirror, "config", "user.name", "Release Routing Test")
-        git(mirror, "config", "user.email", "release-routing@example.invalid")
-        (mirror / "authored.txt").write_text("different authored source\n")
-        git(mirror, "add", "authored.txt")
-        git(mirror, "commit", "--quiet", "-m", "Different test source")
+        (source / "authored.txt").write_text("different authored source\n")
+        git(source, "add", "authored.txt")
+        git(source, "commit", "--quiet", "-m", "Different test source")
     output = tmp_path / "output.txt"
     environment = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
     environment.update(
         GITHUB_WORKSPACE=str(source),
+        EXPECTED_COMMIT=expected,
         RUNNER_TEMP=str(temporary),
         GITHUB_RUN_ID="123",
         GITHUB_RUN_ATTEMPT="1",

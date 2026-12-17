@@ -357,62 +357,27 @@ def _provision_coverage_copy_git_context_with_policy_factory(
     if stat.S_ISLNK(git_metadata.st_mode) or not stat.S_ISDIR(git_metadata.st_mode):
         raise RuntimeError("coverage measurement disposable Git metadata is not a real directory")
 
-    git_paths = {
-        "Git directory": _run_coverage_git_with_policy_factory(
-            ["git", "-C", str(measurement_repository), "rev-parse", "--git-dir"],
-            cwd=measurement_project,
-            action="resolving the disposable Git directory",
-            process_policy_factory=process_policy_factory,
-        ),
-        "common directory": _run_coverage_git_with_policy_factory(
-            ["git", "-C", str(measurement_repository), "rev-parse", "--git-common-dir"],
-            cwd=measurement_project,
-            action="resolving the disposable common directory",
-            process_policy_factory=process_policy_factory,
-        ),
-        "index": _run_coverage_git_with_policy_factory(
-            ["git", "-C", str(measurement_repository), "rev-parse", "--git-path", "index"],
-            cwd=measurement_project,
-            action="resolving the disposable index",
-            process_policy_factory=process_policy_factory,
-        ),
-        "index lock": _run_coverage_git_with_policy_factory(
-            ["git", "-C", str(measurement_repository), "rev-parse", "--git-path", "index.lock"],
-            cwd=measurement_project,
-            action="resolving the disposable index lock",
-            process_policy_factory=process_policy_factory,
-        ),
-        "HEAD lock": _run_coverage_git_with_policy_factory(
-            ["git", "-C", str(measurement_repository), "rev-parse", "--git-path", "HEAD.lock"],
-            cwd=measurement_project,
-            action="resolving the disposable HEAD lock",
-            process_policy_factory=process_policy_factory,
-        ),
-        "logs directory": _run_coverage_git_with_policy_factory(
-            ["git", "-C", str(measurement_repository), "rev-parse", "--git-path", "logs"],
-            cwd=measurement_project,
-            action="resolving the disposable logs directory",
-            process_policy_factory=process_policy_factory,
-        ),
-        "object write directory": _run_coverage_git_with_policy_factory(
-            ["git", "-C", str(measurement_repository), "rev-parse", "--git-path", "objects"],
-            cwd=measurement_project,
-            action="resolving the disposable object write directory",
-            process_policy_factory=process_policy_factory,
-        ),
-        "packed refs lock": _run_coverage_git_with_policy_factory(
-            ["git", "-C", str(measurement_repository), "rev-parse", "--git-path", "packed-refs.lock"],
-            cwd=measurement_project,
-            action="resolving the disposable packed-refs lock",
-            process_policy_factory=process_policy_factory,
-        ),
-        "refs directory": _run_coverage_git_with_policy_factory(
-            ["git", "-C", str(measurement_repository), "rev-parse", "--git-path", "refs"],
-            cwd=measurement_project,
-            action="resolving the disposable refs directory",
-            process_policy_factory=process_policy_factory,
-        ),
+    # Resolve all paths against the same process environment and Git configuration.
+    queries = {
+        "Git directory": ("--git-dir",),
+        "common directory": ("--git-common-dir",),
+        "index": ("--git-path", "index"),
+        "index lock": ("--git-path", "index.lock"),
+        "HEAD lock": ("--git-path", "HEAD.lock"),
+        "logs directory": ("--git-path", "logs"),
+        "object write directory": ("--git-path", "objects"),
+        "packed refs lock": ("--git-path", "packed-refs.lock"),
+        "refs directory": ("--git-path", "refs"),
     }
+    paths = _run_coverage_git_with_policy_factory(
+        ["git", "-C", str(measurement_repository), "rev-parse", *(arg for query in queries.values() for arg in query)],
+        cwd=measurement_project,
+        action="resolving the disposable Git paths",
+        process_policy_factory=process_policy_factory,
+    ).splitlines()
+    if len(paths) != len(queries) or not all(paths):
+        raise RuntimeError("coverage measurement received an invalid disposable Git path list")
+    git_paths = dict(zip(queries, paths, strict=True))
     confined_paths = {
         label: _confined_disposable_git_path(measurement_repository, raw_path, label=label)
         for label, raw_path in git_paths.items()

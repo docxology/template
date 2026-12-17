@@ -36,8 +36,10 @@ The ordinary `CI Gate` also requires both complementary infrastructure lanes and
 accepts the optional coverage job's skip only when unrequested.
 
 The former cross-version/full-suite matrix remains in `hardening.yml`, invoked
-manually. `platform-required-acceptance.yml` is also manual-only; its original
-custody requirements remain mandatory for formal release acceptance. Further
+manually. In `platform-required-acceptance.yml`, select `sdk-v1` for the
+5.3.0 SDK release. The default `full` profile retains independent scientific,
+native, auxiliary and Root stress checks. Each profile requires its own
+authenticated evidence for the exact commit. Further
 hardening choices and the local commands are in [`docs/development/ci.md`](../../docs/development/ci.md).
 
 # CI/CD Workflows
@@ -71,7 +73,7 @@ flowchart LR
     W --> CI[hardening.yml<br/>Manual complete Source-derived matrices<br/>Slow lane · Hardening Gate]
     W --> STALE[stale.yml<br/>Auto-label/close stale issues/PRs]
     W --> REL[release.yml<br/>Manual publication from an accepted version tag]
-    W --> REQUIRED[platform-required-acceptance.yml<br/>Original observations + strict candidate collector]
+    W --> REQUIRED[platform-required-acceptance.yml<br/>SDK or full qualification]
     W --> DA[dependabot-automerge.yml<br/>Auto-merge safe Dependabot PRs]
     W --> RB[rebind.yml<br/>Post-merge receipt rebind on main]
 
@@ -343,9 +345,9 @@ Triggers only on `workflow_dispatch` with an explicit existing tag. Dispatches s
 
 1. Resolves the requested tag before checkout, initializes its pinned submodules, and proves `HEAD` equals the dereferenced tag commit
 2. Prepares supported interpreters, the locked release environment and identical acceptance fixture inputs; audits pristine published exemplars before the installed handoff
-3. For root 4+, requires the exact successful hosted run ID, `platform-required-acceptance` artifact ID and aggregate receipt SHA256; authenticates the same-repository exact-revision run and bounded artifact, then uses an independently installed current reader to authenticate every candidate requirement, the complete retained installed matrix and its exact admitted wheel/receipt. A tag alone cannot supply that handoff
+3. For 5.3.0, requires a successful `sdk-v1` run for the exact `main` commit, the `sdk-release-acceptance-<run>-<attempt>` artifact ID and the SHA-256 of `output/readiness/sdk-release/receipt.json`. Verify the repository, commit, original attempt, complete SDK evidence and exact tested wheel
 4. Runs the tagged-SHA no-mocks and bounded pipeline-smoke gates, root release contract and fail-closed public capability manifest
-5. Every release follows this one authenticated path; the former pre-4 clean-export, install and import-smoke lane is retired. Root 4+ authenticates its retained complete matrix in step 3. Preparation and acceptance stay distinct
+5. Reuses the installed matrix verified in step 3. Preparation, an import smoke test or a partial matrix cannot establish SDK acceptance
 6. Builds the final source distribution and admits its exact final bytes alongside the wheel already accepted by the installed matrix; the pristine published audit has already passed before derived execution
 7. Selects `docs/releases/<tag>.md` for the actual tag, with maintained notes listed in the [release-note index](../../docs/releases/README.md), and adds accepted-commit, hosted-run and receipt-hash bindings
 8. Refuses every existing matching release, including drafts, rechecks the exact tag commit, then creates one new owned draft through the GitHub API with authored notes; retains that returned release ID and never upserts, adopts a draft, replaces assets or creates a tag
@@ -353,12 +355,13 @@ Triggers only on `workflow_dispatch` with an explicit existing tag. Dispatches s
 10. Rechecks the owned ID, tag/source and stable asset IDs, names, sizes and uploaded states before publishing only that draft ID; this transition may trigger public Zenodo archival and therefore requires the applicable publication consent
 11. Independently retrieves the same public release and all four public assets and verifies their exact admitted hashes again; tags containing `-rc`, `-beta` or `-alpha` are pre-releases. A failed owned draft remains evidence for explicit recovery, not permission to replay creation or overwrite assets
 
-The candidate [`platform-required-acceptance.yml`](platform-required-acceptance.yml)
-implements four supported Root host/minor units plus common and native
-observations and a strict independent collector. Only its passed complete
-exact-source bundle can supply the root 4+ handoff. Implementation presence or
-a dated version heading is not proof of successful acceptance, integration into
-`main`, or publication. Ordinary CI and partial/static results cannot replace it.
+The [acceptance workflow](platform-required-acceptance.yml) shares
+`common-original` between `sdk-v1` and `full`. The default `full` profile
+additionally requires all four Root host/minor combinations, auxiliary
+observations and the native matrix. Preserve its original evidence and strict
+independent collector. Only full qualification can establish those claims.
+Follow the [release procedure](../../docs/maintenance/release-boundary.md)
+for the SDK's exact CI, publication, package and transfer requirements.
 
 The pinned [checkout action](https://raw.githubusercontent.com/actions/checkout/3d3c42e5aac5ba805825da76410c181273ba90b1/action.yml) uses the Node 24 JavaScript action runtime.
 Release publication uses the GitHub CLI rather than a JavaScript release action.
@@ -546,11 +549,11 @@ scientific experiment fixtures that commit real SQLite observations. The
 120-minute job budget is unchanged; no seed, trial, sample or scientific result
 is substituted to fit it.
 
-Required auxiliary execution uses a Source-derived complete project matrix and
+The `full` profile's auxiliary execution uses a complete project matrix and
 one separate Root checks cell. Each serial cell retains its 1,800-second
 operation deadline; four hosted cells may run concurrently. This changes
-aggregate scheduling allowance from the former global operation. The installed
-collector and fresh release handoff authenticate every original producer job,
+aggregate scheduling allowance from the former global operation. The full
+profile's installed reader authenticates every original producer job,
 attempt, artifact digest and confined graph; no successful subset qualifies.
 
 ## Paper frontmatter compiler contracts
@@ -623,8 +626,8 @@ test's one-case JUnit result with zero skips/errors/failures, and its passed
 probe record. Compiler logs and PDFs remain original bounded diagnostics.
 
 
-The required-acceptance reader and release handoff select
-`--native-cell-union` from the checked-out workflow. Every Source-declared
+The `full` profile's native reader selects `--native-cell-union`
+from the checked-out workflow. Every Source-declared
 cell must complete its genuine installed Original and upload its distinct
 native index and shards. Cell-qualified paths preserve the original evidence
 and transport receipts. The fresh reader consumes them under one Source and

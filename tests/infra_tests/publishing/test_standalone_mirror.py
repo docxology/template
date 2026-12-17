@@ -904,7 +904,10 @@ def test_actual_resource_only_sync_preserves_project_and_original_export(tmp_pat
     assert saved["source_commit"] == revision
     before_owned = json.loads(before[".template-publication-tree.json"])["files"]
     current_owned = json.loads(current[".template-publication-tree.json"])["files"]
-    assert current_owned["manuscript/01_intro.md"] == before_owned["manuscript/01_intro.md"]
+    assert "manuscript/01_intro.md" in before_owned
+    assert {k: v for k, v in current_owned.items() if not k.startswith("_template_resources/")} == {
+        k: v for k, v in before_owned.items() if not k.startswith("_template_resources/")
+    }
     changed = {name for name in before.keys() | current.keys() if before.get(name) != current.get(name)}
     assert changed == {
         f"_template_resources/{resource.as_posix()}",

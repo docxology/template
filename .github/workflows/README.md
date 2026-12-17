@@ -83,8 +83,10 @@ converter/native, TeX and browser preparation. These focused tests do not
 implicitly prepare a model or replace the complete native acceptance matrix.
 
 The former cross-version/full-suite matrix remains in `hardening.yml`, invoked
-manually. `platform-required-acceptance.yml` is also manual-only; its original
-custody requirements remain mandatory for formal release acceptance. Further
+manually. In `platform-required-acceptance.yml`, select `sdk-v1` for the
+5.3.0 SDK release. The default `full` profile retains independent scientific,
+native, auxiliary and Root stress checks. Each profile requires its own
+authenticated evidence for the exact commit. Further
 hardening choices and the local commands are in [`docs/development/ci.md`](../../docs/development/ci.md).
 
 # workflows/ — CI/CD Pipelines
@@ -101,7 +103,7 @@ For Dependabot, issue/PR templates, and the full GitHub integration picture, see
 | [`hardening.yml`](hardening.yml) | manual only | Complete Source-derived project and infrastructure matrices, slow lane, compiler/security/document checks and `Hardening Gate`; declared optional projects remain conditional |
 | [`stale.yml`](stale.yml) | Daily 01:00 UTC | Auto-label and close stale issues/PRs |
 | [`release.yml`](release.yml) | manual only, with an existing accepted tag and authenticated handoff | Publish admitted distributions and verify retrieved GitHub Release assets |
-| [`platform-required-acceptance.yml`](platform-required-acceptance.yml) | manual only | Original required-profile observations and strict exact-source acceptance bundle |
+| [`platform-required-acceptance.yml`](platform-required-acceptance.yml) | manual only | SDK release evidence (`sdk-v1`) or complete platform qualification (`full`, default) |
 | [`dependabot-automerge.yml`](dependabot-automerge.yml) | `pull_request_target` + `workflow_run` (Dependabot only) | Marks safe (minor/patch) Dependabot PRs, then squash-merges them after the `CI` run for the same head commit succeeds |
 
 ## Optional exhaustive hardening (`hardening.yml`)
@@ -216,34 +218,22 @@ Exempt labels: `pinned` · `security` · `in-progress` · `blocked` · `do-not-c
 
 ## Release Workflow (`release.yml`)
 
-Triggered only by `workflow_dispatch` with an explicit existing tag. The workflow resolves
-the tag before checkout, checks out that exact ref, proves `HEAD` matches the
-dereferenced tag commit, runs the root release contract, and requires the
-no-mocks gate, bounded pipeline-smoke infra lane, public capability manifest,
-complete installed-wheel matrix on supported runtimes, and
-the modular `scripts/audit/check_publication_outputs.py --all-public --strict --jobs 4` before building, which audits the rendered exemplars and uploads one receipt per project. Root
-major versions 4 and later additionally require an explicit hosted acceptance
-handoff before those checks: the successful run ID, exact
-`platform-required-acceptance` artifact ID, and aggregate receipt SHA256.
-Creating or pushing a tag does not start this workflow or supply acceptance; manually dispatch after the full handoff passes.
-The artifact must come from this repository at the tagged SHA and contain only
-bounded, previously absent `output/readiness` files. Its canonical
-`output/readiness/release-candidate/receipt.json` must bind that commit and pass
-every source-owned candidate requirement, including live, sandbox, macOS,
-runtime, domain, installed-package, and format evidence. Partial matrices or
-green static checks cannot substitute for missing requirements.
+For 5.3.0, first require a successful `CI Gate` on the final `main` SHA.
+Dispatch [platform-required-acceptance.yml](platform-required-acceptance.yml)
+with `profile=sdk-v1` and the successful push `ci_run_id` for that SHA. The [release procedure](../../docs/maintenance/release-boundary.md)
+requires the all-project config guard and both strict publication audits.
+The `common-original` job supplies all 153 SDK gates, including the complete
+installed matrix, exports, runtime tests, coverage and Root export transfer.
 
-For root 4+, the fresh installed reader authenticates the complete installed
-matrix from that exact hosted candidate. Release asset admission revalidates
-its source, versions, full roster, both supported runtimes, original process and Code
-observations, dependency providers, and wheel bytes, then publishes that already
-tested wheel from the reader mirror. It does not rebuild the installed matrix
-after the handoff. Every current release follows this authenticated path; the
-former pre-4 alternative is retired. The workflow builds and admits a fresh
-source distribution and rechecks selected assets before and after publication.
+Only after qualification, create the matching annotated tag and dispatch
+`release.yml` manually. Supply the successful run ID, the exact ID of
+`sdk-release-acceptance-<run>-<attempt>` and the SHA-256 of the logical
+`output/readiness/sdk-release/receipt.json`. The tag must resolve to the
+same commit. The release checks the original evidence, no-mocks gate,
+bounded pipeline smoke tests, Root release contract and capability manifest.
+Asset checks verify the original tested wheel and final source distribution.
 
-The candidate implementation includes
-[`platform-required-acceptance.yml`](platform-required-acceptance.yml).
+The acceptance workflow defaults to independent `full` qualification.
 It covers all required Root host/minor units (Python 3.14/3.15 on macOS/Linux), common
 installed/export/runtime observations, Source-derived complete auxiliary
 project cells and separate Root checks, the native-format inventory, and an
@@ -251,13 +241,9 @@ independent collector. Auxiliary cells run serially within individual
 1,800-second operations, with four concurrent cells. This changes aggregate
 scheduling allowance; it never qualifies an earlier failed global operation. The collector uploads
 `platform-required-acceptance` only after every required exact-source gate passes.
-The workflow's presence does not establish a successful hosted run, integration
-into `main`, or publication. Ordinary CI uploads cannot substitute for this
-handoff, and a version heading does not authorize release. The current release
-intent is declared by Root package metadata and the [release-note index](../../docs/releases/README.md);
-publication remains pending until this handoff completes. Earlier prepared candidates remain historical.
-The evidence handoff verifies custody and required acceptance; it does not
-perform sandbox or production transfers itself.
+The complete platform archive and SDK archive have distinct scopes.
+Publish only with the evidence required for the tagged version. An SDK
+handoff cannot certify full scientific fidelity or Root stress results.
 
 For root 4+, the release body uses `docs/releases/<tag>.md` for its actual tag
 (see the [release-note index](../../docs/releases/README.md)) and appends
@@ -419,8 +405,8 @@ test's one-case JUnit result with zero skips/errors/failures, and its passed
 probe record. Compiler logs and PDFs remain original bounded diagnostics.
 
 
-The required-acceptance reader and release handoff select
-`--native-cell-union` from the checked-out workflow. Every Source-declared
+The `full` profile's native reader selects `--native-cell-union`
+from the checked-out workflow. Every Source-declared
 cell must complete its genuine installed Original and upload its distinct
 native index and shards. Cell-qualified paths preserve the original evidence
 and transport receipts. The fresh reader consumes them under one Source and

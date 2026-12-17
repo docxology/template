@@ -96,6 +96,7 @@ def validate_hosted_handoff(
     revision: str,
     run_id: str,
     artifact_id: str,
+    sdk: bool = False,
 ) -> None:
     """Require a successful exact-revision run and one unexpired public artifact.
 
@@ -111,6 +112,17 @@ def validate_hosted_handoff(
     if not all(isinstance(value, dict) for value in (identity, head, origin)):
         raise ValueError("hosted acceptance provenance is malformed")
     repository_id = identity.get("id")
+    name, limit = ARTIFACT_NAME, 64 * 1024 * 1024
+    if sdk:
+        attempt = run.get("run_attempt")
+        if (
+            run.get("head_branch") != "main"
+            or run.get("event") != "workflow_dispatch"
+            or type(attempt) is not int
+            or attempt < 1
+        ):
+            raise ValueError("SDK release requires the exact main dispatch attempt")
+        name, limit = f"sdk-release-acceptance-{selected_run}-{attempt}", 1024**3
     if (
         type(run.get("id")) is not int
         or run["id"] != selected_run
@@ -126,10 +138,10 @@ def validate_hosted_handoff(
         or head.get("full_name") != repository
         or type(artifact.get("id")) is not int
         or artifact["id"] != selected_artifact
-        or artifact.get("name") != ARTIFACT_NAME
+        or artifact.get("name") != name
         or artifact.get("expired") is not False
         or type(artifact.get("size_in_bytes")) is not int
-        or not 0 < artifact["size_in_bytes"] <= 64 * 1024 * 1024
+        or not 0 < artifact["size_in_bytes"] <= limit
         or not isinstance(artifact.get("digest"), str)
         or re.fullmatch(r"sha256:[0-9a-f]{64}", artifact["digest"]) is None
         or any(type(origin.get(field)) is not int for field in ("id", "repository_id", "head_repository_id"))
