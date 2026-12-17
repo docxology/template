@@ -833,9 +833,9 @@ rather than all 2334 retrieved records, along every available axis:
 counts by year, venue, and author; citation-count distributions; and
 author productivity. Temporal analysis uses the 2234 dated records to
 fit the publication time series, reporting a compound annual growth rate
-of 5.48% across 2000–2026 (a span of 26 years), with a mean
-year-over-year growth rate of 7.8% and a doubling time of 9.2 years. The
-peak publication year is 2025 with 147 records.</p>
+of 5.48% from 2000 to 2026 (26 years), with a mean year-over-year growth
+rate of 7.8% and a doubling time of 9.2 years. The peak publication year
+is 2025 with 147 records.</p>
 <h2 data-number="6.1" id="growth-metrics"><span
 class="header-section-number">6.1</span> Growth Metrics</h2>
 <p>The compound annual growth rate (CAGR) is computed as:</p>
@@ -848,9 +848,10 @@ span})} - 1
 publication count in the first year (2000) and <span
 class="math inline">\(N_{\text{end}}\)</span> is the count in the last
 year (2026). The mean year-over-year growth rate <span
-class="math inline">\(\bar{g}\)</span> is the arithmetic mean of annual
-ratios. The doubling time is <span class="math inline">\(t_d = \ln(2) /
-\ln(1 + \text{CAGR})\)</span>. These metrics are stored in
+class="math inline">\(\bar{g}\)</span> averages the relative changes
+between successive annual counts. When this mean is positive, the
+estimated doubling time is <span class="math inline">\(t_d = \ln(2) /
+\ln(1 + \bar{g})\)</span>. These metrics are stored in
 <code>temporal_analysis.json</code> and injected into the manuscript at
 render time.</p>
 <h2 data-number="6.2" id="subfield-classification"><span

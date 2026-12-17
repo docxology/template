@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-0-start-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-0-start-->
 ```
 
 # Abstract
@@ -11,10 +11,10 @@ complete quantitative portrait of its literature. For this instance the term is
 **Modafinil**. The pipeline dispatches across 10 literature
 engines (arXiv, OpenAlex, Semantic Scholar, Crossref, PubMed, SovietRxiv, ChinaRxiv, Europe PMC, bioRxiv, and medRxiv), each degrading gracefully to a skipped source when an API
 key or the network is unavailable, then merges and de-duplicates records by a canonical
-identifier hierarchy (DOI $>$ arXiv ID $>$ Semantic Scholar ID $>$ OpenAlex ID $>$ title
+identifier hierarchy (DOI $>$ PMID $>$ arXiv ID $>$ Semantic Scholar ID $>$ OpenAlex ID $>$ title
 digest) into a retrieved corpus of $N = 2334$ records. Bibliometric analysis
-retains 2234 records; its dated subset contains
-2234 records spanning 2000--2026
+retains 2234 records. Of these, 2234
+have publication years from 2000 to 2026
 (26 years). The analyzed records are classified into a configurable 6-bucket
 subfield taxonomy (Clinical Sleep, Cognition, Pharmacology, Psychiatry, Safety, and Neuroscience); the largest subfield is **Clinical Sleep**
 (63.0\% of the classified corpus). The dated subset grows at a compound annual
@@ -43,7 +43,7 @@ continuously re-runnable, evidence-bound syntheses for any topic.
 **Keywords:** modafinil, meta-analysis, literature retrieval, bibliometrics, record de-duplication, full-text mining, document embeddings, citation network, topic modeling, entity extraction, wakefulness, cognitive enhancement, reproducible research
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-0-end-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-0-end-->
 ```
 
 
@@ -53,7 +53,7 @@ continuously re-runnable, evidence-bound syntheses for any topic.
 
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-1-start-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-1-start-->
 ```
 
 # Introduction
@@ -83,10 +83,10 @@ The pipeline is designed around four research questions (RQs) that a researcher 
 the field would ask:
 
 1. **RQ1 — Field size and growth.** How large is the literature on Modafinil,
-   how fast is it growing, and when did it peak? The dated analysis subset of
-   $N = 2234$ records spanning 2000--2026
-   answers this directly, with a compound
-   annual growth rate of 5.48\% and a peak in 2025.
+   how fast is it growing, and when did it peak? The analysis uses
+   $N = 2234$ dated records from 2000 to 2026.
+   Publication counts grew at a compound annual rate of 5.48\%
+   and peaked in 2025.
 
 2. **RQ2 — Subfield composition.** What sub-areas compose the literature, and what is
    their relative weight? A configurable 6-bucket taxonomy
@@ -140,7 +140,7 @@ narrative. Every number, table, and figure reference in this document traces to 
 committed, regenerable file under `output/`.
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-1-end-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-1-end-->
 ```
 
 
@@ -150,7 +150,7 @@ committed, regenerable file under `output/`.
 
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-2-start-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-2-start-->
 ```
 
 # Methods Overview
@@ -222,7 +222,7 @@ A single `manuscript/config.yaml` controls:
 - **Paper metadata**: title, authors, DOI, keywords, license, repository URL
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-2-end-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-2-end-->
 ```
 
 
@@ -232,7 +232,7 @@ A single `manuscript/config.yaml` controls:
 
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-3-start-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-3-start-->
 ```
 
 # Retrieval and De-duplication
@@ -286,28 +286,23 @@ paper intentionally does not reconstruct source-specific counts from the merged 
 
 ## Canonical Identifier Hierarchy
 
-Heterogeneous records are reconciled by a **canonical identifier hierarchy** —
-DOI $>$ arXiv ID $>$ Semantic Scholar ID $>$ OpenAlex ID $>$ a stable digest of the
-normalized title. When two records share a canonical identifier they are merged, keeping
-the version with the most complete metadata (a count of non-None optional fields). The
-DOI is normalized: case-folded, resolver-prefix stripped, so the same paper returned by
-two engines under case/format-variant DOIs merges. For this run, 2260 records
-carry DOIs, 923 carry OpenAlex IDs, and 1 carry arXiv
-IDs. The retained de-duplicated retrieval corpus holds $N = 2334$ records.
-The separate analysis subset contains 2234 records, of which
-2234 have publication years in the observed
-2000--2026 analysis window.
+The pipeline ranks identifiers as DOI $>$ PMID $>$ arXiv ID $>$ Semantic Scholar
+ID $>$ OpenAlex ID, with a stable digest of the normalized title as a fallback.
+It strips DOI resolver prefixes and ignores case. For duplicate keys it keeps
+the record with the largest number of populated optional fields. Identifier
+counts were 2260 for DOI, 923 for OpenAlex and
+1 for arXiv. Retrieval yielded $N = 2334$ unique records. Of the
+2234 records in the analysis subset, 2234
+date from 2000 to 2026.
 
 ## Relevance Filtering
 
-After de-duplication, a relevance filter drops papers whose title and abstract contain
-none of the configured relevance keywords (modafinil, armodafinil, provigil, wakefulness, narcolepsy, cognitive enhancement, alertness, sleep deprivation, vigilance, eugeroic). Keywords are matched
-case-insensitively; an empty keyword list is treated as no filter to avoid silently
-wiping the corpus. A year filter then excludes papers published before the configured
-start year (2000).
+After deduplication, we match any keyword (modafinil, armodafinil, provigil, wakefulness, narcolepsy, cognitive enhancement, alertness, sleep deprivation, vigilance, eugeroic) in titles
+or abstracts, ignoring case. An empty list skips this step. The search applies
+its configured year cutoff. The bibliometric series starts in 2000.
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-3-end-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-3-end-->
 ```
 
 
@@ -317,7 +312,7 @@ start year (2000).
 
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-4-start-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-4-start-->
 ```
 
 # Full Text, Language, and Embeddings
@@ -375,7 +370,7 @@ geography of the literature, and a hierarchical clustering dendrogram
 ((Figure dendrogram)) that reveals the similarity structure of the document collection.
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-4-end-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-4-end-->
 ```
 
 
@@ -385,7 +380,7 @@ geography of the literature, and a hierarchical clustering dendrogram
 
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-5-start-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-5-start-->
 ```
 
 # Bibliometric and Temporal Analysis
@@ -395,7 +390,7 @@ records, rather than all 2334 retrieved records, along every available
 axis: counts by year, venue, and author; citation-count distributions; and author
 productivity. Temporal analysis uses the 2234 dated records to
 fit the publication time series, reporting a compound annual growth rate of
-5.48\% across 2000--2026 (a span of 26 years), with
+5.48\% from 2000 to 2026 (26 years), with
 a mean year-over-year growth rate of 7.8\% and a doubling time of
 9.2 years. The peak publication year is 2025 with
 147 records.
@@ -410,8 +405,9 @@ $$
 
 where $N_{\text{start}}$ is the publication count in the first year (2000) and $N_{\text{end}}$
 is the count in the last year (2026). The mean year-over-year growth rate
-$\bar{g}$ is the arithmetic mean of annual ratios. The doubling time is
-$t_d = \ln(2) / \ln(1 + \text{CAGR})$. These metrics are stored in `temporal_analysis.json`
+$\bar{g}$ averages the relative changes between successive annual counts.
+When this mean is positive, the estimated doubling time is
+$t_d = \ln(2) / \ln(1 + \bar{g})$. These metrics are stored in `temporal_analysis.json`
 and injected into the manuscript at render time.
 
 ## Subfield Classification
@@ -435,7 +431,7 @@ systematic-review practice [@page2021prisma], with every figure and statistic tr
 a committed artifact.
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-5-end-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-5-end-->
 ```
 
 
@@ -445,7 +441,7 @@ a committed artifact.
 
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-6-start-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-6-start-->
 ```
 
 # Optional Knowledge-Graph Layer
@@ -498,7 +494,7 @@ has run.
 The hypotheses explored in this instance are: H1 Wakefulness Efficacy; H2 Cognitive Enhancement; H3 Low Abuse Liability; H4 Dopaminergic Mechanism; H5 Off-label Psychiatric Utility; H6 Tolerability.
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-6-end-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-6-end-->
 ```
 
 
@@ -508,7 +504,7 @@ The hypotheses explored in this instance are: H1 Wakefulness Efficacy; H2 Cognit
 
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-7-start-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-7-start-->
 ```
 
 # Visualization and Manuscript Injection
@@ -556,7 +552,7 @@ The injection system computes variables from seven sources:
 7. `hypothesis_scores.json` — per-hypothesis evidence scores
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-7-end-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-7-end-->
 ```
 
 
@@ -566,7 +562,7 @@ The injection system computes variables from seven sources:
 
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-8-start-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-8-start-->
 ```
 
 # Results: Hypotheses Explored
@@ -633,7 +629,7 @@ The six hypotheses frame the evidence landscape for Modafinil:
 ![Hypothesis dashboard for Modafinil. The dashboard summarizes the evidence scores across the 6 configured hypotheses, showing the direction and magnitude of citation-weighted assertion evidence.](../output/figures/hypothesis_dashboard.png "Hypothesis Dashboard"){#fig:hypothesis_dashboard}
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-8-end-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-8-end-->
 ```
 
 
@@ -643,16 +639,15 @@ The six hypotheses frame the evidence landscape for Modafinil:
 
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-9-start-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-9-start-->
 ```
 
 # Results: Field Overview
 
 The de-duplicated retrieval corpus for **Modafinil** contains
-$N = 2334$ records. The analyzed subset contains
-2234 records; 2234 have publication years
-spanning 2000--2026 (26 years). Publication volume
-within this dated subset
+$N = 2334$ records. Of the 2234 analyzed records,
+2234 have publication years from 2000 to
+2026 (26 years). Publication volume in this dated subset
 grows at a compound annual rate of 5.48\% (mean year-over-year growth
 7.8\%, doubling time 9.2 years), peaking in 2025
 with 147 records that year. The growth curve is a first-order
@@ -664,10 +659,9 @@ research activity would require a separate live coverage audit.
 
 ## RQ1: Field Size and Growth
 
-The temporal analysis describes a retained analyzed literature slice spanning
-26 years. The compound annual growth rate of 5.48\% implies a corpus
-doubling time of approximately 9.2 years under the configured retrieval,
-filtering, and indexing conditions. The peak year 2025 contains
+Across 26 years, the compound annual growth rate was 5.48\%.
+The arithmetic mean of annual growth rates implies a doubling time of
+9.2 years under the configured retrieval and indexing conditions. The peak year 2025 contains
 147 retained records. That count may reflect both publication activity
 and source-indexing delays; a causal trend would require a separate live coverage audit.
 
@@ -790,7 +784,7 @@ characteristic of scientific literature.
 ![Author productivity for Modafinil. The horizontal bar chart shows the 20 authors with the most papers in the corpus, revealing the most prolific contributors to the modafinil literature.](../output/figures/author_productivity.png "Author Productivity"){#fig:author_productivity}
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-9-end-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-9-end-->
 ```
 
 
@@ -800,7 +794,7 @@ characteristic of scientific literature.
 
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-10-start-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-10-start-->
 ```
 
 # Results: Subfield Structure
@@ -845,7 +839,7 @@ and citation analyses, allowing per-subfield growth and connectivity to be read 
 same artifacts.
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-10-end-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-10-end-->
 ```
 
 
@@ -855,7 +849,7 @@ same artifacts.
 
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-11-start-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-11-start-->
 ```
 
 # Results: Language, Topics, and Embeddings
@@ -996,7 +990,7 @@ These embeddings support semantic retrieval over the corpus and the visual map o
 literature's topical geography.
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-11-end-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-11-end-->
 ```
 
 
@@ -1006,7 +1000,7 @@ literature's topical geography.
 
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-12-start-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-12-start-->
 ```
 
 # Results: Citation Network
@@ -1111,7 +1105,7 @@ disconnected components. These bridging papers are often review articles or
 methodological papers that connect disparate research threads.
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-12-end-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-12-end-->
 ```
 
 
@@ -1121,7 +1115,7 @@ methodological papers that connect disparate research threads.
 
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-13-start-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-13-start-->
 ```
 
 # Results: Reproducibility Assessment
@@ -1167,7 +1161,7 @@ reported separately in Table 8 precisely so a low composite score can be diagnos
 rather than treated as a single undifferentiated verdict.
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-13-end-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-13-end-->
 ```
 
 
@@ -1177,7 +1171,7 @@ rather than treated as a single undifferentiated verdict.
 
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-14-start-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-14-start-->
 ```
 
 # Discussion
@@ -1252,7 +1246,7 @@ Each limitation is a configuration or dependency choice rather than a change to 
 architecture.
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-14-end-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-14-end-->
 ```
 
 
@@ -1262,7 +1256,7 @@ architecture.
 
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-15-start-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-15-start-->
 ```
 
 # Conclusion
@@ -1282,9 +1276,10 @@ reproducible document embeddings, mapped the citation network (2234 nodes,
 
 The analysis answers the four research questions posed in the introduction:
 
-1. **RQ1 (Growth)**: The 2234 dated modafinil records span 26 years
-   (2000--2026) and grows at a CAGR of 5.48\%, doubling every
-   9.2 years. The peak year 2025 produced 147
+1. For **RQ1 (Growth)**, the 2234 dated modafinil records
+   span 26 years, from 2000 to 2026. Publication counts
+   grew at a compound annual rate of 5.48\%. The mean year-over-year
+   growth rate implies a doubling time of 9.2 years. The peak year 2025 produced 147
    publications, indicating sustained and active research interest.
 
 2. **RQ2 (Subfields)**: The 6-bucket taxonomy reveals a multi-disciplinary
@@ -1321,7 +1316,7 @@ deterministic given fixed seeds, and the manuscript text is regenerated from the
 template. No number in this document was typed by hand.
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-15-end-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-15-end-->
 ```
 
 
@@ -1331,7 +1326,7 @@ template. No number in this document was typed by hand.
 
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-16-start-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-16-start-->
 ```
 
 # Appendix A: Tooling and Reproduction
@@ -1427,7 +1422,7 @@ Every stage is covered by a no-mocks test suite (real computation and
 - Manuscript variable computation and injection
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-16-end-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-16-end-->
 ```
 
 
@@ -1437,7 +1432,7 @@ Every stage is covered by a no-mocks test suite (real computation and
 
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-17-start-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-17-start-->
 ```
 
 # Appendix B: Technical Notes
@@ -1497,9 +1492,10 @@ $$
 $$
 
 where $N_{\text{start}}$ and $N_{\text{end}}$ are the publication counts in the first and
-last years of the corpus, respectively. The doubling time is
-$t_d = \ln(2) / \ln(1 + \text{CAGR})$. For this run: CAGR = 5.48\%, doubling time
-= 9.2 years.
+last years of the analysis, respectively. The compound annual growth rate is
+5.48\%. To estimate doubling time, the pipeline uses the arithmetic
+mean of annual growth rates $\bar{g}$. For a positive mean, the estimate is
+$t_d = \ln(2) / \ln(1 + \bar{g})$, or 9.2 years in this run.
 
 ## Configuration Surface
 
@@ -1528,7 +1524,7 @@ Intermediate and final outputs live under `output/` and are disposable and regen
 | `fulltext/fulltext_inventory.json` | 06 | Provider metadata, declared licenses, and local PDF SHA-256 checksums; no license is inferred from OA status |
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-17-end-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-17-end-->
 ```
 
 
@@ -1538,7 +1534,7 @@ Intermediate and final outputs live under `output/` and are disposable and regen
 
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-18-start-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-18-start-->
 ```
 
 # Appendix C: Accessibility and Provenance
@@ -1594,7 +1590,7 @@ a real retrieval run with regenerated artifacts — as produced in this instance
 retrieved 2334 real records from 10 live engines.
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-18-end-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-18-end-->
 ```
 
 
@@ -1604,7 +1600,7 @@ retrieved 2334 real records from 10 live engines.
 
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-19-start-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-19-start-->
 ```
 
 # Glossary
@@ -1612,7 +1608,7 @@ retrieved 2334 real records from 10 live engines.
 | Term | Meaning |
 | --- | --- |
 | **Record / Paper** | A single bibliographic entry with metadata and identifiers. |
-| **Canonical identifier** | The highest-priority available ID (DOI $>$ arXiv $>$ Semantic Scholar $>$ OpenAlex $>$ title digest) used for de-duplication and citation resolution. |
+| **Canonical identifier** | The highest-priority available ID (DOI $>$ PMID $>$ arXiv $>$ Semantic Scholar $>$ OpenAlex $>$ title digest) used for de-duplication and citation resolution. |
 | **Engine** | An independent literature source adapter (arXiv, OpenAlex, Semantic Scholar, Crossref, PubMed, SovietRxiv, ChinaRxiv, Europe PMC, bioRxiv, and medRxiv) with a uniform search interface and graceful skip-on-failure. |
 | **Subfield** | One of the 6 configurable keyword-defined buckets (Clinical Sleep, Cognition, Pharmacology, Psychiatry, Safety, and Neuroscience) into which records are classified. |
 | **Topic** | A latent theme from non-negative matrix factorization over the TF-IDF representation. |
@@ -1624,7 +1620,7 @@ retrieved 2334 real records from 10 live engines.
 | **Living literature review** | A synthesis that can be re-executed as the field evolves, with every number regenerable. |
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-19-end-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-19-end-->
 ```
 
 
@@ -1634,7 +1630,7 @@ retrieved 2334 real records from 10 live engines.
 
 
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-20-start-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-20-start-->
 ```
 
 # References
@@ -1643,16 +1639,6 @@ The bibliography is generated automatically during PDF compilation from `referen
 
 \bibliography{references}
 
-<!--
-References management notes:
-
-* Entries are maintained in `references.bib` (BibTeX format).
-* Each entry must include `title`, `author` (or `editor`), and `year`.
-* DOIs are preferred over URLs where available.
-* When adding a new citation, run the integrity sweep documented in `AGENTS.md`
-  to confirm a 1:1 match between cited keys and bibliography entries.
--->
-
 ```{=html}
-<!--template-web-source-2d86007151a31a289a327e6706783ed6b9c260298ba4c37ecf5b59e6b98a6229-20-end-->
+<!--template-web-source-caee64e7b5182800aba2c2f712b6d2ccd83cf8d5a92695e7c1f7ec403a19dcba-20-end-->
 ```

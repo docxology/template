@@ -832,10 +832,10 @@ Analysis</h1>
 <p>Descriptive statistics summarize the corpus along every available
 axis: counts by year, venue, and author; citation-count distributions;
 and author productivity. Temporal analysis fits the publication time
-series, reporting a compound annual growth rate of 6.76% across
-2000–2023 (a span of 23 years), with a mean year-over-year growth rate
-of 38.9% and a doubling time of 2.1 years. The peak publication year is
-2023 with 9 records.</p>
+series, reporting a compound annual growth rate of 6.76% from 2000 to
+2023 (23 years), with a mean year-over-year growth rate of 38.9% and a
+doubling time of 2.1 years. The peak publication year is 2023 with 9
+records.</p>
 <h2 data-number="6.1" id="growth-metrics"><span
 class="header-section-number">6.1</span> Growth Metrics</h2>
 <p>The compound annual growth rate (CAGR) is computed as:</p>
@@ -848,9 +848,10 @@ span})} - 1
 publication count in the first year (2000) and <span
 class="math inline">\(N_{\text{end}}\)</span> is the count in the last
 year (2023). The mean year-over-year growth rate <span
-class="math inline">\(\bar{g}\)</span> is the arithmetic mean of annual
-ratios. The doubling time is <span class="math inline">\(t_d = \ln(2) /
-\ln(1 + \text{CAGR})\)</span>. These metrics are stored in
+class="math inline">\(\bar{g}\)</span> averages the relative changes
+between successive annual counts. When this mean is positive, the
+estimated doubling time is <span class="math inline">\(t_d = \ln(2) /
+\ln(1 + \bar{g})\)</span>. These metrics are stored in
 <code>temporal_analysis.json</code> and injected into the manuscript at
 render time.</p>
 <h2 data-number="6.2" id="subfield-classification"><span
