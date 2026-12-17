@@ -16,6 +16,7 @@ from infrastructure.core.files.secure_write import (
     read_bytes_confined,
 )
 from infrastructure.core.execution_boundary import run_bounded_subprocess
+from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.project.public_acceptance_evidence import bootstrap_command
 from infrastructure.reporting.native_format_acceptance_checks import (
     native_tool_record,
@@ -241,7 +242,7 @@ def replay_font_probe(
         "html-source-font-probe",
         list(command[1:]),
     )
-    if json_object_from_bytes(transcript["stdout"].encode()) != raw["probe"]:
+    if canonical_digest(json_object_from_bytes(transcript["stdout"].encode())) != canonical_digest(raw["probe"]):
         raise ValueError("retained platform probe differs from genuine original stdout")
     original = decode_font_probe(transcript["stdout"])
     local = work / "font-request.json"
