@@ -15,8 +15,9 @@ reproducible document embeddings, mapped the citation network (2234 nodes,
 
 The analysis answers the four research questions posed in the introduction:
 
-1. **RQ1 (Growth)**: The 2234 dated modafinil records span 26 years
-   (2000--2026) and grows at a CAGR of 5.48\%, doubling every
+1. For **RQ1 (Growth)**, the 2234 dated modafinil records
+   span 26 years, from 2000 to 2026. Publication counts
+   grew at a compound annual rate of 5.48\%, doubling every
    9.2 years. The peak year 2025 produced 147
    publications, indicating sustained and active research interest.
 

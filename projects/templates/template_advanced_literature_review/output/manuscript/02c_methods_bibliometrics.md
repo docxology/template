@@ -3,7 +3,7 @@
 Descriptive statistics summarize the corpus along every available axis: counts by year,
 venue, and author; citation-count distributions; and author productivity. Temporal
 analysis fits the publication time series, reporting a compound annual growth rate of
-6.76\% across 2000--2023 (a span of 23 years), with
+6.76\% from 2000 to 2023 (23 years), with
 a mean year-over-year growth rate of 38.9\% and a doubling time of
 2.1 years. The peak publication year is 2023 with
 9 records.
