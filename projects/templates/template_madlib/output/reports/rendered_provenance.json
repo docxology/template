@@ -91,7 +91,7 @@
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "a28dc06a46bf12431d559002326f30ed0faa81756f3ecc24ab815a1d1fb4a419",
+      "sha256": "5a446170d0346e9c3edbb0197534deac5a0dae410ff856f49b9c186ded759c0b",
       "size_bytes": 12738
     }
   },
