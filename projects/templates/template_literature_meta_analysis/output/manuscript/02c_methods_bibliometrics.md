@@ -20,8 +20,9 @@ $$
 
 where $N_{\text{start}}$ is the publication count in the first year (2000) and $N_{\text{end}}$
 is the count in the last year (2026). The mean year-over-year growth rate
-$\bar{g}$ is the arithmetic mean of annual ratios. The doubling time is
-$t_d = \ln(2) / \ln(1 + \text{CAGR})$. These metrics are stored in `temporal_analysis.json`
+$\bar{g}$ averages the relative changes between successive annual counts.
+When this mean is positive, the estimated doubling time is
+$t_d = \ln(2) / \ln(1 + \bar{g})$. These metrics are stored in `temporal_analysis.json`
 and injected into the manuscript at render time.
 
 ## Subfield Classification

@@ -55,9 +55,10 @@ $$
 $$
 
 where $N_{\text{start}}$ and $N_{\text{end}}$ are the publication counts in the first and
-last years of the corpus, respectively. The doubling time is
-$t_d = \ln(2) / \ln(1 + \text{CAGR})$. For this run: CAGR = {{CAGR_PCT}}\%, doubling time
-= {{DOUBLING_TIME}} years.
+last years of the analysis, respectively. The compound annual growth rate is
+{{CAGR_PCT}}\%. To estimate doubling time, the pipeline uses the arithmetic
+mean of annual growth rates $\bar{g}$. For a positive mean, the estimate is
+$t_d = \ln(2) / \ln(1 + \bar{g})$, or {{DOUBLING_TIME}} years in this run.
 
 ## Configuration Surface
 

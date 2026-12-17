@@ -179,7 +179,9 @@ def observe_font_probe(
         "request": binding(consumed),
         "source": binding(sdk_source),
         "tool": tool,
-        "probe": probe,
+        # Keep the exact transport object in the evidence. The caller gets
+        # the complete decoded glyphs for the actual fidelity calculation.
+        "probe": json_object_from_bytes(transcript["stdout"].encode()),
         "deadline_monotonic": deadline,
     }
     remaining_seconds(deadline)
@@ -239,8 +241,9 @@ def replay_font_probe(
         "html-source-font-probe",
         list(command[1:]),
     )
-    if decode_font_probe(transcript["stdout"]) != raw["probe"]:
+    if json_object_from_bytes(transcript["stdout"].encode()) != raw["probe"]:
         raise ValueError("retained platform probe differs from genuine original stdout")
+    original = decode_font_probe(transcript["stdout"])
     local = work / "font-request.json"
     local.write_bytes(content)
     command = bootstrap_command(
@@ -264,7 +267,7 @@ def replay_font_probe(
             row["font_sha256"],
             row["glyph_ids"],
         )
-        for row in raw["probe"]["fonts"]
+        for row in original["fonts"]
     ]
     local_fonts = [
         (
@@ -275,7 +278,7 @@ def replay_font_probe(
         )
         for row in independent["fonts"]
     ]
-    if original_fonts != local_fonts or independent["request_sha256"] != raw["probe"]["request_sha256"]:
+    if original_fonts != local_fonts or independent["request_sha256"] != original["request_sha256"]:
         raise ValueError(
             "independent local font bytes/source codepoint glyphs differ from original native font evidence"
         )

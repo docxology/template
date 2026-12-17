@@ -91,8 +91,8 @@ coherence across the field.
 
 ### Combined Corpus
 Combining the phases and removing duplicates left 46 papers.
-The review covers 2000 to 2023 (23 years).
-These counts describe only the papers retained by the configured searches.
+The separate bibliometric series covers 2000 to 2023
+(23 years). Each count describes its own sample.
 
 ## LLM-Based Content Filtering
 

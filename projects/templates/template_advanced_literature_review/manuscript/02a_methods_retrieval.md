@@ -62,5 +62,5 @@ The union of search phases contains {{PHASE_CORPUS_SIZE}} unique records. Of the
 ## Relevance Filtering
 
 After deduplication, we match any keyword ({{KEYWORDS_RELEVANCE}}) in titles
-or abstracts, ignoring case. An empty list skips this step. We then exclude
-papers before the cutoff year. The earliest retained year was {{YEAR_START}}.
+or abstracts, ignoring case. An empty list skips this step. The search applies
+its configured year cutoff. The bibliometric series starts in {{YEAR_START}}.
