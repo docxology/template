@@ -854,32 +854,17 @@ disciplined solution. The pipeline outputs are summarised in sec. <a
 href="manuscript__02_methodology.html#sec:methodology">3</a> (overview figure at the start of that
 section):</p>
 <ul>
-<li>The discovery side (<a
-href="https://github.com/docxology/template/tree/main/infrastructure/search/"><code>infrastructure/search/</code></a>)
-provides multi-source paper search with failure-isolated aggregation,
-DOI/arXiv-aware deduplication, and deterministic JSON caching keyed on
-canonical query identity.</li>
-<li>The export side (<a
-href="https://github.com/docxology/template/tree/main/infrastructure/reference/"><code>infrastructure/reference/</code></a>)
-provides BibTeX read/write/convert facilities byte-compatible with the
-existing exemplar <code>references.bib</code>, suitable for the
-combined-PDF pipeline (Pandoc <code>--natbib</code> + BibTeX).</li>
-<li>A small project-local synthesis layer (in <a
-href="https://github.com/docxology/template/blob/main/projects/templates/template_search_project/src/template_search_project/pipeline/synthesis.py"><code>src/pipeline/synthesis.py</code></a>)
-takes enriched papers, builds reproducible LLM prompts, and assembles a
-markdown reading report.</li>
+<li>The search module combines results across providers. It uses
+identifiers to detect duplicates and stores responses by query.</li>
+<li>The reference module reads and writes BibTeX records for the
+manuscript.</li>
+<li>The reporting module assembles the reading report. When a language
+model is enabled, the synthesis module supplies optional notes.</li>
 </ul>
-<p>The project is <em>configurable</em> via a single
-<code>manuscript/config.yaml</code>: changing the topic, year filters,
-backend set, enrichment level, and LLM parameters never requires editing
-code. The project is <em>modular</em> in the strict sense the template
-uses: every reusable component lives in <code>infrastructure/</code>,
-and <code>src/</code> contains only project-specific orchestration.</p>
-<p>The contribution of this exemplar is therefore not a new algorithm;
-it is a <strong>demonstration that a reproducible literature workflow
-can be built from existing template infrastructure</strong> with no new
-optional dependencies, no mocks in the test suite, and complete
-configurability through a single YAML file.</p>
+<p>A reader can trace a citation from a search result to a bibliography
+entry and then to the rendered document. The worked example sec. <a
+href="manuscript__S01_literature_review.html#sec:supplemental_s1">9</a> shows why the title alone can be
+misleading.</p>
 </main>
 </body>
 </html>

@@ -10,7 +10,7 @@ Technical documentation for the `template` meta-project — the self-referential
 | [VERIFICATION.md](VERIFICATION.md) | Sub-minute verification routine |
 | [architecture.md](architecture.md) | Project architecture and data flow |
 | [testing_philosophy.md](testing_philosophy.md) | Zero-mock standard and test categories |
-| [manuscript_guide.md](manuscript_guide.md) | 21-file manuscript structure and variable injection |
+| [manuscript_guide.md](manuscript_guide.md) | Seven-chapter manuscript structure and variable injection |
 | [rendering_pipeline.md](rendering_pipeline.md) | Stage 02 → Stage 03 rendering flow |
 
 ## Getting Started

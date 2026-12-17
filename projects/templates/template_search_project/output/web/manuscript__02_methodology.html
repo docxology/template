@@ -832,32 +832,16 @@ class="header-section-number">3</span> Methodology</h1>
 <code>infrastructure/search/literature</code> and
 <code>infrastructure/reference/citation</code>:</p>
 <ul>
-<li><strong>Standard pipeline</strong>
-(<code>scripts/run_search_pipeline.py</code> →
-<code>src/pipeline/pipeline.py::run_literature_pipeline</code>) — single
-<code>SearchQuery</code>. Four pure-orchestration stages with no LLM
-dependency: (1) search via <code>LiteratureClient</code>, (2) enrichment
-via <code>AbstractFetcher</code> and (optional)
-<code>FulltextFetcher</code>, (3) collision-free citation-key generation
-in <code>_build_citation_keys</code>, (4) writing
-<code>output/corpus.json</code> + <code>manuscript/references.bib</code>
-+ <code>output/enrichment_log.json</code>. The orchestrator script then
-optionally calls <code>src/pipeline/synthesis.py</code> for per-paper
-and corpus LLM synthesis and <code>src/analysis/report.py</code> for the
-final reading report.</li>
-<li><strong>Deep search</strong>
-(<code>scripts/run_deep_search.py</code> →
-<code>src/search/deep_search.py::run_deep_search</code>) — multi-keyword
-fan-out: each keyword runs its own <code>SearchQuery</code> capped at
-<code>max_results_per_keyword</code> (100 by default), every paper is
-fully enriched (abstract + PDF fulltext when available), and an
-LLM-driven multi-section deep summary (CONTRIBUTION / METHOD / EVIDENCE
-/ LIMITATIONS / CONNECTIONS / SIGNIFICANCE / TAGS) is written for each
-paper as a standalone markdown reading note. Output lands under
-<code>output/deep_search/&lt;keyword_slug&gt;/</code> plus aggregate
-<code>aggregate.json</code>, <code>aggregate_report.md</code>, and a
-unified, deduplicated <code>manuscript/references_deep.bib</code> with
-collision-free citation keys.</li>
+<li>The standard pipeline searches one query, optionally retrieves more
+metadata and assigns a unique key to each result. It writes the selected
+records to <code>output/corpus.json</code> and exports
+<code>output/bibliography/references.bib</code>. The reading report can
+include summaries when synthesis is enabled.</li>
+<li>Deep search repeats retrieval for each keyword and combines the
+results. It keeps per-keyword records under
+<code>output/deep_search/</code>. With unified export enabled, the
+deduplicated bibliography goes to
+<code>output/bibliography/references_deep.bib</code>.</li>
 </ul>
 <p>The standard pipeline is described first in this section; the
 deep-search workflow is documented in sec. <a
@@ -982,9 +966,9 @@ top.</li>
 <li>The corpus synthesis (if present).</li>
 <li>All per-paper notes (if present).</li>
 </ul>
-<p>Citation keys appear in <code>[brackets]</code> so a downstream tool
-— for example a Pandoc filter or a manual search — can resolve them
-against the auto-generated <code>references.bib</code>.</p>
+<p>Use the bracketed keys in the reading report to locate the
+corresponding entries in
+<code>output/bibliography/references.bib</code>.</p>
 <h2 data-number="3.7" id="diagnostic-figures"><span
 class="header-section-number">3.7</span> Diagnostic figures</h2>
 <p><code>scripts/y_generate_search_figures.py</code> (a thin

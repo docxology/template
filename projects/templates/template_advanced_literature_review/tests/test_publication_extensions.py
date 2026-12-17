@@ -469,3 +469,91 @@ def validate_full_config_from_mapping(category: str, config: dict) -> list[str]:
         from config_validation import validate_full_config
 
         return validate_full_config(Path(handle.name), categories=[category]).get(category, [])
+
+
+def test_injection_retains_exact_inputs_for_native_hydration(tmp_path: Path) -> None:
+    """Run the real project entrypoint and replay the actual word-token callback."""
+    import shutil
+    import sys
+
+    from infrastructure.core.execution_boundary import build_bounded_env, run_bounded_subprocess
+    from infrastructure.rendering.manuscript_hydration_replay import SharedHydrationWriter, require_shared_hydration
+
+    from manuscript.variables import compute_variables
+
+    source = Path(__file__).resolve().parents[1]
+    project = tmp_path.resolve() / "templates" / "renamed_review"
+    (project / "scripts").mkdir(parents=True)
+    shutil.copy2(source / "pyproject.toml", project)
+    for name in ("05_inject_variables.py", "_bootstrap.py"):
+        shutil.copy2(source / "scripts" / name, project / "scripts")
+    shutil.copytree(source / "src", project / "src", ignore=shutil.ignore_patterns("__pycache__", "*.egg-info"))
+    manuscript = project / "manuscript"
+    manuscript.mkdir()
+    section = manuscript / "02e_methods_viz_injection.md"
+    section.write_text("{{SEARCH_TERM}} and {{SEARCH_TERM}} grew {{CAGR_PCT}}%.\n", encoding="utf-8")
+    config = manuscript / "config.yaml"
+    config.write_text("project_config:\n  search:\n    term: café\n", encoding="utf-8")
+    output = project / "output"
+    data = output / "data"
+    data.mkdir(parents=True)
+    (data / "temporal_analysis.json").write_text(json.dumps({"cagr": 0.125}), encoding="utf-8")
+    retained = data / "manuscript_variables.json"
+    rendered = output / "manuscript" / section.name
+
+    def invoke(*args: str, failure: str = "") -> None:
+        result = run_bounded_subprocess(
+            [sys.executable, "-IB", str(project / "scripts/05_inject_variables.py"), "--project", project.name, *args],
+            cwd=project,
+            env=build_bounded_env(),
+            timeout=60,
+        )
+        assert not result.timed_out and not result.custody_refused and not result.command_error
+        if failure:
+            assert result.returncode != 0 and failure in result.stderr, result.stderr[-1600:]
+        else:
+            assert result.returncode == result.original_returncode == 0, result.stderr[-1600:]
+
+    invoke("--dry-run")
+    assert not retained.exists() and not rendered.exists()
+    expected = compute_variables(output)
+    invoke()
+    values = json.loads(retained.read_bytes())
+    assert values == expected
+    assert rendered.read_text(encoding="utf-8") == "café and café grew 12.50%.\n"
+    replay = require_shared_hydration(
+        section.read_bytes(), values, rendered.read_bytes(), writer=SharedHydrationWriter.HYDRATED_WORD_TREE
+    )
+    assert [item.key for item in replay.occurrences] == ["SEARCH_TERM", "SEARCH_TERM", "CAGR_PCT"]
+
+    saved = retained.read_bytes(), rendered.read_bytes()
+    config.write_text("project_config:\n  search:\n    term: changed\n", encoding="utf-8")
+    invoke("--dry-run")
+    assert saved == (retained.read_bytes(), rendered.read_bytes())
+    section.write_text("{{UNKNOWN_REQUIRED_VALUE}}\n", encoding="utf-8")
+    invoke(failure="Unresolved variables")
+    assert saved == (retained.read_bytes(), rendered.read_bytes())
+
+    section.write_text("{{SEARCH_TERM}}\n", encoding="utf-8")
+    manifest = rendered.parent / "hydration_manifest.json"
+    ownership = manifest.read_bytes()
+    previous = output / "prior_data"
+    data.rename(previous)
+    data.write_bytes(b"occupied")
+    for args in (("--dry-run",), ()):
+        invoke(*args, failure="require a data directory")
+        assert data.read_bytes() == b"occupied"
+        assert rendered.read_bytes() == saved[1]
+        assert manifest.read_bytes() == ownership
+    data.unlink()
+    previous.rename(data)
+    outside = tmp_path / "outside.json"
+    outside.write_bytes(b"untouched")
+    retained.unlink()
+    retained.symlink_to(outside)
+    invoke(failure="linked output")
+    assert outside.read_bytes() == b"untouched" and rendered.read_bytes() == saved[1]
+    retained.unlink()
+    invoke()
+    assert json.loads(retained.read_bytes()) == compute_variables(output)
+    assert rendered.read_bytes() == b"changed\n"

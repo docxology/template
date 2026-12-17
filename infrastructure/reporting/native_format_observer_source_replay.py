@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -159,12 +160,14 @@ def replay_html_source(
         html_registry=html_registry,
     )
     contract = bind_section_links(contract, artifact, scope, sources, ast.content, reader, deadline=deadline)
+    from infrastructure.reporting.native_format_semantic_equations import owns_numbered_displays
     from infrastructure.reporting.native_format_semantic_original import replay_original_source
 
+    owned = semantic_owned_sources(root, scope, artifact, sources)
     contract = replay_original_source(
         root,
         directory,
-        (*semantic_owned_sources(root, scope, artifact, sources), *bibliographies),
+        (*owned, *bibliographies),
         contract,
         raw["original_source"],
         reader,
@@ -173,6 +176,7 @@ def replay_html_source(
         env=env,
         deadline=deadline,
         web_comparison_ast=web_comparison_ast,
+        crossref=(sources, ast.content) if raw["crossref_filter"] is not None else None,
         html_registry=html_registry,
     )
     if artifact.id != "manuscript:html" and not (artifact.id.startswith("section:") and artifact.id.endswith(":html")):
@@ -259,6 +263,15 @@ def replay_html_source(
             )
         else:
             result = current.tool("pandoc", args, "current-html-projected-ast")
+        # The semantic contract alone does not identify Span attributes. Require
+        # the current post-citeproc body to retain every exact equation witness.
+        if (
+            has_filter
+            and web is None
+            and owns_numbered_displays(artifact.id, owned)
+            and json.loads(ast.content)["blocks"] != json.loads(result["stdout"])["blocks"]
+        ):
+            raise ValueError("independent numbered equation projection differs")
         independent = semantic_content_contract_from_ast(
             artifact.id,
             (*sources, *bibliographies),

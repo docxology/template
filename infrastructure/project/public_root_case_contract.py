@@ -139,7 +139,9 @@ def _json(snapshot: ArtifactSnapshot) -> dict[str, Any]:
         value = decoded
         if value.get("schema_version") != RECEIPT_SCHEMA or value.get("role") != "canonical-collection-only":
             raise ValueError("compact encoding may contain only original canonical census observations")
-    return cast(dict[str, Any], value)
+    from infrastructure.project.public_root_leaf_encoding import decode_observations
+
+    return decode_observations(snapshot.path.name, cast(dict[str, Any], value))
 
 
 def _spec(

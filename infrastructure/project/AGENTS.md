@@ -804,6 +804,7 @@ The `infrastructure/project/` module enables multi-project support by:
 | `public_root_lane_producer.py` | Whole-budget Root v2 lane API; only original supervised outcomes can pass. |
 | `public_root_lane_readback.py` | Independently validate exact Root v2 lane processes, source policy and case reports. |
 | `public_root_lane_worker.py` | Real exact-node Root v2 execution, guarded chunks and original case outcomes. |
+| `public_root_leaf_encoding.py` | Bounded, lossless storage of Root observations with explicit artifact bindings and authenticated readback. |
 | `public_root_policy_authoring.py` | Draft literal policy only from original census and exhaustive reviewed decisions. |
 | `public_root_policy_encoding.py` | Lossless bounded source-policy parts; serialization never grants acceptance. |
 | `public_root_portable.py` | Portable Root observations authenticated by the exact hosted artifact origin. |

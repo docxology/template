@@ -43,6 +43,16 @@ See the [5.3.0 notes](docs/releases/v5.3.0.md) and the
   full two-runtime receipt.
 - Respect provider retry instructions and allow more time between Crossref
   retries within the existing attempt and deadline limits.
+- Read each native worker result and its digest from the same bounded file
+  snapshot so large failure records keep their original diagnostics.
+- Keep literature substitution data for independent replay, improve the Pools
+  Rules Tools captions and preserve Word styles across bookend formatting.
+- Verify single-source equation numbering and reference placement, retain
+  complete split-page inputs and check direct PNG use in both PDF references.
+- Keep contextual shaping under its original deadline and store large Root
+  observations in a bounded, lossless format.
+- Check the exact artifact ID during hosted export after a bounded wait for
+  the upload to become visible.
 
 ## [5.2.0] - 2026-11-25
 

@@ -22,7 +22,6 @@ from infrastructure.rendering.manuscript_injection import (
     validate_project_selection,
 )
 
-from config import PROJECT_NAME
 from manuscript.variables import compute_variables, inject_variables
 
 logger = get_logger(__name__)
@@ -31,7 +30,7 @@ logger = get_logger(__name__)
 def main() -> int:
     """Compute variables and render manuscript Markdown files."""
     parser = argparse.ArgumentParser(description="Inject pipeline variables into manuscript templates")
-    parser.add_argument("--project", default=PROJECT_NAME)
+    parser.add_argument("--project", default=PROJECT_ROOT.name)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
@@ -46,17 +45,17 @@ def main() -> int:
         logger.error("Output directory not found: %s", output_dir)
         return 1
 
-    validate_hydration_paths(PROJECT_ROOT)
+    validate_hydration_paths(PROJECT_ROOT, retain_variables=True)
 
     with log_operation("Manuscript variable injection"):
         variables = compute_variables(output_dir)
 
         def render(filename: str, content: str) -> str:
-            return inject_variables(
-                content, variables, filename=filename, lenient=filename == "02e_methods_viz_injection.md"
-            )
+            return inject_variables(content, variables, filename=filename)
 
-        files_changed, total_injected = hydrate_manuscript_tree(PROJECT_ROOT, render, dry_run=args.dry_run)
+        files_changed, total_injected = hydrate_manuscript_tree(
+            PROJECT_ROOT, render, dry_run=args.dry_run, variables=variables
+        )
 
         logger.info(
             "Variable injection complete: %d variables across %d files",

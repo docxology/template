@@ -117,6 +117,30 @@ class OriginContext:
             raise ValueError("portable selected provider differs from original before/after observation")
 
 
+def _parameter_string_pair(document: dict[str, Any], location: tuple[str | int, ...], pair: dict[str, Any]) -> bool:
+    """Recognize only the observer's two string placeholders in a parameter row.
+
+    The canonical census DAG can intern this same object elsewhere. Its
+    location in this occurrence matters, even for an identical pair.
+    """
+    string = {"type": "source-bound-string"}
+    if pair != {"path": string, "sha256": string}:
+        return False
+    match location:
+        case ("cases", int(case), "markers", int(index), "args", 1, int(), int()):
+            marker = document["cases"][case]["markers"][index]
+            return (
+                set(marker) == {"name", "args", "kwargs", "inherited_from", "origin"}
+                and marker["name"] == "parametrize"
+                and len(marker["args"]) == 2
+                and marker["args"][0] == string
+                and marker["kwargs"] == {}
+                and isinstance(marker["origin"], dict)
+                and marker["origin"].get("scope") == "public-owned"
+            )
+    return False
+
+
 def evidence_bindings(reader: SnapshotReader, roots: list[dict[str, str]]) -> list[dict[str, str]]:
     """Retain complete original closure; every byte must share one fixed owner."""
     found: dict[str, str] = {}
@@ -131,19 +155,29 @@ def evidence_bindings(reader: SnapshotReader, roots: list[dict[str, str]]) -> li
             return
         found[held.relative] = held.sha256
         if held.relative.endswith(".json"):
-            walk(_json(held))
+            from infrastructure.project.public_root_case_contract import RECEIPT_SCHEMA
+            from infrastructure.project.public_root_lane_contract import CHUNK_SCHEMA
 
-    def walk(value: object) -> None:
+            document = _json(held)
+            observed = (held.path.name, document.get("schema_version"), document.get("role")) in (
+                ("census.json", RECEIPT_SCHEMA, "canonical-collection-only"),
+                ("receipt.json", CHUNK_SCHEMA, "actual-root-lane-chunk"),
+            )
+            walk(document, document if observed else None, ())
+
+    def walk(value: object, source: dict[str, Any] | None, location: tuple[str | int, ...]) -> None:
         if isinstance(value, dict):
-            if set(value) == {"path", "sha256"}:
+            if set(value) == {"path", "sha256"} and (
+                source is None or not _parameter_string_pair(source, location, value)
+            ):
                 visit(value)
             if isinstance(value.get("artifact"), str) and isinstance(value.get("artifact_sha256"), str):
                 visit({"path": value["artifact"], "sha256": value["artifact_sha256"]})
-            for item in value.values():
-                walk(item)
+            for key, item in value.items():
+                walk(item, source, (*location, key) if source is not None else ())
         elif isinstance(value, list):
-            for item in value:
-                walk(item)
+            for index, item in enumerate(value):
+                walk(item, source, (*location, index) if source is not None else ())
 
     for binding in roots:
         visit(binding)

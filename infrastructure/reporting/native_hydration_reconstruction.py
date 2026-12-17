@@ -36,6 +36,7 @@ from infrastructure.rendering.manuscript_discovery import discover_manuscript_fi
 from infrastructure.rendering.manuscript_hydration_replay import (
     SharedHydrationWriter,
     combine_held_manuscripts,
+    combine_held_pdf_sections,
     require_shared_hydration,
 )
 from infrastructure.rendering._web_markdown_preprocess import html_safe_markdown
@@ -61,6 +62,7 @@ REMAINING = (
     "complete-native-semantic-and-visual-consumption-of-reconstructed-source-occurrences",
 )
 
+_AUTOPOIESIS_SCOPE = "templates/template_autopoiesis"
 _PROSE_SCOPE = "templates/template_prose_project"
 _EXPERIMENT_TREE_SCOPE = "templates/template_experiment_tree"
 
@@ -80,7 +82,7 @@ _HYDRATED_CALLERS = {
 }
 _RESOLVED_CALLERS = frozenset(
     {
-        "templates/template_autopoiesis",
+        _AUTOPOIESIS_SCOPE,
         "templates/template_code_project",
         "templates/template_experiment_tree",
         "templates/template_gold_refinement",
@@ -93,6 +95,32 @@ _RESOLVED_CALLERS = frozenset(
 )
 
 
+_AUTOPOIESIS_VARIABLE_MODULE = "src/template_autopoiesis/manuscript/manuscript_variables.py"
+_AUTOPOIESIS_VARIABLE_TYPES = {
+    "COVERAGE_PCT": str,
+    "DEP_COUNT": int,
+    "DEP_LIST": str,
+    "DERIVED_SEED_BITS": int,
+    "DOMAIN_BULLETS": str,
+    "DOMAIN_COUNT": int,
+    "DOMAIN_LIST": str,
+    "EFFECTIVE_PRODUCT_SIZE": int,
+    "EFFECTIVE_SLOT_COUNT": int,
+    "EFFECTIVE_SLOT_TABLE": str,
+    "GRAMMAR_HASH": str,
+    "GRAMMAR_SEED": int,
+    "HASH_PREFIX_HEX_LENGTH": int,
+    "OPTIMIZATION_EXAMPLE_LEARNING_RATE": float,
+    "OPTIMIZATION_EXAMPLE_STEPS": int,
+    "PAGERANK_ITERATIONS": int,
+    "PRODUCT_SIZE": int,
+    "RESERVED_SLOT_COUNT": int,
+    "RESERVED_SLOT_NAMES": str,
+    "SIGNAL_SAMPLE_POINTS": int,
+    "SLOT_COUNT": int,
+    "SLOT_TABLE": str,
+    "TEST_COUNT": int,
+}
 _PROSE_VARIABLE_MODULE = "src/template_prose_project/manuscript/manuscript_variables.py"
 _PROSE_VARIABLE_TYPES = {
     "config_title": str,
@@ -111,6 +139,18 @@ _PROSE_VARIABLE_TYPES = {
 
 def shared_hydration_writer_values(scope: str, values: dict[str, Any]) -> dict[str, Any]:
     """Replay the selected writer's typed projection before shared substitution."""
+    if scope == _AUTOPOIESIS_SCOPE:
+        # The original script saves typed values before passing their
+        # string representations to write_resolved_manuscript_tree.
+        if values.keys() != _AUTOPOIESIS_VARIABLE_TYPES.keys() or any(
+            type(values[key]) is not expected
+            for key, expected in _AUTOPOIESIS_VARIABLE_TYPES.items()
+            if not (key == "TEST_COUNT" and values[key] == "pending")
+        ):
+            raise ValueError("Autopoiesis hydration needs the exact original typed variables")
+        if not math.isfinite(values["OPTIMIZATION_EXAMPLE_LEARNING_RATE"]):
+            raise ValueError("Autopoiesis hydration needs a finite learning rate")
+        return {key: str(value) for key, value in values.items()}
     if scope == _EXPERIMENT_TREE_SCOPE:
         # Literal replay of
         # projects/templates/template_experiment_tree/scripts/z_generate_manuscript_variables.py.
@@ -157,6 +197,8 @@ def source_manuscript_hydration_writer(
     ]
     if scope == _PROSE_SCOPE:
         input_paths.append(f"projects/{scope}/{_PROSE_VARIABLE_MODULE}")
+    elif scope == _AUTOPOIESIS_SCOPE:
+        input_paths.append(f"projects/{scope}/{_AUTOPOIESIS_VARIABLE_MODULE}")
     inputs = []
     for relative in input_paths:
         item = reader.read(relative)
@@ -187,6 +229,7 @@ def _pdf_body(
     reader: SnapshotReader,
     scope: str,
     *,
+    source_paths: tuple[str, ...],
     deadline: float,
 ) -> tuple[bytes | None, list[dict[str, Any]], list[str]]:
     """Apply actual PDF composition to held bytes without launching Mermaid.
@@ -195,12 +238,13 @@ def _pdf_body(
     This body stays transient and is exposed only by a genuine observation or
     externally authenticated replay, never by deserializing its graph hash.
     """
-    separator = "\n```{=latex}\n\\newpage\n```\n" if _rendering_options(settings)["section_breaks"] else ""
+    section_breaks = _rendering_options(settings)["section_breaks"]
+    separator = "\n```{=latex}\n\\newpage\n```\n" if section_breaks else ""
     names = declared_frontmatter(settings)
     joined = (
         compose_frontmatter(bodies, len(names), separator).encode()
         if names
-        else combine_held_manuscripts(bodies, separator=separator)
+        else combine_held_pdf_sections(bodies, source_paths, section_breaks=section_breaks)
     )
     rewritten, mermaid_rows, mermaid_gaps = reconstruct_inline_mermaid_source(joined, scope, reader, deadline=deadline)
     if rewritten is None:
@@ -423,7 +467,7 @@ def _reconstruct(
         else None
     )
     pdf_body, mermaid_rows, mermaid_gaps = _pdf_body(
-        tuple(bodies), settings, dotted_vars, reader, scope, deadline=deadline
+        tuple(bodies), settings, dotted_vars, reader, scope, source_paths=ordered_paths, deadline=deadline
     )
     gaps.extend(mermaid_gaps)
     if pdf_body is None:

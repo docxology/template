@@ -1,9 +1,9 @@
 {
   "algorithm": "web-renderer-source-context-v2",
-  "binding_sha256": "3d316319b4d6f4dfca6dad6b2ed19a71e047aa5d421839c46bec849d1bcc89a5",
+  "binding_sha256": "b1a0e0911f5ad7a42864161bb156feecfa3c1b4d1990878c8b951d4d60e8abb0",
   "combined_path": "output/web/_combined_manuscript.md",
-  "combined_sha256": "ad73b21bca4bcbf301378daa6cbe263a147e578dc66c30a4df17e578d74c7275",
-  "combined_size_bytes": 62552,
+  "combined_sha256": "68b5fc3e0d9d10ed7b1a87a446eb81996bae74b1c20c2fe3baa024f1097ee8d1",
+  "combined_size_bytes": 62379,
   "input_root_kind": "hydrated",
   "ordered_inputs": [
     {
@@ -27,14 +27,14 @@
     {
       "ordinal": 4,
       "path": "output/manuscript/03_pools.md",
-      "sha256": "e57bf01486642c2b7acf5ac82dd45f22d99ed56961f69d50bbcada15b697f195",
-      "size_bytes": 7977
+      "sha256": "731abfe737f6cb1a8f298a38ce9e2334b313514e145cada496ca51658bdb3f46",
+      "size_bytes": 7825
     },
     {
       "ordinal": 5,
       "path": "output/manuscript/04_rules.md",
-      "sha256": "887f51fddd6df2b15a76fd8a3332a605e2d27e640685960af636f21bdc5c7fd0",
-      "size_bytes": 8844
+      "sha256": "0ffd157780625c8b7bfb32c775e6a1dfae8bd8dfea4fa2a5821a4a335805d011",
+      "size_bytes": 8823
     },
     {
       "ordinal": 6,
@@ -55,7 +55,7 @@
       "size_bytes": 9189
     }
   ],
-  "ordered_inputs_sha256": "77c65f64b0b9f61e1a7bc455f098a0c9ef4757b6fee68d943819448123383232",
+  "ordered_inputs_sha256": "dffe8fc59a2c660755f939f89bbf058a4161eb34fbcc4ae85dc3fc3d1e5d3490",
   "project": "templates/template_pools_rules_tools",
   "schema_version": "template-manuscript-composition-v1"
 }

@@ -88,10 +88,13 @@ def artifact_graph_paths(
             raise ValueError("candidate evidence exceeds its Source-native whole-transport member/byte census")
         if label.endswith(".json"):
             from infrastructure.project.public_root_census_encoding import SCHEMA as CENSUS_ENCODING_SCHEMA, decode
+            from infrastructure.project.public_root_leaf_encoding import decode_graph_observations
 
             payload = json_value_from_bytes(held.content)
             if isinstance(payload, dict) and payload.get("schema_version") == CENSUS_ENCODING_SCHEMA:
                 payload = decode(payload)
+            if isinstance(payload, dict):
+                payload = decode_graph_observations(held.path.name, payload)
             walk(payload, held.path.parent)
     remaining(deadline)
     if (

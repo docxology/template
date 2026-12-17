@@ -246,6 +246,12 @@ class NativeProducerOperation:
         """Expose exact closed stage packets; these bindings create no authority."""
         reader = SnapshotReader(self.source.bindings.current_root)
         self.verify(reader, run_id=self.run_id, deadline=self.deadline)
+        return self._stage_children_data(reader)
+
+    def _stage_children_data(self, reader: SnapshotReader) -> tuple[dict[str, str], ...]:
+        """Read the full packet roster within the caller's live owner checks."""
+        if reader.root != self.source.bindings.current_root:
+            raise ValueError("native stage roster belongs to another current mirror")
         bindings = []
         for relative, item in self._stage_children.items():
             held = reader.read(relative)

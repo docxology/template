@@ -13,6 +13,7 @@ Human-facing notes and AI-agent rulebook for this exemplar. For shared literatur
 | [style_guide.md](style_guide.md) | Editing `src/`, `tests/`, or `scripts/` (7 style rules) |
 | [syntax_guide.md](syntax_guide.md) | Editing `manuscript/*.md` — `{{TOKEN}}` registry, figure labels, two-bib rule |
 | [faq.md](faq.md) | Design rationale and common-pitfall answers |
+| [deep_search_snapshot.md](deep_search_snapshot.md) | Check the original keyword tables and citation keys |
 | [quickstart.md](quickstart.md) | First run / copy-paste commands (six-step flow) |
 | [architecture.md](architecture.md) | Two-layer compliance and idempotency contract |
 | [output_conventions.md](output_conventions.md) | Interpreting `output/*` artifacts |

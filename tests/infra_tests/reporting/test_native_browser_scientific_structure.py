@@ -240,6 +240,132 @@ def test_actual_original_source_receipts_and_portable_replay(tmp_path: Path) -> 
     )
 
 
+@pytest.mark.parametrize("section", [False, True])
+def test_numbered_equations_require_an_exact_source_owned_crossref_projection(tmp_path: Path, section: bool) -> None:
+    from infrastructure.reporting.native_format_semantic_original import original_source_bytes
+    from infrastructure.rendering._web_source_context import compose_web_source_context, project_source_context_ast
+
+    sources = (
+        ("manuscript/first.md", b"Prior section refers to [@eq:second].\n"),
+        (
+            "manuscript/method.md",
+            (
+                b"See [@eq:first] and [@eq:second].\n\n"
+                b"| Name | Reference |\n|------|-----------|\n"
+                b"| One | [@eq:first] |\n| Two | [@eq:second] |\n\n"
+                b": Registered equations. {#tbl:register}\n\n"
+                b"See also [@tbl:register] for [@eq:first].\n\n"
+                b"First statement.\n\n$$\nx + y \\qquad z\n$$ {#eq:first}\n\nFirst explanation.\n\n"
+                b"Second statement.\n\n$$\ny=x+1\n$$ {#eq:second}\n\nSecond explanation.\n\n"
+                b"Separate display.\n\n$$\nx=1\n$$\n"
+            ),
+        ),
+    )
+    bodies = tuple(data for _, data in sources)
+    artifact = "section:method.md:html" if section else "manuscript:html"
+    owned = sources[1:] if section else sources
+    root = tmp_path / "output/readiness/equations"
+    root.mkdir(mode=0o700, parents=True)
+    source = root / "source.md"
+    source.write_bytes(original_source_bytes(owned))
+    original = _parse(source)
+    source.write_text(compose_web_source_context(bodies), encoding="utf-8")
+    filtered = _parse_projected(source)
+
+    def contract(raw: bytes) -> SemanticContentContract:
+        selected = project_source_context_ast(raw, bodies, 1 if section else None)
+        return semantic_content_contract_from_ast(artifact, sources, selected)
+
+    projected = contract(filtered)
+    literal = inspect_original_source(artifact, owned, original, projected)
+    assert {"html.original.content", "html.original.math"} <= {item["code"] for item in literal["findings"]}
+    survival = inspect_original_source(artifact, owned, original, projected, crossref=(sources, filtered))
+    assert survival["status"] == "pass", (survival["findings"], survival["blockers"])
+    assert survival["contract"] == literal["contract"]
+    authored = next(node["c"][1] for node in _nodes(json.loads(original)["blocks"]) if node.get("t") == "Math")
+    assert authored in ("\nx + y \\qquad z\n", "x + y \\qquad z")
+    assert projected.mathematical_sources[0][1] == authored + r"\qquad{(1)}"
+
+    for mutation in (
+        "formula",
+        "wrong-label",
+        "wrong-ordinal",
+        "double-decoration",
+        "extra-class",
+        "lost-link",
+        "renumbered-link",
+        "retargeted-link",
+        "moved-cell-link",
+        "moved-inline-link",
+        "shifted-display",
+        "duplicate-owner",
+        "moved-display",
+        "unrelated-math",
+        "adjacent-prose",
+        "missing-prose",
+    ):
+        document = json.loads(filtered)
+        blocks = document["blocks"]
+        pos = next(i for i, block in enumerate(blocks) if block["t"] == "Para" and block["c"][0]["t"] == "Span")
+        span = blocks[pos]["c"][0]["c"]
+        tex = span[1][0]["c"]
+        link = next(node for node in _nodes(document["blocks"]) if node.get("t") == "Link")
+        if mutation == "formula":
+            tex[1] = tex[1].replace("x + y", "x - y")
+        elif mutation == "wrong-label":
+            span[0][0] = "eq:forged"
+        elif mutation == "wrong-ordinal":
+            tex[1] = tex[1].replace("(1)", "(2)")
+        elif mutation == "double-decoration":
+            tex[1] += r"\qquad{(1)}"
+        elif mutation == "extra-class":
+            span[0][1].append("hidden")
+        elif mutation == "lost-link":
+            link.update({"t": "Str", "c": "2"})
+        elif mutation == "renumbered-link":
+            link["c"][1][0]["c"] = "1"
+        elif mutation == "retargeted-link":
+            link["c"][2][0] = "#eq:first"
+        elif mutation == "moved-cell-link":
+            table = next(block for block in blocks if block["t"] == "Table")
+            cells = [
+                node["c"]
+                for node in _nodes(table)
+                if node.get("t") == "Plain"
+                and any(item["t"] == "Link" and item["c"][2][0].startswith("#eq:") for item in node["c"])
+            ]
+            first, second = cells
+            assert len(first) == len(second) == 2
+            second[:0] = first
+            first.clear()
+        elif mutation == "moved-inline-link":
+            paragraph = next(block["c"] for block in blocks if block["t"] == "Para" and block["c"][0].get("c") == "See")
+            assert paragraph[3]["t"] == "Link"
+            paragraph[:4] = paragraph[2:4] + paragraph[:2]
+        elif mutation == "shifted-display":
+            blocks.insert(pos - 1, {"t": "Para", "c": [{"t": "Str", "c": "Added"}]})
+        elif mutation == "duplicate-owner":
+            blocks.insert(pos, copy.deepcopy(blocks[pos]))
+        elif mutation == "moved-display":
+            blocks[pos], blocks[pos + 1] = blocks[pos + 1], blocks[pos]
+        elif mutation == "unrelated-math":
+            next(node for node in _nodes(blocks) if node.get("t") == "Math" and node["c"][1] in ("\nx=1\n", "x=1"))[
+                "c"
+            ][1] = "x=2"
+        elif mutation == "adjacent-prose":
+            blocks[pos + 1]["c"].append({"t": "Str", "c": "extra"})
+        else:
+            blocks.pop(pos + 1)
+        changed = json.dumps(document).encode()
+        result = inspect_original_source(artifact, owned, original, contract(changed), crossref=(sources, changed))
+        assert result["status"] == "fail", mutation
+        assert {"code": "html.original.equation"} in result["findings"], mutation
+        assert result["contract"] == literal["contract"]
+        if mutation == "formula":
+            with pytest.raises(ValueError, match="different semantic AST"):
+                inspect_original_source(artifact, owned, original, projected, crossref=(sources, changed))
+
+
 def test_original_source_preserves_authored_figures_and_resolved_crossreferences(tmp_path: Path) -> None:
     sources, original, _, projected = _survival_fixture(SURVIVAL_SOURCE, tmp_path)
     # The projection keeps the authored `../output/figures/` form; the writer's

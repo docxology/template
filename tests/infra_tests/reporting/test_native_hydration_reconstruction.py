@@ -11,6 +11,7 @@ import pytest
 from infrastructure.rendering.manuscript_hydration_replay import (
     SharedHydrationWriter,
     combine_held_manuscripts,
+    combine_held_pdf_sections,
     reconstruct_shared_hydration,
     require_shared_hydration,
 )
@@ -28,6 +29,7 @@ from infrastructure.rendering.manuscript_ordinal_anchors import (
 )
 from infrastructure.reporting.native_html_hydration_ordinals import compose_html_ordinal_input
 from infrastructure.reporting.native_hydration_reconstruction import (
+    _combined_body,
     _pdf_body,
     replay_native_hydration_reconstruction,
     replay_native_pdf_recomposition,
@@ -152,6 +154,7 @@ def test_pdf_recomposition_uses_actual_pdf_algorithm_even_when_last_composition_
         variables,
         reader,
         "templates/template_code_project",
+        source_paths=tuple(path.relative_to(tmp_path).as_posix() for path in paths),
         deadline=time.monotonic() + 20,
     )
     assert independently_rebuilt == actual
@@ -165,7 +168,13 @@ def test_pdf_recomposition_uses_actual_pdf_algorithm_even_when_last_composition_
 def test_pdf_mermaid_transform_stays_unqualified_without_original_renderer(tmp_path: Path, body: bytes) -> None:
     reader = SnapshotReader(tmp_path)
     rebuilt, mermaid_rows, mermaid_gaps = _pdf_body(
-        (body,), {}, None, reader, "templates/template_code_project", deadline=time.monotonic() + 20
+        (body,),
+        {},
+        None,
+        reader,
+        "templates/template_code_project",
+        source_paths=("01_source.md",),
+        deadline=time.monotonic() + 20,
     )
     assert rebuilt is None
     assert reader.native_operation is None and reader.native_producer_operation is None
@@ -356,6 +365,32 @@ def test_normalization_across_token_start_and_end_keeps_exact_resulting_interval
         assert row.replacement_sha256 == hashlib.sha256(b"<home>").hexdigest()
 
 
+def test_autopoiesis_hydration_replays_the_typed_original_and_held_chapters() -> None:
+    scope = "templates/template_autopoiesis"
+    project = REPO / "projects" / scope
+    original = json.loads((project / "output/data/manuscript_variables.json").read_bytes())
+    flat = shared_hydration_writer_values(scope, original)
+    assert flat == {key: str(value) for key, value in original.items()}
+    assert shared_hydration_writer_values(scope, {**original, "TEST_COUNT": "pending"})["TEST_COUNT"] == "pending"
+    observed = set()
+    for chapter in (project / "manuscript").glob("[0-9][0-9]_*.md"):
+        held = (project / "output/manuscript" / chapter.name).read_bytes()
+        proof = require_shared_hydration(chapter.read_bytes(), flat, held, writer=SharedHydrationWriter.RESOLVED_TREE)
+        observed.update(row.key for row in proof.occurrences)
+    assert {"DOMAIN_COUNT", "OPTIMIZATION_EXAMPLE_LEARNING_RATE", "TEST_COUNT"} <= observed
+    for change in (
+        {"EXTRA": 1},
+        {"TEST_COUNT": "101"},
+        {"DEP_COUNT": False},
+        {"DOMAIN_LIST": []},
+        {"OPTIMIZATION_EXAMPLE_LEARNING_RATE": float("inf")},
+    ):
+        with pytest.raises(ValueError, match="Autopoiesis"):
+            shared_hydration_writer_values(scope, {**original, **change})
+    with pytest.raises(ValueError, match="Autopoiesis"):
+        shared_hydration_writer_values(scope, {key: value for key, value in original.items() if key != "GRAMMAR_SEED"})
+
+
 def test_experiment_tree_shared_hydration_replays_its_writer_projection(tmp_path: Path) -> None:
     project = REPO / "projects/templates/template_experiment_tree"
     sys.path.insert(0, str(project / "src"))
@@ -387,3 +422,66 @@ def test_equal_normalized_output_cannot_rebind_original_authored_token_offsets_o
     assert first.data()["source_sha256"] == hashlib.sha256(source).hexdigest()
     assert second.data()["source_sha256"] == hashlib.sha256(changed_source).hexdigest()
     assert first.data() != second.data()
+
+
+@pytest.mark.parametrize("breaks", [True, False])
+def test_transmission_boundaries_match_actual_shared_writer_and_ordinal_bytes(tmp_path: Path, breaks: bool) -> None:
+    from infrastructure.transmission.transmission_bookends import BEGIN_FILENAME, END_FILENAME
+
+    manuscript = tmp_path / "projects/templates/template_code_project/output/manuscript"
+    manuscript.mkdir(parents=True)
+    paths = [manuscript / name for name in (BEGIN_FILENAME, "01_results.md", END_FILENAME)]
+    # Equal boundary bodies ensure ownership comes from paths. Preserve
+    # authored literal commands and the writer's newline and BOM handling.
+    proof = reconstruct_shared_hydration(
+        "α {{VALUE}}\r\n```{=latex}\r\n\\newpage\r\n```\r\n".encode(),
+        {"VALUE": "µm"},
+        writer=SharedHydrationWriter.RESOLVED_TREE,
+    )
+    bodies = (b"\xef\xbb\xbf# Boundary\r\n", proof.output, b"\xef\xbb\xbf# Boundary\r\n")
+    for path, body in zip(paths, bodies, strict=True):
+        path.write_bytes(body)
+    held_paths = tuple(path.relative_to(tmp_path).as_posix() for path in paths)
+    written = combine_manuscript_markdown_sections(paths, section_breaks=breaks)
+    actual = preprocess_combined_markdown(written, manuscript_dir=manuscript).content.encode()
+    reader = SnapshotReader(tmp_path)
+    rebuilt, mermaid, gaps = _pdf_body(
+        bodies,
+        {"rendering": {"section_breaks": breaks}},
+        None,
+        reader,
+        "templates/template_code_project",
+        source_paths=held_paths,
+        deadline=time.monotonic() + 20,
+    )
+    assert not mermaid and not gaps and rebuilt == actual
+    assert _combined_body("shared-combined-markdown-v1", bodies, {}, rebuilt) == actual
+    marker = b"% transmission-end-page-break\n"
+    assert actual.count(marker) == int(breaks)
+    (occurrence,) = proof.occurrences
+    marked, anchors = annotate_manuscript_ordinals(
+        bodies,
+        (
+            (
+                1,
+                occurrence.ordinal,
+                occurrence.key,
+                occurrence.output_start_byte,
+                occurrence.output_end_byte,
+                occurrence.replacement_sha256,
+            ),
+        ),
+    )
+    annotated = combine_held_pdf_sections(marked, held_paths, section_breaks=breaks)
+    annotated = preprocess_combined_markdown(annotated.decode(), manuscript_dir=manuscript).content.encode()
+    spans = require_unannotated_parser_bytes(annotated, actual, anchors)
+    assert [actual[start:end] for start, end in spans] == ["µm".encode()]
+    if breaks:
+        with pytest.raises(ValueError, match="complete actual parser input"):
+            require_unannotated_parser_bytes(annotated, actual.replace(marker, b""), anchors)
+        renamed = (*held_paths[:-1], held_paths[-1] + ".copy")
+        assert combine_held_pdf_sections(bodies, renamed, section_breaks=True) == actual.replace(marker, b"")
+        moved = (held_paths[0], held_paths[2], held_paths[1])
+        assert combine_held_pdf_sections(bodies, moved, section_breaks=True) != actual
+    with pytest.raises(ValueError, match="ordered path"):
+        combine_held_pdf_sections(bodies, held_paths[:-1], section_breaks=breaks)

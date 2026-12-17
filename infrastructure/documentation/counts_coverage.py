@@ -57,7 +57,7 @@ from infrastructure.documentation._coverage_snapshot_output import CoverageSnaps
 COVERAGE_PROVENANCE_RELATIVE_PATH = Path("docs/_generated/coverage_snapshot.json")
 COVERAGE_PROVENANCE_SCHEMA_VERSION = 5
 COVERAGE_SOURCE_INVENTORY_MODE = "tracked-and-nonignored-coverage-inputs-v3"
-EXEMPLAR_SNAPSHOT_DATE = "2026-12-15"
+EXEMPLAR_SNAPSHOT_DATE = "2026-12-16"
 COVERAGE_MEASUREMENT_TIMEOUT_SECONDS = 1800
 _ACTIVE_COVERAGE_PROJECT = "template_active_inference"
 
@@ -160,7 +160,7 @@ class ExemplarSnapshot:
 
 EXEMPLAR_SNAPSHOT: tuple[ExemplarSnapshot, ...] = (
     ExemplarSnapshot("template_active_inference", "91.14 %"),
-    ExemplarSnapshot("template_advanced_literature_review", "94.12 %"),
+    ExemplarSnapshot("template_advanced_literature_review", "94.31 %"),
     ExemplarSnapshot("template_autopoiesis", "91.43 %"),
     ExemplarSnapshot("template_autoresearch_project", "95.99 %"),
     ExemplarSnapshot("template_autoscientists", "93.39 %"),
@@ -170,7 +170,7 @@ EXEMPLAR_SNAPSHOT: tuple[ExemplarSnapshot, ...] = (
     ExemplarSnapshot("template_experiment_tree", "91.85 %"),
     ExemplarSnapshot("template_formal", "90.15 %"),
     ExemplarSnapshot("template_gold_refinement", "92.81 %"),
-    ExemplarSnapshot("template_literature_meta_analysis", "95.48 %"),
+    ExemplarSnapshot("template_literature_meta_analysis", "95.50 %"),
     ExemplarSnapshot("template_madlib", "99.11 %"),
     ExemplarSnapshot("template_methods_paper", "98.21 %"),
     ExemplarSnapshot("template_newspaper", "99.08 %"),
@@ -182,7 +182,7 @@ EXEMPLAR_SNAPSHOT: tuple[ExemplarSnapshot, ...] = (
     ExemplarSnapshot("template_search_project", "92.00 %"),
     ExemplarSnapshot("template_sia", "92.72 %"),
     ExemplarSnapshot("template_storybook", "95.57 %"),
-    ExemplarSnapshot("template_template", "95.78 %"),
+    ExemplarSnapshot("template_template", "95.12 %"),
     ExemplarSnapshot("template_textbook", "96.07 %"),
 )
 

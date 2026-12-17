@@ -39,8 +39,8 @@
     }
   },
   "pipeline_stages_declared": {
-    "manuscript_section": "manuscript/00_abstract.md, 02_introduction.md, 03a_architecture.md, 03c_documentation.md, 07_security_provenance.md, manuscript/AGENTS.md / pipeline-stages token table",
-    "claim_text": "a YAML-declared pipeline (${pipeline_stages_declared} stages; default full ${pipeline_stages_default_full}) ... `${pipeline_stages_declared}` | YAML stage count (17)",
+    "manuscript_section": "manuscript/03a_architecture.md / From analysis to a document",
+    "claim_text": "The pipeline declares ${pipeline_stages_declared} stages in `infrastructure/core/pipeline/pipeline.yaml`.",
     "value": 17,
     "abs_tolerance": 0,
     "verifier_function": "template_template.core.introspection.build_infrastructure_report",
@@ -57,8 +57,8 @@
     "refresh_reason": "pipeline.yaml gained the opt-in `docxplus_export` stage (stage 13), taking the declared count from 16 to 17. `pipeline_stages_default_full` and `pipeline_stages_core_only` are deliberately unchanged: the stage carries the `docxplus` opt-in tag, so PipelineExecutor filters it out of default and core-only runs, which is the whole point of adding it as an optional export rather than a required one."
   },
   "pipeline_stages_default_full": {
-    "manuscript_section": "manuscript/00_abstract.md, 03a_architecture.md, 03c_documentation.md, 07_security_provenance.md, manuscript/AGENTS.md / pipeline-stages token table",
-    "claim_text": "default full runs use ${pipeline_stages_default_full} stages ... `${pipeline_stages_default_full}` | Default full run (10)",
+    "manuscript_section": "manuscript/03a_architecture.md / From analysis to a document",
+    "claim_text": "The runner selects ${pipeline_stages_default_full} stages for a default full run and ${pipeline_stages_core_only} for core mode.",
     "value": 10,
     "abs_tolerance": 0,
     "verifier_function": "template_template.core.introspection.build_infrastructure_report",
@@ -71,8 +71,8 @@
     "pinned_at_commit": "691d6ebf"
   },
   "pipeline_stages_core_only": {
-    "manuscript_section": "manuscript/04_results.md / Multi-Project Pipeline Execution table, manuscript/AGENTS.md / pipeline-stages token table",
-    "claim_text": "Effective core stages: ${pipeline_stages_core_only} ... `${pipeline_stages_core_only}` | `--core-only` run (8)",
+    "manuscript_section": "manuscript/03a_architecture.md / From analysis to a document, manuscript/04_results.md / Multi-Project Pipeline Execution",
+    "claim_text": "The runner selects ${pipeline_stages_default_full} stages for a default full run and ${pipeline_stages_core_only} for core mode.",
     "value": 8,
     "abs_tolerance": 0,
     "verifier_function": "template_template.core.introspection.build_infrastructure_report",
@@ -85,8 +85,8 @@
     "pinned_at_commit": "691d6ebf"
   },
   "public_exemplar_roster_count": {
-    "manuscript_section": "manuscript/00_abstract.md, 02_introduction.md, 03a_architecture.md, 08d_appendix_exemplars.md / ${public_exemplar_list}",
-    "claim_text": "an empirical evaluation across the canonical exemplar projects under `projects/templates/` (${public_exemplar_list}) ... The full public exemplar roster is: ${public_exemplar_list}.",
+    "manuscript_section": "manuscript/02_introduction.md / Scope",
+    "claim_text": "The project measurements cover the following public exemplars. The analysis reads their published directory names from the repository's public project registry.\n\n${public_exemplar_list}",
     "value": 25,
     "abs_tolerance": 0,
     "verifier_function": "infrastructure.project.public_scope.public_project_names",
@@ -103,8 +103,8 @@
     "refresh_reason": "public_project_names() returns 25 after template_experiment_tree joined PUBLIC_PROJECT_NAMES; smoke manifest, generated rosters, and claim bindings were updated in the same change."
   },
   "module_count": {
-    "manuscript_section": "manuscript/00_abstract.md, 02_introduction.md, 03a_architecture.md, 03e_quality.md, 04_results.md, 05b_scalability.md, 06_infrastructure_modules.md, 05d_ai_collaboration.md, 08e_appendix_docs.md / ${module_count}",
-    "claim_text": "a Two-Layer Architecture that separates ${module_count} infrastructure subdirectories ... All ${module_count} enumerated subdirectories carry Tier-1/README.md and Tier-2/AGENTS.md coverage",
+    "manuscript_section": "manuscript/00_abstract.md / Abstract, manuscript/06_infrastructure_modules.md / Infrastructure Module Reference",
+    "claim_text": "Of ${module_count} infrastructure directories, ${importable_package_count} are importable packages under the project's counting rule.",
     "value": 31,
     "abs_tolerance": 2,
     "verifier_function": "template_template.core.introspection.discover_infrastructure_modules",

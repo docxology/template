@@ -22,6 +22,7 @@ from infrastructure.reporting.native_format_pdf_positions import (
     source_math_positions_from_aux,
 )
 from infrastructure.reporting.native_format_pdf_projection import (
+    FIGURE_INPUT_REQUIRED,
     observe_pdf_source_projection,
     pdf_reference_elapsed,
     pdf_reference_phase_deadline,
@@ -34,6 +35,11 @@ from infrastructure.reporting.native_format_scientific_math import scientific_ma
 from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime, compile_reference
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 from infrastructure.reporting.native_pdf_stream_bounds import preflight_pdf_streams
+from infrastructure.reporting.native_pdf_reference_figures import (
+    freeze_pdf_reference_figures,
+    verify_pdf_reference_figures,
+)
+from infrastructure.reporting.native_projection_contracts import ProjectionSourceUnsupported
 
 
 def _binding(root: Path, path: Path) -> dict[str, str]:
@@ -109,6 +115,8 @@ def observe_pdf_whole_reference(
             "infrastructure.reporting.native_pdf_citation_replay",
             "infrastructure.reporting.native_scientific_reference_replay",
             "infrastructure.reporting.native_scientific_reference_reproduction",
+            freeze_pdf_reference_figures.__module__,
+            "infrastructure.reporting.native_format_scientific_pdf_observer",
         )
     ):
         path = Path(cast(str, importlib.import_module(name).__file__)).resolve(strict=True)
@@ -156,7 +164,20 @@ def observe_pdf_whole_reference(
     nodes = scientific_math_from_ast(ast_bytes)
     original_tex = SnapshotReader(root).read(projection["source_tex"]["path"]).content
     instrumented, bindings, position_blockers = instrument_source_math_positions(original_tex.decode(), nodes)
-    blockers = [*projection["blockers"], *projection["custody_blockers"], *position_blockers]
+    # A frozen image permits a reference compile only. Keep the original
+    # projection requirement plus domain, occurrence and paint obligations.
+    compile_gaps = projection["blockers"]
+    figures: list[dict[str, str]] = []
+    blockers = [*compile_gaps, *projection["custody_blockers"], *position_blockers]
+    if source_scope is not None and compile_gaps == [FIGURE_INPUT_REQUIRED]:
+        try:
+            figures = freeze_pdf_reference_figures(
+                root, directory, source_scope, inputs, ast_bytes, original_tex.decode(), deadline=phase
+            )
+        except ProjectionSourceUnsupported as error:
+            blockers.append(str(error))
+        if figures:
+            compile_gaps = []
     raw = _raw_obligations(ast_bytes)
     if raw:
         blockers.append("original raw source nodes require independent per-node semantic/layout admission")
@@ -175,13 +196,14 @@ def observe_pdf_whole_reference(
         "implementation": implementations,
         "sdk_context": sdk_context,
         "raw_source_obligations": raw,
+        "figure_inputs": figures,
         "math_bindings": list(bindings),
         "semantic_references": None,
         "blockers": blockers,
         "execution_budget_seconds": phase - started,
     }
     # Never compile unresolved external inputs or silently partial Math ledgers.
-    if projection["blockers"] or position_blockers or len(bindings) != len(nodes):
+    if compile_gaps or position_blockers or len(bindings) != len(nodes):
         return {
             **common,
             "component_status": "blocked",
@@ -241,6 +263,7 @@ def observe_pdf_whole_reference(
             runtime.freeze(Path(bibliography_path).name, content)
         pdf, custody = compile_reference(runtime, tex)
         reader = SnapshotReader(root)
+        verify_pdf_reference_figures(figures, custody, directory, directory.relative_to(root), reader, deadline=phase)
         pdf_snapshot = reader.read((runtime.directory / "oracle.pdf").relative_to(root).as_posix())
         if pdf_snapshot.content != pdf:
             raise ValueError("complete-source compiled PDF changed before bounded raster admission")
