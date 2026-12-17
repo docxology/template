@@ -189,6 +189,48 @@ def test_actual_nested_control_suite_preserves_module_identity(tmp_path: Path) -
         assert process["timed_out"] is False
 
 
+def test_native_terminal_record_uses_one_held_decoding_and_the_native_member_limit(tmp_path: Path) -> None:
+    from infrastructure.reporting.native_format_acceptance import _read_native_execution
+
+    root = tmp_path.resolve()
+    cell = root / "output/readiness/owned"
+    cell.mkdir(parents=True)
+    path = cell / "native-execution.json"
+    record = b'{"status":"fail","execution_exit_code":1,"diagnostic":"original worker failure"}'
+    limit = 64 * 1024**2
+    with pytest.raises((OSError, ValueError)):
+        _read_native_execution(SnapshotReader(root), cell)
+    for size in (len(record), limit):
+        # A real large JSON member padded with legal trailing whitespace.
+        path.write_bytes(record.ljust(size))
+        reader = SnapshotReader(root)
+        held, data = _read_native_execution(reader, cell)
+        assert held.sha256 == hashlib.sha256(path.read_bytes()).hexdigest()
+        assert held.relative == "output/readiness/owned/native-execution.json"
+        assert data == {"status": "fail", "execution_exit_code": 1, "diagnostic": "original worker failure"}
+        assert reader.unchanged()
+        replacement = cell / "changed.json"
+        replacement.write_bytes(b'{"status":"pass","execution_exit_code":0}')
+        replacement.replace(path)
+        assert not reader.unchanged()
+        assert held.json_object() == data
+        del reader, held
+
+    with path.open("wb") as stream:
+        stream.truncate(limit + 1)
+    with pytest.raises(ValueError):
+        _read_native_execution(SnapshotReader(root), cell)
+    for invalid in (b'{"status":"fail","status":"pass"}', b"[]", b"{"):
+        path.write_bytes(invalid)
+        with pytest.raises(ValueError):
+            _read_native_execution(SnapshotReader(root), cell)
+    path.unlink()
+    path.symlink_to(cell / "other.json")
+    (cell / "other.json").write_bytes(record)
+    with pytest.raises((ValueError, OSError)):
+        _read_native_execution(SnapshotReader(root), cell)
+
+
 def test_actual_failed_tool_and_wrong_run_cannot_authorize_native_pass(tmp_path: Path) -> None:
     directory = tmp_path / "output/readiness/tool"
     # The native supervisor writes only into an existing owned private leaf.
@@ -362,6 +404,8 @@ def test_private_directory_refuses_linked_ancestor_without_external_side_effect(
         create_private_native_directory(root, target)
 
 
+# Reserve SIGALRM for the native one-shot guard while pytest keeps a finite independent timer.
+@pytest.mark.timeout(120, method="thread")
 def test_actual_observer_expiry_escapes_routine_error_capture_and_restores_timer() -> None:
     original = signal.getsignal(signal.SIGALRM)
     previous = signal.getitimer(signal.ITIMER_REAL)
@@ -390,6 +434,7 @@ def test_actual_observer_expiry_escapes_routine_error_capture_and_restores_timer
         signal.setitimer(signal.ITIMER_REAL, *previous)
 
 
+@pytest.mark.timeout(120, method="thread")
 def test_actual_cli_oversized_timer_refuses_before_admission(tmp_path: Path) -> None:
     previous_handler = signal.getsignal(signal.SIGALRM)
     previous_timer = signal.getitimer(signal.ITIMER_REAL)
@@ -449,6 +494,7 @@ def test_actual_cli_oversized_timer_refuses_before_admission(tmp_path: Path) -> 
 
 
 @pytest.mark.parametrize("exit_code", [7, 130])
+@pytest.mark.timeout(120, method="thread")
 def test_actual_child_outcome_survives_confined_persistence_refusal(tmp_path: Path, exit_code: int) -> None:
     root = tmp_path / "repo"
     root.mkdir()
@@ -485,6 +531,7 @@ def test_actual_child_outcome_survives_confined_persistence_refusal(tmp_path: Pa
     failure = _executed_failure_result(state, ValueError("actual post-launch evidence custody refusal"))
     assert failure["exit_code"] == (130 if exit_code == 130 else 1) and failure["receipt"] is None
     assert failure["native_formats"]["results"][0]["observation"] == observed
+    assert "symlink" in failure["native_formats"]["persistence_diagnostic"]
     assert list(outside.iterdir()) == []
     state["deadline"] = time.monotonic() - 1
     expired = _executed_failure_result(state, ValueError("post-launch finalization failed"))

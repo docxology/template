@@ -836,7 +836,9 @@ def test_consistently_rehashed_original_lane_evidence_cannot_waive_contract(
         coverage=root / result["coverage_artifact"]["path"],
     )
     saved = {key: path.read_bytes() for key, path in paths.items()}
-    child, native = json.loads(saved["child"]), json.loads(saved["native"])
+    from infrastructure.project.public_root_case_contract import _artifact, _json
+
+    child, native = _json(_artifact(reader, record["receipt_artifact"])), json.loads(saved["native"])
     if fault == "missing-member":
         child["nodeids"].pop()
     elif fault == "missing-teardown":
@@ -850,13 +852,13 @@ def test_consistently_rehashed_original_lane_evidence_cannot_waive_contract(
     elif fault == "case-timeout":
         child["timed_out"] = True
     elif fault in ("coverage-source", "coverage-arcs"):
-        coverage_data = json.loads(saved["coverage_data"])
+        coverage_data = _json(_artifact(reader, child["coverage_data_artifact"]))
         if fault == "coverage-source":
             coverage_data["files"][0]["source_sha256"] = "b" * 64
         else:
             coverage_data["files"][0]["arcs"] = [[True, 1]]
     elif fault == "coverage-summary":
-        coverage = json.loads(saved["coverage"])
+        coverage = _json(_artifact(reader, result["coverage_artifact"]))
         coverage["totals"]["covered_lines"] += 1
     elif fault == "child-native-seven":
         native["original_returncode"] = 7
@@ -954,3 +956,154 @@ def test_actual_source_owned_policy_and_prerequisites_cannot_be_replaced(
     finally:
         for path, original in originals.items():
             path.write_bytes(original)
+
+
+def test_root_retained_leaf_encoding_is_lossless_and_rejects_changed_streams(tmp_path: Path) -> None:
+    """Exercise confined storage and authenticated readback without granting acceptance."""
+    import base64
+    import hashlib
+    import zlib
+
+    from infrastructure.project.public_root_case_contract import _artifact, _json, _root_identity
+    from infrastructure.project.public_root_census_encoding import MAX_BYTES
+    from infrastructure.project.public_root_lane_contract import CHUNK_SCHEMA, LANE_SCHEMA
+    from infrastructure.project.public_root_lane_coverage import SCHEMA as COVERAGE_DATA
+    from infrastructure.project.public_root_runtime_contract import CELL_SCHEMA
+    from infrastructure.project.public_root_portable import evidence_bindings
+    from infrastructure.reporting.readiness_artifact_graph import artifact_graph_paths
+
+    root = tmp_path.resolve()
+    identity = _root_identity(root)
+    folder = root / "output/readiness/codec"
+    names = [f"tests/a.py::test_case_{index:04d}[" + "z" * 80 + "]" for index in range(1000)]
+    cases = [{"nodeid": name} for name in names]
+    reports = {name: [["setup", "passed"], ["call", "passed"], ["teardown", "passed"]] for name in names}
+    target = write(root, folder / "target.json", {"id": "actual-held-target"}, identity)
+    chunk = {
+        "schema_version": CHUNK_SCHEMA,
+        "role": "actual-root-lane-chunk",
+        "cases": cases,
+        "nodeids": names,
+        "reports": reports,
+        "spec_artifact": target,
+    }
+    records = {
+        "receipt.json": chunk,
+        "lane.json": {
+            "schema_version": LANE_SCHEMA,
+            "role": "actual-root-lane",
+            "selected_nodes": names,
+            "records": [{"nodes": names, "receipt_artifact": target}],
+        },
+        "runtime-cell.json": {
+            "schema_version": CELL_SCHEMA,
+            "role": "actual-root-runtime-cohort",
+            "required_cells": [{"nodeids": names}],
+            "units": [{"nodeids": names}],
+        },
+        "coverage-data.json": {"schema_version": COVERAGE_DATA, "files": [{"arcs": [[1, 2]] * 15000}]},
+        "coverage.json": {"files": {"infrastructure/a.py": {"executed_lines": list(range(20000))}}, "totals": {}},
+    }
+    bindings = {}
+    for name, data in records.items():
+        original = copy.deepcopy(data)
+        bindings[name] = write(root, folder / name, data, identity)
+        snapshot = _artifact(SnapshotReader(root), bindings[name])
+        assert data == original == _json(snapshot)
+        assert len(snapshot.content) < len(json.dumps(data).encode())
+    assert target in evidence_bindings(SnapshotReader(root), [bindings["receipt.json"]])
+    graph = artifact_graph_paths(
+        root,
+        bindings["receipt.json"]["path"],
+        SnapshotReader(root),
+        deadline=time.monotonic() + 30,
+        strict_bindings=True,
+    )
+    assert graph[target["path"]] == target["sha256"]
+    with pytest.raises(ValueError, match="hash changed"):
+        _artifact(SnapshotReader(root), {**bindings["receipt.json"], "sha256": "0" * 64})
+    literal = write_json(root, folder / "old/receipt.json", chunk)
+    assert _json(_artifact(SnapshotReader(root), literal)) == chunk
+    tiny = {**chunk, "cases": cases[:1], "nodeids": names[:1], "reports": {}}
+    small = write(root, folder / "small/receipt.json", tiny, identity)
+    assert _artifact(SnapshotReader(root), small).json_object() == tiny
+    exposed = write(root, folder / "links/receipt.json", {**chunk, "cases": [*cases, target]}, identity)
+    assert _artifact(SnapshotReader(root), exposed).json_object()["cases"][-1] == target
+
+    retained = _artifact(SnapshotReader(root), bindings["receipt.json"]).json_object()
+    packet = retained["cases"]
+    packed = base64.b64decode(packet["data"], validate=True)
+    broken = [
+        {"data": "%%%"},
+        {"data": base64.b64encode(b"\x00" + packed[1:]).decode()},
+        {"data": base64.b64encode(packed[:-1]).decode()},
+        {"data": base64.b64encode(packed + b"x").decode()},
+        {"data": base64.b64encode(packed + packed).decode()},
+        {"decoded_size": packet["decoded_size"] - 1},
+        {"decoded_size": MAX_BYTES + 1},
+        {"decoded_size": True},
+        {"decoded_sha256": "0" * 64},
+        {"role": "chunk.nodeids"},
+        {"extra": "unrecognized"},
+    ]
+    links = [
+        target,
+        {**target, "bytes": 12},
+        {**target, "width_px": 1, "height_px": 1, "variance": 1},
+        {"artifact": target["path"], "artifact_sha256": target["sha256"]},
+    ]
+    invalid_json = [
+        json.dumps(cases),
+        *(json.dumps([*cases, link], sort_keys=True, separators=(",", ":")) for link in links),
+    ]
+    for document in invalid_json:
+        raw = document.encode()
+        broken.append(
+            {
+                "data": base64.b64encode(zlib.compress(raw, 9)).decode(),
+                "decoded_size": len(raw),
+                "decoded_sha256": hashlib.sha256(raw).hexdigest(),
+            }
+        )
+    for index, change in enumerate(broken):
+        altered = write_json(
+            root, folder / f"damaged-{index}/receipt.json", {**retained, "cases": {**packet, **change}}
+        )
+        with pytest.raises(ValueError):
+            _json(_artifact(SnapshotReader(root), altered))
+        if index >= len(broken) - len(links):
+            with pytest.raises(ValueError, match="artifact bindings"):
+                artifact_graph_paths(
+                    root, altered["path"], SnapshotReader(root), deadline=time.monotonic() + 30, strict_bindings=True
+                )
+
+    # Every repeated packet is individually genuine and below the byte bound.
+    # Their combined canonical size must fail before allocating the expanded lists.
+    runtime = _artifact(SnapshotReader(root), bindings["runtime-cell.json"]).json_object()
+    cell, unit = runtime["required_cells"][0], runtime["units"][0]
+    length = unit["nodeids"]["decoded_size"]
+    assert length == cell["nodeids"]["decoded_size"] < MAX_BYTES
+    count = MAX_BYTES // length + 1
+    for split in (0, count // 2):
+        oversized = {**runtime, "required_cells": [cell] * split, "units": [unit] * (count - split)}
+        binding = write_json(root, folder / f"oversize-{split}/runtime-cell.json", oversized)
+        with pytest.raises(ValueError, match="excessive Root observation envelope"):
+            _json(_artifact(SnapshotReader(root), binding))
+        with pytest.raises(ValueError, match="excessive Root observation envelope"):
+            artifact_graph_paths(
+                root, binding["path"], SnapshotReader(root), deadline=time.monotonic() + 30, strict_bindings=True
+            )
+
+    # A foreign coverage map can have a measured filename equal to our marker.
+    foreign = write_json(root, folder / "other/coverage.json", {"files": {"$root_observation": target}})
+    paths = artifact_graph_paths(
+        root, foreign["path"], SnapshotReader(root), deadline=time.monotonic() + 30, strict_bindings=True
+    )
+    assert paths[target["path"]] == target["sha256"]
+    damaged = _artifact(SnapshotReader(root), bindings["coverage.json"]).json_object()
+    damaged["files"]["decoded_sha256"] = "0" * 64
+    bad_report = write_json(root, folder / "damaged/coverage.json", damaged)
+    with pytest.raises(ValueError, match="decoded digest"):
+        artifact_graph_paths(
+            root, bad_report["path"], SnapshotReader(root), deadline=time.monotonic() + 30, strict_bindings=True
+        )

@@ -2,8 +2,8 @@
 
 Two distinct workflows run on top of `infrastructure/search/literature` and `infrastructure/reference/citation`:
 
-* **Standard pipeline** (`scripts/run_search_pipeline.py` → `src/pipeline/pipeline.py::run_literature_pipeline`) — single `SearchQuery`. Four pure-orchestration stages with no LLM dependency: (1) search via `LiteratureClient`, (2) enrichment via `AbstractFetcher` and (optional) `FulltextFetcher`, (3) collision-free citation-key generation in `_build_citation_keys`, (4) writing `output/corpus.json` + `manuscript/references.bib` + `output/enrichment_log.json`. The orchestrator script then optionally calls `src/pipeline/synthesis.py` for per-paper and corpus LLM synthesis and `src/analysis/report.py` for the final reading report.
-* **Deep search** (`scripts/run_deep_search.py` → `src/search/deep_search.py::run_deep_search`) — multi-keyword fan-out: each keyword runs its own `SearchQuery` capped at `max_results_per_keyword` (100 by default), every paper is fully enriched (abstract + PDF fulltext when available), and an LLM-driven multi-section deep summary (CONTRIBUTION / METHOD / EVIDENCE / LIMITATIONS / CONNECTIONS / SIGNIFICANCE / TAGS) is written for each paper as a standalone markdown reading note. Output lands under `output/deep_search/<keyword_slug>/` plus aggregate `aggregate.json`, `aggregate_report.md`, and a unified, deduplicated `manuscript/references_deep.bib` with collision-free citation keys.
+* The standard pipeline searches one query, optionally retrieves more metadata and assigns a unique key to each result. It writes the selected records to `output/corpus.json` and exports `output/bibliography/references.bib`. The reading report can include summaries when synthesis is enabled.
+* Deep search repeats retrieval for each keyword and combines the results. It keeps per-keyword records under `output/deep_search/`. With unified export enabled, the deduplicated bibliography goes to `output/bibliography/references_deep.bib`.
 
 The standard pipeline is described first in this section; the deep-search workflow is documented in [@sec:deep_search]. Diagnostic figures for the latest pipeline run appear at the end of this section.
 
@@ -70,7 +70,7 @@ The deep-search workflow uses a richer prompt (`src/search/deep_search.py::DEEP_
 * The corpus synthesis (if present).
 * All per-paper notes (if present).
 
-Citation keys appear in `[brackets]` so a downstream tool — for example a Pandoc filter or a manual search — can resolve them against the auto-generated `references.bib`.
+Use the bracketed keys in the reading report to locate the corresponding entries in `output/bibliography/references.bib`.
 
 ## Diagnostic figures
 

@@ -21,7 +21,7 @@ from infrastructure.rendering._pdf_mermaid import _MERMAID_BLOCK_RE
 from infrastructure.rendering._pdf_title_page_config import _rendering_options
 from infrastructure.rendering.manuscript_hydration_replay import (
     SharedHydrationWriter,
-    combine_held_manuscripts,
+    combine_held_pdf_sections,
     require_shared_hydration,
 )
 from infrastructure.rendering.manuscript_ordinal_anchors import (
@@ -198,9 +198,12 @@ def observe_pdf_hydration_ordinals(
     settings = yaml.safe_load(config.content)
     if not isinstance(settings, dict):
         raise ValueError("ordinal parser Source config is not a mapping")
-    separator = "\n```{=latex}\n\\newpage\n```\n" if _rendering_options(settings)["section_breaks"] else ""
     annotated_bodies, anchors = annotate_manuscript_ordinals(tuple(body for _, body in inputs.sources), tuple(selected))
-    combined = combine_held_manuscripts(annotated_bodies, separator=separator).decode()
+    combined = combine_held_pdf_sections(
+        annotated_bodies,
+        tuple(path for path, _ in inputs.sources),
+        section_breaks=_rendering_options(settings)["section_breaks"],
+    ).decode()
     if _MERMAID_BLOCK_RE.search(combined):
         raise ValueError("ordinal parser retains selected Mermaid transformation custody until its exact span adapter")
     variables = [row for row in inputs.auxiliary if Path(row[0]).name == "manuscript_vars.yaml"]

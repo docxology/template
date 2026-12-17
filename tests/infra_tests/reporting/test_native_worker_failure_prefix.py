@@ -102,6 +102,29 @@ with native_producer_operation(source, run_id=run_id, deadline=deadline, scope=s
     # its actual signed process failures in addition to the controller outcomes.
     assert len({row["path"] for row in raw["stage_children"]}) == 2
     assert [packet["original_exit_code"] for packet in packets] == [0, 2]
+    # The genuine producer owns the replay clock even if a child phase
+    # deadline has elapsed. A raw snapshot has no such clock or authority.
+    from infrastructure.reporting.native_loader_replay import _loader_replay_deadline
+    from infrastructure.reporting.native_stage_child_custody import NativeStageChildReaderOperation
+
+    role = NativeStageChildReaderOperation(
+        source, reader, raw["stage_children"], scope=scope, run_id=run_id, deadline=deadline,
+    )
+    staged = SnapshotReader(mirror, native_producer_operation=owner, native_control_operation=role)
+    import time
+    elapsed = time.monotonic()
+    assert _loader_replay_deadline(staged, elapsed) == owner.deadline
+    for refused, expected in (
+        (reader, TimeoutError),
+        (SnapshotReader(mirror, native_control_operation=role), ValueError),
+    ):
+        try:
+            _loader_replay_deadline(refused, elapsed)
+        except expected:
+            pass
+        else:
+            raise AssertionError("unbound stage loader obtained a live replay deadline")
+
     original_pipeline = deepcopy(raw["pipeline"])
 
     # A genuinely later authenticated stage must not replace a captured prefix,

@@ -1,7 +1,7 @@
 flowchart TB
     P["projects/templates/template_search_project/"]
     P --> OUT["output/deep_search/"]
-    P --> BIB["manuscript/references_deep.bib<br/>auto-generated · deduplicated"]
+    P --> BIB[output/bibliography/references_deep.bib]
 
     OUT --> AGG["aggregate.json<br/>every unique paper"]
     OUT --> AMD["aggregate_report.md<br/>cross-keyword summary"]

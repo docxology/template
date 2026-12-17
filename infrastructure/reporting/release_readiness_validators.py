@@ -128,7 +128,13 @@ def _coverage(requirement: Requirement, details: dict[str, Any], reader: Snapsho
         or (requirement.python_version and details.get("python_version") != requirement.python_version)
     ):
         raise ValueError("coverage does not meet the declared runtime/source floor")
-    data = _file(details.get("coverage_artifact"), reader).json_object()
+    snapshot = _file(details.get("coverage_artifact"), reader)
+    if requirement.scope == "root":
+        from infrastructure.project.public_root_case_contract import _json
+
+        data = _json(snapshot)
+    else:
+        data = snapshot.json_object()
     files = data.get("files")
     if not isinstance(files, dict) or not files or not requirement.source_files:
         raise ValueError("coverage must measure the declared source file scope")

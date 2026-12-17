@@ -6,7 +6,7 @@ A **fond** is a versioned, read-only data pool that any project in the repositor
 
 The three-layer taxonomy (bibliography, contacts, datasets) maps to the three most common categories of curated research data: citable literature, human collaboration networks, and input/output datasets. Each category carries its own schema enforced by `rules/templates/template_manuscript_rules`. @fig:taxonomy compares the three fond types field-by-field: every fond shares a manifest and a `type` discriminator, but the source-of-truth format, secondary mirror, and deduplication key differ by category — a consequence of each category's data having a naturally different canonical representation (BibTeX for citations, YAML for structured contact records, YAML for dataset metadata).
 
-![Schema taxonomy comparison across the three fond types. Each fond declares a manifest and a `type` field; source-of-truth format, secondary mirror, and dedup key differ by category.](figures/fond_taxonomy.png){#fig:taxonomy width=85%}
+![Each fond declares its type in a manifest. The three categories differ in their primary file format, secondary copy, and key for detecting duplicates.](figures/fond_taxonomy.png){#fig:taxonomy width=85%}
 
 ## The Three Template Fonds
 
@@ -55,7 +55,7 @@ datasets = read_datasets_fond()       # dict | None
 all_fonds = read_all_fonds()          # {"bibliography": ..., "contacts": ..., "datasets": ...}
 ```
 
-Each reader resolves the repository root from `pathlib.Path(__file__).resolve().parents[6]`, checks that the manifest and data files exist before touching them, and wraps the actual YAML parse in a `try/except (OSError, UnicodeDecodeError, yaml.YAMLError)` block. A missing path or a malformed file both degrade the same way — a logged warning and a `None` return — so the integration pipeline keeps going when a fond has not yet been populated by a parallel agent [@Taschuk2017ten]. In the current run, {{FONDS_LOADED}} of {{FONDS_EXPECTED}} expected fonds were successfully loaded (see @fig:counts).
+The readers look for public fonds in the installed package first, then in an exported project, and finally in the repository checkout. Each reader checks for a manifest and the required data files. If a file is missing or the reader cannot parse the YAML, it logs a warning and returns no result for that fond. The pipeline can then process the remaining fonds [@Taschuk2017ten]. In this run, the readers loaded {{FONDS_LOADED}} of {{FONDS_EXPECTED}} expected fonds (see @fig:counts).
 
 ## Resilience by Design
 

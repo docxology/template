@@ -336,12 +336,19 @@ CONTRACT_VALUE = {
 }
 
 
-def check_release_plan(root: Path, plan: dict[str, Any]) -> None:
-    """Reject altered, stale, expanded or unknown-scope review plans."""
-    if plan != build_release_plan(
+def _checked_release_bytes(root: Path, plan: dict[str, Any]) -> dict[str, bytes]:
+    """Return only the bytes produced by a fresh, matching plan reconstruction."""
+    actual, after = _prepare(
         root,
         plan.get("root_after", ""),
-        expected_current=plan.get("root_before", ""),
+        plan.get("root_before", ""),
         release_kind=plan.get("release_kind", ""),
-    ):
+    )
+    if plan != actual:
         raise ValueError("reviewed release plan differs from the actual bounded transaction")
+    return after
+
+
+def check_release_plan(root: Path, plan: dict[str, Any]) -> None:
+    """Reject altered, stale, expanded or unknown-scope review plans."""
+    _checked_release_bytes(root, plan)

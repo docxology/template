@@ -1,101 +1,41 @@
-# Manuscript Guide — Template Meta-Project
+# Manuscript guide
 
-## Overview
+The paper follows a measurement from the repository tree into the published document. The [earlier long-form manuscript](https://github.com/docxology/template/tree/3eb31fe774097a36a3cef9d9e3ad386e1509669f/projects/templates/template_template/manuscript) preserves the full pipeline walkthrough, security chapter and reference appendices.
 
-The template meta-project manuscript is a 21-file, modular Markdown document that describes the `template/` architecture. It lives under `projects/templates/template_template/` as a git-tracked public exemplar alongside the other template exemplars. It is the manuscript that uses variable injection — `${variable}` tokens are replaced with live repository metrics at build time.
+## Reading the paper
 
-## File Structure
+| Chapter | What to look for |
+|---------|------------------|
+| [Abstract](../manuscript/00_abstract.md) | Compare the number of infrastructure directories with the number of packages. |
+| [Introduction](../manuscript/02_introduction.md) | Run the example and inspect the public projects included in the study. |
+| [Methods](../manuscript/03a_architecture.md) | Follow the counting rule, pipeline selection and checks on the result. |
+| [Results](../manuscript/04_results.md) | Read the test counts and the four figures on architecture, pipeline stages, file counts and tool capabilities. |
+| [Discussion](../manuscript/05c_comparison.md) | Assess the limits of the tests and the evidence supplied by a file digest. |
+| [Infrastructure module reference](../manuscript/06_infrastructure_modules.md) | Find a package by purpose and check the number of Python files under it. |
+| [Comparative tool matrix](../manuscript/08f_appendix_matrix.md) | Look up a rating from the heatmap and read the notes on partial support. |
 
-### Main Sections
+## Reproducing a measurement
 
-| File | Section | Content |
-|------|---------|---------|
-| `00_abstract.md` | Abstract | Dense single-paragraph summary |
-| `02_introduction.md` | §1 Introduction | Reproducibility crisis, related work, gap analysis |
+Run the analysis and rendering stages from the root of a prepared `docxology/template` checkout.
 
-### Methods (5 files)
+```sh
+uv run python scripts/pipeline/stage_02_analysis.py \
+  --project templates/template_template
+uv run python scripts/pipeline/stage_03_render.py \
+  --project templates/template_template
+```
 
-| File | Subsection | Content |
-|------|------------|---------|
-| `03a_architecture.md` | §2.1 | Two-Layer Architecture, Standalone Project, Thin Orchestrator |
-| `03b_pipeline.md` | §2.2 | Declarative DAG (${pipeline_stages_declared} stages) + orchestrators |
-| `03c_documentation.md` | §2.3 | Documentation Duality, Skill Architecture, MCP mapping |
-| `03d_fair_iac.md` | §2.4 | FAIR4RS alignment, Infrastructure as Code |
-| `03e_quality.md` | §2.5 | Zero-Mock testing, visualization standards |
+Inspect the following files under `projects/templates/template_template/`.
 
-### Results & Discussion
+1. In `manuscript/00_abstract.md`, locate `${module_count}` and `${importable_package_count}`.
+2. In `output/data/metrics.json`, compare the values of those fields. An infrastructure directory with `__init__.py` contributes to both counts.
+3. In `output/manuscript/00_abstract.md`, verify that the numbers match the JSON. The analysis substitutes tokens in numbered chapters and copies supporting files such as `references.bib` unchanged.
+4. Open `output/web/index.html` and `output/pdf/template_template_combined.pdf`. Check that the counts agree across formats and that the figures and their labels are legible.
 
-| File | Section | Content |
-|------|---------|---------|
-| `04_results.md` | §3 Results | Metrics, benchmarks, comparative matrix |
-| `05a_zeromock_tradeoff.md` | §4.1 | Zero-Mock tradeoff analysis |
-| `05b_scalability.md` | §4.2 | 1-to-N project scaling |
-| `05c_comparison.md` | §4.3 | Tool comparison, FAIR4RS 2024-2026 update |
-| `05d_ai_collaboration.md` | §4.4 | AI collaboration, limitations |
-| `05e_future_conclusion.md` | §4.5 | Future directions, conclusion |
+## Maintaining the source
 
-### Reference & Appendices
+Use the [chapter and token catalog](../manuscript/AGENTS.md) when adding a measurement. Define how to compute it in `src/template_template/core/introspection.py` or `src/template_template/metrics/metrics.py`. Expose the key through `build_manuscript_metrics_dict()` and test it against a real input in `tests/metrics/test_metrics.py`. Insert the token in a numbered chapter and regenerate the manuscript.
 
-| File | Section | Content |
-|------|---------|---------|
-| `06_infrastructure_modules.md` | §5 | `${module_count}`-module reference |
-| `07_security_provenance.md` | §6 | Steganographic provenance |
-| `08a_appendix_pipeline.md` | §7 A | Pipeline stage reference |
-| `08b_appendix_config.md` | §7 B | Configuration schema reference |
-| `08c_appendix_directory.md` | §7 C | Repository directory tree |
-| `08d_appendix_exemplars.md` | §7 D | Exemplar project summary |
-| `08e_appendix_docs.md` | §7 E | Documentation inventory |
-| `08f_appendix_matrix.md` | §7 F | 14×10 comparative matrix |
+Use Pandoc citations such as `[@pimentel2019jupyter]` with entries in [references.bib](../manuscript/references.bib). Keep numerical evidence in the [claim ledger](../data/claim_ledger.yaml) aligned with the source and its bibliography. When moving a claim, update its source path and any regression reference that names the old section.
 
-### Supporting Files
-
-| File | Purpose |
-|------|---------|
-| `references.bib` | BibTeX entries |
-| `config.yaml` | Manuscript metadata (title, authors, DOI, keywords) |
-| `preamble.md` | LaTeX preamble (geometry, hyperref) |
-| `AGENTS.md` | Machine-readable chapter index + token catalog |
-| `README.md` | Human-readable chapter listing |
-
-## Variable Injection
-
-This manuscript uses `${variable}` tokens that are replaced with live values during Stage 02.
-
-### How It Works
-
-1. `scripts/generate_manuscript_metrics.py` runs `build_manuscript_metrics_dict()`
-2. Metrics are written to `output/data/metrics.json`
-3. `render_all_chapters()` reads each `manuscript/*.md` file
-4. `${variable}` tokens are substituted with computed values
-5. Rendered files are written to `output/manuscript/*.md`
-6. Stage 03 reads from `output/manuscript/` preferentially
-
-### Key Tokens
-
-| Token | Meaning |
-|-------|---------|
-| `${module_count}` | Infrastructure subpackages discovered live |
-| `${pipeline_stages_declared}` | YAML contract stage count (16 as of 2026-07-07; live re-derived) |
-| `${pipeline_stages_default_full}` | Default full run (10) |
-| `${pipeline_stages_core_only}` | `--mode core` run (8) |
-| `${stage_count}` | Numbered `scripts/NN_*.py` files only |
-| `${public_exemplar_list}` | Git-tracked exemplar slugs from `public_scope` |
-| `${docs_file_count}` | Markdown files under `docs/` |
-| `${project_template_test_count}` | Meta-project test function count |
-
-Regenerate `output/data/metrics.json` before citing example values in prose.
-
-### Adding New Variables
-
-1. Compute the value in `introspection.py` or `metrics.py`
-2. Add the mapping in `build_manuscript_metrics_dict()`
-3. Use `${new_variable}` in any manuscript `.md` file
-4. Add a test in `test_metrics.py` to verify the new key exists
-
-## Citation Format
-
-Citations use Pandoc-style `[@key]` syntax referencing `references.bib`.
-
-## Cross-References
-
-Figures are referenced by label during rendering; avoid hard-coded figure numbers in source prose when registry tokens exist.
+The figures in Results use stable labels and panel manifests for slide rendering. Keep each label and its `data-slide-manifest` attribute on the image. Check the comparison figure against both appendix tables and their notes. Keep the section labels on the [comparative analysis](../manuscript/04_results.md) and the [appendix](../manuscript/08f_appendix_matrix.md). Use `[@sec:comparison]` and `[@sec:matrix]` in the manuscript so the combined PDF can link to its own sections.

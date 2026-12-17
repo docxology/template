@@ -968,10 +968,10 @@ alt="Dual-axis line plot of how the T-maze policy posterior q(pi) = softmax(-gam
 closed-form T-maze policy posterior <span
 class="math inline">\(q(\pi)\propto\exp(-\gamma G)\)</span> across 33
 grid points up to <span class="math inline">\(\gamma\)</span>=16.
-Entropy falls from <span class="math inline">\(\ln 4\)</span> to the
-<span class="math inline">\(\ln|\Pi^\star|\)</span> floor (2 tied
-optima, second action irrelevant under the absorbing goal); the
-optimal-set mass crosses 0.99 at <span
+Entropy falls from <span class="math inline">\(\ln 4\)</span> toward its
+lower bound of <span class="math inline">\(\ln|\Pi^\star|\)</span>. The
+absorbing goal makes the second action irrelevant, leaving 2 tied
+optima. The optimal-set mass crosses 0.99 at <span
 class="math inline">\(\gamma\)</span>=3. Entropy at <span
 class="math inline">\(\gamma\)</span>=1 is 1.1458 nats. Computed in
 closed form (no sampling).</figcaption>

@@ -1,9 +1,9 @@
 {
   "algorithm": "web-renderer-source-context-v2",
-  "binding_sha256": "d003f6474afa89dd433d14f4ba4976d8324db25e7b91b4afda48dcba346b9395",
+  "binding_sha256": "918e5cf059ec12c686d1a616ec228ce86f59c7410ff5af6517437eaa7d75d197",
   "combined_path": "output/web/_combined_manuscript.md",
-  "combined_sha256": "73c82c71849544f0904f58f11f40177e3c4d4c76b7c8bfc980eb20122528f44a",
-  "combined_size_bytes": 15045,
+  "combined_sha256": "dc1ed2b4459ee6e2f74bdf4bf9bab0da1fc0b784a10f01057dc0fd98d66b1ee4",
+  "combined_size_bytes": 15629,
   "input_root_kind": "source",
   "ordered_inputs": [
     {
@@ -15,41 +15,41 @@
     {
       "ordinal": 2,
       "path": "manuscript/01_introduction.md",
-      "sha256": "9b6fc51af41ba1ae5a86d52825387492cc8ef52a5f2190aa3fde32cb08a160a8",
-      "size_bytes": 2953
+      "sha256": "b3452505e2f9fce2ef9e8bba2f64647b49a5e6945ad49c3caa130f3dd6ac98dc",
+      "size_bytes": 3033
     },
     {
       "ordinal": 3,
       "path": "manuscript/02_deck_architecture.md",
-      "sha256": "dcaeba8254d41cf47e8ed27038bcf1a56dabc5b679dac96dee069dfac2004641",
-      "size_bytes": 3181
+      "sha256": "bf22e9e500c5b397af678d0a97ae999cc9692adf408943c7cdd9e3fa923c418f",
+      "size_bytes": 3195
     },
     {
       "ordinal": 4,
       "path": "manuscript/03_content_and_validation.md",
-      "sha256": "8c4d203bc619f95b84578c104edd676902c420c2e8c95c4bdc26a00284a5fa95",
-      "size_bytes": 2822
+      "sha256": "89f60a10a224d44887ba5dc8151f0f8d3a24195c33b7d865efe52f45f52964e6",
+      "size_bytes": 2950
     },
     {
       "ordinal": 5,
       "path": "manuscript/04_reproducibility.md",
-      "sha256": "3bb3290d785c741f855c4022127c27fa14d896872bd02c455572dd6b66a8f4c9",
-      "size_bytes": 1461
+      "sha256": "860ccd3f1712557eaeae4765067cccf0366c89fed83a70051d5161a053282a6d",
+      "size_bytes": 1501
     },
     {
       "ordinal": 6,
       "path": "manuscript/05_methodology.md",
-      "sha256": "808d0210a10d9c011c00ecc8c4fc400ca0c8095f9ea809b703604d96c9b5c1c5",
-      "size_bytes": 1336
+      "sha256": "3593853abb5d0df4a44f07d6ef13a9572df346953cc64e383e63fe6292034b1a",
+      "size_bytes": 1436
     },
     {
       "ordinal": 7,
       "path": "manuscript/99_references.md",
-      "sha256": "a0146629fe914d46423ad3b733e7c865ab26fc11f3a251e1d27405d58205ebe3",
-      "size_bytes": 48
+      "sha256": "a8260a2c524dced8eff0e098d5902871888fd4002859be5c789d008678fa164b",
+      "size_bytes": 270
     }
   ],
-  "ordered_inputs_sha256": "8a7b684662c925a6ffa742495ebea0bfc0c97db8944e7b133c7aee3ca09dd2e7",
+  "ordered_inputs_sha256": "ee233b4643754b59c11d760cdd7f96b6d95a6346bc14cbb09bf0637ac3de4f68",
   "project": "templates/template_pitch_deck",
   "schema_version": "template-manuscript-composition-v1"
 }

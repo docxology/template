@@ -850,22 +850,23 @@ the next slide with the same citation. Executable tests derive the exact
 names from <code>PUBLIC_PROJECT_NAMES</code> and bind each authored deck
 to its declared budget.</p>
 <p>The infrastructure subpackage donut also treats percentage contrast
-as a validated content property. <code>src/chart_rendering.py</code>
-composites each real wedge artist over the white canvas, chooses
-theme-black or theme-white by WCAG relative luminance, compares the
-result with the executable method constant <code>4.5:1</code>, and fails
-closed below that threshold. Outside slice labels remain black on the
-white background.</p>
+as a validated content property.
+<code>src/template_pitch_deck/chart_rendering.py</code> composites each
+real wedge artist over the white canvas, chooses theme-black or
+theme-white by WCAG relative luminance, compares the result with the
+executable method constant <code>4.5:1</code>, and fails closed below
+that threshold. Outside slice labels remain black on the white
+background.</p>
 <h2 data-number="4.2" id="token-resolution"><span
 class="header-section-number">4.2</span> Token resolution</h2>
-<p><code>src/token_resolution.py</code> implements the same
-<code>{{TOKEN}}</code> convention used by
+<p><code>src/template_pitch_deck/token_resolution.py</code> implements
+the same <code>{{TOKEN}}</code> convention used by
 <code>infrastructure/rendering/manuscript_injection.py</code>
 (<code>\{\{[A-Z][A-Z0-9_]*\}\}</code>), scoped to
 <code>manuscript/deck_content_*.yaml</code> instead of
 <code>manuscript/*.md</code>. <code>resolve_tokens</code> raises if any
 token in the content has no matching key in the live token set from
-<code>src/deck_tokens.py</code> — mirroring
+<code>src/template_pitch_deck/deck_tokens.py</code> — mirroring
 <code>template_madlib</code>’s
 <code>test_all_manuscript_tokens_are_generated</code> pre-substitution
 coverage check, adapted to deck content.
@@ -875,13 +876,22 @@ both failure modes are proven to actually fire (a deliberately-broken
 fixture triggers each) before the real content is checked clean.</p>
 <h2 data-number="4.3" id="cliché-lint"><span
 class="header-section-number">4.3</span> Cliché lint</h2>
-<p><code>src/cliche_lint.py</code> maintains a word-boundary-safe
-denylist of pitch-deck stock phrases (“synergy,” “disrupt,” “10x,”
-“game-changing,” “rocket ship,” “paradigm shift,” and more). It is
-checked against every resolved slide across all three lengths as part of
-the same audit script, and — like the token check — is proven to fire on
-a deliberately cliché-laden sentence before the real content’s
-cleanliness is trusted.</p>
+<p>The audit checks every resolved slide in all three decks before
+rendering. The denylist in
+<code>src/template_pitch_deck/cliche_lint.py</code> includes these
+examples.</p>
+<ul>
+<li>synergy</li>
+<li>disrupt</li>
+<li>10x</li>
+<li>game-changing</li>
+<li>rocket ship</li>
+<li>paradigm shift</li>
+</ul>
+<p>The check ignores case and requires whole words. A hyphen creates a
+word boundary, so a phrase like “disruptive-looking” matches
+“disruptive”. The tests check that the lint catches several banned terms
+in one sentence and leaves unrelated words alone.</p>
 </main>
 </body>
 </html>

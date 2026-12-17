@@ -330,6 +330,7 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_format_scientific_pdf_observer.py` | Admitted scientific PDF occurrences and real portable source witness replay. |
 | `native_format_scope_replay.py` | Bind one complete configured suite and one fresh Current scope per original. |
 | `native_format_semantic_ast.py` | Bounded source-only Pandoc occurrence and scientific structure compilation. |
+| `native_format_semantic_equations.py` | Prove the default numbered-display transformation of a complete HTML edition. |
 | `native_format_semantic_original.py` | Retained pre-transform source semantics and independent survival obligations. |
 | `native_format_semantic_source.py` | Actual bounded source parsing for independent HTML semantic obligations. |
 | `native_format_tex_reference.py` | Bounded actual XeTeX references with explicit backend and dependency custody. |
@@ -451,6 +452,7 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_pdf_literal_roles.py` | Exact Source Code/Link roles in existing complete PDF native observations. |
 | `native_pdf_stream_bounds.py` | Bounded indexed-PDF admission before unbounded native stream parsing. |
 | `native_pdf_stream_decode.py` | Finite supported PDF stream decoders used before native page parsing. |
+| `native_pdf_reference_figures.py` | Freeze Source-selected PNGs and verify both reference compilers consumed their exact bytes. |
 | `native_pdf_whole_cohort.py` | Complete native PDF cohort observation and genuine current reproduction. |
 | `native_pdf_whole_control_effect.py` | Actual native effects of complete Source-selected whole-PDF controls. |
 | `native_pdf_whole_control_replay.py` | Independent whole-PDF control replay under genuine original Source custody. |

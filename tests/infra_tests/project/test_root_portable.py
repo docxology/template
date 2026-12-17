@@ -146,3 +146,92 @@ def test_changed_hosted_context_binding_bytes_and_fresh_reader_cannot_reuse_orig
         read_portable_runtime(fresh, proof_binding, produced["bundle_artifact"])
     assert fresh.hosted_origin_authorizations == {}
     manifest.unlink()
+
+
+def test_portable_binding_walk_distinguishes_observed_pytest_parameters(tmp_path: Path) -> None:
+    """Exercise compressed census and literal chunk closure without granting hosted authority."""
+    import time
+    from typing import Any
+
+    from infrastructure.project.public_acceptance_case_observer import _value
+    from infrastructure.project.public_acceptance_evidence import write_json
+    from infrastructure.project.public_root_case_contract import RECEIPT_SCHEMA, _root_identity
+    from infrastructure.project.public_root_census_encoding import encode
+    from infrastructure.project.public_root_lane_contract import CHUNK_SCHEMA, write
+    from infrastructure.reporting.readiness_artifact_graph import artifact_graph_paths
+
+    root = tmp_path.resolve()
+    folder = root / "output/readiness/parameters"
+    target = write_json(root, folder / "target.json", {"item": "held"})
+    parameter = pytest.mark.parametrize("links", [[target]])
+    args = _value(parameter.args)
+    assert isinstance(args, list)
+    pair = args[1][0][0]
+    assert pair == {"path": {"type": "source-bound-string"}, "sha256": {"type": "source-bound-string"}}
+    marker = {
+        "name": parameter.name,
+        "args": args,
+        "kwargs": _value(parameter.kwargs),
+        "origin": {"scope": "public-owned", "path": "tests/sample.py", "sha256": "a" * 64},
+        "inherited_from": "tests/sample.py::test_items",
+    }
+    case = {"markers": [marker]}
+    census: dict[str, Any] = {"schema_version": RECEIPT_SCHEMA, "role": "canonical-collection-only", "cases": [case]}
+    chunk = {"schema_version": CHUNK_SCHEMA, "role": "actual-root-lane-chunk", "cases": [case]}
+    for filename, payload in (("census.json", encode(census)), ("receipt.json", chunk)):
+        binding = write_json(root, folder / filename, payload)
+        assert evidence_bindings(SnapshotReader(root), [binding]) == [binding]
+
+    # A real parametrize marker keeps the large case field visible while its
+    # neighboring lists compress. Both walks must still visit the held link.
+    names = [f"tests/sample.py::test_items[{index}-" + "z" * 80 + "]" for index in range(1000)]
+    cases = [{"nodeid": name, "markers": []} for name in names]
+    cases[0]["markers"] = [marker]
+    reports = {name: [["setup", "passed"], ["call", "passed"], ["teardown", "passed"]] for name in names}
+    payload = {**chunk, "cases": cases, "nodeids": names, "reports": reports, "spec_artifact": target}
+    mixed = write(root, folder / "mixed/receipt.json", payload, _root_identity(root))
+    snapshot = _artifact(SnapshotReader(root), mixed)
+    physical = snapshot.json_object()
+    assert physical["cases"] == cases
+    assert physical["nodeids"]["role"] == "chunk.nodeids"
+    assert physical["reports"]["role"] == "chunk.reports"
+    assert _json(snapshot) == payload
+    assert target in evidence_bindings(SnapshotReader(root), [mixed])
+    paths = artifact_graph_paths(
+        root, mixed["path"], SnapshotReader(root), deadline=time.monotonic() + 30, strict_bindings=True
+    )
+    assert paths[target["path"]] == target["sha256"]
+    physical["spec_artifact"]["sha256"] = "0" * 64
+    invalid_link = write_json(root, folder / "invalid/receipt.json", physical)
+    with pytest.raises(ValueError, match="hash changed"):
+        evidence_bindings(SnapshotReader(root), [invalid_link])
+    with pytest.raises(ValueError, match="differs from its original reference"):
+        artifact_graph_paths(
+            root, invalid_link["path"], SnapshotReader(root), deadline=time.monotonic() + 30, strict_bindings=True
+        )
+
+    # Keep traversing real references at the same location, including adjacent to a placeholder.
+    def with_literal(link: object) -> dict[str, Any]:
+        changed = copy.deepcopy(census)
+        changed["cases"][0]["markers"][0]["args"][1][0].append(link)
+        return changed
+
+    held = write_json(root, folder / "real/census.json", encode(with_literal(target)))
+    assert target in evidence_bindings(SnapshotReader(root), [held])
+    other_marker = copy.deepcopy(census)
+    other_marker["cases"][0]["markers"][0]["name"] = "different"
+    invalid = [
+        {**census, "spec_artifact": pair},
+        {**census, "cases": [{**case, "fixtures": {"link": pair}}]},
+        other_marker,
+        with_literal({**target, "sha256": "0" * 64}),
+        with_literal({**target, "path": pair["path"]}),
+        with_literal({**target, "sha256": pair["sha256"]}),
+    ]
+    for index, payload in enumerate(invalid):
+        changed = write_json(root, folder / f"bad-{index}/census.json", encode(payload))
+        with pytest.raises(ValueError):
+            evidence_bindings(SnapshotReader(root), [changed])
+    unrelated = write_json(root, folder / "other.json", chunk)
+    with pytest.raises(ValueError):
+        evidence_bindings(SnapshotReader(root), [unrelated])

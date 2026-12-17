@@ -8,7 +8,7 @@ import zipfile
 from io import BytesIO
 from pathlib import Path
 from typing import Any
-from xml.etree.ElementTree import SubElement, tostring
+from xml.etree.ElementTree import SubElement, register_namespace, tostring
 
 from defusedxml.ElementTree import fromstring
 
@@ -64,6 +64,9 @@ def project_docx_transmission_layout(package: Path) -> None:
             if size is None:
                 size = SubElement(runs, W + name)
             size.set(W + "val", "14")
+        # The DOCX reader resolves named styles only with Word's conventional
+        # prefix. Preserve it while extending the transmission style.
+        register_namespace("w", W[1:-1])
         destination = BytesIO()
         with zipfile.ZipFile(destination, "w") as output:
             for row in rows:

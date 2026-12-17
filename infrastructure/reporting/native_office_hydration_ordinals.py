@@ -20,7 +20,7 @@ from infrastructure.rendering._pdf_combined_markdown import preprocess_combined_
 from infrastructure.rendering._pdf_title_page_config import _rendering_options
 from infrastructure.rendering.manuscript_hydration_replay import (
     SharedHydrationWriter,
-    combine_held_manuscripts,
+    combine_held_pdf_sections,
     require_shared_hydration,
 )
 from infrastructure.rendering.manuscript_ordinal_anchors import (
@@ -220,8 +220,11 @@ def observe_office_hydration_ordinals(
     if not anchors:
         raise ValueError("Office ordinal has no actual selected generated occurrence")
     settings = yaml.safe_load(plan.config[1]) if plan.config is not None else None
-    separator = "\n```{=latex}\n\\newpage\n```\n" if _rendering_options(settings)["section_breaks"] else ""
-    joined = combine_held_manuscripts(annotated_bodies, separator=separator).decode()
+    joined = combine_held_pdf_sections(
+        annotated_bodies,
+        tuple(path for path, _ in plan.sources),
+        section_breaks=_rendering_options(settings)["section_breaks"],
+    ).decode()
     if plan.variables is not None:
         runtime.freeze("manuscript_vars.yaml", plan.variables[1])
     annotated = preprocess_combined_markdown(joined, manuscript_dir=runtime.directory).content.encode()

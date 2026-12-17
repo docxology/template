@@ -24,6 +24,13 @@ end
 local begin_compact = '\\thispagestyle{empty}\n\\setlength{\\parskip}{0pt}\n\\setlength{\\itemsep}{0pt}\n\\begin{samepage}\n\\scriptsize'
 local end_begin = '% transmission-end-bookend\n\\clearpage\n' .. begin_compact
 
+-- A generated separator immediately before the end bookend and its opening
+-- \clearpage request one shared native break. Preserve any other raw input.
+local function shares_end_break(block, following)
+  return block.format == 'latex' and block.text == '% transmission-end-page-break\n\\newpage'
+    and following and following.t == 'RawBlock' and following.format == 'latex' and following.text == end_begin
+end
+
 local function header(raw)
   local command, title, suffix = raw:match('^%s*\\([%a]+)%*{([^{}]+)}(.-)%s*$')
   local levels = {section=1, subsection=2, subsubsection=3}
@@ -196,6 +203,8 @@ function Pandoc(doc)
         compact = nil
         if raw:find('\\newpage', 1, true) then result:insert(pagebreak()) end
       elseif raw == '\\newpage' or raw == '\\clearpage' then append(pagebreak())
+      elseif not retained_alternatives and not compact and shares_end_break(block, doc.blocks[index + 1]) then
+        -- The immediately following compact opener emits the shared page break.
       else
         local h = header(raw)
         local e = equation(raw)

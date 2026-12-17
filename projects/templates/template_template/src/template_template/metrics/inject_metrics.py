@@ -16,13 +16,16 @@ Public API:
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
 import shutil
 from pathlib import Path
 from string import Template
 from typing import Any
 
+from infrastructure.core.files.secure_write import read_bytes_confined, unlink_confined
 from infrastructure.core.logging.utils import get_logger
 
 logger = get_logger(__name__)
@@ -121,6 +124,69 @@ def render_chapter(source_md: Path, metrics: dict[str, Any], output_dir: Path) -
     return dest
 
 
+# Only these fourteen hydrated outputs from 3eb31fe774 may be retired.
+# A composition records every input read by the renderer, including local notes.
+_RETIRED_CHAPTERS = {
+    "03b_pipeline.md": "79f8736f56469dd8f0eec0bc78e3fbaa124ca4cc3461b7379a5f58df4f6000d6",
+    "03c_documentation.md": "4faf83545afec068ff27cd72d7ab8dde0cb97a538417991d185e83fa6a8cd85f",
+    "03d_fair_iac.md": "0e2cb33725997ba60009af0809caf31c2fa5838d192dfb6ee07320b123a0d14a",
+    "03e_quality.md": "6b86f3f5e6a45c2e6a8cd5e3d51eaeea005f95dfee66477c7f18559ca2ce610a",
+    "05a_zeromock_tradeoff.md": "d1cc357dbd3a9087ec28ce502e17be36fb7a0005270d01e68d4fb089d8061637",
+    "05b_scalability.md": "8da10feb42808b30a8cf1e4d22dee10a1faa2c848e23edb800c3263cf18c2a3d",
+    "05d_ai_collaboration.md": "71436d3f578f5b217249e6de2a9531a72ae80bfa63d285525ee45939b42f0347",
+    "05e_future_conclusion.md": "6958939b998f52c880fd600684e11754746f07d0e6680f3b5c7eb7626077b7d3",
+    "07_security_provenance.md": "711104b4c80b61ec33f8182ee5d1377fe1448a0cf34747d3faa160e03d3f6366",
+    "08a_appendix_pipeline.md": "f15c286859a4821016fd688fbc6216eaae31b941236f019fb8e985ad56f35d50",
+    "08b_appendix_config.md": "8ae9ae83fe77a876aa83bd1d7aaafbd4e200cbb32ec532b6c9104677c7d583f9",
+    "08c_appendix_directory.md": "0ee4dd2943a9ae1ca31280923bb7fd0604dadbb40051d2a26e88a37eb7cc04b6",
+    "08d_appendix_exemplars.md": "f5720c51e85e1eebaed13ebdeff4e526dc4d81440f1492a5719e6b11de472327",
+    "08e_appendix_docs.md": "935864e728c761c03daa422b81744430075d04d3f550ff0c4f99a4687096619c",
+}
+
+
+def _retired_chapters(source: Path, destination: Path, authorized: dict[str, str]) -> list[Path]:
+    """Select only unmodified, previously composed output chapters with no source."""
+    root = source.parent
+    if source.name != "manuscript" or destination != root / "output/manuscript":
+        return []
+    # Never grant a directory listing authority to delete generated files.
+    # The last actual composition must identify every removed chapter.
+    from infrastructure.rendering.manuscript_composition import COMPOSITION_RELATIVE_PATH, read_manuscript_composition
+    from infrastructure.transmission.transmission_bookends import is_transmission_bookend
+
+    receipt = root / COMPOSITION_RELATIVE_PATH
+    if not receipt.exists():
+        return []
+    if source.is_symlink() or receipt.is_symlink() or receipt.parent.is_symlink():
+        raise ValueError("Refusing aliased manuscript or composition evidence")
+    if not any(p.is_file() and not p.is_symlink() for p in source.glob("[0-9]*.md")):
+        raise ValueError("Cannot retire chapters without an active manuscript")
+    previous = read_manuscript_composition(receipt)
+    if previous.project != "templates/template_template" or previous.input_root_kind != "hydrated":
+        return []
+    retired = []
+    for entry in previous.ordered_inputs:
+        relative = Path(entry.path)
+        target = root / relative
+        if (
+            relative.parent != Path("output/manuscript")
+            or relative.name not in authorized
+            or relative.suffix != ".md"
+            or not _CHAPTER_PATTERN.match(relative.name)
+            or is_transmission_bookend(relative)
+            or os.path.lexists(source / relative.name)
+            or not os.path.lexists(target)
+        ):
+            continue
+        data = read_bytes_confined(root, target, max_bytes=4 * 1024 * 1024)
+        if len(data) != entry.size_bytes or hashlib.sha256(data).hexdigest() != entry.sha256:
+            raise ValueError(f"Retired chapter differs from its last composition: {relative}")
+        if entry.sha256 != authorized[relative.name]:
+            raise ValueError(f"Retired chapter differs from approved content: {relative}")
+        retired.append(target)
+    return retired
+
+
 def render_all_chapters(manuscript_dir: Path, metrics: dict[str, Any], output_dir: Path) -> list[Path]:
     """Process all numbered chapter files and copy ancillary files.
 
@@ -141,6 +207,7 @@ def render_all_chapters(manuscript_dir: Path, metrics: dict[str, Any], output_di
         raise FileNotFoundError(f"Manuscript directory not found: {manuscript_dir}")
 
     output_dir.mkdir(parents=True, exist_ok=True)
+    retired = _retired_chapters(manuscript_dir, output_dir, _RETIRED_CHAPTERS)
     written: list[Path] = []
 
     for item in sorted(manuscript_dir.iterdir()):
@@ -157,6 +224,19 @@ def render_all_chapters(manuscript_dir: Path, metrics: dict[str, Any], output_di
             shutil.copy2(item, dest)
             written.append(dest)
             logger.debug(f"Copied ancillary file: {item.name}")
+
+    if retired and retired != _retired_chapters(manuscript_dir, output_dir, _RETIRED_CHAPTERS):
+        raise ValueError("Retired chapter set changed during rendering")
+    for chapter in retired:
+        if (
+            os.path.lexists(manuscript_dir / chapter.name)
+            or hashlib.sha256(
+                read_bytes_confined(manuscript_dir.parent, chapter, max_bytes=4 * 1024 * 1024)
+            ).hexdigest()
+            != _RETIRED_CHAPTERS[chapter.name]
+        ):
+            raise ValueError(f"Retired chapter changed during rendering: {chapter.name}")
+        unlink_confined(manuscript_dir.parent, chapter)
 
     logger.info(f"render_all_chapters: {len(written)} files written to {output_dir}")
 

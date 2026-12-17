@@ -15,7 +15,7 @@ from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.rendering._pdf_combined_markdown import preprocess_combined_markdown
 from infrastructure.rendering._pdf_title_page_config import _rendering_options
-from infrastructure.rendering.manuscript_hydration_replay import combine_held_manuscripts
+from infrastructure.rendering.manuscript_hydration_replay import combine_held_pdf_sections
 from infrastructure.rendering.manuscript_ordinal_anchors import (
     annotate_manuscript_ordinals,
     require_complete_ordinal_ast_equivalence,
@@ -333,12 +333,11 @@ def replay_code_native_locations(
             if dotted_snapshot.path != annotated.path.parent / "manuscript_vars.yaml":
                 raise ValueError("selected Original ordinal dotted variables escaped the actual parser input directory")
         config = _file(hydration["config"], reader)
-        separator = (
-            "\n```{=latex}\n\\newpage\n```\n"
-            if _rendering_options(yaml.safe_load(config.content))["section_breaks"]
-            else ""
-        )
-        joined = combine_held_manuscripts(bodies, separator=separator).decode()
+        joined = combine_held_pdf_sections(
+            bodies,
+            tuple(row["path"] for row in inputs),
+            section_breaks=_rendering_options(yaml.safe_load(config.content))["section_breaks"],
+        ).decode()
         expected_md = preprocess_combined_markdown(joined, manuscript_dir=annotated.path.parent).content.encode()
         if annotated.content != expected_md:
             raise ValueError("selected Original ordinal anchors changed their actual Source payload position")

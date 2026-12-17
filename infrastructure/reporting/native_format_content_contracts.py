@@ -105,7 +105,8 @@ def content_contract_from_bytes(artifact_id: str, sources: tuple[tuple[str, byte
                 blocks.append(ContentBlock(f"{path}:{start}", "body", start, text_tokens(" ".join(paragraph))))
                 paragraph.clear()
 
-        for line_number, raw in enumerate(text.splitlines(), 1):
+        lines = text.splitlines()
+        for line_number, raw in enumerate(lines, 1):
             line = raw.strip()
             if line_number == 1 and line == "---":
                 frontmatter = True
@@ -124,6 +125,17 @@ def content_contract_from_bytes(artifact_id: str, sources: tuple[tuple[str, byte
                 continue
             if not line:
                 flush()
+                continue
+            # Pandoc consumes an empty bibliography Div as a unit. The
+            # opener already records a projection blocker. Never require
+            # its exact paired delimiter as printed punctuation.
+            if (
+                raw == ":::"
+                and line_number >= 2
+                and lines[line_number - 2] == "::: {#refs}"
+                and (line_number == 2 or not lines[line_number - 3].strip())
+                and (line_number == len(lines) or not lines[line_number].strip())
+            ):
                 continue
             heading = re.match(r"^#{1,6}\s+(.+?)(?:\s+#+)?$", line)
             listing = re.match(r"^(?:[-+*]|[0-9]+[.)])\s+(.+)$", line)

@@ -861,31 +861,18 @@ with only the abstract / fulltext-excerpt sections; the synthesis
 section is omitted entirely (no placeholder text). The composer’s
 Supplemental S1 also drops the per-paper synthesis subsection in that
 case rather than emitting empty rows.</li>
-<li><code>write_unified_bibtex</code> / <code>unified_bibtex_path</code>
-— when <code>true</code>, a deduplicated, collision-suffixed BibTeX file
-is written under <code>manuscript/references_deep.bib</code> so it can
-be cited from the manuscript via Pandoc <code>[@key]</code> syntax
-exactly the same way as the hand-curated
-<code>references.bib</code>.</li>
+<li><code>write_unified_bibtex</code> enables the combined bibliography.
+The configuration selects its destination through
+<code>unified_bibtex_path</code>.</li>
 </ul>
 <h2 data-number="8.2" id="pipeline-shape"><span
 class="header-section-number">8.2</span> Pipeline shape</h2>
-<p>The deep-search pipeline reads
-<code>project_config.deep_search</code> from
-<code>manuscript/config.yaml</code>, runs one <code>SearchQuery</code>
-per keyword (capped at <code>max_results_per_keyword</code>), aggregates
-the per-backend results through <code>LiteratureClient</code>, enriches
-every paper via <code>AbstractFetcher</code> and
-<code>FulltextFetcher</code>, generates collision-free citation keys
-with <code>paper_to_bibentry</code>, and (when
-<code>llm_per_paper: true</code> and Ollama is reachable) calls the
-local LLM with <code>DEEP_PROMPT</code> to produce a seven-section
-reading note per paper. The per-keyword outputs are then merged by
-<code>merge_papers</code> to form a deduplicated aggregate roster which
-is written to <code>manuscript/references_deep.bib</code>,
-<code>output/deep_search/aggregate.json</code>, and
-<code>output/deep_search/aggregate_report.md</code>. A Mermaid flowchart
-in this subsection illustrates the same flow.</p>
+<p>The project reads the keyword list and search limits from
+<code>manuscript/config.yaml</code>. Each keyword produces a query.
+After optional enrichment, the project combines the results, removes
+duplicates and assigns citation keys. The unified bibliography is
+written to <code>output/bibliography/references_deep.bib</code> when
+enabled.</p>
 <figure>
 <a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0003_80a863d1871e.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
 src="../figures/mermaid_inline/web/inline_mermaid_0003_80a863d1871e.png"
@@ -893,40 +880,17 @@ style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
 data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Mermaid diagram</figcaption>
 </figure>
-<h2 data-number="8.3" id="llm-prompt"><span
-class="header-section-number">8.3</span> LLM prompt</h2>
-<p>The deep-search prompt is richer than the standard
-<code>synthesis.PROMPT_PER_PAPER</code>. It produces a self-contained
-reading note suitable for archival without re-reading the paper:</p>
-<pre><code>## Contribution
-One paragraph stating the paper&#39;s central claim and why it is novel.
-
-## Method
-2-4 bullets describing the technical approach.
-
-## Evidence
-2-4 bullets describing experiments / proofs.
-
-## Limitations
-1-3 bullets covering caveats and what the paper does NOT address.
-
-## Connections
-1-3 bullets relating this paper to other work in the field, citing only
-papers explicitly named in the input.
-
-## Significance for {keyword}
-One paragraph explaining why this paper matters for the keyword.
-
-## Tags
-5-10 lowercase keywords.</code></pre>
-<p>The LLM is duck-typed as <code>Callable[[str], str]</code> so tests
-pass a deterministic local callable that returns real, well-formed
-reading-note text; runtime callers wrap an
-<code>infrastructure.llm.LLMClient</code> with
-<code>seed=42, temperature=0.0</code> for reproducibility. When the LLM
-stack is unreachable, callers pass <code>None</code> and the per-paper
-synthesis stage is skipped entirely — no placeholder text is ever
-written into the archive.</p>
+<h2 data-number="8.3" id="reading-a-generated-note"><span
+class="header-section-number">8.3</span> Reading a generated note</h2>
+<p>When a language model is enabled, the prompt asks for the
+contribution, method, evidence, limitations, connections to other work,
+significance for the query and subject tags. A useful check is to
+compare the claim with the cited experiment or proof. The note should
+also identify what the evidence leaves open.</p>
+<p>The prompt limits comparisons to works named in the input. A reviewer
+can check that constraint against the original passages. When synthesis
+is disabled, the retrieved records remain available for manual
+reading.</p>
 <h2 data-number="8.4" id="on-disk-layout-1"><span
 class="header-section-number">8.4</span> On-disk layout</h2>
 <p>A successful deep-search run writes the following artefacts (paths
@@ -945,12 +909,12 @@ enriched per-keyword paper list.</li>
 — per-keyword markdown summary.</li>
 <li><code>output/deep_search/&lt;keyword_slug&gt;/per_paper/&lt;safe_id&gt;.md</code>
 — one reading note per paper.</li>
-<li><code>manuscript/references_deep.bib</code> — auto-generated,
-deduplicated unified BibTeX file.</li>
+<li><code>output/bibliography/references_deep.bib</code> holds the
+optional unified export.</li>
 </ul>
 <figure>
-<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0004_7fdb10e9eb30.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
-src="../figures/mermaid_inline/web/inline_mermaid_0004_7fdb10e9eb30.png"
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0004_e7b0cfb59e6b.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
+src="../figures/mermaid_inline/web/inline_mermaid_0004_e7b0cfb59e6b.png"
 style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
 data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Mermaid diagram</figcaption>
@@ -1000,26 +964,26 @@ and the run continues. See
 aggregate <code>run_summary.json</code> for the recorded errors.</p>
 <h2 data-number="8.7" id="cli"><span
 class="header-section-number">8.7</span> CLI</h2>
-<div class="sourceCode" id="cb5"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Run with everything from config.yaml (assumes project_config.deep_search.enabled: true)</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Force-enable without touching config.yaml</span></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py <span class="at">--enable</span></span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Override keyword list at the command line</span></span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py <span class="dt">\</span></span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">--enable</span> <span class="at">--keyword</span> <span class="st">&quot;convex optimization&quot;</span> <span class="at">--keyword</span> <span class="st">&quot;stochastic gradient descent&quot;</span></span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Skip LLM stage even when config enables it</span></span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py <span class="at">--enable</span> <span class="at">--no-llm</span></span>
-<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Bypass cache (writes still happen)</span></span>
-<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py <span class="at">--enable</span> <span class="at">--no-cache</span></span>
-<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="co"># Local-corpus mode (offline · CI-friendly)</span></span>
-<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py <span class="dt">\</span></span>
-<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">--enable</span> <span class="at">--corpus</span> projects/templates/template_search_project/data/corpus.json</span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Run with everything from config.yaml (assumes project_config.deep_search.enabled: true)</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Force-enable without touching config.yaml</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py <span class="at">--enable</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Override keyword list at the command line</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py <span class="dt">\</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">--enable</span> <span class="at">--keyword</span> <span class="st">&quot;convex optimization&quot;</span> <span class="at">--keyword</span> <span class="st">&quot;stochastic gradient descent&quot;</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Skip LLM stage even when config enables it</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py <span class="at">--enable</span> <span class="at">--no-llm</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Bypass cache (writes still happen)</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py <span class="at">--enable</span> <span class="at">--no-cache</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a><span class="co"># Local-corpus mode (offline · CI-friendly)</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py <span class="dt">\</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">--enable</span> <span class="at">--corpus</span> projects/templates/template_search_project/data/corpus.json</span></code></pre></div>
 </main>
 </body>
 </html>

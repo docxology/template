@@ -229,6 +229,7 @@ def observe_html_source(
         deadline=deadline,
         run_id=run_id,
         web_comparison_ast=web_comparison_ast,
+        crossref=(sources, ast) if crossref_filter is not None else None,
         html_registry=html_registry,
     )
     if artifact.id != "manuscript:html" and not (artifact.id.startswith("section:") and artifact.id.endswith(":html")):

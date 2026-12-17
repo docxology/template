@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import os
 import py_compile
@@ -149,7 +150,17 @@ def test_fresh_bootstrap_cannot_consume_valid_timestamp_poisoned_source_cache(tm
     malicious = b"raise SystemExit(77)\n".ljust(len(original), b" ")
     module.write_bytes(malicious)
     os.utime(module, ns=(metadata.st_atime_ns, metadata.st_mtime_ns))
-    py_compile.compile(str(module), doraise=True, invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP)
+    # The ordinary -I child reads its adjacent cache, even when the Root
+    # test runner itself owns a separate sys.pycache_prefix.
+    cache_name = Path(importlib.util.cache_from_source(str(module), optimization="")).name
+    adjacent = tmp_path / "__pycache__" / cache_name
+    py_compile.compile(
+        str(module),
+        cfile=str(adjacent),
+        doraise=True,
+        invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP,
+    )
+    assert adjacent.is_file()
     module.write_bytes(original)
     os.utime(module, ns=(metadata.st_atime_ns, metadata.st_mtime_ns))
     (tmp_path / "probe.py").write_text(

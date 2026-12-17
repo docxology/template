@@ -27,6 +27,7 @@ _LUA_NAMES = ("formalism.lua", "_table_header_breaks.lua")
 _HEADER_METADATA = "--metadata=template-latex-table-headers:true"
 _PURPOSE = "source-only-pdf-projection"
 PDF_REFERENCE_CEILING_SECONDS = 3600.0
+FIGURE_INPUT_REQUIRED = "source figures require independently bound assets and native figure/domain observations"
 
 
 def require_pdf_reference_owner(root: Path, *, run_id: str, deadline: float) -> NativeProducerOperation:
@@ -354,7 +355,7 @@ def observe_pdf_source_projection(
     atomic_write_bytes_confined(root, projected, text.encode(), mode=0o600)
     blockers = list(inputs.blockers)
     if re.search(r"\\includegraphics\b", text):
-        blockers.append("source figures require independently bound assets and native figure/domain observations")
+        blockers.append(FIGURE_INPUT_REQUIRED)
     # The source-owned postprocessor emits one deterministic PDF trailer-ID
     # special. Admit only that exact generated form; other specials retain the
     # dynamic-scope blocker and never disappear from the source ledger.

@@ -5,12 +5,14 @@
 `infrastructure/rendering/slide_deck.py` defines the format-agnostic content
 model shared by both renderers:
 
-- `Slide` — one slide's title, bullets, an optional speaker-notes string, an
-  optional local figure path, and a `kind` — one of six layout hints:
-  `title` (deck opener/closer), `section` (section-divider), `content`
-  (default: title + bullets), `stat` (one large highlighted number +
-  label), `quote` (a pull-quote + attribution), or `diagram` (title + a
-  large full-bleed figure, e.g. a rendered Mermaid diagram).
+- `Slide` holds a title and bullets, with optional speaker notes and a
+  local figure path. Its `kind` selects one of six layouts.
+  - `title` opens or closes the deck.
+  - `section` introduces a section.
+  - `content` shows the title and bullets by default.
+  - `stat` highlights a single number with a label.
+  - `quote` pairs a quotation with its attribution.
+  - `diagram` shows a title and a large figure, such as a Mermaid diagram.
 - `DeckContent` — a deck title/subtitle plus an ordered tuple of `Slide`.
 - `SlideBudget` — the three published maximum lengths (`SHORT` ≤ 11 slides,
   `MEDIUM` ≤ 38, `LONG` ≤ 58) and `filter_deck_for_budget`, a pure function
