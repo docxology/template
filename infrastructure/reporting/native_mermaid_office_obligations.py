@@ -10,7 +10,17 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-from infrastructure.reporting.native_mermaid_source_reference import REMAINING_ADMISSION, SCHEMA
+from infrastructure.reporting.native_mermaid_paint_runtime import (
+    APPLICATION_FLAG,
+    checked_mermaid_images,
+    checked_node_images,
+    original_streams_complete,
+)
+from infrastructure.reporting.native_mermaid_source_reference import (
+    REMAINING_ADMISSION,
+    SCHEMA,
+    _source11_live_node_reports,
+)
 from infrastructure.reporting.native_office_diagram_geometry import MAX_HEIGHT_PT
 from infrastructure.reporting.native_office_diagram_visibility import SCHEMA as VISIBILITY_SCHEMA
 
@@ -80,6 +90,50 @@ def _source_occurrences(
         seen.add(identity)
         by_pixels.setdefault(pixels["rgb_sha256"], []).append(row)
     return by_pixels
+
+
+def _complete_libraries(reference: dict[str, Any]) -> bool:
+    """Join only the actual, already authenticated process and browser observations."""
+    runtime = reference.get("runtime_before")
+    if not runtime or runtime.get("version") != "12.2.0" or runtime != reference.get("runtime_after"):
+        return False
+    chrome = runtime["chrome"]
+    version = reference["runtime_process"]["process"]["stdout"].strip()
+    held: dict[str, dict[str, Any]] = {}
+
+    def unchanged(images: dict[str, Any]) -> bool:
+        # Browser roles can differ, but shared physical modules cannot.
+        for name, body in images["before"]["modules"].items():
+            if held.setdefault(name, body) != body:
+                return False
+        return True
+
+    for row in reference["occurrences"]:
+        process = row["paint_process"]
+        paint = row["paint"]
+        images = paint.get("browser_images")
+        if (
+            not images
+            or not original_streams_complete(process)
+            or process["executable"] != chrome["executable"]
+            or paint["runtime_before"] != chrome
+            or paint["runtime_after"] != chrome
+            or "unavailable" in checked_mermaid_images(images, chrome)
+            or not unchanged(images)
+        ):
+            return False
+        for kind in ("svg", "png"):
+            node = row["processes"][kind]
+            if not original_streams_complete(node) or node["command"][-1] != APPLICATION_FLAG + chrome["digest"]:
+                return False
+            reports = _source11_live_node_reports(node, version="12.2.0")
+            if (
+                reports[0]["node_version"] != version
+                or "unavailable" in checked_node_images(reports, chrome)
+                or not unchanged(reports[1]["browser_images"])
+            ):
+                return False
+    return bool(held)
 
 
 def _visible_ink(observation: dict[str, Any], expected: str, native: str) -> bool:
@@ -181,7 +235,7 @@ def office_mermaid_obligations(observer: dict[str, Any]) -> tuple[str, ...]:
         groups = _source_occurrences(source, projection, reference)
         if not groups:
             return REMAINING_ADMISSION
-        pending = [_LIBRARIES]
+        pending = [] if _complete_libraries(reference) else [_LIBRARIES]
         for row in reference["occurrences"]:
             paint = row["paint"]
             ink = paint.get("source_ink")

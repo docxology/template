@@ -49,6 +49,7 @@ from infrastructure.reporting.native_mermaid_font_bodies import (
     source_mermaid_font_bodies_operation,
 )
 from infrastructure.reporting.native_mermaid_svg_batch_paint import observe_original_svg_batch_paint
+from infrastructure.reporting.native_mermaid_paint_runtime import APPLICATION_FLAG, checked_node_images
 from infrastructure.rendering._mermaid_native_profile import (
     adapter_bytes,
     adapter_filename,
@@ -147,7 +148,9 @@ def _runtime_version(runtime: dict[str, Any]) -> str:
     return str(version)
 
 
-def _source11_live_node_reports(process: dict[str, Any], *, version: str = "11.16.0") -> None:
+def _source11_live_node_reports(
+    process: dict[str, Any], *, version: str = "11.16.0"
+) -> tuple[dict[str, Any], dict[str, Any]]:
     if version not in {"11.16.0", "12.2.0"}:
         raise ValueError("live Source Node reports require an exact licensed-font profile")
     schema = (
@@ -175,10 +178,24 @@ def _source11_live_node_reports(process: dict[str, Any], *, version: str = "11.1
         "remaining_admission",
     }
     earlier: dict[str, dict[str, Any]] = {}
+    command = process.get("command")
+    observed = (
+        version == "12.2.0"
+        and isinstance(command, list)
+        and len(command) == 4
+        and isinstance(command[-1], str)
+        and command[-1].startswith(APPLICATION_FLAG)
+    )
+    reports = []
     for phase, line in zip(("before-import", "after-run"), lines, strict=True):
         report = json_object_from_bytes(line.encode("utf-8"))
+        fields = expected_fields.copy()
+        if observed:
+            fields.add("kernel_mapping")
+            if phase == "after-run":
+                fields.add("browser_images")
         if (
-            set(report) != expected_fields
+            set(report) != fields
             or report.get("schema_version") != schema
             or report.get("api") != "process.report.getReport"
             or report.get("phase") != phase
@@ -253,6 +270,8 @@ def _source11_live_node_reports(process: dict[str, Any], *, version: str = "11.1
         earlier = {body["path"]: body for body in bodies}
         if total > 1024 * 1024 * 1024:
             raise ValueError("Source-owned original live loaded-library observed body closure exceeds its finite bound")
+        reports.append(report)
+    return reports[0], reports[1]
 
 
 def _original_process_closure(row: dict[str, Any], original_runtime: dict[str, Any]) -> None:
@@ -283,7 +302,9 @@ def _original_process_closure(row: dict[str, Any], original_runtime: dict[str, A
         ):
             raise ValueError("portable original Mermaid process execution/runtime closure differs")
         if version in {"11.16.0", "12.2.0"}:
-            _source11_live_node_reports(process, version=version)
+            reports = _source11_live_node_reports(process, version=version)
+            if version == "12.2.0":
+                checked_node_images(reports, original_runtime["chrome"])
         started, duration, deadline = (
             _process_clock(process, name)
             for name in ("started_at_monotonic", "duration_seconds", "original_deadline_monotonic")
@@ -298,6 +319,8 @@ def _original_process_closure(row: dict[str, Any], original_runtime: dict[str, A
             str(cwd / adapter_filename(version)),
             str(cwd / f"mermaid-{kind}-request.json"),
         ]
+        if version == "12.2.0":
+            command.append(APPLICATION_FLAG + original_runtime["chrome"]["digest"])
         if process.get("command") != command:
             raise ValueError("portable original Mermaid source/CLI/viewport process command differs")
         before, after = process.get("input_observations_before"), process.get("input_observations_after")
@@ -411,13 +434,14 @@ def observe_original_mermaid_sources(
                 request_bytes(version, package_root.resolve(strict=True), normal_path, output, kind, config_path),
             )
             requests[kind] = _binding(root, request, leaf.read(request))
-            process = leaf.tool(
-                "node",
-                [str(adapter), str(request)],
-                f"original-mermaid-{kind}",
-            )
+            arguments = [str(adapter), str(request)]
+            if version == "12.2.0":
+                arguments.append(APPLICATION_FLAG + before["chrome"]["digest"])
+            process = leaf.tool("node", arguments, f"original-mermaid-{kind}")
             if version in {"11.16.0", "12.2.0"}:
-                _source11_live_node_reports(process, version=version)
+                reports = _source11_live_node_reports(process, version=version)
+                if version == "12.2.0":
+                    checked_node_images(reports, before["chrome"])
                 font_path = output.with_name(output.name + ".source-fonts.json")
                 font_content = leaf.read(font_path)
                 font_observation = json_object_from_bytes(font_content)

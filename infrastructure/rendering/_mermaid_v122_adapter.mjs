@@ -20,7 +20,11 @@ function literalFile(filename, limit) {
 
 const retainProduction = process.argv.length === 4 &&
   /^--native-production-png=(pdf|portable|web|standalone)$/.test(process.argv[3]);
-if (process.argv.length !== 3 && !retainProduction) {
+// Only the supervised original reference nominates an installed application.
+// Regular SDK exports and the four production roles keep their own profiles.
+const application = process.argv.length === 4 &&
+  /^--source-chrome-application=([a-f0-9]{64})$/.exec(process.argv[3])?.[1];
+if (process.argv.length !== 3 && !retainProduction && !application) {
   throw new Error("Mermaid adapter accepts exactly one literal JSON request file");
 }
 const requestBody = literalFile(process.argv[2], 1024 * 1024);
@@ -44,6 +48,7 @@ const expectedProfile = {
 };
 const profile = request.render_profile;
 const standalone = request.schema_version === "template-mermaid-v122-standalone-viewport-licensed-font-request-v1";
+if (application && standalone) throw Error("Source browser observation requires the fixed rendering profile");
 if (retainProduction && (request.output_format !== "png" || standalone)) {
   throw Error("Native production requires the fixed Source PNG profile");
 }
@@ -144,6 +149,91 @@ function observeLiveLibraryBody(filename) {
     if (descriptor !== undefined) fs.closeSync(descriptor);
   }
 }
+// Read the actual procfs snapshots only while the supervised process owns
+// these children. An unavailable observation remains explicit, including on
+// a host where Chrome does not permit access to the renderer's mappings.
+function processMaps(pid) {
+  if (process.platform !== "linux" || !Number.isSafeInteger(pid) || pid <= 1)
+    throw Error("unsupported-host-or-process");
+  const fd = fs.openSync("/proc/" + pid + "/maps", "r");
+  try {
+    const buffer = Buffer.alloc(8 * 1024 * 1024 + 1);
+    let size = 0;
+    for (;;) {
+      const count = fs.readSync(fd, buffer, size, buffer.length - size, null);
+      if (!count) break;
+      size += count;
+      if (size === buffer.length) throw Error("process-map-budget");
+    }
+    return buffer.toString("utf8", 0, size).trimEnd().split("\n").map(line => line.trim().split(/\s+/));
+  } finally { fs.closeSync(fd); }
+}
+function kernelMapping() {
+  try {
+    const found = processMaps(process.pid).filter(row => row[5] === "[vdso]");
+    if (found.length !== 1 || found[0].length !== 6) return {unavailable: "kernel-mapping-roster"};
+    const [range, permissions, , device, inode, label] = found[0];
+    // An opaque mapping identity is not a disk path, file body or loader close.
+    return {label, permissions, device, inode, range_sha256: createHash("sha256").update(range).digest("hex")};
+  } catch { return {unavailable: "kernel-mapping-observation"}; }
+}
+function deviceNumber(device) {
+  const [major, minor] = device.split(":").map(value => BigInt("0x" + value));
+  return ((major & 0xfffn) << 8n) | (minor & 0xffn) | ((major >> 12n) << 44n) | ((minor >> 8n) << 20n);
+}
+async function observePaintImages(browser) {
+  let client;
+  try {
+    const child = browser.process();
+    const executable = config.executablePath;
+    if (!child?.pid || child.spawnfile !== executable || fs.realpathSync.native(executable) !== executable)
+      throw Error("browser-executable");
+    client = await browser.target().createCDPSession();
+    const {processInfo} = await client.send("SystemInfo.getProcessInfo");
+    const owners = processInfo.filter(row => row.type === "browser");
+    if (processInfo.length > 128 || owners.length !== 1 || owners[0].id !== child.pid)
+      throw Error("browser-cdp-roster");
+    const roles = new Map(), observed = new Map();
+    let total = 0;
+    for (const {type, id} of processInfo) {
+      if (!["browser", "renderer", "GPU"].includes(type)) continue;
+      const mappings = processMaps(id);
+      if (fs.realpathSync.native("/proc/" + id + "/exe") !== executable)
+        throw Error("browser-process-executable");
+      const paths = new Set();
+      for (const [, permissions, , device, inode, name, ...extra] of mappings) {
+        if (!permissions.includes("x") || !name?.startsWith("/")) continue;
+        if (extra.length || ![path.dirname(executable), "/usr/lib", "/usr/lib64"].some(
+          root => name.startsWith(root + "/")) || fs.realpathSync.native(name) !== name)
+          throw Error("unadmitted-browser-image");
+        if (!observed.has(name)) {
+          const body = observeLiveLibraryBody(name);
+          if (body.status !== "observed-regular-body" || !body.bytes ||
+              (total += body.bytes) > 2147483648 || observed.size >= 1024)
+            throw Error("unavailable-browser-image");
+          observed.set(name, body);
+        }
+        const held = observed.get(name).identity_before;
+        if (held.ino !== inode || BigInt(held.dev) !== deviceNumber(device))
+          throw Error("mapped-file-identity");
+        paths.add(name);
+      }
+      if (!paths.has(executable)) throw Error("missing-browser-image");
+      if (!roles.has(type)) roles.set(type, new Set());
+      for (const name of paths) roles.get(type).add(name);
+    }
+    if (!roles.has("browser") || !roles.has("renderer")) throw Error("missing-paint-process");
+    return {
+      schema_version: "template-linux-browser-images-v1", application, executable,
+      modules: Object.fromEntries(Array.from(observed, ([name, {sha256, bytes}]) => [name, {sha256, bytes}])),
+      roles: Object.fromEntries(Array.from(roles, ([type, paths]) => [type, [...paths].sort()])),
+    };
+  } catch (error) {
+    const reason = error.code || (/^[a-z-]+$/.test(error.message) ? error.message : "cdp-process-observation");
+    return {unavailable: String(reason)};
+  } finally { if (client) await client.detach(); }
+}
+const paintImages = {};
 function retainLiveLoadedReport(phase) {
   const report = process.report.getReport();
   if (report?.header?.processId !== process.pid ||
@@ -164,6 +254,8 @@ function retainLiveLoadedReport(phase) {
     api: "process.report.getReport", phase, pid: process.pid, owner_pid: process.ppid,
     node_version: process.version, platform: process.platform, architecture: process.arch,
     shared_objects: report.sharedObjects, loaded_library_bodies: loadedLibraryBodies,
+    ...(application ? {kernel_mapping: kernelMapping(),
+      ...(phase === "after-run" ? {browser_images: paintImages} : {})} : {}),
     remaining_admission: ["source-required loaded library bodies and shared-cache/kernel closure"],
   }) + "\n";
   if (Buffer.byteLength(encoded, "utf8") > 2 * 1024 * 1024) {
@@ -183,7 +275,14 @@ const [{renderMermaid}, {default: puppeteer}] = await Promise.all([
 const observations = [];
 const browser = await puppeteer.launch({headless: "shell", ...config});
 try {
-  const rendered = await renderMermaid(sourceDefaultBrowser(browser, fontProfile, observations),
+  const observePaint = application ? async phase => {
+    const pid = browser.process()?.pid;
+    if (!pid || (paintImages.pid && paintImages.pid !== pid) || paintImages[phase])
+      throw Error("Source browser child or observation order changed");
+    paintImages.pid = pid;
+    paintImages[phase] = await observePaintImages(browser);
+  } : undefined;
+  const rendered = await renderMermaid(sourceDefaultBrowser(browser, fontProfile, observations, observePaint),
     sourceBody, request.output_format, {
       mermaidConfig: { ...sourceDefaultMermaidConfig(), handDrawnSeed: profile.hand_drawn_seed },
       backgroundColor: profile.background_color, fontEmbed: false,
