@@ -47,6 +47,10 @@ addEventListener('load',async()=>{
  const rows=[],nodes=[];
  for(const e of document.querySelectorAll('[data-source-glyph]')){
   const n=e.firstChild,r=document.createRange();r.selectNodeContents(n);
+  if(e.hasAttribute('data-context-space')){
+   if(!n.data.endsWith(' '))throw Error('Missing Source kerning context');
+   r.setEnd(n,n.length-1);
+  }
   const target=JSON.parse(e.getAttribute('data-target')),b=r.getBoundingClientRect();
   e.style.left=(target[0]-b.x)+'px';e.style.top=(target[1]-b.y)+'px';
   const q=r.getBoundingClientRect(),baseline=e.querySelector('i').getBoundingClientRect();

@@ -49,6 +49,7 @@ def test_actual_deep_owner_cannot_be_moved_back_into_smoke_or_omitted() -> None:
         "tests/infra_tests/project/test_public_reference.py",
         "tests/infra_tests/project/test_root_wheel_typing.py",
         "tests/infra_tests/project/test_scientific_reference_replay.py",
+        "tests/infra_tests/reporting/test_native_whole_pdf_crossref.py",
         "tests/infra_tests/publishing/test_standalone_install_projection.py",
         "tests/infra_tests/reporting/test_native_browser_oracles.py",
         "tests/infra_tests/reporting/test_native_browser_scientific_structure.py",

@@ -103,6 +103,20 @@ def compile_source_character_runs(
         if isinstance(value, list):
             for index, child in enumerate(value):
                 walk(child, path + "/" + str(index), flow, depth + 1, ancestry)
+                # Pandoc separates inter-word spaces into their own AST nodes.
+                # The trailing space still participates in the preceding
+                # glyph's kerning when the writer keeps it on the same line.
+                if (
+                    source_styles is not None
+                    and isinstance(child, dict)
+                    and child.get("t") == "Str"
+                    and index + 1 < len(value)
+                    and isinstance(value[index + 1], dict)
+                    and value[index + 1].get("t") in {"Space", "SoftBreak"}
+                    and runs
+                    and runs[-1]["source_id"] == f"glyph-source:{path}/{index}"
+                ):
+                    runs[-1]["following_space"] = True
         elif isinstance(value, dict):
             content: Any
             tag, content = value.get("t"), value.get("c")

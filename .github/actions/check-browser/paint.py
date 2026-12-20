@@ -98,6 +98,7 @@ def test_signed_native_paint(tmp_path: Path) -> None:
     witness = derive_probed_font_contours(request, native, deadline=deadline)
     contours = witness["contours"]
     scene, page = build_source_glyph_scene(characters, dom, contours, deadline=deadline)
+    assert any(row["shaped_run"]["text"] == "AV " for row in scene["glyphs"])
     reference, expected = capture("reference", page, GLYPH_REFERENCE_SCRIPT)
     for glyph, row in zip(scene["glyphs"], reference["text"], strict=True):
         shape = glyph["shaped_run"]

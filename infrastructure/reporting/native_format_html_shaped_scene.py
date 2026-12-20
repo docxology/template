@@ -136,8 +136,9 @@ def build_source_shaped_scene(
             target = html.escape(json.dumps(box, separators=(",", ":")), quote=True)
             identity = html.escape(shaped["source_id"], quote=True)
             background = style["authored_background"]
+            context = " data-context-space" if shaped.get("trailing_context") == " " else ""
             spans.append(
-                f'<span data-source-glyph="{identity}" data-target="{target}" '
+                f'<span data-source-glyph="{identity}" data-target="{target}"{context} '
                 f'style="font-family:{alias};font-size:{px}px;font-weight:{style["font_weight"]};'
                 f"font-style:{style['font_style']};color:{_color(style['authored_color'])};"
                 f'background:{_color(background)}">{html.escape(shaped["text"])}<i></i></span>'
@@ -271,11 +272,22 @@ def inspect_source_shaped_ink(
             # independent advance by one layout unit, in addition to checking
             # both observed ranges and every resulting outline below.
             scale = source["font_px"] / shaped["units_per_em"]
-            predicted = sum(g["x_advance_units"] for g in shaped["glyphs"]) * scale
+            # The range ends before the shaping-only boundary space. Keep
+            # that space in both HarfBuzz and Chrome, including the CDP count.
+            visible = shaped["glyphs"]
+            if shaped.get("trailing_context") == " ":
+                if (
+                    not source["character"].endswith(" ")
+                    or not visible
+                    or visible[-1]["source_cluster"] != len(source["character"]) - 1
+                ):
+                    raise ValueError("Source kerning context lost its final space cluster")
+                visible = visible[:-1]
+            predicted = sum(g["x_advance_units"] for g in visible) * scale
             if (
                 any(not math.isfinite(v) for v in (*actual["box"], *actual["baseline"]))
                 or any(abs(a - b) > 1 / 64 for a, b in zip(actual["box"], source["box"], strict=True))
-                or abs(actual["box"][2] - predicted) > count / 64
+                or abs(actual["box"][2] - predicted) > len(visible) / 64
             ):
                 findings.append(
                     {

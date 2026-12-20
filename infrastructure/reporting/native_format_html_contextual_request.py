@@ -9,6 +9,18 @@ from infrastructure.reporting.native_format_html_source_metadata import (
 )
 
 
+def _inline_space(run: dict[str, Any], last: dict[str, Any], dom: dict[str, Any]) -> bool:
+    """Use the authored space only where it survives as a measurable inline separator."""
+    if not run.get("following_space") or last["source_character_offset"] != len(run["text"]) - 1:
+        return False
+    native = dom["text"][last["text_index"]]["characters"]
+    position = last["character_index"] + 1
+    if position >= len(native) or native[position]["character"] not in {" ", "\n", "\t"}:
+        return False
+    boxes = native[position]["boxes"]
+    return len(boxes) == 1 and boxes[0][2] > 0 and abs(boxes[0][1] - last["boxes"][0][1]) <= 1 / 64
+
+
 def compile_contextual_font_request(
     source: dict[str, Any],
     dom: dict[str, Any],
@@ -97,7 +109,8 @@ def compile_contextual_font_request(
         for index, segment in enumerate(segments):
             start = segment[0]["source_character_offset"]
             end = segment[-1]["source_character_offset"] + 1
-            text = run["text"][start:end]
+            boundary = _inline_space(run, segment[-1], dom)
+            text = run["text"][start:end] + (" " if boundary else "")
             if "\n" in text or "\r" in text:
                 blockers.append(run["source_id"] + ": a contextual line segment crossed an original hard line break")
                 continue
@@ -112,6 +125,7 @@ def compile_contextual_font_request(
                     "source_run_id": run["source_id"],
                     "source_start": start,
                     "source_end": end,
+                    **({"trailing_context": " "} if boundary else {}),
                     "text": text,
                 }
             )
