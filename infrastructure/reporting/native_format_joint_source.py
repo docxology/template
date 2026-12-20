@@ -70,6 +70,8 @@ if TYPE_CHECKING:
     from infrastructure.reporting.native_format_pdf_source_decode_bounds import SourceImageDecodeBudget
     from infrastructure.reporting.native_current_reader_inputs import NativeCurrentAnalysisInputs
     from infrastructure.reporting.native_hosted_publication import NativeHostedPublication
+    from infrastructure.reporting.native_reader_collection import NativeReaderMatrix
+    from infrastructure.reporting.native_reader_matrix import ReaderCellCapture
 
 JOINT_SCHEMA = "template-native-source-launch-inputs-v4"
 
@@ -122,6 +124,8 @@ class NativeReaderOperation:
     office_decoded_pixel_budget: SourceImageDecodeBudget | None = None
     current_analysis: NativeCurrentAnalysisInputs | None = field(default=None, kw_only=True)
     publication: NativeHostedPublication | None = field(default=None, kw_only=True)
+    reader_matrix: NativeReaderMatrix | None = field(default=None, kw_only=True)
+    reader_capture: ReaderCellCapture | None = field(default=None, kw_only=True)
 
     def __post_init__(self) -> None:
         remaining(self.deadline)
@@ -132,21 +136,7 @@ class NativeReaderOperation:
         object.__setattr__(
             self, "pdfium_runtime_admissions", types.MappingProxyType(dict(self.pdfium_runtime_admissions))
         )
-        if self.publication is not None:
-            from infrastructure.reporting.native_authenticated_original_pdfium import NativeAuthenticatedOriginalPDFium
-            from infrastructure.reporting.native_hosted_publication import NativeHostedPublication
-
-            if not isinstance(self.publication, NativeHostedPublication) or not self.originals:
-                raise ValueError("native publication requires live Original custody")
-            self.publication.reference(self.source.bindings.current_root, self)
-            for scope, launch in self.originals.items():
-                original = launch.pdfium_provider
-                if (
-                    not isinstance(original, NativeAuthenticatedOriginalPDFium)
-                    or original.scope != scope
-                    or original.custodian is not self.publication.custodian
-                ):
-                    raise ValueError("native publication and launch have different Original collectors")
+        self.verify_reader_role()
         if self.current_analysis is not None:
             from infrastructure.reporting.native_current_reader_inputs import NativeCurrentAnalysisInputs
 
@@ -176,6 +166,65 @@ class NativeReaderOperation:
                 self.source, tuple(self.pdfium_runtime_admissions.values()), deadline=self.deadline
             )
 
+    def verify_reader_role(self) -> None:
+        """Bind a cell's Current replay or a complete matrix to its held Original collector."""
+        matrix, capture = self.reader_matrix, self.reader_capture
+        if self.publication is None and matrix is None and capture is None:
+            return
+        from infrastructure.reporting.native_authenticated_original_pdfium import NativeAuthenticatedOriginalPDFium
+        from infrastructure.reporting.native_hosted_original_custody import (
+            NativeHostedArtifactCustodian,
+            NativeHostedCellUnion,
+        )
+        from infrastructure.reporting.native_hosted_publication import NativeHostedPublication
+
+        if (
+            type(self.publication) is not NativeHostedPublication
+            or type(self.source) is not NativeSourceContext
+            or not self.originals
+        ):
+            raise ValueError("native publication requires live Original custody")
+        self.publication.reference(self.source.bindings.current_root, self)
+        custodian = self.publication.custodian
+        if matrix is not None:
+            from infrastructure.reporting.native_reader_collection import NativeReaderMatrix
+
+            if (
+                type(matrix) is not NativeReaderMatrix
+                or capture is not None
+                or self.current_analysis is not None
+                or type(custodian) is not NativeHostedCellUnion
+                or matrix.custodian is not custodian
+                or matrix.source is not self.source
+                or matrix.deadline != self.deadline
+            ):
+                raise ValueError("native reader matrix requires its complete Original union without local Current")
+        elif type(custodian) is NativeHostedCellUnion:
+            raise ValueError("complete hosted Original union requires the live reader matrix")
+        elif capture is not None:
+            from infrastructure.reporting.native_current_reader_inputs import NativeCurrentAnalysisInputs
+            from infrastructure.reporting.native_reader_matrix import ReaderCellCapture
+
+            if (
+                type(capture) is not ReaderCellCapture
+                or type(self.current_analysis) is not NativeCurrentAnalysisInputs
+                or type(custodian) is not NativeHostedArtifactCustodian
+                or self.publication.scopes != (capture.scope,)
+            ):
+                raise ValueError("native reader capture requires one matching Original and its own Current analysis")
+        for scope, launch in self.originals.items():
+            if type(launch) is not NativeOriginalLaunch or launch.scope != scope:
+                raise ValueError("native publication requires a genuine launch for each Original scope")
+            original = launch.pdfium_provider
+            if (
+                type(original) is not NativeAuthenticatedOriginalPDFium
+                or original.scope != scope
+                or original.source is not self.source
+                or original.deadline != self.deadline
+                or original.custodian is not custodian
+            ):
+                raise ValueError("native publication and launch have different Original collectors")
+
     def verify(self, reader: SnapshotReader) -> None:
         remaining(self.deadline)
         _require_installed_sdk(self.source.bindings.expected_implementation_bytes)
@@ -191,7 +240,7 @@ def require_native_operation(reader: SnapshotReader) -> NativeReaderOperation:
 def _reader_operation(reader: SnapshotReader) -> NativeReaderOperation:
     """Require the held type. Only for callers opening their own full Source guard."""
     operation = reader.native_operation
-    if not isinstance(operation, NativeReaderOperation):
+    if type(operation) is not NativeReaderOperation:
         raise ProjectionSourceUnsupported(
             "native replay requires externally admitted source and original launch custody"
         )

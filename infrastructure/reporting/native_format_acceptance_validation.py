@@ -282,7 +282,8 @@ def _validate_native_conformance(
 
     process_record = _file(details.get("process_artifact"), reader).json_object()
     _process(process_record, nonce, command, code)
-    validate_native_worker_process(specification, process_record, raw, hosted_origin=reader.hosted_origin)
+    hosted_origin = reader.hosted_origin if reader.hosted_origin is not None else operation.publication
+    validate_native_worker_process(specification, process_record, raw, hosted_origin=hosted_origin)
     from infrastructure.reporting.native_full_worker_pdfium_replay import (
         validate_full_worker_pdfium_event,
     )

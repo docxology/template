@@ -29,7 +29,7 @@ from infrastructure.reporting.native_hosted_transport_archive import (
     _file_identity,
     encode_transport_zip,
 )
-from infrastructure.reporting.native_hosted_original_custody import NativeHostedArtifactCustodian
+from infrastructure.reporting.native_hosted_original_custody import NativeHostedArtifactCustodian, NativeHostedCellUnion
 from infrastructure.reporting.native_source_external_admission import NativeSourceContext
 from infrastructure.reporting.readiness_artifact_graph import artifact_graph_paths as _graph_paths
 from infrastructure.reporting.release_readiness_profile import collect_profile
@@ -136,6 +136,10 @@ def _pack_required_candidate_from_reader(
         raise ValueError("candidate requires the genuinely collected exact-run native byte census")
     native_custodian.verify_source(source, scope=next(iter(operation.originals)))
     paths = _graph_paths(root, RECEIPT_PATH, reader, deadline=deadline)
+    if isinstance(native_custodian, NativeHostedCellUnion) or operation.reader_matrix is not None:
+        if operation.reader_matrix is None:
+            raise ValueError("candidate packing requires the independently authenticated reader matrix")
+        operation.reader_matrix.require_candidate_files(native_custodian, paths)
     # The native closure includes relocated SDK/cache/Python-child payloads.
     # Absolute producer labels inside DATA are never opened on this host.
     # Carry every independently authenticated retained member explicitly.

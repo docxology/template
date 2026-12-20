@@ -14,7 +14,7 @@ from dataclasses import fields
 from typing import Any
 
 from infrastructure.project.public_reference_git import remaining
-from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
+from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES, public_cell_scope
 from infrastructure.reporting.native_authenticated_original_pdfium import admit_authenticated_original_pdfium
 from infrastructure.reporting.native_format_joint_source import (
     NativeOriginalLaunch,
@@ -24,6 +24,7 @@ from infrastructure.reporting.native_format_joint_source import (
 )
 from infrastructure.reporting.native_full_worker_pdfium import NativePDFiumProvider, _original_pdfium_data
 from infrastructure.reporting.native_hosted_original_custody import NativeHostedArtifactCustodian, NativeHostedCellUnion
+from infrastructure.reporting.native_hosted_publication import hosted_original_scopes
 from infrastructure.reporting.native_hosted_transport_archive import _hash, _path, is_transport_output
 from infrastructure.reporting.native_source_external_admission import NativeSourceContext
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
@@ -85,6 +86,7 @@ def admit_authenticated_native_originals(
     *,
     current_pdfium_providers: Mapping[str, NativePDFiumProvider],
     deadline: float,
+    reader_cell: str | None = None,
 ) -> dict[str, NativeOriginalLaunch]:
     """Validate exact original membership under the held current Source/clock.
 
@@ -92,6 +94,7 @@ def admit_authenticated_native_originals(
     the authenticated Source workflow and exact artifact hashes, while current
     PDFium and SDK are independently admitted installed providers. Original and
     current native platform wheels remain distinct Source-listed selections.
+    Only an explicit bare reader cell can select a single authenticated Original.
     """
     remaining(deadline)
     if (
@@ -103,11 +106,30 @@ def admit_authenticated_native_originals(
         raise ValueError(
             "native original admission requires its real collector, installed providers and same reader clock"
         )
+    scopes = hosted_original_scopes(custodian)
+    if reader_cell is None:
+        if scopes != PUBLIC_PROJECT_NAMES:
+            raise ValueError("native original admission requires the complete public roster")
+    elif (
+        type(reader_cell) is not str
+        or type(custodian) is not NativeHostedArtifactCustodian
+        or scopes != (public_cell_scope(reader_cell),)
+    ):
+        raise ValueError("native reader cell needs its own authenticated single Original collector")
     originals: dict[str, NativeOriginalLaunch] = {}
     for scope in PUBLIC_PROJECT_NAMES:
         current_provider = current_pdfium_providers[scope]
-        if not isinstance(current_provider, NativePDFiumProvider) or current_provider.source is not source:
+        if (
+            type(current_provider) is not NativePDFiumProvider
+            or current_provider.source is not source
+            or current_provider.scope != scope
+            or deadline > current_provider.deadline
+        ):
             raise ValueError("native fresh reader provider was not independently admitted under the current Source")
+        if scope not in scopes:
+            # Keep the complete admitted roster, but re-open files only for consumed providers.
+            current_provider.held_inputs()
+            continue
         current_provider.verify_current(deadline=deadline)
         original, reader, specification, process, closure = _launch_inputs(custodian, source, scope, deadline)
         operation = NativeReaderOperation(source, deadline, {scope: original}, {scope: current_provider})

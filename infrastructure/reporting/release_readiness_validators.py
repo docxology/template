@@ -163,6 +163,13 @@ def _formats(requirement: Requirement, details: dict[str, Any], reader: Snapshot
     from infrastructure.reporting.native_current_reader_inputs import NativeCurrentAnalysisInputs
 
     operation = require_native_operation(reader)
+    if operation.reader_matrix is not None or operation.reader_capture is not None:
+        operation.verify_reader_role()
+        if requirement.scope not in operation.originals:
+            raise ValueError("native format scope differs from the authenticated Original selection")
+        if operation.reader_matrix is not None:
+            operation.reader_matrix.check_scope(operation, requirement, details, reader)
+            return
     current = operation.current_analysis
     if not isinstance(current, NativeCurrentAnalysisInputs):
         raise ValueError("full native acceptance needs the actual reader's distinct admitted Current Source inputs")
@@ -184,6 +191,8 @@ def _formats(requirement: Requirement, details: dict[str, Any], reader: Snapshot
             office_font_files=fonts,
             current_observer_tools=tools,
         )
+        if operation.reader_capture is not None:
+            operation.reader_capture.record(operation, requirement, details, reader)
     except (OSError, ValueError, TypeError, KeyError, RuntimeError) as error:
         current.retain_failure(error)
         raise
