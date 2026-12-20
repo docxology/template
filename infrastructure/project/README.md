@@ -485,6 +485,12 @@ disjoint gate union and every original project graph. Parsed metadata cannot
 construct this authority. Root's six artifacts, Darwin print custody and full
 native-format custody retain their separate owners.
 
+The matrix reader authenticates each retained project output against the
+producer archive and its content hash. A project can write a JSON array or
+link to a figure relative to its own directory. The pipeline validator checks
+those files against the original output inventory. Receipt traversal follows
+the links in the surrounding evidence and stops at the project files.
+
 Nested pipeline supervisors forward up to 256 KiB of each original console
 stream into the retained outer worker streams while execution is active.
 Progress lines identify preparation and launch; all forwarded text is

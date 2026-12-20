@@ -535,7 +535,7 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_projection_source_dispatch.py` | Admitted manuscript projection and complete Pitch source companions. |
 | `native_projection_source_replay.py` | Independent admitted manuscript and complete Pitch companion readback. |
 | `native_qr_runtime.py` | Observe the actual linked QR core; portable receipts retain hashes, never binaries. |
-| `native_readiness_input_copy.py` | Copy declared Source/common DATA into the owner-controlled full-Git mirror. |
+| `native_readiness_input_copy.py` | Copy declared source and common evidence into the reader mirror. Keep the sandbox upload receipt and its single downloaded Root ZIP together for independent verification. |
 | `native_renderer_section_roster.py` | Read complete Source-selected section rosters under actual paired Stage roles. |
 | `native_renderer_source_call.py` | Retain the actual combined PDF/HTML Pandoc command under the fixed stage owner. |
 | `native_renderer_stage_replay.py` | Read actual Original/Current combined renderers from one Core run each. |
