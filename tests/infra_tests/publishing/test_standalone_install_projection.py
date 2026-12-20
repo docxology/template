@@ -278,15 +278,8 @@ def _original(provider: GitInstallProvider, parent: Path, slug: str = "template_
     return destination
 
 
-def _projection(provider: GitInstallProvider, tmp_path: Path) -> tuple[Path, Path, dict]:
-    original = _original(provider, tmp_path / "original")
-    destination = tmp_path.resolve() / "projected"
-    manifest = project_standalone_installation(original, destination, root_provider=provider)
-    return original, destination, manifest
-
-
-def test_projection_preserves_original_scientific_bytes_and_exact_schema_two(committed_root, tmp_path):
-    original, projected, manifest = _projection(committed_root, tmp_path)
+def test_projection_preserves_original_scientific_bytes_and_exact_schema_two(committed_root, prepared_meta_projection):
+    original, projected, manifest = prepared_meta_projection
     assert manifest["schema_version"] == PROJECTION_SCHEMA
     assert manifest["source_commit"] == committed_root.commit
     assert set(manifest["transformations"]) == {"pyproject.toml", "uv.lock"}
@@ -598,8 +591,10 @@ def test_replacement_refs_cannot_substitute_objects_under_original_public_commit
     assert not destination.exists()
 
 
-def test_mirror_source_recheck_rebuilds_projection_from_actual_providers(committed_root, tmp_path):
-    _, projected, _ = _projection(committed_root, tmp_path)
+def test_mirror_source_recheck_rebuilds_projection_from_actual_providers(
+    committed_root, prepared_meta_projection, tmp_path
+):
+    _, projected, _ = prepared_meta_projection
     digest = publication_export_sha256(projected)
     _assert_source_current(
         committed_root.checkout,
