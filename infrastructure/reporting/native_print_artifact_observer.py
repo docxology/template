@@ -16,6 +16,7 @@ import zlib
 from pathlib import Path
 from typing import Any
 
+from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.project.installed_acceptance_artifacts import write_binary
 from infrastructure.project.public_acceptance_evidence import runtime_identity, write_json
 from infrastructure.reporting.native_format_acceptance_checks import (
@@ -308,7 +309,18 @@ def inspect_configured_print(
             }
     except ValueError as error:
         return {"status": "fail", "findings": [{"code": FINDING, "message": str(error)}], "blockers": []}
-    return {"status": "pass", "findings": [], "blockers": [], "projection": projection}
+    # Bind the exact model order inspected here, even for one selected PNG.
+    # Both the artifact reader and the control reader rebuild this observation.
+    return {
+        "status": "pass",
+        "findings": [],
+        "blockers": [],
+        "projection": projection,
+        "source_page_order_sha256": canonical_digest(
+            reference.filenames if isinstance(reference, StorybookReference) else reference.obligations
+        ),
+        "selected_page": page_number,
+    }
 
 
 def observe_print_artifact(
