@@ -15,9 +15,16 @@ import pytest
 from infrastructure.core.execution_boundary import run_bounded_subprocess
 from infrastructure.project.public_acceptance_evidence import bootstrap_command, write_json
 from infrastructure.reporting.native_format_acceptance_contracts import native_environment
+from infrastructure.reporting.native_format_pdf_whole_reference import _binding
 from infrastructure.reporting.native_pdf_citation_replay import inspect_natbib_citations
-from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime, compile_reference
+from infrastructure.reporting.native_pdf_citation_runtime import (
+    CitationRuntime,
+    compile_reference,
+    require_uncited_aux,
+    require_uncited_source,
+)
 from infrastructure.reporting.native_pdf_citations import citation_occurrences, observe_natbib_reference, raw_citations
+from infrastructure.reporting.native_pdf_whole_reference_replay import _uncited_auxiliaries
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
 pytestmark = [pytest.mark.requires_latex, pytest.mark.timeout(60)]
@@ -295,3 +302,44 @@ def test_nocite_metadata_is_a_nonvisible_style_input():
     )
     assert not occurrences and not blockers
     assert nonvisible == ({"kind": "metadata-nocite", "original": nocite},)
+    with pytest.raises(ValueError, match="nocite"):
+        require_uncited_source(json.dumps(ast).encode(), deadline=time.monotonic() + 60)
+
+
+def test_complete_uncited_source_keeps_two_fresh_tex_chains_and_exact_aux_evidence(cohort):
+    root, base, arguments, _ = cohort
+    deadline = time.monotonic() + 60
+    options = dict(env=arguments["env"], deadline=deadline, run_id="native-citations")
+    parse = CitationRuntime(root, base / "uncited-parser", **options)
+    source = parse.freeze("source.md", b"# Methods\n\nA manuscript with no citations.\n")
+    ast = parse.tool("pandoc", [str(source), "--to=json"], "uncited-ast")["stdout"].encode()
+    tex = parse.tool("pandoc", [str(source), "--to=latex", "--standalone", "--natbib"], "uncited-source-tex")[
+        "stdout"
+    ].replace(r"\end{document}", r"\bibliography{references}" + "\n" + r"\end{document}")
+    runtime = CitationRuntime(root, base / "uncited-reference", **options)
+    runtime.freeze("references.bib", BIB)
+    pdf, custody = compile_reference(runtime, tex.encode(), source_ast=ast)
+    assert pdf.startswith(b"%PDF") and custody["before"] == custody["after"]
+    assert custody["style_before"] == custody["style_after"]
+    assert custody["style_before"]["name"] == "plainnat.bst"
+    assert set(custody["diagnostic_outputs"]) == {"tex", "aux", "log", "fls", "pdf"}
+    reader = SnapshotReader(root)
+    tools = [reader.read(binding["path"]).json_object()["tool"] for binding in runtime.tools]
+    phase = ["xelatex"] * 3 + ["xdvipdfmx"]
+    assert tools == [*phase, "kpsewhich", *phase]
+    reference = {
+        "dependency_custody": custody,
+        "tool_artifacts": runtime.tools,
+        "aux": _binding(root, runtime.directory / "oracle.aux"),
+    }
+    assert len(_uncited_auxiliaries(reference, reader, ("references",))) == 3
+    with pytest.raises(ValueError, match="Source citations"):
+        require_uncited_source(arguments["ast_bytes"], deadline=deadline)
+    passes = custody["uncited_first_pass"]
+    first = reader.read(passes["discovery"]["path"]).content
+    for conflicting in (rb"\citation{smithA}", rb"\@input{nested.aux}", rb"\bibdata{other}"):
+        with pytest.raises(ValueError, match="auxiliary"):
+            require_uncited_aux(first + conflicting, ("references",))
+    passes["reference"] = passes["discovery"]
+    with pytest.raises(ValueError, match="first-pass auxiliary"):
+        _uncited_auxiliaries(reference, reader, ("references",))

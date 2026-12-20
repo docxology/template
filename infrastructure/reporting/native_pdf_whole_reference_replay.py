@@ -18,7 +18,11 @@ from infrastructure.reporting.native_format_pdf_reference_parity import inspect_
 from infrastructure.reporting.native_format_pdf_source import PDFSourceInputs
 from infrastructure.reporting.native_format_pdf_whole_reference import observe_pdf_whole_reference
 from infrastructure.reporting.native_pdf_reference_figures import verify_pdf_reference_figures
-from infrastructure.reporting.native_pdf_citation_runtime import dependency_identity
+from infrastructure.reporting.native_pdf_citation_runtime import (
+    dependency_identity,
+    require_uncited_aux,
+    require_uncited_source,
+)
 from infrastructure.reporting.native_tool_producer import current_native_producer_operation
 from infrastructure.reporting.native_tool_replay import authenticate_original_native_artifact
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
@@ -47,7 +51,66 @@ def _dependencies(original: dict[str, Any], current: dict[str, Any], reader: Sna
         raise ValueError("whole PDF independently current package/font/style bytes differ from original")
 
 
-def _compile_tools(original: dict[str, Any], current: dict[str, Any], reader: SnapshotReader, *, run_id: str) -> None:
+def _uncited_auxiliaries(
+    reference: dict[str, Any], reader: SnapshotReader, databases: tuple[str, ...]
+) -> tuple[str, ...]:
+    """Reopen both first passes and the final aux, including the next real tool's observations."""
+    custody = reference["dependency_custody"]
+    passes = custody.get("uncited_first_pass")
+    if not isinstance(passes, dict) or set(passes) != {"discovery", "reference"}:
+        raise ValueError("whole PDF omitted its exact citation-free first-pass auxiliary pair")
+    final = _file(reference["aux"], reader)
+    require_uncited_aux(final.content, databases)
+    if custody["diagnostic_outputs"]["aux"] != {"sha256": final.sha256, "bytes": len(final.content)}:
+        raise ValueError("whole PDF citation-free final auxiliary changed")
+    digests = [final.sha256]
+    for phase, index in (("discovery", 1), ("reference", 6)):
+        held = _file(passes[phase], reader)
+        require_uncited_aux(held.content, databases)
+        name = f"{phase}-first-pass.aux"
+        binding = reference["tool_artifacts"][index]
+        process = _file(binding, reader).json_object()
+        observation = {
+            "path": str(Path(process["cwd"]) / name),
+            "name": name,
+            "sha256": held.sha256,
+            "bytes": len(held.content),
+        }
+        if (
+            process["purpose"] != f"{phase}-02-xelatex"
+            or Path(binding["path"]).with_name(name) != Path(held.relative)
+            or Path(held.relative).with_name("oracle.aux") != Path(final.relative)
+            or process["input_observations_before"] != process["input_observations_after"]
+            or [row for row in process["input_observations_before"] if row["name"] == name] != [observation]
+        ):
+            raise ValueError("whole PDF citation-free first-pass auxiliary differs from actual tool evidence")
+        digests.append(held.sha256)
+    if digests[1] != digests[2]:
+        raise ValueError("whole PDF fresh citation-free first-pass auxiliary differs from discovery")
+    return tuple(digests)
+
+
+def _compile_tools(
+    original: dict[str, Any],
+    current: dict[str, Any],
+    reader: SnapshotReader,
+    current_reader: SnapshotReader,
+    *,
+    run_id: str,
+    current_run_id: str,
+    source_ast: bytes,
+    databases: tuple[str, ...],
+    deadline: float,
+) -> None:
+    remaining(deadline)
+    uncited = "uncited_first_pass" in current["dependency_custody"]
+    outputs = {"tex", "aux", "log", "fls", "pdf"}
+    if not uncited:
+        outputs.update(("bbl", "blg"))
+    for row in (original, current):
+        custody = row["dependency_custody"]
+        if ("uncited_first_pass" in custody) != uncited or set(custody["diagnostic_outputs"]) != outputs:
+            raise ValueError("whole PDF original/current bibliography applicability or outputs differ")
     xelatex = [
         "-fmt=xelatex",
         "-progname=xelatex",
@@ -60,7 +123,8 @@ def _compile_tools(original: dict[str, Any], current: dict[str, Any], reader: Sn
     ]
     expected = []
     for phase in ("discovery", "reference"):
-        for ordinal, tool in enumerate(("xelatex", "bibtex", "xelatex", "xelatex"), 1):
+        chain = ("xelatex",) * 3 if uncited else ("xelatex", "bibtex", "xelatex", "xelatex")
+        for ordinal, tool in enumerate(chain, 1):
             expected.append((tool, f"{phase}-{ordinal:02d}-{tool}", xelatex if tool == "xelatex" else ["oracle"]))
         expected.append(
             ("xdvipdfmx", phase + "-native-backend", ["--kpathsea-debug=4", "-vv", "-o", "oracle.pdf", "oracle.xdv"])
@@ -73,9 +137,24 @@ def _compile_tools(original: dict[str, Any], current: dict[str, Any], reader: Sn
         original["tool_artifacts"], current["tool_artifacts"], expected, strict=True
     ):
         actual = _tool(binding, reader, run_id, tool, purpose, arguments)
-        new = _file(fresh, reader).json_object()
-        if any(actual[key] != new[key] for key in ("executable", "executable_sha256")):
-            raise ValueError("whole PDF reference independently nominated current executable differs")
+        new = _file(fresh, current_reader).json_object()
+        if (
+            new["run_id"] != current_run_id
+            or new["command"][1:] != arguments
+            or any(actual[key] != new[key] for key in ("tool", "purpose", "executable", "executable_sha256"))
+            or new["exit_code"] != 0
+            or new["original_exit_code"] != 0
+            or new["timed_out"] is not False
+            or new["custody_refused"] is not False
+            or new["diagnostic"] != ""
+        ):
+            raise ValueError("whole PDF current reference differs from its exact tool cohort or successful outcome")
+    if uncited:
+        require_uncited_source(source_ast, deadline=deadline)
+        held = _uncited_auxiliaries(original, reader, databases)
+        if held != _uncited_auxiliaries(current, current_reader, databases):
+            raise ValueError("whole PDF original/current citation-free auxiliaries differ")
+    remaining(deadline)
 
 
 def _raster(
@@ -225,6 +304,7 @@ def replay_whole_pdf_reference(
             "reporting/native_pdf_whole_semantic_references.py",
             "reporting/native_pdf_crossref_roles.py",
             "reporting/native_pdf_citations.py",
+            "reporting/native_pdf_citation_runtime.py",
             "reporting/native_pdf_citation_replay.py",
             "reporting/native_scientific_reference_replay.py",
             "reporting/native_scientific_reference_reproduction.py",
@@ -367,7 +447,17 @@ def replay_whole_pdf_reference(
             reader,
             deadline=deadline,
         )
-        _compile_tools(old, fresh, reader, run_id=run_id)
+        _compile_tools(
+            old,
+            fresh,
+            reader,
+            current_reader,
+            run_id=run_id,
+            current_run_id=owner.run_id,
+            source_ast=current_ast,
+            databases=tuple(Path(path).stem for path, _ in inputs.bibliographies),
+            deadline=deadline,
+        )
         if "raster" not in old or "raster" not in fresh:
             raise ValueError("whole PDF compiled reference lacks a complete original/current native raster")
         _raster(old, fresh, reader, run_id=run_id, original_directory=original_directory / label)
