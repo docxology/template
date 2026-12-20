@@ -45,17 +45,11 @@ _EXCLUDED_DIRS = frozenset(
 )
 
 
-def _is_excluded_path(p: Path) -> bool:
-    """Return True if path contains any excluded directory segment."""
-    return any(part in _EXCLUDED_DIRS for part in p.parts)
-
-
 def _iter_matching_files(base: Path, pattern: str) -> "list[Path]":
     """Walk ``base`` without descending into excluded directory segments.
 
-    Equivalent to ``[p for p in base.rglob(pattern) if not _is_excluded_path(p)]``
-    but prunes excluded subtrees during traversal instead of filtering after a
-    full filesystem walk. Measured on a fleet-loaded external-drive checkout:
+    Prune excluded subtrees relative to the measured root. Parent directories
+    outside the checkout cannot change the inventory. Measured on a fleet-loaded external-drive checkout:
     pruned traversal 1.3s vs unpruned ``rglob`` 30.9s; the unpruned walk
     exceeded the regression tier's 30-second test policies even though the
     excluded subtrees were filtered afterwards.
@@ -208,7 +202,7 @@ def discover_infrastructure_modules(repo_root: Path) -> list[ModuleInfo]:
             continue
 
         init_path = child / "__init__.py"
-        py_files = [f for f in child.rglob("*.py") if not _is_excluded_path(f)]
+        py_files = [] if child.name in _EXCLUDED_DIRS else _iter_matching_files(child, "*.py")
 
         public_symbols: list[str] = []
         if init_path.is_file():
@@ -271,7 +265,7 @@ def _project_analysis_from_workspace(child: Path) -> ProjectAnalysis | None:
 
     src_dir = child / "src"
     src_modules = (
-        [f for f in src_dir.rglob("*.py") if not _is_excluded_path(f) and f.name != "__init__.py"]
+        [f for f in _iter_matching_files(src_dir, "*.py") if f.name != "__init__.py"]
         if src_dir.is_dir()
         else []
     )
