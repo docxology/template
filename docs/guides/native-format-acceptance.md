@@ -224,6 +224,13 @@ uses a separate reference directory, so compare its ordered diagram sources
 and decoded pixels. A pitch deck can use the same image on several pages.
 Each page must still agree with the configured figure.
 
+Keep generated measurements in searchable text next to a Mermaid diagram.
+The [grammar example](../../projects/templates/template_autopoiesis/manuscript/00_abstract.md)
+shows how the choices combine and prints both measured counts below the
+diagram. The reader can then verify each value at its own position, including
+repeated values. An image match establishes which diagram was placed. It
+cannot certify individual generated digits inside a rasterized label.
+
 For a missing PDF superscript or note, run the
 [printed footnote check](../../.github/actions/check-browser/pdf_scripts.py).
 It measures glyph baselines, the link from the marker to the note and the

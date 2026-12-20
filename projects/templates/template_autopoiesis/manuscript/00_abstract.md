@@ -42,15 +42,17 @@ flowchart LR
 ### Grammar product space
 
 ```mermaid
-%% noqa: docs-lint — {{...}} tokens are manuscript-variable placeholders
-%% (src/template_autopoiesis/manuscript/manuscript_variables.py) injected at render time, not literal mermaid
 flowchart TB
-    A[primitive_domain: 5] --> EP[Effective product: {{EFFECTIVE_PRODUCT_SIZE}} cells]
-    T[track: 3] --> EP
-    S[section_set: 3] --> EP
-    EP --> TP[Total product: {{PRODUCT_SIZE}} cells]
-    R[3 reserved slots, 2 options each] --> TP
+    A[Primitive domain] --> EP[Distinct project content]
+    T[Analysis track] --> EP
+    S[Section set] --> EP
+    EP --> TP[All configurations]
+    R[Reserved slot choices] --> TP
 ```
+
+The domain, track and section choices yield {{EFFECTIVE_PRODUCT_SIZE}} distinct
+projects. Counting each combination of reserved options separately gives
+{{PRODUCT_SIZE}} configurations.
 
 - **Domain count**: {{DOMAIN_COUNT}}
 - **Effective product size**: {{EFFECTIVE_PRODUCT_SIZE}}
