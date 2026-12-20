@@ -64,7 +64,9 @@ def compile_contextual_font_request(
                 )
             elif abs(native["font_px"] - expected_px) > 1 / 64:
                 findings.append({"code": "html.glyph.source-authored-font-size", "source_id": row["source_id"]})
-            if any(actual_style.get(key) != style[key] for key in ("font_weight", "font_style")):
+            if any(actual_style.get(key) != style[key] for key in ("font_weight", "font_style")) or actual_style.get(
+                "inline_roles", {}
+            ) != style.get("inline_roles", {}):
                 findings.append(
                     {
                         "code": "html.glyph.source-authored-style",

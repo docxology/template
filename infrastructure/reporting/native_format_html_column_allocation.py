@@ -16,9 +16,15 @@ ALLOCATION_SCRIPT = r"""
   min_width:s.minWidth,max_width:s.maxWidth,box_sizing:s.boxSizing,display:s.display,
   transform:s.transform,writing_mode:s.writingMode,direction:s.direction};};
  for(const [ti,t] of [...document.querySelectorAll('table')].entries()){
-  const s=getComputedStyle(t);
+  const s=getComputedStyle(t),parent=t.parentElement;
   tables[ti].allocation={...zeroTableEdges(t),table_layout:s.tableLayout,
-   border_collapse:s.borderCollapse,border_spacing:s.borderSpacing,width:s.width};
+   border_collapse:s.borderCollapse,border_spacing:s.borderSpacing,width:s.width,declared:t.style.width};
+  if(parent.matches('div.table-scroll')){
+   const p=zeroTableEdges(parent);
+   tables[ti].allocation.container={box:finiteBox(parent),client:parent.clientWidth,outer:parent.offsetWidth,
+    plain:p.display==='block'&&p.transform==='none'&&p.writing_mode==='horizontal-tb'&&p.direction==='ltr'&&
+     parent.scrollLeft===0&&p.padding.concat(p.borders).every(n=>n===0)};
+  }
   for(const [ri,r] of [...t.rows].entries())for(const [ci,c] of [...r.cells].entries())
    tables[ti].rows[ri].cells[ci].allocation=zeroTableEdges(c);
  }
@@ -51,6 +57,7 @@ def compile_column_allocation(
     blockers = []
     findings = []
     fractions = [row["width"] for row in specifications]
+    percent = None
     if projected["column_specs"] != specifications:
         findings.append({"code": "html.table.original-column-specs", "source_id": identity})
     implicit = 1 <= len(fractions) <= 128 and all(value is None for value in fractions)
@@ -62,9 +69,13 @@ def compile_column_allocation(
         or any(type(v) not in {int, float} or not math.isfinite(v) or not 0 < v <= 1 for v in fractions)
     ):
         blockers.append(f"{identity}: mixed/default/unknown original column fractions need a separate allocation model")
-    elif abs(sum(fractions) - 1) > 1e-12 or any(math.floor(v * 100) == 0 for v in fractions):
-        blockers.append(f"{identity}: incomplete or zero-width original allocation")
+    elif sum(fractions) > 1 + 1e-12 or any(math.floor(v * 100) == 0 for v in fractions):
+        blockers.append(f"{identity}: overfull or zero-width original allocation")
     else:
+        # Pandoc grid tables can consume less than a line. The writer truncates
+        # the total width and each column separately, before browser layout.
+        if sum(fractions) < 1 - 1e-12:
+            percent = math.floor(sum(fractions) * 100)
         written = [math.floor(v * 100) for v in fractions]
         fractions = [v / sum(written) for v in written]
     if any(cell["col_span"] != 1 or cell["row_span"] != 1 for row in original["rows"] for cell in row["cells"]):
@@ -76,6 +87,8 @@ def compile_column_allocation(
         "projected_column_specs": projected["column_specs"],
         "fractions": fractions,
         "implicit": implicit,
+        "table_percent": percent,
+        "row_count": len(original["rows"]),
         "findings": findings,
         "blockers": blockers,
     }
@@ -100,6 +113,30 @@ def _edges_supported(style: dict[str, Any], display: str) -> bool:
         and style.get("min_width") == "0px"
         and style.get("max_width") == "none"
     )
+
+
+def _partial_width(style: dict[str, Any], percent: int, x: float, width: float) -> bool:
+    """Derive the table extent from its independent parent content box.
+
+    A stable scrollbar gutter occupies part of the zero-edge container.
+    clientWidth and offsetWidth are integers. Subtract their difference
+    from the fractional layout width to keep the 1/64 px comparison.
+    """
+    container = style.get("container")
+    if style.get("declared") != f"{percent}%" or not isinstance(container, dict) or container.get("plain") is not True:
+        return False
+    left, _, extent, _ = _box(container["box"])
+    outer, client = container["outer"], container["client"]
+    if not (
+        type(client) is int
+        and type(outer) is int
+        and 0 < client <= outer
+        and abs(outer - extent) <= 0.5
+        and abs(left - x) <= 1 / 64
+    ):
+        return False
+    available = extent - (outer - client)
+    return abs(width - available * percent / 100) <= 1 / 64
 
 
 def inspect_column_allocation(source: dict[str, Any], actual: dict[str, Any], *, deadline: float) -> dict[str, Any]:
@@ -135,6 +172,11 @@ def inspect_column_allocation(source: dict[str, Any], actual: dict[str, Any], *,
     expected = []
     if not blockers:
         x, _, width, _ = _box(actual["box"])
+        percent = source.get("table_percent")
+        if percent is not None and not _partial_width(style, percent, x, width):
+            findings.append({"code": "html.table.partial-width", "source_id": identity})
+        if len(actual["rows"]) != source["row_count"]:
+            findings.append({"code": "html.table.row-count", "source_id": identity})
         if width <= 0 or len(columns) != (0 if source["implicit"] else len(source["fractions"])):
             findings.append({"code": "html.table.column-allocation-count", "source_id": identity})
         else:
@@ -144,6 +186,9 @@ def inspect_column_allocation(source: dict[str, Any], actual: dict[str, Any], *,
                 # Browser layout quantization is the sole finite tolerance, not
                 # an image error mean or adjustable percentage acceptance band.
                 if not source["implicit"]:
+                    declared = math.floor(source["original_column_specs"][index]["width"] * 100)
+                    if columns[index].get("style_width") != f"{declared}%":
+                        findings.append({"code": "html.table.column-width", "source_id": identity, "column": index})
                     left, _, measured, _ = _box(columns[index]["box"])
                     if abs(left - cursor) > 1 / 64 or abs(measured - allocated) > 1 / 64:
                         findings.append(

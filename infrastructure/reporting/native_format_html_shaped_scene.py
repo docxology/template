@@ -21,6 +21,8 @@ from infrastructure.reporting.native_format_html_glyph_contours import (
     map_source_character_runs,
 )
 from infrastructure.reporting.native_format_html_math_paint import compare_equations, equation_scene
+from infrastructure.reporting.native_format_html_source_styles import text_decoration_css
+from infrastructure.reporting.native_format_html_task_controls import inspect_task_ink, task_markup
 from infrastructure.reporting.native_format_html_source_metadata import (
     remaining_seconds,
 )
@@ -138,11 +140,7 @@ def build_source_shaped_scene(
             identity = html.escape(shaped["source_id"], quote=True)
             background = style["authored_background"]
             context = " data-context-space" if shaped.get("trailing_context") == " " else ""
-            decoration = (
-                "text-decoration:underline;text-underline-offset:0.14em;"
-                if style.get("font_role") == "figure-control"
-                else ""
-            )
+            decoration = text_decoration_css(style)
             spans.append(
                 f'<span data-source-glyph="{identity}" data-target="{target}"{context} '
                 f'style="font-family:{alias};font-size:{px}px;font-weight:{style["font_weight"]};'
@@ -166,6 +164,7 @@ def build_source_shaped_scene(
             glyphs[-1]["source_background"] = _color(background)
     body_color = _color(profile["authored_rules"]["body"].get("background-color"))
     head, equations, plan, missing = equation_scene(source, dom, deadline=deadline)
+    tasks = mapping.get("tasks", [])
     blockers.extend(missing)
     body = (
         f'<!doctype html><html><head><meta charset="utf-8"><style>'
@@ -175,7 +174,7 @@ def build_source_shaped_scene(
         "text-transform:none;text-shadow:none;direction:ltr;writing-mode:horizontal-tb;line-height:normal}"
         "i{display:inline-block;width:0;height:0;padding:0;margin:0;vertical-align:baseline}"
         f"</style><script>globalThis.__native_source_font_buffers={json.dumps(faces, separators=(',', ':'))};"
-        f"</script>{head}</head><body>{''.join(spans)}{equations}</body></html>"
+        f"</script>{head}</head><body>{''.join(spans)}{equations}{task_markup(tasks)}</body></html>"
     ).encode()
     if len(placed) != len(mapping["characters"]) or not glyphs:
         blockers.append("complete contextual placements for every mapped Source character are required")
@@ -193,6 +192,7 @@ def build_source_shaped_scene(
         **({"navigation": mapping["navigation"]} if "navigation" in mapping else {}),
         "font_buffers": [{key: value for key, value in face.items() if key != "data"} for face in faces],
         "equations": plan,
+        "tasks": tasks,
         "complete_outlines": complete_outlines,
         "findings": mapping["findings"],
         "blockers": blockers,
@@ -269,6 +269,7 @@ def inspect_source_shaped_ink(
             deadline=deadline,
         )
         findings.extend(math_findings)
+        findings.extend(inspect_task_ink(scene.get("tasks", []), expected_pixels, actual_pixels))
         for source, actual in zip(scene["glyphs"], rows, strict=True):
             remaining_seconds(deadline)
             if actual["source_id"] != source["source_id"] or actual["text"] != source["character"]:
