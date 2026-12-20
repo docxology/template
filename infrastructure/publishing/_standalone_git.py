@@ -222,8 +222,8 @@ print(prefix+'END',flush=True)
 
 
 # Only adjacent admission reads share this fresh guardian. Native stdout still
-# streams into its bounded supervisor; the observer retains two tiny commit
-# identities, a dirty-status flag, or two probe-line counters, never an inventory.
+# streams into its bounded supervisor; the observer retains bounded identities,
+# a dirty-status flag, or two probe-line counters, never an inventory.
 _ADMISSION_STREAM = """
 import codecs,json,os,re,signal,subprocess,sys,threading
 prefix=sys.argv[1]
@@ -391,11 +391,35 @@ print(prefix+'END',flush=True)
 
 def _git_destination_inventory(cwd: Path, admitted: str, probe: str) -> tuple[str, str | None]:
     """Read direct routing, then origin routing, with no intervening mutable operation."""
+    records = _git_destination_reads(cwd, admitted, probe)
+    return records["INVENTORY"], records.get("ORIGIN")
+
+
+def _git_destination_reads(
+    cwd: Path, admitted: str, probe: str, *, read_head: bool = False, expected_branch: str | None = None
+) -> dict[str, str]:
+    """Read optional checkout identity and routing, stopping at the first refusal."""
     prefix = "template-git-destination-inventory-v1:"
+    labels: tuple[str, ...] = ()
+    args = [prefix, admitted, probe]
+    if expected_branch is not None:
+        labels = ("BRANCH",)
+        args.extend(["push", expected_branch])
+    elif read_head:
+        labels = ("BRANCH", "HEAD")
+        args.append("checkout")
     script = (
         _ADMISSION_STREAM
         + """
-admitted,probe=sys.argv[2:]
+admitted,probe,*request=sys.argv[2:]
+if request==['checkout']:
+    read('BRANCH',['symbolic-ref','--short','HEAD'])
+    read('HEAD',['rev-parse','--verify','HEAD^{commit}'])
+elif request:
+    branch=request[1]
+    if read('BRANCH',['symbolic-ref','--short','HEAD'],'identity',identity_limit=len(branch.encode())+2)!=branch:
+        print(prefix+'CHANGED',flush=True)
+        raise SystemExit(0)
 expected=(probe+'\\t'+admitted+' (fetch)',probe+'\\t'+admitted+' (push)')
 if not read('INVENTORY',['-c','remote.'+probe+'.url='+admitted,'remote','-v'],'probe',expected):
     refuse()
@@ -404,16 +428,29 @@ print(prefix+'END',flush=True)
 """
     )
     result = run_bounded_subprocess(
-        [sys.executable, "-I", "-S", "-c", script, prefix, admitted, probe],
+        [sys.executable, "-I", "-S", "-c", script, *args],
         cwd=cwd,
         env=_git_environment(),
         timeout=60,
     )
     if result.returncode != 0:
-        raise RuntimeError(
-            f"git destination inventory batch failed in {cwd}: {(result.stderr or result.command_error).strip()}"
-        )
-    refused = result.stdout.endswith(prefix + "REFUSED\n")
-    labels = ("INVENTORY", "REFUSED") if refused else ("INVENTORY", "ORIGIN", "END")
+        command = "destination inventory batch"
+        if labels and prefix + "INVENTORY\n" not in result.stdout:
+            command = (
+                "rev-parse --verify HEAD^{commit}"
+                if prefix + "HEAD\n" in result.stdout
+                else "symbolic-ref --short HEAD"
+            )
+        raise RuntimeError(f"git {command} failed in {cwd}: {(result.stderr or result.command_error).strip()}")
+    if expected_branch is not None and result.stdout.endswith(prefix + "CHANGED\n"):
+        labels += ("CHANGED",)
+    elif result.stdout.endswith(prefix + "REFUSED\n"):
+        labels += ("INVENTORY", "REFUSED")
+    else:
+        labels += ("INVENTORY", "ORIGIN", "END")
     records = _admission_records(result.stdout, prefix, labels)
-    return records["INVENTORY"], records.get("ORIGIN")
+    if expected_branch is not None and records["BRANCH"].strip() != expected_branch:
+        raise ValueError("standalone destination branch changed before push")
+    if "INVENTORY" not in records:
+        raise ValueError("native Git admission observer refused an otherwise valid branch")
+    return records
