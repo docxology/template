@@ -12,14 +12,16 @@ import hashlib
 import math
 import re
 import time
+from functools import lru_cache
 from io import BytesIO
-from typing import Any, cast
+from typing import Any
 
 from infrastructure.reporting.native_format_pdf_positions import (
     instrument_source_math_positions,
     source_math_paint_from_pdf,
 )
 from infrastructure.reporting.native_format_scientific_math import reference_math_glyphs, scientific_math_from_ast
+from infrastructure.reporting.native_pdf_equation_ink import equation_ink, equation_runs
 from infrastructure.reporting.native_pdf_stream_bounds import preflight_pdf_streams
 
 SCHEMA = "template-native-pdf-source-positioned-math-v1"
@@ -61,7 +63,7 @@ def inspect_pdf_positioned_math(
     retain blockers. No receipt's claimed Math count or pass bit is accepted.
     """
     import pdfplumber
-    from PIL import Image, ImageChops, ImageStat
+    from PIL import Image
 
     if type(deadline) not in {int, float} or not math.isfinite(deadline) or time.monotonic() >= deadline:
         raise TimeoutError("positioned PDF math requires an original finite deadline")
@@ -69,6 +71,17 @@ def inspect_pdf_positioned_math(
         raise ValueError("positioned PDF mathematics exceeds its aggregate raster-byte budget")
     for content in (pdf, instrumented_pdf, interpreted_pdf):
         preflight_pdf_streams(content, deadline=deadline, max_objects=4_000_000)
+
+    # Cache the candidate and reference page only for this comparison.
+    # Pages are immutable, keyed by the exact PNG bytes. All crops, geometry,
+    # visibility and tamper checks still run separately for every occurrence.
+    @lru_cache(maxsize=2)
+    def grayscale(content: bytes) -> Image.Image:
+        with Image.open(BytesIO(content)) as pixels:
+            if pixels.format != "PNG" or pixels.width * pixels.height > 60_000_000:
+                raise ValueError("positioned mathematics requires bounded original 150dpi PNGs")
+            return pixels.convert("L")
+
     nodes = scientific_math_from_ast(ast_bytes)
     _, bindings, position_blockers = instrument_source_math_positions(source_tex.decode(), nodes)
     if position_blockers or len(bindings) != len(nodes):
@@ -124,14 +137,13 @@ def inspect_pdf_positioned_math(
             for wanted in row["glyphs"]:
                 if not str(wanted["text"]).strip():
                     continue
+                font = _font(wanted)
                 xkey, ykey = round(float(wanted["x0"]) * 10), round(float(wanted["top"]) * 10)
                 nearby = [
                     candidate
                     for dx in (-1, 0, 1)
                     for dy in (-1, 0, 1)
-                    for candidate in glyph_indexes[page_number].get(
-                        (wanted["text"], _font(wanted), xkey + dx, ykey + dy), []
-                    )
+                    for candidate in glyph_indexes[page_number].get((wanted["text"], font, xkey + dx, ykey + dy), [])
                 ]
                 candidates = [
                     (index, glyph)
@@ -157,15 +169,11 @@ def inspect_pdf_positioned_math(
                 findings.append({"code": "pdf.math.interpretation", "identity": node.identity})
                 continue
             native_box = _box(actual)
-            source_box = _box(wanted)
+            _box(wanted)  # Require bounded, finite coordinates in the independent reference too.
             scale = max(glyph["size"] for glyph in actual) / max(glyph["size"] for glyph in wanted)
             if abs(scale - 1) > 0.02:
                 findings.append({"code": "pdf.math.font", "identity": node.identity})
-            error = max(
-                abs((glyph[key] - native_box[axis]) - (expected[key] - source_box[axis]) * scale)
-                for glyph, expected in zip(actual, wanted, strict=True)
-                for key, axis in (("x0", 0), ("x1", 0), ("top", 1), ("bottom", 1))
-            )
+            error, runs = equation_runs(actual, wanted, scale, inline=node.mode == "InlineMath")
             if error > 0.6:
                 findings.append({"code": "pdf.math.geometry", "identity": node.identity})
             # The full source marks distinguish mathematical rules (fraction,
@@ -193,41 +201,20 @@ def inspect_pdf_positioned_math(
                 continue
             if not 1 <= reference["page"] <= len(interpreted_rasters):
                 raise ValueError("independent equation reference lacks original page raster")
-            with (
-                Image.open(BytesIO(rasters[page_number - 1])) as pixels,
-                Image.open(BytesIO(interpreted_rasters[reference["page"] - 1])) as source_pixels,
-            ):
-                if (
-                    pixels.format != "PNG"
-                    or source_pixels.format != "PNG"
-                    or max(pixels.width * pixels.height, source_pixels.width * source_pixels.height) > 60_000_000
-                    or abs(pixels.width - page.width * 150 / 72) > 2
-                    or abs(pixels.height - page.height * 150 / 72) > 2
-                ):
-                    raise ValueError("positioned mathematics requires bounded original 150dpi PNGs")
-                native_roi = cast(tuple[int, int, int, int], tuple(int(value * 150 / 72) for value in native_box))
-                source_roi = cast(tuple[int, int, int, int], tuple(int(value * 150 / 72) for value in source_box))
-                if (
-                    native_roi[0] >= native_roi[2]
-                    or native_roi[1] >= native_roi[3]
-                    or source_roi[0] >= source_roi[2]
-                    or source_roi[1] >= source_roi[3]
-                ):
-                    raise ValueError("positioned mathematics has no localized ink region")
-                region = pixels.convert("L").crop(native_roi)
-                expected_region = source_pixels.convert("L").crop(source_roi).resize(region.size)
-                low, high = cast(tuple[int, int], region.getextrema())
-                if high - low < 32:
+            pixels = grayscale(rasters[page_number - 1])
+            source_pixels = grayscale(interpreted_rasters[reference["page"] - 1])
+            if abs(pixels.width - page.width * 150 / 72) > 2 or abs(pixels.height - page.height * 150 / 72) > 2:
+                raise ValueError("positioned mathematics requires bounded original 150dpi PNGs")
+            pixel_error = 0.0
+            for first, stop in runs:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("mathematical ink exhausted its original deadline")
+                visible, residual = equation_ink(pixels, source_pixels, actual[first:stop], wanted[first:stop])
+                if not visible:
                     findings.append({"code": "pdf.math.invisible", "identity": node.identity})
-                errors = []
-                for dx in (-1, 0, 1):
-                    for dy in (-1, 0, 1):
-                        shifted = Image.new("L", expected_region.size, 255)
-                        shifted.paste(expected_region, (dx, dy))
-                        errors.append(ImageStat.Stat(ImageChops.difference(region, shifted)).mean[0])
-                pixel_error = min(errors)
-                if pixel_error > 12:
-                    findings.append({"code": "pdf.math.pixels", "identity": node.identity})
+                pixel_error = max(pixel_error, residual)
+            if pixel_error > 12:
+                findings.append({"code": "pdf.math.pixels", "identity": node.identity})
             observations.append(
                 {
                     "identity": node.identity,

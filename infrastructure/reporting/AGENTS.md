@@ -475,6 +475,7 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_pdf_citations.py` | Independent source-only natbib/plainnat citation references for scientific PDFs. |
 | `native_pdf_cmap_bounds.py` | Bound actual CMap range expansion before native font-map construction. |
 | `native_pdf_crossref_roles.py` | Match resolved PDF cross-references to their printed labels and destinations. |
+| `native_pdf_equation_ink.py` | Compare rigid equation components and independent printed ink on the original pixel grid. |
 | `native_pdf_glossary_links.py` | Match glossary links to their printed headings, numbering, destinations and any wrapped link text. |
 | `native_pdf_horizontal_rules.py` | Match each authored separator to a continuous printed line between adjacent content blocks. |
 | `native_pdf_hydration_ordinals.py` | One annotated Source parser under the existing live Original/Current owner. |
