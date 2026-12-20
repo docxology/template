@@ -15,7 +15,7 @@ on:
         required: false
       diagnostic:
         type: string
-        description: "Full profile only. Leave empty for qualification. For diagnostics enter root, root-regressions or one template_* name."
+        description: "Full profile only. Leave empty for qualification. For diagnostics enter root, root-regressions, browser or one template_* name."
         default: ""
         required: false
 
@@ -35,6 +35,24 @@ env:
   OLLAMA_SKIP_TEST_MODEL_PULL: "1"
 
 jobs:
+  browser-diagnostic:
+    if: inputs.profile == 'full' && inputs.diagnostic == 'browser'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: ./.github/actions/setup-python-env
+      - uses: ./.github/actions/check-browser
+      - name: Check native text and paint on the installed browser
+        run: |
+          uv sync --locked --group dev --group installed-build
+          .venv/bin/python -B -m pytest --no-cov -q --tb=short --durations=5 \
+            tests/infra_tests/reporting/test_native_html_paint.py \
+            tests/infra_tests/reporting/test_native_browser_oracles.py::test_browser_per_node_paint_across_viewports
+
   root-original:
     if: inputs.profile == 'full' && (inputs.diagnostic == '' || inputs.diagnostic == 'root' || inputs.diagnostic == 'root-regressions')
     needs: native-linux-documents
@@ -1353,7 +1371,7 @@ jobs:
   # Current hosted acceptance uses the complete Source-owned sharded lane.
   # The roster-wide diagnostic job is outside complete.needs.
   native-plan:
-    if: inputs.profile == 'full' && vars.NATIVE_SHARDING_CELLS == 'true' && inputs.diagnostic != 'root' && inputs.diagnostic != 'root-regressions'
+    if: inputs.profile == 'full' && vars.NATIVE_SHARDING_CELLS == 'true' && inputs.diagnostic != 'root' && inputs.diagnostic != 'root-regressions' && inputs.diagnostic != 'browser'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
@@ -1381,7 +1399,7 @@ jobs:
 
   native-linux-documents:
     name: Prepare a genuine same-run Linux document store for Search
-    if: inputs.profile == 'sdk-v1' || inputs.diagnostic != '' || vars.NATIVE_SHARDING_CELLS == 'true'
+    if: inputs.diagnostic != 'browser' && (inputs.profile == 'sdk-v1' || inputs.diagnostic != '' || vars.NATIVE_SHARDING_CELLS == 'true')
     runs-on: ubuntu-24.04
     # The genuine nix source-build fallback (substituter misses) measures up
     # to the 14400s preparation budget plus snapshot capture and upload, so

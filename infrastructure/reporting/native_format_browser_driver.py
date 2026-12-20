@@ -439,6 +439,9 @@ def observe(
                 },
                 session=session,
             )
+            # Full-page captures paint without scrollbar gutters. Reserve the
+            # same content width during layout, including on long Linux pages.
+            client.call("Emulation.setScrollbarsHidden", {"hidden": True}, session=session)
             script = observer_script.read_text()
             client.call(
                 "Page.addScriptToEvaluateOnNewDocument",
@@ -469,6 +472,7 @@ def observe(
                     time.sleep(0.02)
             if collect_fonts is not None:
                 collect_fonts(client, session, dom, deadline=deadline)
+            layout_before = client.call("Page.getLayoutMetrics", session=session)
             total_height = max(900, int(dom["height"]))
             if total_height > 250000:
                 raise ValueError("full-page screenshot exceeds finite height budget")
@@ -523,6 +527,9 @@ def observe(
                 pixels = out_buf.getvalue()
             if len(pixels) > 64 * 1024 * 1024:
                 raise ValueError("native screenshot byte budget exceeded")
+            layout_after = client.call("Page.getLayoutMetrics", session=session)
+            layout = {"before": layout_before, "after": layout_after}
+            namespace["validate_capture_layout"](layout, width, total_height)
             output.with_suffix(".png").write_bytes(pixels)
             runtime_after = observe_runtime(chrome, deadline=deadline)
             if runtime_after != runtime_before:
@@ -543,6 +550,7 @@ def observe(
                     else {}
                 ),
                 "events": events,
+                "capture_layout": layout,
                 "browser_command": command,
                 "runtime_observer_sha256": hashlib.sha256(runtime_source).hexdigest(),
                 "runtime_observation_before": runtime_before,

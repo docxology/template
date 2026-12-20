@@ -89,6 +89,63 @@ def test_unaudited_parent_cannot_hold_html_child_custody(tmp_path: Path) -> None
     assert not list(directory.glob("browser-result-*"))
 
 
+@pytest.mark.timeout(180)
+def test_browser_per_node_paint_across_viewports(tmp_path: Path) -> None:
+    """A long document must not reflow between native DOM and painted pixels."""
+    from infrastructure.rendering._web_font_assets import source_web_font_script
+    from infrastructure.reporting import native_format_browser_driver as driver
+    from infrastructure.reporting.native_format_browser_oracles import (
+        OBSERVER_SCRIPT,
+        _browser_tokens,
+        inspect_browser_pixels,
+    )
+    from infrastructure.reporting.native_format_html_browser_extensions import extend_browser_observer_script
+
+    root = tmp_path / "assets"
+    root.mkdir()
+    source = root / "test.html"
+    source.write_text(
+        '<!doctype html><meta charset="utf-8"><style>'
+        'body{font:20px "Liberation Serif";max-width:32em;margin:0 auto}'
+        'code{font:20px "Liberation Mono"}p{margin:2em 1em}</style>'
+        + source_web_font_script()
+        + "<p>Results after <code>Step</code>s with <strong>changes</strong> of −2 mV.</p>" * 24
+    )
+    script = tmp_path / "observer.js"
+    extended = extend_browser_observer_script(OBSERVER_SCRIPT)
+    script.write_text(extended.removeprefix("\n<script>\n").removesuffix("\n</script>\n"))
+    chrome = Path(native_chrome(build_bounded_env()))
+    deadline = time.monotonic() + 165
+    for width in (390, 1280):
+        output = tmp_path / f"result-{width}.json"
+        result = driver.observe(
+            chrome,
+            source,
+            tmp_path / f"profile-{width}",
+            width,
+            output,
+            deadline=deadline,
+            observer_script=script,
+            asset_root=root,
+            platform_font_observer=Path(driver.__file__).with_name("native_format_html_platform_font_dom.py"),
+        )
+        dom = result["dom"]
+        rows = dom["text"]
+        assert dom["height"] > 900 and dom["scroll_width"] == width and len(rows) == 120
+        tokens, owners = _browser_tokens(rows)
+        assert tokens.count("Steps") == tokens.count("−") == 24
+        assert owners[tokens.index("Steps")] == [1, 2]
+        assert [f["postScriptName"] for row in rows[:5] for f in row["platform_fonts"]] == [
+            "LiberationSerif",
+            "LiberationMono",
+            "LiberationSerif",
+            "LiberationSerif-Bold",
+            "LiberationSerif",
+        ]
+        pixels = inspect_browser_pixels(dom, output.with_suffix(".png").read_bytes(), list(range(len(rows))))
+        assert not pixels["findings"], pixels["findings"][:3]
+
+
 @pytest.mark.timeout(240)
 @pytest.mark.parametrize("name", tuple(BROWSER_CONTROL_CODES))
 def test_valid_native_browser_control(tmp_path: Path, name: str) -> None:

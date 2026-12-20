@@ -243,6 +243,10 @@ def test_root_regressions_cannot_upload_as_an_original() -> None:
     assert not regression.get("continue-on-error")
     assert "inputs.diagnostic == ''" in jobs["complete"]["if"]
     assert "native-original-cell" not in jobs["root-readback"]["needs"]
+    assert jobs["browser-diagnostic"]["if"] == "inputs.profile == 'full' && inputs.diagnostic == 'browser'"
+    for name in ("native-plan", "native-linux-documents"):
+        assert "inputs.diagnostic != 'browser'" in jobs[name]["if"]
+    assert "browser-diagnostic" not in jobs["complete"]["needs"]
 
 
 def test_readiness_action_creates_its_interpreter_before_deriving_cache_scopes() -> None:

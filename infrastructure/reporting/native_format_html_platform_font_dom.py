@@ -19,11 +19,11 @@ class FontDevTools(Protocol):
 
 
 def collect_platform_font_usage(client: FontDevTools, session: str, dom: dict[str, Any], *, deadline: float) -> None:
-    """Collect real font usage for each text row's native parent element.
+    """Collect actual shaped font usage for the precise observed Text node.
 
-    CDP reports all fonts rendering child text nodes, rather than a physical
-    byte identity or per-codepoint shaping result. Consumers must retain the
-    multi-face/fallback ambiguity and independently resolve exact font bytes.
+    A parent can include unrelated bold, code and link runs. The text node
+    still reports every fallback within its own layout, so ambiguous usage
+    remains subject to the independent physical face and glyph checks.
     """
     _remaining(deadline)
     rows = dom.get("text")
@@ -36,10 +36,15 @@ def collect_platform_font_usage(client: FontDevTools, session: str, dom: dict[st
         _remaining(deadline)
         observed = client.call(
             "Runtime.evaluate",
-            {"expression": f"globalThis.__native_glyph_text_nodes[{index}].parentElement", "returnByValue": False},
+            {"expression": f"globalThis.__native_glyph_text_nodes[{index}]", "returnByValue": False},
             session=session,
         )
-        if observed.get("exceptionDetails") or not isinstance(observed.get("result", {}).get("objectId"), str):
+        if (
+            observed.get("exceptionDetails")
+            or observed.get("result", {}).get("subtype") != "node"
+            or observed.get("result", {}).get("className") != "Text"
+            or not isinstance(observed.get("result", {}).get("objectId"), str)
+        ):
             raise ValueError("native font capture lost its original text-node identity")
         object_id = observed["result"]["objectId"]
         try:

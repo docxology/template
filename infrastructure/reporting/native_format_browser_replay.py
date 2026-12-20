@@ -236,7 +236,7 @@ def replay_browser_observation(
             raise ValueError("browser isolated profile/native version observation changed")
         for key in ("executable_observation_before", "executable_observation_after"):
             validate_executable_observation(result.get(key), executable, result.get("browser_sha256"))
-        from infrastructure.reporting.native_format_browser_runtime import validate_runtime
+        from infrastructure.reporting.native_format_browser_runtime import validate_capture_layout, validate_runtime
 
         if result.get("runtime_observer_sha256") != runtime_source.sha256:
             raise ValueError("browser executed different runtime observer source bytes")
@@ -256,7 +256,8 @@ def replay_browser_observation(
         dimensions = parse_native_bytes("png", pixels.content)
         if viewport["screenshot"] != {"path": pixels.relative, "sha256": pixels.sha256, **dimensions}:
             raise ValueError("browser screenshot metadata differs from original native bytes")
-        if dimensions["width_px"] != width or dimensions["height_px"] < result["dom"]["height"]:
+        validate_capture_layout(result.get("capture_layout"), width, dimensions["height_px"])
+        if dimensions["width_px"] != width or dimensions["height_px"] != max(900, result["dom"]["height"]):
             raise ValueError("browser screenshot omits native page geometry")
         observation = inspect_browser_dom(result["dom"], contract, metadata_source)
         localized = inspect_browser_pixels(result["dom"], pixels.content, observation["source_text_indices"])

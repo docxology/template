@@ -22,7 +22,7 @@ from infrastructure.reporting.native_format_acceptance_checks import (
     native_tool_record,
     parse_native_bytes,
 )
-from infrastructure.reporting.native_format_browser_runtime import validate_runtime
+from infrastructure.reporting.native_format_browser_runtime import validate_capture_layout, validate_runtime
 from infrastructure.reporting.native_format_html_child_custody import (
     html_child_custodian,
     prepare_html_child_launch,
@@ -89,7 +89,8 @@ def _reference_result(result: dict[str, Any], pixels: bytes, programs: dict[str,
     ):
         raise ValueError("source-only reference lacks its fresh bounded loopback origin")
     size = parse_native_bytes("png", pixels)
-    if size["width_px"] != width or size["height_px"] < result["dom"]["height"]:
+    validate_capture_layout(result.get("capture_layout"), width, size["height_px"])
+    if size["width_px"] != width or size["height_px"] != max(900, result["dom"]["height"]):
         raise ValueError("source-only reference omitted complete original native geometry")
 
 

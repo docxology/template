@@ -14,6 +14,30 @@ MAX_FILES = 10000
 MAX_BYTES = 2 * 1024 * 1024 * 1024
 
 
+def validate_capture_layout(raw: Any, width: int, height: int) -> None:
+    """Require layout and full-page paint to share the same CSS pixel grid."""
+    if not isinstance(raw, dict) or set(raw) != {"before", "after"}:
+        raise ValueError("browser capture has no complete layout measurements")
+    for metrics in raw.values():
+        if not isinstance(metrics, dict):
+            raise ValueError("browser capture layout measurement is malformed")
+        viewport, size = metrics.get("cssLayoutViewport"), metrics.get("cssContentSize")
+        expected = {"pageX": 0, "pageY": 0, "clientWidth": width, "clientHeight": 900}
+        if (
+            not isinstance(viewport, dict)
+            or any(
+                type(viewport.get(key)) not in (int, float) or viewport[key] != value for key, value in expected.items()
+            )
+            or not isinstance(size, dict)
+            or type(size.get("height")) not in (int, float)
+            or not abs(size["height"] - height) <= 1
+        ):
+            raise ValueError("browser layout does not cover the fixed CSS capture viewport")
+    for key in ("cssLayoutViewport", "cssContentSize"):
+        if raw["before"][key] != raw["after"][key]:
+            raise ValueError("browser layout changed during full-page capture")
+
+
 def observe_runtime(executable: Path, *, deadline: float) -> dict[str, Any]:
     """Hash actual renderer/framework/resource bytes before and after execution."""
     root = next((path for path in executable.parents if path.name.endswith(".app")), None)

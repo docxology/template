@@ -71,6 +71,16 @@ addEventListener('load', async () => {
  if(window.templateSourceFontsPromise) await window.templateSourceFontsPromise;
  await document.fonts.ready;
  const rows=[],textNodes=[];
+ const inlineParent=n=>{
+  let e=n.parentElement;
+  while(e&&['inline','contents'].includes(getComputedStyle(e).display))e=e.parentElement;
+  return e;
+ };
+ const adjacent=(a,b)=>{
+  if(!a||inlineParent(a)!==inlineParent(b)||/\s$/u.test(a.data)||/^\s/u.test(b.data))return false;
+  const gap=document.createRange();gap.setStartAfter(a);gap.setEndBefore(b);
+  return !gap.toString()&&!gap.cloneContents().querySelector('br,wbr,img,math,.math,svg,hr');
+ };
  const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
  while(walk.nextNode()) {
   const n=walk.currentNode,p=n.parentElement;
@@ -79,8 +89,9 @@ addEventListener('load', async () => {
   const ancestors=[];for(let a=p;a;a=a.parentElement)ancestors.push(a);
   const invisible=ancestors.some(a=>parseFloat(getComputedStyle(a).opacity)===0);
   const boxes=[...r.getClientRects()].map(b=>[b.x,b.y,b.width,b.height]);
+  const joined=adjacent(textNodes.at(-1),n);
   textNodes.push(n);
-  rows.push({text:n.textContent,boxes,font_px:parseFloat(s.fontSize),
+  rows.push({text:n.textContent,boxes,font_px:parseFloat(s.fontSize),joined,
     footnote_id:p.closest('section.footnotes li[id],.footnotes li[id],li[role="doc-endnote"][id]')?.id||null,
     hidden:s.display==='none'||s.visibility!=='visible'||invisible,
     overflow:boxes.some(b=>b[0]<-2||b[0]+b[2]>innerWidth+2),
@@ -157,6 +168,37 @@ addEventListener('load', async () => {
 """.replace("/*STRUCTURE*/", STRUCTURE_SCRIPT + METADATA_SCRIPT + LOCAL_PAINT_SCRIPT)
 
 
+def _browser_tokens(rows: list[dict[str, Any]]) -> tuple[list[str], list[list[int]]]:
+    """Carry every contributing native text node across an inline word boundary."""
+    tokens: list[str] = []
+    owners: list[list[int]] = []
+    previous = -2
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict) or not isinstance(row.get("text"), str):
+            raise ValueError("invalid browser text observation")
+        # Math and notes are separately censused and cannot supply prose tokens.
+        if row.get("footnote_id") or row.get("math_owner"):
+            continue
+        current = text_tokens(row["text"])
+        if not current:
+            continue
+        if (
+            row.get("joined") is True
+            and previous == index - 1
+            and tokens[-1][-1].isalnum()
+            and current[0][0].isalnum()
+            and not rows[previous]["text"][-1].isspace()
+            and not row["text"][0].isspace()
+        ):
+            tokens[-1] += current[0]
+            owners[-1].append(index)
+            current = current[1:]
+        tokens.extend(current)
+        owners.extend([index] for _ in current)
+        previous = index
+    return tokens, owners
+
+
 def inspect_browser_dom(
     dom: dict[str, Any],
     contract: NativeContentContract,
@@ -168,20 +210,7 @@ def inspect_browser_dom(
     rows = dom.get("text")
     if not isinstance(rows, list) or not rows:
         raise ValueError("actual browser omitted source text observations")
-    tokens: list[str] = []
-    owners: list[int] = []
-    for i, row in enumerate(rows):
-        if not isinstance(row, dict) or not isinstance(row.get("text"), str):
-            raise ValueError("invalid browser text observation")
-        # .math text nodes are intentionally not character-censused; their
-        # textual obligation is the separately captured math source/leaf census.
-        # Keeping their rendered glyphs in the literal stream would let a source
-        # period match a math decimal point instead of its own prose token.
-        if row.get("footnote_id") or row.get("math_owner"):
-            continue
-        current = text_tokens(row["text"])
-        tokens.extend(current)
-        owners.extend([i] * len(current))
+    tokens, owners = _browser_tokens(rows)
     findings: list[dict[str, Any]] = []
     cursor = 0
     required: set[int] = set()
@@ -197,7 +226,8 @@ def inspect_browser_dom(
         if match is None:
             findings.append({"code": "html.content.missing", "block_id": block.id})
         else:
-            required.update(owners[match : match + len(block.tokens)])
+            for indices in owners[match : match + len(block.tokens)]:
+                required.update(indices)
             cursor = match + len(block.tokens)
     for i, image in enumerate(dom["images"]):
         if not image["complete"] or min(image["width"], image["height"]) <= 0:
@@ -537,7 +567,10 @@ def audit_browser_html(
         )
 
         dimensions = parse_native_bytes("png", pixel_snapshot.content)
-        if dimensions["width_px"] != width or dimensions["height_px"] < dom["height"]:
+        from infrastructure.reporting.native_format_browser_runtime import validate_capture_layout
+
+        validate_capture_layout(driver.get("capture_layout"), width, dimensions["height_px"])
+        if dimensions["width_px"] != width or dimensions["height_px"] != max(900, dom["height"]):
             raise ValueError("native screenshot omitted page geometry")
         pixel_observation = inspect_browser_pixels(dom, pixel_snapshot.content, result["source_text_indices"])
         from infrastructure.reporting.native_format_browser_figures import (
