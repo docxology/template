@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any
 
-import matplotlib.pyplot as plt
+# Reading and checking existing PNGs requires only Pillow.
 from PIL import Image
 
 _IMAGE_METRICS_CACHE: dict[tuple[Path, str], dict[str, object]] = {}
@@ -78,6 +78,8 @@ def save_figure_png(
     normalize_rgb: bool = True,
 ) -> Path:
     """Save a figure to PNG and optionally normalize to RGB for PDF pipelines."""
+    import matplotlib.pyplot as plt
+
     path.parent.mkdir(parents=True, exist_ok=True)
     raw_path = path
     if normalize_rgb:
