@@ -38,4 +38,4 @@ These are maintained for the book pipeline and test suite. Treat this table as a
 | [`textbook.contracts`](../../src/textbook/contracts.py), [`textbook.models`](../../src/textbook/models.py) | Config parity, numeric-fact and diagram inventory checks; worked-example computations used by analysis and visualization. |
 | [`template_textbook` helpers](../../src/template_textbook) | Project-local I/O, path setup, logging, and visualization helpers used by scripts. |
 
-Use the [visualization guide](../visualization_guide.md) and [testing guide](../testing_guide.md) for the generated artifact and acceptance contracts. For render acceptance, follow the [standalone guide](../../STANDALONE.md).
+Use the [visualization guide](../visualization_guide.md) and [testing guide](../testing_guide.md) for the generated artifact and acceptance contracts. See the [manuscript rendering guide](../manuscript_guide.md#rendering) for input requirements and the [canonical render and validation commands](../../README.md#publication-and-rendering) to check the rendered project.
