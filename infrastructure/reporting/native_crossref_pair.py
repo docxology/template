@@ -105,6 +105,25 @@ def pair_launcher(root: Path, declaration: dict[str, Any], python: str, output_f
     )
 
 
+def _provider_slot_identity(directory: Path, binding: dict[str, str], reader: SnapshotReader) -> str:
+    """Compare the two fresh copies without interpreting producer paths on this host."""
+    from infrastructure.core.pipeline.fingerprints import canonical_digest
+    from infrastructure.reporting.native_format_acceptance_evidence import _file
+
+    admission = _file(binding, reader)
+    if admission.relative != (directory / "archive-admission.json").as_posix():
+        raise ValueError("paired filter provider receipt belongs to another slot")
+    record = dict(admission.json_object())
+    copies = record.pop("bindings")
+    if set(copies) != {"pin_source", "archive"} or any(
+        copies[name]["path"] != (directory / f"{name}.bin").as_posix() for name in copies
+    ):
+        raise ValueError("paired filter retained a provider copy from another slot")
+    # Each leg independently authenticates the physical files. Require all
+    # observations, including executable and archive identity, to agree here.
+    return canonical_digest([record, {name: item["sha256"] for name, item in copies.items()}])
+
+
 def validate_pair_leg(
     value: dict[str, Any],
     specification: dict[str, str],
@@ -172,6 +191,7 @@ def validate_pair_leg(
         or declaration.relative != (directory / "invocations.json").as_posix()
     ):
         raise ValueError("paired filter declaration escapes its original private directory")
+    provider = None
     for index, item in enumerate(pair["slots"]):
         if not isinstance(item, dict) or set(item) != {"specification", "launcher"}:
             raise ValueError("paired filter slot lacks its exact Source members")
@@ -198,6 +218,14 @@ def validate_pair_leg(
             )
         ):
             raise ValueError("paired filter changed the complete two-slot Source selection")
+        archive = nominated_spec["provider_archive"]
+        if (archive is None) != (spec["provider_archive"] is None):
+            raise ValueError("paired filter provider selection differs across slots")
+        if archive is not None:
+            identity = _provider_slot_identity(leaf / "provider-archive", archive, reader)
+            if index and provider != identity:
+                raise ValueError("paired filter provider observations differ across slots")
+            provider = identity
     implementation = _file(spec["implementation"], reader).json_object()
     python = implementation["runtime_environment"]["python_launcher"]
     original_root = Path(spec["source"]["current_mirror"]["root"])

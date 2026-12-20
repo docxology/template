@@ -194,18 +194,23 @@ def qualify_native_loader_tool(
         deadline = crossref_pair.deadline
         if observer.compiled is not compiled or observer.purpose != purpose or observer.deadline != deadline:
             raise ValueError("filtered native qualification substituted its concrete predeclared parent observer")
-    observed = runtime.tool(
-        name,
-        list(arguments),
-        purpose,
-        input_paths=inputs,
-        stdin_path=stdin_path,
-        cwd=cwd,
-        loader=observer,
-        phase_deadline=deadline,
-        _crossref_pair=crossref_pair,
-        while_live=None if crossref_pair is None else lambda live: crossref_pair.observe(1, live),
-    )
+    try:
+        observed = runtime.tool(
+            name,
+            list(arguments),
+            purpose,
+            input_paths=inputs,
+            stdin_path=stdin_path,
+            cwd=cwd,
+            loader=observer,
+            phase_deadline=deadline,
+            _crossref_pair=crossref_pair,
+            while_live=None if crossref_pair is None else lambda live: crossref_pair.observe(1, live),
+        )
+    finally:
+        # Preparation may fail before the process supervisor owns cleanup.
+        if crossref_pair is None:
+            observer.abort()
     observed_binding = runtime.tools[-1]
     if crossref_pair is not None:
         crossref_pair.finish(1, observed_binding)

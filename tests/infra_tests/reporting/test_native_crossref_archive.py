@@ -213,6 +213,17 @@ def test_crossref_slots_read_the_physical_provider_again_and_hold_distinct_files
         assert left["path"] != right["path"] and left["sha256"] == right["sha256"]
         assert not (tmp_path / left["path"]).samefile(tmp_path / right["path"])
     assert reader.unchanged()
+    from infrastructure.project.public_acceptance_evidence import write_json
+    from infrastructure.reporting.native_crossref_pair import _provider_slot_identity
+
+    def identity(index, record):
+        directory = directories[index]
+        binding = write_json(tmp_path, directory / "archive-admission.json", record)
+        return _provider_slot_identity(directory.relative_to(tmp_path), binding, reader)
+
+    assert identity(0, first)
+    with pytest.raises(ValueError, match="another slot"):
+        identity(1, dict(second, bindings=first["bindings"]))
     (directories[0] / "archive.bin").write_bytes(b"late replacement")
     assert not reader.unchanged()
 
