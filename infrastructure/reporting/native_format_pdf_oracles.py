@@ -16,6 +16,8 @@ from io import BytesIO
 from typing import Any, cast
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
+from infrastructure.reporting.native_format_pdf_reference_parity import font_identity
+from infrastructure.reporting.native_pdf_script_glyphs import Script, measured_tokens, measured_words
 from infrastructure.reporting.native_format_content_contracts import (
     ContentBlock,
     NativeContentContract,
@@ -284,6 +286,8 @@ def inspect_pdf_content(
     *,
     deadline: float,
     caption_pages: dict[str, int] | None = None,
+    scripts: frozenset[Script] = frozenset(),
+    note_contract: NativeContentContract | None = None,
 ) -> dict[str, Any]:
     """Observe original parsed glyphs and actual admitted 150-dpi page pixels.
 
@@ -298,6 +302,7 @@ def inspect_pdf_content(
         raise ValueError("PDF localized observer exceeds its raster-byte budget")
     words: list[dict[str, Any]] = []
     page_rows: list[dict[str, Any]] = []
+    page_words: list[range] = []
     links: list[dict[str, Any]] = []
     blockers = list(contract.blockers)
     chars_total = 0
@@ -351,6 +356,9 @@ def inspect_pdf_content(
             extracted = page.extract_words(
                 use_text_flow=True, expand_ligatures=False, return_chars=True, x_tolerance=1.4
             )
+            if scripts:
+                extracted = measured_words(extracted, scripts)
+            first_word = len(words)
             for word in extracted:
                 if word["text"] and all(unicodedata.category(ch) == "Mn" for ch in word["text"]):
                     continue
@@ -361,11 +369,13 @@ def inspect_pdf_content(
                 sizes = [float(glyph["size"]) for glyph in glyphs]
                 if not all(math.isfinite(size) and size > 0 for size in sizes):
                     raise ValueError("PDF glyph font sizes are invalid")
+                word_tokens = measured_tokens(word)
                 words.append(
                     {
                         "text": word["text"],
-                        "tokens": text_tokens(word["text"]),
-                        "token_boxes": _token_boxes(glyphs, text_tokens(word["text"])),
+                        "tokens": word_tokens,
+                        "token_boxes": _token_boxes(glyphs, word_tokens),
+                        "inline_role": word.get("inline_role"),
                         "page": page_number,
                         "box": box,
                         "glyph_boxes": tuple(
@@ -386,6 +396,7 @@ def inspect_pdf_content(
                 )
                 if len(words) > PDF_POLICY["max_words"]:
                     raise ValueError("PDF content observer exceeds its word budget")
+            page_words.append(range(first_word, len(words)))
             page_rows.append(
                 {
                     "page": page_number,
@@ -395,6 +406,135 @@ def inspect_pdf_content(
                     "glyphs": len(page.chars),
                 }
             )
+    # Body and notes retain separate ordered cursors. Share the actual native
+    # extraction and raster measurements so the glyph and page identities agree.
+    matches, findings, token_count, required_words, body_required_words, table_required_words = _match_words(
+        words, contract, caption_pages, deadline
+    )
+    content_findings = len(findings)
+    observed_words: list[dict[str, Any]] = []
+    for page_number, raw_image in enumerate(raster_bytes, 1):
+        _budget(deadline)
+        page_row = page_rows[page_number - 1]
+        with Image.open(BytesIO(raw_image)) as image:
+            if image.format != "PNG" or image.width * image.height > PDF_POLICY["max_page_pixels"]:
+                raise ValueError("PDF localized observer requires bounded actual PNG pixels")
+            image.load()
+            gray = image.convert("L")
+            media = page_row["media_box_pt"]
+            if (
+                abs(image.width - (media[2] - media[0]) * 150 / 72) > 2
+                or abs(image.height - (media[3] - media[1]) * 150 / 72) > 2
+            ):
+                raise ValueError("PDF localized pixels differ from admitted 150-dpi page geometry")
+            for index in page_words[page_number - 1]:
+                word = words[index]
+                _budget(deadline)
+                row = {
+                    "word_index": index,
+                    "page": page_number,
+                    "box_pt": list(word["box"]),
+                    "min_font_pt": word["min_font_pt"],
+                    "fonts": sorted(font_identity(name) for name in word["fonts"]),
+                }
+                if word["token_boxes"]:
+                    row["token_boxes_pt"] = word["token_boxes"]
+                if index in body_required_words:
+                    floor: float | None = PDF_POLICY["min_supported_font_pt"]
+                elif index in table_required_words:
+                    floor = PDF_POLICY["min_table_font_pt"]
+                else:
+                    floor = None
+                if floor is not None and _font_floor_violates(word, floor=floor):
+                    findings.append({"code": "pdf.layout.font", "word_index": index})
+                if word["geometry_supported"]:
+                    crop = page_row["crop_box_pt"]
+                    tolerance = PDF_POLICY["crop_tolerance_pt"]
+                    if any(
+                        box[0] < crop[0] - tolerance
+                        or box[1] < crop[1] - tolerance
+                        or box[2] > crop[2] + tolerance
+                        or box[3] > crop[3] + tolerance
+                        for box in word["glyph_boxes"]
+                    ):
+                        findings.append({"code": "pdf.layout.crop", "word_index": index})
+                    else:
+                        x0, top, x1, bottom = word["box"]
+                        pixels = (
+                            max(0, math.floor(x0 * 150 / 72)),
+                            max(0, math.floor(top * 150 / 72)),
+                            min(image.width, math.ceil(x1 * 150 / 72)),
+                            min(image.height, math.ceil(bottom * 150 / 72)),
+                        )
+                        if pixels[0] >= pixels[2] or pixels[1] >= pixels[3]:
+                            raise ValueError("PDF supported word has no actual raster region")
+                        region = gray.crop(pixels)
+                        low, high = cast(tuple[int, int], region.getextrema())
+                        histogram = region.histogram()
+                        ink = sum(histogram[: max(0, high - PDF_POLICY["min_word_luminance_range"] + 1)]) / (
+                            region.width * region.height
+                        )
+                        row.update(
+                            {"roi_px": list(pixels), "luminance_range": high - low, "ink_fraction": round(ink, 8)}
+                        )
+                        if (
+                            high - low < PDF_POLICY["min_word_luminance_range"]
+                            or ink < PDF_POLICY["min_word_ink_fraction"]
+                        ):
+                            findings.append({"code": "pdf.visual.invisible", "word_index": index})
+                        if word["inline_role"] is not None:
+                            from infrastructure.reporting.native_pdf_script_glyphs import measure_ink
+
+                            role = word["inline_role"]
+                            ink_runs = measure_ink(gray, role["glyph_boxes_pt"], PDF_POLICY)
+                            if ink_runs:
+                                row["inline_role"] = {**role, "ink": ink_runs}
+                observed_words.append(row)
+    _budget(deadline)
+    result = {
+        "schema_version": PDF_ORACLE_SCHEMA,
+        "pdf_sha256": hashlib.sha256(pdf_bytes).hexdigest(),
+        "raster_sha256": [hashlib.sha256(item).hexdigest() for item in raster_bytes],
+        "contract_digest": contract.digest,
+        "policy_digest": canonical_digest(PDF_POLICY),
+        "observer_versions": {name: version(name) for name in ("pdfplumber", "pdfminer.six", "Pillow")},
+        "pages": page_rows,
+        "links": links,
+        "word_count": len(words),
+        "token_count": token_count,
+        "matches": matches,
+        "supported_words": observed_words,
+        "observed_glyph_words": len(observed_words),
+        "source_required_words": len(required_words),
+        "findings": findings,
+        "blockers": blockers,
+        "status": "fail" if findings else "blocked" if blockers else "pass",
+    }
+    if note_contract is not None:
+        if (
+            note_contract.artifact_id != contract.artifact_id
+            or note_contract.sources != contract.sources
+            or any(b.kind != "footnote" for b in note_contract.blocks)
+        ):
+            raise ValueError("PDF note matching needs the same Source and only footnote blocks")
+        note_matches, note_findings, note_count, used, _, _ = _match_words(words, note_contract, None, deadline)
+        note_findings.extend(row for row in findings[content_findings:] if row["code"] != "pdf.layout.font")
+        result["note_observation"] = {
+            **result,
+            "contract_digest": note_contract.digest,
+            "matches": note_matches,
+            "findings": note_findings,
+            "source_required_words": len(used),
+            "token_count": note_count,
+            "status": "fail" if note_findings else "blocked" if blockers else "pass",
+        }
+    return result
+
+
+def _match_words(
+    words: list[dict[str, Any]], contract: NativeContentContract, caption_pages: dict[str, int] | None, deadline: float
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int, set[int], set[int], set[int]]:
+    """Match an ordered Source roster against a single held native word inventory."""
     hyphen_pairs: set[tuple[str, str, str]] = set()
     for block in contract.blocks:
         bt = block.tokens
@@ -583,99 +723,7 @@ def inspect_pdf_content(
             }
         )
         cursor = next_cursor
-    observed_words: list[dict[str, Any]] = []
-    for page_number, raw_image in enumerate(raster_bytes, 1):
-        _budget(deadline)
-        page_row = page_rows[page_number - 1]
-        with Image.open(BytesIO(raw_image)) as image:
-            if image.format != "PNG" or image.width * image.height > PDF_POLICY["max_page_pixels"]:
-                raise ValueError("PDF localized observer requires bounded actual PNG pixels")
-            image.load()
-            gray = image.convert("L")
-            media = page_row["media_box_pt"]
-            if (
-                abs(image.width - (media[2] - media[0]) * 150 / 72) > 2
-                or abs(image.height - (media[3] - media[1]) * 150 / 72) > 2
-            ):
-                raise ValueError("PDF localized pixels differ from admitted 150-dpi page geometry")
-            for index in range(len(words)):
-                word = words[index]
-                if word["page"] != page_number:
-                    continue
-                _budget(deadline)
-                row = {
-                    "word_index": index,
-                    "page": page_number,
-                    "box_pt": list(word["box"]),
-                    "min_font_pt": word["min_font_pt"],
-                    "fonts": word["fonts"],
-                }
-                if word["token_boxes"]:
-                    row["token_boxes_pt"] = word["token_boxes"]
-                if index in body_required_words:
-                    floor: float | None = PDF_POLICY["min_supported_font_pt"]
-                elif index in table_required_words:
-                    floor = PDF_POLICY["min_table_font_pt"]
-                else:
-                    floor = None
-                if floor is not None and _font_floor_violates(word, floor=floor):
-                    findings.append({"code": "pdf.layout.font", "word_index": index})
-                if word["geometry_supported"]:
-                    crop = page_row["crop_box_pt"]
-                    tolerance = PDF_POLICY["crop_tolerance_pt"]
-                    if any(
-                        box[0] < crop[0] - tolerance
-                        or box[1] < crop[1] - tolerance
-                        or box[2] > crop[2] + tolerance
-                        or box[3] > crop[3] + tolerance
-                        for box in word["glyph_boxes"]
-                    ):
-                        findings.append({"code": "pdf.layout.crop", "word_index": index})
-                    else:
-                        x0, top, x1, bottom = word["box"]
-                        pixels = (
-                            max(0, math.floor(x0 * 150 / 72)),
-                            max(0, math.floor(top * 150 / 72)),
-                            min(image.width, math.ceil(x1 * 150 / 72)),
-                            min(image.height, math.ceil(bottom * 150 / 72)),
-                        )
-                        if pixels[0] >= pixels[2] or pixels[1] >= pixels[3]:
-                            raise ValueError("PDF supported word has no actual raster region")
-                        region = gray.crop(pixels)
-                        low, high = cast(tuple[int, int], region.getextrema())
-                        histogram = region.histogram()
-                        ink = sum(histogram[: max(0, high - PDF_POLICY["min_word_luminance_range"] + 1)]) / (
-                            region.width * region.height
-                        )
-                        row.update(
-                            {"roi_px": list(pixels), "luminance_range": high - low, "ink_fraction": round(ink, 8)}
-                        )
-                        if (
-                            high - low < PDF_POLICY["min_word_luminance_range"]
-                            or ink < PDF_POLICY["min_word_ink_fraction"]
-                        ):
-                            findings.append({"code": "pdf.visual.invisible", "word_index": index})
-                observed_words.append(row)
-    _budget(deadline)
-    return {
-        "schema_version": PDF_ORACLE_SCHEMA,
-        "pdf_sha256": hashlib.sha256(pdf_bytes).hexdigest(),
-        "raster_sha256": [hashlib.sha256(item).hexdigest() for item in raster_bytes],
-        "contract_digest": contract.digest,
-        "policy_digest": canonical_digest(PDF_POLICY),
-        "observer_versions": {name: version(name) for name in ("pdfplumber", "pdfminer.six", "Pillow")},
-        "pages": page_rows,
-        "links": links,
-        "word_count": len(words),
-        "token_count": len(tokens),
-        "matches": matches,
-        "supported_words": observed_words,
-        "observed_glyph_words": len(observed_words),
-        "source_required_words": len(required_words),
-        "findings": findings,
-        "blockers": blockers,
-        "status": "fail" if findings else "blocked" if blockers else "pass",
-    }
+    return matches, findings, len(tokens), required_words, body_required_words, table_required_words
 
 
 def pdf_control_contract() -> NativeContentContract:

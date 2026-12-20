@@ -11,6 +11,11 @@ from typing import Any
 from infrastructure.reporting.native_pdf_stream_bounds import preflight_pdf_streams
 
 
+def font_identity(name: str) -> str:
+    """Only the standard six-letter PDF subset tag varies across independent compiles."""
+    return re.sub(r"^[A-Z]{6}\+(?=.)", "", name)
+
+
 def _glyph(glyph: dict[str, Any]) -> tuple[Any, ...]:
     values = tuple(float(glyph[key]) for key in ("x0", "x1", "top", "bottom", "size"))
     if not all(math.isfinite(value) for value in values):
@@ -18,7 +23,7 @@ def _glyph(glyph: dict[str, Any]) -> tuple[Any, ...]:
     text = str(glyph["text"])
     if text.startswith("(cid:"):
         raise ValueError("native full-source glyph identity is unresolved")
-    return (text, re.sub(r"^[A-Z]{6}\+", "", str(glyph["fontname"])), *values)
+    return (text, font_identity(str(glyph["fontname"])), *values)
 
 
 def _vector(item: dict[str, Any]) -> dict[str, Any]:

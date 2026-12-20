@@ -445,11 +445,23 @@ def inspect_pdf_source_witness(
     """
     _budget(deadline)
     preflight_pdf_streams(pdf, deadline=deadline, max_objects=4_000_000)
+    from infrastructure.reporting.native_pdf_script_glyphs import requested_scripts
+    from infrastructure.reporting.native_pdf_script_roles import inline_positions
+
+    scripts = requested_scripts(plan.occurrences)
+    note_contract = plan.text_contract(notes=True) if plan.notes else None
     figures = inspect_pdf_source_figures(pdf, rasters, plan, assets, deadline=deadline)
     literal = inspect_pdf_content(
-        pdf, rasters, plan.text_contract(), deadline=deadline, caption_pages=_caption_pages(plan, figures)
+        pdf,
+        rasters,
+        plan.text_contract(),
+        deadline=deadline,
+        caption_pages=_caption_pages(plan, figures),
+        scripts=scripts,
+        note_contract=note_contract,
     )
-    note = inspect_pdf_content(pdf, rasters, plan.text_contract(notes=True), deadline=deadline) if plan.notes else None
+    note = literal.pop("note_observation", None)
+    reference_notes = None
     reference_literal = reference_figures = whole_page_parity = None
     if full_source_reference is not None:
         from infrastructure.reporting.native_format_pdf_reference_parity import inspect_pdf_reference_parity
@@ -469,7 +481,10 @@ def inspect_pdf_source_witness(
             plan.text_contract(),
             deadline=deadline,
             caption_pages=_caption_pages(plan, reference_figures),
+            scripts=scripts,
+            note_contract=note_contract,
         )
+        reference_notes = reference_literal.pop("note_observation", None)
         whole_page_parity = inspect_pdf_reference_parity(
             pdf, reference_pdf, rasters, reference_rasters, deadline=deadline
         )
@@ -523,6 +538,9 @@ def inspect_pdf_source_witness(
     layout = source_layout_positions(
         plan, pdf, literal, reference_literal, whole_page_parity, equations, citations, deadline=deadline
     )
+    layout.extend(
+        inline_positions(plan, literal, reference_literal, note, reference_notes, whole_page_parity, deadline=deadline)
+    )
     layout_ids = {item["identity"] for item in layout}
     blockers = [*plan.blockers, *literal["blockers"], *tables["blockers"], *figures["blockers"]]
     findings = [*literal["findings"], *tables["findings"], *figures["findings"]]
@@ -535,6 +553,7 @@ def inspect_pdf_source_witness(
         pagebreaks,
         figure_positions,
         reference_literal,
+        reference_notes,
         reference_figures,
         literal_roles,
     ):
