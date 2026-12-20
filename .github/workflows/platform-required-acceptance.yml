@@ -66,6 +66,7 @@ jobs:
           .venv/bin/python -m venv --copies --without-pip projects/templates/template_active_inference/.venv
           uv sync --project projects/templates/template_active_inference --locked --extra dev --python .venv/bin/python
       - name: Prepare exact Source-locked PDFium wheel fixture
+        if: inputs.diagnostic != 'root-regressions'
         shell: bash
         run: |
           set -euo pipefail
@@ -74,6 +75,7 @@ jobs:
           echo "TEMPLATE_TEST_PDFIUM_WHEEL=$wheel" >> "$GITHUB_ENV"
       - uses: ./.github/actions/setup-acceptance-fixtures
       - uses: ./.github/actions/setup-docs-lint
+        if: inputs.diagnostic != 'root-regressions'
       - name: Verify the exact same-attempt Linux preparation artifact
         if: matrix.host == 'linux'
         env:
@@ -110,13 +112,16 @@ jobs:
           nix-store-snapshot: ${{ matrix.host == 'linux' && format('{0}/template-native-linux-store', runner.temp) || '' }}
           nix-store-manifest-sha256: ${{ matrix.host == 'linux' && needs.native-linux-documents.outputs.manifest-sha256 || '' }}
       - name: Prepare source-locked browser math dependencies
+        if: inputs.diagnostic != 'root-regressions'
         run: .venv/bin/python -m infrastructure.reporting.native_dependency_preparation --repo-root .
       - name: Prepare locked dependencies for the Linux-only installed loader fixture
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && inputs.diagnostic != 'root-regressions'
         timeout-minutes: 10
         uses: ./.github/actions/setup-native-loader-fixture
       - uses: ./.github/actions/setup-acceptance-model
+        if: inputs.diagnostic != 'root-regressions'
       - name: Populate the locked Root collection fixture cache
+        if: inputs.diagnostic != 'root-regressions'
         timeout-minutes: 10
         shell: bash
         run: |
@@ -131,6 +136,7 @@ jobs:
             --only-group dev --no-install-project --no-install-package desloppify --python "$interpreter"
           echo "UV_CACHE_DIR=$UV_CACHE_DIR" >> "$GITHUB_ENV"
       - name: Prepare the pinned Lean toolchain for the Root build contract
+        if: inputs.diagnostic != 'root-regressions'
         timeout-minutes: 20
         shell: bash
         run: |
@@ -144,6 +150,7 @@ jobs:
       - uses: ./.github/actions/setup-ci-execution-user
         if: runner.os == 'Linux'
       - name: Nominate the pinned Elan default in the Root execution account
+        if: inputs.diagnostic != 'root-regressions'
         timeout-minutes: 2
         shell: bash
         run: |
@@ -175,6 +182,7 @@ jobs:
           )
           SELECT_LEAN_DEFAULT
       - name: Verify the locked Root collection fixture offline
+        if: inputs.diagnostic != 'root-regressions'
         timeout-minutes: 10
         shell: bash
         run: |
@@ -232,7 +240,7 @@ jobs:
           --gate root:macos:process --gate root:macos:rendering
           --evidence-dir output/readiness/auxiliary-darwin
       - name: Stop only the owned model daemon and descendants
-        if: always()
+        if: always() && inputs.diagnostic != 'root-regressions'
         shell: bash
         run: |
           python - <<'PYTHON'
@@ -391,7 +399,10 @@ jobs:
         with:
           persist-credentials: false
           submodules: true
+      - uses: ./.github/actions/setup-acceptance-fixtures
       - uses: ./.github/actions/setup-python-env
+        with:
+          python-version: "3.14.4"
       - run: uv sync --locked --group dev --group installed-build
       - name: Read the four original Root archives independently
         env:

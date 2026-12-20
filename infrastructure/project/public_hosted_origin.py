@@ -220,7 +220,7 @@ def collect_hosted_origin(
     timeout: float = 180,
     operation_deadline: float | None = None,
 ) -> dict[str, str]:
-    """Collect six original archives with a single finite deadline, without auth changes."""
+    """Collect the four Root archives under one deadline with unchanged credentials."""
     _context(repository, run_id, head_sha)
     directory = evidence_directory(root, directory, fresh=True)
     directory.mkdir(parents=True)

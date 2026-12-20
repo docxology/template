@@ -4,6 +4,29 @@ This page describes the default `full` profile. The
 [5.3.0 SDK release](release-boundary.md) uses `sdk-v1` and makes no claim
 about the four Root host/minor results or native scientific fidelity.
 
+## Reproduce a failure
+
+Select the exact branch in [Platform required acceptance](../../.github/workflows/platform-required-acceptance.yml)
+and keep the profile set to `full`. The optional `diagnostic` input selects the
+smallest useful run.
+
+| Diagnostic input | Evidence to inspect |
+| --- | --- |
+| `root-regressions` | Each Linux and macOS Python version runs the coverage workspace, standalone export, resource mirror and isolated TeX tests twice. Inspect the JSON process records, JUnit XML and both output streams in each `root-regressions-*` archive. |
+| `root` | All four original audits, the case policy and combined coverage. The independent Root results job checks ownership and reopens each original. |
+| One public example name such as `template_template` | One fresh [native format observation](../guides/native-format-acceptance.md) for that project. |
+| Empty | The entire qualifying workflow. Only this selection can assemble a complete candidate. |
+
+An initial failure remains a failure even when a second invocation succeeds.
+If an interpreter exits before it writes JUnit XML, use its original stdout,
+stderr and process record. A missing XML file alone cannot distinguish a
+timeout from a collection error. The isolated reruns use the same pytest
+arguments as the [full lane](../development/root-case-lane-execution.md).
+They omit unrelated prerequisites such as the model and Lean compiler.
+Full acceptance still prepares every declared prerequisite.
+
+## Inventory and prerequisites
+
 The source-owned [literal policy](../../infrastructure/config/root-case-policy.json)
 binds every collected function, parameter member, source hash and fixture/marker
 metadata hash. The Root declaration requires schema 3 and the policy requires

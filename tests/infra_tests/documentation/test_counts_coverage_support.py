@@ -89,10 +89,15 @@ def test_active_coverage_workspace_rejects_symlinked_support_without_touching_ta
     assert external.read_text(encoding="utf-8") == "EXTERNAL\n"
 
 
-# Each prepared Active probe keeps its own 30-second subprocess deadline. Its
-# parent also provisions and removes a complete disposable checkout under load.
+# Cold imports and the three nested pytest nodes exceeded 30 s on hosted
+# macOS. Keep the child bounded and reserve time for workspace cleanup and
+# reporting its original exit before the enclosing Root timer fires.
+_ACTIVE_PROBE_SECONDS = 90
+_ACTIVE_CASE_SECONDS = _ACTIVE_PROBE_SECONDS + 30
+
+
 @pytest.mark.slow
-@pytest.mark.timeout(60)
+@pytest.mark.timeout(_ACTIVE_CASE_SECONDS)
 def test_active_coverage_workspace_preserves_canonical_semantic_readiness(tmp_path: Path) -> None:
     from infrastructure.core.subprocess_policy import SubprocessPolicy, run_with_policy
 
@@ -123,7 +128,7 @@ def test_active_coverage_workspace_preserves_canonical_semantic_readiness(tmp_pa
             policy=SubprocessPolicy(
                 policy_id="coverage-copy-readiness-probe",
                 source_path="infrastructure/documentation/counts_coverage.py",
-                timeout_seconds=30,
+                timeout_seconds=_ACTIVE_PROBE_SECONDS,
             ),
         )
 
@@ -139,7 +144,7 @@ def test_active_coverage_workspace_preserves_canonical_semantic_readiness(tmp_pa
 
 # Consumes the canonical exemplar's prepared .venv; measurement never syncs or acquires.
 @pytest.mark.slow
-@pytest.mark.timeout(60)
+@pytest.mark.timeout(_ACTIVE_CASE_SECONDS)
 def test_active_coverage_workspace_passes_documentation_and_inventory_nodes(tmp_path: Path) -> None:
     from infrastructure.core.subprocess_policy import SubprocessPolicy, run_with_policy
 
@@ -167,7 +172,7 @@ def test_active_coverage_workspace_passes_documentation_and_inventory_nodes(tmp_
             policy=SubprocessPolicy(
                 policy_id="coverage-copy-documentation-probe",
                 source_path="infrastructure/documentation/counts_coverage.py",
-                timeout_seconds=30,
+                timeout_seconds=_ACTIVE_PROBE_SECONDS,
             ),
         )
 

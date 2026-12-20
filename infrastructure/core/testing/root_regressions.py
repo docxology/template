@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 from pathlib import Path
 
 from defusedxml import ElementTree
 
 from infrastructure.core.subprocess_policy import SubprocessPolicy, run_with_policy
+from infrastructure.project.public_root_lane_contract import arguments
 
 MODULES = (
     "documentation/test_counts_coverage_support.py",
@@ -43,19 +45,19 @@ def main() -> int:
         for attempt in (1, 2):
             prefix = destination / f"{Path(module).stem}-{attempt}"
             xml = prefix.with_suffix(".xml")
+            # Use the same import, assertion and deadline settings as the full lane.
+            # The generic pytest configuration has a shorter interactive timeout.
+            selection = (f"tests/infra_tests/{module}",)
+            started = time.monotonic()
             result = run_with_policy(
                 (
                     sys.executable,
                     "-B",
                     "-m",
                     "pytest",
-                    "-q",
-                    "--no-cov",
-                    "-m",
-                    "slow or not slow",
                     "--junitxml",
                     str(xml),
-                    f"tests/infra_tests/{module}",
+                    *arguments(root, destination, selection, 120),
                 ),
                 cwd=root,
                 env=None,
@@ -66,6 +68,7 @@ def main() -> int:
             row = {
                 "module": module,
                 "attempt": attempt,
+                "elapsed_seconds": time.monotonic() - started,
                 "original_exit": result.original_returncode,
                 "exit": result.returncode,
                 "timed_out": result.timed_out,
@@ -76,9 +79,11 @@ def main() -> int:
                 cases = passed_cases(xml)
                 if attempt == 1:
                     expected = cases
-                elif cases != expected:
+                elif expected is not None and cases != expected:
                     raise ValueError("The repeated selection differs from the first run")
                 row["count"] = len(cases)
+                if attempt == 2:
+                    row["selection_compared"] = expected is not None
             except (KeyError, OSError, ValueError, ElementTree.ParseError) as exc:
                 row["report_error"] = str(exc)
                 failed = True

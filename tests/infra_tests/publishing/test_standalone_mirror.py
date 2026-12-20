@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -523,9 +524,10 @@ def _owned_transport(
     seed.mkdir()
     project_rel = f"projects/templates/{exemplar}"
     repository = f"https://github.com/example/{exemplar}"
-    populate_mirror_tree(root, project_rel, seed)
     exported = tmp_path / "seed-export"
     exported.mkdir()
+    # One genuine export is sufficient to initialize the empty publication.
+    # Subsequent CLI executions still build and verify their own snapshots.
     populate_mirror_tree(root, project_rel, exported)
     target = PublicationTarget(repository, "main")
     update_publication_tree(exported, seed, target)
@@ -547,8 +549,20 @@ def _owned_transport(
     tools = tmp_path / "owned-transport"
     tools.mkdir()
     shim = tools / "git"
+    # Most invocations are simple inventory queries. Keep the Python fixture
+    # limited to transport and post-commit observations, and pass all other
+    # argv unchanged to real Git without starting another interpreter.
+    observer = tools / "observe_transport.py"
     shim.write_text(
-        f"#!{sys.executable}\n"
+        "#!/bin/sh\n"
+        "for arg do\n"
+        "  case $arg in\n"
+        f'    clone|push|commit) exec {shlex.quote(sys.executable)} -I -S {shlex.quote(str(observer))} "$@" ;;\n'
+        "  esac\n"
+        "done\n"
+        f'exec {shlex.quote(native)} "$@"\n'
+    )
+    observer.write_text(
         "import os,pathlib,subprocess,sys\n"
         f"native={native!r}\nroot=pathlib.Path({str(root)!r})\n"
         f"remote={str(bare)!r}\nmutation={mutation!r}\nadmitted={repository + '.git'!r}\n"
@@ -713,6 +727,7 @@ def test_resource_refresh_receipt_is_stable_after_destination_advances(tmp_path:
     assert (export / ".template-export.json").read_bytes() == manifest
 
 
+@pytest.mark.timeout(150)
 def test_actual_commit_cli_blocks_unreviewed_removal_with_plan_and_remote_unchanged(tmp_path: Path) -> None:
     root = _monorepo(tmp_path)
     script = _install_actual_cli(root)
@@ -749,6 +764,7 @@ def test_actual_commit_cli_blocks_unreviewed_removal_with_plan_and_remote_unchan
     )
 
 
+@pytest.mark.timeout(150)
 @pytest.mark.parametrize("mutation", ["hidden-provider", "head", "destination", "pushurl"])
 def test_actual_post_commit_source_or_destination_change_refuses_push(tmp_path: Path, mutation: str) -> None:
     root = _monorepo(tmp_path)
@@ -789,6 +805,7 @@ def test_actual_post_commit_source_or_destination_change_refuses_push(tmp_path: 
         )
 
 
+@pytest.mark.timeout(150)
 def test_actual_commit_cli_binds_retrieved_managed_bytes_to_full_source_head(tmp_path: Path) -> None:
     root = _monorepo(tmp_path)
     script = _install_actual_cli(root)
@@ -825,6 +842,8 @@ def test_actual_commit_cli_binds_retrieved_managed_bytes_to_full_source_head(tmp
 
 
 @pytest.mark.slow
+# One preview and one commit each have an independent 150 s deadline.
+@pytest.mark.timeout(360)
 def test_actual_resource_only_sync_preserves_project_and_original_export(tmp_path: Path) -> None:
     root = _pools_monorepo(tmp_path)
     script = _install_actual_cli(root)
@@ -919,6 +938,7 @@ def test_actual_resource_only_sync_preserves_project_and_original_export(tmp_pat
     }
 
 
+@pytest.mark.timeout(150)
 def test_actual_pools_mirror_transfers_and_retrieves_complete_canonical_export(tmp_path: Path) -> None:
     root = _pools_monorepo(tmp_path)
     script = _install_actual_cli(root)
@@ -956,6 +976,7 @@ def test_actual_pools_mirror_transfers_and_retrieves_complete_canonical_export(t
     assert metadata["resource_dependencies"] == ["fonds/templates", "rules/templates", "tools/templates"]
 
 
+@pytest.mark.timeout(150)
 @pytest.mark.parametrize("mutation", ["sibling-tampered", "sibling-omitted"])
 def test_actual_post_commit_sibling_change_refuses_pools_push(tmp_path: Path, mutation: str) -> None:
     root = _pools_monorepo(tmp_path)

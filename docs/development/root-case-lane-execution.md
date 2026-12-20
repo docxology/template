@@ -50,8 +50,10 @@ the same coordinator clock. Each launch receives only the remaining
 whole budget. Independent readback checks each original interval,
 duration, enclosing boundary, launch order and concurrency limit.
 Serial units remain serial. The cohort retains its 7,200-second ceiling.
-The Active workspace probes keep their 30-second child deadlines and give
-the parent 60 seconds for setup, execution and cleanup.
+The Active workspace probes give the nested command 90 seconds and the parent
+120 seconds. Cold macOS runs exceeded the previous 30-second child limit
+during font discovery and pytest teardown. A failed first invocation remains
+a failure even if the second invocation succeeds.
 
 A successful chunk has the exact selected nodes and authenticated metadata from the original full census, all setup/call/teardown reports passed, zero collection errors/skips/deselection, original pytest and native exit zero, verified fresh bytecode, and unchanged source, deliverables, selected provider and runtime. Unexpected skipped or empty cases fail. `read_lane` independently reconstructs source-owned admission and the exact outer/coordinator/chunk commands, original codes, run/nonce/spec identity, full selected case set, raw artifacts, and finite process timelines. Rehashing a modified result does not waive these checks.
 
