@@ -1913,6 +1913,7 @@ jobs:
           repo-root: ${{ runner.temp }}/template-native-reader-root
           directory: ${{ runner.temp }}/template-native-reader-root/output/readiness/candidate-transport
           kind: candidate
+          retention-days: 30
       - name: Preserve failed reader raw and Code evidence
         if: always() && steps.reader.outcome == 'failure'
         run: >-

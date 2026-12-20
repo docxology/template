@@ -93,6 +93,27 @@ def native_preparation_scopes(mode: str, source: Path, cell: str | None = None) 
     return PUBLIC_PROJECT_NAMES
 
 
+def _epub_arguments(root: Path, cell: str | None, jar: Path | None, java: Path | None) -> tuple[str, ...]:
+    """Do not freeze or relocate a toolchain for a cell with no EPUB obligations."""
+    if jar is None and java is None:
+        return ()
+    if jar is None or java is None:
+        raise ValueError("actual EPUB tools require both explicit nominations")
+    if cell is not None:
+        import yaml
+        from infrastructure.rendering.config import RenderingConfig
+        from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+
+        scope = native_cell_scope(cell)
+        reader = SnapshotReader(root)
+        config = yaml.safe_load(reader.read(f"projects/{scope}/manuscript/config.yaml").content)
+        if not isinstance(config, dict) or not reader.unchanged():
+            raise ValueError("native cell needs the unchanged Source render configuration")
+        if not RenderingConfig.from_project_config(config, env={}).enable_epub:
+            return ()
+    return ("--epubcheck-jar", str(jar), "--java-executable", str(java))
+
+
 def _signed_failure(result: dict[str, object]) -> int:
     actual = result.get("original_exit_code")
     if actual in (130, -2):
@@ -334,6 +355,7 @@ def main(argv: list[str] | None = None) -> int:
             str(started),
             "--timeout",
             str(inner_timeout),
+            *_epub_arguments(mirror, args.matrix_cell or args.reader_cell, args.epubcheck_jar, args.java_executable),
         )
         if args.mode in {"original", "preflight"}:
             arguments = (
@@ -358,15 +380,6 @@ def main(argv: list[str] | None = None) -> int:
                     "--hosted-run-id",
                     str(args.run_id),
                 )
-            if args.epubcheck_jar is not None or args.java_executable is not None:
-                if args.epubcheck_jar is None or args.java_executable is None:
-                    raise ValueError("actual EPUB tools require both explicit nominations")
-                arguments += (
-                    "--epubcheck-jar",
-                    str(args.epubcheck_jar),
-                    "--java-executable",
-                    str(args.java_executable),
-                )
             if cell_scope is not None:
                 arguments += ("--project", cell_scope)
             role = NATIVE_PREFLIGHT_MODULE if args.mode == "preflight" else NATIVE_CONTROLLER_MODULE
@@ -387,15 +400,6 @@ def main(argv: list[str] | None = None) -> int:
                 *(item for receipt in args.root_receipt for item in ("--root-receipt", receipt)),
                 *(item for receipt in args.auxiliary_receipt for item in ("--auxiliary-receipt", receipt)),
             )
-            if args.epubcheck_jar is not None or args.java_executable is not None:
-                if args.epubcheck_jar is None or args.java_executable is None:
-                    raise ValueError("actual EPUB tools require both explicit nominations")
-                arguments += (
-                    "--epubcheck-jar",
-                    str(args.epubcheck_jar),
-                    "--java-executable",
-                    str(args.java_executable),
-                )
             if args.native_cell_union:
                 arguments += ("--native-cell-union",)
             if args.reader_cell is not None:

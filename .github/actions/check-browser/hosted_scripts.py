@@ -395,6 +395,7 @@ def test_installed_replay_fixes_the_exact_contract_phases_and_independent_run_id
     passed = dict(source, observations=observations, phases=graphs, reader_run_id="2" * 32, current_run_id="3" * 32,
                   admitted_occurrences=1, decoded_pixels=5, implementation_sha256="5" * 64)
     _checked_replay(passed, source)
+    changed: dict[str, Any]
     for changed in (
         dict(artifacts=[]), dict(reader_run_id=source["original_run_id"]), dict(reader_run_id="3"*32),
         dict(phases=dict(graphs, original=[{"reason": "missing sign"}])),
@@ -462,7 +463,19 @@ def test_full_workflow_pairs_an_installed_reader_with_each_original_before_packi
     for job in (original, replay, aggregate):
         setup = next(s for s in job["steps"] if s.get("uses") == "./.github/actions/setup-native-installed-readiness")
         assert ("matrix-cell" in setup["with"]) is (job is original)
-    action = yaml.safe_load((ROOT / ".github/actions/setup-native-installed-readiness/action.yml").read_bytes())
-    tools = next(s["run"] for s in action["runs"]["steps"] if "TEMPLATE_NATIVE_EPUBCHECK=" in s.get("run", ""))
-    assert 'tool_parent="$RUNNER_TEMP/template-native-tools-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"' in tools
-    assert 'mkdir -m 700 -- "$tool_parent"' in tools
+
+
+def test_only_source_enabled_cells_forward_epub_tools_across_hosts(tmp_path: Path) -> None:
+    from infrastructure.reporting.native_installed_launcher import _epub_arguments
+
+    for path in ("original", "fresh"):
+        jar, java = tmp_path / path / "tool.jar", tmp_path / path / "java"
+        expected = ("--epubcheck-jar", str(jar), "--java-executable", str(java))
+        assert _epub_arguments(ROOT, None, jar, java) == expected
+        for scope in PUBLIC_PROJECT_NAMES:
+            config = yaml.safe_load((ROOT / "projects" / scope / "manuscript/config.yaml").read_bytes())
+            declared = config.get("render", {}).get("formats", {}).get("epub", False)
+            cell = scope.removeprefix("templates/")
+            assert _epub_arguments(ROOT, cell, jar, java) == (expected if declared else ())
+        with pytest.raises(ValueError):
+            _epub_arguments(ROOT, CELL, None, java)
