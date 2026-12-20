@@ -13,6 +13,7 @@ import time
 import uuid
 from contextlib import contextmanager
 from collections.abc import Iterator, Mapping
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -34,6 +35,7 @@ from infrastructure.reporting.native_format_acceptance_validation import (
 from infrastructure.reporting.native_format_joint_source import (
     NativeReaderOperation,
     NativeSDKSelection,
+    admit_native_reader_operation,
     admit_native_source_operation,
     source_environment,
 )
@@ -247,6 +249,44 @@ def preserve_current_attempts(result: dict[str, Any], state: Mapping[str, Any]) 
     return result
 
 
+def _admit_original_reader(
+    source: NativeSourceContext, sdk: NativeSDKSelection, state: dict[str, Any]
+) -> NativeReaderOperation:
+    """Reopen the held mirror as a reader before any in-process PDFium imports."""
+    deadline = state["deadline"]
+    originals = {}
+    for row in state["admitted"]:
+        launch = row["original_launch"]
+        if launch is None:
+            continue
+        scope = row["scope"]
+        if (
+            scope in originals
+            or launch.scope != scope
+            or launch.run_id != source.bindings.run_id
+            or launch.pdfium_provider is not row["pdfium_provider"]
+            or launch.pdfium_provider.selection != state["pdfium_selection"]
+        ):
+            raise ValueError("Original reader requires the supervised launch and PDFium selection for each scope")
+        originals[scope] = launch
+    run_id = uuid.uuid4().hex
+    if not originals or run_id == source.bindings.run_id or current_native_producer_operation() is not None:
+        raise ValueError("Original readback needs completed launches and an independent reader owner")
+    operation = admit_native_reader_operation(
+        source.bindings.current_root,
+        sdk,
+        originals,
+        run_id=run_id,
+        deadline=deadline,
+        environment=os.environ,
+        pdfium_selection=state["pdfium_selection"],
+        office_reader_selection=state["office_reader_selection"],
+    )
+    if operation.source.bindings != replace(source.bindings, run_id=run_id):
+        raise ValueError("independent Original reader changed its Source, mirror, or SDK binding")
+    return operation
+
+
 def finish_native_format_acceptance(
     source_context: NativeSourceContext,
     sdk_selection: NativeSDKSelection,
@@ -264,8 +304,7 @@ def finish_native_format_acceptance(
     selected, run_id, deadline = state["selected"], state["run_id"], state["deadline"]
     before, initial_fingerprint = state["before"], state["fingerprint"]
     requirements, admitted, directory = state["original_requirements"], state["admitted"], state["directory"]
-    office_reader_selection = state["office_reader_selection"]
-    prepared_reader_runtimes = state["prepared_reader_runtimes"]
+    operation: NativeReaderOperation | None = None
     request = state.get("hosted_transport")
     held_bindings: dict[str, dict[str, tuple[str, int]]] = {}
     current_source: NativeSourceContext | None = None
@@ -366,30 +405,26 @@ def finish_native_format_acceptance(
             )
         if matching and raw.get("status") in {"pass", "blocked"}:
             try:
-                operation = NativeReaderOperation(
-                    source_context,
-                    deadline,
-                    {row["scope"]: row["original_launch"] for row in admitted if row["original_launch"] is not None},
-                    {row["scope"]: row["pdfium_provider"] for row in admitted if row["original_launch"] is not None},
-                    office_reader_selection=office_reader_selection,
-                    pdfium_runtime_admissions={
-                        row["scope"]: prepared_reader_runtimes[row["scope"]]
-                        for row in admitted
-                        if row["original_launch"] is not None
-                    },
-                )
-                reader = SnapshotReader(root, native_operation=operation)
                 if not isinstance(current_destination, Path) or not isinstance(
                     mermaid_selection, NativeMermaidSelection
                 ):
                     raise ValueError("Current conformance requires its independently nominated root and shared runtime")
                 if preparation_refusal is not None:
                     raise preparation_refusal
+                if operation is None:
+                    try:
+                        operation = _admit_original_reader(source_context, sdk_selection, state)
+                    except Exception as error:
+                        preparation_refusal = error
+                        raise
+                reader = SnapshotReader(root, native_operation=operation)
                 if current_source is None:
                     try:
                         current_source, current_wheels = _prepare_current_root(
                             source_context, sdk_selection, current_destination, state, provider_wheels
                         )
+                        if current_source.bindings.run_id in {run_id, operation.source.bindings.run_id}:
+                            raise ValueError("Current analysis reused an Original or reader run identity")
                         from infrastructure.reporting.native_full_worker_pdfium import (
                             NativePDFiumProvider,
                             admit_full_worker_pdfium_providers,
@@ -493,7 +528,7 @@ def finish_native_format_acceptance(
                         provider_wheels=current_wheels,
                         pdfium_provider=current_pdfium[scope],
                         pdfium_runtime=current_pdfium_runtimes[scope],
-                        office_font_files=office_reader_selection.font_files,
+                        office_font_files=state["office_reader_selection"].font_files,
                         current_observer_tools=current_observer_tools,
                     )
                 except (OSError, ValueError, TypeError, KeyError, RuntimeError) as error:

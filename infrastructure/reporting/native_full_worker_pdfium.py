@@ -265,7 +265,10 @@ def pdfium_worker_arguments(
     provider: NativePDFiumProvider | NativeAuthenticatedOriginalPDFium,
 ) -> tuple[str, ...]:
     """Carry independent nomination and exact Source body pins in actual argv."""
-    value = provider.held_inputs()
+    return _pdfium_argument_data(provider.held_inputs())
+
+
+def _pdfium_argument_data(value: dict[str, Any]) -> tuple[str, ...]:
     return (
         "--pdfium-site",
         value["site"],
@@ -388,6 +391,39 @@ def current_full_worker_pdfium_runtime() -> PDFiumRuntimeAdmission | None:
     return current
 
 
+@dataclass(frozen=True)
+class _OriginalPDFiumData:
+    """Immutable labels for one private launch/Code comparison, never a provider."""
+
+    provider_id: int
+    encoded: bytes
+
+    def inputs(self, provider: object) -> dict[str, Any]:
+        if id(provider) != self.provider_id:
+            raise ValueError("PDFium replay changed its Original provider")
+        value: dict[str, Any] = json.loads(self.encoded)
+        return value
+
+
+@contextmanager
+def _original_pdfium_data(
+    provider: NativePDFiumProvider | NativeAuthenticatedOriginalPDFium | None,
+) -> Iterator[_OriginalPDFiumData]:
+    """Observe the actual provider at both ends of a fixed synchronous DATA read."""
+    from infrastructure.reporting.native_authenticated_original_pdfium import NativeAuthenticatedOriginalPDFium
+
+    if type(provider) is NativeAuthenticatedOriginalPDFium:
+        with provider._input_window() as encoded:
+            yield _OriginalPDFiumData(id(provider), encoded)
+    elif type(provider) is NativePDFiumProvider:
+        encoded = json.dumps(provider.held_inputs(), sort_keys=True, allow_nan=False).encode()
+        yield _OriginalPDFiumData(id(provider), encoded)
+        if json.dumps(provider.held_inputs(), sort_keys=True, allow_nan=False).encode() != encoded:
+            raise ValueError("PDFium supervised Original inputs changed during readback")
+    else:
+        raise ValueError("native original lacks independently held prelaunch PDFium admission")
+
+
 def retained_pdfium_code_sources(
     original: NativePDFiumProvider | NativeAuthenticatedOriginalPDFium,
     current: NativePDFiumProvider,
@@ -411,10 +447,31 @@ def retained_pdfium_code_sources(
         current, NativePDFiumProvider
     ):
         raise ValueError("PDFium original/reader require genuinely externally held typed provider admissions")
-    previous, reader_inputs = original.held_inputs(), current.held_inputs()
+    return _retained_pdfium_code_data(original, current, original.held_inputs(), inputs, scope=scope, deadline=deadline)
+
+
+def _retained_pdfium_code_data(
+    original: NativePDFiumProvider | NativeAuthenticatedOriginalPDFium,
+    current: NativePDFiumProvider,
+    previous: dict[str, Any],
+    inputs: object,
+    *,
+    scope: str,
+    deadline: float,
+) -> dict[str, str]:
+    reader_inputs = current.held_inputs()
     current.verify_current(deadline=deadline)
     if inputs != previous or scope != original.scope or scope != current.scope:
         raise ValueError("PDFium original spec differs from genuine prelaunch held provider")
+    member_hashes = {name: hashlib.sha256(raw).hexdigest() for name, raw in original.members.items()}
+    if (
+        previous["site"] != str(original.selection.site)
+        or previous["wheel"] != original.wheel
+        or previous["installed"] != original.installed
+        or previous["member_hashes"] != member_hashes
+        or current.held_inputs() != reader_inputs
+    ):
+        raise ValueError("PDFium provider inputs changed during retained Code comparison")
     if (previous["source_commit"], previous["source_identity"]) != (
         reader_inputs["source_commit"],
         reader_inputs["source_identity"],
@@ -431,11 +488,8 @@ def retained_pdfium_code_sources(
     # audited against its current wheel. No original path or DLL is opened.
     # Shared closure canonical-Code/PYC comparison remains unchanged.
     remaining(deadline)
-    return {
-        str(original.selection.site / name): hashlib.sha256(raw).hexdigest()
-        for name, raw in original.members.items()
-        if name.endswith(".py")
-    }
+    site = Path(previous["site"])
+    return {str(site / name): digest for name, digest in member_hashes.items() if name.endswith(".py")}
 
 
 @contextmanager
