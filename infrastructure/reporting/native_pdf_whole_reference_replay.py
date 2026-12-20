@@ -223,6 +223,7 @@ def replay_whole_pdf_reference(
             "reporting/native_format_scientific_pdf_observer.py",
             "reporting/native_tool_process.py",
             "reporting/native_pdf_whole_semantic_references.py",
+            "reporting/native_pdf_crossref_roles.py",
             "reporting/native_pdf_citations.py",
             "reporting/native_pdf_citation_replay.py",
             "reporting/native_scientific_reference_replay.py",
@@ -309,9 +310,11 @@ def replay_whole_pdf_reference(
         _file(original_parser["native_process_artifact"], reader).json_object(),
     )
 
-    CrossrefFilterReaderOperation(
+    crossref = CrossrefFilterReaderOperation(
         operation.source, old_projection["crossref_filter"], reader, scope=scope, run_id=run_id, deadline=deadline
     ).replay()
+    if old_projection["custody_blockers"] != crossref["blockers"]:
+        raise ValueError("whole PDF projection omitted an authenticated Crossref residual")
     host = reader.read(operation.originals[scope].process_relative).json_object()["host_before"]
     verify_pdf_projection_data(
         old_projection,
@@ -418,5 +421,14 @@ def replay_whole_pdf_reference(
         "original_instrumentation_noninterference": noninterference,
         "original_blockers": original["blockers"],
         "semantic_reproduction": semantic_replay,
-        "status": "blocked",
+        "status": (
+            "reproduced"
+            if noninterference is not None
+            and noninterference["status"] == "pass"
+            and current.get("component_status") == original.get("component_status") == "pass"
+            and semantic_replay["status"] == "reproduced"
+            and not semantic_replay["blockers"]
+            and not original["blockers"]
+            else "blocked"
+        ),
     }

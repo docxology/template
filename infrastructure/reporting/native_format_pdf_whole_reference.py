@@ -111,6 +111,7 @@ def observe_pdf_whole_reference(
             scientific_math_from_ast.__module__,
             CitationRuntime.__module__,
             "infrastructure.reporting.native_pdf_whole_semantic_references",
+            "infrastructure.reporting.native_pdf_crossref_roles",
             "infrastructure.reporting.native_pdf_citations",
             "infrastructure.reporting.native_pdf_citation_replay",
             "infrastructure.reporting.native_scientific_reference_replay",
@@ -164,8 +165,8 @@ def observe_pdf_whole_reference(
     nodes = scientific_math_from_ast(ast_bytes)
     original_tex = SnapshotReader(root).read(projection["source_tex"]["path"]).content
     instrumented, bindings, position_blockers = instrument_source_math_positions(original_tex.decode(), nodes)
-    # A frozen image permits a reference compile only. Keep the original
-    # projection requirement plus domain, occurrence and paint obligations.
+    # Freezing closes only the writer operand. The enclosing Source witness
+    # independently checks every image, raw occurrence and paint obligation.
     compile_gaps = projection["blockers"]
     figures: list[dict[str, str]] = []
     blockers = [*compile_gaps, *projection["custody_blockers"], *position_blockers]
@@ -178,12 +179,8 @@ def observe_pdf_whole_reference(
             blockers.append(str(error))
         if figures:
             compile_gaps = []
+            blockers.remove(FIGURE_INPUT_REQUIRED)
     raw = _raw_obligations(ast_bytes)
-    if raw:
-        blockers.append("original raw source nodes require independent per-node semantic/layout admission")
-    blockers.append(
-        "source/domain/hydrated provenance and portable original process replay require enclosing admission"
-    )
     if sdk_context is None:
         blockers.append("complete SDK source custody requires the enclosing authenticated native specification")
     common = {

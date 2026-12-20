@@ -15,6 +15,8 @@ from infrastructure.reporting.native_format_pdf_source import PDFSourceInputs
 from infrastructure.reporting.native_format_pdf_source_witness import inspect_pdf_source_witness
 from infrastructure.reporting.native_format_scientific_pdf_observer import compile_scientific_pdf_assets
 from infrastructure.reporting.native_pdf_whole_controls import compile_whole_pdf_control_requirements
+from infrastructure.reporting.native_pdf_crossref_roles import whole_crossref_labels
+from infrastructure.reporting.native_pdf_whole_diagnostics import hydration_residuals
 from infrastructure.reporting.native_projection_contracts import ProjectionSourceUnsupported
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 from infrastructure.reporting.native_source_external_admission import NativeSourceContext
@@ -47,7 +49,13 @@ def observe_whole_pdf_source_predicates(
     citation, mathematics, semantic_blockers = whole_pdf_semantic_inputs(
         inputs, ast, whole_reference, reader, deadline=deadline
     )
-    plan = compile_pdf_semantic_plan(artifact_id, inputs.sources, ast, citation_reference=citation)
+    plan = compile_pdf_semantic_plan(
+        artifact_id,
+        inputs.sources,
+        ast,
+        citation_reference=citation,
+        crossref_labels=whole_crossref_labels(whole_reference, citation, reader, deadline=deadline),
+    )
     asset_blockers = []
     try:
         assets = compile_scientific_pdf_assets(root, scope, inputs, plan, reader, deadline=deadline)
@@ -68,21 +76,22 @@ def observe_whole_pdf_source_predicates(
     )
     controls = compile_whole_pdf_control_requirements(plan, witness, deadline=deadline)
     remaining(deadline)
+    blockers = [
+        *inputs.blockers,
+        *semantic_blockers,
+        *asset_blockers,
+        *witness["blockers"],
+        *(row["identity"] + ": " + row["unsupported"] for row in controls["controls"] if row["unsupported"]),
+    ]
     return {
-        "schema_version": "template-native-whole-pdf-source-predicates-v2",
+        "schema_version": "template-native-whole-pdf-source-predicates-v3",
         "source_plan": plan.to_dict(),
         "assets": assets,
         "witness": witness,
         "control_requirements": controls,
-        "blockers": [
-            *inputs.blockers,
-            *semantic_blockers,
-            *asset_blockers,
-            *witness["blockers"],
-            *controls["remaining"],
-        ],
+        "blockers": blockers,
         "findings": witness["findings"],
-        "status": "fail" if witness["findings"] else "blocked",
+        "status": "fail" if witness["findings"] else "blocked" if blockers else "pass",
     }
 
 
@@ -157,7 +166,7 @@ def observe_current_whole_pdf_predicates(
         _tool(binding, reader, owner.run_id, name, purpose, arguments)
     directory = leaf / "whole-source-current"
     create_private_native_directory(root, directory)
-    inputs = pdf_source_inputs(root, directory / "source", scope, artifact, reader)
+    inputs = pdf_source_inputs(root, directory / "source", scope, artifact, reader, deadline=deadline)
     old_source = scientific["source"]
     markdown, ast = _file(old_source["markdown"], reader), _file(old_source["ast"], reader)
     parser = _tool(
@@ -175,7 +184,7 @@ def observe_current_whole_pdf_predicates(
     )
     reference = None
     predicates = None
-    blockers = [*hydration["unresolved_edges"], *inputs.blockers]
+    blockers = [*hydration_residuals(hydration), *inputs.blockers]
     if composed is None:
         blockers.append("fresh Current complete Source PDF hydration/composition body remains unresolved")
     elif composed != inputs.content:
@@ -242,6 +251,7 @@ def observe_current_whole_pdf_predicates(
                 assets=predicates["assets"],
                 read_artifact=lambda binding: _file(binding, reader).content,
                 citation_reference=citation,
+                crossref_labels=whole_crossref_labels(reference, citation, reader, deadline=deadline),
                 mathematical_inputs=portable_math,
                 full_source_reference={
                     "pdf": native["pdf"],

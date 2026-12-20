@@ -7,6 +7,40 @@ from typing import Any
 MAX_REFERENCE_BYTES = 250 * 1024 * 1024
 
 
+def _png_rows(data: bytes, colors: int, columns: int, height: int) -> bytes:
+    """Decode admitted 8-bit PNG scanlines with Pillow's native row filters.
+
+    The PDF supplies just the row filter and samples. Construct a minimal
+    in-memory container from the already bounded rows, without interpreting
+    optional chunks, profiles, palettes or external metadata.
+    """
+    from io import BytesIO
+    import struct
+    import zlib
+    from PIL import Image
+
+    def chunk(name: bytes, value: bytes) -> bytes:
+        checksum = zlib.crc32(value, zlib.crc32(name))
+        return struct.pack(">I", len(value)) + name + value + struct.pack(">I", checksum)
+
+    mode, kind = {1: ("L", 0), 3: ("RGB", 2), 4: ("RGBA", 6)}[colors]
+    header = struct.pack(">IIBBBBB", columns, height, 8, kind, 0, 0, 0)
+    with BytesIO() as stream:
+        stream.write(b"\x89PNG\r\n\x1a\n")
+        stream.write(chunk(b"IHDR", header))
+        encoder = zlib.compressobj(0)
+        view = memoryview(data)
+        for start in range(0, len(data), 1 << 20):
+            stream.write(chunk(b"IDAT", encoder.compress(view[start : start + (1 << 20)])))
+        stream.write(chunk(b"IDAT", encoder.flush()))
+        stream.write(chunk(b"IEND", b""))
+        stream.seek(0)
+        with Image.open(stream, formats=["PNG"]) as image:
+            if image.mode != mode or image.size != (columns, height):
+                raise ValueError("native PDF bounded predictor changed the declared image geometry")
+            return image.tobytes()
+
+
 def _bounded_predictor(data: bytes, params: dict[str, Any], limit: int) -> bytes:
     """Reverse supported predictors using byte buffers, with pre-allocation bounds."""
     from pdfminer.pdftypes import resolve1
@@ -30,6 +64,19 @@ def _bounded_predictor(data: bytes, params: dict[str, Any], limit: int) -> bytes
     stride = row_bytes + (0 if pred == 2 else 1)
     if not data or len(data) % stride or (pred == 2 and bits != 8):
         raise ValueError("native Office stream predictor rows are malformed")
+    height = len(data) // stride
+    if height * row_bytes > limit:
+        raise ValueError("native Office predictor exceeds finite decode budget")
+    if bits == 8 and 32_768 <= len(data) and columns * height <= 60_000_000 and colors in (1, 3, 4):
+        if pred == 2:
+            import numpy as np
+
+            # TIFF horizontal differencing resets at every scanline and
+            # accumulates each channel independently modulo 256.
+            rows = np.frombuffer(data, dtype=np.uint8).reshape(height, columns, colors)
+            return np.cumsum(rows, axis=1, dtype=np.uint8).tobytes()
+        if max(data[::stride]) <= 4:
+            return _png_rows(data, colors, columns, height)
     output = bytearray()
     previous = bytearray(row_bytes)
     bpp = max(1, (colors * bits + 7) // 8)

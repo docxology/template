@@ -15,7 +15,7 @@ import time
 from io import BytesIO
 from typing import Any
 
-SCHEMA = "template-native-whole-pdf-control-effect-v1"
+SCHEMA = "template-native-whole-pdf-control-effect-v2"
 _MAX_BYTES = 64 * 1024 * 1024
 _MAX_RASTERS = 256 * 1024 * 1024
 _MAX_PIXELS = 60_000_000
@@ -152,6 +152,7 @@ def inspect_whole_pdf_native_effect(
     mutant_rasters: tuple[bytes, ...],
     control: dict[str, Any],
     *,
+    members: tuple[dict[str, Any], ...] | None = None,
     deadline: float,
 ) -> dict[str, Any]:
     """Observe actual complete native mutation effects, refusing setup/no-op.
@@ -253,7 +254,16 @@ def inspect_whole_pdf_native_effect(
         }
 
     _budget(deadline)
-    mutation = _control(control)
+    selected = members if members is not None else (control,)
+    if not selected or (members is not None and [member["identity"] for member in selected] != control["members"]):
+        raise ValueError("whole PDF mutation omitted a Source-selected control")
+    mutations = {_control(member) for member in selected}
+    if len(mutations) != 1:
+        raise ValueError("whole PDF native mutation mixed distinct control roles")
+    mutation = mutations.pop()
+    paint = (
+        [target for member in selected for target in member["target"]] if mutation == "occurrence-white-paint" else []
+    )
     if any(type(raw) is not bytes or not raw or len(raw) > _MAX_BYTES for raw in (original_pdf, mutant_pdf)):
         raise ValueError("whole PDF native effect requires two bounded nonempty exact PDF byte strings")
     if (
@@ -276,9 +286,14 @@ def inspect_whole_pdf_native_effect(
     pages: list[dict[str, Any]] = []
     targets: list[dict[str, Any]] = []
     total_objects = total_operations = 0
+    # PDFMiner's default reading-order heap breaks equal box-distance
+    # ties using process-local object addresses. Tables often have many
+    # exactly equal gaps. Order their same glyphs, lines and boxes by
+    # geometry, then independently require the original text program order.
+    layout = {"boxes_flow": None}
     with (
-        pdfplumber.open(BytesIO(original_pdf), laparams={}) as original,
-        pdfplumber.open(BytesIO(mutant_pdf), laparams={}) as mutant,
+        pdfplumber.open(BytesIO(original_pdf), laparams=layout) as original,
+        pdfplumber.open(BytesIO(mutant_pdf), laparams=layout) as mutant,
     ):
         count = len(original.pages)
         if not 1 <= count <= 500 or any(
@@ -286,12 +301,12 @@ def inspect_whole_pdf_native_effect(
             for size in (len(mutant.pages), len(original_reader.pages), len(mutant_reader.pages), len(original_rasters))
         ):
             raise ValueError("whole PDF native effect omitted an actual original or mutant page")
-        selected_page = control["target"]["page"] if mutation == "page-rotation" else None
-        if selected_page is not None and not 1 <= selected_page <= count:
+        selected_pages = {member["target"]["page"] for member in selected} if mutation == "page-rotation" else set()
+        if any(not 1 <= number <= count for number in selected_pages):
             raise ValueError("whole PDF native rotation target is outside the complete page roster")
         by_page: dict[int, list[tuple[int, tuple[float, float, float, float]]]] = {}
         if mutation == "occurrence-white-paint":
-            for ordinal, target in enumerate(control["target"], 1):
+            for ordinal, target in enumerate(paint, 1):
                 _budget(deadline)
                 if (
                     type(target) is not dict
@@ -310,7 +325,7 @@ def inspect_whole_pdf_native_effect(
             ):
                 if _number(parsed.user_unit) != 1 or parsed.rotation % 360 != native.rotation:
                     raise ValueError("whole PDF native page parsers disagree on original rotation or physical units")
-            expected_rotation = (page.rotation + (180 if number == selected_page else 0)) % 360
+            expected_rotation = (page.rotation + (180 if number in selected_pages else 0)) % 360
             if changed.rotation != expected_rotation or {k: v for k, v in geometry.items() if k != "rotation"} != {
                 k: v for k, v in changed_geometry.items() if k != "rotation"
             }:
@@ -325,7 +340,7 @@ def inspect_whole_pdf_native_effect(
             total_operations += original_program[1] + mutant_program[1]
             if max(total_objects, total_operations) > _MAX_OBJECTS:
                 raise ValueError("whole PDF native complete text census exceeds its aggregate finite bound")
-            if original_counts != mutant_counts or number != selected_page and original_census != mutant_census:
+            if original_counts != mutant_counts or number not in selected_pages and original_census != mutant_census:
                 raise ValueError("whole PDF native mutation removed or changed original glyph/text census or geometry")
             with (
                 Image.open(BytesIO(original_rasters[number - 1])) as original_image,
@@ -362,10 +377,11 @@ def inspect_whole_pdf_native_effect(
                             ImageChops.lighter(red_green, blue) as mask,
                         ):
                             changed_count = mask.width * mask.height - mask.histogram()[0]
-                            if (number == selected_page or number in by_page) and not changed_count:
+                            if (number in selected_pages or number in by_page) and not changed_count:
                                 raise ValueError("whole PDF native target page changed no actual decoded pixels")
-                            if number != selected_page and number not in by_page and changed_count:
+                            if number not in selected_pages and number not in by_page and changed_count:
                                 raise ValueError("whole PDF native mutation changed an unselected original page")
+                            regions = []
                             for ordinal, box in by_page.get(number, []):
                                 _budget(deadline)
                                 x0, top, x1, bottom = box
@@ -385,6 +401,7 @@ def inspect_whole_pdf_native_effect(
                                 )
                                 if roi[0] >= roi[2] or roi[1] >= roi[3]:
                                     raise ValueError("whole PDF native occurrence target has no actual raster region")
+                                regions.append(roi)
                                 with mask.crop(roi) as region:
                                     target_changed = region.width * region.height - region.histogram()[0]
                                 if not target_changed:
@@ -398,6 +415,11 @@ def inspect_whole_pdf_native_effect(
                                         "changed_pixels": target_changed,
                                     }
                                 )
+                            if regions:
+                                for roi in regions:
+                                    mask.paste(0, roi)
+                                if mask.getbbox() is not None:
+                                    raise ValueError("whole PDF paint changed pixels outside its selected targets")
                     pages.append(
                         {
                             "page": number,
@@ -420,14 +442,14 @@ def inspect_whole_pdf_native_effect(
             page.close()
             changed.close()
     targets.sort(key=lambda row: row["target_ordinal"])
-    if mutation == "occurrence-white-paint" and len(targets) != len(control["target"]):
+    if mutation == "occurrence-white-paint" and len(targets) != len(paint):
         raise ValueError("whole PDF native effect omitted an admitted Source occurrence target")
     _budget(deadline)
     return {
         "schema_version": SCHEMA,
         "control_identity": control["identity"],
-        "source_category": control["source_category"],
-        "source_identity": control["source_identity"],
+        "source_category": control.get("source_category"),
+        "source_identity": control.get("source_identity"),
         "control_digest": _digest(control),
         "mutation": mutation,
         "original_pdf_sha256": hashlib.sha256(original_pdf).hexdigest(),

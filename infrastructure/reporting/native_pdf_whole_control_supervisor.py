@@ -22,7 +22,9 @@ from infrastructure.reporting.native_format_acceptance_contracts import (
     create_private_native_directory,
     native_artifact_contract,
 )
+from infrastructure.reporting.native_pdf_whole_batches import batch_members, batch_outcomes
 from infrastructure.reporting.native_pdf_whole_control_run import observe_whole_pdf_control_baseline
+from infrastructure.reporting.native_pdf_whole_diagnostics import pdf_status, writer_controls
 from infrastructure.reporting.native_print_child_custody import (
     WHOLE_PDF_CHILD_SCHEMA,
     WHOLE_PDF_WORKER,
@@ -32,12 +34,7 @@ from infrastructure.reporting.native_source_provider_bootstrap import format_sel
 from infrastructure.reporting.native_tool_producer import current_native_producer_operation
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
-SUITE_SCHEMA = "template-source-owned-whole-pdf-control-suite-v1"
-SUITE_REMAINING = (
-    "independent Source scientific value/registry/domain truth",
-    "whole Source renderer-stage and official native runtime/archive/library admission",
-    "every explicitly unsupported PDF writer/Source occurrence control",
-)
+SUITE_SCHEMA = "template-source-owned-whole-pdf-control-suite-v2"
 # No per-control phase extends the original caller clock or starves its own suite.
 #
 # One whole-PDF control phase was truncated at 600.7 s in the hosted native
@@ -65,6 +62,7 @@ def _child(
     pipeline_run_id: str,
     plan_digest: str,
     requirements: dict[str, Any],
+    baseline_artifact: dict[str, str],
     control: dict[str, Any],
     interpreter: Path,
     reader: SnapshotReader,
@@ -105,6 +103,7 @@ def _child(
         "pipeline_run_id": pipeline_run_id,
         "plan_digest": plan_digest,
         "requirements_digest": requirements["content_digest"],
+        "baseline_artifact": baseline_artifact,
     }
     spec = write_json(root, leaf / "specification.json", specification)
     hook = source.current_source_reader.read("infrastructure/core/bytecode_audit.py").content
@@ -170,7 +169,14 @@ def _child(
     context = WholePDFControlReaderOperation(source, reader, [item], scope=scope, run_id=run_id, deadline=deadline)
     context.child(item, reader)
     actual = observed.json_object()
-    if actual["selected_control"] != control or actual["oracle_exit_code"] != expected:
+    if (
+        actual["selected_control"] != control
+        or actual["baseline_artifact"] != baseline_artifact
+        or actual["outcomes"]
+        != batch_outcomes(batch_members(requirements, control), actual["native_effect"], actual["every_page_parity"])
+        or type(actual["oracle_exit_code"]) is not int
+        or actual["oracle_exit_code"] != expected
+    ):
         raise ValueError("whole PDF original child changed the exact Source-selected control/outcome")
     owner.verify(reader, run_id=run_id, deadline=deadline)
     return item
@@ -209,15 +215,8 @@ def supervise_whole_pdf_source_controls(
     rows = []
     for ordinal, artifact in enumerate(artifacts):
         remaining(deadline)
-        row: dict[str, Any] = {
-            "id": artifact.id,
-            "format": artifact.format,
-            "path": artifact.path,
-            "role": "unsupported-writer",
-            "requirements": None,
-            "children": [],
-            "unsupported": [artifact.id + ": complete original/current Source-writer reference is unimplemented"],
-        }
+        identity = {"id": artifact.id, "format": artifact.format, "path": artifact.path}
+        row = writer_controls(scope, identity)
         if artifact.id == "manuscript:pdf":
             leaf = directory / f"artifact-{ordinal:04d}"
             create_private_native_directory(root, leaf)
@@ -235,12 +234,17 @@ def supervise_whole_pdf_source_controls(
                 run_id=run_id,
             )
             requirements = baseline["source_predicates"]["control_requirements"]
-            row.update({"role": "whole-manuscript-source-controls", "requirements": requirements, "unsupported": []})
-            for control_ordinal, control in enumerate(requirements["controls"]):
+            binding = write_json(root, leaf / "baseline.json", baseline)
+            row.update(
+                {
+                    "role": "whole-manuscript-source-controls",
+                    "requirements": requirements,
+                    "baseline_artifact": binding,
+                    "unsupported": [entry for entry in requirements["controls"] if entry["unsupported"] is not None],
+                }
+            )
+            for control_ordinal, control in enumerate(requirements["batches"]):
                 remaining(deadline)
-                if control["unsupported"] is not None:
-                    row["unsupported"].append(control)
-                    continue
                 row["children"].append(
                     _child(
                         root,
@@ -251,6 +255,7 @@ def supervise_whole_pdf_source_controls(
                         pipeline_run_id,
                         plan_digest,
                         requirements,
+                        binding,
                         control,
                         interpreter,
                         reader,
@@ -269,7 +274,8 @@ def supervise_whole_pdf_source_controls(
         "plan_digest": plan_digest,
         "ordered_pdf_contract": [{"id": row.id, "format": row.format, "path": row.path} for row in artifacts],
         "artifacts": rows,
-        "remaining": list(SUITE_REMAINING),
+        "remaining": [],
+        "status": pdf_status(rows, []),
     }
     result = write_json(root, directory / "control-suite.json", suite)
     owner.verify(reader, run_id=run_id, deadline=deadline)

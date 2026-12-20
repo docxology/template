@@ -7,6 +7,7 @@ Current. These records and byte adapters are DATA; they never create an owner.
 from __future__ import annotations
 
 import hashlib
+import re
 import time
 from dataclasses import asdict
 from pathlib import Path
@@ -58,6 +59,14 @@ def source_crossref_keys(ast: bytes, *, deadline: float) -> tuple[str, ...]:
     """
     document = strict_ast(ast)
     keys: list[str] = []
+    known: set[str] = set()
+
+    def declare(identity: str) -> None:
+        if identity in known:
+            raise ValueError("whole PDF declared Source Crossref identity repeats")
+        known.add(identity)
+        keys.append(identity)
+
     count = 0
     roles = {"Header": "sec:", "Image": "fig:", "Figure": "fig:", "Table": "tbl:", "CodeBlock": "lst:", "Span": "eq:"}
 
@@ -80,9 +89,35 @@ def source_crossref_keys(ast: bytes, *, deadline: float) -> tuple[str, ...]:
                     raise ValueError("whole PDF declared Source attribute is malformed")
                 identity = attribute[0]
                 if identity.startswith(roles[kind]):
-                    if identity in keys:
-                        raise ValueError("whole PDF declared Source Crossref identity repeats")
-                    keys.append(identity)
+                    declare(identity)
+            if kind in {"Para", "Plain"} and isinstance(content, list):
+                # Pandoc preserves the writer's display-equation label as
+                # a distinct Str. A lookalike in ordinary prose or code
+                # never declares a Source cross-reference.
+                display = False
+                for index, item in enumerate(content):
+                    if index % 1024 == 0:
+                        remaining(deadline)
+                    if not isinstance(item, dict):
+                        display = False
+                        continue
+                    tag, body = item.get("t"), item.get("c")
+                    if tag in {"Space", "SoftBreak", "LineBreak"}:
+                        continue
+                    if display and tag == "Str" and isinstance(body, str):
+                        label = re.fullmatch(r"\{#(eq:[A-Za-z0-9_.:-]+)\}", body)
+                        if label:
+                            declare(label[1])
+                    display = (
+                        tag == "Math" and isinstance(body, list) and len(body) == 2 and body[0] == {"t": "DisplayMath"}
+                    )
+            if kind == "RawBlock" and isinstance(content, list) and len(content) == 2:
+                from infrastructure.reporting.native_format_pdf_layout_roles import raw_visible_content
+
+                if all(isinstance(value, str) for value in content) and raw_visible_content(*content):
+                    table = re.search(r"\\label\{(tbl:[\w.:-]+)\}\n\\end\{table\}\s*$", content[1])
+                    if table:
+                        declare(table[1])
             if kind in {"Code", "CodeBlock", "RawInline", "RawBlock"}:
                 return
             for child in value.values():

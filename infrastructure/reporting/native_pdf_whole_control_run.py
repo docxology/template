@@ -19,17 +19,17 @@ from infrastructure.reporting.native_format_acceptance_contracts import (
     native_artifact_contract,
 )
 from infrastructure.reporting.native_format_acceptance_evidence import _file
-from infrastructure.reporting.native_format_pdf_reference_parity import inspect_pdf_reference_parity
 from infrastructure.reporting.native_format_pdf_source import observe_pdf_source, pdf_source_inputs
 from infrastructure.reporting.native_format_pdf_whole_reference import observe_pdf_whole_reference
 from infrastructure.reporting.native_hydration_reconstruction import observe_native_pdf_recomposition
+from infrastructure.reporting.native_pdf_whole_batches import batch_members, batch_outcomes
 from infrastructure.reporting.native_pdf_whole_control_effect import inspect_whole_pdf_native_effect
 from infrastructure.reporting.native_pdf_whole_controls import mutate_whole_pdf_native
 from infrastructure.reporting.native_pdf_whole_source_witness import observe_whole_pdf_source_predicates
 from infrastructure.reporting.native_tool_producer import current_native_producer_operation
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
-SCHEMA = "template-native-whole-pdf-control-observation-v1"
+SCHEMA = "template-native-whole-pdf-control-observation-v2"
 
 
 def raster_bytes(raster: dict[str, Any], reader: SnapshotReader) -> tuple[bytes, ...]:
@@ -68,7 +68,7 @@ def observe_whole_pdf_control_baseline(
     hydration, pdf_body = observe_native_pdf_recomposition(
         owner.source, scope, pipeline_run_id, plan_digest, reader, deadline=deadline
     )
-    inputs = pdf_source_inputs(root, directory / "whole-source", scope, artifact, reader)
+    inputs = pdf_source_inputs(root, directory / "whole-source", scope, artifact, reader, deadline=deadline)
     if pdf_body is None or inputs.content != pdf_body:
         raise ValueError("whole PDF control lacks independently reconstructed complete PDF hydration bytes")
     _, source = observe_pdf_source(
@@ -105,9 +105,6 @@ def observe_whole_pdf_control_baseline(
         ordinal=0,
     )
     rasters = raster_bytes(native, reader)
-    parity = inspect_pdf_reference_parity(
-        original.content, reference_pdf, rasters, reference_rasters, deadline=deadline
-    )
     predicates = observe_whole_pdf_source_predicates(
         root,
         scope,
@@ -119,12 +116,16 @@ def observe_whole_pdf_control_baseline(
         reader,
         reference_pdf=reference_pdf,
         reference_rasters=reference_rasters,
+        whole_reference=reference,
         deadline=deadline,
     )
+    parity = predicates["witness"]["whole_page_parity"]
     if parity["findings"] or predicates["findings"]:
         raise ValueError("whole PDF control original positive baseline has real Source/native findings")
     owner.verify(reader, run_id=run_id, deadline=deadline)
     return {
+        "scope": scope,
+        "run_id": run_id,
         "artifact": {"id": artifact.id, "format": artifact.format, "path": artifact.path},
         "declared_formats": list(formats),
         "pdf": {"path": original.relative, "sha256": original.sha256},
@@ -143,6 +144,7 @@ def run_whole_pdf_native_control(
     directory: Path,
     scope: str,
     baseline: dict[str, Any],
+    baseline_artifact: dict[str, str],
     name: str,
     reader: SnapshotReader,
     *,
@@ -160,10 +162,11 @@ def run_whole_pdf_native_control(
         raise ValueError("whole PDF mutation lacks its genuine current Source/tool owner")
     owner.verify(reader, run_id=run_id, deadline=deadline)
     requirements = baseline["source_predicates"]["control_requirements"]
-    selected = [row for row in requirements["controls"] if row["identity"] == name]
-    if len(selected) != 1 or selected[0]["unsupported"] is not None:
-        raise ValueError("whole PDF original control is absent or explicitly unsupported")
+    selected = [row for row in requirements["batches"] if row["identity"] == name]
+    if len(selected) != 1:
+        raise ValueError("whole PDF original batch is absent or ambiguous")
     control = selected[0]
+    members = batch_members(requirements, control)
     original = _file(baseline["pdf"], reader)
     changed = mutate_whole_pdf_native(original.content, requirements, name, deadline=deadline)
     create_private_native_directory(root, directory)
@@ -182,9 +185,10 @@ def run_whole_pdf_native_control(
     )
     old_rasters, new_rasters = raster_bytes(baseline["native_raster"], reader), raster_bytes(raster, reader)
     effect = inspect_whole_pdf_native_effect(
-        original.content, mutant.content, old_rasters, new_rasters, control, deadline=deadline
+        original.content, mutant.content, old_rasters, new_rasters, control, members=members, deadline=deadline
     )
-    reference = _file(baseline["reference"], reader).json_object()["references"]["uninstrumented"]
+    whole = _file(baseline["reference"], reader).json_object()
+    reference = whole["references"]["uninstrumented"]
     reference_pdf = _file(reference["pdf"], reader).content
     reference_rasters = tuple(_file(binding, reader).content for binding in reference["rasters"])
     artifact_id = baseline["artifact"]["id"]
@@ -192,11 +196,8 @@ def run_whole_pdf_native_control(
     artifacts = tuple(row for row in artifacts if row.id == artifact_id and row.format == "pdf")
     if len(artifacts) != 1:
         raise ValueError("whole PDF mutation no longer belongs to the complete Source PDF contract")
-    inputs = pdf_source_inputs(root, directory / "source", scope, artifacts[0], reader)
+    inputs = pdf_source_inputs(root, directory / "source", scope, artifacts[0], reader, deadline=deadline)
     ast = _file(baseline["source"]["ast"], reader).content
-    parity = inspect_pdf_reference_parity(
-        mutant.content, reference_pdf, new_rasters, reference_rasters, deadline=deadline
-    )
     predicates = observe_whole_pdf_source_predicates(
         root,
         scope,
@@ -208,8 +209,11 @@ def run_whole_pdf_native_control(
         reader,
         reference_pdf=reference_pdf,
         reference_rasters=reference_rasters,
+        whole_reference=whole,
         deadline=deadline,
     )
+    parity = predicates["witness"]["whole_page_parity"]
+    outcomes = batch_outcomes(members, effect, parity)
     codes = {row["code"] for row in [*parity["findings"], *predicates["findings"]]}
     intended = control["intended_diagnostic"]
     if (intended is None and codes) or (intended is not None and intended not in codes):
@@ -221,7 +225,8 @@ def run_whole_pdf_native_control(
         "scope": scope,
         "run_id": run_id,
         "name": name,
-        "baseline": baseline,
+        "baseline_artifact": baseline_artifact,
+        "outcomes": outcomes,
         "selected_control": control,
         "mutant": {"pdf": {"path": mutant.relative, "sha256": mutant.sha256}, "native_raster": raster},
         "native_effect": effect,

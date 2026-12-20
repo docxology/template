@@ -255,7 +255,7 @@ def observe_scientific_pdf_source(
         deadline=deadline,
         run_id=run_id,
     )
-    inputs = pdf_source_inputs(root, directory, scope, artifact, reader)
+    inputs = pdf_source_inputs(root, directory, scope, artifact, reader, deadline=deadline)
     ast = reader.read(source["ast"]["path"])
     plan = compile_pdf_semantic_plan(artifact.id, inputs.sources, ast.content)
     assets = None
@@ -326,7 +326,7 @@ def replay_scientific_pdf_source(
     originals = _original_sources(root, scope, reader, reference, deadline=deadline)
     if raw["original_source_inputs"] != originals:
         raise ValueError("scientific PDF original immutable source input census differs")
-    inputs = pdf_source_inputs(root, directory / "independent-source", scope, artifact, reader)
+    inputs = pdf_source_inputs(root, directory / "independent-source", scope, artifact, reader, deadline=deadline)
     source = raw["source"]
     if (
         set(source)

@@ -767,6 +767,12 @@ def collect_artifact_axis_facts(
     current_observer: dict[str, Any] | None,
 ) -> dict[str, tuple[str, ...]]:
     """Conjoin actual independent readback and real Current fields, per Source axis."""
+    from infrastructure.reporting.native_pdf_whole_diagnostics import (
+        check_pdf_source_join,
+        manuscript_control_residuals,
+        pdf_writer_suite,
+    )
+
     observer = _source_observer(report)
     observations = report["observations"]
     pdf = _pdf_row(None if whole_pdf is None else whole_pdf[0], artifact) if artifact.format == "pdf" else {}
@@ -825,24 +831,20 @@ def collect_artifact_axis_facts(
             else:
                 pdf_axes = _pdf(pdf) if phase_index == 0 else _pdf_current(actual)
                 scientific = _object(actual.get("scientific_pdf_source"))
-                fresh_pdf = _object(_object(actual.get("current_whole_pdf")).get("source_predicates"))
-                if phase_index == 1 and fresh_pdf:
-                    scientific = {"semantic_plan": fresh_pdf.get("source_plan"), "witness": fresh_pdf.get("witness")}
-                if scientific:
-                    witness = (
-                        report.get("scientific_source_witness")
-                        if phase_index == 0 and current_observer is not None
-                        else scientific.get("witness")
-                    )
-                    if witness is None:
-                        witness = scientific.get("witness")
-                    source_reasons = _pdf_witness(
-                        witness,
-                        scientific.get("semantic_plan"),
-                        "PDF actual independent Source semantic witness",
-                    )
-                    pdf_axes = tuple((*reasons, *source_reasons) for reasons in pdf_axes)
-                values.append(pdf_axes)
+                predicates = _object(
+                    pdf.get("source_predicates")
+                    if phase_index == 0
+                    else _object(actual.get("current_whole_pdf")).get("source_predicates")
+                )
+                preliminary = (
+                    report.get("scientific_source_witness")
+                    if phase_index == 0 and current_observer is not None
+                    else scientific.get("witness")
+                )
+                source_reasons = check_pdf_source_join(
+                    scientific, _object(preliminary or scientific.get("witness")), predicates
+                )
+                values.append(tuple((*reasons, *source_reasons) for reasons in pdf_axes))
         elif artifact.format == "pptx":
             pitch_reasons = _pitch_native(artifact, actual, components)
             values.append((pitch_reasons, pitch_reasons))
@@ -851,6 +853,25 @@ def collect_artifact_axis_facts(
             values.append((print_reasons, print_reasons))
     for index, axis in enumerate(AXES[artifact.format]):
         result[axis] = tuple(dict.fromkeys(reason for rows in values for reason in rows[index]))
+    if artifact.format == "pdf":
+        if whole_pdf is None:
+            residuals = ("PDF complete native Source controls and reference are unavailable",)
+        else:
+            control_row = _pdf_row(whole_pdf[1], artifact)
+            dedicated = pdf_writer_suite(spec.scope, artifact.id)
+            if dedicated is not None:
+                if pdf.get("role") != dedicated or control_row.get("role") != dedicated:
+                    raise ValueError("whole PDF dedicated Source writer changed its suite")
+                residuals = _suite(spec, controls, dedicated, current_observer is not None)
+            elif artifact.id == "manuscript:pdf":
+                residuals = manuscript_control_residuals(
+                    _object(pdf.get("source_predicates")), control_row, current=current_observer is not None
+                )
+            else:
+                residuals = (artifact.id + ": complete independent PDF writer controls are unavailable",)
+            residuals += tuple(pdf["blockers"]) + tuple(whole_pdf[0]["remaining"]) + tuple(whole_pdf[1]["remaining"])
+        for axis in AXES["pdf"]:
+            result[axis] = tuple(dict.fromkeys((*result[axis], *residuals)))
     if artifact.id.endswith((":slides", ":reveal")):
         for index, axis in enumerate(SLIDE_AXES):
             result[axis] = tuple(

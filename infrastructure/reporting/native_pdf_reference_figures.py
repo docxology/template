@@ -21,7 +21,7 @@ from PIL import Image
 # Do not resolve TeX operands against the host, follow absolute paths or search
 # for a similarly named image. Both real reference writers use the same sibling.
 _GRAPHIC = re.compile(
-    r"\\includegraphics(?:\[(?:[^\[\]\\%]|\\(?:linewidth|textheight|textwidth|[_%&])){1,4096}\])?\{\.\./figures/([A-Za-z0-9][A-Za-z0-9_-]{0,180}\.png)\}"
+    r"\\includegraphics(?:\[(?:[^\[\]\\%]|\\(?:linewidth|textheight|textwidth|[_%&])){1,4096}\])?\{\.\./figures/((?:mermaid_inline/)?[A-Za-z0-9][A-Za-z0-9_-]{0,180}\.png)\}"
 )
 
 
@@ -84,6 +84,8 @@ def freeze_pdf_reference_figures(
         raise ValueError("whole PDF source figure inputs changed during selection")
     folder = directory / "figures"
     create_private_native_directory(root, folder)
+    if any(name.startswith("mermaid_inline/") for name in staged):
+        create_private_native_directory(root, folder / "mermaid_inline")
     for name, data in staged.items():
         remaining(deadline)
         atomic_write_bytes_confined(root, folder / name, data, mode=0o600)
@@ -124,6 +126,8 @@ def verify_pdf_reference_figures(
         body = reader.read((relative / "figures" / name).as_posix())
         if body.sha256 != digest:
             raise ValueError("whole PDF retained private image differs from the Source selection")
-        expected.append({"name": name, "path": str(folder / name), "sha256": digest, "bytes": len(body.content)})
+        expected.append(
+            {"name": Path(name).name, "path": str(folder / name), "sha256": digest, "bytes": len(body.content)}
+        )
     if actual != expected:
         raise ValueError("whole PDF tool did not read the exact frozen Source figures")
