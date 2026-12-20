@@ -17,6 +17,7 @@ from pathlib import Path
 
 from infrastructure.core.files.secure_write import atomic_write_bytes_confined
 from infrastructure.core.implementation_custody import source_file_bytes
+from infrastructure.reporting._native_hosted_launch import validate_reader_cell_options
 from infrastructure.reporting.native_installed_invocation import (
     NativeInstalledInvocationFailure,
     capture_prepared_sdk,
@@ -64,8 +65,8 @@ def native_preparation_scopes(mode: str, source: Path, cell: str | None = None) 
     `native_installed_preparation.py:420` after 8m51s, before the bounded work
     began. `--matrix-cell` sharded the scope but not the closure.
 
-    The reader and handoff roles stay whole because they bind every cell's
-    original transport, and the diagnostic preflight keeps its own narrow scope.
+    Every reader, including a single Current check, and the handoff prepare
+    the complete provider set. Diagnostic preflight keeps its own narrow scope.
     """
     if mode == "preflight":
         from infrastructure.reporting.native_installed_preflight import preflight_provider_scopes
@@ -110,10 +111,20 @@ def _add_source_selection_arguments(parser: argparse.ArgumentParser) -> None:
 
 def _add_cell_selection_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--matrix-cell", help="run one declared public exemplar in original mode")
+    parser.add_argument("--reader-cell", help="verify Current for one declared exemplar without staging acceptance")
     parser.add_argument("--native-cell-union", action="store_true", help="read every genuine native matrix cell")
 
 
 def _selected_cell_scope(parser: argparse.ArgumentParser, args: argparse.Namespace) -> str | None:
+    if args.reader_cell is not None:
+        if args.mode != "reader":
+            parser.error("--reader-cell requires --mode reader")
+        try:
+            native_cell_scope(args.reader_cell)
+        except ValueError as error:
+            parser.error(str(error))
+        # Select only the Current check. Keep the complete provider preparation.
+        return None
     if args.native_cell_union and (args.mode not in {"reader", "handoff"} or args.matrix_cell is not None):
         parser.error("native cell union is exclusive to the complete reader or handoff")
     if args.matrix_cell is None:
@@ -140,7 +151,7 @@ def _print_preparation_scopes(argv: list[str]) -> int:
     predicate: Root alone pins different versions of four packages, so a cell
     whose own lock diverges cannot install offline from a Root-only warm.
     """
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     _add_source_selection_arguments(parser)
     _add_cell_selection_arguments(parser)
     parser.add_argument("--print-preparation-scopes", action="store_true", required=True)
@@ -155,13 +166,17 @@ def _print_preparation_scopes(argv: list[str]) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     # Warming runs before custody, so the scope report is deliberately a separate
     # parser: it needs neither a mirror, a scratch destination nor any nomination,
     # and it must not acquire either. Offline cache warming asks this instead of
     # re-deriving the preparation selection in shell.
     if argv is None:
         argv = sys.argv[1:]
+    try:
+        validate_reader_cell_options(argv)
+    except ValueError as error:
+        parser.error(str(error))
     if "--print-preparation-scopes" in argv:
         return _print_preparation_scopes(argv)
     _add_source_selection_arguments(parser)
@@ -210,9 +225,6 @@ def main(argv: list[str] | None = None) -> int:
             f"diagnostic preflight requires an explicit timeout at most {PREFLIGHT_MAX_OPERATION_SECONDS} seconds"
         )
     cell_scope = _selected_cell_scope(parser, args)
-    if args.print_preparation_scopes:
-        # Argparse can recognize an abbreviated option after full parsing.
-        return _print_preparation_scopes(argv)
     deadline = started + args.timeout
 
     # The inner owner must return and retain its receipts inside the outer
@@ -386,6 +398,8 @@ def main(argv: list[str] | None = None) -> int:
                 )
             if args.native_cell_union:
                 arguments += ("--native-cell-union",)
+            if args.reader_cell is not None:
+                arguments += ("--reader-cell", args.reader_cell)
             if args.stage_bundle:
                 arguments += ("--stage-bundle",)
             role = NATIVE_READER_MODULE
@@ -408,6 +422,21 @@ def main(argv: list[str] | None = None) -> int:
             pdfium_sources=pdfium_sources,
             environment=env,
         )
+        if args.reader_cell is not None:
+            # Only a verified process result and installed Code can seal this cell.
+            from infrastructure.reporting.native_reader_matrix import seal_reader_cell
+
+            seal_reader_cell(
+                mirror,
+                cell=args.reader_cell,
+                repository=args.repository,
+                run_id=args.run_id,
+                revision=args.source_commit,
+                source_identity=args.source_identity,
+                implementation=raw,
+                result=result,
+                deadline=deadline,
+            )
         record = {
             "mode": args.mode,
             "original_started_monotonic": started,
@@ -420,21 +449,20 @@ def main(argv: list[str] | None = None) -> int:
             "source_identity": args.source_identity,
             "matrix_cell": args.matrix_cell,
             "matrix_cell_scope": cell_scope,
+            "reader_cell": args.reader_cell,
             "actual_original_result": result,
             "native_transport": str(mirror / native_cell_directories(args.matrix_cell)[1])
             if args.mode == "original"
             else None,
         }
         if args.mode in {"original", "reader"}:
-            sys.stdout.write(
-                "transport_directory="
-                + str(
-                    mirror / native_cell_directories(args.matrix_cell)[1]
-                    if args.mode == "original"
-                    else mirror / "output/readiness/candidate-transport"
-                )
-                + "\n"
-            )
+            if args.mode == "original":
+                transport = mirror / native_cell_directories(args.matrix_cell)[1]
+            elif args.reader_cell is not None:
+                transport = mirror / "output/readiness/reader-cell-transport"
+            else:
+                transport = mirror / "output/readiness/candidate-transport"
+            sys.stdout.write(f"transport_directory={transport}\n")
         atomic_write_bytes_confined(
             scratch,
             scratch / "completed-installed-launch.json",
@@ -457,6 +485,7 @@ def main(argv: list[str] | None = None) -> int:
                             "mode": args.mode,
                             "matrix_cell": args.matrix_cell,
                             "matrix_cell_scope": cell_scope,
+                            "reader_cell": args.reader_cell,
                             "actual_original_result": error.result,
                             "refused_because": f"{type(error).__name__}: {error}",
                             "original_deadline_monotonic": deadline,
