@@ -186,7 +186,11 @@ is rewritten or promoted by this guidance.
 
 For a quick check of Chrome on a long page, dispatch the full profile with
 `diagnostic` set to `browser`. It checks both CSS viewport widths, per-node
-font use, inline word boundaries and signed text in the screenshot. It also
+font use, inline word boundaries and signed text in the screenshot. Separate
+inline and display probes measure the writer's math styles. An independent
+page typesets the original TeX with pinned local MathJax and NewCM assets.
+The reader checks the ordered glyphs, their positions and the visible ink.
+The diagnostic changes a minus to a plus in both prose and math. It also
 exercises the pinned Mermaid adapter on a standalone diagram and the PDF,
 web and portable editions of an inline diagram. Each writer must reject an
 altered PNG. The job publishes no acceptance artifacts. A single-example diagnostic still
@@ -198,6 +202,19 @@ citation keys alongside the expanded citation, the global section numbers
 and the index-only table of contents. The reader verifies local file links
 against the original file bytes and the repository in `CITATION.cff`.
 The off-screen skip link has its own keyboard and destination checks.
+
+For an analysis figure, start with the
+[project writer and its inputs](../../infrastructure/reporting/native_figure_production.py).
+The [execution reader](../../infrastructure/reporting/native_execution_lineage.py)
+checks successful process exits, the order of reads and completed writes,
+and the retained bytes. For example, the Storybook contact sheet must consume
+each rendered page in the order declared by the story. Literature charts
+use the committed corpus and the offline knowledge files. A run using those
+files cannot claim to have performed a fresh knowledge extraction.
+The [selection check](../../infrastructure/reporting/native_oracle_selected_lineage.py)
+then joins the exact output to each occurrence in the selected native format.
+
+When adding a new writer, follow these steps.
 
 1. Derive each expected artifact, occurrence and negative control from admitted
    source inputs in the oracle specification. Keep ordering and multiplicity.

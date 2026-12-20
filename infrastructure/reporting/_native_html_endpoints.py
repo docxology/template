@@ -7,6 +7,8 @@ from typing import Any
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.project.public_reference_git import remaining
+from infrastructure.reporting.native_format_semantic_equations import NumberedDisplay
+from infrastructure.reporting.native_html_math_ordinals import math_ordinals, numbered_role
 from infrastructure.reporting.native_tool_producer import NativeProducerOperation, current_native_producer_operation
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
@@ -134,7 +136,11 @@ def _visible_text(node: dict[str, Any]) -> str | None:
 
 
 def _paired_roles(
-    original: bytes, projected: bytes, occurrences: list[dict[str, Any]]
+    original: bytes,
+    projected: bytes,
+    occurrences: list[dict[str, Any]],
+    *,
+    equations: dict[str, NumberedDisplay] | None = None,
 ) -> list[list[tuple[dict[str, Any], dict[str, Any]]]]:
     """Pair two independently annotated parses by anchor and structural order.
 
@@ -180,6 +186,9 @@ def _paired_roles(
                 or _visible_text(original_node) != _visible_text(projected_node)
                 or a["kind"] in {"Math", "RawInline", "RawBlock"}
                 and original_node != projected_node
+                and not (
+                    a["kind"] == "Math" and equations and numbered_role(left, right, src_path, dst_path, equations)
+                )
                 or forward.setdefault(src_path, dst_path) != dst_path
                 or reverse.setdefault(dst_path, src_path) != src_path
             ):
@@ -235,16 +244,25 @@ def html_endpoint_rows(
         raise ValueError("HTML endpoints require their actual own pre-transform Source AST identity")
     projected = _projected_page(observer, source, reader)
     resolved = strict_ast(projected)
-    paired = _paired_roles(ast, projected, occurrences)
+    survival = observer["semantic_source"]["body"]["original_source"]["survival"]
+    equations = survival.get("numbered_displays", {})
+    paired = _paired_roles(ast, projected, occurrences, equations=equations)
     outputs: list[dict[str, Any]] = [{"roles": [], "residuals": []} for _ in occurrences]
-    original_contract = observer["semantic_source"]["body"]["original_source"]["survival"]["contract"]
-    original_math = observer["semantic_source"]["body"]["original_source"]["survival"]["contract"][
-        "mathematical_sources"
-    ]
+    original_contract = survival["contract"]
+    original_math = original_contract["mathematical_sources"]
     projected_math = observer["content_contract"]["mathematical_sources"]
+    math_positions = math_ordinals(original_math, projected_math, equations)
+    expected_math = [tex for _, tex in projected_math]
     for viewport in browser["viewports"]:
         width = viewport["dom"]["width"]
         dom, fidelity = viewport["dom"], viewport["fidelity"]
+        regions = viewport["pixels"]["math_regions"] if math_positions else []
+        complete_math = (
+            bool(math_positions)
+            and expected_math == dom["source_math"]
+            and len(dom["math"]) == len(expected_math)
+            and [row["math_index"] for row in regions] == list(range(len(expected_math)))
+        )
         calibrated = source
         if fidelity.get("style_calibration") is not None:
             calibration = _held(fidelity["style_calibration"]["reference"]["native"], reader).json_object()
@@ -365,33 +383,19 @@ def html_endpoint_rows(
                     )
                     if table is not None and _node_at(document, path)["t"] == "Table":
                         endpoints.append(table)
-                elif kind == "Math":
-                    # Exact complete ordered Source Math rosters select ordinals;
-                    # equal payloads never select a first matching native equation.
-                    expected = [tex for _, tex in original_math]
-                    regions = viewport["pixels"]["math_regions"]
-                    if (
-                        expected == [tex for _, tex in projected_math] == dom["source_math"]
-                        and len(dom["math"]) == len(expected)
-                        and [row["math_index"] for row in regions] == list(range(len(expected)))
-                    ):
-                        positions = [
-                            index
-                            for index, (source_id, _) in enumerate(original_math)
-                            if source_id == "ast:" + identity
-                        ]
-                        if len(positions) == 1 and projected_math[positions[0]][0] == "ast:" + projected_id:
-                            index = positions[0]
-                            endpoints.append(
-                                {
-                                    "role": "complete-HTML-ordered-Source-Math-location",
-                                    "source": original_math[index],
-                                    "projected": projected_math[index],
-                                    "native": dom["math"][index],
-                                    "native_ink_region": regions[index],
-                                    "claim_boundary": "native location; independent MathJax shaping/ink residuals retained",
-                                }
-                            )
+                elif kind == "Math" and complete_math:
+                    position = math_positions.get(("ast:" + identity, "ast:" + projected_id))
+                    if position is not None:
+                        endpoints.append(
+                            {
+                                "role": "complete-HTML-ordered-Source-Math-location",
+                                "source": original_math[position],
+                                "projected": projected_math[position],
+                                "native": dom["math"][position],
+                                "native_ink_region": regions[position],
+                                "claim_boundary": "native location; independent MathJax shaping/ink residuals retained",
+                            }
+                        )
                 if endpoints:
                     output["roles"].append(
                         {**role, "projected_ast_path": projected_path, "viewport_width": width, "endpoints": endpoints}

@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
+import importlib.util
 import os
+import py_compile
 import shutil
 import time
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from infrastructure.core.execution_boundary import build_bounded_env, run_bounded_subprocess
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.rendering._web_assets import MATHJAX_URL, harden_mathjax_script, local_mathjax_urls
 from infrastructure.rendering._web_font_assets import FONT_BODIES
+from infrastructure.rendering._web_postprocess import add_full_resolution_figure_links, enhance_accessibility
 from infrastructure.rendering._web_source_context import compose_web_source_context, project_source_context_ast
 from infrastructure.reporting import native_format_browser_driver as driver
 from infrastructure.reporting import native_format_html_style_calibration as styles
@@ -33,19 +37,40 @@ from infrastructure.reporting.native_format_html_math_paint import stage_equatio
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
 
+def test_viewports_use_source_even_when_a_bytecode_cache_exists(tmp_path: Path) -> None:
+    observer = tmp_path / "observer.py"
+    observer.write_bytes(b"value = 1\n")
+    cache = Path(importlib.util.cache_from_source(str(observer)))
+    py_compile.compile(str(observer), doraise=True)
+    previous = cache.read_bytes()
+    stamp = observer.stat().st_mtime_ns
+    observer.write_bytes(b"value = 2\n")
+    os.utime(observer, ns=(stamp, stamp))
+    source = observer.read_bytes()
+    first = driver._source_module(observer, source)
+    second = driver._source_module(observer, source)
+    assert first is not second and first["value"] == second["value"] == 2
+    assert cache.read_bytes() == previous
+
+
 @pytest.mark.timeout(180, method="thread")
-@pytest.mark.parametrize("equation", [False, True])
-def test_signed_native_paint(tmp_path: Path, equation: bool) -> None:
+@pytest.mark.parametrize("subject", ["words", "equations", "illustrated"])
+def test_signed_native_paint(tmp_path: Path, subject: str) -> None:
+    equation = subject == "equations"
+    illustrated = subject == "illustrated"
     deadline = time.monotonic() + 168
     pandoc = shutil.which("pandoc")
     assert pandoc
     chrome = Path(os.environ["CHROME_EXECUTABLE_PATH"])
     source = tmp_path / "score.md"
     text = "Score **−2** for AV and office.\n" + ("\nResult $x=-2$.\n\n$$y=3^2$$\n" if equation else "")
+    if illustrated:
+        text += "\n> A short quotation.\n\n~~~python\ndef score():\n    return 2  # original value\n~~~\n"
+        text += "\n![Score chart.](plot.png)\n"
     source.write_text(text, encoding="utf-8")
     root = Path.cwd().resolve()
     reader = SnapshotReader(root)
-    base = root / "output/readiness/testing" / ("equations" if equation else "words")
+    base = root / "output/readiness/testing" / subject
     base.mkdir(parents=True, exist_ok=False)
 
     def convert(*args: str) -> bytes:
@@ -59,6 +84,15 @@ def test_signed_native_paint(tmp_path: Path, equation: bool) -> None:
         folder.mkdir()
         html = folder / "index.html"
         html.write_bytes(page)
+        if name in {"candidate", "altered", "retargeted"}:
+            enhance_accessibility(html)
+            if illustrated:
+                Image.new("RGB", (175, 44), "steelblue").save(folder / "plot.png")
+                add_full_resolution_figure_links(html)
+                if name == "retargeted":
+                    body = html.read_bytes()
+                    assert body.count(b'href="plot.png"') == 1
+                    html.write_bytes(body.replace(b'href="plot.png"', b'href="wrong.png"'))
         if equation and name != "calibration":
             if name != "reference":
                 harden_mathjax_script(html)
@@ -114,6 +148,11 @@ def test_signed_native_paint(tmp_path: Path, equation: bool) -> None:
         extend_browser_observer_script(OBSERVER_SCRIPT).removeprefix("\n<script>\n").removesuffix("\n</script>\n")
     )
     dom, pixels = capture("candidate", styles._page(contract, template, deadline=deadline), observer)
+    if illustrated:
+        assert len(characters["figure_controls"]) == dom["figure_control_count"] == 1
+        retargeted, _ = capture("retargeted", styles._page(contract, template, deadline=deadline), observer)
+        with pytest.raises(ValueError, match="full-size figure controls"):
+            platform_font_request(characters, retargeted, deadline=deadline)
     request = platform_font_request(characters, dom, deadline=deadline)
     print("request", len(request["fonts"]), request["findings"][:3], request["blockers"][:3])
     provider = select_html_font_provider(request, deadline=deadline)
@@ -123,6 +162,8 @@ def test_signed_native_paint(tmp_path: Path, equation: bool) -> None:
     contours = witness["contours"]
     scene, page = build_source_glyph_scene(characters, dom, contours, deadline=deadline)
     assert any(row["shaped_run"]["text"] == "AV " for row in scene["glyphs"])
+    if equation:
+        assert len(scene["equations"]) == 2, scene["blockers"]
     reference, expected = capture("reference", page, GLYPH_REFERENCE_SCRIPT)
     for glyph, row in zip(scene["glyphs"], reference["text"], strict=True):
         shape = glyph["shaped_run"]

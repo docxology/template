@@ -76,7 +76,7 @@ _PROJECT_OUTPUTS = {
     "template_advanced_literature_review": _LITERATURE_FIGURES,
     "template_autopoiesis": ("output/data/coverage_full.json",),
     "template_code_project": ("output/data/optimization_results.csv",),
-    "template_literature_meta_analysis": _LITERATURE_FIGURES,
+    "template_literature_meta_analysis": (*_LITERATURE_FIGURES, "output/data/corpus.jsonl"),
     "template_search_project": ("output/search/results.json",),
     "template_sia": ("output/runs/run_1/run_summary.json",),
 }

@@ -299,6 +299,66 @@ def test_in_memory_generator_needs_actual_program_parameters_and_matched_writer(
     assert figure_inputs(scope, path, stage, writer, {}) is None
 
 
+@pytest.mark.parametrize(
+    "stem",
+    ["hypothesis_dashboard", "evidence_timeline", "assertion_summary", "assertion_breakdown"],
+)
+def test_offline_literature_requires_exact_committed_scores_and_observed_consumer(stem: str) -> None:
+    from infrastructure.core.pipeline.artifacts._inventory import collect_stable_output_inventory
+
+    scope = "templates/template_literature_meta_analysis"
+    project = ROOT / "projects" / scope
+    path, stage, writer, origin = _origin("literature_meta_analysis", stem)
+    rule = _rule(scope, path)
+    assert rule
+    data = project / rule.reads[0]
+    runner = project / "src/visualization/figure_runner.py"
+    config = project / "manuscript/config.yaml"
+    row = {
+        "path": rule.reads[0],
+        "sha256": _sha(data),
+        "bytes": data.stat().st_size,
+        "consumer": {
+            "source": runner.relative_to(ROOT).as_posix(),
+            "source_sha256": _sha(runner),
+            "function": "_load_json",
+        },
+        "origin": "original-incoming-body",
+        "ordinal": 1,
+    }
+    assert figure_inputs(scope, path, stage, writer, {}) is None
+    stage["registered_returned_reads"]["records"] = [row]
+    writer["prior_registered_read_count"] = 1
+    assert not figure_inputs(scope, path, stage, writer, {row["path"]: ("other", row, {})})
+    evidence = figure_inputs(scope, path, stage, writer, {})
+    assert evidence
+    origin["completed_write"].update(figure_inputs=evidence, prior_read_count=1)
+    module, script = ROOT / writer["producer"]["source"], ROOT / stage["script"]["path"]
+    records = tuple(
+        [(p.relative_to(ROOT).as_posix(), "file", _sha(p)) for p in (runner, config, module, script)]
+        + [
+            (p.relative_to(ROOT).as_posix(), "deliverable", "")
+            for p in collect_stable_output_inventory(project / "output").files
+        ]
+    )
+
+    def verify() -> bool:
+        programs = figure_programs(
+            scope,
+            [origin],
+            source_identity=canonical_digest(records),
+            records=records,
+            read=lambda p: (ROOT / p).read_bytes(),
+        )
+        return verified_figure(origin, scope, programs)
+
+    assert verify()
+    evidence["inputs"][0]["sha256"] = hashlib.sha256(data.read_bytes() + b" ").hexdigest()
+    assert not verify()
+    row["consumer"]["function"] = "unrelated"
+    assert not figure_inputs(scope, path, stage, writer, {})
+
+
 def test_prose_figure_needs_actual_prior_report_writer_and_physical_identity() -> None:
     scope = "templates/template_prose_project"
     path, stage, writer, _ = _origin("prose_project", "citation_density")

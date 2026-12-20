@@ -10,6 +10,7 @@ and visual checks remain independent requirements.
 from __future__ import annotations
 
 import ast
+import hashlib
 from collections.abc import Callable
 from pathlib import PurePosixPath
 from typing import Any, NamedTuple
@@ -27,6 +28,10 @@ _DATA = "output/data/"
 _REPORT = "output/manuscript_report.json"
 _SIA_RUN = "output/runs/run_1/run_summary.json"
 _LITERATURE = {"advanced_literature_review", "literature_meta_analysis"}
+_OFFLINE_LITERATURE = "templates/template_literature_meta_analysis"
+_KNOWLEDGE_INPUTS = frozenset(
+    _DATA + name + ".json" for name in ("hypothesis_scores", "hypothesis_trends", "assertion_summary")
+)
 _LITERATURE_FIELDS = {
     "subfield_classification": ("field_overview", "field_summary subfield_distribution"),
     "temporal_analysis": ("temporal_plots", "growth_curve"),
@@ -271,8 +276,7 @@ def _input_stage(scope: str, path: str) -> str | None:
     if not path.startswith("output/"):
         return None
     if scope.removeprefix("templates/template_") in _LITERATURE:
-        knowledge = {"hypothesis_scores.json", "hypothesis_trends.json", "assertion_summary.json"}
-        script = "03_build_knowledge_graph" if PurePosixPath(path).name in knowledge else "02_meta_analysis_pipeline"
+        script = "03_build_knowledge_graph" if path in _KNOWLEDGE_INPUTS else "02_meta_analysis_pipeline"
     else:
         script = _GENERATORS[path]
     return f"analysis:scripts/{script}.py"
@@ -360,6 +364,8 @@ def figure_inputs(
     Caller has authenticated the entire ordered prefix against incoming bodies
     or earlier, same-stage completed writes. An earlier stage must have written
     every generated data input with exactly that retained and physical identity.
+    The offline Literature profile instead consumes committed knowledge data.
+    Its exact admitted bytes are checked independently in figure_programs.
     """
     rule = _rule(scope, path)
     key = stage["stage_key"]
@@ -404,6 +410,9 @@ def figure_inputs(
                     return None
         elif row["origin"] != "original-incoming-body":
             return None
+        elif scope == _OFFLINE_LITERATURE and name in _KNOWLEDGE_INPUTS:
+            if name in prior or row["consumer"]["function"] != "_load_json":
+                return None
         elif writer:
             previous = prior.get(name)
             if (
@@ -467,6 +476,36 @@ def _calls(program: ast.Module, function: str, line: int) -> list[ast.Call]:
     ]
 
 
+def _offline_knowledge(
+    row: dict[str, Any], inventory: dict[str, tuple[str, str]], read: Callable[[str], bytes]
+) -> bool:
+    """Verify a committed score input without claiming the optional live stage ran."""
+    import yaml
+
+    prefix = "projects/" + _OFFLINE_LITERATURE + "/"
+    data = prefix + row["path"]
+    config = prefix + _CONFIG
+    runner = prefix + "src/visualization/figure_runner.py"
+    if (
+        inventory.get(data, ("", ""))[0] != "deliverable"
+        or inventory.get(config, ("", ""))[0] != "file"
+        or row["consumer"]["source"] != runner
+        or inventory.get(runner) != ("file", row["consumer"]["source_sha256"])
+        or row["consumer"]["function"] != "_load_json"
+        or row["origin"] != "original-incoming-body"
+    ):
+        return False
+    scripts = yaml.safe_load(read(config))["analysis"]["scripts"]
+    body = read(data)
+    return (
+        isinstance(scripts, list)
+        and "04_generate_figures.py" in scripts
+        and "03_build_knowledge_graph.py" not in scripts
+        and len(body) == row["bytes"]
+        and hashlib.sha256(body).hexdigest() == row["sha256"]
+    )
+
+
 def figure_programs(
     scope: str,
     observed: list[dict[str, Any]],
@@ -513,6 +552,14 @@ def figure_programs(
             inventory.get(name, ("", ""))[0] != "deliverable"
             or modules.get(frame["source"]) != frame["source_sha256"]
             or modules.get(script["path"]) != script["sha256"]
+            or (
+                scope == _OFFLINE_LITERATURE
+                and any(
+                    not _offline_knowledge(row, inventory, read)
+                    for row in evidence["inputs"]
+                    if row["path"] in _KNOWLEDGE_INPUTS
+                )
+            )
             or any(
                 source.get(prefix + row["path"]) != row["sha256"]
                 for row in evidence["inputs"]
