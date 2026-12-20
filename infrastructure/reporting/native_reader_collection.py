@@ -17,7 +17,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 from infrastructure.project._hosted_api import fixed_hosted_api
-from infrastructure.project._hosted_protocol import MAX_ARCHIVE, WORKFLOW, _context, collect_artifact_pages
+from infrastructure.project._hosted_protocol import MAX_ARCHIVE, WORKFLOW, _context
 from infrastructure.project.auxiliary_matrix_hosted import _jobs
 from infrastructure.project.public_acceptance_evidence import evidence_directory
 from infrastructure.project.public_reference_git import remaining
@@ -32,6 +32,7 @@ from infrastructure.reporting.native_hosted_original_custody import (
     NativeHostedCellUnion,
     _api_utc,
     _native_artifact,
+    _native_listing,
     _NativeArtifact,
     _receive_native_original_file,
 )
@@ -209,8 +210,8 @@ class NativeReaderMatrix:
         owner._verify_union_data(self.source, self._cells, self.deadline)
         self._cells[scope]._verify_collector_data(self.source, scope=scope)
         reader = SnapshotReader(self.source.bindings.current_root, operation_deadline=self.deadline)
-        for label, identity in self._observations.items():
-            if _file_identity(reader.public_path(label)) != identity:
+        for label, file_identity in self._observations.items():
+            if _file_identity(reader.public_path(label)) != file_identity:
                 raise ValueError("native reader API, archive or proof observation changed")
         remaining(self.deadline)
 
@@ -219,9 +220,7 @@ class NativeReaderMatrix:
         self._verify(PUBLIC_PROJECT_NAMES[0])
         return {scope: {"path": label, "sha256": digest} for scope, (label, digest) in self._proofs.items()}
 
-    def require_candidate_files(
-        self, custodian: NativeHostedArtifactCustodian, paths: dict[str, str]
-    ) -> None:
+    def require_candidate_files(self, custodian: NativeHostedArtifactCustodian, paths: dict[str, str]) -> None:
         """A prior live download must never conceal a missing or extra candidate member."""
         if self.custodian is not custodian:
             raise ValueError("candidate and reader matrix have different Original owners")
@@ -364,7 +363,7 @@ def collect_reader_matrix(
     jobs = _jobs(pages)
     if any(job["id"] <= 0 for job in jobs):
         raise ValueError("native reader job census contains an invalid identifier")
-    listing, _ = collect_artifact_pages(lambda page: observe(api.artifact_page(page)))
+    listing = _native_listing(api, lambda _, result: observe(result))
     targets = _reader_targets(run, jobs, listing["artifacts"])
     packets: dict[str, dict[str, Any]] = {}
     proofs: dict[str, tuple[str, str]] = {}

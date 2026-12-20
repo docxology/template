@@ -182,10 +182,22 @@ def _main(argv: list[str] | None = None) -> int:
         publication = NativeHostedPublication(source, custodian, deadline)
         if args.native_cell_union:
             matrix = collect_reader_matrix(
-                source, custodian, repository=args.repository, run_id=args.run_id, revision=args.revision, deadline=deadline,
+                source,
+                custodian,
+                repository=args.repository,
+                run_id=args.run_id,
+                revision=args.revision,
+                deadline=deadline,
             )
             operation = NativeReaderOperation(
-                source, deadline, originals, providers, fonts, runtimes, publication=publication, reader_matrix=matrix,
+                source,
+                deadline,
+                originals,
+                providers,
+                fonts,
+                runtimes,
+                publication=publication,
+                reader_matrix=matrix,
             )
         else:
             preparation_directory = root / "output/readiness" / f"native-current-preparation-{run}"
@@ -196,7 +208,9 @@ def _main(argv: list[str] | None = None) -> int:
             )
             # Admit every Current scope before its first Core or reader import.
             current_selections = tuple((scope, selection) for scope in originals)
-            current_providers = admit_full_worker_pdfium_providers(current_source, current_selections, deadline=deadline)
+            current_providers = admit_full_worker_pdfium_providers(
+                current_source, current_selections, deadline=deadline
+            )
             current_runtimes = admit_pdfium_runtimes(current_source, current_selections, deadline=deadline)
             original_operation = NativeReaderOperation(source, deadline, originals, providers, fonts, runtimes)
             original_reader = SnapshotReader(root, native_operation=original_operation)

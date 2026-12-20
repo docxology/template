@@ -13,17 +13,18 @@ import json
 import os
 import re
 import types
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from infrastructure.project._hosted_api import fixed_hosted_api
+from infrastructure.project._hosted_api import _FixedHostedApi, fixed_hosted_api
 from infrastructure.core.files.secure_write import atomic_write_bytes_confined, read_bytes_confined
 from infrastructure.project.public_acceptance_evidence import evidence_directory, write_json
 from infrastructure.project._hosted_protocol import (
+    ArtifactListingGrew,
     MAX_ARCHIVE,
     WORKFLOW,
     _context,
@@ -468,6 +469,33 @@ def _api_utc(value: object) -> datetime:
     return parsed
 
 
+def _native_listing(
+    api: _FixedHostedApi,
+    observe: Callable[[str, tuple[dict[str, Any], dict[str, str]]], dict[str, Any]],
+) -> dict[str, Any]:
+    """Restart just the listing on concurrent uploads. Keep every response on the original clock."""
+    current = api
+    for ordinal in range(3):
+        remaining(api.deadline)
+        prefix = f"listing-retry-{ordinal}" if ordinal else "listing"
+        if ordinal:
+            directory = evidence_directory(api.root, api.directory / prefix, fresh=True)
+            directory.mkdir(mode=0o700)
+            current = fixed_hosted_api(
+                api.root, directory, repository=api.repository, run_id=api.run_id, head_sha=api.head,
+                deadline=api.deadline, environment=os.environ.copy(),
+            )
+        try:
+            listing, _ = collect_artifact_pages(
+                lambda page: observe(f"{prefix}-{page}", current.artifact_page(page))
+            )
+            return listing
+        except ArtifactListingGrew:
+            if ordinal == 2:
+                raise
+    raise AssertionError("unreachable")
+
+
 def _validate_native_producer(
     run: dict[str, Any], jobs: list[dict[str, Any]], selected: dict[str, dict[str, Any]], *, cell: str | None
 ) -> None:
@@ -689,7 +717,7 @@ def _collect_native_targets(
             raise ValueError("native hosted producer job pagination is incomplete")
     if len(jobs) != job_count or len({job["id"] for job in jobs}) != job_count:
         raise ValueError("native hosted producer job listing is incomplete or ambiguous")
-    listing, _ = collect_artifact_pages(lambda page: observe(f"listing-{page}", api_transport.artifact_page(page)))
+    listing = _native_listing(api_transport, observe)
     # Freeze the selected observations before opening the first download. Each
     # custodian also reopens and retains all shared API and process bindings.
     targets = tuple(_native_target(run, jobs, listing["artifacts"], cell) for cell in cells)

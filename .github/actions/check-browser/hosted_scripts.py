@@ -289,7 +289,7 @@ def test_reader_targets_bind_each_exact_upload_to_one_successful_job_and_attempt
     ):
         with pytest.raises(ValueError):
             _reader_targets(run, [dict(job, **changes), *jobs[1:]], artifacts)
-    for changes in (
+    for artifact_changes in (
         dict(expired=True),
         dict(size_in_bytes=MAX_ARCHIVE + 1),
         dict(created_at="2026-10-18T01:00:59Z"),
@@ -301,7 +301,7 @@ def test_reader_targets_bind_each_exact_upload_to_one_successful_job_and_attempt
         dict(workflow_run=dict(origin, head_sha="a" * 40)),
     ):
         with pytest.raises(ValueError):
-            _reader_targets(run, jobs, [dict(artifact, **changes), *artifacts[1:]])
+            _reader_targets(run, jobs, [dict(artifact, **artifact_changes), *artifacts[1:]])
 
 
 def test_reader_archive_requires_exactly_one_bounded_regular_proof() -> None:
@@ -379,3 +379,90 @@ def test_reader_replays_charge_one_shared_decode_budget_across_the_complete_rost
         altered = {"replay": dict(packets[second]["replay"], **extra)}
         with pytest.raises(ValueError, match="shared Source"):
             _check_budget({**packets, second: altered}, **origin)
+
+
+def test_installed_replay_fixes_the_exact_contract_phases_and_independent_run_ids() -> None:
+    from infrastructure.reporting.native_oracle_phase_residuals import PHASE_RESIDUAL_SCHEMA
+    from infrastructure.reporting.native_reader_matrix import _ROLES, _checked_replay
+
+    source = dict(scope=PUBLIC_PROJECT_NAMES[-1], revision="a" * 40, source_identity="b" * 64,
+                  original_run_id="1" * 32, contract_digest="d" * 64,
+                  artifacts=[dict(id="manuscript:pdf", format="pdf", path="body.pdf", sha256="e" * 64)])
+    graphs = dict(schema_version=PHASE_RESIDUAL_SCHEMA, scope=source["scope"], original_run_id=source["original_run_id"],
+                  source_binding=[source["revision"], source["source_identity"]], artifact_contract_digest=source["contract_digest"],
+                  original=[], reader=[])
+    observations = dict.fromkeys((*_ROLES, "office_diagram_cohorts"), "4" * 64)
+    passed = dict(source, observations=observations, phases=graphs, reader_run_id="2" * 32, current_run_id="3" * 32,
+                  admitted_occurrences=1, decoded_pixels=5, implementation_sha256="5" * 64)
+    _checked_replay(passed, source)
+    for changed in (
+        dict(artifacts=[]), dict(reader_run_id=source["original_run_id"]), dict(reader_run_id="3"*32),
+        dict(phases=dict(graphs, original=[{"reason": "missing sign"}])),
+        dict(phases=dict(graphs, reader=[{"reason": "replaced figure"}])),
+        dict(scope=PUBLIC_PROJECT_NAMES[0]), dict(revision="c" * 40),
+        dict(observations=dict(observations, current_native_artifacts="")),
+        dict(observations={key: value for key, value in observations.items() if key != "current_pitch_controls"}),
+        dict(decoded_pixels=True), dict(admitted_occurrences=2.0), dict(accepted=True),
+    ):
+        with pytest.raises(ValueError):
+            _checked_replay(dict(passed, **changed), source)
+
+
+def test_installed_reader_transport_rejects_failed_os_results_and_changed_code(tmp_path: Path) -> None:
+    import hashlib
+    import time
+
+    from infrastructure.project.public_acceptance_evidence import write_json
+    from infrastructure.reporting.native_reader_matrix import _CLOSURE, _RESULT, _sdk_files, seal_reader_cell
+    from infrastructure.reporting.native_source_provider_bootstrap import CLOSURE_SCHEMA
+
+    implementation = b'{"files":{"infrastructure/test.py":"held"}}'
+    digest = hashlib.sha256(implementation).hexdigest()
+    deadline = time.monotonic() + 60
+    cell = PUBLIC_PROJECT_NAMES[-1].removeprefix("templates/")
+    context: dict[str, Any] = dict(repository="owner/repo", run_id=10, revision="a"*40, source_identity="b"*64)
+    replay = dict(context, scope=PUBLIC_PROJECT_NAMES[-1], sdk_files_sha256=_sdk_files(implementation),
+                  implementation_sha256=digest)
+    staged = write_json(tmp_path, tmp_path / _RESULT, replay)
+    write_json(tmp_path, tmp_path / _CLOSURE, dict(schema_version=CLOSURE_SCHEMA, status="pass", errors=[],
+              original_operation_deadline=deadline, implementation_bytes=dict(sha256=digest)))
+    marker = "installed_reader_sha256=" + staged["sha256"] + "\n"
+    passed: dict[str, Any] = dict(accepted=True, timed_out=False, original_exit_code=0, stdout=marker)
+    destination = tmp_path / "output/readiness/reader-cell-transport/reader.json"
+    for changed in (dict(original_exit_code=1), dict(original_exit_code=-9),dict(original_exit_code=False),
+                    dict(timed_out=True), dict(accepted=False), dict(stdout=""), dict(stdout=marker*2), dict(stdout=marker+"bad")):
+        with pytest.raises(ValueError):
+            seal_reader_cell(tmp_path, cell=cell, deadline=deadline, result=dict(passed, **changed),
+                             implementation=implementation, **context)
+        assert not destination.exists()
+    with pytest.raises(ValueError):
+        seal_reader_cell(tmp_path, cell=cell, deadline=deadline, result=passed, implementation=implementation+b" ", **context)
+    assert not destination.exists()
+    write_json(tmp_path, tmp_path / _RESULT, dict(replay, admitted_occurrences=0))
+    with pytest.raises(ValueError, match="exact pending bytes"):
+        seal_reader_cell(tmp_path, cell=cell, deadline=deadline, result=passed, implementation=implementation, **context)
+    assert not destination.exists()
+
+
+def test_full_workflow_pairs_an_installed_reader_with_each_original_before_packing() -> None:
+    jobs = yaml.safe_load((ROOT / ".github/workflows/platform-required-acceptance.yml").read_bytes())["jobs"]
+    original, replay, aggregate = (jobs[name] for name in ("native-original-cell", "native-reader-cell", "complete"))
+    assert replay["strategy"] == original["strategy"]
+    assert "inputs.diagnostic == ''" in replay["if"] and "inputs.profile == 'full'" in replay["if"]
+    assert "native-original-cell" in replay["needs"] and "native-reader-cell" in aggregate["needs"]
+    assert "needs.native-reader-cell.result" in str(aggregate["steps"][0])
+    reader = next(step for step in replay["steps"] if step.get("id") == "reader")
+    assert reader["name"] == "Read one authenticated native Original with the installed SDK"
+    assert '--mode reader --reader-cell "${{ matrix.cell }}"' in reader["run"]
+    assert "--stage-bundle" not in reader["run"] and "--receipt" not in reader["run"]
+    upload = next(step for step in replay["steps"] if step.get("name") == "Upload verified reader proof")
+    assert upload["with"]["name"] == "required-source-reader-cell-${{ matrix.cell }}"
+    assert upload["with"]["path"].endswith("reader-cell-transport/reader.json")
+    assert upload.get("if") is None and upload["with"]["if-no-files-found"] == "error"
+    for job in (original, replay, aggregate):
+        setup = next(s for s in job["steps"] if s.get("uses") == "./.github/actions/setup-native-installed-readiness")
+        assert ("matrix-cell" in setup["with"]) is (job is original)
+    action = yaml.safe_load((ROOT / ".github/actions/setup-native-installed-readiness/action.yml").read_bytes())
+    tools = next(s["run"] for s in action["runs"]["steps"] if "TEMPLATE_NATIVE_EPUBCHECK=" in s.get("run", ""))
+    assert 'tool_parent="$RUNNER_TEMP/template-native-tools-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"' in tools
+    assert 'mkdir -m 700 -- "$tool_parent"' in tools
