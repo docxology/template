@@ -148,11 +148,17 @@ def actual_print(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
         command, root, directory / "execution", deadline, bootstrap_payload=payload, print_originals=originals
     )
     facts = json.loads((directory / "facts.json").read_bytes()) if (directory / "facts.json").exists() else {}
-    assert process["accepted"] and process["exit_code"] == 0, {
-        "exit": process["exit_code"],
-        "facts": {k: facts.get(k) for k in ("status", "diagnostic", "failure_class")},
-        "stderr": (directory / "execution/stderr.txt").read_text()[-4000:],
-    }
+    if not process["accepted"] or process["exit_code"] != 0:
+        cleanup = process["cleanup"]
+        pytest.fail(
+            f"fixed print worker exit={process['exit_code']} timed_out={process['timed_out']} "
+            f"output_limit={process['output_limit_exceeded']} cleanup_verified={cleanup['verified']} "
+            f"final_census_error={cleanup.get('final_census_error')}\n"
+            f"cleanup={str(cleanup['diagnostics'])[:400]} diagnostics={str(process['diagnostics'])[:400]}\n"
+            f"status={facts.get('status')} failure_class={facts.get('failure_class')} "
+            f"diagnostic={str(facts.get('diagnostic'))[:400]}\n"
+            + (directory / "execution/stderr.txt").read_text()[-4000:]
+        )
     assert len(originals) == 1 and not (directory / "execution/bytecode").exists()
     assert len(originals[0]._events) == 8
     moved = root.with_name("reader")
