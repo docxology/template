@@ -81,6 +81,22 @@ _ACTIVE_INPUTS = {
     "multi_track_architecture": ("tracks.yaml",),
     "semantic_gluing_graph": ("tracks.yaml", _CONFIG, "data/claim_ledger.yaml"),
 }
+_ACTIVE = "templates/template_active_inference"
+_SHEAF_SOURCES = ("manuscript/sheaf/manifest.yaml", "manuscript/sheaf/tracks.yaml", "manuscript/sheaf/coverage.yaml")
+_ACTIVE_SOURCES = {
+    "multi_track_architecture": ("manuscript/sheaf/tracks.yaml",),
+    "sheaf_layers_overview": _SHEAF_SOURCES,
+    "sheaf_coverage_heatmap": _SHEAF_SOURCES,
+    "scholarship_source_map": ("manuscript/references.bib",),
+    "gnn_ontology_concordance": (
+        "gnn/bernoulli_toy.gnn.md",
+        "manuscript/sections/imrad/methods_analytical/ontology.yaml",
+    ),
+    "lean_boundary_status": tuple(
+        f"lean/TemplateActiveInference/{name}.lean"
+        for name in ("BernoulliToy", "EFEDecomposition", "PromotionProof", "SophisticatedInference")
+    ),
+}
 _CHAPTERS = {
     "part_0_orientation": "logistic_growth",
     "part_0_core_methods": "linear_fit",
@@ -300,6 +316,38 @@ def _story_pages(source: bytes) -> list[str]:
     return [_PAGES + ("00_cover.png" if i == 0 else f"{i:02d}_{page['slug']}.png") for i, page in enumerate(pages)]
 
 
+def _active_sources(stem: str, before: list[dict[str, Any]], writes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Collect authored inputs for the independent public program check.
+
+    Secret scans and inventory digests are not figure readers. The matrix and
+    scholarship builders must consume their originals before writing the data.
+    """
+    sites = {
+        ".yaml": ("template_active_inference/yaml_io", "load_yaml"),
+        ".lean": ("visualizations/lean_boundary", "_scan_lean_file"),
+        ".md": ("gnn/parser", "parse_gnn_file"),
+        ".bib": ("roadmap_tracks/scholarship", "_bib_entries"),
+    }
+    result = []
+    for path in _ACTIVE_SOURCES[stem]:
+        source, function = sites[PurePosixPath(path).suffix]
+        prefix = before
+        if (stem.startswith("sheaf_") and path in _SHEAF_SOURCES[:2]) or path.endswith(".bib"):
+            data = _ACTIVE_RENDER_INPUTS[stem][0]
+            limit = next((w["prior_registered_read_count"] for w in reversed(writes) if w["path"] == data), 0)
+            prefix = before[:limit]
+        for row in reversed(prefix):
+            if (
+                row["path"] == path
+                and row["origin"] == "original-incoming-body"
+                and row["consumer"]["source"] == f"projects/{_ACTIVE}/src/{source}.py"
+                and row["consumer"]["function"] == function
+            ):
+                result.append({k: row[k] for k in ("path", "sha256", "bytes", "ordinal", "consumer", "origin")})
+                break
+    return result
+
+
 def figure_inputs(
     scope: str,
     path: str,
@@ -333,7 +381,7 @@ def figure_inputs(
             number = int(row["origin"].removeprefix(prefix))
             if not 0 < number < event["ordinal"]:
                 return None
-            if scope == "templates/template_active_inference":
+            if scope == _ACTIVE:
                 writes = graph["completed_writes"]["records"]
                 previous_writes = [w for w in writes[: event["ordinal"] - 1] if w["path"] == name]
                 if not previous_writes:
@@ -385,6 +433,10 @@ def figure_inputs(
         ):
             return None
     evidence = {"script": stage["script"], "inputs": sorted(inputs, key=lambda row: row["ordinal"])}
+    if scope == _ACTIVE and stem in _ACTIVE_SOURCES:
+        evidence["authored"] = _active_sources(
+            stem, before, graph["completed_writes"]["records"][: event["ordinal"] - 1]
+        )
     if scope == _STORY:
         config = inputs[0]
         if (
@@ -468,6 +520,12 @@ def figure_programs(
             )
         ):
             continue
+        if scope == _ACTIVE:
+            authored = evidence.get("authored", [])
+            if tuple(row["path"] for row in authored) != _ACTIVE_SOURCES.get(PurePosixPath(name).stem, ()):
+                continue
+            if any(source.get(prefix + row["path"]) != row["sha256"] for row in authored):
+                continue
         if scope == _STORY:
             if name == prefix + _CONTACT:
                 if [row["path"] for row in evidence["contact_pages"]] != pages:

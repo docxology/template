@@ -14,6 +14,9 @@ from visualizations.figures import generate_all_figures
 
 def main() -> int:
     """CLI entry point."""
+    from roadmap_tracks.sheaf_tracks_write import write_figure_inputs
+
+    write_figure_inputs(PROJECT_ROOT)
     for path in generate_all_figures(PROJECT_ROOT):
         print(path)
     return 0

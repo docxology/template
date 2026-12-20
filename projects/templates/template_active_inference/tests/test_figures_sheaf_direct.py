@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import time
+from contextlib import ExitStack
 from pathlib import Path
 
 import pytest
@@ -35,10 +36,11 @@ from direct_recompute_support import copy_project_tree
 # ---------------------------------------------------------------------------
 
 
-def test_figure_inputs_lists_the_four_dependencies() -> None:
+def test_figure_inputs_include_heatmap_settings_and_matrix() -> None:
     assert _figure_inputs() == [
         "manuscript/sheaf/manifest.yaml",
         "manuscript/sheaf/tracks.yaml",
+        "manuscript/sheaf/coverage.yaml",
         "output/data/sheaf_coverage_matrix.json",
         "figures.yaml",
     ]
@@ -86,6 +88,8 @@ def test_has_explicit_panel_tracks_true_on_real_tree(copied_root: Path) -> None:
 
 @pytest.mark.timeout(300)
 def test_layers_overview_returns_fresh_output_without_rerender(copied_root: Path) -> None:
+    from visualizations.figures import run_figure
+
     out = copied_root / "output" / "figures" / "sheaf_layers_overview.png"
     assert out.is_file()
     # force the output strictly newer than every figure input
@@ -100,6 +104,36 @@ def test_layers_overview_returns_fresh_output_without_rerender(copied_root: Path
     assert result == out
     # fresh short-circuit returns the existing file untouched (no re-render)
     assert out.stat().st_mtime == before_mtime
+    # A registered production run must always write its own image.
+    assert run_figure("sheaf_layers_overview", copied_root) == out
+    assert out.stat().st_mtime != before_mtime
+
+
+def test_chart_inputs_replace_stale_published_data(tmp_path: Path) -> None:
+    from gate_support import temporary_json_mutation
+    from roadmap_tracks.sheaf_tracks_write import write_figure_inputs
+
+    root = copy_project_tree(tmp_path)
+    paths = [
+        root / "output" / (name + ".json")
+        for name in (
+            "data/sheaf_coverage_matrix",
+            "data/track_lane_matrix",
+            "data/artifact_contract_index",
+            "data/theorem_traceability_matrix",
+            "data/proof_dependency_graph",
+            "data/scholarship_source_matrix",
+            "reports/ablation_sensitivity_report",
+            "reports/security_posture_audit",
+        )
+    ]
+    write_figure_inputs(root)
+    with ExitStack() as stack:
+        for path in paths:
+            stack.enter_context(temporary_json_mutation(path, dict.clear))
+        write_figure_inputs(root)
+        for path in paths:
+            assert json.loads(path.read_text(encoding="utf-8")), path
 
 
 @pytest.mark.timeout(300)
