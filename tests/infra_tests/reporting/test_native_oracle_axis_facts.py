@@ -20,6 +20,7 @@ from infrastructure.reporting.native_oracle_axis_facts import (
     _pdf_current,
     _pdf_witness,
     _office_mermaid_reference,
+    checked_current_pdf_reference,
     ordered_source_inputs,
 )
 
@@ -386,6 +387,32 @@ def _replayed_pdf_row(tmp_path: Path, *, identical: bool = False) -> dict[str, A
             },
         },
     }
+
+
+def test_fresh_core_pdf_requires_its_own_marked_and_plain_page_comparison(tmp_path: Path) -> None:
+    fresh = _replayed_pdf_row(tmp_path)["current_reproduction"]["current_reference"]
+    fresh["component_status"] = "pass"
+    assert checked_current_pdf_reference(fresh) == fresh["references"]["uninstrumented"]
+    assert checked_current_pdf_reference({"component_status": "blocked", "blockers": ["missing inputs"]}) is None
+    for change in (
+        {"component_status": "fail"},
+        {"instrumentation_noninterference": None},
+        {"references": {"uninstrumented": fresh["references"]["uninstrumented"]}},
+    ):
+        with pytest.raises(ValueError, match="instrumentation"):
+            checked_current_pdf_reference({**fresh, **change})
+    parity = fresh["instrumentation_noninterference"]
+    parity["findings"].append({"code": "pdf.reference.pixels", "page": 2})
+    with pytest.raises(ValueError, match="instrumentation"):
+        checked_current_pdf_reference(fresh)
+    parity["findings"].clear()
+    parity["pages"][1]["pixels_match"] = False
+    with pytest.raises(ValueError, match="ordered native pages"):
+        checked_current_pdf_reference(fresh)
+    parity["pages"][1]["pixels_match"] = True
+    fresh["references"]["instrumented"]["rasters"].reverse()
+    with pytest.raises(ValueError, match="ordered raster bindings"):
+        checked_current_pdf_reference(fresh)
 
 
 def test_pdf_axis_uses_both_real_page_comparisons_and_preserves_residuals(tmp_path: Path) -> None:

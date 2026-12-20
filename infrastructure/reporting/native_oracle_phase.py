@@ -91,6 +91,7 @@ def collect_native_axis_results(
     phase: NativeOraclePhase,
     original_run_id: str,
     *,
+    reader: SnapshotReader,
     current_artifacts: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Join actual complete Core/Common/graph returns and exact artifact rows.
@@ -170,6 +171,8 @@ def collect_native_axis_results(
             phase.pitch_pairs,
             phase.controls,
             phase.renderer,
+            reader=reader,
+            source_targets=phase.target_plans["suites"],
             current_observer=current_observer,
         )
         native_qualified = bool(native_axes) and all(not reasons for reasons in native_axes.values())
@@ -241,7 +244,7 @@ def finish_original_native_oracle_phase(
     raw["blockers"] = project_native_oracle_residuals(
         phase.requirements,
         original_run_id=owner.run_id,
-        checked_axes=collect_native_axis_results(phase, owner.run_id),
+        checked_axes=collect_native_axis_results(phase, owner.run_id, reader=reader),
         checked_controls=phase.controls,
         source_target_plans=phase.target_plans,
         phase="original",
@@ -273,7 +276,9 @@ def finish_reader_native_oracle_phase(
     residuals = project_native_oracle_residuals(
         phase.requirements,
         original_run_id=original.run_id,
-        checked_axes=collect_native_axis_results(phase, original.run_id, current_artifacts=current_artifacts),
+        checked_axes=collect_native_axis_results(
+            phase, original.run_id, reader=reader, current_artifacts=current_artifacts
+        ),
         checked_controls=phase.controls,
         source_target_plans=phase.target_plans,
         phase="reader",

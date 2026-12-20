@@ -123,6 +123,7 @@ def observe_current_whole_pdf_predicates(
     from infrastructure.reporting.native_format_pdf_source import pdf_source_inputs
     from infrastructure.reporting.native_format_pdf_source_replay import replay_pdf_source_witness
     from infrastructure.reporting.native_format_pdf_whole_reference import observe_pdf_whole_reference
+    from infrastructure.reporting.native_oracle_axis_facts import checked_current_pdf_reference
     from infrastructure.reporting.native_hydration_reconstruction import observe_native_pdf_recomposition
     from infrastructure.reporting.native_pdf_whole_semantic_references import whole_pdf_semantic_inputs
     from infrastructure.reporting.native_tool_producer import current_native_producer_operation
@@ -206,8 +207,8 @@ def observe_current_whole_pdf_predicates(
         # The builder itself closes dependency/FLS and instrumentation custody.
         for binding in owner.retained_tool_bindings:
             owner.validate_tool(binding, _file(binding, reader).json_object(), reader, run_id=owner.run_id)
-        native = reference.get("references", {}).get("uninstrumented")
-        if native is None or "rasters" not in native:
+        native = checked_current_pdf_reference(reference)
+        if native is None:
             blockers.append("fresh Current Source reference has no complete native every-page observations")
         else:
             candidate_rasters = tuple(
