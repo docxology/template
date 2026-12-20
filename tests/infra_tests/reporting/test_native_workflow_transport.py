@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from contextlib import chdir
 import re
+import socket
 from pathlib import Path
 
 import pytest
@@ -10,6 +12,22 @@ import yaml
 
 from infrastructure.reporting.native_hosted_transport_archive import INDEX_ARTIFACT, MAX_SHARDS, SHARD_PREFIX
 from infrastructure.reporting.native_workflow_transport import main, transport_artifact_names
+
+
+def test_failed_transport_marks_socket_only_and_refuses_aliases(tmp_path: Path) -> None:
+    from infrastructure.reporting.native_failed_transport import _is_diagnostic_socket
+
+    with chdir(tmp_path), socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as stream:
+        stream.bind("browser.sock")
+        assert _is_diagnostic_socket(Path("browser.sock"))
+        log = Path("process.json")
+        log.write_bytes(b"{}")
+        assert not _is_diagnostic_socket(log)
+        for target in (log, Path("browser.sock")):
+            alias = target.with_suffix(".link")
+            alias.symlink_to(target)
+            with pytest.raises(ValueError, match="regular file"):
+                _is_diagnostic_socket(alias)
 
 
 def test_upload_refusal_keeps_the_output_file_empty(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
