@@ -29,6 +29,7 @@ flowchart LR
 |---|---|
 | [`agent_instructions.md`](agent_instructions.md) | 7 hard rules for AI agents; verification checklist. |
 | [`architecture.md`](architecture.md) | Two-layer compliance and data-flow diagrams. |
+| [API and pipeline interfaces](api/README.md) | Python imports, project scripts, Template stages, and optional local review. |
 | [`testing_philosophy.md`](testing_philosophy.md) | Zero-mock standard; measured test count and coverage live in the repo canonical facts. |
 | [`rendering_pipeline.md`](rendering_pipeline.md) | Four phases of the manuscript → PDF flow; `config.yaml` controls. |
 | [`style_guide.md`](style_guide.md) | 7 code-style rules (Zero-Mock, Infrastructure Delegation, Thin Orchestrator, Show-Not-Tell, Explicit Paths, Type Hints, Error Messages). |
