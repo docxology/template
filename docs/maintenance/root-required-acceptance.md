@@ -12,8 +12,9 @@ smallest useful run.
 
 | Diagnostic input | Evidence to inspect |
 | --- | --- |
-| `root-regressions` | Each Linux and macOS Python version runs the coverage workspace, standalone export, resource mirror and isolated TeX tests twice. Inspect the JSON process records, JUnit XML and both output streams in each `root-regressions-*` archive. |
+| `root-regressions` | Each Linux and macOS Python version runs the coverage workspace, standalone export, resource mirror, isolated TeX and portable Root replay modules twice. Inspect the process records, JUnit XML and both output streams in each `root-regressions-*` archive. |
 | `root` | All four original audits, the case policy and combined coverage. The independent Root results job checks ownership and reopens each original. |
+| `browser` | Check text, mathematical expressions and Mermaid figures in Chrome. The hosted job logs include separate results for the positive and altered inputs. |
 | One public example name such as `template_template` | One fresh [native format observation](../guides/native-format-acceptance.md) for that project. |
 | Empty | The entire qualifying workflow. Only this selection can assemble a complete candidate. |
 
@@ -24,6 +25,18 @@ timeout from a collection error. The isolated reruns use the same pytest
 arguments as the [full lane](../development/root-case-lane-execution.md).
 They omit unrelated prerequisites such as the model and Lean compiler.
 Full acceptance still prepares every declared prerequisite.
+
+The [regression runner](../../infrastructure/core/testing/root_regressions.py)
+derives the expected JUnit identities from the reviewed policy for each module.
+It checks each attempt against the entire list. Two reports with the same
+missing test both fail. A fresh export may seed multiple mirror tests for the
+same project and Git tree. Every test still exercises its own copy, remote
+and command line.
+
+For portable Root evidence, a reader can reuse a successful reconstruction
+only for the same authorized origin, proof and bundle. On each read it checks
+the held files, implementation, policy, Source and deliverables again. A
+different reader opens and verifies the originals independently.
 
 ## Inventory and prerequisites
 
