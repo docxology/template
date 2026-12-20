@@ -20,6 +20,7 @@ def run_root_acceptance(
     timeout_seconds: int = 7200,
     test_timeout_seconds: int = 120,
     mode: str = "core",
+    hosted: bool = False,
 ) -> dict[str, Any]:
     """Execute the complete source-owned case policy through its current producer."""
     return run_root_case_acceptance(
@@ -27,6 +28,7 @@ def run_root_acceptance(
         interpreters,
         evidence_dir=evidence_dir,
         mode=mode,
+        hosted=hosted,
         timeout_seconds=timeout_seconds,
         test_timeout_seconds=test_timeout_seconds,
     )
@@ -41,6 +43,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--timeout", type=positive_int, default=7200)
     parser.add_argument("--test-timeout", type=positive_int, default=120)
     parser.add_argument("--mode", choices=("core", "live"), default="core")
+    parser.add_argument(
+        "--hosted",
+        action="store_true",
+        help="Use the single live Root matrix job's fixed host and interpreter ownership.",
+    )
     args = parser.parse_args(argv)
     if len(dict(args.python)) != len(args.python):
         parser.error("each root runtime may select only one prepared interpreter")
@@ -52,6 +59,7 @@ def main(argv: list[str] | None = None) -> int:
             timeout_seconds=args.timeout,
             test_timeout_seconds=args.test_timeout,
             mode=args.mode,
+            hosted=args.hosted,
         )
     except RuntimeError:
         return 1

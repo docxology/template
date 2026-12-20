@@ -14,7 +14,7 @@ from infrastructure.project.public_root_case_contract import _json, _root_identi
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
 SPEC_SCHEMA = "template-root-runtime-launch-v3"
-CELL_SCHEMA = "template-root-runtime-cohort-v3"
+CELL_SCHEMA = "template-root-runtime-cohort-v4"
 PROCESS_SCHEMA = "template-root-runtime-native-v3"
 BUNDLE_ROLE = "actual-root-runtime-cohort"
 _RUNTIME_KEYS = frozenset(

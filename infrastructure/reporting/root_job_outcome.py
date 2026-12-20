@@ -53,7 +53,7 @@ def validate_root_closure(receipt: dict[str, Any]) -> None:
 def _inventory(root: Path, host: str, minor: str) -> tuple[set[str], set[str]]:
     """Derive the entire matrix and this job's obligations from the reviewed policy."""
     from infrastructure.project.public_root_case_admission import load_policy
-    from infrastructure.project.public_root_case_units import required_cells
+    from infrastructure.project.public_root_case_units import ROOT_SHARED_GATES, ROOT_SHARED_OWNER, required_cells
 
     reader = SnapshotReader(root)
     policy, _, _, prerequisites = load_policy(reader)
@@ -61,10 +61,9 @@ def _inventory(root: Path, host: str, minor: str) -> tuple[set[str], set[str]]:
     owned = {cell.id for cell in cells if (cell.platform, cell.runtime) == (host, minor)}
     if not owned or not reader.unchanged():
         raise ValueError("Root job has no current case inventory")
-    shared = {"root:case-policy", "root:coverage"}
-    if (host, minor) == ("linux", "3.14"):
-        owned.update(shared)
-    return {cell.id for cell in cells} | shared, owned
+    if (host, minor) == ROOT_SHARED_OWNER:
+        owned.update(ROOT_SHARED_GATES)
+    return {cell.id for cell in cells} | ROOT_SHARED_GATES, owned
 
 
 def _require_original(
@@ -82,6 +81,7 @@ def _require_original(
         or counts["unknown"]
         or not counts["blocked"]
         or any(gates[key]["status"] != "pass" for key in owned)
+        or any(gates[key]["status"] != "blocked" for key in expected - owned)
     ):
         raise ValueError("Root command failed or did not complete its required cells")
     if (
