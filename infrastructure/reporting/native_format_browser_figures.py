@@ -12,9 +12,9 @@ from pathlib import Path
 from typing import Any, cast
 from urllib.parse import unquote, urlsplit
 
-from infrastructure.reporting.native_html_registry import matches_image_context, registry_census
+from infrastructure.reporting.native_format_html_image_order import ordered_browser_images
 from infrastructure.reporting.native_format_content_contracts import NativeContentContract, SemanticContentContract
-from infrastructure.reporting.native_format_html_image_layout import MAX_RASTER_PIXELS, STRIP_PIXELS
+from infrastructure.reporting.native_format_html_image_layout import MAX_RASTER_PIXELS, STRIP_PIXELS, natural_aspect
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
 
@@ -91,8 +91,11 @@ def inspect_browser_figures(
     findings: list[dict[str, Any]] = []
     blockers: list[str] = []
     observations = []
-    if not isinstance(contract, SemanticContentContract) or not contract.image_sources:
+    if not isinstance(contract, SemanticContentContract):
         return {"figures": [], "findings": [], "blockers": []}
+    ordered = ordered_browser_images(contract, dom["images"], findings)
+    if not ordered:
+        return {"figures": [], "findings": findings, "blockers": []}
     if artifact is None:
         raise ValueError("source figure observations require original artifact identity")
     calibrated = {
@@ -102,10 +105,7 @@ def inspect_browser_figures(
     }
     with Image.open(BytesIO(pixels)) as page:
         page.load()
-        used_images: set[int] = set()
-        findings.extend(registry_census(contract.registered_images, dom["images"]))
-        registered = {item["source_id"]: item for item in contract.registered_images}
-        for identity, deployed, alt in contract.browser_images():
+        for image_index, (identity, deployed, image) in enumerate(ordered):
             parsed = urlsplit(deployed)
             if parsed.scheme or parsed.netloc or parsed.path.startswith("/"):
                 blockers.append(f"{identity}: independent external figure source bytes unavailable")
@@ -115,27 +115,8 @@ def inspect_browser_figures(
             if source.path.suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp"}:
                 blockers.append(f"{identity}: independent decoded vector/animated figure semantics unsupported")
                 continue
-            image_index = next(
-                (
-                    index
-                    for index, item in enumerate(dom["images"])
-                    if index not in used_images and item["src"] == deployed
-                ),
-                None,
-            )
-            if image_index is None:
-                findings.append({"code": "html.figure.source", "source_id": identity})
+            if image is None:
                 continue
-            used_images.add(image_index)
-            image = dom["images"][image_index]
-            if type(image.get("alt_present")) is not bool:
-                raise ValueError("actual native figure omitted image alt presence")
-            if identity in registered and not matches_image_context(registered[identity], image):
-                findings.append(
-                    {"code": "html.figure.registry-context", "source_id": identity, "image_index": image_index}
-                )
-            if (alt or identity in registered) and (not image["alt_present"] or image.get("alt") != alt):
-                findings.append({"code": "html.figure.alt", "source_id": identity, "image_index": image_index})
             with Image.open(BytesIO(source.content)) as source_image:
                 if getattr(source_image, "n_frames", 1) != 1:
                     blockers.append(f"{identity}: animated source image semantics unsupported")
@@ -188,7 +169,8 @@ def inspect_browser_figures(
                 ):
                     raise ValueError("Responsive paint and decoded Source image differ")
                 x, y, width, height = witness["layout"]["content_box"]
-            if abs(width * expected.height / expected.width - height) > 1 / 64:
+            auto_limit = witness["layout"]["auto_limit"] if witness is not None else None
+            if not natural_aspect(width, height, expected.width, expected.height, auto_limit=auto_limit):
                 findings.append({"code": "html.figure.distortion", "source_id": identity})
             roi = page.crop((math.floor(x), math.floor(y), math.ceil(x + width), math.ceil(y + height))).convert("RGB")
             presentation = image.get("presentation", {})

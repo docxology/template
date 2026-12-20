@@ -10,6 +10,7 @@ from urllib.parse import unquote, urlsplit
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.reporting.native_format_html_admitted_source import AdmittedHTMLSource
+from infrastructure.reporting.native_format_html_image_order import ordered_source_images
 from infrastructure.reporting.native_format_html_integer_resampling import inspect_integer_resampling
 from infrastructure.reporting.native_format_html_source_metadata import remaining_seconds
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
@@ -35,20 +36,23 @@ def inspect_admitted_resampling(
     rows: list[dict[str, Any]] = []
     findings: list[dict[str, Any]] = []
     blockers: list[str] = []
-    used: set[int] = set()
-    for source in admitted.fidelity["image_alt"]["images"]:
+    ordered = ordered_source_images(
+        admitted.fidelity["image_alt"]["images"], dom["images"], findings, missing="html.figure.resampling-source"
+    )
+    if responsive and (findings or not set(responsive).issubset(range(len(ordered)))):
+        raise ValueError("Responsive paint does not belong to the ordered native image census")
+    for index, (source, native) in enumerate(ordered):
         remaining_seconds(deadline)
         identity = source["source_id"]
-        index = next(
-            (i for i, row in enumerate(dom["images"]) if i not in used and row["src"] == source["native_target"]), None
-        )
-        if index is None:
-            findings.append({"code": "html.figure.resampling-source", "source_id": identity})
+        if native is None:
             continue
-        used.add(index)
         calibrated = (responsive or {}).get(index)
         if calibrated is not None:
-            if calibrated["source_id"] != identity or calibrated["box"] != dom["images"][index]["box"]:
+            if (
+                calibrated["source_id"] != identity
+                or calibrated["image_index"] != index
+                or calibrated["box"] != native["box"]
+            ):
                 raise ValueError("Responsive figure belongs to a different Source occurrence")
             rows.append(calibrated)
             findings.extend(calibrated["kernel"]["findings"])
@@ -91,7 +95,6 @@ def inspect_admitted_resampling(
             blockers.extend(identity + ": " + reason for reason in reasons)
             rows.append({"source_id": identity, "image_index": index, "kernel": None, "blockers": reasons})
             continue
-        native = dom["images"][index]
         expected_size = [int(value.removesuffix("px")) for value in dimensions]
         if native["box"][2:] != expected_size:
             findings.append({"code": "html.figure.resampling-source-geometry", "source_id": identity})

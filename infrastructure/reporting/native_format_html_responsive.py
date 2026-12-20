@@ -19,6 +19,7 @@ from urllib.parse import unquote, urlsplit
 
 from infrastructure.reporting.native_format_html_admitted_source import AdmittedHTMLSource
 from infrastructure.reporting.native_format_html_image_layout import MAX_RASTER_PIXELS, responsive_layout
+from infrastructure.reporting.native_format_html_image_order import ordered_source_images
 from infrastructure.reporting.native_format_html_source_metadata import remaining_seconds
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
@@ -34,24 +35,27 @@ def reference_page(
 ) -> tuple[bytes, dict[int, dict[str, Any]]]:
     """Use the same native renderer as the other Source-only reference objects."""
     profile = admitted.fidelity["characters"].get("source_style_profile")
-    if not profile or not dom["images"]:
+    if not profile:
         return page, {}
     color = profile["authored_rules"]["body"].get("background-color", "")
     if not re.fullmatch("#[0-9a-fA-F]{6}", color):
         return page, {}
     alternatives = admitted.fidelity["image_alt"]
+    findings: list[dict[str, Any]] = []
+    ordered = ordered_source_images(alternatives["images"], dom["images"], findings)
+    if findings:
+        # The alt and resampling inspectors report the offending ordinals.
+        # A changed census cannot nominate any source calibration.
+        return page, {}
     web_comparison = admitted.fidelity.get("alt_comparison_ast_sha256") == alternatives["original_ast_sha256"]
     placements: dict[int, dict[str, Any]] = {}
     tags = []
-    used: set[int] = set()
     size = len(page)
-    for source in alternatives["images"]:
+    for index, (source, native) in enumerate(ordered):
         remaining_seconds(deadline)
+        if native is None:
+            raise ValueError("Responsive source image has no matching native ordinal")
         target = source["native_target"]
-        index = next((i for i, row in enumerate(dom["images"]) if i not in used and row["src"] == target), None)
-        if index is None:
-            continue
-        used.add(index)
         parsed = urlsplit(target or "")
         if (
             not parsed.path
@@ -62,7 +66,6 @@ def reference_page(
             or parsed.fragment
         ):
             continue
-        native = dom["images"][index]
         x, y, width, height = native["box"]
         if (
             not all(type(v) in (int, float) and math.isfinite(v) for v in (x, y, width, height))
@@ -123,6 +126,8 @@ def reference_image(
     # Derive height from the original bytes. Repaint the complete element,
     # including both letterbox margins for a tall contained diagram.
     containment = "max-height:4.2in;object-fit:contain;object-position:50% 50%;" if layout["contained"] else ""
+    limit = layout["auto_limit"]
+    sizing = f"width:auto;max-width:{limit}px;" if limit is not None else f"width:{width}px;"
     background = color
     if width > 800:
         # Pandoc colors the root canvas independently of the 800px body.
@@ -135,7 +140,7 @@ def reference_image(
     data = base64.b64encode(actual.content).decode("ascii")
     tag = (
         f'<img data-native-figure="{index}" alt="" src="data:{mime};base64,{data}" '
-        f'style="position:absolute;left:{x}px;top:{y}px;width:{width}px;height:auto;{containment}'
+        f'style="position:absolute;left:{x}px;top:{y}px;{sizing}height:auto;{containment}'
         f'background:{background};border:none;padding:0;margin:0"/>'
     ).encode("ascii")
     return tag, {
