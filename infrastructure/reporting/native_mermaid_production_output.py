@@ -1,12 +1,14 @@
 """Replay one authenticated production adapter's actual PNG output and font use.
 
 Only the enclosing stage reader admits the live command. These checks join its
-frozen inputs and stdout to bytes, without granting loader or document custody.
+frozen inputs and stdout to bytes. Loader evidence additionally requires the
+independently admitted Source runtime. Document placement remains separate.
 """
 
 from __future__ import annotations
 
 import base64
+import re
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +23,7 @@ from infrastructure.rendering._mermaid_source_font_default import (
 )
 from infrastructure.reporting.native_format_acceptance_evidence import _file
 from infrastructure.reporting.native_format_pdf_source_decode_bounds import SourceImageDecodeBudget
+from infrastructure.reporting.native_mermaid_paint_runtime import APPLICATION_FLAG, checked_production_images
 from infrastructure.reporting.native_mermaid_runtime_custody import _default_font_names
 from infrastructure.reporting.native_mermaid_source_reference import _source11_live_node_reports
 from infrastructure.reporting.native_mermaid_svg_paint import png_pixels
@@ -31,14 +34,23 @@ def production_consumer(command: dict[str, Any]) -> str:
     """The exact supervised arguments distinguish intentional PDF/portable rewrites."""
     args = command["command"]
     consumers = ("web", "pdf", "portable") if command["role"] == "inline" else ("standalone",)
-    if command["role"] in {"inline", "standalone"} and isinstance(args, list) and len(args) == 4:
+    if (
+        command["role"] in {"inline", "standalone"}
+        and isinstance(args, list)
+        and (
+            len(args) == 4
+            or (
+                len(args) == 5 and isinstance(args[4], str) and re.fullmatch(APPLICATION_FLAG + "[a-f0-9]{64}", args[4])
+            )
+        )
+    ):
         for name in consumers:
             if args[3] == _mermaid_v122.PRODUCTION_PNG + "=" + name:
                 return name
     raise ValueError("Mermaid production consumer differs from the actual SDK command")
 
 
-def _command_inputs(command: dict[str, Any], reader: SnapshotReader, *, deadline: float) -> tuple[str, str | None]:
+def _command_inputs(command: dict[str, Any], reader: SnapshotReader, *, deadline: float) -> tuple[str, str | None, str]:
     """Rebuild every SDK operand independently from the admitted output label."""
     output = Path(command["output_label"])
     source = output.with_suffix(".mmd")
@@ -77,10 +89,10 @@ def _command_inputs(command: dict[str, Any], reader: SnapshotReader, *, deadline
         browser = _file(inputs[puppeteer], reader).json_object().get("executablePath")
         if browser is not None and (not isinstance(browser, str) or not Path(browser).is_absolute()):
             raise ValueError("Mermaid production browser selection is not an absolute path")
-    return held.sha256, browser
+    return held.sha256, browser, package
 
 
-def _production_record(tool: dict[str, Any]) -> dict[str, Any]:
+def _production_record(tool: dict[str, Any]) -> tuple[dict[str, Any], tuple[dict[str, Any], dict[str, Any]]]:
     """Read only the PNG emitted between both real Node library observations."""
     stdout = tool.get("stdout")
     if not isinstance(stdout, str) or len(stdout.encode()) > 8 * 1024 * 1024:
@@ -88,7 +100,7 @@ def _production_record(tool: dict[str, Any]) -> dict[str, Any]:
     lines = stdout.splitlines()
     if len(lines) != 3 or len(lines[1].encode()) > 4 * 1024 * 1024:
         raise ValueError("Mermaid production omitted the ordered native output observation")
-    _source11_live_node_reports(dict(tool, stdout=lines[0] + "\n" + lines[-1]), version="12.2.0")
+    reports = _source11_live_node_reports(dict(tool, stdout=lines[0] + "\n" + lines[-1]), version="12.2.0")
     record = json_object_from_bytes(lines[1].encode())
     if (
         set(record)
@@ -114,20 +126,22 @@ def _production_record(tool: dict[str, Any]) -> dict[str, Any]:
         or not Path(record["browser"]).is_absolute()
     ):
         raise ValueError("Mermaid production process, browser or output identity changed")
-    return record
+    return record, reports
 
 
 def replay_production_output(
     command: dict[str, Any], reader: SnapshotReader, budget: SourceImageDecodeBudget, *, deadline: float
 ) -> dict[str, Any]:
     """Compare the actual bytes printed by this SDK child with the frozen output."""
+    from infrastructure.reporting.native_mermaid_runtime_selection import current_source_mermaid_runtime_admission
+
     remaining(deadline)
     consumer = production_consumer(command)
     tool = _file(command["tool_artifacts"][0], reader).json_object()
     if tool["original_exit_code"] != 0 or command["output"] is None:
         raise ValueError("a failed Mermaid production or fallback has no positive native PNG")
-    request_digest, browser = _command_inputs(command, reader, deadline=deadline)
-    record = _production_record(tool)
+    request_digest, browser, package = _command_inputs(command, reader, deadline=deadline)
+    record, reports = _production_record(tool)
     png = _file(command["output"], reader)
     if (
         record["consumer"] != consumer
@@ -147,6 +161,21 @@ def replay_production_output(
     actual = sorted({row["postScriptName"] for row in fonts["platform_fonts"] if row["isCustomFont"]})
     if fonts["used_default_faces"] != actual:
         raise ValueError("Mermaid production font use differs from its original observed glyphs")
+    admission = current_source_mermaid_runtime_admission()
+    if admission is None or browser is None:
+        paint_runtime = {"unavailable": "production lacks an independent Source runtime or explicit browser"}
+    else:
+        # The operation brackets all occurrences with physical before/after
+        # inventories. Never infer a reader selection from a retained path.
+        paint_runtime = checked_production_images(
+            command,
+            tool,
+            record,
+            reports,
+            package=package,
+            runtime=admission.runtime,
+            version_process=admission.node_version_proof()["process"],
+        )
     pixels = png_pixels(png.content, decoded_pixel_budget=budget)
     remaining(deadline)
     return {
@@ -157,4 +186,5 @@ def replay_production_output(
         "glyphs": sum(row["glyphCount"] for row in fonts["platform_fonts"]),
         "used_default_faces": actual,
         "browser_pid": record["browser_pid"],
+        "paint_runtime": paint_runtime,
     }
