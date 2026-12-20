@@ -139,10 +139,16 @@
     "tests/infra_tests/rendering/test_web_mermaid_writer.py": 5.65,
     "tests/infra_tests/reporting/test_evidence_class_composition.py": 60.55,
     "tests/infra_tests/reporting/test_evidence_class_composition_gate.py": 198.95,
-    "tests/infra_tests/reporting/test_native_browser_oracles.py": 98.04,
-    "tests/infra_tests/reporting/test_native_browser_scientific_structure.py": 183.69
+    "tests/infra_tests/reporting/test_native_browser_oracles.py": 865.7,
+    "tests/infra_tests/reporting/test_native_browser_scientific_structure.py": 1262.56,
+    "tests/infra_tests/reporting/test_native_browser_semantics.py": 701.22,
+    "tests/infra_tests/reporting/test_native_pdfium_runtime_guard.py": 2679.02,
+    "tests/infra_tests/reporting/test_native_pdfium_verify_current.py": 1236.41,
+    "tests/infra_tests/reporting/test_native_source_wheel_guard.py": 1112.19,
+    "tests/integration/test_codebase_real.py": 0.95,
+    "tests/integration/test_timeseries_benchmarks.py": 13.71
   },
-  "provenance": "Root run 50597463063 at aa463f91f5a9fc9ecbc388e5d421a7dadbb47994, archives 17358875929, 17359022701, 17358843027, 17358893501. Use the largest per-platform sum of retained pytest phases for each observed core module. Retain the earlier estimate only where this run has no new observation. Both runs are partial. Earlier measurements: Root run 50067630278 at ce983dbf5f0bb7cca7cd0f012ccb6be9e36a2775, original Linux and macOS jobs for Python 3.14 and 3.15. For each shared core module, take the largest per-host sum of the observed seconds in the retained 25 slowest pytest phases per chunk. Archive IDs 17136040755, 17134633058, 17136421106, 17130412636. The runs were incomplete, so these are partial measurements for scheduling only.",
+  "provenance": "Scheduling estimates only. For the five external fixture modules use the sum of retained pytest phase times in Linux 3.14 Root run 50597463063, archive 17358843027. For browser tests use successful macOS diagnostic 50613307726 job 156174369703. The seven semantics calls took 701.22 s. Reserve the remainder of the first two-worker span (2 × 783.46 s less 701.22 s, including startup and paint) for oracles, and 2 × 631.28 s for scientific structure. These are planning allowances. Root run 50597463063 at aa463f91f5a9fc9ecbc388e5d421a7dadbb47994, archives 17358875929, 17359022701, 17358843027, 17358893501. Use the largest per-platform sum of retained pytest phases for each observed core module. Retain the earlier estimate only where this run has no new observation. Both runs are partial. Earlier measurements come from Root run 50067630278 at ce983dbf5f0bb7cca7cd0f012ccb6be9e36a2775, original Linux and macOS jobs for Python 3.14 and 3.15. For each shared core module, take the largest per-host sum of the observed seconds in the retained 25 slowest pytest phases per chunk. Archive IDs 17136040755, 17134633058, 17136421106, 17130412636. The runs were incomplete, so these are partial measurements for scheduling only.",
   "schema_version": "template-ci-module-durations-v1",
   "unit": "seconds"
 }

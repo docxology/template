@@ -41,8 +41,12 @@ timings record the largest sum of retained phase times for each module on
 any single host and Python version. They are partial measurements. Keep
 the run and archive IDs with new measurements so the sums can be checked.
 
-The `external-fixture` lane also allows two independently supervised chunks
-and targets four partitions of at most 100 nodes. Other lanes remain serial.
+The `external-fixture` lane allows two independently supervised chunks at
+a time and aims for four partitions of at most 100 nodes each. When every
+module has a measured duration, the planner divides the most expensive
+modules and groups lighter neighbors in policy order. Missing measurements
+or a repeated module group restore the equal-count partition. Both paths
+keep every case and the original deadline. Other lanes remain serial.
 The coordinator holds the original output lock; commands, prerequisite admission and artifact writes remain on its controller thread. Each child's pytest, actual collection observer, timer audit, fresh bytecode scope and in-memory coverage stay serial. This is not xdist: controller reports cannot substitute for metadata and custody observed in the executing child. A failed original stops further launches; every already launched sibling retains its own original result and cleanup.
 
 Lane-result and chunk-process schema 3 bind launch and finish offsets to

@@ -82,14 +82,20 @@ def merge(measured: Coverage, raw: object, implementation: dict[str, Any]) -> No
             raise ValueError("Root lane measured source changed before aggregation")
         seen.add(row["path"])
         arcs[str(path)] = [(arc[0], arc[1]) for arc in row["arcs"]]
-    measured.get_data().add_arcs(arcs)
+    # CoverageData.add_arcs selects branch mode but discards empty lists.
+    # A measured module that never ran still belongs in the denominator.
+    # Touch only authenticated rows. This adds no arcs and preserves hits
+    # already contributed by other chunks.
+    data = measured.get_data()
+    data.add_arcs(arcs)
+    data.touch_files([name for name, values in arcs.items() if not values])
 
 
 def report(measured: Coverage) -> dict[str, Any]:
     """Call the actual public JSON reporter into memory for canonical atomic writing."""
     stream = io.StringIO()
     with redirect_stdout(stream):
-        measured.json_report(outfile="-", pretty_print=True)
+        measured.json_report(outfile="-", pretty_print=False)
     value = json.loads(stream.getvalue())
     if not isinstance(value, dict) or not isinstance(value.get("files"), dict) or not value["files"]:
         raise ValueError("Root lane coverage reporter returned no actual public source")
