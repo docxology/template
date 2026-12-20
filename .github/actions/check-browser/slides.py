@@ -235,6 +235,11 @@ def test_source_only_probe_does_not_allow_candidate_mutations(tmp_path: Path) ->
         out = tmp_path / f"{label}.pdf"
         canvas = Canvas(str(out), pagesize=(280, 150), invariant=1)
         canvas.setFont("Helvetica", 12)
+        if label == "fit":
+            canvas.bookmarkPage("chart", fit="Fit")
+        else:
+            canvas.bookmarkPage("chart", fit="XYZ", left=40, top=80 if label == "target" else 65, zoom=1)
+        canvas.linkAbsolute("Chart", "chart", Rect=(20, 100, 54, 117), F=32 if label == "no-view" else 0)
         tagged = label.startswith("probe")
         for i, word in enumerate(["Alpha", "-17", "Beta"]):
             if tagged:
@@ -278,5 +283,58 @@ def test_source_only_probe_does_not_allow_candidate_mutations(tmp_path: Path) ->
     for change in ("reordered", "moved", "removed", "hidden", "sign", "moved-chart", "missing-chart"):
         result = inspect(change)
         assert result["status"] == "fail" and result["native_parity"]["findings"], change
+    for change in ("target", "fit", "no-view"):
+        result = inspect(change)
+        assert result["status"] == "fail" and result["findings"] == [
+            {"code": "slides.reference.internal_link", "page": 1}
+        ], change
     with pytest.raises(ValueError, match="ordered source glyph"):
         inspect("valid", render("probe-sign"))
+
+
+def test_beamer_link_requires_the_actual_named_target_page(tmp_path: Path) -> None:
+    body = b"Origin Result"
+    ast = _parse(tmp_path, body)
+    contract = compile_slide_source_contract("section:x.md:slides", (("x.md", body),), ast, profile="archive")
+    _, bindings = instrument_slide_source(ast, contract, target="beamer")
+
+    def render(label: str) -> tuple[bytes, tuple[bytes, ...]]:
+        # Keep the GoTo name and link rectangle fixed. Only the placement of
+        # the two invisible named anchors changes in the redirected variant.
+        targets = ("result", "origin") if label == "redirected" else ("origin", "result")
+        words = ["Origin", "Result"]
+        if label == "probe":
+            words = [
+                rf"\special{{pdf:code /Span <</MCID {row['mcid']}>> BDC}}{word}\special{{pdf:code EMC}}"
+                for row, word in zip(bindings, words, strict=True)
+            ]
+        directory = tmp_path / label
+        directory.mkdir()
+        source = directory / "deck.tex"
+        source.write_text(
+            r"\documentclass{beamer}\setbeamertemplate{navigation symbols}{}\begin{document}"
+            rf"\begin{{frame}}\hypertarget{{{targets[0]}}}{{}}\hyperlink{{result}}{{{words[0]}}}\end{{frame}}"
+            rf"\begin{{frame}}\hypertarget{{{targets[1]}}}{{}}{words[1]}\end{{frame}}"
+            r"\end{document}",
+            encoding="utf-8",
+        )
+        _run(directory, ["xelatex", "-no-shell-escape", "-halt-on-error", "-interaction=nonstopmode", source.name])
+        _run(directory, ["pdftoppm", "-r", "150", "-png", "deck.pdf", "page"])
+        pages = tuple(p.read_bytes() for p in sorted(directory.glob("page-*.png")))
+        return (directory / "deck.pdf").read_bytes(), pages
+
+    reference, probe = render("reference"), render("probe")
+
+    def check(candidate: tuple[bytes, tuple[bytes, ...]]) -> dict[str, Any]:
+        return inspect_manuscript_slide_reference(
+            *candidate, *reference, *probe, contract, bindings, deadline=time.monotonic() + 45
+        )
+
+    valid = check(reference)
+    assert valid["status"] == "pass"
+    assert valid["native_parity"]["reference_pages"][0]["internal_links"]["count"] == 1
+    changed = render("redirected")
+    assert changed[1] == reference[1]
+    rejected = check(changed)
+    assert rejected["status"] == "fail"
+    assert rejected["findings"] == [{"code": "slides.reference.internal_link", "page": 1}]

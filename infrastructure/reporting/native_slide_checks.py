@@ -12,6 +12,7 @@ from typing import Any
 from infrastructure.reporting.native_format_content_contracts import text_tokens
 from infrastructure.reporting.native_format_pdf_reference_parity import inspect_pdf_reference_parity
 from infrastructure.reporting.native_pdf_stream_bounds import preflight_pdf_streams
+from infrastructure.reporting.native_slide_links import bind_slide_destinations
 from infrastructure.reporting.native_slide_paint_probe import SlidePaintProbe
 from infrastructure.reporting.native_slide_source import SlideSourceContract
 
@@ -330,6 +331,7 @@ def inspect_manuscript_slide_reference(
     native = inspect_office_reference_projection(
         reference_pdf, reference_rasters, candidate_pdf, candidate_rasters, deadline=deadline
     )
+    bind_slide_destinations(native, reference_pdf, candidate_pdf, deadline=deadline)
     findings = [*source["findings"], *noninterference["findings"], *native["findings"]]
     blockers = list(source["blockers"])
     return {
