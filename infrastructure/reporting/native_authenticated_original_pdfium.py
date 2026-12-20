@@ -15,9 +15,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 from infrastructure.project.public_reference_git import remaining
-from infrastructure.reporting.native_pdfium_source_wheel import (
-    inspect_pdfium_source_wheel,
-)
+from infrastructure.reporting.native_pdfium_source_wheel import inspect_pdfium_locked_wheel
 from infrastructure.reporting.native_source_external_admission import (
     NativeSourceContext,
 )
@@ -57,15 +55,36 @@ class NativeAuthenticatedOriginalPDFium:
         """Recheck genuine external Source/clock/membership; read no original path."""
         from infrastructure.reporting.native_hosted_original_custody import (
             NativeHostedArtifactCustodian,
+            NativeHostedCellUnion,
         )
 
         remaining(self.deadline)
-        if self._key is not _AUTHENTICATED or not isinstance(self.custodian, NativeHostedArtifactCustodian):
+        if self._key is not _AUTHENTICATED or type(self.custodian) not in (
+            NativeHostedArtifactCustodian,
+            NativeHostedCellUnion,
+        ):
             raise ValueError("PDFium original inputs require the actual authenticated hosted collector factory")
         if self.deadline != self.custodian.deadline:
             raise ValueError("PDFium original input capability lost its exact collector clock")
-        self.custodian.verify_source(self.source, scope=self.scope)
-        current = self.custodian.original_pdfium_inputs(self.scope)
+        custodian, source, scope, deadline = self.custodian, self.source, self.scope, self.deadline
+        with custodian._scope_data(source, scope) as data:
+            if data.deadline != self.deadline:
+                raise ValueError("PDFium hosted read differs from its original collector clock")
+            current = data.pdfium_inputs()
+        # The final Git and SDK checks precede the comparison of mutable provider records.
+        if (
+            self.custodian is not custodian
+            or self.source is not source
+            or self.scope != scope
+            or self.deadline != deadline
+            or custodian.deadline != deadline
+            or self._key is not _AUTHENTICATED
+        ):
+            raise ValueError("PDFium original inputs lost their authenticated collector during readback")
+        return self._checked_inputs(current)
+
+    def _checked_inputs(self, current: dict[str, Any]) -> dict[str, Any]:
+        """Compare the exact collector spec and every member after the enclosing Source read."""
         hashes = {name: hashlib.sha256(raw).hexdigest() for name, raw in self.members.items()}
         if (
             current != self.inputs
@@ -100,6 +119,7 @@ def admit_authenticated_original_pdfium(
     """Compose solely from actual authenticated origin and genuine current Source."""
     from infrastructure.reporting.native_hosted_original_custody import (
         NativeHostedArtifactCustodian,
+        NativeHostedCellUnion,
     )
     from infrastructure.reporting.native_full_worker_pdfium import (
         NativePDFiumSelection,
@@ -111,82 +131,92 @@ def admit_authenticated_original_pdfium(
     )
 
     remaining(deadline)
-    if not isinstance(custodian, NativeHostedArtifactCustodian) or not isinstance(source, NativeSourceContext):
+    if (
+        type(custodian) not in (NativeHostedArtifactCustodian, NativeHostedCellUnion)
+        or type(source) is not NativeSourceContext
+    ):
         raise ValueError("PDFium hosted original factory requires its actual typed collector and Source admission")
     if deadline != custodian.deadline:
         raise ValueError("PDFium original input factory cannot renew or replace the genuine external reader clock")
-    custodian.verify_source(source, scope=scope)
-    original_binding = custodian.original_source_binding(scope)
-    if original_binding[1:] != (
-        source.reference.commit,
-        source.reference.source_identity,
-    ):
-        raise ValueError("PDFium hosted original Source differs from independently admitted current Source")
-    inputs = custodian.original_pdfium_inputs(scope)
-    if not isinstance(inputs, dict) or set(inputs) != {
-        "schema_version",
-        "scope",
-        "site",
-        "wheel_path",
-        "wheel",
-        "installed",
-        "source_commit",
-        "source_identity",
-        "member_hashes",
-    }:
-        raise ValueError("PDFium authenticated original input fields differ")
-    if (
-        inputs["schema_version"] != SCHEMA
-        or inputs["scope"] != scope
-        or (inputs["source_commit"], inputs["source_identity"]) != original_binding[1:]
-    ):
-        raise ValueError("PDFium authenticated original Source/scope identity differs")
-    selection = NativePDFiumSelection(Path(inputs["site"]), Path(inputs["wheel_path"]))
-    filename, body = custodian.read_original_pdfium_wheel(scope)
-    if filename != selection.wheel.name:
-        raise ValueError(
-            "PDFium retained original wheel filename differs from authenticated independent original selection"
+    with custodian._scope_data(source, scope) as data:
+        if data.deadline != deadline:
+            raise ValueError("PDFium hosted read differs from its original collector clock")
+        original_binding = data.source_binding()
+        if original_binding[1:] != (
+            source.reference.commit,
+            source.reference.source_identity,
+        ):
+            raise ValueError("PDFium hosted original Source differs from independently admitted current Source")
+        inputs = data.pdfium_inputs()
+        if not isinstance(inputs, dict) or set(inputs) != {
+            "schema_version",
+            "scope",
+            "site",
+            "wheel_path",
+            "wheel",
+            "installed",
+            "source_commit",
+            "source_identity",
+            "member_hashes",
+        }:
+            raise ValueError("PDFium authenticated original input fields differ")
+        if (
+            inputs["schema_version"] != SCHEMA
+            or inputs["scope"] != scope
+            or (inputs["source_commit"], inputs["source_identity"]) != original_binding[1:]
+        ):
+            raise ValueError("PDFium authenticated original Source/scope identity differs")
+        selection = NativePDFiumSelection(Path(inputs["site"]), Path(inputs["wheel_path"]))
+        filename, body = data.pdfium_wheel(inputs)
+        if filename != selection.wheel.name:
+            raise ValueError(
+                "PDFium retained original wheel filename differs from authenticated independent original selection"
+            )
+        lock = source.current_source_reader.read("uv.lock")
+        members, observed = inspect_pdfium_locked_wheel(filename, body, lock.content, deadline=deadline)
+        wheel = inputs["wheel"]
+        if (
+            not isinstance(wheel, dict)
+            or set(wheel) != {"path", "sha256", "bytes", "identity", "source_lock_sha256", "version"}
+            or wheel["path"] != str(selection.wheel)
+        ):
+            raise ValueError("PDFium authenticated original wheel observation fields differ")
+        if any(wheel[key] != value for key, value in observed.items()) or inputs["member_hashes"] != {
+            name: hashlib.sha256(raw).hexdigest() for name, raw in members.items()
+        }:
+            raise ValueError("PDFium authenticated retained original body/Code differs from actual Source-listed wheel")
+        installed = inputs["installed"]
+        if installed["schema_version"] != INSTALLED_SCHEMA or installed["selection"] != {
+            "site": str(selection.site),
+            "version": wheel["version"],
+            "origins": {name: str(selection.site / name / "__init__.py") for name in PROVIDERS},
+        }:
+            raise ValueError("PDFium genuine original installed selection differs from retained Source platform wheel")
+        for label, raw in members.items():
+            if label.endswith(".dist-info/RECORD"):
+                continue
+            file = installed["files"].get(label)
+            if (
+                not isinstance(file, dict)
+                or file["sha256"] != hashlib.sha256(raw).hexdigest()
+                or type(file["bytes"]) is not int
+                or file["bytes"] != len(raw)
+            ):
+                raise ValueError("PDFium original installed body differs from authenticated Source wheel")
+        captured = json.loads(json.dumps(inputs, allow_nan=False))
+        result = NativeAuthenticatedOriginalPDFium(
+            source,
+            scope,
+            selection,
+            MappingProxyType(members),
+            captured["wheel"],
+            captured["installed"],
+            captured,
+            custodian,
+            _digest(captured),
+            deadline,
+            _AUTHENTICATED,
         )
-    members, observed = inspect_pdfium_source_wheel(source, filename, body, deadline=deadline)
-    wheel = inputs["wheel"]
-    if (
-        not isinstance(wheel, dict)
-        or set(wheel) != {"path", "sha256", "bytes", "identity", "source_lock_sha256", "version"}
-        or wheel["path"] != str(selection.wheel)
-    ):
-        raise ValueError("PDFium authenticated original wheel observation fields differ")
-    if any(wheel[key] != value for key, value in observed.items()) or inputs["member_hashes"] != {
-        name: hashlib.sha256(raw).hexdigest() for name, raw in members.items()
-    }:
-        raise ValueError("PDFium authenticated retained original body/Code differs from actual Source-listed wheel")
-    installed = inputs["installed"]
-    if installed["schema_version"] != INSTALLED_SCHEMA or installed["selection"] != {
-        "site": str(selection.site),
-        "version": wheel["version"],
-        "origins": {name: str(selection.site / name / "__init__.py") for name in PROVIDERS},
-    }:
-        raise ValueError("PDFium genuine original installed selection differs from retained Source platform wheel")
-    for label, raw in members.items():
-        if label.endswith(".dist-info/RECORD"):
-            continue
-        file = installed["files"].get(label)
-        if not isinstance(file, dict) or file["sha256"] != hashlib.sha256(raw).hexdigest() or file["bytes"] != len(raw):
-            raise ValueError("PDFium original installed body differs from authenticated Source wheel")
-    captured = json.loads(json.dumps(inputs, allow_nan=False))
-    result = NativeAuthenticatedOriginalPDFium(
-        source,
-        scope,
-        selection,
-        MappingProxyType(members),
-        captured["wheel"],
-        captured["installed"],
-        captured,
-        custodian,
-        _digest(captured),
-        deadline,
-        _AUTHENTICATED,
-    )
-    result.held_inputs()
-    custodian.verify_source(source, scope=scope)
+    result._checked_inputs(inputs)
     remaining(deadline)
     return result

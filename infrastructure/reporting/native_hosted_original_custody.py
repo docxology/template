@@ -13,7 +13,9 @@ import json
 import os
 import re
 import types
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -87,9 +89,8 @@ _MemberBindings = tuple[tuple[str, str, int], ...]
 _Members = Mapping[str, Mapping[str, Any]]
 
 
-def _read_member_data(root: Path, label: str, digest: str, member: Mapping[str, Any]) -> bytes:
+def _read_member_data(reader: SnapshotReader, label: str, digest: str, member: Mapping[str, Any]) -> bytes:
     """Read one confined file with fresh physical checks. No collector authority is inferred."""
-    reader = SnapshotReader(root)
     observed = reader.read(label)
     if observed.sha256 != digest or len(observed.content) != member["bytes"]:
         raise ValueError("native hosted retrieved original file changed")
@@ -123,7 +124,7 @@ def _verify_member_data(
         member = members.get(label)
         if member is None or member["sha256"] != digest or member["bytes"] != size:
             raise ValueError("native hosted original file is absent from authenticated archive membership")
-        _read_member_data(root, label, digest, member)
+        _read_member_data(SnapshotReader(root), label, digest, member)
     remaining(deadline)
 
 
@@ -140,6 +141,76 @@ def _close_member_data(root: Path, members: _Members, bindings: _MemberBindings,
             raise ValueError("native hosted retrieved original file changed during Source closure")
         del observed
     remaining(deadline)
+
+
+def _scope_record(index: Mapping[str, Any], scope: str) -> bytes:
+    """Freeze only this scope's authenticated metadata, never the entire transport."""
+    return json.dumps(
+        {
+            "launch": index["originals"][scope],
+            "wheel": index["pdfium_wheels"][scope],
+            "receipt": index["native_receipt"],
+        },
+        allow_nan=False,
+    ).encode()
+
+
+@dataclass(frozen=True)
+class _OriginalScopeData:
+    """DATA only. The enclosing collector owns the opening and closing checks."""
+
+    scope: str
+    source_commit: str
+    source_identity: str
+    deadline: float
+    launch: dict[str, Any]
+    wheel: dict[str, Any]
+    receipt: dict[str, str]
+    members: _Members
+    reader: SnapshotReader
+
+    def read(self, binding: object) -> bytes:
+        remaining(self.deadline)
+        if type(binding) is not dict or set(binding) not in ({"path", "sha256"}, {"path", "sha256", "bytes"}):
+            raise ValueError("native hosted original requires an exact retained artifact binding")
+        label, digest = _path(binding["path"]), _hash(binding["sha256"])
+        member = self.members.get(label)
+        if (
+            member is None
+            or member["sha256"] != digest
+            or "bytes" in binding
+            and (type(binding["bytes"]) is not int or binding["bytes"] != member["bytes"])
+        ):
+            raise ValueError("native hosted original file is absent from authenticated archive membership")
+        return _read_member_data(self.reader, label, digest, member)
+
+    def source_binding(self) -> tuple[str, str, str]:
+        value = self.launch["source_binding"]
+        expected = [self.source_commit, self.source_identity]
+        if not isinstance(value, list) or len(value) != 3 or value[1:] != expected:
+            raise ValueError("native hosted scope Source binding differs from authenticated exact Source")
+        return value[0], value[1], value[2]
+
+    def pdfium_inputs(self) -> dict[str, Any]:
+        original = self.launch
+        raw = self.read({"path": original["specification_relative"], "sha256": original["specification_sha256"]})
+        specification = json_object_from_bytes(raw)
+        if specification["scope"] != self.scope or specification["run_id"] != original["run_id"]:
+            raise ValueError("native hosted exact spec scope/run differs")
+        return dict(specification["source_inputs"]["pdfium"])
+
+    def pdfium_wheel(self, inputs: dict[str, Any]) -> tuple[str, bytes]:
+        name = self.wheel["filename"]
+        if not isinstance(name, str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]*\.whl", name) is None:
+            raise ValueError("native hosted original PDFium wheel filename differs")
+        content = self.read(self.wheel["artifact"])
+        if (
+            inputs["wheel"]["sha256"] != hashlib.sha256(content).hexdigest()
+            or type(inputs["wheel"]["bytes"]) is not int
+            or inputs["wheel"]["bytes"] != len(content)
+        ):
+            raise ValueError("native hosted original PDFium wheel differs from actual Source-owned inputs")
+        return name, content
 
 
 class NativeHostedArtifactCustodian:
@@ -164,6 +235,7 @@ class NativeHostedArtifactCustodian:
             raise ValueError("native hosted custody requires its actual authenticated collector")
         self._source = source
         self._index = index
+        self._scope_records = types.MappingProxyType({scope: _scope_record(index, scope) for scope in index["scopes"]})
         self._members = types.MappingProxyType(
             {name: types.MappingProxyType(dict(row)) for name, row in members.items()}
         )
@@ -253,60 +325,116 @@ class NativeHostedArtifactCustodian:
             raise ValueError("native hosted member visit lost its original collector bindings")
         remaining(deadline)
 
+    @contextmanager
+    def _scope_data(self, source: NativeSourceContext, scope: str) -> Iterator[_OriginalScopeData]:
+        """Bracket a fixed, synchronous read of one collector's records and files.
+
+        Only the selected cell supplies membership. The yielded view is DATA,
+        never authority for another read, an external callback or a child.
+        """
+        if type(source) is not NativeSourceContext or type(scope) is not str:
+            raise ValueError("native hosted scope read needs the actual Source and one fixed scope")
+        deadline = self.deadline
+        cells: Mapping[str, NativeHostedArtifactCustodian] | None = None
+        if type(self) is NativeHostedCellUnion:
+            cells = self._cells
+            self._verify_union_data(source, cells, deadline)
+            if scope not in cells:
+                raise ValueError("native union lost its actual collector/current Source scope")
+            cell = cells[scope]
+        elif type(self) is NativeHostedArtifactCustodian:
+            cell = self
+        else:
+            raise ValueError("native hosted scope read requires the actual collector")
+        cell._verify_collector_data(source, scope=scope)
+        root, index, members = cell._root, cell._index, cell._members
+        observations, identities = cell._observations, cell._observation_identities
+        records = cell._scope_records
+        scopes = tuple(index["scopes"])
+        origin = cell.repository, cell.run_id, cell.head_sha, index["source_identity"]
+        owner = cell._owner_pid
+        current = source.current_source_reader
+        reader = SnapshotReader(root)
+        record = json_object_from_bytes(records[scope])
+        if any(type(row) is not dict for row in record.values()):
+            raise ValueError("native hosted scope requires exact launch, wheel and receipt objects")
+
+        def check_owner() -> None:
+            if cells is not None:
+                if type(self) is not NativeHostedCellUnion:
+                    raise ValueError("native hosted scope lost its actual union")
+                self._verify_union_data(source, cells, deadline)
+            if (
+                cell._owner_pid != owner
+                or cell.deadline != deadline
+                or cell._root != root
+                or cell._index is not index
+                or cell._members is not members
+                or cell._observations is not observations
+                or cell._observation_identities is not identities
+                or cell._scope_records is not records
+                or tuple(index["scopes"]) != scopes
+                or (cell.repository, cell.run_id, cell.head_sha, index["source_identity"]) != origin
+                or _scope_record(index, scope) != records[scope]
+                or source.current_source_reader is not current
+            ):
+                raise ValueError("native hosted scope read lost its authenticated collector bindings")
+            cell._verify_collector_data(source, scope=scope)
+
+        with source._correspondence_guard(source.reference, root, reader, deadline):
+            check_owner()
+            yield _OriginalScopeData(
+                scope,
+                cell.head_sha,
+                index["source_identity"],
+                deadline,
+                record["launch"],
+                record["wheel"],
+                record["receipt"],
+                members,
+                reader,
+            )
+            check_owner()
+        # Closing Source checks include the reader's fresh identity and digest
+        # pass. Retain the collector's wider device, mode and link-count check.
+        check_owner()
+        for held in reader.snapshots.values():
+            remaining(deadline)
+            if _file_identity(held.path) != members[held.relative]["identity"]:
+                raise ValueError("native hosted retrieved original file changed during Source closure")
+        remaining(deadline)
+
     def read_original_file(self, scope: str, binding: object) -> bytes:
-        self.verify_source(self._source, scope=scope)
-        if not isinstance(binding, dict) or set(binding) not in ({"path", "sha256"}, {"path", "sha256", "bytes"}):
+        if type(binding) is not dict or any(
+            type(k) is not str or type(v) not in (str, int) for k, v in binding.items()
+        ):
             raise ValueError("native hosted original requires an exact retained artifact binding")
-        label, digest = _path(binding["path"]), _hash(binding["sha256"])
-        member = self._members.get(label)
-        if member is None or member["sha256"] != digest or ("bytes" in binding and binding["bytes"] != member["bytes"]):
-            raise ValueError("native hosted original file is absent from authenticated archive membership")
-        content = _read_member_data(self._root, label, digest, member)
-        self.verify_source(self._source, scope=scope)
-        return content
+        selected = dict(binding)
+        with self._scope_data(self._source, scope) as data:
+            return data.read(selected)
 
     def original_source_binding(self, scope: str) -> tuple[str, str, str]:
-        self.verify_source(self._source, scope=scope)
-        value = self._index["originals"][scope]["source_binding"]
-        if (
-            not isinstance(value, list)
-            or len(value) != 3
-            or value[1:] != [self.head_sha, self._index["source_identity"]]
-        ):
-            raise ValueError("native hosted scope Source binding differs from authenticated exact Source")
-        return value[0], value[1], value[2]
+        with self._scope_data(self._source, scope) as data:
+            return data.source_binding()
 
     def original_pdfium_inputs(self, scope: str) -> dict[str, Any]:
-        original = self._index["originals"][scope]
-        raw = self.read_original_file(
-            scope, {"path": original["specification_relative"], "sha256": original["specification_sha256"]}
-        )
-        specification = json_object_from_bytes(raw)
-        if specification["scope"] != scope or specification["run_id"] != original["run_id"]:
-            raise ValueError("native hosted exact spec scope/run differs")
-        return dict(specification["source_inputs"]["pdfium"])
+        with self._scope_data(self._source, scope) as data:
+            return data.pdfium_inputs()
 
     def read_original_pdfium_wheel(self, scope: str) -> tuple[str, bytes]:
-        row = self._index["pdfium_wheels"][scope]
-        name = row["filename"]
-        if not isinstance(name, str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]*\.whl", name) is None:
-            raise ValueError("native hosted original PDFium wheel filename differs")
-        content = self.read_original_file(scope, row["artifact"])
-        inputs = self.original_pdfium_inputs(scope)
-        if inputs["wheel"]["sha256"] != hashlib.sha256(content).hexdigest() or inputs["wheel"]["bytes"] != len(content):
-            raise ValueError("native hosted original PDFium wheel differs from actual Source-owned inputs")
-        return name, content
+        with self._scope_data(self._source, scope) as data:
+            return data.pdfium_wheel(data.pdfium_inputs())
 
     def original_launch_data(self, scope: str) -> dict[str, Any]:
         """Authenticated Source producer DATA; genuine launcher factory owns admission."""
-        self.verify_source(self._source, scope=scope)
-        return json_object_from_bytes(json.dumps(self._index["originals"][scope], allow_nan=False).encode())
+        with self._scope_data(self._source, scope) as data:
+            return data.launch
 
     def native_receipt_binding(self) -> dict[str, str]:
         """Exact authenticated original aggregate DATA; no gate status inferred."""
-        value = dict(self._index["native_receipt"])
-        self.read_original_file(self._index["scopes"][0], value)
-        return value
+        with self._scope_data(self._source, self._index["scopes"][0]) as data:
+            data.read(data.receipt)
+            return data.receipt
 
     def native_receipt_bindings(self) -> tuple[dict[str, str], ...]:
         """Keep the legacy original as one binding; unions retain every distinct original."""
@@ -643,10 +771,9 @@ class NativeHostedCellUnion(NativeHostedArtifactCustodian):
         self.run_id = next(iter(cells.values())).run_id
         self.head_sha = source.reference.commit
         self._verify_union_data(source, self._cells, deadline)
-        for scope, held in self._cells.items():
-            held.verify_source(source, scope=scope)
-            binding = held.native_receipt_binding()
-            validate_native_transport_receipt((scope,), json_object_from_bytes(held.read_original_file(scope, binding)))
+        for scope in self._cells:
+            with self._scope_data(source, scope) as data:
+                validate_native_transport_receipt((scope,), json_object_from_bytes(data.read(data.receipt)))
         self.retained_file_bindings()
 
     def _verify_union_data(
@@ -686,31 +813,15 @@ class NativeHostedCellUnion(NativeHostedArtifactCustodian):
         cells[scope]._verify_original_files(source, scope, bindings)
         self._verify_union_data(source, cells, deadline)
 
-    def read_original_file(self, scope: str, binding: object) -> bytes:
-        self.verify_source(self._source, scope=scope)
-        return self._cells[scope].read_original_file(scope, binding)
-
-    def original_source_binding(self, scope: str) -> tuple[str, str, str]:
-        self.verify_source(self._source, scope=scope)
-        return self._cells[scope].original_source_binding(scope)
-
-    def original_pdfium_inputs(self, scope: str) -> dict[str, Any]:
-        self.verify_source(self._source, scope=scope)
-        return self._cells[scope].original_pdfium_inputs(scope)
-
-    def read_original_pdfium_wheel(self, scope: str) -> tuple[str, bytes]:
-        self.verify_source(self._source, scope=scope)
-        return self._cells[scope].read_original_pdfium_wheel(scope)
-
-    def original_launch_data(self, scope: str) -> dict[str, Any]:
-        self.verify_source(self._source, scope=scope)
-        return self._cells[scope].original_launch_data(scope)
-
     def native_receipt_binding(self) -> dict[str, str]:
         raise ValueError("native cell union has distinct original receipts; consume every binding")
 
     def native_receipt_bindings(self) -> tuple[dict[str, str], ...]:
-        return tuple(cell.native_receipt_binding() for cell in self._cells.values())
+        source, cells, deadline = self._source, self._cells, self.deadline
+        self._verify_union_data(source, cells, deadline)
+        result = tuple(cell.native_receipt_binding() for cell in cells.values())
+        self._verify_union_data(source, cells, deadline)
+        return result
 
     def retained_file_bindings(self) -> tuple[dict[str, Any], ...]:
         source, cells, deadline = self._source, self._cells, self.deadline
