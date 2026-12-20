@@ -224,7 +224,7 @@ def _check_configured_cover(root: Path, original: PDFSourceInputs, ast: bytes, t
     staged.write_bytes(cover_source.read_bytes())
     rows = freeze(projected)
     assert len(rows) == 2 and all(root / item["path"] == image for item in rows)
-    runtime = CitationRuntime(root, attempt / "instrumented", env={}, deadline=deadline, run_id="title")
+    runtime = CitationRuntime(root, attempt / "uninstrumented", env={}, deadline=deadline, run_id="title")
     guard = SnapshotReader(root)
     with pytest.raises(ValueError, match="projected cover"):
         changed_tex = projected.replace(operand, "../figures/a.png").encode()
@@ -254,6 +254,7 @@ def _check_configured_cover(root: Path, original: PDFSourceInputs, ast: bytes, t
         )
 
     verify(held)
+    _check_slide_projection(root, attempt, projected, local, rows, cover, held, deadline)
     for wrong_files in (held[:1], held[1:], [file_observation(cover_source), held[1]]):
         with pytest.raises(ValueError):
             verify(wrong_files)
@@ -278,6 +279,72 @@ def _check_configured_cover(root: Path, original: PDFSourceInputs, ast: bytes, t
     injected = replace(original, config=(original.config[0], config.read_bytes()))
     selected = select_pdf_cover(SCOPE, injected, SnapshotReader(root))
     assert selected and root / selected["path"] == image
+
+
+def _check_slide_projection(
+    root: Path,
+    attempt: Path,
+    projected: str,
+    local: bytes,
+    rows: list[dict[str, str]],
+    cover: dict[str, str],
+    held: list[dict[str, Any]],
+    deadline: float,
+) -> None:
+    """Only operand substitution may separate slide source labels from the actual compiler TeX."""
+    from infrastructure.reporting.native_format_pdf_whole_reference import _binding
+    from infrastructure.reporting.native_pdf_reference_figures import (
+        verify_pdf_reference_figures,
+        verify_slide_reference_tex,
+    )
+
+    directory = attempt / "uninstrumented"
+    source = attempt / "projection/source-reference.tex"
+    tex, aux = directory / "oracle.tex", directory / "oracle.aux"
+    literal = rb"\texttt{../figures/a.png}\label{fig:slide}"
+    source.write_bytes(projected.encode() + literal)
+    tex.write_bytes(local + literal)
+    aux.write_bytes(rb"\newlabel{fig:slide}{{7}{2}{}{figure.7}{}}")
+    artifacts = verify_pdf_reference_figures(
+        rows,
+        {"before": held, "after": held},
+        directory,
+        directory.relative_to(root),
+        SnapshotReader(root),
+        deadline=deadline,
+        cover=cover,
+    )
+    native: dict[str, Any] = {"aux": _binding(root, aux), "graphic_artifacts": artifacts}
+    reference = {
+        "source_scope": SCOPE,
+        "figure_inputs": rows,
+        "projection": {
+            "source_scope": SCOPE,
+            "source_tex": _binding(root, source),
+            "source_inputs": [_binding(root, source.parent / "source/config.yaml")],
+            "cover_input": cover,
+        },
+        "references": {"uninstrumented": native},
+    }
+    native["tex"] = _binding(root, tex)
+    assert verify_slide_reference_tex(reference, SnapshotReader(root), deadline=deadline) == (
+        source.read_bytes(),
+        aux.read_bytes(),
+    )
+    for wrong in (
+        local + literal.replace(b"fig:slide", b"fig:other"),
+        local + literal.replace(b"../figures/a.png", b"figure-000000.png"),
+        local.replace(b"cover.png", b"figure-000000.png") + literal,
+    ):
+        tex.write_bytes(wrong)
+        native["tex"] = _binding(root, tex)
+        with pytest.raises(ValueError, match="slide reference TeX"):
+            verify_slide_reference_tex(reference, SnapshotReader(root), deadline=deadline)
+    tex.write_bytes(local + literal)
+    native["tex"] = _binding(root, tex)
+    native["graphic_artifacts"] = artifacts[1:]
+    with pytest.raises(ValueError, match="graphic bindings"):
+        verify_slide_reference_tex(reference, SnapshotReader(root), deadline=deadline)
 
 
 def test_source_repeated_images_keep_each_occurrence(tmp_path: Path) -> None:

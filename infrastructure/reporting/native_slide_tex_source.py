@@ -116,11 +116,10 @@ def reference_slide_numbers(
         or reference.get("component_status") != "pass"
     ):
         raise ValueError("whole PDF slide labels lack the exact completed Source reference")
-    native = reference["references"]["uninstrumented"]
-    source = _file(reference["projection"]["source_tex"], reader)
-    if _file(native["tex"], reader).content != source.content:
-        raise ValueError("slide reference TeX differs from the independent manuscript projection")
-    _, numbers = _declared_numbers(source.content.decode(), _file(native["aux"], reader).content, local=False)
+    from infrastructure.reporting.native_pdf_reference_figures import verify_slide_reference_tex
+
+    source, aux = verify_slide_reference_tex(reference, reader, deadline=deadline)
+    _, numbers = _declared_numbers(source.decode(), aux, local=False)
     remaining(deadline)
     return numbers
 
