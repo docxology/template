@@ -55,7 +55,7 @@
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "0e3c825400066989c0c04cd995edeb4a0ec4114ad3bee35ef932a1c851934dd4",
+      "sha256": "73e02d8d29a282b568328a8a9d9c8b7f4257496dac81dc44344156002656175e",
       "size_bytes": 10317
     }
   },
@@ -74,8 +74,8 @@
       "sha256": "6a30ba4e06e0a7bd0ab87ed919e871e6a09ccbc240925c0f2a9c97c0562cd73e"
     },
     "stage": {
-      "file_count": 1849,
-      "sha256": "2709845905a678a355de6198ce9ae06882a884a3e30ea3939c87561da8432e06"
+      "file_count": 1853,
+      "sha256": "d1bd00c34fae2f701982bd8ce966faabfdb9c6c329a63d0c29ae2681e740ff07"
     }
   },
   "project": "templates/template_newspaper",
