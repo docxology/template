@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import sys
@@ -243,6 +244,19 @@ def main(argv: list[str] | None = None) -> int:
         if snapshot.sha256 != args.bundle_sha256:
             raise ValueError("Root runtime original cohort bundle bytes changed")
         result = read_runtime_cohort(reader, _json(snapshot))
+        # This process alone sees every nested file consumed by the selected
+        # reader. Bind the physical snapshot for comparison within this host
+        # and invocation only. Portable evidence never acquires these fields.
+        held = sorted((item.relative, item.identity, item.sha256) for item in reader.snapshots.values())
+        executable = Path(sys.executable).stat()
+        selected = (
+            executable.st_dev,
+            executable.st_ino,
+            executable.st_size,
+            executable.st_mtime_ns,
+            executable.st_ctime_ns,
+        )
+        result["selected_snapshot_sha256"] = hashlib.sha256(json.dumps((held, selected)).encode()).hexdigest()
         print(json.dumps(result, sort_keys=True, allow_nan=False))
         return 0
     except KeyboardInterrupt:

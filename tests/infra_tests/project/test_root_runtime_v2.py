@@ -18,13 +18,21 @@ from typing import Any
 
 import pytest
 
+from infrastructure import __version__ as platform_version
+
 from infrastructure.project.public_acceptance import _probe_runtime
 from infrastructure.project.public_acceptance_scope import RuntimeScope
 from infrastructure.project.public_root_case_admission import load_policy
 from infrastructure.project.public_root_case_contract import _root_identity, _json
 from infrastructure.project.public_root_lane_contract import write
 from infrastructure.project.public_root_runtime_producer import produce_runtime_cohort, read_selected_runtime
-from infrastructure.project.public_root_case_acceptance import run_root_case_acceptance
+from infrastructure.project.public_root_case_acceptance import (
+    _SelectedOriginal,
+    _close_originals,
+    _details,
+    _verified_gate,
+    run_root_case_acceptance,
+)
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
 from infrastructure.project.public_root_runtime_readback import read_runtime_cohort
 from infrastructure.reporting.release_readiness_root_cases import case_requirements, validate_root_cases
@@ -100,12 +108,63 @@ def test_original_selected_interpreter_collects_once_and_retains_every_required_
 def test_actual_audited_selected_reader_verifies_original_interpreter_and_case_counts(
     genuine_runtime: tuple[Path, dict[str, Any], dict[str, Any]],
 ) -> None:
-    root, produced, _ = genuine_runtime
-    observed = read_selected_runtime(SnapshotReader(root), produced["bundle_artifact"])
+    root, produced, probe = genuine_runtime
+    reader = SnapshotReader(root)
+    original = _SelectedOriginal(reader, produced["bundle_artifact"], probe)
+    observed = original.actual
     assert observed["runtime"]["executable"] == sys.executable
     assert observed["runtime"]["python_version"] == f"{sys.version_info.major}.{sys.version_info.minor}"
     assert observed["passed_counts"] == {"core": 2}
     assert observed["exit_code"] == 0
+
+    scope = RuntimeScope(root, "root")
+    fingerprint = scope.source_identity()
+    policy, _, _, _ = load_policy(reader)
+    requirement = case_requirements(
+        reader,
+        version=platform_version,
+        package="owned-root-lane-control",
+        fingerprint=fingerprint,
+        deliverables=scope.deliverables_identity(),
+        source_files=(),
+        test_files=scope.test_files(),
+    )[0]
+    details = _details(
+        probe, produced["bundle_artifact"], observed, policy.sha256, portable_artifact=produced["portable_artifact"]
+    )
+    identity = (root.stat().st_dev, root.stat().st_ino)
+    directory = root / "output/readiness/projected-policy"
+    native = _json(reader.read(produced["bundle"]["process_artifact"]["path"]))
+    gate, code = _verified_gate(
+        root, directory, requirement, fingerprint, native["command"], details, identity, original
+    )
+    assert code == 0 and gate["status"] == "pass"
+    gates = {requirement.id: gate}
+    codes: list[int] = []
+
+    # An identical replacement deep inside the cohort is invisible to the
+    # parent's bundle/spec guard. Only the selected child consumed this file.
+    coverage = root / observed["coverage_artifact"]["path"]
+    saved = directory / "saved-coverage.json"
+    coverage.rename(saved)
+    try:
+        shutil.copyfile(saved, coverage)
+        assert reader.unchanged()
+        assert not _close_originals(
+            root,
+            {details["python_version"]: original},
+            gates,
+            {requirement.id: requirement},
+            fingerprint,
+            identity,
+            codes,
+        )
+        rejected = gates[requirement.id]
+        payload = _json(SnapshotReader(root).read(rejected["artifact"]))
+        assert codes == [1] and rejected["status"] == payload["status"] == "fail"
+        assert payload["details"]["execution_exit_code"] == 1
+    finally:
+        saved.replace(coverage)
 
 
 @pytest.mark.parametrize(
