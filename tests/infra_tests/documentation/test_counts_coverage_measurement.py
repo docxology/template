@@ -452,7 +452,9 @@ def test_active_coverage_workspace_confines_mutation_and_cleans_after_subprocess
         assert (disposable / ".coveragerc").read_bytes() == b"[run]\nbranch = true\n"
         assert not (disposable / ".coverage.measure_stale").exists()
         result = run_with_policy(
-            (sys.executable, "-c", worker, str(disposable), str(delay), str(exit_code)),
+            # This worker only needs the standard library. Avoid importing the
+            # installed environment on the clock of a short-lived sentinel.
+            (sys.executable, "-I", "-S", "-B", "-c", worker, str(disposable), str(delay), str(exit_code)),
             cwd=disposable,
             env={"PATH": os.environ.get("PATH", "")},
             policy=SubprocessPolicy(
@@ -461,8 +463,8 @@ def test_active_coverage_workspace_confines_mutation_and_cleans_after_subprocess
                 timeout_seconds=timeout_seconds,
             ),
         )
-        assert result.timed_out is (mode == "timeout")
-        if mode == "failure":
+        assert result.timed_out is (mode == "timeout"), (result.command_error, result.stderr[-500:])
+        if mode != "timeout":
             assert result.returncode == exit_code
         assert not (temporary_repository / "projects" / "AGENTS.md").exists()
         assert (temporary_repository / "AGENTS.md").read_bytes() == b"SUPPORT-MUTATED\n"

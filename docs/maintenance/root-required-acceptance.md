@@ -42,6 +42,15 @@ finish timestamps instead. A timeout gives a lower bound. Keep the
 separate from the original deadlines. A slow module runs intact so its
 fixtures and teardown still share the same process.
 
+The hosted full Root observation gives each platform and Python combination
+up to four hours for the whole cohort. The Python 3.15 workers in
+[run 50597463063](https://github.com/docxology/template/actions/runs/50597463063)
+used the previous two hours before all cases, coverage and independent
+readback finished. Individual test deadlines still apply. The workflow
+reserves additional time for dependency setup, cleanup and evidence upload.
+The PDFium expiry test starts a separate three-minute clock for the actual
+runtime admission after the checkout and installation complete.
+
 For portable Root evidence, a reader can reuse a successful reconstruction
 only for the same authorized origin, proof and bundle. On each read it checks
 the held files, implementation, policy, Source and deliverables again. A
