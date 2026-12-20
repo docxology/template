@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -205,7 +206,11 @@ def load_mnist_arrays(
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Load and normalize local MNIST arrays."""
     path = project_root / config.dataset_path
-    with np.load(path) as data:
+    # Hold the small local archive in one read before NumPy seeks through ZIP
+    # members so the supervised worker can bind the exact input bytes.
+    fixture = config.dataset_path == "data/mnist_small.npz" and path.stat().st_size <= 1024 * 1024
+    source = io.BytesIO(path.read_bytes()) if fixture else path
+    with np.load(source, allow_pickle=False) as data:
         x_train = np.asarray(data["x_train"], dtype=np.float64)
         y_train = np.asarray(data["y_train"], dtype=np.int64)
         x_test = np.asarray(data["x_test"], dtype=np.float64)

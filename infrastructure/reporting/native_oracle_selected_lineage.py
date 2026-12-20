@@ -13,6 +13,7 @@ from typing import Any
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_analysis_boundary_replay import REMAINING as ANALYSIS_LIMITS
+from infrastructure.reporting.native_figure_production import verified_figure
 from infrastructure.reporting.native_hydration_reconstruction import (
     REMAINING as HYDRATION_LIMITS,
     _HYDRATED_CALLERS,
@@ -403,7 +404,11 @@ def classify_selected_native_lineage(
         if PurePosixPath(body["path"]).is_relative_to(project / "output/figures"):
             figures.append({"producer_stage": row["producer_stage"], "body": body})
     if execution is not None:
-        for diagram in (*execution["inline_figures"], *execution.get("web_figures", ())):
+        for diagram in (
+            *execution["inline_figures"],
+            *execution.get("web_figures", ()),
+            *execution.get("standalone_figures", ()),
+        ):
             if not any(role["body"] == diagram["body"] for role in figures):
                 figures.append({"producer_stage": diagram["producer_stage"], "body": diagram["body"]})
     if transmission is not None:
@@ -542,9 +547,11 @@ def _comparable_lineage(facts: dict[str, Any]) -> dict[str, Any]:
             for item in execution.get("observed_figures", ())
         ],
         "generated": [(item["producer_stage"], item["body"]) for item in execution["generated"]],
+        "figure_programs": execution.get("figure_programs", {}),
         "figures": facts["generated_figure_roles"],
         "inline": execution["inline_figures"],
         "web": execution.get("web_figures", []),
+        "standalone": execution.get("standalone_figures", []),
         "transmission": execution["transmission"],
     }
 
@@ -664,7 +671,7 @@ def _assets(observer: dict[str, Any], pdf: dict[str, Any] | None) -> list[tuple[
     return None
 
 
-def _observed_figure(origin: dict[str, Any], scope: str) -> bool:
+def _observed_figure(origin: dict[str, Any], scope: str, execution: dict[str, Any]) -> bool:
     """Require a full checked witness even at the per-asset DATA projection."""
     event = origin.get("completed_write")
     retained = origin.get("original_retained")
@@ -672,6 +679,8 @@ def _observed_figure(origin: dict[str, Any], scope: str) -> bool:
         return False
     frame = event.get("producer")
     body = origin["body"]
+    programs = execution.get("figure_programs", {})
+    source_binding = execution.get("source_binding")
     if not isinstance(frame, dict):
         return False
     return (
@@ -691,6 +700,10 @@ def _observed_figure(origin: dict[str, Any], scope: str) -> bool:
         and retained["bytes"] == body["bytes"]
         and retained["path"].startswith(f"projects/{scope}/output/.pipeline/analysis-data/")
         and retained["path"].endswith("/blobs/" + body["sha256"])
+        and isinstance(source_binding, list)
+        and len(source_binding) == 2
+        and programs.get(body["path"], {}).get("source_identity") == source_binding[1]
+        and verified_figure(origin, scope, programs)
     )
 
 
@@ -707,7 +720,7 @@ def selected_asset_lineage_residuals(
     Source/native fidelity predicates still reject missing/extra/altered assets.
     A complete returned roster can establish that a produced file is unused;
     output presence alone creates no scientific/native occurrence obligation.
-    No existing finite figure domain adapter is claimed by this projection.
+    The selected writer must satisfy its own finite generator and input role.
     """
     figures = facts["generated_figure_roles"]
     selected = _assets(observer, pdf)
@@ -779,12 +792,30 @@ def selected_asset_lineage_residuals(
                 item["body"] == body for item in execution["inline_figures"]
             ):
                 qualified.append(body)
+            elif (
+                artifact_id.startswith("pitch:")
+                and facts["scope"] == "templates/template_pitch_deck"
+                and any(item["body"] == body for item in execution.get("standalone_figures", ()))
+            ):
+                projection = observer.get("projection_contract")
+                if not isinstance(projection, dict) or not identity.isdecimal():
+                    raise ValueError("Pitch standalone resource lost its native page identity")
+                index = int(identity)
+                if (
+                    str(index) != identity
+                    or index >= len(projection["pages"])
+                    or projection["digest"] != canonical_digest({k: v for k, v in projection.items() if k != "digest"})
+                    or projection["pages"][index]["figure"] is not True
+                    or any(projection["pages"][index]["figure_projection"][key] != val for key, val in binding.items())
+                ):
+                    raise ValueError("Pitch standalone diagram differs from its projected page")
+                qualified.append(body)
             elif facts["scope"] != CODE_SCOPE:
                 qualified.extend(
                     origin
                     for origin in execution.get("observed_figures", ())
                     if origin["body"] == body
-                    and _observed_figure(origin, facts["scope"])
+                    and _observed_figure(origin, facts["scope"], execution)
                     and {key: item for key, item in origin.items() if key != "completed_write"}
                     in execution["generated"]
                 )

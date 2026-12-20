@@ -1,0 +1,456 @@
+"""Per-project Source writers and scientific inputs for consumed PNGs.
+
+Only a held, admitted public figure path is a candidate. A successful stage
+supplies its actual script, writer frame, and the ordered read prefix. The
+finite selectors below describe the additional dependency edge, including
+the in-memory programs whose parameters live in Source. Native occurrence
+and visual checks remain independent requirements.
+"""
+
+from __future__ import annotations
+
+import ast
+from collections.abc import Callable
+from pathlib import PurePosixPath
+from typing import Any, NamedTuple
+
+from infrastructure.core.pipeline.fingerprints import canonical_digest
+
+_CONFIG = "manuscript/config.yaml"
+_FIGURE = "output/figures/"
+_DATA = "output/data/"
+_REPORT = "output/manuscript_report.json"
+_SIA_RUN = "output/runs/run_1/run_summary.json"
+_LITERATURE = {"advanced_literature_review", "literature_meta_analysis"}
+_LITERATURE_FIELDS = {
+    "subfield_classification": ("field_overview", "field_summary subfield_distribution"),
+    "temporal_analysis": ("temporal_plots", "growth_curve"),
+    "subfield_timeline": ("temporal_plots", "subfield_timeline"),
+    "citation_network": ("citation_plots", "citation_network degree_distribution"),
+    "hypothesis_scores": ("hypothesis_charts", "hypothesis_dashboard"),
+    "hypothesis_trends": ("hypothesis_charts", "evidence_timeline"),
+    "assertion_summary": ("hypothesis_charts", "assertion_breakdown assertion_summary"),
+    "descriptive_stats": ("descriptive_plots", "citation_distribution author_productivity top_venues"),
+    "embedding_analysis": ("descriptive_plots", "similarity_heatmap"),
+    "entities": ("descriptive_plots", "entity_bar_chart"),
+}
+_LITERATURE_PLOTS = {
+    figure: (module, field) for field, (module, names) in _LITERATURE_FIELDS.items() for figure in names.split()
+}
+_LITERATURE_PLOTS.update(
+    {
+        "topic_term_bars": ("advanced/topics", "topics"),
+        "word_cloud": ("advanced/word_cloud", "topics"),
+        "cooccurrence_matrix": ("advanced/topics", "tfidf_data"),
+        **{name: ("advanced/embeddings", "tfidf_data") for name in ("pca_embeddings", "term_heatmap", "dendrogram")},
+    }
+)
+_GENERATORS = {
+    _REPORT: "run_prose_pipeline",
+    _DATA + "si_tmaze_trace.json": "simulate_si_tmaze",
+    _DATA + "si_tmaze_summary.json": "simulate_si_tmaze",
+    _DATA + "parameter_sweep.csv": "run_analytical_sweep",
+    _DATA + "coverage_full.json": "02_measure_test_coverage",
+    "output/search/results.json": "run_search_pipeline",
+    _SIA_RUN: "run_sia_loop",
+}
+_ACTIVE_INPUTS = {
+    "ising_mi_curve": (_DATA + "parameter_sweep.csv",),
+    "si_belief_entropy_curve": (_DATA + "si_tmaze_trace.json",),
+    "si_obs_action_trace": (_DATA + "si_tmaze_summary.json",),
+    "si_tmaze_actions": (_DATA + "si_tmaze_summary.json",),
+    "multi_track_architecture": ("tracks.yaml",),
+    "semantic_gluing_graph": ("tracks.yaml", _CONFIG, "data/claim_ledger.yaml"),
+}
+_CHAPTERS = {
+    "part_0_orientation": "logistic_growth",
+    "part_0_core_methods": "linear_fit",
+    "part_0_quantitative_foundations": "linear_fit",
+    "part_I_first_principles": "logistic_growth",
+    "part_I_building_blocks": "saturating_response",
+    "part_I_structure_and_form": "saturating_response",
+    "part_II_systems_overview": "logistic_growth",
+    "part_II_dynamics_and_change": "exponential_decay",
+    "part_II_regulation_and_control": "exponential_decay",
+    "part_III_applied_models": "saturating_response",
+    "part_III_frontiers": "saturating_response",
+}
+
+
+class _Rule(NamedTuple):
+    script: str
+    module: str
+    function: str
+    reads: tuple[str, ...] = ()
+
+
+# Parameter-only plots are restricted to these specific program roles. The
+# complete project Source inventory binds their in-memory inputs and defaults.
+_SIMPLE = {
+    "data_descriptor": _Rule(
+        "generate_figures",
+        "src/data_descriptor/figure_pipeline",
+        "save",
+        ("data/example_descriptor.json", "data/fixtures/measurements.csv", "data/fixtures/subjects.csv"),
+    ),
+    "eda_notebook": _Rule("eda_analysis", "scripts/eda_analysis", "run_eda", ("data/measurements.csv",)),
+    "madlib": _Rule("01_generate_madlib_artifacts", "src/template_madlib/analysis_figures", "_save_figure", (_CONFIG,)),
+    "methods_paper": _Rule("methods_analysis", "scripts/methods_analysis", "run_methods_analysis"),
+}
+_NAMED = {
+    "pitch_deck": (
+        "16_generate_charts",
+        "src/template_pitch_deck/chart_rendering",
+        {
+            "coverage_by_exemplar": "render_coverage_bar_chart",
+            "test_count_vs_coverage": "render_test_count_vs_coverage_scatter",
+            "infra_subpackage_sizes": "render_infra_subpackage_donut",
+        },
+    ),
+    "redacted_report": (
+        "02_build_figures",
+        "src/redacted_report/figures",
+        {
+            "disclosure_control_matrix": "_draw_matrix_figure",
+            "redaction_flow": "_draw_flow_figure",
+        },
+    ),
+    "formal": (
+        "02_run_analysis",
+        "src/template_formal/colony/visualization",
+        {
+            "colony_convergence_tick_distribution": "write_convergence_tick_histogram",
+            "colony_demo_convergence": "write_demo_convergence_figure",
+        },
+    ),
+}
+_PLOTTERS = {
+    "prose_project": ("y_generate_prose_figures", "src/template_prose_project/figures/figures", _REPORT),
+    "search_project": (
+        "y_generate_search_figures",
+        "src/template_search_project/publish/figures",
+        "output/search/results.json",
+    ),
+    "registered_report": ("generate_figures", "src/registered_report/figures", "data/example_registration.json"),
+}
+
+
+def _rule(scope: str, path: str) -> _Rule | None:
+    if not scope.startswith("templates/template_") or not path.startswith(_FIGURE) or not path.endswith(".png"):
+        return None
+    key = scope.removeprefix("templates/template_")
+    stem = PurePosixPath(path).stem
+    needed: tuple[str, ...]
+    if key in _SIMPLE:
+        return _SIMPLE[key]
+    if key in _NAMED:
+        script, module, functions = _NAMED[key]
+        return _Rule(script, module, functions[stem]) if stem in functions else None
+    if key in _PLOTTERS:
+        script, module, data = _PLOTTERS[key]
+        return _Rule(script, module, "plot_" + stem, (data,))
+    if key in _LITERATURE and stem in _LITERATURE_PLOTS:
+        module, field = _LITERATURE_PLOTS[stem]
+        if key == "advanced_literature_review":
+            return _Rule("04_generate_figures", "scripts/04_generate_figures", "main", (_DATA + field + ".json",))
+        function = "plot_assertion_type_breakdown" if stem == "assertion_breakdown" else "plot_" + stem
+        return _Rule("04_generate_figures", "src/visualization/" + module, function, (_DATA + field + ".json",))
+    if key == "active_inference":
+        return _Rule(
+            "generate_figures",
+            "src/visualizations/figure_io",
+            "save_figure_png",
+            ("figures.yaml", *_ACTIVE_INPUTS.get(stem, ())),
+        )
+    if key == "template":
+        module, function = {
+            "architecture_overview": ("figure_architecture_overview", "generate_architecture_overview"),
+            "comparative_feature_matrix": ("figure_comparative_matrix", "generate_comparative_feature_matrix"),
+        }.get(stem, ("viz_palette", "save_presentation_panel"))
+        return _Rule("generate_architecture_viz", "src/template_template/figures/" + module, function)
+    if key == "newspaper":
+        function = {"weather_7day": "weather_chart", "tides": "tide_chart", "crab_landings": "crab_landings_chart"}.get(
+            stem, "generate_all"
+        )
+        return _Rule("10_generate_figures", "src/newspaper/figures", function, ("content/edition.yaml",))
+    if key == "storybook" and path.startswith(_FIGURE + "storybook_pages/") and stem[:2].isdecimal():
+        page = int(stem[:2])
+        if page <= 13:
+            script = f"{19 + page}_render_page_{page:02}" if page else "10_render_cover"
+            return _Rule(script, "src/storybook/illustration", "render_page_image", ("content/story.yaml",))
+    if key == "textbook":
+        if stem in _CHAPTERS:
+            return _Rule("generate_figures", "src/visualization/plots", "generate_chapter_figures", (_CONFIG,))
+        return _Rule("generate_figures", "src/visualization/_scaffold", "save_figure", (_CONFIG,))
+    if key == "autoscientists":
+        script = "run_search_comparison" if stem == "search_comparison" else "run_ablation"
+        return _Rule(script, "src/template_autoscientists/figures/figures", "_save")
+    if key == "pools_rules_tools":
+        module, function = {
+            "cover_art": ("cover_figure", "generate_cover_art"),
+            "rule_hierarchy": ("rule_hierarchy_figure", "_save"),
+        }.get(stem, ("figures", "_save"))
+        return _Rule("05_generate_figures", "src/template_pools_rules_tools/figures/" + module, function)
+    if key == "autopoiesis":
+        if stem == "cover_art":
+            return _Rule("generate_cover_art", "src/template_autopoiesis/figures/cover_art", "render_cover")
+        needed = (_DATA + "coverage_full.json",) if stem == "fig_coverage_by_module" else (_CONFIG,)
+        return _Rule(
+            "01_generate_manuscript_assets",
+            "src/template_autopoiesis/manuscript/manuscript_figures",
+            "fig_product_space_annotation" if stem == "fig_product_space" else stem,
+            needed,
+        )
+    if key == "gold_refinement":
+        if stem == "cover_visualization":
+            return _Rule(
+                "zz_generate_cover_visualization",
+                "src/template_gold_refinement/cover_visualization",
+                "_save_cover_figure",
+                (_CONFIG,),
+            )
+        return _Rule("refinement_analysis", "src/figures/_common", "_save_figure", (_CONFIG,))
+    if key == "autoresearch_project":
+        needed = (_CONFIG, "autoresearch.yaml", "human_review.yaml")
+        if not stem.startswith("autoresearch_"):
+            needed += ("mnist_task.yaml", "data/mnist_small.npz")
+        return _Rule(
+            "run_autoresearch_loop", "src/template_autoresearch_project/figures/figures_core", "save_figure", needed
+        )
+    if key == "sia":
+        module = {"sia_metric_progression": "sia_metrics", "sia_loop_topology": "sia_loop_diagram"}.get(stem, stem)
+        needed = (_CONFIG,) if stem == "sia_loop_topology" else (_CONFIG, _SIA_RUN)
+        return _Rule("run_sia_loop", "src/template_sia/figures/" + module, "write_" + stem, needed)
+    return None
+
+
+def _matches(rule: _Rule, scope: str, stage: str, producer: dict[str, Any]) -> bool:
+    return (
+        stage == f"analysis:scripts/{rule.script}.py"
+        and producer["source"] == f"projects/{scope}/{rule.module}.py"
+        and producer["function"] == rule.function
+    )
+
+
+def _input_stage(scope: str, path: str) -> str | None:
+    if not path.startswith("output/"):
+        return None
+    if scope.removeprefix("templates/template_") in _LITERATURE:
+        knowledge = {"hypothesis_scores.json", "hypothesis_trends.json", "assertion_summary.json"}
+        script = "03_build_knowledge_graph" if PurePosixPath(path).name in knowledge else "02_meta_analysis_pipeline"
+    else:
+        script = _GENERATORS[path]
+    return f"analysis:scripts/{script}.py"
+
+
+def figure_inputs(
+    scope: str,
+    path: str,
+    stage: dict[str, Any],
+    event: dict[str, Any],
+    prior: dict[str, tuple[str, dict[str, Any], dict[str, Any]]],
+) -> dict[str, Any] | None:
+    """Join only actual earlier reads and the immediately preceding held writer.
+
+    Caller has authenticated the entire ordered prefix against incoming bodies
+    or earlier, same-stage completed writes. An earlier stage must have written
+    every generated data input with exactly that retained and physical identity.
+    """
+    rule = _rule(scope, path)
+    key = stage["stage_key"]
+    if rule is None or not _matches(rule, scope, key, event["producer"]):
+        return None
+    graph = stage["registered_returned_reads"]
+    before = graph["records"][: event["prior_registered_read_count"]]
+    inputs = []
+    for name in rule.reads:
+        writer = _input_stage(scope, name)
+        candidates = [read for read in before if read["path"] == name]
+        if not candidates:
+            return None
+        row = candidates[-1]
+        if writer == key:
+            prefix = "actual-completed-Source-write:"
+            if not row["origin"].startswith(prefix):
+                return None
+            number = int(row["origin"].removeprefix(prefix))
+            if not 0 < number < event["ordinal"]:
+                return None
+        elif row["origin"] != "original-incoming-body":
+            return None
+        elif writer:
+            previous = prior.get(name)
+            if (
+                not previous
+                or previous[0] != writer
+                or any(
+                    previous[1][field] != row[field]
+                    for field in ("path", "sha256", "bytes", "native_identity", "retained_path")
+                )
+            ):
+                return None
+        inputs.append({k: row[k] for k in ("path", "sha256", "bytes", "ordinal", "consumer", "origin")})
+    stem = PurePosixPath(path).stem
+    if rule.function == "generate_chapter_figures":
+        # The chapter is written via destination.write_bytes(generated.read_bytes()).
+        # Demand the exact earlier chart produced in this same worker.
+        name = _FIGURE + _CHAPTERS[stem] + ".png"
+        earlier = [
+            item for item in graph["completed_writes"]["records"][: event["ordinal"] - 1] if item["path"] == name
+        ]
+        original = _rule(scope, name)
+        if (
+            not earlier
+            or original is None
+            or not _matches(original, scope, key, earlier[-1]["producer"])
+            or any(earlier[-1][k] != event[k] for k in ("sha256", "bytes"))
+        ):
+            return None
+    return {"script": stage["script"], "inputs": sorted(inputs, key=lambda row: row["ordinal"])}
+
+
+def _calls(program: ast.Module, function: str, line: int) -> list[ast.Call]:
+    return [
+        node
+        for definition in ast.walk(program)
+        if isinstance(definition, ast.FunctionDef) and definition.name == function
+        for node in ast.walk(definition)
+        if isinstance(node, ast.Call)
+        and node.lineno <= line <= (node.end_lineno or node.lineno)
+        and (
+            (isinstance(node.func, ast.Attribute) and node.func.attr in ("save", "savefig", "write_bytes"))
+            or (isinstance(node.func, ast.Name) and node.func.id == "generate_all_figures")
+        )
+    ]
+
+
+def figure_programs(
+    scope: str,
+    observed: list[dict[str, Any]],
+    *,
+    source_identity: str,
+    records: tuple[tuple[str, str, str], ...],
+    read: Callable[[str], bytes],
+) -> dict[str, dict[str, str]]:
+    """Bind the actual writer call, script defaults and all generator modules.
+
+    The independent public inventory fixes eligible output paths and the whole
+    project program, including constants in helper modules. Parse each original
+    module only once. No generator code from the evidence tree is executed.
+    """
+    prefix = "projects/" + scope + "/"
+    shared = "projects/templates/template_literature_meta_analysis/src/visualization/"
+    advanced = scope == "templates/template_advanced_literature_review"
+    inventory = {
+        name: (kind, digest)
+        for name, kind, digest in records
+        if name.startswith(prefix) or (advanced and name.startswith(shared))
+    }
+    source = {name: digest for name, (kind, digest) in inventory.items() if kind == "file"}
+    modules = {name: digest for name, digest in source.items() if name.endswith(".py")}
+    program = canonical_digest(modules)
+    cache: dict[str, ast.Module] = {}
+
+    def parsed(path: str) -> ast.Module:
+        if path not in cache:
+            cache[path] = ast.parse(read(path), filename=path)
+        return cache[path]
+
+    result = {}
+    for item in observed:
+        event = item["completed_write"]
+        evidence = event.get("figure_inputs")
+        if evidence is None:
+            continue
+        name = item["body"]["path"]
+        frame = event["producer"]
+        script = evidence["script"]
+        if (
+            inventory.get(name, ("", ""))[0] != "deliverable"
+            or modules.get(frame["source"]) != frame["source_sha256"]
+            or modules.get(script["path"]) != script["sha256"]
+            or any(
+                source.get(prefix + row["path"]) != row["sha256"]
+                for row in evidence["inputs"]
+                if not row["path"].startswith("output/")
+            )
+        ):
+            continue
+        calls = _calls(parsed(frame["source"]), frame["function"], frame["line"])
+        if len(calls) != 1:
+            continue
+        call = calls[0]
+        if advanced:
+            # The local script invokes the shared Literature runner. The worker
+            # records the first project-local frame, outside the shared module.
+            stem = PurePosixPath(name).stem
+            module, _ = _LITERATURE_PLOTS[stem]
+            function = "plot_" + stem
+            runner = shared + "figure_runner.py"
+            plot = shared + module + ".py"
+            if (
+                not isinstance(call.func, ast.Name)
+                or call.func.id != "generate_all_figures"
+                or runner not in modules
+                or plot not in modules
+                or not any(
+                    isinstance(node, ast.Call)
+                    and isinstance(node.func, ast.Name)
+                    and node.func.id == function
+                    and any(isinstance(x, ast.Constant) and x.value == stem + ".png" for x in ast.walk(node))
+                    for node in ast.walk(parsed(runner))
+                )
+                or not any(isinstance(node, ast.FunctionDef) and node.name == function for node in parsed(plot).body)
+            ):
+                continue
+        elif isinstance(call.func, ast.Name):
+            continue
+        if isinstance(call.func, ast.Attribute) and call.func.attr == "write_bytes":
+            if (
+                frame["function"] != "generate_chapter_figures"
+                or ast.unparse(call) != "destination.write_bytes(generated.read_bytes())"
+            ):
+                continue
+        leaf = parsed(script["path"])
+        if scope in {"templates/template_template", "templates/template_pitch_deck"}:
+            used = {
+                node.func.id
+                for node in ast.walk(leaf)
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+            }
+            if not {"verify_reference_inputs", "data_repo_root"} <= used:
+                continue
+        program_binding = {
+            "source_identity": source_identity,
+            "project_program": program,
+            "invocation": canonical_digest([ast.dump(leaf), ast.dump(call), name]),
+        }
+        result[name] = {
+            **program_binding,
+            "origin": canonical_digest([item["producer_stage"], item["body"], event, program_binding]),
+        }
+    return result
+
+
+def verified_figure(origin: dict[str, Any], scope: str, programs: dict[str, dict[str, str]]) -> bool:
+    """Project only a previously checked, complete, role-specific witness."""
+    name = origin["body"]["path"]
+    rule = _rule(scope, name.removeprefix("projects/" + scope + "/"))
+    event = origin["completed_write"]
+    proof = programs.get(name)
+    evidence = event.get("figure_inputs")
+    if not rule or not proof or not evidence or not _matches(rule, scope, origin["producer_stage"], event["producer"]):
+        return False
+    rows = evidence["inputs"]
+    return (
+        evidence["script"]["path"] == f"projects/{scope}/scripts/{rule.script}.py"
+        and sorted(row["path"] for row in rows) == sorted(rule.reads)
+        and all(0 < row["ordinal"] <= event["prior_read_count"] for row in rows)
+        and [row["ordinal"] for row in rows] == sorted({row["ordinal"] for row in rows})
+        and set(proof) == {"source_identity", "project_program", "invocation", "origin"}
+        and all(isinstance(value, str) and len(value) == 64 for value in proof.values())
+        and proof["origin"]
+        == canonical_digest(
+            [origin["producer_stage"], origin["body"], event, {k: v for k, v in proof.items() if k != "origin"}]
+        )
+    )
