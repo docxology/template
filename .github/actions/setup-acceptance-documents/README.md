@@ -108,14 +108,14 @@ and preparation code. Replay capture and restoration use their own exact
 run-and-attempt checks. Edits to the replay serializer leave the provider
 cache key valid.
 
-The reviewed cache transition records the exact compatible new provider key
-and previous converter cache key in `cache-key-migration.json`. When the
-new key is absent and the seed lookup matches, the action prepares the
-provider from that store and saves a new cache after verification. The same
-record preserves the identical frozen TeX installation recipe for this
-action revision. Other provider and TeX identities select their own keys.
-Every reuse verifies
-the Source pins, derivations and executable bodies. The disposable store is
+The [migration record](cache-key-migration.json) matches this exact Linux
+converter recipe to two compatible stores. The preparation steps differ
+only in cache selection and the location of a macOS browser check. A miss
+on the primary key permits one exact seed lookup. Preparation verifies the
+source pins, derivations and executable bodies before saving the primary
+key. A different recipe, provider manifest, platform or mode keeps its own
+key. External provider roots do not use this migration. The TeX entry
+separately preserves the unchanged frozen installation recipe. The disposable store is
 root-owned, so the action lends it to the unprivileged cache transport and
 returns it to `root:nixbld` custody before preparation and snapshot capture.
 Extracted tools, TeX trees, fonts, environments, build receipts and test
