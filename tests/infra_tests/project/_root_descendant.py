@@ -94,6 +94,11 @@ def observe_descendant(
             if _live(pid, token):
                 with suppress(ProcessLookupError):
                     os.kill(pid, signal.SIGKILL)
+                raise AssertionError("detached child required emergency cleanup")
+            # Discard the shared fixture's PID and identity only after a
+            # successful observation of exit. Preserve them on any refusal.
+            if acknowledgement is not None:
+                startup.unlink()
 
 
 @contextmanager
@@ -116,5 +121,5 @@ def detached_case(root: Path, name: str, timeout: int) -> Iterator[None]:
         assert reached.read_text() == token, "deadline before actual case call cannot prove descendant cleanup"
         assert not escaped.exists()
     finally:
-        for path in paths:
+        for path in (action, reached, escaped, acknowledgement):
             path.unlink(missing_ok=True)
