@@ -208,7 +208,8 @@ def test_native_observation_budget_has_one_finite_ceiling_and_refuses_expired_ti
         ("baseline-source-renderer", "latex", 600.0),
         ("semantic-pandoc", "json", 1800.0),
         ("semantic-config-metadata-pandoc", "json", 1800.0),
-        ("source-only-pdf-projection", "latex", 600.0),
+        ("source-only-pdf-projection", "latex", 1800.0),
+        ("source-only-pdf-projection", "html5", 600.0),
     ],
 )
 def test_crossref_pair_ceiling_is_scoped_to_the_combined_renderer(purpose: str, writer: str, expected: float) -> None:
@@ -334,7 +335,7 @@ def test_source_crossref_pandoc_defers_pair_deadline_until_after_archive_observa
     "refusal", ["unclosed-file", "missing-close", "duplicate-close", "non-kernel", "aliased-kernel"]
 )
 def test_terminal_roster_refuses_unclosed_or_aliased_images(refusal: str) -> None:
-    opened = {
+    opened: dict[int, dict[str, object]] = {
         1: {"body": {"sha256": "a" * 64}, "path_label": "/proc/self/exe"},
         2: {"body": None, "path_label": "linux-vdso.so.1"},
     }
@@ -620,7 +621,7 @@ environment = {
     "LC_ALL": "C",
     "HOME": str(tmp_path),
 }
-with native_producer_operation(source, run_id=run_id, deadline=deadline):
+with native_producer_operation(source, run_id=run_id, deadline=deadline) as owner:
     runtime = CitationRuntime(
         mirror,
         mirror / "output/readiness/native-loader-terminal-control",
@@ -667,6 +668,14 @@ with native_producer_operation(source, run_id=run_id, deadline=deadline):
     baseline = reader.read(qualification["baseline_tool"]["path"]).json_object()
     observed = reader.read(qualification["observed_tool"]["path"]).json_object()
     assert baseline["original_exit_code"] == observed["original_exit_code"] == 0
+    pair = qualification["baseline_tool"], qualification["observed_tool"]
+    admitted = owner.validate_retained_tools(reader, run_id=run_id, deadline=deadline)
+    compilation = reader.read(qualification["compiler"]["path"]).json_object()
+    assert admitted == (compilation["compiler_header_selection"], compilation["compiler"], *pair)
+    assert owner.validate_retained_tools(reader, run_id=run_id, deadline=deadline, bindings=pair) == pair
+    for altered in ((pair[0], pair[0]), (pair[0], dict(pair[1], sha256="0" * 64))):
+        with raises(ValueError):
+            owner.validate_retained_tools(reader, run_id=run_id, deadline=deadline, bindings=altered)
     baseline_stdout = reader.read(baseline["raw_stdout"]["path"]).content
     observed_stdout = reader.read(observed["raw_stdout"]["path"]).content
     assert baseline_stdout == observed_stdout

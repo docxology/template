@@ -278,16 +278,9 @@ def observe_whole_pdf_semantic_references(
         "mathematics": mathematics,
         "math_blockers": math_blockers,
     }
-    seen: set[str] = set()
-    for binding in _tool_bindings(result):
-        remaining(phase)
-        if binding["path"] in seen:
-            raise ValueError("whole PDF semantic references repeat an actual ToolAPI event")
-        seen.add(binding["path"])
-        owner.validate_tool(binding, _file(binding, reader).json_object(), reader, run_id=run_id)
+    owner.validate_retained_tools(reader, run_id=run_id, deadline=phase, bindings=tuple(_tool_bindings(result)))
     if not reader.unchanged():
         raise ValueError("whole PDF independent semantic inputs/process/dependency bytes changed")
-    owner.verify(reader, run_id=run_id, deadline=deadline)
     remaining(phase)
     return result
 
@@ -484,11 +477,9 @@ def replay_whole_pdf_semantic_references(
         or after["run_id"] != current_run_id
     ):
         raise ValueError("whole PDF semantic replay lacks its actual enclosing Current owner/Source/run/clock")
-    owner.verify(current_reader, run_id=current_run_id, deadline=deadline)
-    for binding in _tool_bindings(after):
-        owner.validate_tool(
-            binding, _file(binding, current_reader).json_object(), current_reader, run_id=current_run_id
-        )
+    owner.validate_retained_tools(
+        current_reader, run_id=current_run_id, deadline=deadline, bindings=tuple(_tool_bindings(after))
+    )
     # Consume the one genuine fresh natbib cohort, avoiding another compile.
     old_citation, fresh_citation = before["citations"], after["citations"]
     if (old_citation is None) != (fresh_citation is None):
