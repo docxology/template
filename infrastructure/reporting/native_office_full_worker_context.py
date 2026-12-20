@@ -38,7 +38,7 @@ from infrastructure.reporting.native_tool_producer import (
     current_native_producer_operation,
     native_producer_operation,
 )
-from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
 if TYPE_CHECKING:
     from infrastructure.reporting.native_format_joint_source import (
@@ -171,6 +171,89 @@ class NativeOfficeReaderSelection:
             not isinstance(path, Path) or not path.is_absolute() or ".." in path.parts for path in self.font_files
         ):
             raise ValueError("Office current font nominations are invalid or unbounded")
+
+
+def _compare_office_font_bodies(original: dict[str, Any], current: dict[str, Any]) -> None:
+    """Compare ordered, bounded font DATA without treating either host's inodes as portable."""
+
+    def roster(value: dict[str, Any]) -> tuple[tuple[str, str, int], ...]:
+        validate_office_font_nomination_data(value)
+        return tuple((row["path"], row["sha256"], row["bytes"]) for row in value["files"])
+
+    if roster(original) != roster(current):
+        raise ValueError("Current Office font paths, order or bodies differ from the hosted Original")
+
+
+def observe_office_replay_fonts(
+    operation: NativeReaderOperation,
+    scope: str,
+    specification: ArtifactSnapshot,
+    font_files: tuple[Path, ...],
+) -> dict[str, Any]:
+    """Hold this reader's physical font pins across one actual Current execution.
+
+    A local Original and its reader must match down to file identity. Across
+    runners, only the live hosted collector's exact Original specification can
+    supply the portable comparison. The supplied paths always come from the
+    independent reader, never from an artifact.
+    """
+    from infrastructure.reporting.native_authenticated_original_pdfium import NativeAuthenticatedOriginalPDFium
+    from infrastructure.reporting.native_format_joint_source import NativeReaderOperation
+    from infrastructure.reporting.native_hosted_publication import NativeHostedPublication
+
+    if not isinstance(operation, NativeReaderOperation) or not isinstance(specification, ArtifactSnapshot):
+        raise ValueError("Office font replay requires the actual reader and held Original specification")
+    deadline = operation.deadline
+    remaining(deadline)
+    selection, launch = operation.office_reader_selection, operation.originals.get(scope)
+    root = operation.source.bindings.current_root
+    if (
+        not isinstance(selection, NativeOfficeReaderSelection)
+        or font_files != selection.font_files
+        or launch is None
+        or launch.scope != scope
+        or specification.relative != launch.specification_relative
+        or specification.path != root / launch.specification_relative
+        or specification.sha256 != launch.specification_sha256
+        or hashlib.sha256(specification.content).hexdigest() != launch.specification_sha256
+    ):
+        raise ValueError("Office font replay differs from its held Original or independent reader selection")
+    spec = specification.json_object()
+    if spec["scope"] != scope or spec["run_id"] != launch.run_id:
+        raise ValueError("Office font specification belongs to a different Original")
+    expected = spec["source_inputs"]["office_fonts"]
+    if not isinstance(expected, dict):
+        raise ValueError("Office font replay requires its complete Original nomination")
+    publication = operation.publication
+    if publication is None:
+        verify_office_font_nominations(expected, font_files, deadline=deadline)
+        return expected
+
+    provider = launch.pdfium_provider
+    if (
+        not isinstance(publication, NativeHostedPublication)
+        or not isinstance(provider, NativeAuthenticatedOriginalPDFium)
+        or provider.scope != scope
+        or provider.source is not operation.source
+        or provider.deadline != deadline
+        or provider.custodian is not publication.custodian
+    ):
+        raise ValueError("Office font replay requires the same live hosted Original collector")
+    publication.reference(root, operation)
+    original = publication.custodian.original_launch_data(scope)
+    binding = {"path": launch.specification_relative, "sha256": launch.specification_sha256}
+    if (
+        original["scope"] != scope
+        or original["run_id"] != launch.run_id
+        or original["specification_relative"] != binding["path"]
+        or original["specification_sha256"] != binding["sha256"]
+        or publication.custodian.read_original_file(scope, binding) != specification.content
+    ):
+        raise ValueError("Office font replay lost its authenticated Original specification")
+    current = observe_office_font_nominations(font_files, deadline=deadline)
+    _compare_office_font_bodies(expected, current)
+    remaining(deadline)
+    return current
 
 
 class _OriginalMermaidProcesses:

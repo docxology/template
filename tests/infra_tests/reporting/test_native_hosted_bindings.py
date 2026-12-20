@@ -14,6 +14,7 @@ from infrastructure.core.analysis_read_custody import observe_stage_analysis_rea
 from infrastructure.core.analysis_write_custody import observe_stage_analysis_writes
 from infrastructure.project.public_acceptance_evidence import gate_payload, write_json
 from infrastructure.reporting.native_analysis_boundary_replay import _boundary
+from infrastructure.reporting.native_failed_transport import SCHEMA as FAILED_SCHEMA
 from infrastructure.reporting.native_format_acceptance_contracts import NATIVE_SCHEMA
 from infrastructure.reporting.native_format_browser_runtime import observe_runtime
 from infrastructure.reporting.native_hosted_bindings import (
@@ -21,11 +22,18 @@ from infrastructure.reporting.native_hosted_bindings import (
     held_native_bindings,
     native_hosted_bindings,
 )
+from infrastructure.reporting.native_hosted_transport_archive import (
+    SCHEMA as TRANSPORT_SCHEMA,
+    encode_transport_zip,
+)
 from infrastructure.reporting.native_stage_payloads import StagePayloadWriter
+from infrastructure.reporting.native_workflow_transport import main, prepare_transport_upload, transport_artifact_names
 from infrastructure.reporting.readiness_artifact_graph import artifact_graph_paths
-from infrastructure.reporting.readiness_receipts import deliverable_identity
+from infrastructure.reporting.readiness_receipts import deliverable_identity, source_fingerprint
 from infrastructure.reporting.release_readiness_profile import Requirement
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+from infrastructure.reporting.required_candidate_transport import SCHEMA as CANDIDATE_SCHEMA
+from tests.infra_tests.reporting.test_native_installed_preparation_source import _git
 
 
 def _collect(
@@ -254,4 +262,152 @@ def test_stable_changes_recreate_worker_deliverables_on_a_pristine_reader(tmp_pa
     with pytest.raises(ValueError, match="deleted published deliverable"):
         changed_native_outputs(
             SnapshotReader(producer), scope, published, deliverable_identity(producer, scope), deadline=deadline
+        )
+
+
+def _transport(root: Path, kind: str, commit: str, identity: str, labels: list[str]) -> Path:
+    """Write a real, small single-shard transport from physical file bytes."""
+    directory = root / "output/readiness" / f"{kind}-transport"
+    shard = directory / "shard-0000" / f"{kind}-shard-0000.zip"
+    shard.parent.mkdir(parents=True, exist_ok=True)
+    chunks = {}
+    files = []
+    for label in labels:
+        data = (root / label).read_bytes()
+        digest = hashlib.sha256(data).hexdigest()
+        chunks[f"chunks/{digest}"] = data
+        files.append({"path": label, "sha256": digest, "bytes": len(data), "chunks": [digest]})
+    archive = encode_transport_zip(chunks)
+    shard.write_bytes(archive)
+    members = [
+        {"path": label, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+        for label, data in sorted(chunks.items())
+    ]
+    index = {
+        "schema_version": {"native": TRANSPORT_SCHEMA, "candidate": CANDIDATE_SCHEMA}.get(kind, FAILED_SCHEMA),
+        "repository": "docxology/template",
+        "hosted_run_id": 17,
+        "source_commit": commit,
+        "source_identity": identity,
+        "shards": [{"filename": shard.name, "sha256": hashlib.sha256(archive).hexdigest(), "members": members}],
+        "files": files,
+    }
+    write_json(root, directory / "index" / transport_artifact_names(kind)[0], index)
+    return directory
+
+
+@pytest.mark.parametrize("kind", ["native", "candidate"])
+def test_hosted_upload_checks_pristine_source_and_every_regenerated_output(
+    tmp_path: Path, kind: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    published, root = tmp_path.resolve() / "published", tmp_path.resolve() / "regenerated"
+    published.mkdir()
+    _git(published, "init")
+    (published / ".gitignore").write_text("/output/readiness/\n")
+    cell = "template_autoresearch_project"
+    scope = f"templates/{cell}"
+    prefix = f"projects/{scope}/output"
+    authored = f"projects/{scope}/manuscript/config.yaml"
+    artifact, added = prefix + "/pdf/paper.pdf", prefix + "/data/new.csv"
+    reports = [
+        prefix + "/reports/" + name
+        for name in ("evidence_registry.json", "autoresearch_readiness.json", "autoresearch_readiness.md")
+    ]
+    for label in (authored, artifact, *reports):
+        path = published / label
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"published\n")
+    _git(published, "add", ".")
+    _git(published, "commit", "-m", "Published source and deliverables")
+    commit = _git(published, "rev-parse", "HEAD").decode().strip()
+    _git(published, "clone", "--no-local", str(published), str(root))
+    identity = source_fingerprint(published)
+    (root / added).parent.mkdir()
+    for label in (added, artifact, *reports):
+        (root / label).write_text("regenerated " + label)
+    regenerated = source_fingerprint(root)
+    assert identity != regenerated
+    changes = changed_native_outputs(
+        SnapshotReader(root),
+        scope,
+        {artifact: SnapshotReader(published).read(artifact).sha256},
+        deliverable_identity(root, scope),
+        deadline=time.monotonic() + 30,
+    )
+    assert set(changes) == {artifact, added, *reports}
+    directory = _transport(root, kind, commit, identity, list(changes))
+    command = [
+        "--repo-root",
+        str(root),
+        "--directory",
+        str(directory),
+        "--kind",
+        kind,
+        "--cell",
+        cell if kind == "native" else "",
+        "--repository",
+        "docxology/template",
+        "--run-id",
+        "17",
+        "--revision",
+        commit,
+        "--published-root",
+        str(published),
+    ]
+    assert main(command) == 0
+    assert "shard_count=1" in capsys.readouterr().out
+
+    def refuse(message: str) -> None:
+        assert main(command) == 2
+        streams = capsys.readouterr()
+        assert not streams.out and message in streams.err
+
+    command[-1] = str(root)
+    refuse("independent pristine checkout")
+    command[-1] = str(published)
+    original = (root / artifact).read_bytes()
+    (root / artifact).write_bytes(b"X" + original[1:])
+    refuse("logical body changed before upload")
+    (root / artifact).write_bytes(original)
+    _transport(root, kind, commit, regenerated, list(changes))
+    refuse("pristine publication identity")
+    _transport(root, kind, commit, identity, [label for label in changes if label != added])
+    refuse("unauthenticated change")
+    _transport(root, kind, commit, identity, list(changes))
+    (root / authored).write_bytes(b"source drift")
+    refuse("public Source trees")
+    (root / authored).write_bytes((published / authored).read_bytes())
+    (published / authored).write_bytes(b"changed publication")
+    refuse("exact published revision")
+
+
+def test_failed_and_local_uploads_keep_their_own_fingerprint(tmp_path: Path) -> None:
+    root = tmp_path.resolve()
+    source = root / "README.md"
+    source.write_text("local producer\n")
+    diagnostic = "output/readiness/attempt.json"
+    write_json(root, root / diagnostic, {"exit_code": 1})
+    identity = source_fingerprint(root)
+    for kind in ("native", "candidate", "failed-native", "failed-reader", "failed-handoff"):
+        directory = _transport(root, kind, "a" * 40, identity, [diagnostic])
+        plan = prepare_transport_upload(
+            root,
+            directory,
+            kind=kind,
+            repository="docxology/template",
+            run_id=17,
+            revision="a" * 40,
+            published_root=root if kind.startswith("failed-") else None,
+        )
+        assert plan["primary_name"] == transport_artifact_names(kind)[1]
+    source.write_text("changed\n")
+    with pytest.raises(ValueError, match="selected Source"):
+        prepare_transport_upload(
+            root,
+            directory,
+            kind="failed-handoff",
+            repository="docxology/template",
+            run_id=17,
+            revision="a" * 40,
+            published_root=root,
         )
