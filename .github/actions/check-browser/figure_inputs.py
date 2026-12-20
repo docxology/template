@@ -151,6 +151,14 @@ def test_citation_plots_require_generated_graph_and_metrics(repo: Path, name: st
         stale = {**prior, _GRAPH: ("analysis:scripts/01b_fixture_phase_replay.py", *prior[_GRAPH][1:])}
         assert figure_inputs(scope, path, drawn, published[path], stale) is None
 
+    if not sample:
+        # The full Literature graph is large enough for NetworkX's filtered
+        # view to use a hash-dependent iteration order in a new interpreter.
+        replay = _writes(_stage(repo, project, "04_generate_figures.py"))
+        plots = {k: v["sha256"] for k, v in published.items() if k.endswith(".png")}
+        assert set(_PLOTS) <= plots.keys()
+        assert {k: v["sha256"] for k, v in replay.items() if k.endswith(".png")} == plots
+
     # A different, still valid NetworkX graph must not borrow the original
     # analysis stage even when the JSON and its physical identity are intact.
     graph = nx.read_gml(project / _GRAPH)
