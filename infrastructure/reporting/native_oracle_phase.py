@@ -7,7 +7,7 @@ admission capability. Missing complete predicates remain explicit residuals.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from infrastructure.core.pipeline.outcomes import RunResult
@@ -19,7 +19,11 @@ from infrastructure.reporting.native_oracle_phase_residuals import (
 )
 from infrastructure.reporting.native_oracle_obligation_spec import NativeOracleSpecification
 from infrastructure.reporting.native_source_external_admission import NativeSourceContext
-from infrastructure.reporting.native_mermaid_source_census import SourceMermaidCensus
+from infrastructure.reporting.native_mermaid_source_census import (
+    SourceMermaidCensus,
+    require_scope_mermaid_census_match,
+)
+from infrastructure.reporting.native_oracle_obligation_compiler import _diagram_applicability
 from infrastructure.reporting.native_mermaid_placement import Bindings, native_bindings, placement_edges
 from infrastructure.reporting.native_oracle_axis_facts import collect_artifact_axis_facts
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
@@ -47,6 +51,7 @@ class NativeOraclePhase:
     whole_pdf: tuple[dict[str, Any], dict[str, Any]] | None
     pitch_pairs: dict[str, Any] | None
     selected_lineage: tuple[dict[str, Any], ...]
+    current_comparison: dict[str, Any] | None = None
 
 
 def _edges(value: dict[str, Any]) -> tuple[str, ...]:
@@ -280,9 +285,28 @@ def finish_reader_native_oracle_phase(
     if (
         original is None
         or raw["run_id"] != original.run_id
-        or raw.get("native_oracle_requirements") != phase.requirements.data()
+        or raw["scope"] != phase.requirements.scope
+        or phase.current_comparison is None
+        or phase.current_comparison["original_execution"]
+        != {"path": original.native_execution_relative, "sha256": original.native_execution_sha256}
     ):
         raise ValueError("native v13 omitted/altered its strictly Source-bound Original requirement graph")
+    original_census = require_scope_mermaid_census_match(
+        operation.source,
+        reader,
+        phase.source_census,
+        raw,
+        phase.current_comparison,
+        current_artifacts,
+        deadline=operation.deadline,
+    )
+    expected = phase.requirements
+    if original_census is not phase.source_census and expected.diagram_applicability is not None:
+        # Only attested Code metadata can reach here. Re-seal the entire
+        # independently compiled specification with Original's actual inputs.
+        expected = replace(expected, diagram_applicability=_diagram_applicability(original_census, expected.scope))
+    if raw.get("native_oracle_requirements") != expected.data():
+        raise ValueError("native v13 Original/Current exact independently compiled requirement graphs differ")
     operation.verify(reader)
     if not reader.unchanged():
         raise ValueError("reader native dispatch closing custody changed")

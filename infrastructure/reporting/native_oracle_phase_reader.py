@@ -8,7 +8,7 @@ from typing import Any
 
 from infrastructure.core.pipeline.outcomes import RunResult
 from infrastructure.reporting.native_oracle_phase import NativeOraclePhase
-from infrastructure.reporting.native_mermaid_source_census import SourceMermaidCensus
+from infrastructure.reporting.native_mermaid_source_census import SourceMermaidCensus, require_exact_mermaid_census
 from infrastructure.reporting.native_oracle_dispatch_requirements import compile_native_oracle_dispatch_requirements
 from infrastructure.reporting.native_office_scope_cohorts import CurrentOfficeCohorts
 from infrastructure.reporting.native_office_control_custody import OfficeControlReaderOperation
@@ -63,8 +63,9 @@ def collect_reader_native_oracle_phase(
         office_cohorts=cohorts,
         source_census=source_census,
     )
-    if raw.get("native_oracle_requirements") != requirements.data():
-        raise ValueError("native v13 Original/Current exact independently compiled requirement graphs differ")
+    # Close this run against its own Office observation. The cross-run
+    # requirements check at dispatch also has the genuine Current artifact join.
+    require_exact_mermaid_census(current.mermaid_census, source_census[0].data())
     if (
         not isinstance(selected_lineage, tuple)
         or len(selected_lineage) != 2
@@ -95,4 +96,5 @@ def collect_reader_native_oracle_phase(
         whole_pdf,
         raw["pitch_native_pairs"],
         selected_lineage,
+        current_comparison=comparison,
     )
