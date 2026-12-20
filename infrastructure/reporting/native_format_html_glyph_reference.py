@@ -49,18 +49,26 @@ addEventListener('load',async()=>{
  const rows=[],nodes=[];
  for(const e of document.querySelectorAll('[data-source-glyph]')){
   const n=e.firstChild,r=document.createRange();r.selectNodeContents(n);
-  if(e.hasAttribute('data-context-space')){
-   if(!n.data.endsWith(' '))throw Error('Missing Source kerning context');
-   r.setEnd(n,n.length-1);
-  }
-  const line=e.closest('[data-source-line]')||e;
-  if(line===e||line.firstElementChild===e){
-   const target=JSON.parse(e.getAttribute('data-target')),b=r.getBoundingClientRect();
-   line.style.left=(target[0]-b.x)+'px';line.style.top=(target[1]-b.y)+'px';
-  }
-  const q=r.getBoundingClientRect(),baseline=line.querySelector('i').getBoundingClientRect();
-  rows.push({source_id:e.getAttribute('data-source-glyph'),text:n.textContent,
-    box:[q.x,q.y,q.width,q.height],baseline:[q.x,baseline.y]});nodes.push(n);
+  const target=JSON.parse(e.getAttribute('data-target')),b=r.getBoundingClientRect();
+  e.style.left=(target[0]-b.x)+'px';e.style.top=(target[1]-b.y)+'px';
+  const y=e.querySelector('i').getBoundingClientRect().y;
+  const measure=(source_id,text)=>{
+   const q=r.getBoundingClientRect();
+   return {source_id,text,box:[q.x,q.y,q.width,q.height],baseline:[q.x,y]};
+  };
+  if(e.hasAttribute('data-source-line')){
+   const segments=[];
+   let start=0;
+   for(const [id,size,space] of JSON.parse(e.getAttribute('data-source-line'))){
+    const end=start+size, text=n.data.slice(start,end);
+    if(space&&!text.endsWith(' '))throw Error('Missing Source kerning context');
+    r.setStart(n,start);r.setEnd(n,end-Number(space));
+    segments.push(measure(id,text));start=end;
+   }
+   if(start!==n.length)throw Error('Incomplete Source line');
+   rows.push({text:n.data,segments});
+  }else rows.push(measure(e.getAttribute('data-source-glyph'),n.data));
+  nodes.push(n);
  }
  globalThis.__native_glyph_text_nodes=nodes;
  const responsive_images=[...document.querySelectorAll('img[data-native-figure]')].map(e=>{

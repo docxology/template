@@ -36,6 +36,7 @@ from infrastructure.reporting.native_format_html_glyph_reference import (
 from infrastructure.reporting.native_format_html_source_styles import compile_source_html_styles
 from infrastructure.reporting.native_format_html_text_edition import resolve_text_edition
 from infrastructure.reporting.native_format_html_math_paint import stage_equation_assets
+from infrastructure.reporting.native_format_html_reference_lines import line_markup, observed_segments
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
 
@@ -79,6 +80,34 @@ def test_viewports_use_source_even_when_a_bytecode_cache_exists(tmp_path: Path) 
     second = driver._source_module(observer, source)
     assert first is not second and first["value"] == second["value"] == 2
     assert cache.read_bytes() == previous
+
+
+def test_contiguous_ranges_keep_source_words_and_utf16_offsets() -> None:
+    import html
+    import json
+
+    words = [
+        {
+            "source_id": name,
+            "character": text,
+            "reference_line": 0,
+            "reference_css": "font-family:Example",
+            "box": [0, 4, 12, 18],
+            "shaped_run": {"glyphs": [1] * len(text), "trailing_context": space},
+        }
+        for name, text, space in (("one", "𝑥 ", " "), ("two", "<2", ""))
+    ]
+    markup = line_markup(words)
+    assert "𝑥 &lt;2<i>" in markup
+    assert json.loads(html.unescape(markup.split('data-source-line="')[1].split('"')[0])) == [
+        ["one", 3, True],
+        ["two", 2, False],
+    ]
+    line = {"text": "𝑥 <2", "segments": [{"text": "𝑥 "}, {"text": "<2"}]}
+    assert [row[3] for row in observed_segments(words, [line])] == [4, 4]
+    for broken in ([], [{**line, "text": "𝑥 >2"}], [{**line, "segments": []}], [line, line]):
+        with pytest.raises(ValueError):
+            list(observed_segments(words, broken))
 
 
 @pytest.mark.timeout(180, method="thread")
@@ -223,12 +252,18 @@ def test_signed_native_paint(tmp_path: Path, subject: str) -> None:
     if equation:
         assert len(scene["equations"]) == 2, scene["blockers"]
     reference, expected = capture("reference", page, GLYPH_REFERENCE_SCRIPT)
-    for glyph, row in zip(scene["glyphs"], reference["text"], strict=True):
+    assert len(reference["text"]) < len(scene["glyphs"])
+    for glyph, row, fonts, count in observed_segments(scene["glyphs"], reference["text"]):
         shape = glyph["shaped_run"]
         advance = sum(g["x_advance_units"] for g in shape["glyphs"]) * glyph["font_px"] / shape["units_per_em"]
-        print(row["text"], len(shape["glyphs"]), row["platform_fonts"], advance, row["box"], glyph["box"])
+        print(row["text"], len(shape["glyphs"]), fonts, count, advance, row["box"], glyph["box"])
     print("witness", witness["blockers"][:3], scene["blockers"][:3])
     ink = inspect_source_glyph_ink(scene, contours, reference, expected, pixels, deadline=deadline)
+    line = next(row for row in reference["text"] if len(row["segments"]) > 1)
+    line["platform_fonts"][0]["glyphCount"] += 1
+    rejected = inspect_source_glyph_ink(scene, contours, reference, expected, pixels, deadline=deadline)
+    assert any(row["code"] == "html.glyph.source-contextual-face" for row in rejected["findings"])
+    line["platform_fonts"][0]["glyphCount"] -= 1
     print("ink", ink["status"], ink["findings"][:4], ink["blockers"][:3])
     for failure in ink["findings"][:6]:
         for sample in ink["glyphs"]:

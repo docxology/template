@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import html
 import json
 import math
 import re
@@ -21,6 +20,7 @@ from infrastructure.reporting.native_format_html_glyph_contours import (
     map_source_character_runs,
 )
 from infrastructure.reporting.native_format_html_math_paint import compare_equations, equation_scene
+from infrastructure.reporting.native_format_html_reference_lines import line_markup, observed_segments
 from infrastructure.reporting.native_format_html_source_styles import text_decoration_css
 from infrastructure.reporting.native_format_html_task_controls import inspect_task_ink, task_markup
 from infrastructure.reporting.native_format_html_source_metadata import (
@@ -55,9 +55,9 @@ def build_source_shaped_scene(
     if width not in {390, 1280} or type(height) is not int or not 0 < height <= 250000:
         raise ValueError("Source contextual scene exceeds the original finite viewport")
     glyphs = []
-    spans: list[list[str]] = []
+    lines: list[list[dict[str, Any]]] = []
     backgrounds = []
-    previous: tuple[int, int, float] | None = None
+    previous: tuple[int, int, float, str] | None = None
     faces = []
     complete_outlines = []
     blockers = list(mapping["blockers"])
@@ -138,24 +138,22 @@ def build_source_shaped_scene(
                 or any(not math.isfinite(value) for value in box)
             ):
                 raise ValueError("Source contextual line exceeds its original finite font/geometry bound")
-            target = html.escape(json.dumps(box, separators=(",", ":")), quote=True)
-            identity = html.escape(shaped["source_id"], quote=True)
             background = style["authored_background"]
-            context = " data-context-space" if shaped.get("trailing_context") == " " else ""
             decoration = text_decoration_css(style)
-            # Preserve Chrome's fractional advances across the actual line.
-            # A new absolute origin for every word resets the subpixel pen.
-            # Keep each Source word in its own CDP-observed Text node.
-            first, last = rows[0], rows[-1]
-            start = (first["text_index"], first["character_index"], top)
-            if start != previous:
-                spans.append([])
-            previous = (last["text_index"], last["character_index"] + 2, top) if context else None
-            spans[-1].append(
-                f'<span data-source-glyph="{identity}" data-target="{target}"{context} '
-                f'style="font-family:{alias};font-size:{px}px;font-weight:{style["font_weight"]};'
+            css = (
+                f"font-family:{alias};font-size:{px}px;font-weight:{style['font_weight']};"
                 f"font-style:{style['font_style']};color:{_color(style['authored_color'])};"
-                f'background:{_color(background)};{decoration}">{html.escape(shaped["text"])}</span>'
+                f"background:{_color(background)};{decoration}"
+            )
+            # Chrome rounds at Text boundaries. Preserve the actual boundary
+            # while deriving all words and styling from Source independently.
+            first, last = rows[0], rows[-1]
+            if (first["text_index"], first["character_index"], top, css) != previous:
+                lines.append([])
+            previous = (
+                (last["text_index"], last["character_index"] + 2, top, css)
+                if shaped.get("trailing_context") == " "
+                else None
             )
             if "CodeBlock" in style["original_ancestry"]:
                 # The source pre has a padded opaque background, including
@@ -168,6 +166,8 @@ def build_source_shaped_scene(
             glyphs.append(
                 {
                     "source_id": shaped["source_id"],
+                    "reference_line": len(lines) - 1,
+                    "reference_css": css,
                     "character": shaped["text"],
                     "box": box,
                     "font_px": px,
@@ -180,11 +180,12 @@ def build_source_shaped_scene(
                 }
             )
             glyphs[-1]["source_background"] = _color(background)
+            lines[-1].append(glyphs[-1])
     body_color = _color(profile["authored_rules"]["body"].get("background-color"))
     head, equations, plan, missing = equation_scene(source, dom, deadline=deadline)
     tasks = mapping.get("tasks", [])
     blockers.extend(missing)
-    lines = "".join("<span data-source-line>" + "".join(line) + "<i></i></span>" for line in spans)
+    markup = "".join(line_markup(line) for line in lines)
     body = (
         f'<!doctype html><html><head><meta charset="utf-8"><style>'
         f"html,body{{margin:0;padding:0;width:{width}px;height:{height}px;background:{body_color};overflow:visible}}"
@@ -193,7 +194,7 @@ def build_source_shaped_scene(
         "text-transform:none;text-shadow:none;direction:ltr;writing-mode:horizontal-tb;line-height:normal}"
         "i{display:inline-block;width:0;height:0;padding:0;margin:0;vertical-align:baseline}"
         f"</style><script>globalThis.__native_source_font_buffers={json.dumps(faces, separators=(',', ':'))};"
-        f"</script>{head}</head><body>{''.join(backgrounds)}{lines}{equations}{task_markup(tasks)}</body></html>"
+        f"</script>{head}</head><body>{''.join(backgrounds)}{markup}{equations}{task_markup(tasks)}</body></html>"
     ).encode()
     if len(placed) != len(mapping["characters"]) or not glyphs:
         blockers.append("complete contextual placements for every mapped Source character are required")
@@ -243,7 +244,6 @@ def inspect_source_shaped_ink(
         reference_dom.get("ready") != "complete"
         or reference_dom.get("width") != scene["width"]
         or not isinstance(rows, list)
-        or len(rows) != len(scene["glyphs"])
     ):
         raise ValueError("actual Source contextual reference omitted complete original line occurrences")
     if max(len(reference_png), len(candidate_png)) > 64 * 1024 * 1024:
@@ -289,11 +289,10 @@ def inspect_source_shaped_ink(
         )
         findings.extend(math_findings)
         findings.extend(inspect_task_ink(scene.get("tasks", []), expected_pixels, actual_pixels))
-        for source, actual in zip(scene["glyphs"], rows, strict=True):
+        for source, actual, native_fonts, expected_count in observed_segments(scene["glyphs"], rows):
             remaining_seconds(deadline)
             if actual["source_id"] != source["source_id"] or actual["text"] != source["character"]:
                 raise ValueError("actual Source contextual native reference reordered original text")
-            native_fonts = actual.get("platform_fonts", [])
             if len(native_fonts) != 1 or native_fonts[0]["postScriptName"] != source["postscript_name"]:
                 raise ValueError("actual Source contextual reference selected a different physical font")
             shaped = source["shaped_run"]
@@ -302,7 +301,7 @@ def inspect_source_shaped_ink(
                 not count
                 or native_fonts[0].get("isCustomFont") is not True
                 or type(native_fonts[0].get("glyphCount")) is not int
-                or native_fonts[0]["glyphCount"] != count
+                or native_fonts[0]["glyphCount"] != expected_count
             ):
                 findings.append({"code": "html.glyph.source-contextual-face", "source_id": source["source_id"]})
             # The browser accumulates quantized glyph positions. Bound each
@@ -398,7 +397,9 @@ def inspect_source_shaped_ink(
                     "complete_shaped_outlines_digest": outlines_digest,
                     "source_advance_px": predicted,
                     "native_advance_px": actual["box"][2],
-                    "native_glyphs": native_fonts[0].get("glyphCount"),
+                    "reference_line": source.get("reference_line"),
+                    "native_line_glyphs": native_fonts[0].get("glyphCount"),
+                    "source_segment_glyphs": count,
                     "pixels_compared": compared,
                     "source_reference_ink_pixels": ink,
                     "pixels_over_error_2": changed,
