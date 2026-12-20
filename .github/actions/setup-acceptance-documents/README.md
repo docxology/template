@@ -110,7 +110,8 @@ cache key valid.
 
 The [migration record](cache-key-migration.json) matches this exact Linux
 converter recipe to two compatible stores. The preparation steps differ
-only in cache selection and the location of a macOS browser check. A miss
+only in cache selection, the location of a macOS browser check and
+native-only font preparation after the cache save. A miss
 on the primary key permits one exact seed lookup. Preparation verifies the
 source pins, derivations and executable bodies before saving the primary
 key. A different recipe, provider manifest, platform or mode keeps its own
@@ -203,6 +204,13 @@ disabled); per-user `~/.texlive2025` trees are recreated on demand, and the
 separately verified JuliaMono archive plus system font registration are rebuilt
 per run, so neither belongs in the TeX cache. A restore hit is preparation DATA
 only and never establishes native capability.
+
+The independent equation reader isolates `TEXMFLOCAL` as well as the user
+trees. After the pristine cache save, Linux installs the four pinned
+JuliaMono faces in the disposable `texmf-dist` and rebuilds its file index.
+Preparation checks that ordinary and isolated Kpathsea lookups resolve
+the same verified files with `TTFONTS` removed. The reader retains its
+original distribution allowlist and records the actual dependencies.
 
 This coherent snapshot includes the LaTeX tagging interface documented by the
 [LaTeX project](https://www.latex-project.org/publications/2025-UFi-FMi-TUB-tb143fischer-tagging25.pdf).
