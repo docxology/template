@@ -98,12 +98,10 @@ def write_manuscript_staleness_report(project_root: Path) -> Path:
     from manuscript.hydrate import write_resolved_manuscript
     from manuscript.variables import generate_variables
 
-    # Only the derived variables file and resolved chapters change between
-    # scans. The report itself is an input to the next generation, so keep
-    # this snapshot local to one write and rescan the actual output on disk.
-    inputs = generate_variables(root, require_analysis_outputs=False)
-    preliminary = _scan_manuscript_staleness(root, inputs)
-    variables = inputs.copy()
+    # Share one set of inputs for sizing and hydration. Another producer may
+    # replace an analysis output during the write, so verify against live data.
+    variables = generate_variables(root, require_analysis_outputs=False)
+    preliminary = _scan_manuscript_staleness(root, variables)
     variables["manuscript_staleness_row_count"] = int(preliminary.get("row_count", 0) or 0)
     variables["manuscript_staleness_all_fresh"] = True
     _write_json(root / "output" / "data" / "manuscript_variables.json", variables)
@@ -111,7 +109,7 @@ def write_manuscript_staleness_report(project_root: Path) -> Path:
     return Path(
         _write_json(
             root / "output" / "reports" / "manuscript_staleness_report.json",
-            _scan_manuscript_staleness(root, inputs),
+            build_manuscript_staleness_report(root),
         )
     )
 

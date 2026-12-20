@@ -38,6 +38,8 @@ def hold_yaml_inputs(root: Path) -> Iterator[None]:
         if inputs != _source_inputs(root):
             raise RuntimeError("authored YAML changed during manuscript generation")
     finally:
+        # Copied contexts share this dictionary even after the local reset.
+        inputs.clear()
         _HELD_INPUTS.reset(token)
 
 

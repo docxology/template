@@ -8,6 +8,7 @@ whether the tracked snapshot happens to read as stale on a given CI leg.
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import os
@@ -61,6 +62,8 @@ def settled_convergence_root(
 
 
 def test_generation_inputs_are_local_and_rechecked_by_content(tmp_path: Path) -> None:
+    from contextvars import copy_context
+
     from template_active_inference.yaml_io import hold_yaml_inputs, load_yaml
 
     path = tmp_path / "tracks.yaml"
@@ -71,16 +74,21 @@ def test_generation_inputs_are_local_and_rechecked_by_content(tmp_path: Path) ->
     before = path.stat()
     with pytest.raises(RuntimeError, match="authored YAML changed"):
         with hold_yaml_inputs(tmp_path):
+            copied = copy_context()
             load_yaml(path)["tracks"].append("extra")
             path.write_bytes(b"tracks: [later]\n")
             os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
             assert load_yaml(path) == {"tracks": ["first"]}
             assert load_yaml(other) == {"tracks": ["other"]}
     assert load_yaml(path) == {"tracks": ["later"]}
+    assert copied.run(load_yaml, path) == {"tracks": ["later"]}
     with hold_yaml_inputs(tmp_path):
+        copied = copy_context()
         assert load_yaml(path) == {"tracks": ["later"]}
         path.unlink()
         path.write_bytes(b"tracks: [later]\n")
+    path.write_bytes(b"tracks: [final]\n")
+    assert copied.run(load_yaml, path) == {"tracks": ["final"]}
 
 
 def test_contract_refresh_binds_the_final_attestation(tmp_path: Path) -> None:
@@ -92,7 +100,10 @@ def test_contract_refresh_binds_the_final_attestation(tmp_path: Path) -> None:
     attestation.write_text("{}\n", encoding="utf-8")
     paths = _write_contract_artifacts(root)
     assert json.loads(attestation.read_bytes())["schema"] == "template_active_inference.release_attestation.v1"
-    assert json.loads(paths["provenance"].read_bytes()) == build_artifact_provenance(root)
+    provenance = json.loads(paths["provenance"].read_bytes())
+    assert provenance == build_artifact_provenance(root)
+    rows = [row for row in provenance["rows"] if row["path"] == attestation.relative_to(root).as_posix()]
+    assert [row["sha256"] for row in rows] == [hashlib.sha256(attestation.read_bytes()).hexdigest()]
 
 
 def test_fingerprint_is_deterministic_and_content_sensitive(copied_root: Path) -> None:
