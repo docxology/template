@@ -176,8 +176,22 @@ def office_mermaid_obligations(observer: dict[str, Any]) -> tuple[str, ...]:
         groups = _source_occurrences(source, projection, reference)
         if not groups:
             return REMAINING_ADMISSION
+        pending = [_LIBRARIES]
+        for row in reference["occurrences"]:
+            paint = row["paint"]
+            ink = paint.get("source_ink")
+            if (
+                not ink
+                or ink["schema_version"] != "template-native-original-source-mermaid-ink-v1"
+                or ink["svg_sha256"] != row["artifacts"]["svg"]["sha256"]
+                or ink["primitive_count"] <= 0
+                or not 0 < ink["label_count"] == len(paint["text_owners"])
+                or ink["blockers"] != []
+            ):
+                pending.append(_INK)
+                break
         if not _complete_placement(complete, groups):
-            return _LIBRARIES, _INK, _PLACEMENT
+            pending.append(_PLACEMENT)
     except (AttributeError, KeyError, TypeError, IndexError) as error:
         raise ValueError("Office Mermaid checked source or paired placement evidence is incomplete") from error
-    return _LIBRARIES, _INK
+    return tuple(pending)

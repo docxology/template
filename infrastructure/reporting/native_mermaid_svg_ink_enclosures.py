@@ -2,7 +2,8 @@
 
 Only original SVG geometry and its genuine Source-only computed styles are
 consumed. No target/native candidate pixels select a font, geometry or margin.
-Glyph shaping, effects and whole-document positions stay explicit residuals.
+Held shaped labels can extend the geometry. Unsupported effects, whole-document
+positions and native operating-system loader custody remain separate checks.
 """
 
 from __future__ import annotations
@@ -118,8 +119,10 @@ def _enclosure(
     return [box[0] - radius, box[1] - radius, box[2] + radius, box[3] + radius]
 
 
-def inspect_original_svg_ink_enclosures(svg_bytes: bytes, dom: dict[str, Any]) -> dict[str, Any]:
-    """Recompute finite source envelopes; never grant remaining glyph/effect gates."""
+def inspect_original_svg_ink_enclosures(
+    svg_bytes: bytes, dom: dict[str, Any], *, paint: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Recompute finite Source envelopes, optionally including independently shaped labels."""
     preflight_original_mermaid_svg(svg_bytes)
     svg = SvgGeometry(svg_bytes)
     elements = svg.elements[1:]
@@ -242,7 +245,15 @@ def inspect_original_svg_ink_enclosures(svg_bytes: bytes, dom: dict[str, Any]) -
             markers.extend(placed)
         except ValueError as error:
             blockers.append({"index": index, "reason": str(error)})
-    if glyphs:
+    labels: list[dict[str, Any]] = []
+    if paint is not None:
+        from infrastructure.reporting.native_mermaid_glyph_enclosures import glyph_enclosures
+
+        try:
+            labels = glyph_enclosures(svg, styles, paint)
+        except ValueError as error:
+            blockers.append({"reason": str(error)})
+    elif glyphs:
         blockers.append({"reason": "complete Source glyph outlines/shaping require genuine admitted font-body metrics"})
     result = {
         "schema_version": SCHEMA,
@@ -258,4 +269,22 @@ def inspect_original_svg_ink_enclosures(svg_bytes: bytes, dom: dict[str, Any]) -
         "blockers": blockers,
         "remaining_admission": list(REMAINING),
     }
+    if paint is not None:
+        result["label_enclosures"] = labels
     return {**result, "content_digest": canonical_digest(result)}
+
+
+def source_ink_observation(svg: bytes, paint: dict[str, Any]) -> dict[str, Any]:
+    """Bind all geometry to the independently painted Source, separate from native placement."""
+    # The SDK measures the clip, then resizes the viewport before taking the
+    # screenshot. The post-resize geometry is the one that generated ink.
+    observation = inspect_original_svg_ink_enclosures(svg, paint["painted_dom"], paint=paint)
+    return {
+        "schema_version": "template-native-original-source-mermaid-ink-v1",
+        "svg_sha256": observation["svg_sha256"],
+        "enclosures_sha256": observation["content_digest"],
+        "primitive_count": len(observation["primitives"]),
+        "marker_count": len(observation["markers"]),
+        "label_count": len(observation["label_enclosures"]),
+        "blockers": observation["blockers"],
+    }

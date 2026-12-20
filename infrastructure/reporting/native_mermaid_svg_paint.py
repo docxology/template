@@ -504,6 +504,11 @@ def validate_original_svg_paint(
     clip = raw["original_dom"]["clip"]
     if (raw["paint"]["width"], raw["paint"]["height"]) != (clip["width"], clip["height"]):
         raise ValueError("portable complete original SVG clip does not match painted pixel dimensions")
+    if "source_glyph_layout" in raw or "source_ink" in raw:
+        from infrastructure.reporting.native_mermaid_svg_ink_enclosures import source_ink_observation
+
+        if raw.get("source_ink") != source_ink_observation(svg, raw):
+            raise ValueError("portable Source ink differs from its actual held glyph and SVG geometry")
 
 
 def inspect_original_svg_native_pixels(
