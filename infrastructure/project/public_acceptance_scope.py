@@ -32,6 +32,15 @@ class RuntimeScope:
         if self.base.is_symlink() or self.base.resolve() != self.base:
             raise ValueError("runtime scope refuses symlink components")
 
+    @classmethod
+    def for_publication(cls, reader: SnapshotReader, name: str = "root") -> RuntimeScope:
+        """Bind common runtime and Root facts to the published inputs on hosted replay."""
+        if reader.native_operation is None:
+            return cls(reader.root, name)
+        from infrastructure.reporting.native_hosted_publication import publication_root
+
+        return cls(publication_root(reader), name)
+
     @property
     def base(self) -> Path:
         return self.root if self.name == "root" else self.root / "projects" / self.name

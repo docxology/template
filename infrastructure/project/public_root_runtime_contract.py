@@ -131,7 +131,7 @@ def selection(reader: SnapshotReader, snapshot: ArtifactSnapshot, *, origin: Any
     directory = evidence_directory(reader.root, reader.root / spec["directory"])
     if snapshot.path != directory / "runtime-spec.json":
         raise ValueError("Root runtime specification is outside its original cohort directory")
-    scope = RuntimeScope(reader.root, "root")
+    scope = RuntimeScope.for_publication(reader)
     _, policy_binding, prerequisites_binding, _ = load_policy(reader)
     if (
         spec["source_identity"] != scope.source_identity()

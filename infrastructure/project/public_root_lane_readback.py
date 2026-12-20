@@ -121,7 +121,7 @@ def _read_lane_result(reader: SnapshotReader, bundle: object, *, origin: Any = N
         or result["census_sha256"] != admitted.plan.census_sha256
         or result["plan_sha256"] != digest(asdict(admitted.plan))
         or result["source_identity"] != admitted.plan.source_identity
-        or result["deliverables_identity"] != RuntimeScope(reader.root, "root").deliverables_identity()
+        or result["deliverables_identity"] != RuntimeScope.for_publication(reader).deliverables_identity()
         or result["selected_nodes"] != list(selected.nodeids)
         or result["blockers"] != []
         or type(result["exit_code"]) is not int

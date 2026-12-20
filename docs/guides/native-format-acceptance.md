@@ -177,7 +177,28 @@ satisfy their source-owned predicates. Unknown roles, missing axes, failed
 controls, custody refusals and unsupported projections remain failures or
 blockers; they cannot disappear through status adaptation.
 
-This guide describes the contract, not the qualification of a particular run.
+### How the installed reader combines examples
+
+The original supervisor retains the completed launches before closing. The
+independent Current run starts after that closure. Only a passing receipt for
+those same launches can produce the hosted archive. The worker must finish
+inside its shorter deadline, leaving time for the supervisor to retain the
+result under the original clock.
+
+Each job names the same published checkout. Runtime, coverage and Root checks
+use its unchanged deliverables. The reader assembles regenerated files in a
+separate mirror and checks each format against that example’s actual output
+fingerprint. Inspect the original worker’s inventory and the corresponding
+archive member if the two disagree. A tracked report can be replaced only
+when the mirror still holds the original publication bytes. Authored changes,
+staged edits and files outside the authenticated output set fail the check.
+
+For analysis reads that span a rewrite, follow the retained content digest for
+each observation. The last version on disk cannot explain an earlier read.
+The reader checks the per-example EPUBCheck selection and reruns the live
+suites with the same pinned model and sandbox image.
+
+This guide describes the acceptance contract. Each run must qualify separately.
 Release acceptance remains pending until the exact Source has genuine complete
 workflow evidence and independently admitted reader custody. No existing receipt
 is rewritten or promoted by this guidance.

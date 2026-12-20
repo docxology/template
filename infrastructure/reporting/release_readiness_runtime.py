@@ -52,13 +52,12 @@ def validate_runtime_cases(
     root, scope = reader.root, requirement.scope
     if scope == "root":
         raise ValueError("Root evidence requires its complete case-policy reader")
-    from infrastructure.reporting.native_hosted_publication import publication_root
 
     # The installed reader lives in a different mirror. Its bytes are read
     # locally, but the genuine Linux producer commands name the original checkout.
-    published = publication_root(reader)
+    resolved = RuntimeScope.for_publication(reader, scope)
+    published = resolved.root
     command_root = published if published != root else None
-    resolved = RuntimeScope(published, scope)
     if not requirement.test_files:
         raise ValueError("a source-owned public runtime cell and full test selection are required")
     run_id, cases, processes = (
