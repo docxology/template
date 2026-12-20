@@ -225,8 +225,9 @@ requires the all-project config guard and both strict publication audits.
 The `common-original` job supplies all 153 SDK gates, including the complete
 installed matrix, exports, runtime tests, coverage and Root export transfer.
 
-Only after qualification, create the matching annotated tag and dispatch
-`release.yml` manually. Supply the successful run ID, the exact ID of
+Only after qualification, create the matching annotated tag and dispatch the
+reviewed `release.yml` on `main` with the tag and its exact expected commit.
+The workflow checks out that tag's source. Supply the successful run ID, the exact ID of
 `sdk-release-acceptance-<run>-<attempt>` and the SHA-256 of the logical
 `output/readiness/sdk-release/receipt.json`. The tag must resolve to the
 same commit. The release checks the original evidence, no-mocks gate,

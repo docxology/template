@@ -8,6 +8,10 @@ on:
           Existing root tag with successful exact-revision hosted acceptance.
           Supply the complete run ID, artifact ID and logical receipt SHA256.
         required: true
+      expected_tag_commit:
+        type: string
+        description: Exact commit named by the existing tag when dispatching on main
+        required: false
       acceptance_run_id:
         description: Successful exact-tag-SHA required-acceptance run ID
         required: true
@@ -38,10 +42,15 @@ jobs:
         id: tag
         env:
           INPUT_TAG: ${{ inputs.tag }}
+          EXPECTED_TAG_COMMIT: ${{ inputs.expected_tag_commit }}
         run: |
           set -euo pipefail
           [[ "$INPUT_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(rc|alpha|beta)[0-9]*(\.[0-9]+)*)?$ ]]
-          test "$GITHUB_REF" = "refs/tags/$INPUT_TAG"
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            [[ "$EXPECTED_TAG_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          else
+            test "$GITHUB_REF" = "refs/tags/$INPUT_TAG"
+          fi
           echo "name=$INPUT_TAG" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -49,25 +58,32 @@ jobs:
           fetch-depth: 0  # Full history for changelog generation
           submodules: true  # Match exact authored SDK bytes observed by acceptance
           persist-credentials: false
-          ref: ${{ steps.tag.outputs.name }}
+          ref: refs/tags/${{ steps.tag.outputs.name }}
 
       - name: Verify checkout is the requested tag
         id: tag_checkout
         env:
           TAG: ${{ steps.tag.outputs.name }}
+          EXPECTED_TAG_COMMIT: ${{ inputs.expected_tag_commit }}
         run: |
           set -euo pipefail
           if ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
             echo "Tag '$TAG' does not exist in this checkout. Push the tag first or choose an existing tag."
             exit 1
           fi
+          test "$(git cat-file -t "refs/tags/$TAG")" = tag
           EXPECTED=$(git rev-parse "refs/tags/$TAG^{commit}")
           ACTUAL=$(git rev-parse HEAD)
           if [ "$ACTUAL" != "$EXPECTED" ]; then
             echo "Checked-out commit '$ACTUAL' does not match requested tag '$TAG' at '$EXPECTED'."
             exit 1
           fi
-          test "$ACTUAL" = "$GITHUB_SHA"
+          if [ "$GITHUB_REF" = "refs/tags/$TAG" ]; then
+            test "$ACTUAL" = "$GITHUB_SHA"
+          fi
+          if [ "$GITHUB_REF" = refs/heads/main ] || [ -n "$EXPECTED_TAG_COMMIT" ]; then
+            test "$ACTUAL" = "$EXPECTED_TAG_COMMIT"
+          fi
           echo "source_commit=$ACTUAL" >> "$GITHUB_OUTPUT"
 
       - uses: ./.github/actions/setup-python-env
@@ -90,6 +106,21 @@ jobs:
         run: uv sync --locked --group public-exemplars --group installed-build --group publishing
 
       - uses: ./.github/actions/setup-acceptance-fixtures
+
+      - name: Prepare pinned Pandoc for formalism checks
+        run: |
+          set -euo pipefail
+          directory=$(mktemp -d "$RUNNER_TEMP/pandoc.XXXXXX")
+          archive="$directory/pandoc.tar.gz"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location \
+            --retry 2 --max-time 180 --max-filesize 34940580 --output "$archive" \
+            https://github.com/jgm/pandoc/releases/download/3.11/pandoc-3.11-linux-amd64.tar.gz
+          test "$(stat -c %s "$archive")" = 34940580
+          printf '%s  %s\n' '37edb3bbcf722f921a009941bf5874e2e0c09263226c9b4a2d980788cb062ab6' "$archive" | sha256sum --check --status
+          tar -xzOf "$archive" pandoc-3.11/bin/pandoc > "$directory/pandoc"
+          chmod 0755 "$directory/pandoc"
+          "$directory/pandoc" --version
+          printf '%s\n' "$directory" >> "$GITHUB_PATH"
 
       - name: Verify pristine published public exemplars
         run: |
@@ -122,7 +153,13 @@ jobs:
           ACCEPTANCE_RECEIPT_SHA256: ${{ inputs.acceptance_receipt_sha256 }}
           ACCEPTANCE_RUN_ID: ${{ inputs.acceptance_run_id }}
           ACCEPTANCE_ARTIFACT_ID: ${{ inputs.acceptance_artifact_id }}
-        run: output/runtime-envs/3.14/bin/python -m infrastructure.publishing.sdk_release verify
+          SOURCE_COMMIT: ${{ steps.tag_checkout.outputs.source_commit }}
+        run: |
+          set -euo pipefail
+          # The tagged SDK CLI expects the target ref and commit in its child
+          # environment. The workflow run retains its own dispatch identity.
+          env GITHUB_REF="refs/tags/$TAG" GITHUB_SHA="$SOURCE_COMMIT" \
+            output/runtime-envs/3.14/bin/python -m infrastructure.publishing.sdk_release verify
 
       - name: Verify core test contract on tagged SHA
         run: |
@@ -187,6 +224,7 @@ jobs:
           {
             echo
             echo "Accepted source: [$candidate](https://github.com/$GITHUB_REPOSITORY/commit/$candidate)."
+            echo "Release workflow commit [$GITHUB_SHA](https://github.com/$GITHUB_REPOSITORY/commit/$GITHUB_SHA)."
             echo "SDK acceptance (sdk-v1): [run $ACCEPTANCE_RUN_ID](https://github.com/$GITHUB_REPOSITORY/actions/runs/$ACCEPTANCE_RUN_ID)."
             echo "Acceptance artifact: [$ACCEPTANCE_ARTIFACT_ID](https://github.com/$GITHUB_REPOSITORY/actions/runs/$ACCEPTANCE_RUN_ID/artifacts/$ACCEPTANCE_ARTIFACT_ID)."
             echo "Acceptance receipt SHA-256: $ACCEPTANCE_RECEIPT_SHA256."
