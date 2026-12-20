@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import json
 import tempfile
 import time
 from pathlib import Path
 from typing import Any, Callable
 
 from infrastructure.reporting.native_format_acceptance_checks import audit_pdf_raster, parse_native_bytes
+from infrastructure.reporting.native_format_acceptance_evidence import _reference_rasters
 from infrastructure.reporting.native_office_reference_visual import inspect_office_reference_projection
 from infrastructure.reporting.native_pitch_source import compile_pitch_source_model
 from infrastructure.reporting.native_projection_contracts import compile_projection_contract, projection_contract_record
@@ -115,11 +115,7 @@ def replay_pitch_pdf_source_reference(
     from infrastructure.reporting.native_office_reference_visual import native_page_projection
 
     source_pdf = read_artifact(original["source_pdf"])
-    for tool in original["raster"]["tool_artifacts"]:
-        validate_original_tool(json.loads(read_artifact(tool["artifact"])))
-    source_rasters = tuple(
-        read_artifact({"path": row["path"], "sha256": row["sha256"]}) for row in original["raster"]["rasters"]
-    )
+    source_rasters = _reference_rasters(original["raster"], read_artifact, validate_original_tool)
     # The fresh renderer reads current admitted source assets/configuration. It
     # writes only its temporary PDF; it imports only current selected SDK code.
     import yaml

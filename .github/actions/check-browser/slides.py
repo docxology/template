@@ -292,6 +292,61 @@ def test_source_only_probe_does_not_allow_candidate_mutations(tmp_path: Path) ->
         inspect("valid", render("probe-sign"))
 
 
+def test_reference_rasters_reopen_both_actual_poppler_records(tmp_path: Path) -> None:
+    from infrastructure.reporting.native_format_acceptance_checks import audit_pdf_raster, parse_native_bytes
+    from infrastructure.reporting.native_format_acceptance_evidence import _file, _reference_rasters
+    from infrastructure.reporting.native_projection_contracts import ProjectionSourceUnsupported
+    from infrastructure.reporting.native_projection_source_replay import _original_tools
+    from infrastructure.reporting.native_tool_replay import validate_native_tool_data
+
+    directory = tmp_path / "output/readiness/reference/source"
+    directory.mkdir(mode=0o700, parents=True)
+    path = directory / "oracle.pdf"
+    canvas = Canvas(str(path), pagesize=(280, 150), invariant=1)
+    canvas.drawString(20, 100, "Result -17")
+    canvas.save()
+    reader = SnapshotReader(tmp_path)
+    pdf = reader.read(path.relative_to(tmp_path).as_posix())
+    run_id = "e" * 32
+    deadline = time.monotonic() + 60
+    raster = audit_pdf_raster(
+        tmp_path,
+        directory,
+        pdf,
+        parse_native_bytes("pdf", pdf.content),
+        env=build_bounded_env(),
+        deadline=deadline,
+        run_id=run_id,
+        ordinal=0,
+    )
+    completed = time.monotonic()
+    checked: list[tuple[str, str]] = []
+
+    def read(binding: dict[str, str]) -> bytes:
+        return _file(binding, reader).content
+
+    def verify(tool: dict[str, Any]) -> None:
+        validate_native_tool_data(tool, reader, original_deadline=deadline, original_completion=completed)
+        checked.append((tool["tool"], tool["purpose"]))
+
+    pixels = _reference_rasters(raster, read, verify)
+    assert pixels == ((directory / "raster-0000-1.png").read_bytes(),)
+    assert checked == [("pdftoppm", "raster-0000"), ("pdffonts", "fonts-0000")]
+    image, fonts = raster["tool_artifacts"]
+    with pytest.raises(ValueError, match="not both executed"):
+        _reference_rasters({**raster, "tool_artifacts": [image]}, read, verify)
+    with pytest.raises(ValueError, match="ordered role"):
+        _reference_rasters({**raster, "tool_artifacts": [fonts, image]}, read, verify)
+    with pytest.raises(ValueError, match="exact artifact binding"):
+        _reference_rasters({**raster, "tool_artifacts": [{"artifact": image}, fonts]}, read, verify)
+    with pytest.raises(ValueError, match="bytes differ"):
+        _reference_rasters({**raster, "tool_artifacts": [{**image, "sha256": fonts["sha256"]}, fonts]}, read, verify)
+    # Actual process records alone cannot grant the installed reader's launch authority.
+    with pytest.raises(ProjectionSourceUnsupported, match="externally admitted"):
+        _original_tools(reader, run_id, {}, {"root": str(tmp_path)}, references=[({"raster": raster}, pdf, directory)])
+    assert reader.unchanged()
+
+
 def test_beamer_link_requires_the_actual_named_target_page(tmp_path: Path) -> None:
     body = b"Origin Result"
     ast = _parse(tmp_path, body)
