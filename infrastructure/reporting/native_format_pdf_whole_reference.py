@@ -291,15 +291,18 @@ def observe_pdf_whole_reference(
         pdf_snapshot = reader.read((runtime.directory / "oracle.pdf").relative_to(root).as_posix())
         if pdf_snapshot.content != pdf:
             raise ValueError("complete-source compiled PDF changed before bounded raster admission")
+        compiled = {
+            "pdf": {"path": pdf_snapshot.relative, "sha256": pdf_snapshot.sha256},
+            "tex": _binding(root, runtime.directory / "oracle.tex"),
+            "aux": _binding(root, runtime.directory / "oracle.aux"),
+            "dependency_custody": custody,
+            "graphic_artifacts": graphic_artifacts,
+            "tool_artifacts": runtime.tools,
+        }
         try:
             preflight_pdf_streams(pdf, deadline=phase, max_objects=4_000_000)
         except ValueError as error:
-            references[label] = {
-                "pdf": {"path": pdf_snapshot.relative, "sha256": pdf_snapshot.sha256},
-                "dependency_custody": custody,
-                "graphic_artifacts": graphic_artifacts,
-                "tool_artifacts": runtime.tools,
-            }
+            references[label] = compiled
             return {
                 **common,
                 "references": references,
@@ -330,12 +333,7 @@ def observe_pdf_whole_reference(
             raise ValueError("complete-source raster inputs changed during inspection")
         native_inputs[label] = pdf, tuple(held)
         references[label] = {
-            "pdf": _binding(root, runtime.directory / "oracle.pdf"),
-            "tex": _binding(root, runtime.directory / "oracle.tex"),
-            "aux": _binding(root, runtime.directory / "oracle.aux"),
-            "dependency_custody": custody,
-            "graphic_artifacts": graphic_artifacts,
-            "tool_artifacts": runtime.tools,
+            **compiled,
             "raster_tool_artifact": raster["tool_artifacts"][0],
             "raster_tool_artifacts": raster["tool_artifacts"],
             "rasters": raster_bindings,

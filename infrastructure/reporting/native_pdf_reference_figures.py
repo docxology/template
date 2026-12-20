@@ -168,6 +168,48 @@ def _private_images(rows: list[dict[str, str]], cover: dict[str, str] | None) ->
     return images
 
 
+def _compiler_tex(
+    tex: bytes,
+    rows: list[dict[str, str]],
+    images: dict[str, tuple[str, str]],
+    cover: dict[str, str] | None,
+    command: str | None,
+    *,
+    deadline: float,
+) -> bytes:
+    """Rewrite only the ordered operands of the independently projected TeX."""
+    remaining(deadline)
+    text = tex.decode()
+    calls = list(re.finditer(r"\\includegraphics\b", text))
+    if len(calls) != len(rows) + int(cover is not None) or len(calls) > 20_000:
+        raise ValueError("whole PDF compiler graphics differ from the projected cohort")
+    spans: list[tuple[int, int, str]] = []
+    if cover is not None:
+        if command is None:
+            raise ValueError("whole PDF requires the projected cover command")
+        first = calls[0].start()
+        path = "projection/source/" + cover["name"]
+        if not text.startswith(command, first) or text.count(command) != 1:
+            raise ValueError("whole PDF compiler changed the projected cover command")
+        start = first + command.rindex("../" + path)
+        spans.append((start, start + len("../" + path), images[path][0]))
+        calls = calls[1:]
+    for call, row in zip(calls, rows, strict=True):
+        remaining(deadline)
+        match = _operand(text, call.start())
+        path = "figures/" + row["name"]
+        if match["target"] != "../" + path:
+            raise ValueError("whole PDF compiler changed an ordered projected figure")
+        spans.append((*match.span("target"), images[path][0]))
+
+    pieces: list[str] = []
+    cursor = 0
+    for start, end, replacement in spans:
+        pieces.extend((text[cursor:start], replacement))
+        cursor = end
+    return "".join((*pieces, text[cursor:])).encode()
+
+
 def stage_pdf_reference_figures(
     runtime: CitationRuntime,
     inputs: PDFSourceInputs,
@@ -181,28 +223,10 @@ def stage_pdf_reference_figures(
     remaining(runtime.deadline)
     reference = runtime.directory.parent
     images = _private_images(rows, cover)
-    text = tex.decode()
-    calls = list(re.finditer(r"\\includegraphics\b", text))
-    if len(calls) != len(rows) + int(cover is not None) or len(calls) > 20_000 or guard.root != runtime.root:
-        raise ValueError("whole PDF compiler graphics differ from the projected cohort")
-    spans: list[tuple[int, int, str]] = []
-    if cover is not None:
-        _, command = cover_commands(inputs, cover, reference / "projection/source")
-        first = calls[0].start()
-        path = "projection/source/" + cover["name"]
-        if not text.startswith(command, first) or text.count(command) != 1:
-            raise ValueError("whole PDF compiler changed the projected cover command")
-        start = first + command.rindex("../" + path)
-        spans.append((start, start + len("../" + path), images[path][0]))
-        calls = calls[1:]
-    for call, row in zip(calls, rows, strict=True):
-        remaining(runtime.deadline)
-        match = _operand(text, call.start())
-        path = "figures/" + row["name"]
-        if match["target"] != "../" + path:
-            raise ValueError("whole PDF compiler changed an ordered projected figure")
-        spans.append((*match.span("target"), images[path][0]))
-
+    if guard.root != runtime.root:
+        raise ValueError("whole PDF compiler graphics require the same Source root")
+    command = cover_commands(inputs, cover, reference / "projection/source")[1] if cover is not None else None
+    compiled = _compiler_tex(tex, rows, images, cover, command, deadline=runtime.deadline)
     # Use the runtime's own input inventory for every pass. Older kpathsea
     # releases reject even confined parent references with openin_any=p.
     for source, (name, digest) in images.items():
@@ -216,12 +240,70 @@ def stage_pdf_reference_figures(
     if not guard.unchanged():
         raise ValueError("whole PDF graphics changed across private compiler staging")
 
-    pieces: list[str] = []
-    cursor = 0
-    for start, end, replacement in spans:
-        pieces.extend((text[cursor:start], replacement))
-        cursor = end
-    return "".join((*pieces, text[cursor:])).encode()
+    return compiled
+
+
+def _graphic_copies(
+    images: dict[str, tuple[str, str]], relative: Path, reader: SnapshotReader, *, deadline: float
+) -> tuple[list[dict[str, dict[str, str]]], list[dict[str, Any]]]:
+    """Reopen both copies relative to this reader, independently of the producer cwd."""
+    observed = []
+    artifacts = []
+    for path, (name, digest) in sorted(images.items(), key=lambda pair: pair[1][0]):
+        remaining(deadline)
+        projected = reader.read((relative.parent / path).as_posix())
+        private = reader.read((relative / name).as_posix())
+        if projected.sha256 != digest or private.content != projected.content:
+            raise ValueError("whole PDF retained private image differs from the Source selection")
+        observed.append({"name": name, "sha256": digest, "bytes": len(private.content)})
+        artifacts.append(
+            {
+                "projected": {"path": projected.relative, "sha256": digest},
+                "compiled": {"path": private.relative, "sha256": digest},
+            }
+        )
+    return artifacts, observed
+
+
+def verify_slide_reference_tex(
+    reference: dict[str, Any], reader: SnapshotReader, *, deadline: float
+) -> tuple[bytes, bytes]:
+    """Bind slide numbers to the unmarked job, including its precise graphics relocation."""
+    from infrastructure.reporting.native_format_acceptance_evidence import _file
+    from infrastructure.reporting.native_pdf_reference_cover import configured_cover_commands
+
+    projection = reference["projection"]
+    native = reference["references"]["uninstrumented"]
+    source = _file(projection["source_tex"], reader)
+    projected = Path(source.relative).parent
+    local = projected.parent / "uninstrumented"
+    tex = _file(native["tex"], reader)
+    aux = _file(native["aux"], reader)
+    if (
+        projected.name != "projection"
+        or source.path.name != "source-reference.tex"
+        or Path(tex.relative) != local / "oracle.tex"
+        or Path(aux.relative) != local / "oracle.aux"
+        or projection["source_scope"] != reference["source_scope"]
+    ):
+        raise ValueError("slide reference requires one complete uninstrumented manuscript job")
+    cover = projection["cover_input"]
+    rows = reference["figure_inputs"]
+    images = _private_images(rows, cover)
+    artifacts, _ = _graphic_copies(images, local, reader, deadline=deadline)
+    if native["graphic_artifacts"] != artifacts:
+        raise ValueError("slide reference graphic bindings differ from the manuscript")
+    command = None
+    if cover is not None:
+        config = reader.read((projected / "source/config.yaml").as_posix())
+        hashes = [r["sha256"] for r in projection["source_inputs"] if Path(r["path"]).name == "config.yaml"]
+        if hashes != [config.sha256]:
+            raise ValueError("slide reference cover requires the projected Source config")
+        _, command = configured_cover_commands(config.content, cover, config.path.parent)
+    expected = _compiler_tex(source.content, rows, images, cover, command, deadline=deadline)
+    if tex.content != expected:
+        raise ValueError("slide reference TeX differs from the independent manuscript projection")
+    return source.content, aux.content
 
 
 def verify_pdf_reference_figures(
@@ -248,21 +330,8 @@ def verify_pdf_reference_figures(
     ]
     if custody["before"] != custody["after"] or len(actual) != len(images):
         raise ValueError("whole PDF recorded figure cohort changed or is incomplete")
-    expected = []
-    artifacts = []
-    for path, (name, digest) in sorted(images.items(), key=lambda pair: pair[1][0]):
-        remaining(deadline)
-        projected = reader.read((relative.parent / path).as_posix())
-        private = reader.read((relative / name).as_posix())
-        if projected.sha256 != digest or private.content != projected.content:
-            raise ValueError("whole PDF retained private image differs from the Source selection")
-        expected.append({"name": name, "path": str(directory / name), "sha256": digest, "bytes": len(private.content)})
-        artifacts.append(
-            {
-                "projected": {"path": projected.relative, "sha256": digest},
-                "compiled": {"path": private.relative, "sha256": digest},
-            }
-        )
+    artifacts, observed = _graphic_copies(images, relative, reader, deadline=deadline)
+    expected = [{**row, "path": str(directory / row["name"])} for row in observed]
     if actual != expected:
         raise ValueError("whole PDF tool did not read the exact frozen Source figures")
     return artifacts

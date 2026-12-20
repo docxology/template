@@ -108,7 +108,14 @@ def stage_pdf_cover(
 
 def cover_commands(inputs: PDFSourceInputs, cover: dict[str, str], source: Path) -> tuple[str, str]:
     """Relocate just the exact generated cover command for both private TeX jobs."""
-    config = yaml.safe_load(inputs.config[1])
+    return configured_cover_commands(inputs.config[1], cover, source)
+
+
+def configured_cover_commands(config_bytes: bytes, cover: dict[str, str], source: Path) -> tuple[str, str]:
+    """Regenerate the writer's command from the frozen config in the current reader."""
+    config = yaml.safe_load(config_bytes)
+    if _declaration(config) != (cover["section"], cover["name"]):
+        raise ValueError("PDF title artwork differs from the frozen declaration")
     section, name = cover["section"], cover["name"]
     fraction = "0.62" if section == "book" else _rendering_options(config)["cover_height_fraction"]
     block = _cover_image_block(config, source / "config.yaml", height=fraction + r"\textheight", section_name=section)
