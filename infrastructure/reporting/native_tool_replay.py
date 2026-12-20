@@ -23,6 +23,7 @@ from infrastructure.reporting.native_format_joint_source import (
     _require_installed_sdk,
     _retained_sdk_data,
 )
+from infrastructure.reporting.native_full_worker_pdfium import _original_pdfium_data
 from infrastructure.reporting.native_tool_process import (
     MAX_STREAM_BYTES,
     SCHEMA,
@@ -265,15 +266,18 @@ def _authenticate_execution_artifacts(
         raise ValueError("original native SDK event requires canonical relative Source module names")
     context = operation.source
     _require_installed_sdk(context.bindings.expected_implementation_bytes)
-    with context._correspondence_guard(context.reference, reader.root, reader, operation.deadline):
+    with (
+        _original_pdfium_data(original.pdfium_provider) as pdfium,
+        context._correspondence_guard(context.reference, reader.root, reader, operation.deadline),
+    ):
         specification = reader.read(original.specification_relative)
         process = reader.read(original.process_relative)
         closure = reader.read(original.closure_relative)
         spec = specification.json_object()
-        command, source = _original_launch_data(spec, specification, process, closure, reader, operation)
+        command, source = _original_launch_data(spec, specification, process, closure, reader, operation, pdfium)
         if tuple(command) != original.command:
             raise ValueError("native tool original selected SDK command differs")
-        sdk, payloads = _retained_sdk_data(closure, spec, source, reader, operation)
+        sdk, payloads = _retained_sdk_data(closure, spec, source, reader, operation, pdfium)
         selected_sdk = Path(source["selected_sdk"]["package_root"])
         expected_helpers = {str(selected_sdk / name) for name in required_sdk_modules}
         executed = {row["source_path"] for row in sdk["executions"] if row["runs"]}

@@ -54,10 +54,14 @@ from infrastructure.reporting.release_readiness_snapshot import json_object_from
 from infrastructure.reporting.native_full_worker_pdfium import (
     NativePDFiumSelection,
     NativePDFiumProvider,
+    _OriginalPDFiumData,
+    _original_pdfium_data,
+    _pdfium_argument_data,
+    _retained_pdfium_code_data,
     admit_full_worker_pdfium_providers,
     pdfium_worker_arguments,
-    retained_pdfium_code_sources,
 )
+from infrastructure.reporting.native_office_pdfium_provider import PROVIDERS
 
 if TYPE_CHECKING:
     from infrastructure.reporting.native_authenticated_original_pdfium import NativeAuthenticatedOriginalPDFium
@@ -439,6 +443,34 @@ def worker_arguments(
     office_fonts: Mapping[str, Any],
 ) -> tuple[str, ...]:
     """Exact original input pins carried in the guardian-observed command."""
+    return _worker_argument_data(
+        root,
+        spec,
+        spec_sha256,
+        descriptor,
+        implementation,
+        closure,
+        closure_identity,
+        current_root_identity,
+        mermaid_runtime,
+        pdfium_worker_arguments(pdfium_provider),
+        office_fonts,
+    )
+
+
+def _worker_argument_data(
+    root: Path,
+    spec: Path,
+    spec_sha256: str,
+    descriptor: ArtifactSnapshot,
+    implementation: ArtifactSnapshot,
+    closure: Path,
+    closure_identity: tuple[int, int],
+    current_root_identity: tuple[int, int],
+    mermaid_runtime: Mapping[str, str],
+    pdfium_arguments: tuple[str, ...],
+    office_fonts: Mapping[str, Any],
+) -> tuple[str, ...]:
     return (
         "--root",
         str(root),
@@ -470,11 +502,18 @@ def worker_arguments(
         mermaid_runtime["chrome_executable_path"],
         "--mermaid-runtime-digest",
         mermaid_runtime["runtime_content_digest"],
-        *pdfium_worker_arguments(pdfium_provider),
+        *pdfium_arguments,
         "--office-fonts-sha256",
         office_fonts["content_digest"],
         *(argument for row in office_fonts["files"] for argument in ("--office-font-file", row["path"])),
     )
+
+
+def _original_launch(operation: NativeReaderOperation, scope: str) -> NativeOriginalLaunch:
+    original = operation.originals.get(scope)
+    if not isinstance(original, NativeOriginalLaunch):
+        raise ProjectionSourceUnsupported("native replay lacks authenticated original supervisor launch bindings")
+    return original
 
 
 def validate_original_joint_launch(
@@ -486,8 +525,13 @@ def validate_original_joint_launch(
     operation: NativeReaderOperation,
 ) -> tuple[list[str], dict[str, Any]]:
     """Reconstruct exact original argv from externally bound original facts."""
+    remaining(operation.deadline)
     reference, current = operation.source.reference, reader.root
-    result = _original_launch_data(specification, specification_file, process_file, closure_file, reader, operation)
+    original = _original_launch(operation, specification["scope"])
+    with _original_pdfium_data(original.pdfium_provider) as pdfium:
+        result = _original_launch_data(
+            specification, specification_file, process_file, closure_file, reader, operation, pdfium
+        )
     operation.source.verify_correspondence(reference, current, reader, operation.deadline)
     return result
 
@@ -499,12 +543,11 @@ def _original_launch_data(
     closure_file: ArtifactSnapshot,
     reader: SnapshotReader,
     operation: NativeReaderOperation,
+    pdfium: _OriginalPDFiumData,
 ) -> tuple[list[str], dict[str, Any]]:
     """Check the original launch inside the caller's Source verification window."""
     remaining(operation.deadline)
-    original = operation.originals.get(specification["scope"])
-    if not isinstance(original, NativeOriginalLaunch):
-        raise ProjectionSourceUnsupported("native replay lacks authenticated original supervisor launch bindings")
+    original = _original_launch(operation, specification["scope"])
     if (
         original.scope != specification["scope"]
         or original.run_id != specification["run_id"]
@@ -558,14 +601,10 @@ def _original_launch_data(
     if observation["selected_sdk"]["implementation_sha256"] != implementation.sha256:
         raise ValueError("original descriptor and admitted selected SDK input differ")
     hook = source_file_bytes(operation.source.bindings.selected_sdk_package_root / "core/bytecode_audit.py")
-    from infrastructure.reporting.native_authenticated_original_pdfium import NativeAuthenticatedOriginalPDFium
-
-    if (
-        not isinstance(original.pdfium_provider, (NativePDFiumProvider, NativeAuthenticatedOriginalPDFium))
-        or original.pdfium_provider.held_inputs() != inputs["pdfium"]
-    ):
+    original_inputs = pdfium.inputs(original.pdfium_provider)
+    if original_inputs != inputs["pdfium"]:
         raise ValueError("native original lacks independently held prelaunch PDFium admission")
-    args = worker_arguments(
+    args = _worker_argument_data(
         root,
         root / specification_file.relative,
         specification_file.sha256,
@@ -587,7 +626,7 @@ def _original_launch_data(
         _identity_pair(inputs["closure"]["identity"]),
         _identity_pair(observation["current_mirror"]["root_identity"]),
         inputs["mermaid_runtime"],
-        original.pdfium_provider,
+        _pdfium_argument_data(original_inputs),
         inputs["office_fonts"],
     )
     runtime = process_file.json_object().get("selected_interpreter")
@@ -626,7 +665,10 @@ def validate_retained_sdk_closure(
     operation: NativeReaderOperation,
 ) -> None:
     """Read original retained bytes; never reopen original source/cache paths."""
-    _, payloads = _retained_sdk_data(closure, specification, observation, reader, operation)
+    remaining(operation.deadline)
+    original = _original_launch(operation, specification["scope"])
+    with _original_pdfium_data(original.pdfium_provider) as pdfium:
+        _, payloads = _retained_sdk_data(closure, specification, observation, reader, operation, pdfium)
     operation.verify(reader)
     # Source/Git closing calls may not mutate or physically replace evidence.
     payloads.verify(reader, operation.deadline)
@@ -663,6 +705,7 @@ def _retained_sdk_data(
     observation: dict[str, Any],
     reader: SnapshotReader,
     operation: NativeReaderOperation,
+    pdfium: _OriginalPDFiumData,
 ) -> tuple[dict[str, Any], _RetainedPayloads]:
     """Check every payload. Callers must repeat membership after closing their Source checks."""
     remaining(operation.deadline)
@@ -811,16 +854,18 @@ def _retained_sdk_data(
         original.pdfium_provider, (NativePDFiumProvider, NativeAuthenticatedOriginalPDFium)
     ) or not isinstance(current_pdfium, NativePDFiumProvider):
         raise ValueError("native closure lacks actual external original and current PDFium provider capabilities")
+    original_inputs = pdfium.inputs(original.pdfium_provider)
     expected_sources.update(
-        retained_pdfium_code_sources(
+        _retained_pdfium_code_data(
             original.pdfium_provider,
             current_pdfium,
+            original_inputs,
             inputs["pdfium"],
             scope=specification["scope"],
             deadline=operation.deadline,
         )
     )
-    required_pdfium_roots = list(map(str, original.pdfium_provider.audit_roots))
+    required_pdfium_roots = [str(Path(original_inputs["site"]) / name) for name in PROVIDERS]
     if inputs["provider_roots"][-len(required_pdfium_roots) :] != required_pdfium_roots:
         raise ValueError("native original audit omitted independently admitted PDFium namespaces")
     executions = raw.get("executions")

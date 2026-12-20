@@ -19,10 +19,10 @@ from infrastructure.reporting.native_authenticated_original_pdfium import admit_
 from infrastructure.reporting.native_format_joint_source import (
     NativeOriginalLaunch,
     NativeReaderOperation,
-    validate_original_joint_launch,
-    validate_retained_sdk_closure,
+    _original_launch_data,
+    _retained_sdk_data,
 )
-from infrastructure.reporting.native_full_worker_pdfium import NativePDFiumProvider
+from infrastructure.reporting.native_full_worker_pdfium import NativePDFiumProvider, _original_pdfium_data
 from infrastructure.reporting.native_hosted_original_custody import NativeHostedArtifactCustodian, NativeHostedCellUnion
 from infrastructure.reporting.native_hosted_transport_archive import _hash, _path, is_transport_output
 from infrastructure.reporting.native_source_external_admission import NativeSourceContext
@@ -112,10 +112,15 @@ def admit_authenticated_native_originals(
         original, reader, specification, process, closure = _launch_inputs(custodian, source, scope, deadline)
         operation = NativeReaderOperation(source, deadline, {scope: original}, {scope: current_provider})
         reader.bind_native_operation(operation)
-        _, descriptor = validate_original_joint_launch(
-            specification.json_object(), specification, process, closure, reader, operation
-        )
-        validate_retained_sdk_closure(closure, specification.json_object(), descriptor, reader, operation)
+        # The launch and its Code closure name one Original specification.
+        # Keep its collector open through both independent Source checks.
+        with _original_pdfium_data(original.pdfium_provider) as pdfium:
+            spec = specification.json_object()
+            _, descriptor = _original_launch_data(spec, specification, process, closure, reader, operation, pdfium)
+            source.verify_correspondence(source.reference, reader.root, reader, deadline)
+            _, payloads = _retained_sdk_data(closure, spec, descriptor, reader, operation, pdfium)
+            operation.verify(reader)
+        payloads.verify(reader, deadline)
         # All original mutable payloads actually consumed by the validators must
         # be members of the exact retrieved producer graph, not local substitutes.
         held = tuple(reader.snapshots.items())

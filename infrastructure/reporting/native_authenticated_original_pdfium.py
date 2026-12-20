@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
@@ -53,6 +55,13 @@ class NativeAuthenticatedOriginalPDFium:
 
     def held_inputs(self) -> dict[str, Any]:
         """Recheck genuine external Source/clock/membership; read no original path."""
+        with self._input_window() as encoded:
+            value: dict[str, Any] = json.loads(encoded)
+        return value
+
+    @contextmanager
+    def _input_window(self) -> Iterator[bytes]:
+        """Hold the collector's spec through one fixed comparison of immutable DATA."""
         from infrastructure.reporting.native_hosted_original_custody import (
             NativeHostedArtifactCustodian,
             NativeHostedCellUnion,
@@ -71,6 +80,8 @@ class NativeAuthenticatedOriginalPDFium:
             if data.deadline != self.deadline:
                 raise ValueError("PDFium hosted read differs from its original collector clock")
             current = data.pdfium_inputs()
+            encoded = self._checked_inputs(current)
+            yield encoded
         # The final Git and SDK checks precede the comparison of mutable provider records.
         if (
             self.custodian is not custodian
@@ -81,10 +92,12 @@ class NativeAuthenticatedOriginalPDFium:
             or self._key is not _AUTHENTICATED
         ):
             raise ValueError("PDFium original inputs lost their authenticated collector during readback")
-        return self._checked_inputs(current)
+        if self._checked_inputs(current) != encoded:
+            raise ValueError("PDFium hosted original inputs changed during readback")
+        remaining(deadline)
 
-    def _checked_inputs(self, current: dict[str, Any]) -> dict[str, Any]:
-        """Compare the exact collector spec and every member after the enclosing Source read."""
+    def _checked_inputs(self, current: dict[str, Any]) -> bytes:
+        """Compare the exact collector spec and every member before and after the Source read."""
         hashes = {name: hashlib.sha256(raw).hexdigest() for name, raw in self.members.items()}
         if (
             current != self.inputs
@@ -97,8 +110,7 @@ class NativeAuthenticatedOriginalPDFium:
         ):
             raise ValueError("PDFium original retained Source/provider inputs changed after genuine collection")
         remaining(self.deadline)
-        value: dict[str, Any] = json.loads(json.dumps(self.inputs, allow_nan=False))
-        return value
+        return json.dumps(self.inputs, allow_nan=False).encode()
 
     @property
     def audit_roots(self) -> tuple[Path, ...]:
