@@ -45,6 +45,16 @@ class _ControlRole:
     project_code: bool
     required_sdk_modules: tuple[str, ...]
     extra_specification_fields: frozenset[str] = frozenset()
+    launcher_module: str | None = None
+
+    @property
+    def parent_sdk_modules(self) -> tuple[str, ...]:
+        """Bind the enclosing process to its actual launcher, independently of the child's Code."""
+        module = self.launcher_module or self.worker
+        return (
+            module.removeprefix("infrastructure.").replace(".", "/") + ".py",
+            "reporting/native_source_provider_bootstrap.py",
+        )
 
 
 _PRINT_ROLE = _ControlRole(
@@ -154,6 +164,7 @@ _WHOLE_PDF_ROLE = _ControlRole(
             "baseline_artifact",
         }
     ),
+    launcher_module="infrastructure.reporting.native_pdf_whole_control_supervisor",
 )
 
 
@@ -281,28 +292,10 @@ class _SourceControlReaderOperation:
         self.verify(parent_reader)
 
     def verify(self, reader: SnapshotReader) -> None:
-        remaining(self.deadline)
-        if reader.root != self.source.bindings.current_root:
-            raise ValueError("native source control current reader differs from its actual Source/run")
-        producer = self.parent_reader.native_producer_operation
-        # Portable current ToolAPI ownership is a different run from the held
-        # original. An explicitly nominated external original reader takes
-        # precedence; its genuine NativeReaderOperation is verified below.
-        if producer is not None and self.parent_reader.native_operation is None:
-            if producer.source is not self.source:
-                raise ValueError("native source control producer differs from the actual enclosing Source owner")
-            producer.verify(self.parent_reader, run_id=self.run_id, deadline=self.deadline)
-        else:
-            from infrastructure.reporting.native_format_joint_source import require_native_operation
+        from infrastructure.reporting.native_stage_child_custody import _verify_child_readers
 
-            operation = require_native_operation(self.parent_reader)
-            if operation.source is not self.source or not self.deadline <= operation.deadline:
-                raise ValueError("native source control reader lacks genuine enclosing original/current Source custody")
-            original = operation.originals.get(self.scope)
-            if original is None or original.run_id != self.run_id:
-                raise ValueError("native source control reader lacks this exact externally held original scope/run")
-            operation.verify(self.parent_reader)
-        self.source.verify_correspondence(self.source.reference, reader.root, reader, self.deadline)
+        _role(self)
+        _verify_child_readers(self, reader)
 
     def child(self, item: dict[str, Any], reader: SnapshotReader) -> dict[str, Any]:
         """Authenticate actual parent Popen first, then replay its exact child inputs."""
@@ -341,10 +334,7 @@ class _SourceControlReaderOperation:
                 item["process_artifact"],
                 self.parent_reader,
                 run_id=self.run_id,
-                required_sdk_modules=(
-                    role.worker.removeprefix("infrastructure.").replace(".", "/") + ".py",
-                    "reporting/native_source_provider_bootstrap.py",
-                ),
+                required_sdk_modules=role.parent_sdk_modules,
             )
             if authority["event"].json_object() != process:
                 raise ValueError("native source control child process differs from externally held actual original")
@@ -486,42 +476,50 @@ class _SourceControlReaderOperation:
         self, binding: dict[str, Any], reader: SnapshotReader, *, run_id: str, required_sdk_modules: tuple[str, ...]
     ) -> dict[str, Any]:
         """Admit nested tools only inside one actual parent's sealed child graph."""
-        from infrastructure.reporting.native_format_acceptance_evidence import _file
+        return self._child_events((binding,), reader, run_id=run_id, required_sdk_modules=required_sdk_modules)[0]
 
-        if run_id != self.run_id:
-            raise ValueError("native source control nested tool belongs to a different run")
-        selected = _file(binding, reader)
-        matches = [
-            item
-            for item in self.records
-            if selected.path.is_relative_to(_file(item["specification_artifact"], reader).path.parent)
-        ]
-        if len(matches) != 1:
-            raise ValueError("native source control nested tool needs one genuine original child")
-        authority = self.child(matches[0], reader)
+    def _child_events(
+        self,
+        bindings: tuple[object, ...],
+        reader: SnapshotReader,
+        *,
+        run_id: str,
+        required_sdk_modules: tuple[str, ...],
+    ) -> tuple[dict[str, Any], ...]:
+        """Group only a fixed roster of events sealed by the same actual child."""
+        from infrastructure.reporting.native_format_acceptance_evidence import _file
+        from infrastructure.reporting.native_tool_replay import _original_graph_contains
+
+        _role(self)
+        if run_id != self.run_id or not 0 < len(bindings) <= MAX_EXECUTIONS:
+            raise ValueError("native source control nested tool belongs to a different run or unbounded roster")
+        selected = tuple(_file(binding, reader) for binding in bindings)
+        records = tuple(dict(item) for item in self.records)
+        parents = tuple(_file(item["specification_artifact"], reader).path.parent for item in records)
+        index = None
+        for event in selected:
+            matches = [i for i, parent in enumerate(parents) if event.path.is_relative_to(parent)]
+            if len(matches) != 1 or (index is not None and index != matches[0]):
+                raise ValueError("native source control nested tools need one genuine original child")
+            index = matches[0]
+        if index is None:
+            raise ValueError("native source control lacks its original child")
+        authority = self.child(records[index], reader)
         sdk = Path(authority["source"]["selected_sdk"]["package_root"])
         executed = {row["source_path"] for row in authority["closure"]["executions"] if row["runs"]}
         if not {str(sdk / name) for name in required_sdk_modules} <= executed:
             raise ValueError("native source control nested tool lacks actual admitted SDK helper executions")
-        pending: list[Any] = [authority["event"].json_object()]
-        seen: set[str] = set()
-        for _ in range(MAX_EXECUTIONS):
-            remaining(self.deadline)
-            if not pending:
-                break
-            value = pending.pop()
-            if isinstance(value, dict):
-                if set(value) == {"path", "sha256"}:
-                    actual = _file(value, reader)
-                    if actual.relative == selected.relative:
-                        return {**authority, "event": selected}
-                    if actual.relative not in seen and actual.path.suffix == ".json":
-                        seen.add(actual.relative)
-                        pending.append(actual.json_object())
-                pending.extend(value.values())
-            elif isinstance(value, list):
-                pending.extend(value)
-        raise ValueError("native source control nested tool is absent from the genuine sealed child observation")
+        _original_graph_contains(
+            selected,
+            authority["event"],
+            reader,
+            execution_sha256=records[index]["artifact"]["sha256"],
+            deadline=self.deadline,
+        )
+        if tuple(self.records) != records or not reader.unchanged() or not self.parent_reader.unchanged():
+            raise ValueError("native source control nested tools changed during replay")
+        remaining(self.deadline)
+        return tuple({**authority, "event": item} for item in selected)
 
 
 class PrintControlReaderOperation(_SourceControlReaderOperation):

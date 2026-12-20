@@ -7,7 +7,7 @@ import json
 from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from infrastructure.core.bytecode_audit import MAX_EXECUTIONS
 from infrastructure.core.pipeline.fingerprints import canonical_digest
@@ -26,6 +26,9 @@ from infrastructure.reporting.native_stage_child_contracts import (
     verify_stage_observation,
 )
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
+
+if TYPE_CHECKING:
+    from infrastructure.reporting.native_print_child_custody import _SourceControlReaderOperation
 
 
 @dataclass(frozen=True)
@@ -304,6 +307,76 @@ def _check_parent_edge_data(
         raise ValueError("native stage child and process need one shared, unique direct parent")
 
 
+def _verify_child_readers(
+    owner: NativeStageChildReaderOperation | _SourceControlReaderOperation, reader: SnapshotReader
+) -> None:
+    """Verify the shared Source once, bracketing every distinct held reader."""
+    source, enclosing, deadline = owner.source, owner.parent_reader, owner.deadline
+    scope, run_id = owner.scope, owner.run_id
+    parent = enclosing.native_control_operation
+    producer = enclosing.native_producer_operation
+    operation = enclosing.native_operation
+
+    def check_readers() -> None:
+        remaining(deadline)
+        if (
+            owner.source is not source
+            or owner.parent_reader is not enclosing
+            or (owner.scope, owner.run_id, owner.deadline) != (scope, run_id, deadline)
+            or enclosing.native_control_operation is not parent
+            or enclosing.native_producer_operation is not producer
+            or enclosing.native_operation is not operation
+            or enclosing.root != source.bindings.current_root
+            or reader.root != enclosing.root
+            or (reader is not enclosing and not reader.unchanged())
+        ):
+            raise ValueError("native child current reader differs from independently admitted Source")
+
+    check_readers()
+    if parent is not None:
+        if (
+            type(owner) is not NativeStageChildReaderOperation
+            or type(parent) is not NativeStageChildReaderOperation
+            or parent.source is not source
+            or parent.run_id != run_id
+            or parent.scope != scope
+            or owner.depth != parent.depth + 1
+            or not deadline <= parent.deadline
+        ):
+            raise ValueError("native stage nested reader differs from its genuine enclosing stage role")
+        parent.verify(enclosing)
+        owner_deadline = parent.deadline
+    elif producer is not None and operation is None:
+        from infrastructure.reporting.native_tool_producer import current_native_producer_operation
+
+        current = current_native_producer_operation()
+        if current is None or producer is not current or current.source is not source:
+            raise ValueError("native child producer differs from actual independently admitted Source")
+        current.verify(enclosing, run_id=run_id, deadline=deadline)
+        owner_deadline = current.deadline
+    else:
+        from infrastructure.reporting.native_format_joint_source import (
+            NativeReaderOperation,
+            require_native_operation,
+        )
+
+        original_owner = require_native_operation(enclosing)
+        owner_deadline = original_owner.deadline
+        if (
+            type(original_owner) is not NativeReaderOperation
+            or original_owner.source is not source
+            or not deadline <= owner_deadline
+        ):
+            raise ValueError("native child lacks genuine externally held original/current Source custody")
+        original = original_owner.originals.get(scope)
+        if original is None or original.run_id != run_id:
+            raise ValueError("native child lacks the exact externally held original scope/run")
+    if deadline < owner_deadline:
+        source.verify_correspondence(source.reference, reader.root, reader, deadline)
+    check_readers()
+    remaining(deadline)
+
+
 class NativeStageChildReaderOperation:
     """Typed nested role with genuine parent custody; packets never mint it."""
 
@@ -331,70 +404,7 @@ class NativeStageChildReaderOperation:
         self.verify(parent_reader)
 
     def verify(self, reader: SnapshotReader) -> None:
-        """Verify the shared Source once, bracketing every distinct held reader."""
-        source, enclosing, deadline = self.source, self.parent_reader, self.deadline
-        scope, run_id = self.scope, self.run_id
-        parent = enclosing.native_control_operation
-        producer = enclosing.native_producer_operation
-        operation = enclosing.native_operation
-
-        def check_readers() -> None:
-            remaining(deadline)
-            if (
-                self.source is not source
-                or self.parent_reader is not enclosing
-                or (self.scope, self.run_id, self.deadline) != (scope, run_id, deadline)
-                or enclosing.native_control_operation is not parent
-                or enclosing.native_producer_operation is not producer
-                or enclosing.native_operation is not operation
-                or enclosing.root != source.bindings.current_root
-                or reader.root != enclosing.root
-                or (reader is not enclosing and not reader.unchanged())
-            ):
-                raise ValueError("native stage current reader differs from independently admitted Source")
-
-        check_readers()
-        if parent is not None:
-            if (
-                type(parent) is not NativeStageChildReaderOperation
-                or parent.source is not source
-                or parent.run_id != run_id
-                or parent.scope != scope
-                or self.depth != parent.depth + 1
-                or not deadline <= parent.deadline
-            ):
-                raise ValueError("native stage nested reader differs from its genuine enclosing stage role")
-            parent.verify(enclosing)
-            owner_deadline = parent.deadline
-        elif producer is not None and operation is None:
-            from infrastructure.reporting.native_tool_producer import current_native_producer_operation
-
-            current = current_native_producer_operation()
-            if current is None or producer is not current or current.source is not source:
-                raise ValueError("native stage producer differs from actual independently admitted Source")
-            current.verify(enclosing, run_id=run_id, deadline=deadline)
-            owner_deadline = current.deadline
-        else:
-            from infrastructure.reporting.native_format_joint_source import (
-                NativeReaderOperation,
-                require_native_operation,
-            )
-
-            original_owner = require_native_operation(enclosing)
-            owner_deadline = original_owner.deadline
-            if (
-                type(original_owner) is not NativeReaderOperation
-                or original_owner.source is not source
-                or not deadline <= owner_deadline
-            ):
-                raise ValueError("native stage lacks genuine externally held original/current Source custody")
-            original = original_owner.originals.get(scope)
-            if original is None or original.run_id != run_id:
-                raise ValueError("native stage lacks the exact externally held original scope/run")
-        if deadline < owner_deadline:
-            source.verify_correspondence(source.reference, reader.root, reader, deadline)
-        check_readers()
-        remaining(deadline)
+        _verify_child_readers(self, reader)
 
     def child(self, packet_binding: dict[str, str], reader: SnapshotReader) -> dict[str, Any]:
         from infrastructure.reporting.native_format_acceptance_evidence import _file

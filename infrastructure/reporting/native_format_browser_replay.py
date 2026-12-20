@@ -44,7 +44,7 @@ def replay_browser_observation(
     env: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Reconstruct all source/DOM/glyph-region/pixel/asset and command bindings."""
-    from infrastructure.reporting.native_format_acceptance_evidence import _file, _tool
+    from infrastructure.reporting.native_format_acceptance_evidence import _file, _tool, _tools
     from infrastructure.reporting.native_format_browser_assets import compile_browser_assets
     from infrastructure.reporting.native_format_browser_oracles import (
         BROWSER_SCHEMA,
@@ -149,7 +149,7 @@ def replay_browser_observation(
     tools = raw.get("tools")
     if not isinstance(viewports, list) or not isinstance(tools, list) or len(viewports) != 2 or len(tools) != 2:
         raise ValueError("browser omitted complete declared reflow views")
-    fresh_viewports: list[dict[str, Any]] = []
+    commands: list[tuple[object, str, str, list[str]]] = []
     for width, viewport, tool in zip(BROWSER_POLICY["widths_px"], viewports, tools, strict=True):
         result_path = directory / f"browser-result-{width}.json"
         driver_result = _file(viewport.get("driver"), reader)
@@ -176,11 +176,6 @@ def replay_browser_observation(
             str(producer_path(custody, root, mirror)),
         ]
         if admitted_source is not None:
-            if deadline is None:
-                raise ValueError("source font observer requires caller clock")
-            from infrastructure.reporting.native_format_html_font_driver_adapter import replay_html_font_driver
-
-            replay_html_font_driver(root, directory, reader, raw["font_observer"], result, deadline=deadline)
             args.extend(
                 [
                     "--platform-font-observer",
@@ -199,7 +194,26 @@ def replay_browser_observation(
                 or any(item.get("sha256") != expected_responses.get(item.get("url")) for item in fulfilled)
             ):
                 raise ValueError("actual browser CDN fulfilment differs from authenticated mapped bytes")
-        _tool(tool.get("artifact"), reader, run_id, runtime["executable"], f"browser-cdp-{width}", args)
+        commands.append((tool.get("artifact"), runtime["executable"], f"browser-cdp-{width}", args))
+
+    # Fidelity replay launches a live observer between widths. Keep those admissions separate.
+    if admitted_source is None:
+        _tools(reader, run_id, *commands)
+    fresh_viewports: list[dict[str, Any]] = []
+    for width, viewport, tool, command in zip(BROWSER_POLICY["widths_px"], viewports, tools, commands, strict=True):
+        result_path = directory / f"browser-result-{width}.json"
+        driver_result = _file(viewport.get("driver"), reader)
+        if driver_result.path != result_path:
+            raise ValueError("browser result changed after tool admission")
+        result = driver_result.json_object()
+        if admitted_source is not None:
+            if deadline is None:
+                raise ValueError("source font observer requires caller clock")
+            from infrastructure.reporting.native_format_html_font_driver_adapter import replay_html_font_driver
+
+            replay_html_font_driver(root, directory, reader, raw["font_observer"], result, deadline=deadline)
+            binding, executable, purpose, args = command
+            _tool(binding, reader, run_id, executable, purpose, args)
         child_programs = {
             "native_format_browser_driver.py": driver_source.sha256,
             "native_format_browser_runtime.py": runtime_source.sha256,

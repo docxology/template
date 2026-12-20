@@ -33,6 +33,7 @@ from infrastructure.reporting.native_tool_process_inputs import STREAM_OBSERVATI
 from infrastructure.reporting.release_readiness_snapshot import (
     ArtifactSnapshot,
     SnapshotReader,
+    json_value_from_bytes,
 )
 
 _TOOL_MODULES = ("reporting/native_tool_process.py", "reporting/native_format_acceptance_checks.py")
@@ -104,7 +105,8 @@ def _original_graph_contains(
         document = reader.read(relative)
         if document.sha256 != known[relative]:
             raise ValueError("native original execution artifact closure changed")
-        for path, digest in _execution_links(document.json_object(), directory, deadline):
+        value = document.json_object() if relative == root.relative else json_value_from_bytes(document.content)
+        for path, digest in _execution_links(value, directory, deadline):
             if path not in known:
                 if len(known) >= MAX_EXECUTIONS:
                     raise ValueError("native original tool retained membership exceeds its finite source bound")
@@ -370,18 +372,28 @@ def validate_original_native_tools(
     check_tool_batch(events)
     control = reader.native_control_operation
     if control is not None:
-        for binding, raw in events:
-            validate_original_native_tool(
-                binding, raw, reader, run_id=run_id, required_sdk_modules=required_sdk_modules
-            )
-            if reader.native_control_operation is not control:
-                raise ValueError("native tool control owner changed between original records")
-        return
-    authorities = _authenticate_execution_artifacts(
-        tuple(binding for binding, _ in events), reader, run_id=run_id, required_sdk_modules=required_sdk_modules
-    )
+        from infrastructure.reporting.native_print_child_custody import _SourceControlReaderOperation, _role
+
+        if not isinstance(control, _SourceControlReaderOperation):
+            for binding, raw in events:
+                validate_original_native_tool(
+                    binding, raw, reader, run_id=run_id, required_sdk_modules=required_sdk_modules
+                )
+                if reader.native_control_operation is not control:
+                    raise ValueError("native tool control owner changed between original records")
+            return
+        _role(control)  # Only exact concrete control types, including Pitch.
+        authorities = control._child_events(
+            tuple(binding for binding, _ in events), reader, run_id=run_id, required_sdk_modules=required_sdk_modules
+        )
+    else:
+        authorities = _authenticate_execution_artifacts(
+            tuple(binding for binding, _ in events), reader, run_id=run_id, required_sdk_modules=required_sdk_modules
+        )
     for authority, (_, raw) in zip(authorities, events, strict=True):
         _validate_original_event(authority, raw, reader)
+        if reader.native_control_operation is not control:
+            raise ValueError("native tool control owner changed between original records")
 
 
 def _validate_original_event(authority: dict[str, Any], raw: dict[str, Any], reader: SnapshotReader) -> None:

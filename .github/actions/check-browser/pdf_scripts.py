@@ -454,6 +454,10 @@ def test_whole_pdf_tool_membership_uses_only_original_artifact_edges(tmp_path: P
     verify(execution, raster, fonts)
     verify(execution, fonts, raster)
     verify(execution, tools, raster)
+    roster = retain("nested-roster", [link(fonts), link(raster)])
+    verify(retain("nested", {"children": link(roster)}), raster, fonts)
+    with pytest.raises(ValueError, match="object"):
+        verify(roster, raster)
     with pytest.raises(ValueError, match="absent"):
         verify(execution, raster, fonts, unrelated)
     with pytest.raises(ValueError, match="external original"):
