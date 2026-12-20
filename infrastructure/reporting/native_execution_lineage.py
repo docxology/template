@@ -15,6 +15,7 @@ from typing import Any
 from infrastructure.core.analysis_data_custody import MAX_FILE_BYTES
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.project.public_reference_git import remaining
+from infrastructure.reporting.native_figure_production import figure_inputs, figure_programs
 from infrastructure.reporting.native_format_acceptance_evidence import _file
 from infrastructure.reporting.native_hydration_lineage import verified_sites
 from infrastructure.reporting.native_selected_manuscript_transforms import binding
@@ -56,6 +57,7 @@ def _observed_writes(
     scope: str,
     inputs: dict[str, dict[str, Any]],
     outputs: dict[str, dict[str, Any]],
+    prior: dict[str, Origin],
 ) -> dict[str, dict[str, Any]]:
     """Use authenticated completed operations, never an inventory delta.
 
@@ -136,6 +138,10 @@ def _observed_writes(
             "prior_read_count": count,
             "read_semantics": semantic,
         }
+        if name.startswith("output/figures/"):
+            proof = figure_inputs(scope, name, stage, event, prior)
+            if proof is not None:
+                selected[name]["figure_inputs"] = proof
     return selected
 
 
@@ -196,7 +202,7 @@ def completed_origins(
                 ):
                     raise ValueError("supervised analysis lost custody of a hydration input or resource")
                 latest.pop(name, None)
-        witnessed = _observed_writes(stage, scope, inputs, outputs)
+        witnessed = _observed_writes(stage, scope, inputs, outputs, latest)
         for name in inputs.keys() - outputs.keys():
             latest.pop(name, None)
         for name, row in outputs.items():
@@ -384,6 +390,77 @@ def web_figure_origins(
     return results
 
 
+def standalone_figure_origins(
+    analysis: dict[str, Any], commands: list[dict[str, Any]], reader: SnapshotReader
+) -> list[dict[str, Any]]:
+    """Join already audited Node PNGs to the exact Pitch analysis leaf and DSL."""
+    from infrastructure.reporting.native_mermaid_production_output import production_consumer
+    from infrastructure.reporting.native_mermaid_production_roles import _declared_diagrams
+
+    if analysis["scope"] != "templates/template_pitch_deck":
+        return []
+    key = "analysis:scripts/15_generate_diagrams.py"
+    stages = [stage for stage in analysis["ordered_stages"] if stage["stage_key"] == key]
+    selected = [item for item in commands if item.get("consumer") == "standalone"]
+    if not stages and not selected:
+        return []
+    if len(stages) != 1:
+        raise ValueError("Pitch standalone diagrams lack their unique original producer")
+    stage = stages[0]
+    project = "projects/" + analysis["scope"] + "/"
+    script = reader.read(project + key.partition(":")[2])
+    sources = _declared_diagrams(script.content)
+    if not sources or stage["script"] != binding(script) or len(selected) != len(sources):
+        raise ValueError("Pitch standalone diagram roster differs from its declared source table")
+    result = []
+    outputs = _index(stage["outgoing"])
+    for ordinal, ((name, raw), command) in enumerate(zip(sources.items(), selected, strict=True), 1):
+        path = "output/figures/" + name
+        image = reader.read(project + path)
+        native = command["native_output"]
+        if (
+            command["role"] != "standalone"
+            or production_consumer(command) != "standalone"
+            or command["source_binding"] != analysis["source_binding"]
+            or command["scope"] != analysis["scope"]
+            or command["owner_pid"] != stage["native_stage_original"]["worker_pid"]
+            or not command["output_label"].endswith("/" + image.relative)
+            or _file(command["raw_source"], reader).content != raw
+            or _file(command["normalized_source"], reader).content != raw + b"\n"
+            or _file(command["output"], reader).content != image.content
+            or native["png_sha256"] != image.sha256
+            or native["consumer"] != "standalone"
+            or path not in outputs
+            or outputs[path]["sha256"] != image.sha256
+            or outputs[path]["bytes"] != len(image.content)
+            or len(command["tool_artifacts"]) != 1
+        ):
+            raise ValueError("Pitch standalone diagram changed its source, stage or native output")
+        tool = _file(command["tool_artifacts"][0], reader).json_object()
+        if (
+            tool["run_id"] != command["run_id"]
+            or tool["owner_pid"] != command["owner_pid"]
+            or tool["command"] != command["command"]
+            or command["selected_command"][1:] != tool["command"][1:]
+            or tool["original_exit_code"] != 0
+            or tool["exit_code"] != 0
+            or tool["timed_out"] is not False
+            or tool["custody_refused"] is not False
+            or tool.get("diagnostic")
+        ):
+            raise ValueError("Pitch standalone diagram lacks its authenticated completed command")
+        result.append(
+            {
+                "body": binding(image),
+                "producer_stage": key,
+                "ordinal": ordinal,
+                "source_sha256": hashlib.sha256(raw).hexdigest(),
+                "script": stage["script"],
+            }
+        )
+    return result
+
+
 def _entropy_check(trace: dict[str, Any], stats: dict[str, Any], values: dict[str, Any]) -> None:
     """Derive the signed T-maze change independently of both published summaries."""
     import math
@@ -407,8 +484,8 @@ def _entropy_check(trace: dict[str, Any], stats: dict[str, Any], values: dict[st
         any(
             type(stats.get(key)) is not float
             or type(values.get("si_" + key)) is not float
-            or stats[key] != value
-            or values["si_" + key] != value
+            or stats[key].hex() != value.hex()
+            or values["si_" + key].hex() != value.hex()
             for key, value in expected.items()
         )
         or values.get("si_entropy_drop_formatted") != f"{drop:.4f}"
@@ -436,6 +513,92 @@ def _prose_check(report: dict[str, Any], title: str, values: dict[str, Any]) -> 
     }
     if canonical_digest(values) != canonical_digest(expected) or sum(counts) != values["total_words"]:
         raise ValueError("selected Prose metrics differ from the original analysis report")
+
+
+def _prose_inputs(
+    report: dict[str, Any],
+    report_writer: dict[str, Any],
+    variable_writer: dict[str, Any],
+    stages: dict[str, dict[str, Any]],
+    reader: SnapshotReader,
+) -> str:
+    """Recompute the exact ordered report from the chapters consumed before its write."""
+    import yaml
+
+    from infrastructure.prose.report import analyze_files
+
+    project = "projects/templates/template_prose_project/"
+    key = "analysis:scripts/run_prose_pipeline.py"
+    if report_writer["producer_stage"] != key:
+        raise ValueError("selected Prose measurement was not produced by its declared analysis stage")
+    stage = stages[key]
+    frame = report_writer["completed_write"]["producer"]
+    if (
+        frame["source"] != project + "src/template_prose_project/pipeline/__init__.py"
+        or frame["function"] != "run_prose_pipeline"
+    ):
+        raise ValueError("selected Prose report lacks its genuine measurement writer")
+    config = reader.read(project + "manuscript/config.yaml")
+    settings = yaml.safe_load(config.content)
+    if settings.get("manuscript_dir", "manuscript") != "manuscript":
+        raise ValueError("selected Prose measurement changed its authored manuscript root")
+    for writer in (report_writer, variable_writer):
+        operation = stages[writer["producer_stage"]]
+        inputs = _index(operation["incoming"])
+        limit = writer["completed_write"]["prior_read_count"]
+        prefix = operation["registered_returned_reads"]["records"][:limit]
+        if not any(
+            row["path"] == "manuscript/config.yaml"
+            and row["origin"] == "original-incoming-body"
+            and row["sha256"] == config.sha256
+            and _same_body(row, inputs[row["path"]])
+            and row["consumer"]["source"] == project + "src/template_prose_project/pipeline/config.py"
+            and row["consumer"]["function"] == "load_project_config"
+            for row in prefix
+        ):
+            raise ValueError("selected Prose report or variables lack an earlier actual configuration read")
+    incoming = _index(stage["incoming"])
+    excluded = {"preamble.md", "AGENTS.md", "README.md", "SYNTAX.md"}
+    expected = sorted(
+        name
+        for name in incoming
+        if PurePosixPath(name).parent == PurePosixPath("manuscript")
+        and name.endswith(".md")
+        and PurePosixPath(name).name not in excluded
+    )
+    before = report_writer["completed_write"]["prior_read_count"]
+    chapters = [
+        row
+        for row in stage["registered_returned_reads"]["records"][:before]
+        if row["path"].endswith(".md") and row["path"].startswith("manuscript/")
+    ]
+    if (
+        not expected
+        or [row["path"] for row in chapters] != expected
+        or ["manuscript/" + entry["name"] for entry in report["files"]] != expected
+    ):
+        raise ValueError("selected Prose report lacks its exact ordered measured chapters")
+    measured = {}
+    for row in chapters:
+        name = row["path"]
+        consumer = row["consumer"]
+        chapter = reader.read(project + name)
+        if (
+            row["origin"] != "original-incoming-body"
+            or not _same_body(row, incoming[name])
+            or chapter.sha256 != row["sha256"]
+            or len(chapter.content) != row["bytes"]
+            or consumer["source"] != stage["script"]["path"]
+            or consumer["source_sha256"] != stage["script"]["sha256"]
+            or consumer["function"] != "main"
+        ):
+            raise ValueError("selected Prose chapter differs from the actual measured source")
+        measured[PurePosixPath(name).name] = chapter.content.decode("utf-8")
+    threshold = settings.get("prose", {}).get("long_sentence_threshold", 35)
+    rebuilt = analyze_files(measured, long_sentence_threshold=threshold).to_dict()
+    if canonical_digest(rebuilt) != canonical_digest(report):
+        raise ValueError("selected Prose report differs from recomputed chapter measurements")
+    return str(settings["paper"]["title"])
 
 
 def _template_check(values: dict[str, Any]) -> None:
@@ -492,11 +655,8 @@ def _check_variable_domain(
         trace, _ = input_json("output/data/si_tmaze_trace.json", writer)
         _entropy_check(trace, stats["si_tmaze"], values)
     elif scope == "templates/template_prose_project":
-        import yaml
-
-        config = reader.read((project / "manuscript/config.yaml").as_posix())
-        report, _ = input_json("output/manuscript_report.json", variable)
-        _prose_check(report, yaml.safe_load(config.content)["paper"]["title"], values)
+        report, writer = input_json("output/manuscript_report.json", variable)
+        _prose_check(report, _prose_inputs(report, writer, variable, selected, reader), values)
     elif scope == "templates/template_template":
         _template_check(values)
 
@@ -552,6 +712,14 @@ def executed_manuscript_inputs(
             observed_figures.append(checked)
     inline = inline_figure_origins(hydration, mermaid_commands or [], reader)
     web = web_figure_origins(hydration, mermaid_commands or [], renderers or [], reader)
+    standalone = standalone_figure_origins(analysis, mermaid_commands or [], reader)
+    programs = figure_programs(
+        scope,
+        observed_figures,
+        source_identity=source.reference.source_identity,
+        records=source.reference.records,
+        read=source.reference.read,
+    )
     if not reader.unchanged():
         raise ValueError("selected manuscript execution inputs changed before closing custody")
     remaining(deadline)
@@ -567,9 +735,11 @@ def executed_manuscript_inputs(
         "occurrences_digest": canonical_digest(occurrences),
         "generated": analysis["produced_current_bodies"],
         "observed_figures": observed_figures,
+        "figure_programs": programs,
         "hydration_bridge": bridge,
         "transmission": transmission,
         "inline_figures": inline,
         "web_figures": web,
+        "standalone_figures": standalone,
     }
     return {**body, "content_digest": canonical_digest(body)}

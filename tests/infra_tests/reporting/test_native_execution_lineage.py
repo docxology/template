@@ -172,7 +172,10 @@ def test_figure_origin_is_required_even_after_native_qualification(tmp_path: Pat
     ]
     assert selected_asset_lineage_residuals(facts, "manuscript:docx", observer, native_qualified=True)
     facts["execution_lineage"]["observed_figures"] = [held]
-    assert not selected_asset_lineage_residuals(facts, "manuscript:docx", observer, native_qualified=True)
+    # Even a completed write from the metrics stage is not the chart generator.
+    assert selected_asset_lineage_residuals(facts, "manuscript:docx", observer, native_qualified=True)
+    held["completed_write"]["prior_read_count"] = 1
+    assert selected_asset_lineage_residuals(facts, "manuscript:docx", observer, native_qualified=True)
     facts["execution_lineage"]["generated"] = []
     assert selected_asset_lineage_residuals(facts, "manuscript:docx", observer, native_qualified=True)
     asset["sha256"] = "2" * 64
@@ -613,6 +616,22 @@ def test_completed_event_must_match_the_actual_output_and_prior_input(tmp_path: 
         write["prior_registered_read_prefix_digest"] = canonical_digest([])
     with pytest.raises(ValueError):
         completed_origins([stage], SCOPE)
+
+
+@pytest.mark.parametrize("payload", ["stats", "values"])
+def test_active_zero_entropy_drop_retains_the_sign_of_both_payloads(payload: str) -> None:
+    trace = {"steps": [{"belief_entropy": 0.25}, {"belief_entropy": 0.25}]}
+    stats = {"entropy_" + key: 0.25 for key in ("initial", "terminal", "min", "max")}
+    stats["entropy_drop"] = 0.0
+    values = {"si_" + key: value for key, value in stats.items()}
+    values["si_entropy_drop_formatted"] = "0.0000"
+    _entropy_check(trace, stats, values)
+    if payload == "stats":
+        stats["entropy_drop"] = -0.0
+    else:
+        values["si_entropy_drop"] = -0.0
+    with pytest.raises(ValueError, match="entropy sign"):
+        _entropy_check(trace, stats, values)
 
 
 def test_consistently_reversed_entropy_sign_fails_even_with_matching_formatted_values() -> None:
