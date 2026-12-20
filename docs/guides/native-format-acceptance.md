@@ -193,6 +193,13 @@ archive member if the two disagree. A tracked report can be replaced only
 when the mirror still holds the original publication bytes. Authored changes,
 staged edits and files outside the authenticated output set fail the check.
 
+Code and Textbook each run both Office capability checks on their own DOCX
+and EPUB packages. Each original worker and each independent reader uses
+its own Java and EPUBCheck selection. A frozen EPUBCheck bundle belongs to
+the tree containing the package under observation. The full run checks all
+four combinations without copying another example's published package into
+a regenerated cell.
+
 For analysis reads that span a rewrite, follow the retained content digest for
 each observation. The last version on disk cannot explain an earlier read.
 The reader checks the per-example EPUBCheck selection and reruns the live

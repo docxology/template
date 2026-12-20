@@ -144,6 +144,7 @@ def validate_native_conformance(
             reader,
             office_context=office_context,
             office_current=office_current[0],
+            observer_nominees=observer_nominees,
             renderer_current=renderer_current[0],
             current_comparison=current_comparisons[0],
             oracle_phases=oracle_phases,
@@ -164,6 +165,7 @@ def _validate_native_conformance(
     *,
     office_context: OfficeCurrentReaderContext,
     office_current: CurrentOfficeCohorts,
+    observer_nominees: Mapping[str, Path | None],
     renderer_current: RendererScopeReplay,
     current_comparison: dict[str, Any],
     oracle_phases: list[NativeOraclePhase],
@@ -329,6 +331,7 @@ def _validate_native_conformance(
         for index, (name, arguments) in enumerate(version_requests)
     }
     from infrastructure.reporting.native_office_scope_cohorts import replay_office_scope_cohorts
+    from infrastructure.reporting.native_current_epub_engine_data import _current_tool_selection
 
     details["office_diagram_cohorts"] = replay_office_scope_cohorts(
         reader,
@@ -341,6 +344,15 @@ def _validate_native_conformance(
         native_environment_for_replay(reader.root),
         requirement.formats,
         requirement.scope,
+        # The reader has its own executable nominees. The positive runs against
+        # the Original package, so its frozen bundle belongs to that tree.
+        observer_tools=_current_tool_selection(
+            requirement.scope,
+            specification,
+            reader.root,
+            epubcheck_jar=observer_nominees["epubcheck_jar"],
+            java_executable=observer_nominees["java_executable"],
+        ),
     )
     contract = native_artifact_contract(reader.root, requirement.scope, requirement.formats, reader)
     rows = raw.get("artifacts")

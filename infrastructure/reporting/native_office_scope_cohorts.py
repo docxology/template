@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import sys
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from infrastructure.reporting.native_format_acceptance_contracts import native_artifact_contract
+from infrastructure.reporting.native_format_acceptance_contracts import (
+    native_artifact_contract,
+    original_observer_paths,
+)
 from infrastructure.reporting.native_format_joint_source import require_native_operation
 from infrastructure.reporting.native_mermaid_source_census import collect_current_source_mermaid_fences
 from infrastructure.reporting.native_office_control_custody import (
@@ -51,8 +55,21 @@ class CurrentOfficeCohorts:
     versions: dict[str, dict[str, Any]]
 
 
+def _capability_cases(scope: str, formats: tuple[str, ...]) -> tuple[tuple[str, str, str, None], ...]:
+    """Each Office owner uses its own regenerated package for both capability checks."""
+    if scope not in SCOPES:
+        return ()
+    if not set(KINDS).issubset(formats):
+        raise ValueError("Code and Textbook must each declare both Office capability formats")
+    return tuple((scope, kind, "office-cell", None) for kind in KINDS)
+
+
 def _dependencies(
-    selection: NativeMermaidSelection, fonts: tuple[Path, ...], site: Path, wheel: Path
+    selection: NativeMermaidSelection,
+    fonts: tuple[Path, ...],
+    site: Path,
+    wheel: Path,
+    tools: Mapping[str, Path | None],
 ) -> OfficeNativeDependencies:
     return OfficeNativeDependencies(
         selection.package_root,
@@ -62,9 +79,9 @@ def _dependencies(
         fonts,
         site,
         wheel,
-        None,
-        None,
-        None,
+        tools["epubcheck_jar"],
+        tools["java_executable"],
+        tools["frozen_epub_engine"],
     )
 
 
@@ -80,7 +97,9 @@ def observe_office_scope_cohorts(
 ) -> dict[str, tuple[NativeOfficeControlOriginal, ...]]:
     """Run every Source-selected Office artifact after the existing full Core."""
     deadline, scope = specification["deadline_monotonic"], specification["scope"]
-    dependencies = _dependencies(runtime.selection, fonts, pdfium.site, pdfium.wheel)
+    dependencies = _dependencies(
+        runtime.selection, fonts, pdfium.site, pdfium.wheel, original_observer_paths(reader.root, specification)
+    )
     raw["office_mermaid_census"] = collect_current_source_mermaid_fences(source, deadline=deadline).data()
     formats = tuple(specification["formats"])
     kinds = tuple(kind for kind in ("docx", "epub") if kind in formats)
@@ -100,16 +119,14 @@ def observe_office_scope_cohorts(
         )
         held_children[kind] = children
         raw["office_diagram_cohorts"][kind] = [retain_office_child(child, reader) for child in children]
-    # Preserve the four existing Code/Textbook native capability cells once in
-    # the Textbook scope. Its diagram rosters above are reused, never rerun.
-    if scope == SCOPES[1]:
+    if cases := _capability_cases(scope, formats):
         cells = _supervise_office_cases(
             reader.root,
             reader.root / specification["directory"] / "office-capability-cells",
             source,
             pdfium,
             dependencies,
-            cases=tuple((cell_scope, kind, "office-cell", None) for cell_scope in SCOPES for kind in KINDS),
+            cases=cases,
             interpreter=Path(sys.executable),
             env=env,
             deadline=deadline,
@@ -128,6 +145,7 @@ def execute_current_office_scope(
     *,
     pdfium_provider: NativePDFiumProvider,
     office_font_files: tuple[Path, ...],
+    observer_tools: Mapping[str, Path | None],
 ) -> CurrentOfficeCohorts:
     """Child execution only: parent preimport provider is a genuine nomination."""
     operation = require_native_operation(original_reader)
@@ -144,7 +162,7 @@ def execute_current_office_scope(
         raise ValueError("Current Office fixed children require fresh independently admitted Current Source nominees")
     provider.verify_current(deadline=operation.deadline)
     dependencies = _dependencies(
-        selection.mermaid, office_font_files, provider.selection.site, provider.selection.wheel
+        selection.mermaid, office_font_files, provider.selection.site, provider.selection.wheel, observer_tools
     )
     census = collect_current_source_mermaid_fences(source, deadline=operation.deadline).data()
     original = operation.originals[scope]
@@ -168,6 +186,7 @@ def execute_current_office_scope(
         for kind in ("docx", "epub")
         if kind in formats
     }
+    cases = _capability_cases(scope, formats)
     capabilities = (
         _supervise_office_cases(
             source.bindings.current_root,
@@ -175,12 +194,12 @@ def execute_current_office_scope(
             source,
             provider,
             dependencies,
-            cases=tuple((cell_scope, kind, "office-cell", None) for cell_scope in SCOPES for kind in KINDS),
+            cases=cases,
             interpreter=Path(sys.executable),
             env=env,
             deadline=operation.deadline,
         )
-        if scope == SCOPES[1]
+        if cases
         else ()
     )
     from infrastructure.reporting.native_format_acceptance_checks import native_tool_record
@@ -227,6 +246,8 @@ def replay_office_scope_cohorts(
     env: dict[str, str],
     formats: tuple[str, ...],
     scope: str,
+    *,
+    observer_tools: Mapping[str, Path | None],
 ) -> dict[str, Any]:
     """Both completed tuples are retained outside JSON; one live reader positive."""
     operation = require_native_operation(original_reader)
@@ -296,6 +317,9 @@ def replay_office_scope_cohorts(
                 env=env,
                 deadline=operation.deadline,
                 run_id=operation.source.bindings.run_id,
+                epubcheck_jar=observer_tools["epubcheck_jar"],
+                java_executable=observer_tools["java_executable"],
+                frozen_epub_engine=observer_tools["frozen_epub_engine"],
             )
         )
         checked[kind] = replay_office_diagram_cohort(
@@ -319,7 +343,7 @@ def replay_office_scope_cohorts(
             reader_directory=directory / "paired-replay",
         )
     capabilities = raw["office_capability_cells"]
-    wanted = tuple((cell_scope, kind) for cell_scope in SCOPES for kind in KINDS) if scope == SCOPES[1] else ()
+    wanted = tuple((owner, kind) for owner, kind, _, _ in _capability_cases(scope, formats))
     if (
         not isinstance(capabilities, list)
         or len(capabilities) != len(wanted)
@@ -339,7 +363,7 @@ def replay_office_scope_cohorts(
             if tuple((item.scope, item.kind) for item in roster) != wanted or any(
                 item.control != "office-cell" or item.expected_exit != 0 for item in roster
             ):
-                raise ValueError("Office Original/Current four capability outcomes differ from fixed Source suite")
+                raise ValueError("Office capability outcomes differ from the owning project's fixed suite")
             for item in roster:
                 admitted = selected_role.authenticate_artifact(
                     {"path": item.observation_relative, "sha256": item.artifact_hashes[item.observation_relative]},
