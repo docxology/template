@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import ExitStack
 import re
 from typing import Any
 from infrastructure.reporting.native_pdf_stream_bounds import preflight_pdf_streams
@@ -118,8 +119,36 @@ def source_math_positions_from_aux(aux: bytes, bindings: tuple[dict[str, Any], .
     return tuple(rows)
 
 
+def _trace_matches_page(tagged: Any, visual: Any) -> None:
+    """Join the tags by paint order, never by a nearest neighbouring word."""
+    from infrastructure.reporting.native_format_pdf_reference_parity import _glyph, _vector
+
+    if (tagged.width, tagged.height, tagged.rotation, tagged.mediabox) != (
+        visual.width,
+        visual.height,
+        visual.rotation,
+        visual.mediabox,
+    ) or len(tagged.chars) != len(visual.chars):
+        raise ValueError("math trace page layout differs from visual shipout")
+    for left, right in zip(tagged.chars, visual.chars, strict=True):
+        actual, expected = _glyph(left), _glyph(right)
+        if (
+            actual[:2] != expected[:2]
+            or any(abs(a - b) > 0.05 for a, b in zip(actual[2:], expected[2:], strict=True))
+            or any(left.get(key) != right.get(key) for key in ("stroking_color", "non_stroking_color"))
+        ):
+            raise ValueError("math trace glyph differs from its ordered source paint")
+    for items, originals in (
+        (tagged.lines, visual.lines),
+        (tagged.rects, visual.rects),
+        (tagged.curves, visual.curves),
+    ):
+        if len(items) != len(originals) or any(_vector(a) != _vector(b) for a, b in zip(items, originals, strict=True)):
+            raise ValueError("math trace vector differs from its ordered source paint")
+
+
 def source_math_paint_from_pdf(
-    pdf_bytes: bytes, bindings: tuple[dict[str, Any], ...], *, deadline: float
+    pdf_bytes: bytes, bindings: tuple[dict[str, Any], ...], *, deadline: float, position_pdf: bytes | None = None
 ) -> tuple[dict[str, Any], ...]:
     """Read actual glyphs and vector paint tagged by zero-glyph source markers."""
     from io import BytesIO
@@ -135,12 +164,26 @@ def source_math_paint_from_pdf(
     rows = []
     observed = set()
     total = 0
-    with pdfplumber.open(BytesIO(pdf_bytes)) as document:
+    with ExitStack() as stack:
+        document = stack.enter_context(pdfplumber.open(BytesIO(pdf_bytes)))
+        visual = None
+        if position_pdf is not None:
+            if len(position_pdf) > 64 * 1024 * 1024:
+                raise ValueError("mathematical position PDF exceeds its byte budget")
+            preflight_pdf_streams(position_pdf, deadline=deadline, max_objects=4_000_000)
+            visual = stack.enter_context(pdfplumber.open(BytesIO(position_pdf)))
+            if len(visual.pages) != len(document.pages):
+                raise ValueError("math trace and position page counts differ")
         if not document.pages or len(document.pages) > 500:
             raise ValueError("source mathematical paint exceeds its native page budget")
         for number, page in enumerate(document.pages, 1):
             if time.monotonic() >= deadline:
                 raise TimeoutError("source mathematical paint exhausted its original deadline")
+            if visual is not None:
+                other = visual.pages[number - 1]
+                if total + len(page.chars) + len(page.lines) + len(page.rects) + len(page.curves) > 4_000_000:
+                    raise ValueError("math trace page exceeds its object budget")
+                _trace_matches_page(page, other)
             grouped: dict[int, dict[str, list[Any]]] = {}
             for kind, objects in (("glyphs", page.chars), ("vectors", (*page.lines, *page.rects, *page.curves))):
                 total += len(objects)
@@ -193,6 +236,9 @@ def source_math_paint_from_pdf(
                         **paint,
                     }
                 )
+            page.close()
+            if visual is not None:
+                visual.pages[number - 1].close()
     if observed != set(admitted):
         raise ValueError("native source reference lost an original mathematical paint occurrence")
     return tuple(rows)

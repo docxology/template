@@ -10,15 +10,36 @@ A rendered producer PDF, TeX, auxiliary file or bibliography output is never the
 expected source.
 
 The component independently compiles uninstrumented and instrumented references.
-Discovery and fresh final compilation each run XeTeX, BibTeX, two further XeTeX
-passes and the native backend. Actual dependency/font/style inputs and consumed
+Discovery and fresh final compilation each run XeTeX, BibTeX when requested,
+two further XeTeX passes and the native backend. Actual dependency/font/style inputs and consumed
 auxiliary/XDV bytes remain under the citation runtime's original custody.
 Mathematical source fragments receive zero-glyph XeTeX shipout markers and native
 marked-content IDs. Their original AST identities, contextual source offsets,
 scaled-point positions and actual glyph/vector paints remain observable across
 headings, repeated TOC headings, footnotes, tables and display equations. Every
 page's glyphs, fonts, geometry, vectors and exact 150 dpi RGB pixels must match the
-uninstrumented reference; instrumentation cannot redefine native layout.
+uninstrumented reference.
+
+The math trace and the visual measurement use the same XeTeX output (XDV).
+Inserting a PDF marked-content boundary can restart a text run and move
+nearby glyphs by a fraction of a pixel. The first backend call keeps the
+original marked output as `oracle.trace.pdf` to locate each equation. The
+[XDV reader](../../infrastructure/reporting/native_pdf_math_trace.py) walks
+instruction boundaries, checks each start and end against the auxiliary
+shipout record and replaces just those instructions with equal-length DVI
+no-ops for the visual backend. The page offsets and every other instruction
+stay unchanged. The installed reader verifies the two consumed streams
+in both compilation phases, checks the ordered glyph and vector correspondence
+and rebuilds the retained position and paint records. A missing, changed
+or extra marker fails verification.
+
+The independent equation reader keeps each formula and both labels together
+on one page. It reads each page once, checks the full label sequence and
+compares the glyphs with their source occurrences. Inline justification can
+stretch both spaces around a mathematical operator. Measure the two gaps
+together, keep the vertical offsets and other runs rigid, and compare ink at
+150 dpi without resizing. Candidate pages must still match every RGB pixel of
+the complete uninstrumented reference.
 
 TeX uses isolated private configuration/cache/library directories. Explicit
 `declared_tex_dependencies` may stage bounded retained style inputs into that

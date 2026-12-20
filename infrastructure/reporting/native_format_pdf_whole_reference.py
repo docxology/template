@@ -108,6 +108,7 @@ def observe_pdf_whole_reference(
             __name__,
             observe_pdf_source_projection.__module__,
             instrument_source_math_positions.__module__,
+            "infrastructure.reporting.native_pdf_math_trace",
             inspect_pdf_reference_parity.__module__,
             scientific_math_from_ast.__module__,
             CitationRuntime.__module__,
@@ -225,7 +226,7 @@ def observe_pdf_whole_reference(
             "blockers": blockers + ["full BibTeX source reference requires declared bibliography inputs"],
             "elapsed_seconds": pdf_reference_elapsed(started, time.monotonic(), phase),
         }
-    references = {}
+    references: dict[str, dict[str, Any]] = {}
     native_inputs = {}
     environment = dict(env)
     for variable, name in (("TEXMFHOME", "texmfhome"), ("TEXMFCONFIG", "texmfconfig"), ("TEXMFVAR", "texmfvar")):
@@ -271,7 +272,8 @@ def observe_pdf_whole_reference(
         for bibliography_path, content in inputs.bibliographies:
             runtime.freeze(Path(bibliography_path).name, content)
         compiled_tex = stage_pdf_reference_figures(runtime, inputs, tex, figures, figure_guard, cover=cover)
-        pdf, custody = compile_reference(runtime, compiled_tex, source_ast=ast_bytes)
+        traced = bindings if label == "instrumented" else ()
+        pdf, custody = compile_reference(runtime, compiled_tex, source_ast=ast_bytes, math_bindings=traced)
         reader = SnapshotReader(root)
         graphic_artifacts = verify_pdf_reference_figures(
             figures,
@@ -299,6 +301,8 @@ def observe_pdf_whole_reference(
             "graphic_artifacts": graphic_artifacts,
             "tool_artifacts": runtime.tools,
         }
+        if traced:
+            compiled["math_trace_pdf"] = _binding(root, runtime.directory / "oracle.trace.pdf")
         try:
             preflight_pdf_streams(pdf, deadline=phase, max_objects=4_000_000)
         except ValueError as error:
@@ -340,7 +344,17 @@ def observe_pdf_whole_reference(
             "raster": raster,
         }
     positions = source_math_positions_from_aux((directory / "instrumented" / "oracle.aux").read_bytes(), bindings)
-    paint = source_math_paint_from_pdf(native_inputs["instrumented"][0], bindings, deadline=phase)
+    position_pdf = native_inputs["instrumented"][0]
+    trace_pdf = position_pdf
+    if bindings:
+        trace_binding = references["instrumented"]["math_trace_pdf"]
+        snapshot = SnapshotReader(root).read(trace_binding["path"])
+        if snapshot.sha256 != trace_binding["sha256"]:
+            raise ValueError("source math marked PDF changed before paint admission")
+        trace_pdf = snapshot.content
+    paint = source_math_paint_from_pdf(
+        trace_pdf, bindings, deadline=phase, position_pdf=position_pdf if bindings else None
+    )
     parity = inspect_pdf_reference_parity(
         native_inputs["instrumented"][0],
         native_inputs["uninstrumented"][0],
