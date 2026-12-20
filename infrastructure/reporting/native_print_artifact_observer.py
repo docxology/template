@@ -16,6 +16,8 @@ import zlib
 from pathlib import Path
 from typing import Any
 
+from PIL import Image
+
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.project.installed_acceptance_artifacts import write_binary
 from infrastructure.project.public_acceptance_evidence import runtime_identity, write_json
@@ -26,6 +28,7 @@ from infrastructure.reporting.native_format_acceptance_checks import (
 )
 from infrastructure.reporting.native_format_acceptance_contracts import NativeArtifact, create_private_native_directory
 from infrastructure.reporting.native_format_portable_custody import executable_observation
+from infrastructure.reporting.native_newspaper_graphics import graphic_bindings, require_visible_graphics
 from infrastructure.reporting.native_newspaper_source import (
     NewspaperReference,
     _fonts,
@@ -212,6 +215,7 @@ def _source_reference(
             "source_sha256": newspaper.source_sha256,
             "dimensions": list(newspaper.dimensions),
             "obligations": [list(page) for page in newspaper.obligations],
+            "graphics": graphic_bindings(newspaper.graphics, work / "source", root),
             "pdf": write_binary(root, work / "source.pdf", newspaper.pdf),
         }
         preflight_pdf_streams(newspaper.pdf, deadline=deadline)
@@ -291,16 +295,22 @@ def inspect_configured_print(
                 raise ValueError("newspaper native artifact must be PDF")
             preflight_pdf_streams(content, deadline=deadline)
             preflight_pdf_streams(reference.pdf, deadline=deadline)
-            if _fonts(content) != _fonts(reference.pdf) or _glyphs(content, reference) != _glyphs(
-                reference.pdf, reference
-            ):
+            observed = _glyphs(content, reference)
+            if _fonts(content) != _fonts(reference.pdf) or observed != _glyphs(reference.pdf, reference):
                 raise ValueError("newspaper actual source font/glyph geometry differs")
             if len(candidate_rasters) != len(reference.obligations) or len(source_rasters) != len(
                 reference.obligations
             ):
                 raise ValueError("newspaper actual complete raster pages were omitted")
-            if any(pixels(a) != pixels(b) for a, b in zip(candidate_rasters, source_rasters, strict=True)):
-                raise ValueError("newspaper actual source page pixels differ")
+            for index, (a, b) in enumerate(zip(candidate_rasters, source_rasters, strict=True)):
+                size, rgb = pixels(a)
+                if (size, rgb) != pixels(b):
+                    raise ValueError("newspaper actual source page pixels differ")
+                if reference.graphics and reference.graphics[index]:
+                    with Image.frombytes("RGB", size, rgb) as page:
+                        require_visible_graphics(
+                            page, reference.dimensions[1], reference.graphics[index], observed[index][1]
+                        )
             projection = {
                 "schema_version": "template-newspaper-print-projection-v1",
                 "source_sha256": reference.source_sha256,

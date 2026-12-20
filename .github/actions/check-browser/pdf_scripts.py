@@ -545,3 +545,64 @@ def test_control_payloads_require_their_own_schema_and_exact_siblings(tmp_path: 
         open_child_payloads(
             selected, selected.json_object(), fresh, deadline=deadline, expected_schema=CONTROL_CLOSURE_SCHEMA
         )
+
+
+def test_newspaper_photos_charts_and_ads_require_each_actual_paint(tmp_path: Path) -> None:
+    from infrastructure.reporting.native_newspaper_graphics import (
+        MISSING_GRAPHIC,
+        decode_graphics,
+        edition_graphics,
+        graphic_bindings,
+        graphic_placements,
+        replay_graphics,
+        require_visible_graphics,
+    )
+    from PIL import Image
+    from infrastructure.reporting.native_newspaper_source import NewspaperReference
+    from infrastructure.reporting.native_pdf_stream_bounds import preflight_pdf_streams
+    from infrastructure.reporting.native_print_artifact_observer import inspect_configured_print
+    from infrastructure.reporting.native_print_mutations import mutate_print
+    from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+
+    base = "projects/templates/template_newspaper"
+    project = tmp_path / base
+    reference = tmp_path / "output/readiness/native/source"
+    shutil.copytree(ROOT / base / "content", project / "content")
+    figures = ROOT / base / "output/figures"
+    for location in (project, reference):
+        shutil.copytree(figures, location / "output/figures")
+    reader = SnapshotReader(tmp_path)
+    pages = edition_graphics(base, reader)
+    images = decode_graphics(pages, lambda name: (reference / name).read_bytes())
+    bindings = graphic_bindings(images, reference, tmp_path)
+    assert len(bindings) == 13
+    assert images[0][0] == images[3][0] and images[0][0].path.endswith("harbor.png")
+    assert images == replay_graphics(project, reference, reader, bindings, pipeline=True)
+    pdf = (ROOT / base / "output/pdf/the-triplicate.pdf").read_bytes()
+    deadline = time.monotonic() + 60
+    preflight_pdf_streams(pdf, deadline=deadline)
+    document = PdfReader(BytesIO(pdf), strict=True)
+    placements = [graphic_placements(page, expected) for page, expected in zip(document.pages, images, strict=True)]
+    assert len(placements) == 12 and sum(map(len, placements)) == 18
+    rasters = _raster(tmp_path, pdf, "edition")
+    for page, group, boxes, raster in zip(document.pages, images, placements, rasters, strict=True):
+        with Image.open(BytesIO(raster)) as ink:
+            height = float(page.mediabox.height)
+            require_visible_graphics(ink, height, group, boxes)
+            if group:
+                w, _, _, h, x, y = boxes[0]
+                bounds = (x, height - y - h, x + w, height - y)
+                left, top, right, bottom = (round(v * 150 / 72) for v in bounds)
+                ink.paste("white", (left, top, right, bottom))
+                with pytest.raises(ValueError, match="obscures"):
+                    require_visible_graphics(ink, height, group, boxes)
+    with pytest.raises(ValueError, match="painted pixels"):
+        graphic_placements(document.pages[10], images[10][::-1])
+    missing = mutate_print(pdf, "pdf-image", "newspaper")
+    source = NewspaperReference("tracked", (792, 1224), pdf, ((),) * len(images), images)
+    result = inspect_configured_print(missing, source, kind="pdf", deadline=deadline)
+    assert result["findings"] == [{"code": "configured-print-source-parity", "message": MISSING_GRAPHIC}]
+    assert reader.unchanged()
+    shutil.copyfile(figures / "ad_realty.png", project / "output/figures/ad_bakery.png")
+    with pytest.raises(ValueError, match="generated newspaper pixels"):
+        replay_graphics(project, reference, SnapshotReader(tmp_path), bindings, pipeline=True)

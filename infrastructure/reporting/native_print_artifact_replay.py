@@ -18,6 +18,7 @@ from infrastructure.reporting.native_format_acceptance_checks import _read_pdf_r
 from infrastructure.reporting.native_format_acceptance_contracts import NativeArtifact
 from infrastructure.reporting.native_format_acceptance_evidence import _file, _raster, _tools
 from infrastructure.reporting.native_format_portable_custody import validate_executable_observation
+from infrastructure.reporting.native_newspaper_graphics import replay_graphics
 from infrastructure.reporting.native_newspaper_source import NewspaperReference, _texts
 from infrastructure.reporting.native_pdf_stream_bounds import preflight_pdf_streams
 from infrastructure.reporting.native_print_artifact_observer import (
@@ -197,7 +198,7 @@ def admit_print_reference(
         )
         _contact_tiles(reference)
         return reference, source
-    if set(source) != {"source_sha256", "dimensions", "obligations", "pdf", "raster"}:
+    if set(source) != {"source_sha256", "dimensions", "obligations", "graphics", "pdf", "raster"}:
         raise ValueError("newspaper original source projection is incomplete")
     config = provider.load_newspaper_config(project / "content")
     edition = provider.load_edition(project / "content")
@@ -221,7 +222,11 @@ def admit_print_reference(
             raise ValueError("newspaper raster version belongs to another process or reference")
     _admit_raster(source, pdf, work, reader, run_id=run_id, custody=custody, versions=admitted, deadline=deadline)
     reference = NewspaperReference(
-        source["source_sha256"], tuple(dimensions), pdf.content, tuple(tuple(row) for row in obligations)
+        source["source_sha256"],
+        tuple(dimensions),
+        pdf.content,
+        tuple(tuple(row) for row in obligations),
+        replay_graphics(project, work / "source", reader, source["graphics"], pipeline=True),
     )
     return reference, source
 

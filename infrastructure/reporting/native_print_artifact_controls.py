@@ -16,6 +16,7 @@ from infrastructure.project.installed_acceptance_artifacts import write_binary
 from infrastructure.project.public_acceptance_evidence import runtime_identity, write_json
 from infrastructure.reporting.native_format_acceptance_checks import audit_pdf_raster, parse_native_bytes
 from infrastructure.reporting.native_format_acceptance_contracts import NativeArtifact, create_private_native_directory
+from infrastructure.reporting.native_newspaper_graphics import MISSING_GRAPHIC
 from infrastructure.reporting.native_print_artifact_observer import (
     PRINT_SCOPES,
     PRINT_PLATFORMS,
@@ -63,6 +64,12 @@ def print_control_names(scope: str) -> tuple[str, ...]:
     if scope not in PRINT_SCOPES:
         raise ValueError("unknown configured print control scope")
     return STORYBOOK_CONTROLS if PRINT_SCOPES[scope] == "storybook" else NEWSPAPER_CONTROLS
+
+
+def check_graphic_omission(scope: str, name: str, observed: dict[str, Any]) -> None:
+    if scope == "templates/template_newspaper" and name == "pdf-image":
+        if observed["findings"] != [{"code": FINDING, "message": MISSING_GRAPHIC}]:
+            raise ValueError("newspaper omission control lacked its graphic-specific diagnostic")
 
 
 def print_control_artifacts(root: Path, scope: str) -> tuple[NativeArtifact, ...]:
@@ -179,6 +186,7 @@ def run_print_control(
             source_rasters=source_rasters,
             deadline=deadline,
         )
+        check_graphic_omission(scope, name, row["observation"])
         rows.append(row)
     code = 0 if name == "baseline" else 1
     if not rows or any(row["observation"]["blockers"] for row in rows):

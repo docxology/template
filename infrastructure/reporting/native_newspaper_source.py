@@ -23,6 +23,13 @@ from typing import Any, cast
 import pdfplumber
 from pypdf import PdfReader
 
+from infrastructure.core.files.secure_write import read_bytes_confined
+from infrastructure.reporting.native_newspaper_graphics import (
+    Graphics,
+    decode_graphics,
+    graphic_paths,
+    graphic_placements,
+)
 from infrastructure.reporting.native_storybook_source import (
     LIMIT,
     pixels,
@@ -38,6 +45,7 @@ class NewspaperReference:
     dimensions: tuple[float, float]
     pdf: bytes
     obligations: tuple[tuple[str, ...], ...]
+    graphics: Graphics = ()
 
 
 def _plain(text: str) -> str:
@@ -151,11 +159,14 @@ def build_newspaper_reference(project: Path, directory: Path, *, deadline: float
         "weather_strip",
     }:
         raise ValueError("unsupported newspaper masthead fields")
+    pages = []
     for leaf in manifest["pages"]:
         path = project / "content/pages" / leaf
         if path.is_symlink() or not path.resolve().is_relative_to((project / "content").resolve()):
             raise ValueError("newspaper page source escapes content")
-        _strict_forms(read_source_yaml(path))
+        page_data = read_source_yaml(path)
+        _strict_forms(page_data)
+        pages.append(graphic_paths(page_data))
     engine = source_package(project, "newspaper")
     package = engine.__package__
     figures = importlib.import_module(package + ".figures")
@@ -164,29 +175,14 @@ def build_newspaper_reference(project: Path, directory: Path, *, deadline: float
     if not 1 <= len(edition.pages) <= 32:
         raise ValueError("unsupported newspaper page count")
     directory.mkdir(parents=True, exist_ok=True)
-    resource_names = set()
-    for page_source in manifest["pages"]:
-        raw_page = read_source_yaml(project / "content/pages" / page_source)
-
-        def collect(value: Any) -> None:
-            if isinstance(value, dict):
-                for key, child in value.items():
-                    if key in {"path", "graphic"} and child:
-                        if (
-                            not isinstance(child, str)
-                            or not child.startswith("output/figures/")
-                            or Path(child).name not in (figures._SCENES | figures._COLOR_GRAPHICS | figures._CHARTS)
-                        ):
-                            raise ValueError("unsupported newspaper image resource")
-                        resource_names.add(child)
-                    collect(child)
-            elif isinstance(value, list):
-                for child in value:
-                    collect(child)
-
-        collect(raw_page)
-    if resource_names:
+    if any(pages):
+        allowed = figures._SCENES | figures._COLOR_GRAPHICS | figures._CHARTS
+        if any(Path(name).name not in allowed for page in pages for name in page):
+            raise ValueError("unsupported newspaper image resource")
         figures.generate_all(directory / "output/figures")
+    graphics = decode_graphics(
+        tuple(pages), lambda name: read_bytes_confined(directory, directory / name, max_bytes=8 * 1024 * 1024)
+    )
     if time.monotonic() >= deadline:
         raise TimeoutError("newspaper source reconstruction deadline")
     path = directory / "source-edition.pdf"
@@ -203,6 +199,7 @@ def build_newspaper_reference(project: Path, directory: Path, *, deadline: float
             tuple(text for text in _texts(page) if page.template != "front" or text != page.department)
             for page in edition.pages
         ),
+        graphics,
     )
 
 
@@ -244,7 +241,10 @@ def _glyphs(data: bytes, reference: NewspaperReference) -> tuple[tuple[Any, ...]
     document = PdfReader(BytesIO(data), strict=True)
     if document.is_encrypted or len(document.pages) != len(reference.obligations):
         raise ValueError("newspaper page count/encryption")
-    for pdf_page in document.pages:
+    placements = []
+    if reference.graphics and len(reference.graphics) != len(document.pages):
+        raise ValueError("newspaper source graphics lost a configured page")
+    for index, pdf_page in enumerate(document.pages):
         if (
             tuple(float(x) for x in pdf_page.mediabox) != (0, 0, *reference.dimensions)
             or tuple(pdf_page.cropbox) != tuple(pdf_page.mediabox)
@@ -252,6 +252,8 @@ def _glyphs(data: bytes, reference: NewspaperReference) -> tuple[tuple[Any, ...]
             or pdf_page.get("/Annots")
         ):
             raise ValueError("newspaper configured page geometry")
+        if any(reference.graphics):
+            placements.append(graphic_placements(pdf_page, reference.graphics[index]))
     rows = []
     with pdfplumber.open(BytesIO(data)) as parsed:
         for index, page in enumerate(parsed.pages):
@@ -274,7 +276,7 @@ def _glyphs(data: bytes, reference: NewspaperReference) -> tuple[tuple[Any, ...]
                 chars.append(
                     (char["text"], char["fontname"], float(char["size"]), bounds, char.get("non_stroking_color"))
                 )
-            rows.append(tuple(chars))
+            rows.append((tuple(chars), placements[index] if placements else ()))
     return tuple(rows)
 
 
