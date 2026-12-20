@@ -235,6 +235,44 @@ class NativeProducerOperation:
 
         validate_native_tool_data(raw, reader, original_deadline=self.deadline, original_completion=original.completion)
 
+    def validate_retained_tools(
+        self,
+        reader: SnapshotReader,
+        *,
+        run_id: str,
+        deadline: float,
+        bindings: tuple[dict[str, str], ...] | None = None,
+    ) -> tuple[dict[str, str], ...]:
+        """Check a fixed tool roster between fresh opening and closing Source checks.
+
+        No child runs and no caller callback is invoked here. Each event still
+        needs its own retained process, streams, launch, completion and exit.
+        Without a selection the entire ordered live registry is mandatory.
+        """
+        from infrastructure.reporting.native_format_acceptance_evidence import _file
+
+        registry = self._tools
+        originals = tuple(registry.items())
+        selected = (
+            tuple({"path": item.artifact_relative, "sha256": item.artifact_sha256} for _, item in originals)
+            if bindings is None
+            else tuple(dict(binding) for binding in bindings)
+        )
+        with self._verification_guard(reader, run_id=run_id, deadline=deadline):
+            seen: set[str] = set()
+            for binding in selected:
+                remaining(deadline)
+                event = _file(binding, reader).json_object()
+                if binding["path"] in seen:
+                    raise ValueError("native tool selection repeats an actual ToolAPI event")
+                seen.add(binding["path"])
+                self._validate_tool_data(binding, event, reader, run_id=run_id)
+        if self._tools is not registry or tuple(registry.items()) != originals:
+            raise ValueError("live native tool roster changed during validation")
+        if bindings is not None and selected != bindings:
+            raise ValueError("native tool selection changed during validation")
+        return selected
+
     @property
     def retained_tool_bindings(self) -> tuple[dict[str, str], ...]:
         """Read copied DATA for actual ToolAPI events while this owner is live."""
