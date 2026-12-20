@@ -60,6 +60,15 @@ def coordinate(root: Path, spec_path: Path, expected_hash: str) -> int:
         raise _AdmissionError("Root runtime source-owned admission refused") from error
     identity = spec["root_identity"]
     deadline = started + spec["timeout_seconds"]
+    launch_offsets: dict[str, float] = {}
+
+    def launch_budget(name: str) -> int:
+        # Use the same sample for the grant and its independent readback.
+        elapsed = time.monotonic() - started
+        budget = remaining(spec["timeout_seconds"], elapsed)
+        launch_offsets[name] = elapsed
+        return budget
+
     records: list[dict[str, Any]] = []
     census_binding = None
     coverage_binding = None
@@ -74,7 +83,7 @@ def coordinate(root: Path, spec_path: Path, expected_hash: str) -> int:
     measured = measurement(root)
     refused_operation = "census collection"
     try:
-        limit = min(spec["census_timeout_seconds"], remaining(deadline, time.monotonic()))
+        limit = min(spec["census_timeout_seconds"], launch_budget("census"))
         census_bundle = produce_root_census(root, directory / "census", timeout_seconds=limit)
         census_binding = write(root, directory / "census-bundle.json", census_bundle, identity)
         if type(census_bundle.get("exit_code")) is not int or census_bundle["exit_code"] != 0:
@@ -122,7 +131,7 @@ def coordinate(root: Path, spec_path: Path, expected_hash: str) -> int:
                     codes.append(75)
                 records.append(row)
                 continue
-            limit = remaining(deadline, time.monotonic())
+            limit = launch_budget(unit.id)
             unit_directory = directory / f"unit-{index:03d}"
             bundle = produce_root_lane(
                 root,
@@ -234,6 +243,7 @@ def coordinate(root: Path, spec_path: Path, expected_hash: str) -> int:
             "optional_external": optional_external,
             "units": records,
             "coverage_artifact": coverage_binding,
+            "launch_offsets_seconds": launch_offsets,
             "exit_code": code,
             "duration_seconds": time.monotonic() - started,
             "diagnostic": diagnostic,

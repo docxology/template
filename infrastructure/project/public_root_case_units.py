@@ -7,6 +7,10 @@ from dataclasses import dataclass
 from infrastructure.project.public_acceptance_case_policy import LANES, RootCasePolicy
 from infrastructure.project.public_root_case_admission import Prerequisite, RootCaseAdmission
 
+# The producer, hosted job check and aggregate must assign these gates identically.
+ROOT_SHARED_OWNER = ("linux", "3.14")
+ROOT_SHARED_GATES = frozenset({"root:case-policy", "root:coverage"})
+
 
 @dataclass(frozen=True)
 class RootCaseUnit:

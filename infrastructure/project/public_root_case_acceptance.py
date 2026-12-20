@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import sys
 import uuid
@@ -16,7 +17,7 @@ from infrastructure.project.public_acceptance_scope import RuntimeScope
 from infrastructure.project.public_capabilities import CANONICAL_CI_PYTHON_VERSIONS
 from infrastructure.project.public_root_case_admission import load_policy
 from infrastructure.project.public_root_case_contract import _artifact, _root_identity
-from infrastructure.project.public_root_case_units import declared_units, optional_external_records
+from infrastructure.project.public_root_case_units import ROOT_SHARED_OWNER, declared_units, optional_external_records
 from infrastructure.project.public_root_runtime_producer import produce_runtime_cohort, read_selected_runtime
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
 from infrastructure.reporting.readiness_receipts import SCHEMA_VERSION
@@ -209,12 +210,34 @@ def _close_originals(
     return complete
 
 
+def _owns_shared_gates(
+    root: Path, directory: Path, interpreters: Mapping[str, Path], mode: str, *, hosted: bool
+) -> bool:
+    """Only the explicit hosted invocation can assign shared checks to another job."""
+    if hosted is False:
+        return True
+    host, minor = sys.platform, f"{sys.version_info.major}.{sys.version_info.minor}"
+    if (
+        hosted is not True
+        or mode != "live"
+        or host not in {"linux", "darwin"}
+        or set(interpreters) != {minor}
+        or os.environ.get("GITHUB_ACTIONS") != "true"
+        or os.environ.get("GITHUB_JOB") != "root-original"
+        or (os.environ.get("HOST"), os.environ.get("MINOR")) != (host, minor)
+        or directory != root / "output/readiness" / f"root-{host}-{minor}"
+    ):
+        raise ValueError("Hosted Root requires its single original live matrix job and matching host and interpreter")
+    return (host, minor) == ROOT_SHARED_OWNER
+
+
 def run_root_case_acceptance(
     root: Path,
     interpreters: Mapping[str, Path],
     *,
     evidence_dir: Path | None = None,
     mode: str = "core",
+    hosted: bool = False,
     timeout_seconds: int = 7200,
     test_timeout_seconds: int = 120,
 ) -> dict[str, Any]:
@@ -236,6 +259,7 @@ def run_root_case_acceptance(
     identity = (admitted_root[0], admitted_root[1])
     run_id = uuid.uuid4().hex
     directory = evidence_directory(root, evidence_dir or root / "output/readiness" / f"root-v2-{run_id}", fresh=True)
+    shared = _owns_shared_gates(root, directory, interpreters, mode, hosted=hosted)
     reader = SnapshotReader(root)
     policy, _, _, prerequisites = load_policy(reader)
     units = declared_units(policy, prerequisites)
@@ -293,7 +317,9 @@ def run_root_case_acceptance(
             except _READBACK_ERRORS as error:
                 status, original_code = "fail", _verification_code(error)
                 child_codes.append(original_code)
-        if observation is not None and bundle_artifact is not None:
+        # Every original still measures and independently reconstructs coverage.
+        # Only the designated hosted job projects the shared threshold and policy.
+        if shared and observation is not None and bundle_artifact is not None:
             details = _details(
                 probe, bundle_artifact, observation, policy.sha256, portable_artifact=produced["portable_artifact"]
             )
@@ -390,15 +416,20 @@ def run_root_case_acceptance(
             )
     for requirement, proof in ((policy_requirement, policy_proof), (coverage_requirement, coverage_proof)):
         if proof is None or any(code in {124, 130} for code in child_codes):
+            reason = (
+                "no successful original required Root cohort"
+                if shared
+                else f"shared Root gate assigned to {ROOT_SHARED_OWNER[0]} Python {ROOT_SHARED_OWNER[1]}"
+            )
             gates[requirement.id] = _entry(
                 root,
                 directory / requirement.kind,
                 requirement,
                 fingerprint,
                 "blocked",
-                ["unavailable-complete-root-cohort"],
+                ["unavailable-complete-root-cohort" if shared else "assigned-to-other-root-job"],
                 {},
-                [{"tool": requirement.id, "reason": "no successful original required Root cohort"}],
+                [{"tool": requirement.id, "reason": reason}],
                 identity=identity,
             )
         else:

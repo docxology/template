@@ -315,7 +315,7 @@ jobs:
         run: |
           set -euo pipefail
           root_command=(.venv/bin/python -m infrastructure.project.public_acceptance_root
-            --python "$MINOR=$PWD/.venv/bin/python" --mode live
+            --python "$MINOR=$PWD/.venv/bin/python" --mode live --hosted
             --timeout 14400
             --evidence-dir "output/readiness/root-$HOST-$MINOR")
           if [ "$RUNNER_OS" = Linux ]; then

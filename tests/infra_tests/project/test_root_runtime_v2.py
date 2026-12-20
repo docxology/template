@@ -26,11 +26,12 @@ from infrastructure.project.public_root_case_acceptance import (
     _SelectedOriginal,
     _close_originals,
     _details,
+    _owns_shared_gates,
     _verified_gate,
     run_root_case_acceptance,
 )
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
-from infrastructure.project.public_root_runtime_readback import read_runtime_cohort
+from infrastructure.project.public_root_runtime_readback import _child_end, read_runtime_cohort
 from infrastructure.reporting.release_readiness_root_cases import case_requirements, validate_root_cases
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 from tests.infra_tests.project import test_root_case_lanes as lane_controls
@@ -100,6 +101,90 @@ def test_original_selected_interpreter_collects_once_and_retains_every_required_
     excluded = next(row for row in actual["units"] if row["unit"] == "live-unpaid")
     assert excluded["attempted"] is False and excluded["exit_code"] == 75 and excluded["bundle_artifact"] is None
     assert excluded["blockers"] == [{"id": "live-unpaid", "reason": "explicit-live-mode-required"}]
+
+    # Exercise parent/child disagreement against the same independently verified
+    # original. Each coordinator and all of its nested processes still passed.
+    reader = SnapshotReader(root)
+    parent = _json(reader.read(bundle["spec_artifact"]["path"]))
+    census_spec = _json(reader.read(census_bundle["spec_artifact"]["path"]))
+    core = next(row for row in actual["units"] if row["unit"] == "core")
+    lane = _json(reader.read(core["bundle_artifact"]["path"]))
+    lane_spec = _json(reader.read(lane["spec_artifact"]["path"]))
+    assert set(actual["launch_offsets_seconds"]) == {"census", "core"}
+    end = _child_end(reader, parent, actual, "census", census_bundle, census_spec, 0.0)
+    with pytest.raises(ValueError, match="remaining parent budget"):
+        _child_end(reader, dict(parent, census_timeout_seconds=1), actual, "census", census_bundle, census_spec, 0.0)
+    with pytest.raises(ValueError, match="per-case timeout"):
+        _child_end(reader, dict(parent, test_timeout_seconds=1), actual, "core", lane, lane_spec, end)
+    with pytest.raises(ValueError, match="remaining parent budget"):
+        _child_end(reader, parent, actual, "core", lane, dict(lane_spec, timeout_seconds=720), end)
+    with pytest.raises(ValueError, match="launches overlap"):
+        overlap = {**actual["launch_offsets_seconds"], "core": 0.0}
+        _child_end(reader, parent, dict(actual, launch_offsets_seconds=overlap), "core", lane, lane_spec, end)
+    with pytest.raises(ValueError, match="recorded parent duration"):
+        _child_end(reader, parent, dict(actual, duration_seconds=end), "core", lane, lane_spec, end)
+
+
+def test_hosted_root_cli_enforces_shared_gates_only_on_the_declared_owner(tmp_path: Path) -> None:
+    """Use one genuine under-60% cohort on each actual host/minor in the matrix."""
+    from infrastructure.core.execution_boundary import build_bounded_env, run_bounded_subprocess
+    from infrastructure.reporting.root_job_outcome import _inventory, _require_original
+    from tests.infra_tests.project.test_root_runtime_controls import _prepared_root
+
+    root = tmp_path.resolve()
+    _prepared_root(root)
+    host, minor = sys.platform, f"{sys.version_info.major}.{sys.version_info.minor}"
+    directory = root / "output/readiness" / f"root-{host}-{minor}"
+    implementation = Path(__file__).resolve().parents[3]
+    command = [
+        sys.executable,
+        "-B",
+        "-m",
+        "infrastructure.project.public_acceptance_root",
+        "--repo-root",
+        str(root),
+        "--evidence-dir",
+        str(directory),
+        "--python",
+        f"{minor}={sys.executable}",
+        "--mode",
+        "live",
+        "--hosted",
+        "--timeout",
+        "720",
+    ]
+    environment = build_bounded_env()
+    environment.update(
+        SOURCE_DATE_EPOCH="0",
+        TEMPLATE_BUILD_EPOCH_SOURCE="explicit-owned-control",
+        GITHUB_ACTIONS="true",
+        GITHUB_JOB="root-original",
+        HOST=host,
+        MINOR=minor,
+    )
+    assert _owns_shared_gates(root, directory, {minor: Path(sys.executable)}, "live", hosted=False)
+    refused = run_bounded_subprocess(command, cwd=implementation, env=dict(environment, HOST="wrong"), timeout=60)
+    assert refused.returncode == 2 and not directory.exists(), refused
+    observed = run_bounded_subprocess(command, cwd=implementation, env=environment, timeout=900)
+    assert not observed.timed_out and not observed.custody_refused, observed
+    receipt = json.loads((directory / "receipt.json").read_bytes())
+    cohort = directory / minor / "cohort"
+    process = json.loads((cohort / "runtime-process.json").read_bytes())
+    coverage = _json(SnapshotReader(root).read((cohort / "coverage.json").relative_to(root).as_posix()))
+    assert coverage["totals"]["percent_covered"] < 60
+    gates = receipt["gates"]
+    expected, owned = _inventory(root, host, minor)
+    assert gates[f"root:cases:core:{host}:{minor}"]["status"] == "pass"
+    assert all(gates[key]["status"] == "blocked" for key in expected - owned)
+    if (host, minor) == ("linux", "3.14"):
+        assert gates["root:case-policy"]["status"] == "pass"
+        assert gates["root:coverage"]["status"] == "fail" and observed.returncode == 1
+        with pytest.raises(ValueError, match="command failed"):
+            _require_original(receipt, process, expected, owned, str(observed.returncode))
+    else:
+        assert gates["root:case-policy"]["status"] == gates["root:coverage"]["status"] == "blocked"
+        assert observed.returncode == 75
+        _require_original(receipt, process, expected, owned, str(observed.returncode))
 
 
 def test_actual_audited_selected_reader_verifies_original_interpreter_and_case_counts(
