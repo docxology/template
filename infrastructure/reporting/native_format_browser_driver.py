@@ -472,6 +472,12 @@ def observe(
                     time.sleep(0.02)
             if collect_fonts is not None:
                 collect_fonts(client, session, dom, deadline=deadline)
+
+            def paint_images(connection: DevTools, pid: int) -> dict[str, Any]:
+                processes = connection.call("SystemInfo.getProcessInfo")["processInfo"]
+                return dict(namespace["observe_paint_images"](pid, processes, runtime_before, deadline))
+
+            images = {"before": paint_images(client, browser.pid)}
             layout_before = client.call("Page.getLayoutMetrics", session=session)
             total_height = max(900, int(dom["height"]))
             if total_height > 250000:
@@ -528,6 +534,8 @@ def observe(
             if len(pixels) > 64 * 1024 * 1024:
                 raise ValueError("native screenshot byte budget exceeded")
             layout_after = client.call("Page.getLayoutMetrics", session=session)
+            images["after"] = paint_images(client, browser.pid)
+            dom["paint_runtime"] = namespace["checked_paint_images"](images, runtime_before, executable_sha256)
             layout = {"before": layout_before, "after": layout_after}
             namespace["validate_capture_layout"](layout, width, total_height)
             output.with_suffix(".png").write_bytes(pixels)
@@ -551,6 +559,7 @@ def observe(
                 ),
                 "events": events,
                 "capture_layout": layout,
+                "paint_images": images,
                 "browser_command": command,
                 "runtime_observer_sha256": hashlib.sha256(runtime_source).hexdigest(),
                 "runtime_observation_before": runtime_before,

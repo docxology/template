@@ -47,12 +47,29 @@ jobs:
       - uses: ./.github/actions/setup-python-env
       - uses: ./.github/actions/setup-docs-lint
       - uses: ./.github/actions/check-browser
+      - name: Prepare pinned Pandoc for the browser fixtures
+        run: |
+          set -euo pipefail
+          directory=$(mktemp -d "$RUNNER_TEMP/pandoc.XXXXXX")
+          archive="$directory/pandoc.tar.gz"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location \
+            --retry 2 --max-time 180 --max-filesize 34940580 --output "$archive" \
+            https://github.com/jgm/pandoc/releases/download/3.11/pandoc-3.11-linux-amd64.tar.gz
+          test "$(stat -c %s "$archive")" = 34940580
+          printf '%s  %s\n' '37edb3bbcf722f921a009941bf5874e2e0c09263226c9b4a2d980788cb062ab6' "$archive" | sha256sum --check --status
+          tar -xzOf "$archive" pandoc-3.11/bin/pandoc > "$directory/pandoc"
+          chmod 0755 "$directory/pandoc"
+          "$directory/pandoc" --version
+          printf '%s\n' "$directory" >> "$GITHUB_PATH"
       - name: Check native text and paint on the installed browser
         run: |
           uv sync --locked --group dev --group installed-build --group rendering
-          .venv/bin/python -B -m pytest --no-cov -q --tb=short --durations=5 \
+          .venv/bin/python -B -m pytest --no-cov -q --tb=short --durations=5 -rs \
             tests/infra_tests/reporting/test_native_html_paint.py \
             tests/infra_tests/reporting/test_native_browser_oracles.py
+      - name: Compare signed text with the separately shaped reference
+        if: ${{ !cancelled() }}
+        run: .venv/bin/python -B -m pytest --no-cov -q -s --tb=short .github/actions/check-browser/paint.py
       - name: Check the four live Mermaid writers and reject altered images
         if: ${{ !cancelled() }}
         run: |

@@ -245,6 +245,12 @@ def replay_browser_observation(
         if before != after or not isinstance(before, dict):
             raise ValueError("browser complete original application runtime changed")
         validate_runtime(before, executable, result["browser_sha256"])
+        from infrastructure.reporting.native_format_browser_runtime import checked_paint_images
+
+        if result["dom"].get("paint_runtime") != checked_paint_images(
+            result.get("paint_images"), before, result["browser_sha256"]
+        ):
+            raise ValueError("retained paint runtime differs from the original browser")
         origin = result.get("asset_origin")
         if not isinstance(origin, str) or not re.fullmatch(r"http://127\.0\.0\.1:[1-9][0-9]{0,4}", origin):
             raise ValueError("browser server is not its own ephemeral loopback origin")

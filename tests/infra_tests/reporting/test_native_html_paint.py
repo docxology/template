@@ -27,6 +27,34 @@ from infrastructure.reporting.native_format_html_glyph_contours import (
 from infrastructure.reporting.native_format_html_shaped_scene import inspect_source_shaped_ink
 
 
+def test_runtime_requires_consistent_browser_and_renderer_code_on_both_sides_of_paint() -> None:
+    from infrastructure.reporting.native_format_browser_runtime import checked_paint_images
+
+    binary = "/opt/google/chrome/chrome"
+    library = "/usr/lib/libfontconfig.so.1"
+    runtime = {"executable": binary, "digest": "1" * 64}
+    digest = "2" * 64
+    snapshot = {
+        "schema_version": "template-linux-browser-images-v1",
+        "application": runtime["digest"],
+        "executable": binary,
+        "roles": {"browser": [binary], "renderer": [binary, library]},
+        "modules": {binary: {"sha256": digest, "bytes": 59}, library: {"sha256": "3" * 64, "bytes": 17}},
+    }
+    pair = {"before": snapshot, "after": snapshot}
+    assert checked_paint_images(pair, runtime, digest)["browser"] == digest
+    for field in ("before", "after"):
+        absent = {**pair, field: {"unavailable": "missing consumer"}}
+        assert "unavailable" in checked_paint_images(absent, runtime, digest)
+        changed = {**pair, field: {**snapshot, "modules": {}}}
+        assert "unavailable" in checked_paint_images(changed, runtime, digest)
+    with pytest.raises(ValueError, match="selected browser"):
+        checked_paint_images(pair, runtime, "4" * 64)
+    altered = {**snapshot, "roles": {"browser": [binary, library]}}
+    with pytest.raises(ValueError, match="selected browser"):
+        checked_paint_images({"before": altered, "after": altered}, runtime, digest)
+
+
 def _source(text: list[str]) -> dict[str, Any]:
     paragraph = {"t": "Para", "c": [{"t": "Str", "c": word} for word in text]}
     return compile_source_character_runs(json.dumps({"blocks": [paragraph], "meta": {}}).encode())

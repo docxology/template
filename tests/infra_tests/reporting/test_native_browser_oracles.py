@@ -130,6 +130,12 @@ def test_browser_per_node_paint_across_viewports(tmp_path: Path) -> None:
             platform_font_observer=Path(driver.__file__).with_name("native_format_html_platform_font_dom.py"),
         )
         dom = result["dom"]
+        from infrastructure.reporting.native_format_browser_runtime import checked_paint_images
+
+        assert (
+            checked_paint_images(result["paint_images"], result["runtime_observation_before"], result["browser_sha256"])
+            == dom["paint_runtime"]
+        )
         rows = dom["text"]
         assert dom["height"] > 900 and dom["scroll_width"] == width and len(rows) == 120
         tokens, owners = _browser_tokens(rows)

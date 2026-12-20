@@ -82,6 +82,12 @@ def _reference_result(result: dict[str, Any], pixels: bytes, programs: dict[str,
     if before != after:
         raise ValueError("source-only browser application bytes changed during real rendering")
     validate_runtime(before, executable, result["browser_sha256"])
+    from infrastructure.reporting.native_format_browser_runtime import checked_paint_images
+
+    if result["dom"].get("paint_runtime") != checked_paint_images(
+        result.get("paint_images"), before, result["browser_sha256"]
+    ):
+        raise ValueError("reference paint runtime differs from its source-only browser")
     for key in ("executable_observation_before", "executable_observation_after"):
         validate_executable_observation(result[key], executable, result["browser_sha256"])
     if not isinstance(result.get("asset_origin"), str) or not re.fullmatch(

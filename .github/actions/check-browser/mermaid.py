@@ -43,8 +43,8 @@ def test_live_mermaid_roles_and_altered_outputs(tmp_path: Path) -> None:
         return {"path": file.relative_to(root).as_posix(), "sha256": hashlib.sha256(file.read_bytes()).hexdigest()}
 
     for role in ("standalone", "pdf", "web", "portable"):
-        work = root / role
-        work.mkdir()
+        work = root / "output/readiness/testing" / role
+        work.mkdir(parents=True)
         output = work / (name if role == "standalone" else stem + ".png")
         source = output.with_suffix(".mmd")
         config = output.with_suffix(".puppeteer.json")
