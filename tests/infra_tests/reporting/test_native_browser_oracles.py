@@ -19,9 +19,6 @@ from infrastructure.reporting.native_format_observer_dispatch import (
 )
 from infrastructure.reporting.native_format_browser_oracles import (
     BROWSER_CONTROL_CODES,
-    audit_browser_html,
-    browser_control_bytes,
-    browser_control_contract,
     require_browser_control_result,
 )
 from tests.infra_tests.reporting._audited_browser_child import audited_browser_control
@@ -72,20 +69,38 @@ def test_configured_native_browser_preserves_actual_selection_and_refuses_missin
 
 
 def test_unaudited_parent_cannot_hold_html_child_custody(tmp_path: Path) -> None:
-    """A pytest worker never installed the preimport audit, so it cannot launch."""
+    """Keep the negative parent unaudited even inside the audited Root worker."""
     directory = tmp_path / "output" / "readiness" / "evidence"
     directory.mkdir(mode=0o700, parents=True)
-    with pytest.raises(ValueError, match="actually preimport-audited SDK package"):
-        audit_browser_html(
-            tmp_path,
-            directory,
-            browser_control_bytes("baseline"),
-            browser_control_contract(),
-            chrome=_chrome(),
-            env=build_bounded_env(),
-            deadline=time.monotonic() + 30,
-            run_id="c" * 32,
-        )
+    script = """
+import sys, time
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from infrastructure.core.execution_boundary import build_bounded_env
+from infrastructure.reporting.native_format_browser_oracles import (
+    audit_browser_html, browser_control_bytes, browser_control_contract,
+)
+try:
+    audit_browser_html(
+        Path.cwd(), Path(sys.argv[2]), browser_control_bytes("baseline"), browser_control_contract(),
+        chrome=sys.argv[3], env=build_bounded_env(), deadline=time.monotonic() + 30, run_id="c" * 32,
+    )
+except ValueError as error:
+    if "actually preimport-audited SDK package" not in str(error):
+        raise
+else:
+    raise AssertionError("unaudited parent launched a browser control")
+"""
+    result = subprocess.run(
+        [sys.executable, "-I", "-B", "-c", script, str(Path(__file__).resolve().parents[3]), str(directory), _chrome()],
+        cwd=tmp_path,
+        env=build_bounded_env(),
+        capture_output=True,
+        text=True,
+        timeout=40,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
     assert not list(directory.glob("browser-result-*"))
 
 
