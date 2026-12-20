@@ -23,10 +23,60 @@ from infrastructure.reporting.native_format_joint_source import (
     validate_retained_sdk_closure,
 )
 from infrastructure.reporting.native_full_worker_pdfium import NativePDFiumProvider
-from infrastructure.reporting.native_hosted_original_custody import NativeHostedArtifactCustodian
+from infrastructure.reporting.native_hosted_original_custody import NativeHostedArtifactCustodian, NativeHostedCellUnion
 from infrastructure.reporting.native_hosted_transport_archive import _hash, _path, is_transport_output
 from infrastructure.reporting.native_source_external_admission import NativeSourceContext
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
+
+
+def _launch_inputs(
+    custodian: NativeHostedArtifactCustodian, source: NativeSourceContext, scope: str, deadline: float
+) -> tuple[NativeOriginalLaunch, SnapshotReader, ArtifactSnapshot, ArtifactSnapshot, ArtifactSnapshot]:
+    """Read the four bound launch artifacts together and independently hold their exact bytes."""
+    original_provider = admit_authenticated_original_pdfium(custodian, source, scope=scope, deadline=deadline)
+    expected_fields = {field.name for field in fields(NativeOriginalLaunch)} - {"pdfium_provider"}
+    reader = SnapshotReader(source.bindings.current_root)
+    with custodian._scope_data(source, scope) as selected:
+        if selected.deadline != deadline:
+            raise ValueError("authenticated native launch lost its collector clock")
+        data = selected.launch
+        if set(data) != expected_fields or data["scope"] != scope:
+            raise ValueError("authenticated original launch has a different closed Source-owned field set/scope")
+        if not isinstance(data["run_id"], str) or re.fullmatch(r"[0-9a-f]{32}", data["run_id"]) is None:
+            raise ValueError("authenticated native original run identity is invalid")
+        for name in expected_fields:
+            if name.endswith("sha256"):
+                _hash(data[name])
+            elif name.endswith("relative"):
+                _path(data[name])
+        command = data["command"]
+        if not isinstance(command, list) or not command or any(not isinstance(arg, str) for arg in command):
+            raise ValueError("authenticated native original command is invalid")
+        for name in ("original_deadline", "observed_completion"):
+            if type(data[name]) is not float or not math.isfinite(data[name]) or data[name] <= 0:
+                raise ValueError("authenticated native original clock observation is invalid")
+        if data["observed_completion"] >= data["original_deadline"]:
+            raise ValueError("authenticated native original exhausted its actual original operation clock")
+        converted: dict[str, Any] = dict(data)
+        converted["command"] = tuple(command)
+        converted["source_binding"] = selected.source_binding()
+        converted["pdfium_provider"] = original_provider
+        original = NativeOriginalLaunch(**converted)
+
+        def artifact(path: str, digest: str) -> ArtifactSnapshot:
+            raw = selected.read({"path": path, "sha256": digest})
+            snapshot = reader.read(path)
+            if snapshot.content != raw or snapshot.sha256 != digest:
+                raise ValueError("authenticated original artifact differs from exact retrieved bytes")
+            return snapshot
+
+        specification = artifact(original.specification_relative, original.specification_sha256)
+        process = artifact(original.process_relative, original.process_sha256)
+        closure = artifact(original.closure_relative, original.closure_sha256)
+        native = artifact(original.native_execution_relative, original.native_execution_sha256)
+        if native.json_object().get("execution_exit_code") != process.json_object().get("original_exit_code"):
+            raise ValueError("authenticated original execution differs from its independently retained OS result")
+    return original, reader, specification, process, closure
 
 
 def admit_authenticated_native_originals(
@@ -45,8 +95,8 @@ def admit_authenticated_native_originals(
     """
     remaining(deadline)
     if (
-        not isinstance(custodian, NativeHostedArtifactCustodian)
-        or not isinstance(source, NativeSourceContext)
+        type(custodian) not in (NativeHostedArtifactCustodian, NativeHostedCellUnion)
+        or type(source) is not NativeSourceContext
         or deadline != custodian.deadline
         or set(current_pdfium_providers) != set(PUBLIC_PROJECT_NAMES)
     ):
@@ -54,53 +104,12 @@ def admit_authenticated_native_originals(
             "native original admission requires its real collector, installed providers and same reader clock"
         )
     originals: dict[str, NativeOriginalLaunch] = {}
-    expected_fields = {field.name for field in fields(NativeOriginalLaunch)} - {"pdfium_provider"}
     for scope in PUBLIC_PROJECT_NAMES:
-        custodian.verify_source(source, scope=scope)
-        data = custodian.original_launch_data(scope)
-        if set(data) != expected_fields or data["scope"] != scope:
-            raise ValueError("authenticated original launch has a different closed Source-owned field set/scope")
-        if not isinstance(data["run_id"], str) or re.fullmatch(r"[0-9a-f]{32}", data["run_id"]) is None:
-            raise ValueError("authenticated native original run identity is invalid")
-        for name in expected_fields:
-            if name.endswith("sha256"):
-                _hash(data[name])
-            elif name.endswith("relative"):
-                _path(data[name])
-        command = data["command"]
-        if not isinstance(command, list) or not command or any(not isinstance(arg, str) for arg in command):
-            raise ValueError("authenticated native original command is invalid")
-        for name in ("original_deadline", "observed_completion"):
-            if type(data[name]) is not float or not math.isfinite(data[name]) or data[name] <= 0:
-                raise ValueError("authenticated native original clock observation is invalid")
-        if data["observed_completion"] >= data["original_deadline"]:
-            raise ValueError("authenticated native original exhausted its actual original operation clock")
-        binding = custodian.original_source_binding(scope)
         current_provider = current_pdfium_providers[scope]
         if not isinstance(current_provider, NativePDFiumProvider) or current_provider.source is not source:
             raise ValueError("native fresh reader provider was not independently admitted under the current Source")
         current_provider.verify_current(deadline=deadline)
-        original_provider = admit_authenticated_original_pdfium(custodian, source, scope=scope, deadline=deadline)
-        converted: dict[str, Any] = dict(data)
-        converted["command"] = tuple(command)
-        converted["source_binding"] = binding
-        converted["pdfium_provider"] = original_provider
-        original = NativeOriginalLaunch(**converted)
-        reader = SnapshotReader(source.bindings.current_root)
-
-        def artifact(path: str, digest: str) -> ArtifactSnapshot:
-            raw = custodian.read_original_file(scope, {"path": path, "sha256": digest})
-            snapshot = reader.read(path)
-            if snapshot.content != raw or snapshot.sha256 != digest:
-                raise ValueError("authenticated original artifact differs from exact retrieved bytes")
-            return snapshot
-
-        specification = artifact(original.specification_relative, original.specification_sha256)
-        process = artifact(original.process_relative, original.process_sha256)
-        closure = artifact(original.closure_relative, original.closure_sha256)
-        native = artifact(original.native_execution_relative, original.native_execution_sha256)
-        if native.json_object().get("execution_exit_code") != process.json_object().get("original_exit_code"):
-            raise ValueError("authenticated original execution data differs from its independently retained OS result")
+        original, reader, specification, process, closure = _launch_inputs(custodian, source, scope, deadline)
         operation = NativeReaderOperation(source, deadline, {scope: original}, {scope: current_provider})
         reader.bind_native_operation(operation)
         _, descriptor = validate_original_joint_launch(
