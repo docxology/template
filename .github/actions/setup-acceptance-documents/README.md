@@ -100,10 +100,18 @@ members must equal the exact Source binary pins. Corruption blocks preparation.
 Linux store-producer callers opt into `nix-store-cache: "true"`, which restores
 the pinned `/nix/store` and its complete `/nix/var/nix/db` registrations from the
 Actions cache after the package install and before the genuine preparation. The
-version 2 key binds the runner OS and architecture, validated mode, provider
-manifest and preparation sources including the recipe, freeze file, patches,
-Python modules and action. A changed identity requires fresh preparation.
-The cache is saved only after successful preparation. Every reuse verifies
+key binds runner OS, architecture, mode, provider manifest, recipes, patches,
+and preparation code. Replay capture and restoration use their own exact
+run-and-attempt checks. Edits to the replay serializer leave the provider
+cache key valid.
+
+The reviewed cache transition records the exact compatible new provider key
+and previous converter cache key in `cache-key-migration.json`. When the
+new key is absent and the seed lookup matches, the action prepares the
+provider from that store and saves a new cache after verification. The same
+record preserves the identical frozen TeX installation recipe for this
+action revision. Other provider and TeX identities select their own keys.
+Every reuse verifies
 the Source pins, derivations and executable bodies. The disposable store is
 root-owned, so the action lends it to the unprivileged cache transport and
 returns it to `root:nixbld` custody before preparation and snapshot capture.
@@ -117,7 +125,8 @@ provider outputs, every declared output of their derivations (preparation
 resolves and reads the plan's freeze output, which has no Refs edge), the
 registered Hadrian plan derivation and its realized outputs, and the producer's
 fetched sources. Reusing the Hadrian plan during compiler evaluation avoids
-building it again from the Hackage index on each replay consumer. It still carries the complete producer registration
+building it again from the Hackage index on each replay consumer. It still
+carries the complete producer registration
 database, so every excluded build-only path stays attested by its genuine
 registered NAR hash. Restore recomputes `closure(roots)` from that complete
 database and fails closed unless the transported NARs and their registrations
