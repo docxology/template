@@ -23,6 +23,37 @@ from ..primitives.signal import SIGNAL_SAMPLE_POINTS
 _PASSED_RE = re.compile(r"(\d+) passed")
 
 
+def _coverage_plot_bytes(project_root: Path, report: dict[str, Any]) -> bytes:
+    """Keep the measured coverage facts independent of run time and checkout location."""
+    files = {}
+    for name, entry in report["files"].items():
+        path = (project_root / name).relative_to(project_root)
+        key = path.as_posix()
+        if not path.is_relative_to("src") or ".." in path.parts or key in files:
+            raise ValueError(f"Expected one coverage entry per project source file: {name}")
+        files[key] = entry
+
+    meta = {key: value for key, value in report["meta"].items() if key != "timestamp"}
+    data = {**report, "meta": meta, "files": files}
+    return json.dumps(data, sort_keys=True, allow_nan=False, separators=(",", ":")).encode()
+
+
+def _measurement_summary(
+    project_root: Path,
+    full_report_out: str | Path | None,
+    test_count: int,
+    report: dict[str, Any],
+) -> tuple[int, str]:
+    coverage_pct = f"{report['totals']['percent_covered']:.2f}"
+    if full_report_out is not None:
+        from infrastructure.core.files.secure_write import atomic_write_bytes_confined
+
+        # The first observed write must already contain the replayable plotting input.
+        data = _coverage_plot_bytes(project_root, report)
+        atomic_write_bytes_confined(project_root, Path(full_report_out), data)
+    return test_count, coverage_pct
+
+
 def measure_test_summary(
     project_root: str | Path,
     full_report_out: str | Path | None = None,
@@ -40,8 +71,8 @@ def measure_test_summary(
     this project's branch-enabled coverage configuration. The percentage combines
     statements and branch exits; it is not a pure branch-exit percentage.
 
-    If *full_report_out* is given, the complete per-module coverage JSON from
-    that same measurement is copied there for the figure producer.
+    If *full_report_out* is given, publish all measured coverage data for the
+    figure producer with project-relative paths and no collection timestamp.
 
     Standalone measurement uses the caller's selected interpreter, preserving
     the project environment chosen by the launcher. It never discovers another
@@ -49,12 +80,12 @@ def measure_test_summary(
     own-lock qualification.
     """
     project_root = Path(project_root)
-    if "PIPELINE_TEST_MEASUREMENT_SHA256" in os.environ:
-        from infrastructure.core.testing.project_test_measurement import consume_measurement
+    anchor = os.environ.get("PIPELINE_TEST_MEASUREMENT_SHA256")
+    if anchor is not None:
+        from infrastructure.core.testing.project_test_measurement import validate_measurement
 
-        measured = consume_measurement(project_root, Path(full_report_out) if full_report_out is not None else None)
-        if measured is not None:
-            return measured
+        count, report = validate_measurement(project_root, os.environ, anchor)
+        return _measurement_summary(project_root, full_report_out, count, report)
     tests_dir = project_root / "tests"
     src_dir = project_root / "src"
     with tempfile.TemporaryDirectory() as tmp:
@@ -102,14 +133,8 @@ def measure_test_summary(
                     file=sys.stderr,
                 )
                 return "pending", "pending"
-            test_count = int(match.group(1))
-            coverage_data = json.loads(cov_json.read_text())
-            coverage_pct = f"{coverage_data['totals']['percent_covered']:.2f}"
-            if full_report_out is not None:
-                full_report_out = Path(full_report_out)
-                full_report_out.parent.mkdir(parents=True, exist_ok=True)
-                full_report_out.write_text(cov_json.read_text())
-            return test_count, coverage_pct
+            report = json.loads(cov_json.read_bytes())
+            return _measurement_summary(project_root, full_report_out, int(match.group(1)), report)
         except (OSError, subprocess.SubprocessError, json.JSONDecodeError, KeyError):
             print(
                 "measure_test_summary: subprocess/parse failure; reporting "
