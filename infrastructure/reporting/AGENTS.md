@@ -542,6 +542,7 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_slide_controls.py` | Actual baseline/later-page generic slide source/font/clipping/pixel controls. |
 | `native_slide_hydration_ordinals.py` | Locate each hydrated slide value in the resolved source and native page. |
 | `native_slide_layout.py` | Compare the frame layout and graphics of the authored slide deck with its marked source probe. |
+| `native_slide_links.py` | Resolve slide annotations to their actual target page, view, coordinates and visibility. |
 | `native_slide_observer.py` | Source-aware complete manuscript projection adapter for native dispatch. |
 | `native_slide_paint_probe.py` | Match slide objects in reading order without shifting the original page coordinates. |
 | `native_slide_raw_source.py` | Finite exact lexical witnesses for the configured raw slide source forms. |

@@ -112,7 +112,6 @@ def test_contiguous_ranges_keep_source_words_and_utf16_offsets() -> None:
             list(observed_segments(words, broken))
 
 
-@pytest.mark.timeout(180, method="thread")
 def test_range_endpoint_quantization() -> None:
     # The E in the gallery shapes to 8.79609375 px, measured by
     # Chrome at 564/64 on both the original and the independent page.
@@ -140,6 +139,7 @@ def _show_difference(expected: bytes, observed: bytes, box: list[float]) -> None
                         return
 
 
+@pytest.mark.timeout(180, method="thread")
 @pytest.mark.parametrize("subject", ["words", "equations", "illustrated", "gallery"])
 def test_signed_native_paint(tmp_path: Path, subject: str) -> None:
     equation = subject == "equations"
