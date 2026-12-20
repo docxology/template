@@ -83,10 +83,16 @@ def compile_whole_pdf_control_requirements(
         for block in blocks:
             match = matches.get(block.id)
             if match is not None:
-                positions[category + ":" + block.id] = [
-                    {"page": words[index]["page"], "box_pt": _box(words[index]["box_pt"])}
-                    for index in match["word_indices"]
-                ]
+                targets = []
+                for index in match["word_indices"]:
+                    word = words[index]
+                    run = word.get("inline_role", {})
+                    # The independently positioned Note occurrence owns both
+                    # numbers. The text control paints only the adjoining prose.
+                    separate = run.get("kind") == ("NoteLabel" if category == "note" else "Callout")
+                    box = run["base_box_pt"] if separate else word["box_pt"]
+                    targets.append({"page": word["page"], "box_pt": _box(box)})
+                positions[category + ":" + block.id] = targets
     for component, key in ((witness["figures"], "figures"), (witness.get("equations"), "observations")):
         if component is not None:
             for row in component[key]:

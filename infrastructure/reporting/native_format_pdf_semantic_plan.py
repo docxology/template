@@ -179,6 +179,7 @@ def compile_pdf_semantic_plan(
     text: list[ContentBlock] = []
     notes: list[ContentBlock] = []
     occurrences: list[dict[str, Any]] = []
+    note_number = 0
     tables: list[dict[str, Any]] = []
     blockers: list[str] = []
     literal_members: list[dict[str, Any]] = []
@@ -224,6 +225,7 @@ def compile_pdf_semantic_plan(
         pending: list[str] = []
         members: list[str] = []
         literal_spans: list[tuple[str, str, int, int]] = []
+        scripts: list[tuple[dict[str, Any], int, int]] = []
         ids: list[str] = []
         chunk = 0
 
@@ -238,6 +240,10 @@ def compile_pdf_semantic_plan(
                 identity = f"{path}/text/{chunk}"
                 chunk += 1
                 (notes if note else text).append(ContentBlock(identity, context, 0, tokens))
+                if scripts:
+                    from infrastructure.reporting.native_pdf_script_glyphs import bind_script_spans
+
+                    bind_script_spans(raw, tokens, identity, scripts)
                 spans = []
                 for source_identity, kind, start, end in literal_spans:
                     before, selected, after = (
@@ -266,9 +272,10 @@ def compile_pdf_semantic_plan(
                 ids.append(identity)
             members.clear()
             literal_spans.clear()
+            scripts.clear()
 
         def visit(node: Any, identity: str) -> None:
-            nonlocal after_display_math
+            nonlocal after_display_math, note_number
             tick()
             if not isinstance(node, dict) or not isinstance(node.get("t"), str):
                 raise ValueError("PDF semantic inline node is malformed")
@@ -292,10 +299,14 @@ def compile_pdf_semantic_plan(
                 members.append(identity)
             elif tag in {"Emph", "Strong", "Underline", "Strikeout", "SmallCaps", "Superscript", "Subscript"}:
                 after_display_math = False
+                if tag in {"Superscript", "Subscript"}:
+                    start, initial_chunk = len("".join(pending)), chunk
                 for index, child in enumerate(value):
                     visit(child, f"{identity}/c/{index}")
                 if tag in {"Superscript", "Subscript"}:
                     occurrence(node, identity, context)
+                    if context == "body" and chunk == initial_chunk:
+                        scripts.append((occurrences[-1], start, len("".join(pending))))
             elif tag == "Code":
                 after_display_math = False
                 start = len("".join(pending))
@@ -406,10 +417,31 @@ def compile_pdf_semantic_plan(
                         census(value[1], f"{identity}/c/1", context)
             elif tag == "Note":
                 after_display_math = False
+                note_number += 1
+                cursor, ordinal = len(ids), note_number
+                tail = re.search(r"[A-Za-z]{1,48}[.,!?]?\Z", "".join(pending))
                 flush()
                 occurrence(node, identity, context)
+                callout, note_start = occurrences[-1], len(notes)
                 for index, child in enumerate(value):
                     block(child, f"{identity}/c/{index}", "footnote", note=True)
+                if (
+                    context == "body"
+                    and tail
+                    and len(ids) == cursor + 1
+                    and len(notes) == note_start + 1
+                    and len(value) == 1
+                    and value[0]["t"] == "Para"
+                    and all(item["t"] in {"Str", "Space", "SoftBreak"} for item in value[0]["c"])
+                    and re.fullmatch("[A-Za-z]{1,48}", notes[-1].tokens[0])
+                ):
+                    callout["footnote"] = {
+                        "body": ids[-1],
+                        "note": notes[-1].id,
+                        "before": tail[0],
+                        "first": notes[-1].tokens[0],
+                        "number": str(ordinal),
+                    }
             else:
                 after_display_math = False
                 flush()
