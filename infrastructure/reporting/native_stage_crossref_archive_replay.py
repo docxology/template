@@ -24,6 +24,18 @@ def replay_stage_crossref_provider_archive(
     tool_binding: dict[str, str],
     tool_reader: SnapshotReader,
 ) -> dict[str, Any]:
+    return _stage_crossref_archive(control, binding, tool_binding, tool_reader, child=None)
+
+
+def _stage_crossref_archive(
+    control: CrossrefFilterReaderOperation,
+    binding: dict[str, str],
+    tool_binding: dict[str, str],
+    tool_reader: SnapshotReader,
+    *,
+    child: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Compare the pinned archive with this leg's authenticated child executable."""
     from infrastructure.reporting.native_crossref_archive import (
         SCHEMA,
         _observation,
@@ -40,7 +52,6 @@ def replay_stage_crossref_provider_archive(
     from infrastructure.reporting.native_format_joint_source import require_native_operation
     from infrastructure.reporting.native_stage_child_custody import NativeStageChildReaderOperation
     from infrastructure.reporting.native_stage_loader_replay import require_current_stage_reader
-    from infrastructure.reporting.native_tool_replay import authenticate_original_native_artifact
 
     stage = getattr(control, "_renderer_stage_owner", None)
     if (
@@ -64,13 +75,15 @@ def replay_stage_crossref_provider_archive(
             "reporting/native_document_provider_contracts.py",
         ),
     )
-    child = control._child()
+    if child is None:
+        child = control._child()
     if child["specification"]["provider_archive"] != binding:
         raise ValueError("provider archive is not the genuine Source-selected Crossref specification pointer")
     # The pointer is admitted only after the complete parent/filter Source Code,
     # actual OS/kernel relation and exact writer execution were authenticated.
     raw = _file(binding, reader).json_object()
-    tool_authority = authenticate_original_native_artifact(
+    tool_authority = control._child_event(
+        child,
         tool_binding,
         tool_reader,
         run_id=control.run_id,
