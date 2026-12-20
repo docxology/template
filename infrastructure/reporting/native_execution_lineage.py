@@ -25,6 +25,7 @@ from infrastructure.reporting.native_literature_inputs import (
     require_literature_variables,
 )
 from infrastructure.reporting.native_selected_manuscript_transforms import binding
+from infrastructure.reporting.native_sia_metrics import require_sia_metrics
 from infrastructure.reporting.native_source_external_admission import NativeSourceContext
 from infrastructure.reporting.native_transmission_lineage import transmission_lineage
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
@@ -654,6 +655,11 @@ def _check_variable_domain(
         stats, writer = input_json("output/data/analysis_statistics.json", variable)
         trace, _ = input_json("output/data/si_tmaze_trace.json", writer)
         _entropy_check(trace, stats["si_tmaze"], values)
+    elif scope == "templates/template_sia":
+        summary, producer = input_json("output/runs/run_1/run_summary.json", variable)
+        if producer["producer_stage"] != "analysis:scripts/run_sia_loop.py":
+            raise ValueError("SIA metrics must originate in the supervised loop")
+        require_sia_metrics(summary, values)
     elif scope == "templates/template_prose_project":
         report, writer = input_json("output/manuscript_report.json", variable)
         _prose_check(report, _prose_inputs(report, writer, variable, selected, reader), values)
