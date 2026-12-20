@@ -74,8 +74,8 @@ def test_native_math_trace_retains_identity_without_changing_the_visual_page(tmp
         return {"path": path.relative_to(root).as_posix(), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 
     deadline = time.monotonic() + 50
-    tex = r"\documentclass{article}\pagestyle{empty}\begin{document}First \(x^2\). Second \(x^2\).\end{document}"
-    nodes = tuple(ScientificMath(f"blocks/{index}", "x^2", "InlineMath", "body", "", "") for index in (0, 1))
+    tex = r"\documentclass{article}\pagestyle{empty}\begin{document}First \(x^2-2\). Second \(x^2-2\).\end{document}"
+    nodes = tuple(ScientificMath(f"blocks/{index}", "x^2-2", "InlineMath", "body", "", "") for index in (0, 1))
     marked, bindings, blockers = instrument_source_math_positions(tex, nodes)
     assert not blockers and len(bindings) == 2
     for label, source in (("plain", tex), ("oracle", marked)):
@@ -104,7 +104,8 @@ def test_native_math_trace_retains_identity_without_changing_the_visual_page(tmp
     assert parity["status"] == "pass", parity
     paint = source_math_paint_from_pdf(trace, bindings, deadline=deadline, position_pdf=native)
     assert [row["mcid"] for row in paint] == [0, 1]
-    assert all(len(row["glyphs"]) == 2 for row in paint)
+    assert all(len(row["glyphs"]) == 4 for row in paint)
+    _check_thin_stroke(native, tmp_path / "oracle.png", paint[0]["glyphs"][2], deadline)
     job = {"pdf": bind("oracle.pdf"), "aux": bind("oracle.aux"), "math_trace_pdf": bind("oracle.trace.pdf")}
     aux = tmp_path / "oracle.aux"
     original = aux.read_bytes()
@@ -154,3 +155,22 @@ def test_native_math_trace_retains_identity_without_changing_the_visual_page(tmp
     replay._verify_source_math_records(altered, reader, deadline=deadline)
     with pytest.raises(ValueError, match="math_positions"):
         replay._verify_math_ledger(altered, reference)
+
+
+def _check_thin_stroke(pdf: bytes, raster: Path, minus: dict, deadline: float) -> None:
+    """Whole-page verification must catch a one-pixel plus stem even with identical glyph metadata."""
+    from io import BytesIO
+
+    from PIL import Image, ImageDraw
+
+    assert minus["text"] in {"−", "-"}
+    x = round((minus["x0"] + minus["x1"]) * 75 / 72)
+    y = round((minus["top"] + minus["bottom"]) * 75 / 72)
+    altered = BytesIO()
+    with Image.open(raster) as original:
+        page = original.convert("RGB")
+        ImageDraw.Draw(page).line((x, y - 6, x, y + 6), fill="black", width=1)
+        page.save(altered, format="PNG")
+    report = inspect_pdf_reference_parity(pdf, pdf, (altered.getvalue(),), (raster.read_bytes(),), deadline=deadline)
+    assert report["pages"][0]["glyphs_match"]
+    assert report["findings"] == [{"code": "pdf.reference.pixels", "page": 1}]
