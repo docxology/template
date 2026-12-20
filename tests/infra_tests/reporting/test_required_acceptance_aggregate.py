@@ -69,15 +69,14 @@ def _live_root_receipt(gates):
 
 
 def test_original_root_rejects_failed_commands_and_failed_cohorts():
-    from infrastructure.reporting.root_job_outcome import require_original
+    from pathlib import Path
 
+    from infrastructure.reporting.root_job_outcome import _inventory, _require_original
+
+    expected, owned = _inventory(Path(__file__).resolve().parents[3], "linux", "3.14")
     owner = "root:cases:core:linux:3.14"
-    gates = {
-        owner: {"status": "pass"},
-        "root:cases:core:darwin:3.14": {"status": "blocked"},
-        "root:case-policy": {"status": "pass"},
-        "root:coverage": {"status": "pass"},
-    }
+    assert {owner, "root:case-policy", "root:coverage"} < owned < expected
+    gates = {key: {"status": "pass" if key in owned else "blocked"} for key in expected}
     process = {
         "schema_version": "template-root-runtime-native-v3",
         "returncode": 0,
@@ -87,10 +86,14 @@ def test_original_root_rejects_failed_commands_and_failed_cohorts():
         "command_error": "",
     }
     receipt = _live_root_receipt(gates)
-    require_original(receipt, process, "linux", "3.14", "75")
+    _require_original(receipt, process, expected, owned, "75")
+    for removed in (owner, next(iter(expected - owned))):
+        incomplete = _live_root_receipt({k: v for k, v in gates.items() if k != removed})
+        with pytest.raises(ValueError, match="declared inventory"):
+            _require_original(incomplete, process, expected, owned, "75")
     for status in ("", "0", "1", "124", "130", "137"):
         with pytest.raises(ValueError, match="command failed"):
-            require_original(receipt, process, "linux", "3.14", status)
+            _require_original(receipt, process, expected, owned, status)
     for change in (
         {"returncode": False},
         {"original_returncode": -9},
@@ -99,11 +102,11 @@ def test_original_root_rejects_failed_commands_and_failed_cohorts():
         {"command_error": "interrupted"},
     ):
         with pytest.raises(ValueError, match="cohort"):
-            require_original(receipt, {**process, **change}, "linux", "3.14", "75")
+            _require_original(receipt, {**process, **change}, expected, owned, "75")
     for key in (owner, "root:case-policy", "root:coverage"):
         blocked = _live_root_receipt({**gates, key: {"status": "blocked"}})
         with pytest.raises(ValueError, match="command failed"):
-            require_original(blocked, process, "linux", "3.14", "75")
+            _require_original(blocked, process, expected, owned, "75")
 
 
 def test_root_owned_projection_retains_blocked_owner_and_all_six_targets():
