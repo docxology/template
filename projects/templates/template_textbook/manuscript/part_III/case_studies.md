@@ -133,7 +133,7 @@ graph LR
 
 ## Summary
 
-A case study moves from raw [**observable**](#gl:observable)s to a summary, a
+A case study moves from raw [**observables**](#gl:observable) to a summary, a
 fitted trend, and — crucially — an honest boundary around what the trend can
 claim. Here, averaging and a `linear_fit` recovered a clean dose–response slope of
 about $1.4$ units per step with an intercept that matched the control, but the

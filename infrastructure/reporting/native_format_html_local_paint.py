@@ -55,6 +55,21 @@ def _outside(box: list[float], page: Any) -> bool:
     return x >= page.width or y >= page.height or x + width <= 0 or y + height <= 0
 
 
+def _return_marker(dom: dict[str, Any], index: int, row: dict[str, Any]) -> bool:
+    # Pandoc emits U+21A9 + VS15 in a standalone footnote return link.
+    # VS15 selects text presentation and has no outline of its own. Check
+    # both ranges against the same ink only for this exact linked cluster.
+    if row["text"] != "\u21a9\ufe0e" or not row.get("footnote_id"):
+        return False
+    return any(
+        note["id"] == row["footnote_id"]
+        and len(note["backlinks"]) == 1
+        and note["backlinks"][0]["text_indices"] == [index]
+        and note["backlinks"][0]["text"] == row["text"]
+        for note in dom.get("footnotes", [])
+    )
+
+
 def inspect_local_paint(dom: dict[str, Any], pixels: bytes, indices: list[int]) -> dict[str, Any]:
     """Recompute every required nonspace character and rendered math leaf ROI.
 
@@ -100,10 +115,13 @@ def inspect_local_paint(dom: dict[str, Any], pixels: bytes, indices: list[int]) 
                 if not isinstance(boxes, list):
                     raise ValueError("native source character omitted range geometry")
                 owner = {"text_index": index, "character_index": character_index, "character": character}
-                if unicodedata.combining(character) or boxes == previous_boxes:
+                selector = character == "\ufe0e" and _return_marker(dom, index, row)
+                if unicodedata.combining(character) or (boxes == previous_boxes and not selector):
                     blockers.append(
                         f"text:{index}:{character_index}: combined/ligature glyph needs a source outline witness"
                     )
+                if selector and boxes != previous_boxes:
+                    findings.append({"code": "html.footnote.selector-range", **owner})
                 previous_boxes = boxes
                 if not boxes:
                     findings.append({"code": "html.text.character-missing", **owner})

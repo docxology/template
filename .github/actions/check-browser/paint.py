@@ -8,6 +8,7 @@ import os
 import py_compile
 import shutil
 import time
+from io import BytesIO
 from pathlib import Path
 
 import pytest
@@ -33,6 +34,7 @@ from infrastructure.reporting.native_format_html_glyph_reference import (
     inspect_source_glyph_ink,
     platform_font_request,
 )
+from infrastructure.reporting.native_format_html_shaped_scene import _advance_matches
 from infrastructure.reporting.native_format_html_source_styles import compile_source_html_styles
 from infrastructure.reporting.native_format_html_text_edition import resolve_text_edition
 from infrastructure.reporting.native_format_html_math_paint import stage_equation_assets
@@ -111,6 +113,33 @@ def test_contiguous_ranges_keep_source_words_and_utf16_offsets() -> None:
 
 
 @pytest.mark.timeout(180, method="thread")
+def test_range_endpoint_quantization() -> None:
+    # The E in the gallery shapes to 8.79609375 px, measured by
+    # Chrome at 564/64 on both the original and the independent page.
+    assert _advance_matches(8.8125, 8.79609375, 1)
+    assert not _advance_matches(8.8125 + 1 / 64, 8.79609375, 1)
+    assert not _advance_matches(-8.8125, 8.79609375, 1)
+    assert not _advance_matches(1 / 64, 0, 0)
+    assert not _advance_matches(20 + 4 / 64, 20, 3)
+
+
+def _show_difference(expected: bytes, observed: bytes, box: list[float]) -> None:
+    x, y, width, height = box
+    with Image.open(BytesIO(expected)) as reference, Image.open(BytesIO(observed)) as candidate:
+        left, top = max(int(x) - 2, 0), max(int(y) - 2, 0)
+        right, bottom = min(int(x + width) + 3, reference.width), min(int(y + height) + 3, reference.height)
+        seen = 0
+        for j in range(top, bottom):
+            for i in range(left, right):
+                a, b = reference.getpixel((i, j)), candidate.getpixel((i, j))
+                assert isinstance(a, tuple) and isinstance(b, tuple)
+                if any(abs(u - v) > 2 for u, v in zip(a[:3], b[:3], strict=True)):
+                    print("RGB mismatch", i, j, a, b)
+                    seen += 1
+                    if seen == 3:
+                        return
+
+
 @pytest.mark.parametrize("subject", ["words", "equations", "illustrated", "gallery"])
 def test_signed_native_paint(tmp_path: Path, subject: str) -> None:
     equation = subject == "equations"
@@ -264,11 +293,13 @@ def test_signed_native_paint(tmp_path: Path, subject: str) -> None:
     rejected = inspect_source_glyph_ink(scene, contours, reference, expected, pixels, deadline=deadline)
     assert any(row["code"] == "html.glyph.source-contextual-face" for row in rejected["findings"])
     line["platform_fonts"][0]["glyphCount"] -= 1
-    print("ink", ink["status"], ink["findings"][:4], ink["blockers"][:3])
+    print("ink", ink["status"], ink["findings"][:12], ink["blockers"][:3])
     for failure in ink["findings"][:6]:
         for sample in ink["glyphs"]:
             if sample["source_id"] == failure.get("source_id"):
                 print("delta", sample["source_id"], sample["pixels_over_error_2"], sample["pixels_compared"])
+                glyph = next(g for g in scene["glyphs"] if g["source_id"] == sample["source_id"])
+                _show_difference(expected, pixels, glyph["box"])
                 break
     source.write_text(text.replace("−2", "+2").replace("x=-2", "x=+2").replace("[x]", "[ ]"), encoding="utf-8")
     changed = convert(str(source), *writer)

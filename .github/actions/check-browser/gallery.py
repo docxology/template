@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import shutil
 import time
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +30,7 @@ from infrastructure.reporting.native_format_html_column_allocation import (
 from infrastructure.reporting.native_format_html_glyph_contours import compile_source_character_runs
 from infrastructure.reporting.native_format_html_source_styles import compile_source_html_styles
 from infrastructure.reporting.native_format_html_style_calibration import source_style_markup
+from infrastructure.reporting.native_format_html_local_paint import inspect_local_paint
 from infrastructure.reporting.native_format_html_task_controls import inspect_task_ink, task_placements
 from infrastructure.reporting.native_format_html_text_edition import resolve_text_edition
 from infrastructure.reporting.native_html_section_links import bind_section_links
@@ -148,6 +150,36 @@ def test_fractional_grid_requires_original_width_container_and_every_cell() -> N
         broken = copy.deepcopy(actual)
         mutate(broken)
         assert inspect_column_allocation(plan, broken, deadline=deadline)["status"] == "fail"
+
+
+def test_standalone_note_selector_shares_only_the_return_arrows_ink() -> None:
+    label = "\u21a9\ufe0e"
+    chars: list[dict[str, Any]] = [
+        {"character": c, "offset_utf16": i, "boxes": [[2, 2, 10, 10]]} for i, c in enumerate(label)
+    ]
+    row = {"text": label, "characters": chars, "footnote_id": "fn1"}
+    link = {"text": label, "text_indices": [0]}
+    dom: dict[str, Any] = {
+        "text": [row],
+        "footnotes": [{"id": "fn1", "backlinks": [link]}],
+        "math": [],
+        "math_leaf_census": [],
+    }
+    page = Image.new("RGB", (16, 16), "white")
+    blank, painted = BytesIO(), BytesIO()
+    page.save(blank, "PNG")
+    page.putpixel((5, 6), (0, 0, 0))
+    page.save(painted, "PNG")
+    ink = inspect_local_paint(dom, painted.getvalue(), [0])
+    assert not ink["findings"] and not ink["blockers"]
+    assert inspect_local_paint(dom, blank.getvalue(), [0])["findings"]
+    assert inspect_local_paint({**dom, "footnotes": []}, painted.getvalue(), [0])["blockers"]
+    chars[1]["boxes"] = [[3, 2, 10, 10]]
+    assert inspect_local_paint(dom, painted.getvalue(), [0])["findings"]
+    chars[1]["boxes"] = chars[0]["boxes"]
+    chars[1]["character"] = "x"
+    row["text"] = link["text"] = "\u21a9x"
+    assert inspect_local_paint(dom, painted.getvalue(), [0])["blockers"]
 
 
 def test_tasks_require_visible_label_state_and_original_paint() -> None:

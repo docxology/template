@@ -66,7 +66,7 @@ A **model** is a deliberate simplification. We choose a small number of
 rule for how the state changes. The art is leaving things out: a first model that
 fits on one line teaches more than a faithful one that fills a page.
 
-The variables are what change; the [**parameter**](#gl:parameter)s are what we
+The variables are what change. The [**parameters**](#gl:parameter) are what we
 hold fixed while we reason. In the growth model below, $N$ is the variable, while
 the rate $r$ and the carrying capacity $K$ are parameters. Confusing the two is
 the most common beginner error: if you find yourself "solving for $K$ over time,"

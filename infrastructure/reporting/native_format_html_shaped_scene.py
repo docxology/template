@@ -34,6 +34,14 @@ def _color(value: str | None) -> str:
     return value
 
 
+def _advance_matches(observed: float, predicted: float, glyph_count: int) -> bool:
+    # A DOM Range subtracts two snapped endpoints. Even a single glyph
+    # can differ by a unit at each edge. Keep the existing cumulative
+    # per-glyph bound on longer runs and require exact empty advances.
+    units = max(2, glyph_count) if glyph_count else 0
+    return abs(observed - predicted) <= units / 64
+
+
 def build_source_shaped_scene(
     source: dict[str, Any],
     dom: dict[str, Any],
@@ -47,6 +55,7 @@ def build_source_shaped_scene(
     remaining_seconds(deadline)
     mapping = map_source_character_runs(source, dom)
     profile = source["source_style_profile"]
+    body_color = _color(profile["authored_rules"]["body"].get("background-color"))
     mapped_by_run: dict[str, list[dict[str, Any]]] = {}
     for mapped in mapping["characters"]:
         mapped_by_run.setdefault(mapped["source_run_id"], []).append(mapped)
@@ -138,12 +147,16 @@ def build_source_shaped_scene(
                 or any(not math.isfinite(value) for value in box)
             ):
                 raise ValueError("Source contextual line exceeds its original finite font/geometry bound")
-            background = style["authored_background"]
+            background = _color(style["authored_background"])
+            # Paint the shared paper once. Opaque boxes around each Text
+            # node would clip adjacent subscript and superscript outlines.
+            block = "CodeBlock" in style["original_ancestry"]
+            backing = "transparent" if block or background == body_color else background
             decoration = text_decoration_css(style)
             css = (
                 f"font-family:{alias};font-size:{px}px;font-weight:{style['font_weight']};"
                 f"font-style:{style['font_style']};color:{_color(style['authored_color'])};"
-                f"background:{_color(background)};{decoration}"
+                f"background:{backing};{decoration}"
             )
             # Chrome rounds at Text boundaries. Preserve the actual boundary
             # while deriving all words and styling from Source independently.
@@ -155,7 +168,7 @@ def build_source_shaped_scene(
                 if shaped.get("trailing_context") == " "
                 else None
             )
-            if "CodeBlock" in style["original_ancestry"]:
+            if block:
                 # The source pre has a padded opaque background, including
                 # the margin of the outline comparison. Paint behind all
                 # words so a neighboring box cannot cover existing ink.
@@ -179,9 +192,8 @@ def build_source_shaped_scene(
                     "reference_font_family": alias,
                 }
             )
-            glyphs[-1]["source_background"] = _color(background)
+            glyphs[-1]["source_background"] = background
             lines[-1].append(glyphs[-1])
-    body_color = _color(profile["authored_rules"]["body"].get("background-color"))
     head, equations, plan, missing = equation_scene(source, dom, deadline=deadline)
     tasks = mapping.get("tasks", [])
     blockers.extend(missing)
@@ -304,9 +316,8 @@ def inspect_source_shaped_ink(
                 or native_fonts[0]["glyphCount"] != expected_count
             ):
                 findings.append({"code": "html.glyph.source-contextual-face", "source_id": source["source_id"]})
-            # The browser accumulates quantized glyph positions. Bound each
-            # independent advance by one layout unit, in addition to checking
-            # both observed ranges and every resulting outline below.
+            # Check the independent advance in addition to both observed
+            # ranges and every resulting outline below.
             scale = source["font_px"] / shaped["units_per_em"]
             # The range ends before the shaping-only boundary space. Keep
             # that space in both HarfBuzz and Chrome, including the CDP count.
@@ -323,7 +334,7 @@ def inspect_source_shaped_ink(
             if (
                 any(not math.isfinite(v) for v in (*actual["box"], *actual["baseline"]))
                 or any(abs(a - b) > 1 / 64 for a, b in zip(actual["box"], source["box"], strict=True))
-                or abs(actual["box"][2] - predicted) > len(visible) / 64
+                or not _advance_matches(actual["box"][2], predicted, len(visible))
             ):
                 findings.append(
                     {
