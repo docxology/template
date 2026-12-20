@@ -37,16 +37,18 @@ the [architecture](../architecture.md) and [render sequence](../rendering_pipeli
 Paths in this table are relative to the project root. The canonical default
 configuration is `manuscript/config.yaml`. The standalone export can place
 the authored inputs under `docs/manuscript/`. For commands accepting
-`--config`, select the applicable file when the default does not match the
-checkout layout.
+`--config`, select the applicable file for configuration loading. The
+hydrator separately reads Markdown and curated bibliography from
+`<project-root>/manuscript/`, even with a configuration override. Use the
+canonical source checkout for the hydration and render sequence below.
 
 | Entry point | Inputs and results |
 | --- | --- |
 | [`scripts/run_search_pipeline.py`](../../scripts/run_search_pipeline.py) | Accepts `--config`, `--project-root`, and an optional `--corpus` override. `--no-llm` suppresses synthesis and `--no-cache` bypasses search-cache reads. Writes the search diagnostics, generated corpus and bibliography, reading report, and run summary. |
 | [`scripts/run_deep_search.py`](../../scripts/run_deep_search.py) | Optional multi-keyword producer. Accepts explicit `--enable`, `--keyword`, `--corpus`, `--no-llm`, and `--no-cache` settings. The default configuration leaves deep search disabled. |
-| [`scripts/s_compose_literature_review.py`](../../scripts/s_compose_literature_review.py) | Consume a current deep-search producer receipt and its bound artifacts. The default writes the reserved generated S02 and a composition summary. Direct `--output` chooses an authoring destination. Exit 2 records absent deep output and exit 1 records an invalid available input. |
+| [`scripts/s_compose_literature_review.py`](../../scripts/s_compose_literature_review.py) | Consume a current deep-search producer receipt and its bound artifacts. Use the same `--config` and match the producer's `--enable`, repeatable `--keyword`, and `--no-llm` overrides when used. The default writes the reserved generated S02 and a composition summary. Direct `--output` chooses an authoring destination. Exit 2 records absent deep output and exit 1 records an invalid available input. |
 | [`scripts/y_generate_search_figures.py`](../../scripts/y_generate_search_figures.py) | Read `--results` (default `output/search/results.json`) and write the registered figures to `--figures-dir` or the default figure directory. |
-| [`scripts/z_generate_manuscript_variables.py`](../../scripts/z_generate_manuscript_variables.py) | Read configuration and search diagnostics. Write variables JSON and hydrated inputs under `output/manuscript/`, including the generated bibliography projection. |
+| [`scripts/z_generate_manuscript_variables.py`](../../scripts/z_generate_manuscript_variables.py) | Read configuration and search diagnostics. Write `output/data/manuscript_variables.json` by default or use `--variables-output` to choose its path. Write hydrated inputs and the projected generated bibliography under `output/manuscript/`. |
 | [`scripts/zz_generate_review_report.py`](../../scripts/zz_generate_review_report.py) and [`scripts/zzz_build_dashboard.py`](../../scripts/zzz_build_dashboard.py) | Aggregate local review diagnostics and build a coverage dashboard from the generated corpus. The dashboard accepts `--aggregate` for explicit deep results. See the [artifact conventions](../output_conventions.md). |
 
 Run [Template Stage 03](https://github.com/docxology/template/blob/03f496acac8e12855fb5c5cc675428ff66f8f51a/scripts/pipeline/stage_03_render.py)
