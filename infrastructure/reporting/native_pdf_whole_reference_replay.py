@@ -6,6 +6,7 @@ does not discharge unsupported Source nodes, scientific values or controls.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 import json
 import math
 from pathlib import Path
@@ -25,7 +26,7 @@ from infrastructure.reporting.native_pdf_citation_runtime import (
 )
 from infrastructure.reporting.native_tool_producer import current_native_producer_operation
 from infrastructure.reporting.native_tool_replay import authenticate_original_native_artifact
-from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
 
 def _dependencies(
@@ -75,6 +76,15 @@ def _verify_graphic_inputs(reference: dict[str, Any], cwd: Path, reader: Snapsho
             raise ValueError("whole PDF compiler graphic observations differ from authenticated inputs")
 
 
+def _final_auxiliary(reference: dict[str, Any], reader: SnapshotReader) -> ArtifactSnapshot:
+    """Bind the retained final AUX to this compiler's observation, with or without BibTeX."""
+    final = _file(reference["aux"], reader)
+    diagnostic = reference["dependency_custody"]["diagnostic_outputs"]["aux"]
+    if diagnostic != {"sha256": final.sha256, "bytes": len(final.content)} or type(diagnostic["bytes"]) is not int:
+        raise ValueError("whole PDF final auxiliary differs from the compiler observation")
+    return final
+
+
 def _uncited_auxiliaries(
     reference: dict[str, Any], reader: SnapshotReader, databases: tuple[str, ...]
 ) -> tuple[str, ...]:
@@ -83,10 +93,8 @@ def _uncited_auxiliaries(
     passes = custody.get("uncited_first_pass")
     if not isinstance(passes, dict) or set(passes) != {"discovery", "reference"}:
         raise ValueError("whole PDF omitted its exact citation-free first-pass auxiliary pair")
-    final = _file(reference["aux"], reader)
+    final = _final_auxiliary(reference, reader)
     require_uncited_aux(final.content, databases)
-    if custody["diagnostic_outputs"]["aux"] != {"sha256": final.sha256, "bytes": len(final.content)}:
-        raise ValueError("whole PDF citation-free final auxiliary changed")
     digests = [final.sha256]
     offset = int("math_trace_pdf" in reference)
     for phase, index in (("discovery", 1), ("reference", 6 + offset)):
@@ -159,10 +167,33 @@ def _verify_trace_inputs(
             raise ValueError("math trace position backend changed the recorded shipout")
 
 
-def _verify_source_math_records(reference: dict[str, Any], reader: SnapshotReader, *, deadline: float) -> None:
-    """Rebuild every position and tagged paint from the admitted compiler products."""
+def _verify_math_rows(name: str, retained: object, observed: Sequence[dict[str, Any]]) -> None:
+    """Compare rows in order, preserving JSON types and bounding allocations to one row."""
     from infrastructure.core.pipeline.fingerprints import canonical_digest
 
+    if (
+        not isinstance(retained, list)
+        or len(retained) != len(observed)
+        or any(
+            canonical_digest(actual) != canonical_digest(expected)
+            for actual, expected in zip(retained, observed, strict=True)
+        )
+    ):
+        raise ValueError(f"whole PDF recorded {name} differs from actual source occurrences")
+
+
+def _verify_math_ledger(original: dict[str, Any], current: dict[str, Any]) -> None:
+    """Require fresh shipout coordinates and logical pages for every retained occurrence."""
+    _verify_math_rows("math_bindings", original.get("math_bindings"), current["math_bindings"])
+    # A blocked projection can stop before shipout, leaving both ledgers without positions.
+    if "math_positions" in current:
+        _verify_math_rows("math_positions", original.get("math_positions"), current["math_positions"])
+    elif "math_positions" in original:
+        raise ValueError("whole PDF original has math_positions without a current shipout")
+
+
+def _verify_source_math_records(reference: dict[str, Any], reader: SnapshotReader, *, deadline: float) -> None:
+    """Rebuild every position and tagged paint from the admitted compiler products."""
     from infrastructure.reporting.native_format_pdf_positions import (
         source_math_paint_from_pdf,
         source_math_positions_from_aux,
@@ -178,22 +209,8 @@ def _verify_source_math_records(reference: dict[str, Any], reader: SnapshotReade
     paint = source_math_paint_from_pdf(
         paint_pdf.content, bindings, position_pdf=position_pdf.content if bindings else None, deadline=deadline
     )
-    for name, observed in (
-        ("math_positions", source_math_positions_from_aux(aux, bindings)),
-        ("math_paint", paint),
-    ):
-        # PDF paths and colours include tuples in memory and arrays after transport.
-        # Use the canonical JSON form per row to preserve types and bound allocations.
-        retained = reference.get(name)
-        if (
-            not isinstance(retained, list)
-            or len(retained) != len(observed)
-            or any(
-                canonical_digest(actual) != canonical_digest(expected)
-                for actual, expected in zip(retained, observed, strict=True)
-            )
-        ):
-            raise ValueError(f"whole PDF recorded {name} differs from actual source occurrences")
+    _verify_math_rows("math_positions", reference.get("math_positions"), source_math_positions_from_aux(aux, bindings))
+    _verify_math_rows("math_paint", reference.get("math_paint"), paint)
 
 
 def _compile_tools(
@@ -543,10 +560,10 @@ def replay_whole_pdf_reference(
     if normalized != old_arguments:
         raise ValueError("whole PDF original Source-selected writer argv differs from fresh current Source")
     _tool(old_projection["tool_artifacts"][1], reader, run_id, "pandoc", "source-only-pdf-projection", old_arguments)
+    _verify_math_ledger(original, current)
     if (
         _file(old_projection["source_tex"], reader).content
         != _file(new_projection["source_tex"], current_reader).content
-        or original["math_bindings"] != current["math_bindings"]
         or original["figure_inputs"] != current["figure_inputs"]
         or original["raw_source_obligations"] != current["raw_source_obligations"]
         or original["blockers"] != current["blockers"]
@@ -565,6 +582,8 @@ def replay_whole_pdf_reference(
             (old, original_directory / label, Path(original_binding["path"]).parent / label, reader),
             (fresh, directory / label, directory.relative_to(root) / label, current_reader),
         ):
+            if Path(_final_auxiliary(job, held).relative) != relative / "oracle.aux":
+                raise ValueError("whole PDF final auxiliary belongs to another reference job")
             artifacts = verify_pdf_reference_figures(
                 current["figure_inputs"],
                 job["dependency_custody"],
