@@ -93,6 +93,7 @@ def compile_html_fidelity_source(
             metadata_source,
             source_styles=source_styles,
             edition=edition,
+            html_registry=html_registry,
         ),
         "findings": findings,
         "blockers": blockers,

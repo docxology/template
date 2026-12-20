@@ -13,7 +13,8 @@ from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.reporting.native_format_acceptance_contracts import (
     native_deadline_guard,
 )
-from infrastructure.reporting.release_readiness_snapshot import json_object_from_bytes
+from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, json_object_from_bytes
+from infrastructure.reporting.native_format_html_figure_controls import full_size_control, verify_figure_controls
 from infrastructure.reporting.native_format_html_text_edition import HTMLTextEdition, skip_link_witness
 from infrastructure.reporting.native_format_html_metadata import INDEX_BODY_FIELDS, is_split_html_page
 from infrastructure.reporting.native_format_html_source_metadata import (
@@ -27,6 +28,8 @@ GLYPH_SOURCE_SCHEMA = "template-native-html-source-character-runs-v1"
 FONT_CONTOUR_SCHEMA = "template-native-html-admitted-font-contours-v1"
 GLYPH_STYLE_SCRIPT = r"""
  globalThis.__native_glyph_text_nodes=textNodes;
+ const figureControls=[...document.querySelectorAll("a.figure-full-size-link")];
+ const controlOrder=new Map(figureControls.map((a,i)=>[a,i]));
  for(const [i,n] of textNodes.entries()){
   const p=n.parentElement,s=getComputedStyle(p),ancestors=[];
   for(let a=p;a;a=a.parentElement)ancestors.push(a);
@@ -44,6 +47,16 @@ GLYPH_STYLE_SCRIPT = r"""
   rows[i].glyph_flow=p.closest('nav#TOC')?'contents':p.matches('body > a.skip-link')?'skip-link':
    title?'meta:title':subtitle?'meta:subtitle':author?'meta:author:'+
    ([...document.querySelectorAll('header#title-block-header .author')].indexOf(author)+1):null;
+  if(p.matches('.figure-full-size-label')){
+   const a=p.parentElement,img=a.firstElementChild;
+   rows[i].glyph_flow='figure-control:'+controlOrder.get(a);
+   rows[i].figure_control={href:a.getAttribute('href'),name:a.getAttribute('aria-label'),
+    image:img?.getAttribute('src'),target:a.getAttribute('target'),rel:a.getAttribute('rel'),
+    keyboard:a.tabIndex===0&&!a.closest('[inert],[hidden],[aria-hidden="true" i],[aria-disabled="true" i]'),
+    pair:a.matches('figure a.figure-full-size-link')&&a.childElementCount===2&&img.matches('img')&&
+     p===a.lastElementChild&&p.childNodes.length===1&&p.getAttribute('aria-hidden')==='true'&&
+     a.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})&&s.textDecorationLine==='underline'};
+  }
  }
 """
 
@@ -54,6 +67,7 @@ def compile_source_character_runs(
     *,
     source_styles: dict[str, Any] | None = None,
     edition: HTMLTextEdition | None = None,
+    html_registry: ArtifactSnapshot | None = None,
 ) -> dict[str, Any]:
     """Keep exact visible source codepoints; unknown projections stay obligated.
 
@@ -62,13 +76,16 @@ def compile_source_character_runs(
     other semantic obligations remain owned by the enclosing source reader.
     """
     from infrastructure.reporting.native_format_html_image_alt import figure_caption_image_aliases
+    from infrastructure.reporting.native_html_registry import registered_images
 
     if edition is not None and hashlib.sha256(ast_bytes).hexdigest() != edition.page_sha256:
         raise ValueError("Source glyph projection was not the selected semantic edition")
     aliases = figure_caption_image_aliases(ast_bytes)
+    registered = registered_images(ast_bytes, html_registry) if edition is not None and html_registry else {}
     document = json_object_from_bytes(ast_bytes)
     runs: list[dict[str, Any]] = []
     equations: list[dict[str, Any]] = []
+    controls: list[dict[str, Any]] = []
     blockers: list[str] = []
     notes: list[tuple[Any, str]] = []
     styles: dict[tuple[str, ...], dict[str, Any]] = {}
@@ -155,7 +172,16 @@ def compile_source_character_runs(
                     blockers.append(
                         f"{path}: MathJax shaping/contours require an independent source math glyph reference"
                     )
-            elif tag == "Image" and path in aliases:
+            elif tag == "Image" and (path in aliases or path in registered):
+                if edition is not None:
+                    control = full_size_control(content, registered.get(path))
+                    add(
+                        "Open full-size figure",
+                        path + "/full-size",
+                        f"figure-control:{len(controls)}",
+                        ["FigureControl"],
+                    )
+                    controls.append(control)
                 return  # Exact alternative attribute; visible caption has its own traversal.
             elif tag == "Image":
                 blockers.append(
@@ -322,6 +348,7 @@ def compile_source_character_runs(
     if edition is not None:
         result["edition"] = edition.describe()
         result["equations"] = equations
+        result["figure_controls"] = controls
     if source_styles is not None:
         result["source_style_profile"] = source_styles
         result["blockers"].extend(source_styles["blockers"])
@@ -335,6 +362,8 @@ def map_source_character_runs(source: dict[str, Any], dom: dict[str, Any]) -> di
     ):
         raise ValueError("source glyph character occurrence contract changed")
     navigation = skip_link_witness(dom) if "edition" in source else None
+    if "edition" in source:
+        verify_figure_controls(source.get("figure_controls", []), dom)
     streams: dict[str, list[dict[str, Any]]] = {}
     note_ids = {note["id"]: "note:" + str(index + 1) for index, note in enumerate(dom.get("footnotes", []))}
     for index, row in enumerate(dom["text"]):

@@ -32,6 +32,7 @@ def compile_source_html_styles(stylesheet: bytes, config: bytes) -> dict[str, An
         "th",
         "pre",
         ".figure-caption",
+        ".figure-full-size-label",
     ):
         match = re.search(r"(?:^|\})\s*" + re.escape(selector) + r"\s*\{([^{}]*)\}", css)
         if match is None:
@@ -43,7 +44,7 @@ def compile_source_html_styles(stylesheet: bytes, config: bytes) -> dict[str, An
             key, value = declaration.split(":", 1)
             rules[selector][key.strip()] = value.strip()
     families = {}
-    for role, selector in (("body", "body"), ("code", "code")):
+    for role, selector in (("body", "body"), ("code", "code"), ("figure-control", ".figure-full-size-label")):
         family = rules[selector].get("font-family")
         if not family:
             raise ValueError("Source HTML authored family is missing")
@@ -111,6 +112,17 @@ def expected_source_text_style(profile: dict[str, Any], ancestry: list[str]) -> 
             "original Source inline presentation requires its exact projection: " + ",".join(sorted(unsupported))
         )
     role = "code" if code else "body"
+    if ancestry == ["FigureControl"]:
+        role = "figure-control"
+        label = rules[".figure-full-size-label"]
+        color = label["color"]
+        weight = int(label["font-weight"])
+        if (
+            weight != 700
+            or label.get("text-decoration") != "underline"
+            or label.get("text-underline-offset") != "0.14em"
+        ):
+            raise ValueError("Figure control needs its authored weight and underline")
     family = profile["families"][role][0]
     bases = {
         "Liberation Serif": "LiberationSerif",
