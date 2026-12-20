@@ -609,8 +609,20 @@ def native_producer_operation(
         _CURRENT.reset(token)
 
 
-def validate_live_native_tool(binding: object, raw: dict[str, Any], reader: SnapshotReader, *, run_id: str) -> None:
+def validate_live_native_tools(
+    events: tuple[tuple[object, dict[str, Any]], ...], reader: SnapshotReader, *, run_id: str
+) -> None:
+    """Join supplied records to the same live owner in one synchronous read."""
     operation = reader.native_producer_operation
     if not isinstance(operation, NativeProducerOperation):
         raise ValueError("native producer validation requires its actual live Source owner")
-    operation.validate_tool(binding, raw, reader, run_id=run_id)
+    with operation._verification_guard(reader, run_id=run_id, deadline=operation.deadline):
+        for binding, raw in events:
+            remaining(operation.deadline)
+            operation._validate_tool_data(binding, raw, reader, run_id=run_id)
+    if reader.native_producer_operation is not operation:
+        raise ValueError("native producer validation lost its actual live Source owner")
+
+
+def validate_live_native_tool(binding: object, raw: dict[str, Any], reader: SnapshotReader, *, run_id: str) -> None:
+    validate_live_native_tools(((binding, raw),), reader, run_id=run_id)

@@ -670,7 +670,8 @@ with native_producer_operation(source, run_id=run_id, deadline=deadline) as owne
     assert baseline["original_exit_code"] == observed["original_exit_code"] == 0
     pair = qualification["baseline_tool"], qualification["observed_tool"]
     admitted = owner.validate_retained_tools(reader, run_id=run_id, deadline=deadline)
-    assert admitted[-2:] == pair
+    compilation = reader.read(qualification["compiler"]["path"]).json_object()
+    assert admitted == (compilation["compiler_header_selection"], compilation["compiler"], *pair)
     assert owner.validate_retained_tools(reader, run_id=run_id, deadline=deadline, bindings=pair) == pair
     for altered in ((pair[0], pair[0]), (pair[0], dict(pair[1], sha256="0" * 64))):
         with raises(ValueError):
