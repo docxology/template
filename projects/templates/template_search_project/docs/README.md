@@ -8,6 +8,7 @@ Human-facing notes and AI-agent rulebook for this exemplar. For shared literatur
 |---|---|
 | [agent_instructions.md](agent_instructions.md) | First read for AI agents — 7 hard rules + verification checklist |
 | [architecture.md](architecture.md) | Understanding module boundaries and the data-flow graph |
+| [API and command interfaces](api/README.md) | Python imports, local commands, artifacts, and render entry points |
 | [testing_philosophy.md](testing_philosophy.md) | Writing or modifying any test (zero-mock + LLM-as-callable) |
 | [rendering_pipeline.md](rendering_pipeline.md) | Editing manuscript or output paths; the 5-phase flow |
 | [style_guide.md](style_guide.md) | Editing `src/`, `tests/`, or `scripts/` (7 style rules) |
