@@ -81,11 +81,11 @@ def observe_admitted_manuscript_projection(
     run_id: str,
     source_reference: PublicReference | None,
     verify_source_correspondence: SourceCorrespondence | None,
+    source_reference_numbers: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Reach the all-page source/marked Beamer adapter under current custody.
 
-    Foreign whole-manuscript references have no supplied number authority here;
-    the existing producer must continue to diagnose those unresolved inputs.
+    Whole-manuscript references come from the checked, source-only PDF.
     Reveal HTML retains its separate browser path and unsupported obligations.
     """
     from infrastructure.reporting.native_slide_observer import observe_manuscript_projection
@@ -94,7 +94,16 @@ def observe_admitted_manuscript_projection(
         raise ValueError("source-aware manuscript adapter requires its exact native PDF identity")
     _admit(root, reader, source_reference, verify_source_correspondence, deadline)
     result = observe_manuscript_projection(
-        root, leaf, scope, artifact, snapshot, reader, env=env, deadline=deadline, run_id=run_id
+        root,
+        leaf,
+        scope,
+        artifact,
+        snapshot,
+        reader,
+        env=env,
+        deadline=deadline,
+        run_id=run_id,
+        source_reference_numbers=source_reference_numbers,
     )
     _close(root, reader, source_reference, verify_source_correspondence, deadline)
     return result

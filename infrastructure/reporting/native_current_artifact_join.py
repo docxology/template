@@ -238,6 +238,7 @@ def observe_current_native_artifact_join(
                 != [asdict(artifact) for artifact in contract]
             ):
                 raise ValueError("Current complete Source artifact roster differs from the held Original")
+            slide_numbers: dict[str, str] = {}
             for ordinal, (artifact, old) in enumerate(zip(contract, old_rows, strict=True)):
                 remaining(deadline)
                 old_snapshot = original_reader.read(artifact.path)
@@ -285,6 +286,7 @@ def observe_current_native_artifact_join(
                     source_reference=current_source.reference,
                     verify_source_correspondence=current_source.verify_correspondence,
                     office_mermaid_admission=admission,
+                    source_reference_numbers=slide_numbers,
                     epubcheck_jar=tools["epubcheck_jar"],
                     java_executable=tools["java_executable"],
                     frozen_epub_engine=tools["frozen_epub_engine"],
@@ -308,6 +310,16 @@ def observe_current_native_artifact_join(
                         deadline=deadline,
                     )
                     predicates = observed["current_whole_pdf"]["source_predicates"]
+                    if any(item.id.endswith(":slides") for item in contract):
+                        from infrastructure.reporting.native_slide_tex_source import reference_slide_numbers
+
+                        slide_numbers = reference_slide_numbers(
+                            observed["current_whole_pdf"]["reference"],
+                            current_reader,
+                            scope=scope,
+                            run_id=owner.run_id,
+                            deadline=deadline,
+                        )
                     if predicates is not None and predicates["findings"]:
                         raise ValueError(
                             f"fresh Current Source reference disagrees with {artifact.id}: {predicates['findings']}"

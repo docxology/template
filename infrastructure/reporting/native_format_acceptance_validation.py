@@ -397,6 +397,9 @@ def _validate_native_conformance(
         whole_pdf = (cohort, controls)
     elif raw["whole_pdf_cohort"] is not None or raw["whole_pdf_source_controls"] is not None:
         raise ValueError("non-PDF native contract contains unadmitted whole PDF observations")
+    from infrastructure.reporting.native_slide_tex_source import cohort_slide_numbers
+
+    numbers = cohort_slide_numbers(whole_pdf, reader, scope=requirement.scope, run_id=nonce, deadline=deadline)
     checked_observers: list[dict[str, Any]] = []
     for ordinal, (row, obligation) in enumerate(zip(rows, contract, strict=True)):
         if not isinstance(row, dict) or any(
@@ -454,6 +457,7 @@ def _validate_native_conformance(
             source_reference=operation.source.reference,
             verify_source_correspondence=operation.source.verify_correspondence,
             office_mermaid_runtime=office_context.runtime_for(observer, reader, ordinal=ordinal, run_id=nonce),
+            source_reference_numbers=numbers,
             original_worker_pid=raw["pid"],
             original_worker_platform=raw["host_before"]["system"],
         )

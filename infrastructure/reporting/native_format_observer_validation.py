@@ -39,6 +39,7 @@ def replay_native_observer(
     source_reference: PublicReference | None = None,
     verify_source_correspondence: SourceCorrespondence | None = None,
     office_mermaid_runtime: OfficeMermaidReaderRuntime | None = None,
+    source_reference_numbers: dict[str, str] | None = None,
     original_worker_pid: int | None = None,
     original_worker_platform: str | None = None,
 ) -> dict[str, Any]:
@@ -106,6 +107,7 @@ def replay_native_observer(
             env=env,
             source_reference=source_reference,
             verify_source_correspondence=verify_source_correspondence,
+            source_reference_numbers=source_reference_numbers,
         )
         observations = [result["observation"]]
         if "companion" in result:

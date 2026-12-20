@@ -182,6 +182,8 @@ def observe_manuscript_slide_source(
 
     if keys(original_contract) != keys(contract):
         raise ValueError("slide citeproc changed or omitted an original source citation identity")
+    if any("independent source reference display required" not in item for item in original_contract.blockers):
+        raise ValueError("slide source contains unadmitted forms before citation resolution")
     ast_path = directory / "resolved-source.ast.json"
     original_path = directory / "original-source.ast.json"
     atomic_write_bytes_confined(root, ast_path, ast, mode=0o600)
@@ -261,22 +263,12 @@ def compile_beamer_source_reference(
             "source_ast_sha256": hashlib.sha256(ast).hexdigest(),
             "composed_ast_sha256": hashlib.sha256(original).hexdigest(),
         }
-    marked, bindings = instrument_slide_source(original, contract, target="beamer")
     references = {}
-    depths: list[int] = []
+    from infrastructure.reporting.native_slide_tex_source import source_slide_level
 
-    def walk(value: Any) -> None:
-        if isinstance(value, dict):
-            if value.get("t") == "Header":
-                depths.append(int(value["c"][0]))
-            for child in value.values():
-                walk(child)
-        elif isinstance(value, list):
-            for child in value:
-                walk(child)
-
-    walk(json.loads(original))
-    level = 2 if plan.profile == "accessible" else min(4, max(depths, default=2))
+    level = source_slide_level(plan.source[1], plan.profile)
+    baseline = None
+    bindings: tuple[dict[str, Any], ...] = ()
     dependencies_before = None
     displays = dict(reference_displays or {})
     from infrastructure.reporting.native_slide_tex_source import archive_source_section_labels
@@ -298,7 +290,11 @@ def compile_beamer_source_reference(
         runtime = CitationRuntime(root, directory / label, env=env, deadline=deadline, run_id=run_id)
         from infrastructure.reporting.native_slide_tex_runtime import prepare_source_beamer_writer
 
-        prepared = prepare_source_beamer_writer(runtime, plan, config, document, level, source_reference_numbers)
+        prepared = prepare_source_beamer_writer(
+            runtime, plan, config, document, level, source_reference_numbers, baseline=baseline, bindings=bindings
+        )
+        if label == "source":
+            baseline = prepared["unpaged"]
         input_ast, tex_path, original_writer = (prepared[k] for k in ("ast", "tex", "writer_tex"))
         from infrastructure.reporting.native_slide_tex_runtime import compile_source_slide_tex
         from infrastructure.reporting.native_slide_tex_source import source_slide_reference_displays

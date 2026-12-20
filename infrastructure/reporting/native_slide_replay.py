@@ -62,7 +62,9 @@ def replay_manuscript_slide_reference(
             run_id=run_id,
             reference_displays=reference_displays,
         )
-    for field in ("contract", "original_contract", "reference_displays"):
+    if source.get("parsed_contract") != independent.get("contract"):
+        raise ValueError("portable slide citeproc source contract differs")
+    for field in ("original_contract", "reference_displays"):
         if source.get(field) != independent.get(field):
             raise ValueError("portable slide original/resolved source semantics differ")
     for binding in source["tool_artifacts"]:
@@ -74,6 +76,9 @@ def replay_manuscript_slide_reference(
         or independent["original_ast"]["sha256"] != source["original_ast"]["sha256"]
     ):
         raise ValueError("portable original/resolved native source parse bytes differ")
+    from infrastructure.reporting.native_slide_assets import archive_slide_document
+
+    ast = archive_slide_document(plan, ast)
     reference = raw["reference"]
     if reference.get("source_reference_numbers") != (source_reference_numbers or {}):
         raise ValueError("portable slide whole-source numeric reference admission differs")
@@ -108,6 +113,7 @@ def replay_manuscript_slide_reference(
     from infrastructure.reporting.native_slide_tex_source import (
         archive_source_section_labels,
         source_slide_reference_displays,
+        source_writer_document,
     )
 
     archive_labels = archive_source_section_labels(ast) if plan.profile == "archive" else ()
@@ -137,13 +143,15 @@ def replay_manuscript_slide_reference(
         reference_displays=displays,
     )
     marked, bindings = instrument_slide_source(ast, contract, target="beamer")
+    if source.get("contract") != contract.record():
+        raise ValueError("portable slide resolved source contract differs")
     if reference.get("contract") != contract.record() or reference.get("bindings") != json.loads(
         json.dumps(list(bindings))
     ):
         raise ValueError("portable complete native source reference contract/markers differ")
     for label, expected_ast in (("source", ast), ("marked", marked)):
         recorded = reference["references"][label]
-        if read_artifact(recorded["ast"]) != expected_ast:
+        if read_artifact(recorded["ast"]) != source_writer_document(expected_ast):
             raise ValueError("portable native reference compiled a different source AST")
         for binding in recorded["tool_artifacts"]:
             validate_original_tool(json.loads(read_artifact(binding)))
@@ -161,6 +169,7 @@ def replay_manuscript_slide_reference(
         plan,
         ast,
         marked,
+        bindings,
         reference,
         read_artifact,
         env=env,
@@ -208,6 +217,7 @@ def _reconstruct_writer(
     plan: Any,
     ast: bytes,
     marked: bytes,
+    bindings: tuple[dict[str, Any], ...],
     reference: dict[str, Any],
     read_artifact: Callable[[dict[str, str]], bytes],
     *,
@@ -223,20 +233,10 @@ def _reconstruct_writer(
     from infrastructure.reporting.native_slide_tex_runtime import prepare_source_beamer_writer
 
     config = RenderingConfig.from_project_config(yaml.safe_load(plan.config[1]), env={})
-    depths = []
+    from infrastructure.reporting.native_slide_tex_source import source_slide_level
 
-    def walk(value: Any) -> None:
-        if isinstance(value, dict):
-            if value.get("t") == "Header":
-                depths.append(int(value["c"][0]))
-            for child in value.values():
-                walk(child)
-        elif isinstance(value, list):
-            for child in value:
-                walk(child)
-
-    walk(json.loads(ast))
-    level = 2 if plan.profile == "accessible" else min(4, max(depths, default=2))
+    level = source_slide_level(plan.source[1], plan.profile)
+    baseline = None
     if reference.get("slide_level") != level:
         raise ValueError("portable writer used a different original source heading level")
     current_roots = (plan.manuscript_directory, plan.figures_directory)
@@ -253,7 +253,11 @@ def _reconstruct_writer(
     with tempfile.TemporaryDirectory(prefix="native-slide-writer-replay-", dir=root / "output/readiness") as private:
         for label, document in (("source", ast), ("marked", marked)):
             runtime = CitationRuntime(root, Path(private) / label, env=env, deadline=deadline, run_id=run_id)
-            prepared = prepare_source_beamer_writer(runtime, plan, config, document, level, source_reference_numbers)
+            prepared = prepare_source_beamer_writer(
+                runtime, plan, config, document, level, source_reference_numbers, baseline=baseline, bindings=bindings
+            )
+            if label == "source":
+                baseline = prepared["unpaged"]
             recorded = reference["references"][label]
             old_roots = tuple(Path(item["absolute"]) for item in original_roots)
             for field in ("writer_tex", "tex"):

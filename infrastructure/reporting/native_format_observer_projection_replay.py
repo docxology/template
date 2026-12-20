@@ -83,6 +83,7 @@ def replay_projection_observer(
     env: dict[str, str],
     source_reference: PublicReference | None = None,
     verify_source_correspondence: SourceCorrespondence | None = None,
+    source_reference_numbers: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     from infrastructure.reporting.native_format_acceptance_evidence import _file, _raster
     from infrastructure.reporting.native_format_observer_validation import replay_office_conversion
@@ -111,6 +112,7 @@ def replay_projection_observer(
                 env=env,
                 source_reference=source_reference,
                 verify_source_correspondence=verify_source_correspondence,
+                source_reference_numbers=source_reference_numbers,
             )
         except ProjectionSourceUnsupported as error:
             expected = {"status": "blocked", "findings": [], "blockers": [str(error)]}

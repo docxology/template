@@ -21,14 +21,17 @@ def prepare_source_beamer_writer(
     document: bytes,
     level: int,
     numbers: dict[str, str] | None,
+    *,
+    baseline: str | None = None,
+    bindings: tuple[dict[str, Any], ...] = (),
 ) -> dict[str, Any]:
     """Use only the selected SDK writer and declared source DATA consumers."""
     from infrastructure.core.files.secure_write import atomic_write_bytes_confined
     from infrastructure.rendering._slides_beamer import beamer_command, transform_beamer_latex
     from infrastructure.rendering._slides_tex_figures import fix_slides_figure_paths
-    from infrastructure.reporting.native_slide_tex_source import resolve_source_slide_references
+    from infrastructure.reporting.native_slide_tex_source import resolve_source_slide_references, source_writer_document
 
-    ast = runtime.freeze("source.json", document)
+    ast = runtime.freeze("source.json", source_writer_document(document))
     tex = runtime.directory / "oracle.tex"
     command = beamer_command(
         config,
@@ -42,6 +45,8 @@ def prepare_source_beamer_writer(
     command = [part for part in command if part != "--citeproc"]
     if plan.profile == "archive":
         command.extend(["--from", "json"])
+        if baseline is not None:
+            command.append("--variable=template-native-markers:mcid")
     dependencies = tuple(
         Path(command[i + 1]) for i, value in enumerate(command[:-1]) if value in {"--filter", "--lua-filter", "-H"}
     )
@@ -58,12 +63,30 @@ def prepare_source_beamer_writer(
         if not runtime.tool("kpsewhich", ["seqsplit.sty"], "source-seqsplit")["stdout"].strip():
             raise ValueError("accessible slide source requires actual seqsplit capability")
 
-    content = transform_beamer_latex(content, config, require_seqsplit=seqsplit)
+    unpaged = transform_beamer_latex(content, config, require_seqsplit=seqsplit, paginate=False)
+    content = unpaged
+    if plan.profile == "archive":
+        from infrastructure.rendering._slides_framebreaks import split_long_slide_frames
+        from infrastructure.reporting.native_slide_layout import align_archive_markers
+
+        if baseline is None:
+            if r"\special{pdf:code" in unpaged:
+                raise ValueError("archive source already contains PDF evidence commands")
+            content = split_long_slide_frames(unpaged)[0]
+        else:
+            content = align_archive_markers(baseline, unpaged, bindings)
     if "^^" in content or re.search(r"\\(?:write18|openin|openout|catcode)\b", content):
         raise ValueError("source Beamer reference contains unadmitted expansion or lexical translation")
     atomic_write_bytes_confined(runtime.root, tex, content.encode(), mode=0o600)
     runtime.unchanged()
-    return {"ast": ast, "tex": tex, "writer_tex": writer, "dependencies_before": before, "dependencies_after": after}
+    return {
+        "ast": ast,
+        "tex": tex,
+        "writer_tex": writer,
+        "unpaged": unpaged,
+        "dependencies_before": before,
+        "dependencies_after": after,
+    }
 
 
 def compile_source_slide_tex(runtime: CitationRuntime, tex: Path) -> dict[str, Any]:
