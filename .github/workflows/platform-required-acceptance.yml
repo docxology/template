@@ -37,8 +37,17 @@ env:
 jobs:
   browser-diagnostic:
     if: inputs.profile == 'full' && inputs.diagnostic == 'browser'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    name: ${{ matrix.job }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            job: browser-diagnostic
+          - runner: macos-latest
+            job: browser-diagnostic-macos
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -47,7 +56,13 @@ jobs:
       - uses: ./.github/actions/setup-python-env
       - uses: ./.github/actions/setup-docs-lint
       - uses: ./.github/actions/check-browser
+      - name: Prepare pinned macOS converters for the browser fixtures
+        if: runner.os == 'macOS'
+        uses: ./.github/actions/setup-acceptance-documents
+        with:
+          mode: converter
       - name: Prepare pinned Pandoc for the browser fixtures
+        if: runner.os == 'Linux'
         run: |
           set -euo pipefail
           directory=$(mktemp -d "$RUNNER_TEMP/pandoc.XXXXXX")
@@ -61,22 +76,33 @@ jobs:
           chmod 0755 "$directory/pandoc"
           "$directory/pandoc" --version
           printf '%s\n' "$directory" >> "$GITHUB_PATH"
-      - name: Check native text and paint on the installed browser
+      - name: Prepare the locked browser and math fixtures
         run: |
           uv sync --locked --group dev --group installed-build --group rendering
+          .venv/bin/python -B -m infrastructure.reporting.native_dependency_preparation --repo-root .
+      - name: Check native text and paint on the installed browser
+        run: |
           .venv/bin/python -B -m pytest --no-cov -q --tb=short --durations=5 -rs \
             tests/infra_tests/reporting/test_native_html_paint.py \
-            tests/infra_tests/reporting/test_native_browser_oracles.py
+            tests/infra_tests/reporting/test_native_browser_oracles.py \
+            tests/infra_tests/reporting/test_native_browser_semantics.py
+      # The fast Linux diagnostic has Pandoc alone. Its full crossref suite
+      # runs in the converter job in CI and in the complete Root observation.
+      - name: Verify native structure and cross-references with both macOS converters
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
+        run: |
+          pandoc-crossref --version
+          .venv/bin/python -B -m pytest --no-cov -q --tb=short --durations=5 -rs \
+            tests/infra_tests/reporting/test_native_browser_scientific_structure.py
       - name: Compare signed text with the separately shaped reference
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: |
           set -euo pipefail
-          .venv/bin/python -B -m infrastructure.reporting.native_dependency_preparation --repo-root .
           .venv/bin/python -B -m pytest --no-cov -q -s --tb=short \
             .github/actions/check-browser/paint.py .github/actions/check-browser/responsive.py \
             .github/actions/check-browser/gallery.py
       - name: Check the four live Mermaid writers and reject altered images
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: |
           .venv/bin/python -B -m pytest --no-cov -q -rs --tb=short --durations=5 --timeout=240 \
             .github/actions/check-browser/mermaid.py .github/actions/check-browser/placement.py \

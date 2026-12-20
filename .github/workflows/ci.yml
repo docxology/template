@@ -265,6 +265,9 @@ jobs:
       - name: Select the installed browser for the selected native consumer
         if: matrix.browser
         uses: ./.github/actions/check-browser
+      - name: Prepare the source-locked math archives for native browser semantics
+        if: matrix.module == 'tests/infra_tests/reporting/test_native_browser_semantics.py'
+        run: .venv/bin/python -B -m infrastructure.reporting.native_dependency_preparation --repo-root .
       - name: Prepare locked dependencies for the offline installed loader fixture
         if: matrix.module == 'tests/infra_tests/reporting/test_native_original_launch_correctness.py'
         timeout-minutes: 10
