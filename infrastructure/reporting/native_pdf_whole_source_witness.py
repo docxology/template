@@ -17,6 +17,7 @@ from infrastructure.reporting.native_format_scientific_pdf_observer import compi
 from infrastructure.reporting.native_pdf_whole_controls import compile_whole_pdf_control_requirements
 from infrastructure.reporting.native_pdf_crossref_roles import whole_crossref_labels
 from infrastructure.reporting.native_pdf_glossary_links import whole_glossary_inputs
+from infrastructure.reporting.native_pdf_reference_cover import select_pdf_cover
 from infrastructure.reporting.native_pdf_whole_diagnostics import hydration_residuals
 from infrastructure.reporting.native_projection_contracts import ProjectionSourceUnsupported
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
@@ -36,7 +37,7 @@ def observe_whole_pdf_source_predicates(
     *,
     reference_pdf: bytes,
     reference_rasters: tuple[bytes, ...],
-    whole_reference: dict[str, Any] | None = None,
+    whole_reference: dict[str, Any],
     deadline: float,
 ) -> dict[str, Any]:
     """Apply complete Source predicates plus every-page glyph/vector/pixel parity.
@@ -58,6 +59,12 @@ def observe_whole_pdf_source_predicates(
         crossref_labels=whole_crossref_labels(whole_reference, citation, reader, deadline=deadline),
         glossary_inputs=whole_glossary_inputs(whole_reference, ast, reader, deadline=deadline),
     )
+    # The title writer injects this operand outside the Pandoc image roster.
+    # Reselect it from this reader's own configuration and file bytes.
+    cover = select_pdf_cover(scope, inputs, reader)
+    projection = whole_reference["projection"]
+    if projection["source_scope"] != scope or projection["cover_input"] != cover:
+        raise ValueError("whole PDF title artwork differs from the selected Source cover")
     asset_blockers = []
     try:
         assets = compile_scientific_pdf_assets(root, scope, inputs, plan, reader, deadline=deadline)
@@ -86,9 +93,10 @@ def observe_whole_pdf_source_predicates(
         *(row["identity"] + ": " + row["unsupported"] for row in controls["controls"] if row["unsupported"]),
     ]
     return {
-        "schema_version": "template-native-whole-pdf-source-predicates-v3",
+        "schema_version": "template-native-whole-pdf-source-predicates-v4",
         "source_plan": plan.to_dict(),
         "assets": assets,
+        "cover": {key: cover[key] for key in ("path", "sha256")} if cover is not None else None,
         "witness": witness,
         "control_requirements": controls,
         "blockers": blockers,
