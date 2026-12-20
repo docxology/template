@@ -16,8 +16,18 @@ from PIL import Image
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.reporting.native_format_acceptance_contracts import NativeArtifact
+from infrastructure.reporting.native_analysis_boundary_replay import _completed_output_paths
 from infrastructure.reporting.native_code_native_locations import _held, _selected
-from infrastructure.reporting.native_execution_lineage import HYDRATION_STAGE, _origin, completed_origins
+from infrastructure.reporting.native_execution_lineage import (
+    HYDRATION_STAGE,
+    _entropy_check,
+    _prose_check,
+    _template_check,
+    _origin,
+    completed_origins,
+    require_completed_selection,
+    web_figure_origins,
+)
 from infrastructure.reporting.native_hydration_lineage import project_tokens
 from infrastructure.reporting.native_oracle_phase import _html_execution_edges
 from infrastructure.reporting.native_oracle_selected_lineage import (
@@ -67,9 +77,8 @@ def _stage(key: str, before: list[dict[str, Any]], after: list[dict[str, Any]]) 
     }
 
 
-def _metric(tmp_path: Path) -> tuple[dict[str, Any], dict[str, Any]]:
+def _metric(tmp_path: Path, name: str = "output/data/metrics.json") -> tuple[dict[str, Any], dict[str, Any]]:
     content = b'{"run":{"count":42}}\n'
-    name = "output/data/metrics.json"
     retained = "output/.pipeline/analysis-data/run/blobs/" + hashlib.sha256(content).hexdigest()
     for path in (name, retained):
         _write(tmp_path, f"{PROJECT}/{path}", content)
@@ -88,6 +97,7 @@ def test_completed_output_requires_original_bytes_and_excludes_reusable_input(tm
     actual, metric = _metric(tmp_path)
     assert completed_origins([_stage(STAGE, [metric], [metric])], SCOPE) == ({}, False)
     stages = [_stage(STAGE, [], [metric]), _stage(HYDRATION_STAGE, [metric], [metric])]
+    _register(stages[0], metric, [])
     origins, bridge = completed_origins(stages, SCOPE)
     assert bridge
     assert _origin(actual, Path(PROJECT), origins, SnapshotReader(tmp_path))["producer_stage"] == STAGE
@@ -131,18 +141,37 @@ def test_bridge_permits_only_source_declared_mutable_metadata(tmp_path: Path) ->
 
 
 def test_figure_origin_is_required_even_after_native_qualification(tmp_path: Path) -> None:
-    name = PROJECT + "/output/figures/chart.png"
-    _write(tmp_path, name, b"held scientific input")
-    image = binding(SnapshotReader(tmp_path).read(name))
+    image, row = _metric(tmp_path, "output/figures/chart.png")
+    name = image["path"]
+    stage = _stage(STAGE, [], [row])
+    _register(stage, row, [])
+    latest, _ = completed_origins([stage], SCOPE)
+    held = _origin(image, Path(PROJECT), latest, SnapshotReader(tmp_path))
     role = {"producer_stage": STAGE, "body": image}
     asset = {"path": name, "sha256": image["sha256"]}
     observer = {"office_complete_source": {"reference": {"figures": [{"source": asset}], "cover": None}}}
     facts = {
         "scope": SCOPE,
         "generated_figure_roles": [role],
-        "execution_lineage": {"generated": [role], "transmission": None, "inline_figures": []},
+        "execution_lineage": {
+            "generated": [{**role, "original_retained": row["retained"]}],
+            "transmission": None,
+            "inline_figures": [],
+        },
     }
     assert selected_asset_lineage_residuals(facts, "manuscript:docx", observer)
+    assert selected_asset_lineage_residuals(facts, "manuscript:docx", observer, native_qualified=True)
+    facts["execution_lineage"]["observed_figures"] = [
+        {
+            **role,
+            "completed_write": {
+                "ordinal": 1,
+                "producer": {"source": PROJECT + "/src/plot.py", "function": "draw", "line": 4},
+            },
+        }
+    ]
+    assert selected_asset_lineage_residuals(facts, "manuscript:docx", observer, native_qualified=True)
+    facts["execution_lineage"]["observed_figures"] = [held]
     assert not selected_asset_lineage_residuals(facts, "manuscript:docx", observer, native_qualified=True)
     facts["execution_lineage"]["generated"] = []
     assert selected_asset_lineage_residuals(facts, "manuscript:docx", observer, native_qualified=True)
@@ -404,3 +433,290 @@ def test_newspaper_edition_uses_page_and_graphic_order(tmp_path: Path) -> None:
     _write(tmp_path, f"{project}/content/pages/second.yaml", b"ads: [{graphic: ../foreign.png}]")
     with pytest.raises(ValueError, match="unsupported source resource"):
         projected_assets(scope, artifact, observer, SnapshotReader(tmp_path))
+
+
+@pytest.mark.parametrize("key", ["missing", "run_count"])
+@pytest.mark.parametrize("braced", [True, False])
+def test_template_absent_dollar_metric_is_never_resolved(key: str, braced: bool) -> None:
+    token = "$" + ("{" + key + "}" if braced else key)
+    with pytest.raises(ValueError, match="unresolved"):
+        reconstruct_project_authored_hydration(SCOPE, token.encode(), {"run": {"other": 7}})
+
+
+def test_escaped_dollar_preserves_literal_even_when_followed_by_a_metric_name() -> None:
+    result = reconstruct_project_authored_hydration(SCOPE, b"$$missing $${unknown} $run_count", {"run": {"count": -7}})
+    assert result is not None and result[0] == b"$missing ${unknown} -7"
+
+
+def _web_mermaid_scope(root: Path) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]]]:
+    from infrastructure.rendering._pdf_mermaid import _MERMAID_BLOCK_RE, _normalise_mermaid_source, _source_hash
+
+    def save(path: str, data: bytes) -> dict[str, str]:
+        label = f"{PROJECT}/output/{path}"
+        _write(root, label, data)
+        return {"path": label, "sha256": hashlib.sha256(data).hexdigest()}
+
+    content = "Introduction.\n\n" + "\n\n".join(
+        f"```mermaid\nflowchart TD\n  A --> {letter}\n```" for letter in ("B", "C")
+    )
+    canonical = save("web/canonical.md", content.encode())
+    hydration = {"scope": SCOPE, "source_binding": ["sha", "identity"]}
+    rows = []
+    commands = []
+    for ordinal, match in enumerate(_MERMAID_BLOCK_RE.finditer(content), 1):
+        raw = match.group("source")
+        normalized = _normalise_mermaid_source(raw.strip())
+        name = f"inline_mermaid_{ordinal:04d}_{_source_hash(normalized)}.png"
+        path = f"figures/mermaid_inline/web/{name}"
+        png = b"\x89PNG\r\n\x1a\n" + bytes([ordinal])
+        rows.append(
+            {
+                "ordinal": ordinal,
+                "range": list(match.span()),
+                "source_sha256": hashlib.sha256(match.group().encode()).hexdigest(),
+                "raw_dsl_sha256": hashlib.sha256(raw.removesuffix("\n").encode()).hexdigest(),
+                "normalized_dsl_sha256": hashlib.sha256(normalized.encode()).hexdigest(),
+                "raster_uri": "../" + path,
+                "png": save(path, png),
+            }
+        )
+        tool = {
+            "run_id": "actual",
+            "command": ["mmdc", name],
+            "original_exit_code": 0,
+            "exit_code": 0,
+            "timed_out": False,
+            "custody_refused": False,
+        }
+        commands.append(
+            {
+                **hydration,
+                "role": "inline",
+                "consumer": "web",
+                "command": tool["command"],
+                "run_id": "actual",
+                "output_before": None,
+                "output_label": str(root / PROJECT / "output" / path),
+                "tool_artifacts": [save("web/" + name + ".json", json.dumps(tool).encode())],
+                "raw_source": save("web/" + name + ".raw", raw.encode()),
+                "normalized_source": save("web/" + name + ".normalized", (normalized + "\n").encode()),
+                "output": save("web/" + name, png),
+            }
+        )
+    return (
+        hydration,
+        commands,
+        [
+            {
+                "writer": "html",
+                "stage_key": "render:html",
+                "web_projection": {"canonical": canonical, "occurrences": rows},
+            }
+        ],
+    )
+
+
+def test_web_mermaid_has_a_separate_ordered_stage_roster(tmp_path: Path) -> None:
+    hydration, commands, stages = _web_mermaid_scope(tmp_path)
+    results = web_figure_origins(hydration, [{"consumer": "pdf"}, *commands], stages, SnapshotReader(tmp_path))
+    assert [item["web_occurrence"]["ordinal"] for item in results] == [1, 2]
+    assert {item["producer_stage"] for item in results} == {"render:html"}
+
+
+@pytest.mark.parametrize(
+    "defect", ["writer", "ordinal", "path", "commands", "raw_source", "normalized_source", "output", "consumer"]
+)
+def test_web_mermaid_refuses_ordinal_or_writer_swaps(tmp_path: Path, defect: str) -> None:
+    hydration, commands, stages = _web_mermaid_scope(tmp_path)
+    rows = stages[0]["web_projection"]["occurrences"]
+    if defect == "writer":
+        stages[0]["writer"] = "latex"
+    elif defect == "ordinal":
+        rows[0]["ordinal"] = 2
+    elif defect == "path":
+        rows[0]["png"], rows[1]["png"] = rows[1]["png"], rows[0]["png"]
+    elif defect == "commands":
+        commands.reverse()
+    elif defect == "consumer":
+        commands[0]["consumer"] = "portable"
+    else:
+        commands[0][defect], commands[1][defect] = commands[1][defect], commands[0][defect]
+    with pytest.raises(ValueError, match="Web Mermaid"):
+        web_figure_origins(hydration, commands, stages, SnapshotReader(tmp_path))
+
+
+def _register(stage: dict[str, Any], row: dict[str, Any], reads: list[dict[str, Any]]) -> None:
+    frame = {"source": stage["script"]["path"], "source_sha256": "a" * 64, "function": "main", "line": 42}
+    raw = [
+        {
+            **{k: item[k] for k in ("path", "sha256", "bytes", "native_identity", "retained_path")},
+            "consumer": frame,
+            "ordinal": index,
+            "origin": "original-incoming-body",
+        }
+        for index, item in enumerate(reads, 1)
+    ]
+    write = {
+        **{k: row[k] for k in ("path", "sha256", "bytes", "native_identity", "retained_path")},
+        "producer": frame,
+        "producer_source": {"path": frame["source"], "sha256": frame["source_sha256"]},
+        "ordinal": 1,
+        "prior_registered_read_count": len(raw),
+        "prior_registered_read_prefix_digest": canonical_digest(raw),
+        "retained": {k: row["retained"][k] for k in ("path", "sha256")},
+    }
+    stage["registered_returned_reads"] = {"records": raw, "completed_writes": {"records": [write]}}
+
+
+def test_touch_and_unregistered_identical_rewrite_cannot_establish_production(tmp_path: Path) -> None:
+    actual, row = _metric(tmp_path)
+    for offset in (1, 3):
+        before = copy.deepcopy(row)
+        before["native_identity"][offset] += 1
+        stage = _stage(STAGE, [before], [row])
+        origins, _ = completed_origins([stage], SCOPE)
+        assert origins == {}
+        with pytest.raises(ValueError, match="no successful same-run producer"):
+            _origin(actual, Path(PROJECT), origins, SnapshotReader(tmp_path))
+        _register(stage, row, [])
+        origins, _ = completed_origins([stage], SCOPE)
+        witnessed = _origin(actual, Path(PROJECT), origins, SnapshotReader(tmp_path))
+        assert witnessed["completed_write"]["producer"]["function"] == "main"
+
+
+def test_later_touch_cannot_inherit_an_earlier_registered_write(tmp_path: Path) -> None:
+    _, row = _metric(tmp_path)
+    writer = _stage(STAGE, [], [row])
+    _register(writer, row, [])
+    touched = copy.deepcopy(row)
+    touched["native_identity"][3] += 1
+    assert completed_origins([writer, _stage(HYDRATION_STAGE, [row], [touched])], SCOPE) == ({}, True)
+
+
+@pytest.mark.parametrize("edge", ["retained", "digest", "identity", "prefix", "producer"])
+def test_completed_event_must_match_the_actual_output_and_prior_input(tmp_path: Path, edge: str) -> None:
+    _, row = _metric(tmp_path)
+    config = {**row, "path": "manuscript/config.yaml"}
+    stage = _stage(STAGE, [config], [config, row])
+    _register(stage, row, [config])
+    assert completed_origins([stage], SCOPE)[0]["output/data/metrics.json"][2]["prior_read_count"] == 1
+    write = stage["registered_returned_reads"]["completed_writes"]["records"][0]
+    if edge == "retained":
+        write["retained"]["path"] += ".other"
+    elif edge == "digest":
+        write["sha256"] = "0" * 64
+    elif edge == "identity":
+        write["native_identity"] = [1, 2, 3, 4, 5]
+    elif edge == "producer":
+        write["producer_source"]["path"] += ".other"
+    else:
+        write["prior_registered_read_prefix_digest"] = canonical_digest([])
+    with pytest.raises(ValueError):
+        completed_origins([stage], SCOPE)
+
+
+def test_consistently_reversed_entropy_sign_fails_even_with_matching_formatted_values() -> None:
+    trace = {"steps": [{"belief_entropy": 0.25}, {"belief_entropy": 0.75}]}
+    stats = {
+        "entropy_initial": 0.25,
+        "entropy_terminal": 0.75,
+        "entropy_drop": -0.5,
+        "entropy_min": 0.25,
+        "entropy_max": 0.75,
+    }
+    values = {"si_" + key: value for key, value in stats.items()}
+    values["si_entropy_drop_formatted"] = "-0.5000"
+    _entropy_check(trace, stats, values)
+    stats["entropy_drop"] = values["si_entropy_drop"] = 0.5
+    values["si_entropy_drop_formatted"] = "0.5000"
+    with pytest.raises(ValueError, match="entropy sign"):
+        _entropy_check(trace, stats, values)
+
+
+def test_template_aggregate_cannot_count_a_negative_component_even_if_totals_match() -> None:
+    metrics = {
+        "project_sample_test_count": "12",
+        "project_count": 1,
+        "module_sample_python_file_count": 3,
+        "module_count": 1,
+        "all_projects_test_count": 12,
+        "infra_test_count": 2,
+        "total_test_count": 14,
+        "infra_test_count_approx": "2",
+        "total_test_count_approx": "14",
+    }
+    _template_check(metrics)
+    metrics.update(module_sample_python_file_count=-3)
+    with pytest.raises(ValueError, match="nonnegative"):
+        _template_check(metrics)
+
+
+def test_prose_signed_readability_must_match_original_report() -> None:
+    report = {
+        "files": [{"metrics": {"word_count": 10}}],
+        "total_words": 10,
+        "total_sentences": 1,
+        "total_paragraphs": 1,
+        "citation_keys": ["key"],
+        "avg_flesch_kincaid_grade": 7.0,
+        "avg_flesch_reading_ease": -2.0,
+        "avg_gunning_fog": 3.0,
+    }
+    values = {
+        "config_title": "Title",
+        "files_analysed": 1,
+        "total_words": 10,
+        "total_sentences": 1,
+        "total_paragraphs": 1,
+        "citation_count": 1,
+        "avg_grade_level": 7.0,
+        "avg_reading_ease": -2.0,
+        "avg_gunning_fog": 3.0,
+        "longest_section_words": 10,
+        "shortest_section_words": 10,
+    }
+    _prose_check(report, "Title", values)
+    values["avg_reading_ease"] = 2.0
+    with pytest.raises(ValueError, match="Prose metrics"):
+        _prose_check(report, "Title", values)
+
+
+def test_completed_write_observed_even_with_unchanged_boundary_identity(tmp_path: Path) -> None:
+    actual, row = _metric(tmp_path)
+    stage = _stage(STAGE, [row], [row])
+    _register(stage, row, [])
+    reads = stage["registered_returned_reads"]
+    assert _completed_output_paths(reads, {row["path"]: row}) == {row["path"]}
+    latest, _ = completed_origins([stage], SCOPE)
+    held = _origin(actual, Path(PROJECT), latest, SnapshotReader(tmp_path))
+    assert held["completed_write"]["prior_read_count"] == 0
+    with pytest.raises(ValueError, match="last actual completed"):
+        _completed_output_paths(reads, {})
+
+
+@pytest.mark.parametrize("field", ["sha256", "native_identity", "retained_path", "bytes"])
+def test_latest_verified_write_binds_actual_final_body(tmp_path: Path, field: str) -> None:
+    _, row = _metric(tmp_path)
+    stage = _stage(STAGE, [row], [row])
+    _register(stage, row, [])
+    reads = stage["registered_returned_reads"]
+    events = reads["completed_writes"]["records"]
+    events.append({**events[0], "ordinal": 2, field: None})
+    with pytest.raises(ValueError, match="last actual completed"):
+        _completed_output_paths(reads, {row["path"]: row})
+
+
+@pytest.mark.parametrize("field", ["read_semantics", "producer", "ordinal", "prior_read_count"])
+def test_variable_selector_rejects_reattributed_write_even_with_matching_bytes(tmp_path: Path, field: str) -> None:
+    actual, row = _metric(tmp_path)
+    other = {**row, "path": "output/data/auxiliary.json"}
+    stage = _stage(STAGE, [other], [other, row])
+    _register(stage, row, [other])
+    latest, _ = completed_origins([stage], SCOPE)
+    held = _origin(actual, Path(PROJECT), latest, SnapshotReader(tmp_path))
+    analysis = {"scope": SCOPE, "ordered_stages": [stage], "produced_current_bodies": []}
+    execution = {"variables": held, "observed_figures": [], "hydration_bridge": False, "transmission": None}
+    require_completed_selection(analysis, execution, actual)
+    held["completed_write"][field] = "altered"
+    with pytest.raises(ValueError, match="registered write"):
+        require_completed_selection(analysis, execution, actual)

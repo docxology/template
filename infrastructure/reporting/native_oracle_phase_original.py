@@ -125,6 +125,7 @@ def collect_original_native_oracle_phase(
         figure_domains=figure_domains,
         native_locations=locations,
         mermaid_commands=mermaid_rows,
+        renderers=renderer_rows,
     )
     stage.verify(stage_reader)
     owner.verify(reader, run_id=owner.run_id, deadline=deadline)

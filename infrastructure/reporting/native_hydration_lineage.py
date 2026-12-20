@@ -57,6 +57,12 @@ def project_tokens(scope: str, row: dict[str, Any]) -> list[dict[str, Any]]:
             # These are covered by whole-body reconstruction, not variables.
             if not key and (token.get("escaped") is not None or token.get("invalid") is not None):
                 continue
+            if (
+                bool(token.get("braced")) == bool(token.get("named"))
+                or not token.get("metric_sha256")
+                or token["metric_sha256"] != token.get("replacement_sha256")
+            ):
+                raise ValueError("template hydration differs from the held flat metric")
         if not isinstance(key, str) or not key:
             raise ValueError("project hydration occurrence lacks an authored key")
         tokens.append({**token, "key": key, "resolved": True})
