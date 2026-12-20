@@ -613,6 +613,9 @@ def validate_live_native_tools(
     events: tuple[tuple[object, dict[str, Any]], ...], reader: SnapshotReader, *, run_id: str
 ) -> None:
     """Join supplied records to the same live owner in one synchronous read."""
+    from infrastructure.reporting.native_tool_replay import check_tool_batch
+
+    check_tool_batch(events)
     operation = reader.native_producer_operation
     if not isinstance(operation, NativeProducerOperation):
         raise ValueError("native producer validation requires its actual live Source owner")

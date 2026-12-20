@@ -48,6 +48,8 @@ those tools on the path, use
 One test can read a whole textbook and its individual sections. The TeX job
 also runs [pdf_scripts.py](pdf_scripts.py) with XeLaTeX, Latin Modern and
 Poppler to check the printed positions and destinations of note markers.
+It checks that both raster tools belong to the original execution, even
+when a child closure stores local payload names alongside the PDF records.
 Install the TeX Live plain generic collection for `soul.sty` and ReportLab
 for the slide fixtures. Run [slides.py](slides.py) in the same environment
 to check pagination, cross-references and the original text and image

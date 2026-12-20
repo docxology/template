@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import math
 import stat
+from collections import deque
+from collections.abc import Iterator
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -45,6 +47,33 @@ def _binding(value: object, reader: SnapshotReader, *, allow_empty: bool = False
     return observed
 
 
+def _execution_links(document: object, directory: Path, deadline: float) -> Iterator[tuple[str, str]]:
+    """Yield closed artifact links, leaving byte-sized payloads to their own closure readers."""
+    stack: list[Iterator[Any]] = [iter((document,))]
+    while stack:
+        remaining(deadline)
+        try:
+            value = next(stack[-1])
+        except StopIteration:
+            stack.pop()
+            continue
+        if isinstance(value, list):
+            stack.append(iter(value))
+        elif isinstance(value, dict):
+            if value.keys() != {"path", "sha256"}:
+                stack.append(iter(value.values()))
+                continue
+            relative, digest = value["path"], value["sha256"]
+            if not isinstance(relative, str) or not isinstance(digest, str):
+                raise ValueError("native execution has a malformed artifact binding")
+            path = Path(relative)
+            if not path.is_relative_to(directory):
+                continue
+            if path.as_posix() != relative or ".." in path.parts or "\\" in relative or "\0" in relative:
+                raise ValueError("native execution has a noncanonical artifact path")
+            yield relative, digest
+
+
 def _original_graph_contains(
     selected: tuple[ArtifactSnapshot, ...],
     root: ArtifactSnapshot,
@@ -53,50 +82,41 @@ def _original_graph_contains(
     execution_sha256: str,
     deadline: float,
 ) -> None:
-    """Authenticate exact tool membership through the externally pinned execution.
+    """Prove each tool's membership from the externally pinned execution.
 
-    The only authority is the live external original capability. Traversing its
-    exact retained hash closure produces DATA membership, never a capability.
-    No original filesystem/cache/native executable path is opened.
+    Inspect direct links before descending into child receipts. The execution
+    bound counts distinct retained artifacts, not scalars in plots or logs.
+    Only edges in the original cell can lead to a tool in that cell.
     """
     if root.sha256 != execution_sha256:
         raise ValueError("native tool enclosing execution differs from external original custody")
-    # The walk order and bound are independent of the requested tool. Stop
-    # only at the last requested member, following earlier JSON members too.
-    needed = {(item.relative, item.sha256) for item in selected}
+    needed = {item.relative: item.sha256 for item in selected}
     if not needed:
         raise ValueError("native original execution needs at least one requested member")
-    seen: set[str] = set()
-    pending: list[object] = [root.json_object()]
-    count = 0
+    if len(needed) != len(selected):
+        raise ValueError("native execution selection repeats an actual tool")
+    directory = Path(root.relative).parent
+    known = {root.relative: execution_sha256}
+    pending = deque([root.relative])
     while pending:
         remaining(deadline)
-        count += 1
-        if count > MAX_EXECUTIONS:
-            raise ValueError("native original tool retained membership exceeds its finite source bound")
-        value = pending.pop()
-        if isinstance(value, dict):
-            relative, digest = value.get("path"), value.get("sha256")
-            if (
-                isinstance(relative, str)
-                and isinstance(digest, str)
-                and not Path(relative).is_absolute()
-                and ".." not in Path(relative).parts
-                and "\\" not in relative
-                and "\0" not in relative
-            ):
-                observed = reader.read(relative)
-                if observed.sha256 != digest:
-                    raise ValueError("native original execution artifact closure changed")
-                needed.discard((observed.relative, observed.sha256))
-                if not needed:
-                    return
-                if relative.endswith(".json") and relative not in seen:
-                    seen.add(relative)
-                    pending.append(observed.json_object())
-            pending.extend(value.values())
-        elif isinstance(value, list):
-            pending.extend(value)
+        relative = pending.popleft()
+        document = reader.read(relative)
+        if document.sha256 != known[relative]:
+            raise ValueError("native original execution artifact closure changed")
+        for path, digest in _execution_links(document.json_object(), directory, deadline):
+            if path not in known:
+                if len(known) >= MAX_EXECUTIONS:
+                    raise ValueError("native original tool retained membership exceeds its finite source bound")
+                known[path] = digest
+                if path.endswith(".json"):
+                    pending.append(path)
+            if known[path] != digest or (path in needed and needed[path] != digest):
+                raise ValueError("native original execution artifact closure changed")
+            needed.pop(path, None)
+        if not needed:
+            remaining(deadline)
+            return
     raise ValueError("native tool is absent from externally authenticated original execution membership")
 
 
@@ -326,6 +346,19 @@ def validate_original_native_tool(
     _validate_original_event(authority, raw, reader)
 
 
+def check_tool_batch(events: tuple[tuple[object, dict[str, Any]], ...]) -> None:
+    """Check roster shape only. Each owner must still authenticate every event."""
+    if type(events) is not tuple or not 0 < len(events) <= MAX_EXECUTIONS:
+        raise ValueError("native tool verification needs a bounded nonempty batch")
+    seen: set[str] = set()
+    for binding, _ in events:
+        if not isinstance(binding, dict) or not isinstance(binding.get("path"), str):
+            raise ValueError("native tool selection needs retained artifact paths")
+        if binding["path"] in seen:
+            raise ValueError("native tool selection repeats an actual ToolAPI event")
+        seen.add(binding["path"])
+
+
 def validate_original_native_tools(
     events: tuple[tuple[object, dict[str, Any]], ...],
     reader: SnapshotReader,
@@ -334,8 +367,7 @@ def validate_original_native_tools(
     required_sdk_modules: tuple[str, ...] = _TOOL_MODULES,
 ) -> None:
     """Check each retained tool in order. Only one original's common evidence is shared."""
-    if not 0 < len(events) <= MAX_EXECUTIONS:
-        raise ValueError("native original tool verification needs a bounded nonempty batch")
+    check_tool_batch(events)
     control = reader.native_control_operation
     if control is not None:
         for binding, raw in events:
