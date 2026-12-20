@@ -16,6 +16,7 @@ from infrastructure.reporting.native_format_pdf_source_witness import inspect_pd
 from infrastructure.reporting.native_format_scientific_pdf_observer import compile_scientific_pdf_assets
 from infrastructure.reporting.native_pdf_whole_controls import compile_whole_pdf_control_requirements
 from infrastructure.reporting.native_pdf_crossref_roles import whole_crossref_labels
+from infrastructure.reporting.native_pdf_glossary_links import whole_glossary_inputs
 from infrastructure.reporting.native_pdf_whole_diagnostics import hydration_residuals
 from infrastructure.reporting.native_projection_contracts import ProjectionSourceUnsupported
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
@@ -55,6 +56,7 @@ def observe_whole_pdf_source_predicates(
         ast,
         citation_reference=citation,
         crossref_labels=whole_crossref_labels(whole_reference, citation, reader, deadline=deadline),
+        glossary_inputs=whole_glossary_inputs(whole_reference, ast, reader, deadline=deadline),
     )
     asset_blockers = []
     try:
@@ -253,6 +255,7 @@ def observe_current_whole_pdf_predicates(
                 read_artifact=lambda binding: _file(binding, reader).content,
                 citation_reference=citation,
                 crossref_labels=whole_crossref_labels(reference, citation, reader, deadline=deadline),
+                glossary_inputs=whole_glossary_inputs(reference, ast.content, reader, deadline=deadline),
                 mathematical_inputs=portable_math,
                 full_source_reference={
                     "pdf": native["pdf"],

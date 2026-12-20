@@ -31,6 +31,7 @@ def replay_pdf_source_witness(
     deadline: float,
     citation_reference: dict[str, Any] | None = None,
     crossref_labels: dict[str, dict[str, str]] | None = None,
+    glossary_inputs: tuple[bytes, bytes] | None = None,
     mathematical_inputs: dict[str, Any] | None = None,
     full_source_reference: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
@@ -68,7 +69,12 @@ def replay_pdf_source_witness(
         return content
 
     plan = compile_pdf_semantic_plan(
-        artifact_id, sources, ast_bytes, citation_reference=citation_reference, crossref_labels=crossref_labels
+        artifact_id,
+        sources,
+        ast_bytes,
+        citation_reference=citation_reference,
+        crossref_labels=crossref_labels,
+        glossary_inputs=glossary_inputs,
     )
     native_pdf = admitted(pdf)
     native_rasters = tuple(admitted(binding) for binding in rasters)

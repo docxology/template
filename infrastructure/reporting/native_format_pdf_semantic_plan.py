@@ -138,6 +138,7 @@ def compile_pdf_semantic_plan(
     *,
     citation_reference: dict[str, Any] | None = None,
     crossref_labels: dict[str, dict[str, str]] | None = None,
+    glossary_inputs: tuple[bytes, bytes] | None = None,
 ) -> PDFSemanticPlan:
     """Preserve exact source identities, table grids and nested occurrences.
 
@@ -604,12 +605,12 @@ def compile_pdf_semantic_plan(
                 for index, item in enumerate(items):
                     item_path = f"{path}/c/1/{index}" if tag == "OrderedList" else f"{path}/c/{index}"
                     if tag == "DefinitionList":
+                        # Pandoc emits each term immediately followed by its
+                        # definitions. Delaying all bodies reorders links.
                         inlines(item[0], f"{item_path}/0", context, note=note)
                         for definition_index, definition in enumerate(item[1]):
-                            children.extend(
-                                (child, f"{item_path}/1/{definition_index}/{child_index}")
-                                for child_index, child in enumerate(definition)
-                            )
+                            for child_index, child in enumerate(definition):
+                                block(child, f"{item_path}/1/{definition_index}/{child_index}", context, note=note)
                     else:
                         children.extend((child, f"{item_path}/{child_index}") for child_index, child in enumerate(item))
             for child, child_path in children:
@@ -664,6 +665,10 @@ def compile_pdf_semantic_plan(
         raise ValueError("PDF semantic literal token budget exceeded")
     if crossrefs:
         raise ValueError("PDF cross-reference projection retained unmatched Source paths")
+    if glossary_inputs is not None:
+        from infrastructure.reporting.native_pdf_glossary_links import bind_glossary_links
+
+        bind_glossary_links(document["blocks"], occurrences, *glossary_inputs)
     return PDFSemanticPlan(
         artifact_id,
         hashlib.sha256(ast_bytes).hexdigest(),
