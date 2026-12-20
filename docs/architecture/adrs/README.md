@@ -28,12 +28,14 @@ Each ADR follows this structure:
 | [003](003-multi-format-rendering-and-toggles.md) | Multi-Format Rendering and Per-Format Toggles | Accepted |
 | [004](004-zero-mock-testing-policy.md) | Zero-Mock Testing Policy | Accepted |
 | [005](005-decision-memory-and-adversarial-validation.md) | Decision Memory and Adversarial Validation Discipline | Accepted |
+| [006](006-independent-publication-verification.md) | Independent publication verification | Proposed |
 
 > **Note:** ADR 003 was previously withdrawn (its original scope was absorbed into ADR 002); the slot is now reused for the 2026-05-20 multi-format rendering decision.
 
 ## Reading Order
 
-Start with **ADR 000** (Two-Layer Architecture) for foundational context, then proceed sequentially. ADR 001–005 build on each other.
+Start with **ADR 000** for the two-layer architecture. Read ADR 005 before
+ADR 006 to see how the project applies negative controls to published results.
 
 ## See Also
 
