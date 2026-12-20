@@ -26,6 +26,10 @@ SCHEMA = "template-native-source-scientific-math-v1"
 _MATH_HEADERS = (SETSPACE,)
 
 
+class UnsupportedMathSource(ValueError):
+    """A known Source construct the independent equation renderer cannot interpret."""
+
+
 @dataclass(frozen=True)
 class ScientificMath:
     identity: str
@@ -122,7 +126,7 @@ def _math_body(nodes: tuple[ScientificMath, ...]) -> str:
     pieces = []
     for ordinal, node in enumerate(nodes):
         if re.search(r"\\(?:input|include|openin|openout|read|write|catcode|special)\b", node.source):
-            raise ValueError("mathematical source expands outside its admitted reference scope")
+            raise UnsupportedMathSource("mathematical source expands outside its admitted reference scope")
         begin, end = f"NATIVEBEGIN{ordinal:06d}", f"NATIVEEND{ordinal:06d}"
         equation = (r"\[" + node.source + r"\]") if node.mode == "DisplayMath" else (r"\(" + node.source + r"\)")
         if node.context == "footnote":
@@ -131,7 +135,7 @@ def _math_body(nodes: tuple[ScientificMath, ...]) -> str:
             level = int(node.context.split(":")[1])
             command = {1: "section", 2: "subsection", 3: "subsubsection", 4: "paragraph", 5: "subparagraph"}.get(level)
             if command is None:
-                raise ValueError("source heading mathematical typography is unsupported")
+                raise UnsupportedMathSource("source heading mathematical typography is unsupported")
             equation = "\\" + command + "*{" + equation + "}"
             if level >= 4:
                 # Run-in headings only materialize at the next paragraph.
@@ -154,8 +158,10 @@ def _math_template_ast(document: dict[str, Any]) -> bytes:
     selected = {}
     if "header-includes" in metadata:
         header = metadata["header-includes"]
+        if not isinstance(header, dict) or set(header) != {"t", "c"} or not isinstance(header["t"], str):
+            raise ValueError("source math template header-includes is malformed")
         if header not in _MATH_HEADERS:
-            raise ValueError("source math template has unsupported header-includes")
+            raise UnsupportedMathSource("source math template has unsupported header-includes")
         selected["header-includes"] = header
     return json.dumps({"pandoc-api-version": document["pandoc-api-version"], "meta": selected, "blocks": []}).encode()
 

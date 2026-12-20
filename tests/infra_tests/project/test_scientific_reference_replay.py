@@ -236,6 +236,7 @@ def test_deleted_owner_runtime_archive_and_producer_replay_requires_launch_custo
             component(original_reference, reader=reader, reads=reads)
         # Source/AST/implementation/template predicates ran on genuine bytes;
         # no TeX source, compiler, font, XDV or PDF byte was consumed.
+        assert raw["template_input"]["path"] in reads
         assert raw["template_tool_artifact"]["path"] in reads
         assert not set(reads) & _custody_gated_paths(raw)
 
@@ -254,6 +255,7 @@ def test_fresh_reader_source_compilation_requires_original_launch_custody(origin
 PRE_CUSTODY_TAMPER = {
     "source-ast": "original AST bytes differ",
     "implementation": "current loaded implementation bytes",
+    "template-input": "retained equation template differs",
     "template-command": "command/outcome/custody differs",
     "template-outcome": "command/outcome/custody differs",
 }
@@ -267,6 +269,8 @@ def test_rehashed_original_artifact_tamper_refused(original_reference, kind):
         binding = raw["source_ast"]
     elif kind == "tex-source":
         binding = raw["source"]
+    elif kind == "template-input":
+        binding = raw["template_input"]
     elif kind.startswith("template-"):
         binding = raw["template_tool_artifact"]
     elif kind.startswith("compiler-"):
@@ -291,6 +295,10 @@ def test_rehashed_original_artifact_tamper_refused(original_reference, kind):
         else:
             process["original_exit_code"] = 1
         changed = json.dumps(process).encode()
+    elif kind == "template-input":
+        template = json.loads(original)
+        template["meta"]["title"] = {"t": "MetaString", "c": "changed"}
+        changed = json.dumps(template).encode()
     else:
         changed = original + b"changed"
     reads: list[str] = []

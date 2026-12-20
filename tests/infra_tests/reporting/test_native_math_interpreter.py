@@ -18,6 +18,7 @@ from infrastructure.reporting.native_format_scientific_math import (
     reference_math_glyphs,
     scientific_math_from_ast,
 )
+from infrastructure.reporting.native_pdf_whole_semantic_references import _math_blockers
 
 
 @pytest.mark.timeout(90)  # Both Pandoc calls and XeTeX must report before the outer test expires.
@@ -52,6 +53,7 @@ Body $5^2$.[^one]
     ).stdout
     nodes = scientific_math_from_ast(ast)
     assert len(nodes) == 14
+    assert _math_blockers(ast) == []
     template = _math_template_ast(json.loads(ast))
     assert set(json.loads(template)["meta"]) == {"header-includes"}
     assert json.loads(template)["blocks"] == []
@@ -91,8 +93,22 @@ Body $5^2$.[^one]
 def test_template_refuses_an_extra_command_in_an_otherwise_admitted_header() -> None:
     header = {"t": "RawBlock", "c": ["latex", r"\usepackage{setspace}\newcommand\X{1}"]}
     value = {"t": "MetaList", "c": [{"t": "MetaBlocks", "c": [header]}]}
+    equation = {"t": "Math", "c": [{"t": "InlineMath"}, "x"]}
+    blocks = [{"t": "Para", "c": [equation, {"t": "Space"}, equation]}]
+    document = {"pandoc-api-version": [1, 23, 1], "meta": {"header-includes": value}, "blocks": blocks}
     with pytest.raises(ValueError, match="unsupported header-includes"):
-        _math_template_ast({"pandoc-api-version": [1, 23, 1], "meta": {"header-includes": value}, "blocks": []})
+        _math_template_ast(document)
+    # Every occurrence remains accounted for even when template preparation is unsupported.
+    assert _math_blockers(json.dumps(document).encode()) == [
+        f"blocks/0/c/{i}: independent equation Source interpretation unsupported: "
+        "source math template has unsupported header-includes"
+        for i in (0, 2)
+    ]
+    assert _math_blockers(json.dumps({**document, "blocks": []}).encode()) == []
+    with pytest.raises(ValueError, match="metadata is invalid"):
+        _math_blockers(json.dumps({**document, "meta": []}).encode())
+    with pytest.raises(ValueError, match="header-includes is malformed"):
+        _math_blockers(json.dumps({**document, "meta": {"header-includes": None}}).encode())
 
 
 def _pdf(*pages: tuple[str, ...]) -> bytes:
