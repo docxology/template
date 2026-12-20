@@ -330,6 +330,14 @@ jobs:
             .venv/bin/python -m infrastructure.core.testing.ci_infra \
             --plan functional-selection.json --shard "$SHARD" \
             --directory "output/readiness/functional-infra/contract-$SHARD"
+      - name: Verify production equation and print projections with the installed converters
+        if: matrix.module == 'tests/infra_tests/reporting/test_native_browser_scientific_structure.py'
+        timeout-minutes: 5
+        run: |
+          .venv/bin/python -m infrastructure.core.testing.ci_execution_user run \
+            --state "$RUNNER_TEMP/template-ci-execution/state.json" -- \
+            .venv/bin/python -B -m pytest --no-cov -q --tb=short \
+            .github/actions/check-browser/numbered.py .github/actions/check-browser/print.py
       - name: Export original readiness bytes for the artifact reader
         if: always() && matrix.shard != -1
         run: >-

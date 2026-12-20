@@ -74,6 +74,14 @@ def _documents(tmp_path):
         assert compile_original_image_alt(original, changed)["findings"]
     assert alternatives["images"][-1]["expected_alt"] == "Search steps"
     assert alternatives["images"][-1]["mermaid_caption"][0]["c"] == "Visible"
+    from infrastructure.reporting.native_format_html_figure_controls import full_size_control
+    from infrastructure.reporting.native_format_html_image_alt import web_mermaid_captions
+
+    (caption,) = web_mermaid_captions(projection).values()
+    image = [None, [{"t": "Str", "c": "Search steps"}], ["../figures/" + diagram, ""]]
+    link = full_size_control(image, None, caption=caption)
+    assert link["name"] == "Open full-size figure, Visible caption"
+    assert full_size_control(image, None)["name"] != link["name"]
     contract = semantic_content_contract_from_ast("web:figures", (("figures.md", markdown),), projection)
     page = web / "index.html"
     css = Path("infrastructure/rendering/ide_style.css").read_bytes()

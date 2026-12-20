@@ -75,13 +75,14 @@ def compile_source_character_runs(
     an AST reconstructed from candidate DOM or pixels. Original-survival and
     other semantic obligations remain owned by the enclosing source reader.
     """
-    from infrastructure.reporting.native_format_html_image_alt import figure_caption_image_aliases
+    from infrastructure.reporting.native_format_html_image_alt import figure_caption_image_aliases, web_mermaid_captions
     from infrastructure.reporting.native_format_semantic_print import invisible_nodes
     from infrastructure.reporting.native_html_registry import registered_images
 
     if edition is not None and hashlib.sha256(ast_bytes).hexdigest() != edition.page_sha256:
         raise ValueError("Source glyph projection was not the selected semantic edition")
     aliases = figure_caption_image_aliases(ast_bytes)
+    diagrams = web_mermaid_captions(ast_bytes) if edition is not None else {}
     registered = registered_images(ast_bytes, html_registry) if edition is not None and html_registry else {}
     document = json_object_from_bytes(ast_bytes)
     no_ink = invisible_nodes(document.get("blocks", []))
@@ -176,13 +177,13 @@ def compile_source_character_runs(
                     blockers.append(
                         f"{path}: MathJax shaping/contours require an independent source math glyph reference"
                     )
-            elif tag == "Image" and (path in aliases or path in registered):
+            elif tag == "Image" and (path in aliases or path in registered or path in diagrams):
                 # A verified repeated image outside any Figure is decorative.
                 # The writer restores alt="" and does not insert a link.
                 if registered.get(path, {}).get("role") == "decorative-reuse":
                     return
                 if edition is not None:
-                    control = full_size_control(content, registered.get(path))
+                    control = full_size_control(content, registered.get(path), caption=diagrams.get(path))
                     add(
                         "Open full-size figure",
                         path + "/full-size",

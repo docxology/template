@@ -31,13 +31,15 @@ def _caption(nodes: list[dict[str, Any]], depth: int = 0) -> str:
     return "".join(parts)
 
 
-def full_size_control(content: list[Any], registered: dict[str, str] | None) -> dict[str, Any]:
+def full_size_control(
+    content: list[Any], registered: dict[str, str] | None, *, caption: list[dict[str, Any]] | None = None
+) -> dict[str, Any]:
     """Call only for an admitted exact caption alias or equivalent registry binding."""
     target = registered["native_target"] if registered else deployed_figure_path(content[2][0])
     return {
         "href": target,
         "image": target,
-        "name": full_size_figure_name(" ".join(_caption(content[1]).split())),
+        "name": full_size_figure_name(" ".join(_caption(content[1] if caption is None else caption).split())),
         "target": "_blank",
         "rel": "noopener",
         "keyboard": True,
