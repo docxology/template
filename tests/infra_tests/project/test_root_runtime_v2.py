@@ -109,62 +109,77 @@ def test_actual_audited_selected_reader_verifies_original_interpreter_and_case_c
     genuine_runtime: tuple[Path, dict[str, Any], dict[str, Any]],
 ) -> None:
     root, produced, probe = genuine_runtime
-    reader = SnapshotReader(root)
-    original = _SelectedOriginal(reader, produced["bundle_artifact"], probe)
-    observed = original.actual
-    assert observed["runtime"]["executable"] == sys.executable
-    assert observed["runtime"]["python_version"] == f"{sys.version_info.major}.{sys.version_info.minor}"
-    assert observed["passed_counts"] == {"core": 2}
-    assert observed["exit_code"] == 0
-
     scope = RuntimeScope(root, "root")
     fingerprint = scope.source_identity()
-    policy, _, _, _ = load_policy(reader)
-    requirement = case_requirements(
-        reader,
-        version=platform_version,
-        package="owned-root-lane-control",
-        fingerprint=fingerprint,
-        deliverables=scope.deliverables_identity(),
-        source_files=(),
-        test_files=scope.test_files(),
-    )[0]
-    details = _details(
-        probe, produced["bundle_artifact"], observed, policy.sha256, portable_artifact=produced["portable_artifact"]
-    )
     identity = (root.stat().st_dev, root.stat().st_ino)
-    directory = root / "output/readiness/projected-policy"
-    native = _json(reader.read(produced["bundle"]["process_artifact"]["path"]))
-    gate, code = _verified_gate(
-        root, directory, requirement, fingerprint, native["command"], details, identity, original
-    )
-    assert code == 0 and gate["status"] == "pass"
-    gates = {requirement.id: gate}
-    codes: list[int] = []
-
-    # An identical replacement deep inside the cohort is invisible to the
-    # parent's bundle/spec guard. Only the selected child consumed this file.
-    coverage = root / observed["coverage_artifact"]["path"]
-    saved = directory / "saved-coverage.json"
-    coverage.rename(saved)
-    try:
-        shutil.copyfile(saved, coverage)
-        assert reader.unchanged()
-        assert not _close_originals(
-            root,
-            {details["python_version"]: original},
-            gates,
-            {requirement.id: requirement},
-            fingerprint,
-            identity,
-            codes,
+    for replacement in ("unchanged", "coverage", "portable"):
+        reader = SnapshotReader(root)
+        original = _SelectedOriginal(
+            reader, produced["bundle_artifact"], probe, portable_artifact=produced["portable_artifact"]
         )
-        rejected = gates[requirement.id]
-        payload = _json(SnapshotReader(root).read(rejected["artifact"]))
-        assert codes == [1] and rejected["status"] == payload["status"] == "fail"
-        assert payload["details"]["execution_exit_code"] == 1
-    finally:
-        saved.replace(coverage)
+        observed = original.actual
+        assert observed["runtime"]["executable"] == sys.executable
+        assert observed["runtime"]["python_version"] == f"{sys.version_info.major}.{sys.version_info.minor}"
+        assert observed["passed_counts"] == {"core": 2}
+        assert observed["exit_code"] == 0
+        policy, _, _, _ = load_policy(reader)
+        requirement = case_requirements(
+            reader,
+            version=platform_version,
+            package="owned-root-lane-control",
+            fingerprint=fingerprint,
+            deliverables=scope.deliverables_identity(),
+            source_files=(),
+            test_files=scope.test_files(),
+        )[0]
+        details = _details(
+            probe, produced["bundle_artifact"], observed, policy.sha256, portable_artifact=produced["portable_artifact"]
+        )
+        directory = root / "output/readiness" / f"projected-policy-{replacement}"
+        native = _json(reader.read(produced["bundle"]["process_artifact"]["path"]))
+        gate, code = _verified_gate(
+            root, directory, requirement, fingerprint, native["command"], details, identity, original
+        )
+        assert code == 0 and gate["status"] == "pass"
+        gates = {requirement.id: gate}
+        codes: list[int] = []
+
+        # Only the child consumes the deep coverage report. The parent also
+        # holds the portable handoff. Both must refuse byte-identical swaps.
+        target = None
+        if replacement == "coverage":
+            target = root / observed["coverage_artifact"]["path"]
+        elif replacement == "portable":
+            target = root / details["portable_root_artifact"]["path"]
+        saved = directory / "held-original.json"
+        if target is not None:
+            target.rename(saved)
+        try:
+            if target is not None:
+                shutil.copyfile(saved, target)
+            assert reader.unchanged() is (replacement != "portable")
+            closed = _close_originals(
+                root,
+                {details["python_version"]: original},
+                gates,
+                {requirement.id: requirement},
+                fingerprint,
+                identity,
+                codes,
+            )
+            final = gates[requirement.id]
+            artifact = SnapshotReader(root).read(final["artifact"])
+            assert artifact.sha256 == final["artifact_sha256"]
+            payload = _json(artifact)
+            if replacement == "unchanged":
+                assert closed and codes == [] and final["status"] == payload["status"] == "pass"
+                assert payload["details"] == details
+            else:
+                assert not closed and codes == [1] and final["status"] == payload["status"] == "fail"
+                assert payload["details"]["execution_exit_code"] == 1
+        finally:
+            if target is not None:
+                saved.replace(target)
 
 
 @pytest.mark.parametrize(

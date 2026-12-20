@@ -104,9 +104,21 @@ def _observation_digest(actual: dict[str, Any]) -> bytes:
 class _SelectedOriginal:
     """One producer-local interval, opened and closed by independent selected interpreters."""
 
-    def __init__(self, reader: SnapshotReader, binding: dict[str, str], probe: dict[str, Any]) -> None:
+    def __init__(
+        self,
+        reader: SnapshotReader,
+        binding: dict[str, str],
+        probe: dict[str, Any],
+        *,
+        portable_artifact: dict[str, str],
+    ) -> None:
         self.binding = dict(binding)
+        # The selected interpreter reads the bundle, not these separately
+        # produced files. Hold both across the two independent child reads.
         self._probe = _artifact(reader, probe["binding"])
+        self._portable = _artifact(reader, portable_artifact)
+        if self._portable.path != _artifact(reader, self.binding).path.with_name("portable-observation.json"):
+            raise ValueError("Root portable observation is outside its selected cohort")
         self.actual = read_selected_runtime(reader, self.binding)
         self._digest = _observation_digest(self.actual)
         self.passing: dict[str, dict[str, Any]] = {}
@@ -122,6 +134,8 @@ class _SelectedOriginal:
                 raise ValueError("Root projected gate changed before original readback")
             if _artifact(closing, details["runtime_artifact"]) != self._probe:
                 raise ValueError("Root selected runtime probe changed across its gate writes")
+            if _artifact(closing, details["portable_root_artifact"]) != self._portable:
+                raise ValueError("Root portable observation changed across its gate writes")
         fresh = read_selected_runtime(closing, self.binding)
         if self._digest != _observation_digest(fresh) or self._digest != _observation_digest(self.actual):
             raise ValueError("Root original evidence changed across its gate writes")
@@ -272,7 +286,9 @@ def run_root_case_acceptance(
                 command = native["command"]
                 status = "pass" if original_code == 0 else "blocked" if original_code == 75 else "fail"
                 if status == "pass":
-                    originals[minor] = _SelectedOriginal(reader, bundle_artifact, probe)
+                    originals[minor] = _SelectedOriginal(
+                        reader, bundle_artifact, probe, portable_artifact=produced["portable_artifact"]
+                    )
                     observation = originals[minor].actual
             except _READBACK_ERRORS as error:
                 status, original_code = "fail", _verification_code(error)
