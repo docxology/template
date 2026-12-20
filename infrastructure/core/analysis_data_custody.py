@@ -43,11 +43,13 @@ _COMMON_OUTPUTS = (
     "output/data/si_tmaze_trace.json",
     "output/manuscript_report.json",
 )
-# Both literature projects use the same figure runner. Keep its finite
-# FIGURE_SPECS here without importing any project code into the supervisor.
-_LITERATURE_FIGURES = (
+# Both Literature projects consume their own committed corpus. Capture the
+# graph separately from its aggregate JSON metrics for both citation plots.
+_LITERATURE_FILES = (
     "output/data/assertion_summary.json",
+    "output/data/citation_graph.gml",
     "output/data/citation_network.json",
+    "output/data/corpus.jsonl",
     "output/data/descriptive_stats.json",
     "output/data/embedding_analysis.json",
     "output/data/entities.json",
@@ -73,10 +75,14 @@ _PROJECT_OUTPUTS = {
         "output/reports/invariants.json",
         "output/reports/security_posture_audit.json",
     ),
-    "template_advanced_literature_review": _LITERATURE_FIGURES,
+    "template_advanced_literature_review": (
+        *_LITERATURE_FILES,
+        "output/data/phase_metadata.json",
+        "output/data/cross_phase_analysis.json",
+    ),
     "template_autopoiesis": ("output/data/coverage_full.json",),
     "template_code_project": ("output/data/optimization_results.csv",),
-    "template_literature_meta_analysis": (*_LITERATURE_FIGURES, "output/data/corpus.jsonl"),
+    "template_literature_meta_analysis": _LITERATURE_FILES,
     "template_search_project": ("output/search/results.json",),
     "template_sia": ("output/runs/run_1/run_summary.json",),
 }

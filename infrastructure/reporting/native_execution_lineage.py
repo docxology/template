@@ -662,31 +662,53 @@ def _check_variable_domain(
         _template_check(values)
 
 
-def _literature_corpus(stages: list[dict[str, Any]], read: Callable[[str], bytes]) -> None:
-    """Require the held offline corpus before the analysis writes its plotting data."""
-    prefix = "projects/templates/template_literature_meta_analysis/"
+def _literature_corpus(scope: str, stages: list[dict[str, Any]], read: Callable[[str], bytes]) -> None:
+    """Bind each real reader to the committed corpus, separate from the phase exports."""
+    prefix = f"projects/{scope}/"
     path = "output/data/corpus.jsonl"
-    analysis = [stage for stage in stages if stage["stage_key"] == "analysis:scripts/02_meta_analysis_pipeline.py"]
-    if len(analysis) != 1:
-        raise ValueError("Literature requires its own analysis stage")
-    graph = analysis[0]["registered_returned_reads"]
-    inputs = [row for row in graph["records"] if row["path"] == path]
-    writes = graph["completed_writes"]["records"]
-    if len(inputs) != 1 or not writes:
-        raise ValueError("Literature requires one complete corpus read and observed analysis writes")
-    row = inputs[0]
-    loader = prefix + "src/literature/corpus.py"
+    analysis = "analysis:scripts/02_meta_analysis_pipeline.py"
+    fixture = "analysis:scripts/01b_fixture_phase_replay.py"
+    sites = {analysis: ("src/literature/corpus.py", "load")}
+    if scope == "templates/template_advanced_literature_review":
+        # Advanced uses the shared package's Corpus.load. Its nearest local
+        # caller is the phase runner in 01b and the script itself in 02.
+        sites = {
+            fixture: ("src/multi_phase/search.py", "replay_fixture"),
+            analysis: ("scripts/02_meta_analysis_pipeline.py", "main"),
+        }
+    if [stage["stage_key"] for stage in stages if stage["stage_key"] in sites] != list(sites):
+        raise ValueError("Literature requires its ordered corpus stages")
     body = read(prefix + path)
-    if (
-        row["origin"] != "original-incoming-body"
-        or row["consumer"]["source"] != loader
-        or row["consumer"]["source_sha256"] != hashlib.sha256(read(loader)).hexdigest()
-        or row["consumer"]["function"] != "load"
-        or len(body) != row["bytes"]
-        or hashlib.sha256(body).hexdigest() != row["sha256"]
-        or any(row["ordinal"] > write["prior_registered_read_count"] for write in writes)
-    ):
-        raise ValueError("Literature analysis did not consume its exact committed corpus before writing")
+    original = None
+    for stage in stages:
+        key = stage["stage_key"]
+        if key not in sites:
+            continue
+        graph = stage["registered_returned_reads"]
+        inputs = [row for row in graph["records"] if row["path"] == path]
+        writes = graph["completed_writes"]["records"]
+        if len(inputs) != 1 or not writes or any(write["path"] == path for write in writes):
+            raise ValueError("Literature requires one complete corpus read and observed analysis writes")
+        row = inputs[0]
+        module, function = sites[key]
+        if (
+            row["origin"] != "original-incoming-body"
+            or row["consumer"]["source"] != prefix + module
+            or row["consumer"]["source_sha256"] != hashlib.sha256(read(prefix + module)).hexdigest()
+            or row["consumer"]["function"] != function
+            or len(body) != row["bytes"]
+            or hashlib.sha256(body).hexdigest() != row["sha256"]
+            or (original is not None and not _same_body(original, row))
+            or any(row["ordinal"] > write["prior_registered_read_count"] for write in writes)
+        ):
+            raise ValueError("Literature analysis did not consume its exact committed corpus before writing")
+        if key == fixture and not {"output/data/phase_metadata.json", "output/data/cross_phase_analysis.json"} <= {
+            write["path"]
+            for write in writes
+            if write["producer"]["source"] == prefix + module and write["producer"]["function"] == function
+        }:
+            raise ValueError("Advanced Literature fixture requires its original phase outputs")
+        original = row
 
 
 def executed_manuscript_inputs(
@@ -712,8 +734,8 @@ def executed_manuscript_inputs(
     stages = analysis["ordered_stages"]
     transmission = transmission_lineage(scope, hydration, stages, reader)
     latest, bridge = completed_origins(stages, scope, transmission=transmission)
-    if scope == "templates/template_literature_meta_analysis":
-        _literature_corpus(stages, source.reference.read)
+    if scope in {"templates/template_literature_meta_analysis", "templates/template_advanced_literature_review"}:
+        _literature_corpus(scope, stages, source.reference.read)
     for stage in stages:
         script = reader.read(stage["script"]["path"])
         if binding(script) != stage["script"] or script.content != source.reference.read(script.relative):
