@@ -170,7 +170,8 @@ def inspect_browser_figures(
                     raise ValueError("Responsive paint and decoded Source image differ")
                 x, y, width, height = witness["layout"]["content_box"]
             auto_limit = witness["layout"]["auto_limit"] if witness is not None else None
-            if not natural_aspect(width, height, expected.width, expected.height, auto_limit=auto_limit):
+            distorted = not natural_aspect(width, height, expected.width, expected.height, auto_limit=auto_limit)
+            if distorted:
                 findings.append({"code": "html.figure.distortion", "source_id": identity})
             roi = page.crop((math.floor(x), math.floor(y), math.ceil(x + width), math.ceil(y + height))).convert("RGB")
             presentation = image.get("presentation", {})
@@ -198,6 +199,10 @@ def inspect_browser_figures(
             error = sum(ImageStat.Stat(ImageChops.difference(projected, roi)).mean) / 3
             if error > 24:
                 findings.append({"code": "html.figure.visual", "source_id": identity})
+            if distorted:
+                # Wrong proportions already fail the placement. A 1:1 paint
+                # comparison cannot establish localized evidence for it.
+                continue
             from infrastructure.reporting.native_format_html_local_paint import inspect_unit_image_paint
 
             if witness is not None and ((width, height) != expected.size or witness["layout"]["contained"]):
