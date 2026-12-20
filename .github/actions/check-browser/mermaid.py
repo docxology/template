@@ -11,6 +11,8 @@ from pathlib import Path
 import pytest
 
 from infrastructure.reporting.native_format_browser_runtime import observe_runtime
+from infrastructure.reporting.native_mermaid_placement import production_obligations
+from infrastructure.reporting.native_mermaid_production_tool import RUNTIME_ADMISSION
 from infrastructure.reporting.native_mermaid_paint_runtime import (
     APPLICATION_FLAG,
     checked_mermaid_images,
@@ -248,6 +250,10 @@ def test_live_mermaid_roles_and_altered_outputs(tmp_path: Path) -> None:
         print("Production", role, record["glyphs"], record["used_default_faces"], checked["runtime_sha256"], flush=True)
         # A diagnostic process has no admitted native stage or Source owner.
         assert "unavailable" in record["paint_runtime"]
+        assert production_obligations(record) == list(RUNTIME_ADMISSION)
+        assert production_obligations({**record, "paint_runtime": checked}) == [RUNTIME_ADMISSION[1]]
+        with pytest.raises(ValueError, match="glyphs"):
+            production_obligations({**record, "paint_runtime": checked, "glyphs": 0})
         if role != "standalone":
             if pixels is None:
                 pixels = record["pixels"]
