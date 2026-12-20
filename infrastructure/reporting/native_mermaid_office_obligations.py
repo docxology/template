@@ -33,7 +33,10 @@ def _source_occurrences(
         or source.get("blockers") != []
         or reference.get("blockers") != []
         or not reference.get("runtime_process")
-        or not all(isinstance(group, list) and group for group in (ast, rows, projected))
+        or not isinstance(ast, list)
+        or not isinstance(rows, list)
+        or not isinstance(projected, list)
+        or not (ast and rows and projected)
     ):
         return {}
     if (
@@ -81,13 +84,15 @@ def _source_occurrences(
 
 def _visible_ink(observation: dict[str, Any], expected: str, native: str) -> bool:
     return (
-        observation["status"] == "pass"
+        type(observation["source_ink_pixels"]) is int
+        and type(observation["changed_source_pixels"]) is int
+        and observation["status"] == "pass"
         and observation["findings"] == []
         and observation["blockers"] == []
         and observation["expected_png_sha256"] == expected
         and observation["native_page_png_sha256"] == native
         and observation["source_ink_pixels"] > 0
-        and observation["changed_source_pixels"] == 0
+        and bool(observation["changed_source_pixels"] == 0)
     )
 
 

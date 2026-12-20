@@ -186,8 +186,10 @@ is rewritten or promoted by this guidance.
 
 For a quick check of Chrome on a long page, dispatch the full profile with
 `diagnostic` set to `browser`. It checks both CSS viewport widths, per-node
-font use, inline word boundaries and signed text in the screenshot. The job
-does not publish acceptance artifacts. A single-example diagnostic still
+font use, inline word boundaries and signed text in the screenshot. It also
+exercises the pinned Mermaid adapter on a standalone diagram and the PDF,
+web and portable editions of an inline diagram. Each writer must reject an
+altered PNG. The job publishes no acceptance artifacts. A single-example diagnostic still
 requires a current, strictly validated publication.
 
 The HTML reader compares original obligations to the independently resolved

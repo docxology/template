@@ -676,15 +676,10 @@ def _pdf_current(observer: dict[str, Any]) -> tuple[tuple[str, ...], ...]:
 
 
 def _office_mermaid_reference(observer: dict[str, Any]) -> tuple[str, ...]:
-    """Keep the selected Source-only reference's consuming-role and ink gaps."""
-    source = _object(_object(_object(observer.get("office_complete_source")).get("reference")).get("source"))
-    reference = _object(_object(source.get("mermaid")).get("reference"))
-    remaining = reference.get("remaining_admission")
-    if remaining is None:
-        return ("Office selected Source-only Mermaid reference obligations are unavailable",)
-    if not isinstance(remaining, list) or any(not isinstance(row, str) or not row for row in remaining):
-        raise ValueError("checked Office Mermaid reference changed its explicit residual roster")
-    return tuple(remaining)
+    """Require exact writer sources and ink for both independently observed editions."""
+    from infrastructure.reporting.native_mermaid_office_obligations import office_mermaid_obligations
+
+    return office_mermaid_obligations(observer)
 
 
 def _epub_engine(observer: dict[str, Any]) -> tuple[str, ...]:

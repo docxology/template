@@ -45,13 +45,22 @@ jobs:
           persist-credentials: false
           submodules: true
       - uses: ./.github/actions/setup-python-env
+      - uses: ./.github/actions/setup-docs-lint
       - uses: ./.github/actions/check-browser
       - name: Check native text and paint on the installed browser
         run: |
-          uv sync --locked --group dev --group installed-build
+          uv sync --locked --group dev --group installed-build --group rendering
           .venv/bin/python -B -m pytest --no-cov -q --tb=short --durations=5 \
             tests/infra_tests/reporting/test_native_html_paint.py \
-            tests/infra_tests/reporting/test_native_browser_oracles.py::test_browser_per_node_paint_across_viewports
+            tests/infra_tests/reporting/test_native_browser_oracles.py
+      - name: Check the four live Mermaid writers and reject altered images
+        if: ${{ !cancelled() }}
+        run: |
+          .venv/bin/python -B -m pytest --no-cov -q -rs --tb=short --durations=5 --timeout=240 \
+            .github/actions/check-browser/mermaid.py \
+            tests/infra_tests/rendering/test_mermaid_figure.py \
+            tests/infra_tests/rendering/test_web_mermaid_writer.py \
+            tests/infra_tests/rendering/test_portable_mermaid_literal_fences.py
 
   root-original:
     if: inputs.profile == 'full' && (inputs.diagnostic == '' || inputs.diagnostic == 'root' || inputs.diagnostic == 'root-regressions')
