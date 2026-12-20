@@ -331,9 +331,41 @@ class NativeSourceContext:
         current_reader: SnapshotReader,
         deadline: float,
     ) -> None:
-        """Fit SourceCorrespondence without a no-op or output-derived authority."""
-        with self._correspondence_guard(reference, current_root, current_reader, deadline):
-            pass
+        """Take a fresh point observation when there is no intervening work to bracket.
+
+        Keep both current Git observations around the complete independent
+        reference and SDK checks. The final physical census runs after Git.
+        A caller doing DATA work inside an interval uses the two-sided guard.
+        """
+        bindings = self._check_coordinates(reference, current_root, current_reader, deadline)
+        _verify_selected_sdk(bindings, self.fresh_pycache_prefix)
+        reference.verify_unchanged(deadline=deadline)
+        before_git = inventory(current_root, bindings.expected_commit, deadline)
+        if before_git != reference.git:
+            raise ValueError("native current mirror Root/index/pin membership differs from admitted original source")
+        reference.verify_unchanged(deadline=deadline)
+        _verify_selected_sdk(bindings, self.fresh_pycache_prefix)
+        if inventory(current_root, bindings.expected_commit, deadline) != before_git:
+            raise ValueError("native current mirror Git custody changed during closing source/SDK checks")
+        self._verify_current_source(current_reader, deadline)
+        if self._check_coordinates(reference, current_root, current_reader, deadline) is not bindings:
+            raise ValueError("native source correspondence binding changed during verification")
+        remaining(deadline)
+
+    def _check_coordinates(
+        self, reference: PublicReference, current_root: Path, current_reader: SnapshotReader, deadline: float
+    ) -> NativeExternalSourceBindings:
+        remaining(deadline)
+        bindings = self.bindings
+        if (
+            reference is not self.reference
+            or current_root != bindings.current_root
+            or current_reader.root != current_root
+        ):
+            raise ValueError("native source correspondence was supplied a different original/current binding")
+        if _physical_directory(current_root) != bindings.current_root_identity:
+            raise ValueError("native current mirror root was physically replaced")
+        return bindings
 
     @contextmanager
     def _correspondence_guard(
@@ -348,16 +380,7 @@ class NativeSourceContext:
         Each invocation opens and closes the complete original correspondence.
         No verified token, caller-selected callback or reusable result is yielded.
         """
-        remaining(deadline)
-        bindings = self.bindings
-        if (
-            reference is not self.reference
-            or current_root != bindings.current_root
-            or current_reader.root != current_root
-        ):
-            raise ValueError("native source correspondence was supplied a different original/current binding")
-        if _physical_directory(current_root) != bindings.current_root_identity:
-            raise ValueError("native current mirror root was physically replaced")
+        bindings = self._check_coordinates(reference, current_root, current_reader, deadline)
         _verify_selected_sdk(bindings, self.fresh_pycache_prefix)
         reference.verify_unchanged(deadline=deadline)
         before_git = inventory(current_root, bindings.expected_commit, deadline)
@@ -471,7 +494,10 @@ def admit_external_native_source(
         source_directories,
         fresh_pycache_prefix,
     )
-    context.verify_correspondence(reference, bindings.current_root, context.current_source_reader, deadline)
+    # Establish current file identities before the closing Git checks.
+    # Later point observations check those same held identities.
+    with context._correspondence_guard(reference, bindings.current_root, context.current_source_reader, deadline):
+        pass
     return context
 
 
