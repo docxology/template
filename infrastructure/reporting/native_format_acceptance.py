@@ -367,16 +367,11 @@ def _run_original_native_cells(
     )
     selections = tuple((scope, pdfium_selection) for scope in selected)
     prepared_pdfium = admit_full_worker_pdfium_providers(source_context, selections, deadline=deadline)
-    from infrastructure.reporting.native_office_diagram_runtime import admit_pdfium_runtimes
-
-    # Every scope holds its own genuine preimport admission. The complete fixed
-    # selection closes Source custody before any provider capability escapes.
-    prepared_reader_runtimes = admit_pdfium_runtimes(source_context, selections, deadline=deadline)
     _preflight_phase("providers-end", deadline)
     _state.update(
         original_provider_bindings={scope: prepared_providers[scope][0] for scope in selected},
         office_reader_selection=office_reader_selection,
-        prepared_reader_runtimes=prepared_reader_runtimes,
+        pdfium_selection=pdfium_selection,
     )
     for scope in selected:
         original_cell_progress("selection-start", scope, deadline)
