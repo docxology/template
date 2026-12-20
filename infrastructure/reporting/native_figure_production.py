@@ -29,6 +29,9 @@ _REPORT = "output/manuscript_report.json"
 _SIA_RUN = "output/runs/run_1/run_summary.json"
 _LITERATURE = {"advanced_literature_review", "literature_meta_analysis"}
 _OFFLINE_LITERATURE = "templates/template_literature_meta_analysis"
+_CITATION_GRAPH = _DATA + "citation_graph.gml"
+_CITATION_METRICS = _DATA + "citation_network.json"
+_CASE_STUDY = "manuscript/assets/data/sample_dataset.csv"
 _KNOWLEDGE_INPUTS = frozenset(
     _DATA + name + ".json" for name in ("hypothesis_scores", "hypothesis_trends", "assertion_summary")
 )
@@ -191,10 +194,13 @@ def _rule(scope: str, path: str) -> _Rule | None:
         return _Rule(script, module, "plot_" + stem, (data,))
     if key in _LITERATURE and stem in _LITERATURE_PLOTS:
         module, field = _LITERATURE_PLOTS[stem]
+        needed = (_DATA + field + ".json",)
+        if field == "citation_network":
+            needed += (_CITATION_GRAPH,)
         if key == "advanced_literature_review":
-            return _Rule("04_generate_figures", "scripts/04_generate_figures", "main", (_DATA + field + ".json",))
+            return _Rule("04_generate_figures", "scripts/04_generate_figures", "main", needed)
         function = "plot_assertion_type_breakdown" if stem == "assertion_breakdown" else "plot_" + stem
-        return _Rule("04_generate_figures", "src/visualization/" + module, function, (_DATA + field + ".json",))
+        return _Rule("04_generate_figures", "src/visualization/" + module, function, needed)
     if key == "active_inference":
         return _Rule(
             "generate_figures",
@@ -221,7 +227,8 @@ def _rule(scope: str, path: str) -> _Rule | None:
     if key == "textbook":
         if stem in _CHAPTERS:
             return _Rule("generate_figures", "src/visualization/plots", "generate_chapter_figures", (_CONFIG,))
-        return _Rule("generate_figures", "src/visualization/_scaffold", "save_figure", (_CONFIG,))
+        needed = (_CONFIG, _CASE_STUDY) if stem == "part_III_case_studies" else (_CONFIG,)
+        return _Rule("generate_figures", "src/visualization/_scaffold", "save_figure", needed)
     if key == "autoscientists":
         script = "run_search_comparison" if stem == "search_comparison" else "run_ablation"
         return _Rule(script, "src/template_autoscientists/figures/figures", "_save")
@@ -280,6 +287,21 @@ def _input_stage(scope: str, path: str) -> str | None:
     else:
         script = _GENERATORS[path]
     return f"analysis:scripts/{script}.py"
+
+
+def _citation_roles(scope: str, producer: dict[str, Any], row: dict[str, Any]) -> bool:
+    """Require the two real analysis and plotting sites, including Advanced's local callers."""
+    if scope == _OFFLINE_LITERATURE:
+        writer = ("src/analysis/pipeline_runner.py", "run_meta_analysis_pipeline")
+        loader = "_load_json" if row["path"] == _CITATION_METRICS else "generate_all_figures"
+        reader = ("src/visualization/figure_runner.py", loader)
+    else:
+        writer = ("scripts/02_meta_analysis_pipeline.py", "main")
+        reader = ("scripts/04_generate_figures.py", "main")
+    return all(
+        frame["source"] == f"projects/{scope}/{path}" and frame["function"] == function
+        for frame, (path, function) in ((producer, writer), (row["consumer"], reader))
+    )
 
 
 def _contact_inputs(
@@ -380,6 +402,11 @@ def figure_inputs(
         if not candidates:
             return None
         row = candidates[-1]
+        if name == _CASE_STUDY and (
+            row["consumer"]["source"] != f"projects/{scope}/src/textbook/analysis.py"
+            or row["consumer"]["function"] != "load_case_study_observations"
+        ):
+            return None
         if writer == key:
             prefix = "actual-completed-Source-write:"
             if not row["origin"].startswith(prefix):
@@ -424,7 +451,13 @@ def figure_inputs(
                 )
             ):
                 return None
+            if name in {_CITATION_GRAPH, _CITATION_METRICS} and (
+                len(candidates) != 1 or not _citation_roles(scope, previous[2]["producer"], row)
+            ):
+                return None
         inputs.append({k: row[k] for k in ("path", "sha256", "bytes", "ordinal", "consumer", "origin")})
+    if _CITATION_GRAPH in rule.reads and inputs[0]["ordinal"] >= inputs[1]["ordinal"]:
+        return None
     stem = PurePosixPath(path).stem
     if rule.function == "generate_chapter_figures":
         # The chapter is written via destination.write_bytes(generated.read_bytes()).

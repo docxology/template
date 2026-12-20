@@ -84,7 +84,7 @@ class _StageFiles:
         relative = path.relative_to(project)
         if not relative.parts or any(part.startswith(".") for part in relative.parts):
             return False
-        # The same exact generated JSON paths must survive boundary capture.
+        # The same exact scientific paths must survive boundary capture.
         # Nested validators also scan unrelated auxiliary indexes.
         if relative.as_posix() in self.scientific_outputs:
             return True
@@ -93,6 +93,8 @@ class _StageFiles:
         if writing:
             return relative.is_relative_to("output/figures") and relative.suffix.lower() in _FIGURE_EXTENSIONS
         if project.name == "template_active_inference" and relative.as_posix() in _ACTIVE_FIGURE_INPUTS:
+            return self.reads.stage_key == "analysis:scripts/generate_figures.py"
+        if project.name == "template_textbook" and relative.as_posix() == "manuscript/assets/data/sample_dataset.csv":
             return self.reads.stage_key == "analysis:scripts/generate_figures.py"
         if (
             project.name == "template_storybook"
