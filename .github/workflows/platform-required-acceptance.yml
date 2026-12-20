@@ -47,7 +47,9 @@ jobs:
           - runner: macos-latest
             job: browser-diagnostic-macos
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 25
+    # The 15 two-viewport checks took 22 minutes on macOS in 50610180559,
+    # before the structure suite. Keep both browser launches per case.
+    timeout-minutes: ${{ matrix.runner == 'macos-latest' && 40 || 25 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -82,7 +84,7 @@ jobs:
           .venv/bin/python -B -m infrastructure.reporting.native_dependency_preparation --repo-root .
       - name: Check native text and paint on the installed browser
         run: |
-          .venv/bin/python -B -m pytest --no-cov -q --tb=short --durations=5 -rs \
+          .venv/bin/python -B -m pytest -n 2 --dist load --maxschedchunk=1 --no-cov -q --tb=short --durations=8 -rs \
             tests/infra_tests/reporting/test_native_html_paint.py \
             tests/infra_tests/reporting/test_native_browser_oracles.py \
             tests/infra_tests/reporting/test_native_browser_semantics.py
@@ -92,7 +94,7 @@ jobs:
         if: ${{ !cancelled() && runner.os == 'macOS' }}
         run: |
           pandoc-crossref --version
-          .venv/bin/python -B -m pytest --no-cov -q --tb=short --durations=5 -rs \
+          .venv/bin/python -B -m pytest -n 2 --dist load --maxschedchunk=1 --no-cov -q --tb=short --durations=8 -rs \
             tests/infra_tests/reporting/test_native_browser_scientific_structure.py
       - name: Compare signed text with the separately shaped reference
         if: ${{ !cancelled() && runner.os == 'Linux' }}
