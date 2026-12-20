@@ -265,9 +265,7 @@ def _project_analysis_from_workspace(child: Path) -> ProjectAnalysis | None:
 
     src_dir = child / "src"
     src_modules = (
-        [f for f in _iter_matching_files(src_dir, "*.py") if f.name != "__init__.py"]
-        if src_dir.is_dir()
-        else []
+        [f for f in _iter_matching_files(src_dir, "*.py") if f.name != "__init__.py"] if src_dir.is_dir() else []
     )
 
     figures_dir = child / "output" / "figures"

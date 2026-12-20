@@ -482,13 +482,16 @@ def _native_listing(
             directory = evidence_directory(api.root, api.directory / prefix, fresh=True)
             directory.mkdir(mode=0o700)
             current = fixed_hosted_api(
-                api.root, directory, repository=api.repository, run_id=api.run_id, head_sha=api.head,
-                deadline=api.deadline, environment=os.environ.copy(),
+                api.root,
+                directory,
+                repository=api.repository,
+                run_id=api.run_id,
+                head_sha=api.head,
+                deadline=api.deadline,
+                environment=os.environ.copy(),
             )
         try:
-            listing, _ = collect_artifact_pages(
-                lambda page: observe(f"{prefix}-{page}", current.artifact_page(page))
-            )
+            listing, _ = collect_artifact_pages(lambda page: observe(f"{prefix}-{page}", current.artifact_page(page)))
             return listing
         except ArtifactListingGrew:
             if ordinal == 2:

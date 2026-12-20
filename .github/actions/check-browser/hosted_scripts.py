@@ -385,25 +385,49 @@ def test_installed_replay_fixes_the_exact_contract_phases_and_independent_run_id
     from infrastructure.reporting.native_oracle_phase_residuals import PHASE_RESIDUAL_SCHEMA
     from infrastructure.reporting.native_reader_matrix import _ROLES, _checked_replay
 
-    source = dict(scope=PUBLIC_PROJECT_NAMES[-1], revision="a" * 40, source_identity="b" * 64,
-                  original_run_id="1" * 32, contract_digest="d" * 64,
-                  artifacts=[dict(id="manuscript:pdf", format="pdf", path="body.pdf", sha256="e" * 64)])
-    graphs = dict(schema_version=PHASE_RESIDUAL_SCHEMA, scope=source["scope"], original_run_id=source["original_run_id"],
-                  source_binding=[source["revision"], source["source_identity"]], artifact_contract_digest=source["contract_digest"],
-                  original=[], reader=[])
+    source = dict(
+        scope=PUBLIC_PROJECT_NAMES[-1],
+        revision="a" * 40,
+        source_identity="b" * 64,
+        original_run_id="1" * 32,
+        contract_digest="d" * 64,
+        artifacts=[dict(id="manuscript:pdf", format="pdf", path="body.pdf", sha256="e" * 64)],
+    )
+    graphs = dict(
+        schema_version=PHASE_RESIDUAL_SCHEMA,
+        scope=source["scope"],
+        original_run_id=source["original_run_id"],
+        source_binding=[source["revision"], source["source_identity"]],
+        artifact_contract_digest=source["contract_digest"],
+        original=[],
+        reader=[],
+    )
     observations = dict.fromkeys((*_ROLES, "office_diagram_cohorts"), "4" * 64)
-    passed = dict(source, observations=observations, phases=graphs, reader_run_id="2" * 32, current_run_id="3" * 32,
-                  admitted_occurrences=1, decoded_pixels=5, implementation_sha256="5" * 64)
+    passed = dict(
+        source,
+        observations=observations,
+        phases=graphs,
+        reader_run_id="2" * 32,
+        current_run_id="3" * 32,
+        admitted_occurrences=1,
+        decoded_pixels=5,
+        implementation_sha256="5" * 64,
+    )
     _checked_replay(passed, source)
     changed: dict[str, Any]
     for changed in (
-        dict(artifacts=[]), dict(reader_run_id=source["original_run_id"]), dict(reader_run_id="3"*32),
+        dict(artifacts=[]),
+        dict(reader_run_id=source["original_run_id"]),
+        dict(reader_run_id="3" * 32),
         dict(phases=dict(graphs, original=[{"reason": "missing sign"}])),
         dict(phases=dict(graphs, reader=[{"reason": "replaced figure"}])),
-        dict(scope=PUBLIC_PROJECT_NAMES[0]), dict(revision="c" * 40),
+        dict(scope=PUBLIC_PROJECT_NAMES[0]),
+        dict(revision="c" * 40),
         dict(observations=dict(observations, current_native_artifacts="")),
         dict(observations={key: value for key, value in observations.items() if key != "current_pitch_controls"}),
-        dict(decoded_pixels=True), dict(admitted_occurrences=2.0), dict(accepted=True),
+        dict(decoded_pixels=True),
+        dict(admitted_occurrences=2.0),
+        dict(accepted=True),
     ):
         with pytest.raises(ValueError):
             _checked_replay(dict(passed, **changed), source)
@@ -421,27 +445,58 @@ def test_installed_reader_transport_rejects_failed_os_results_and_changed_code(t
     digest = hashlib.sha256(implementation).hexdigest()
     deadline = time.monotonic() + 60
     cell = PUBLIC_PROJECT_NAMES[-1].removeprefix("templates/")
-    context: dict[str, Any] = dict(repository="owner/repo", run_id=10, revision="a"*40, source_identity="b"*64)
-    replay = dict(context, scope=PUBLIC_PROJECT_NAMES[-1], sdk_files_sha256=_sdk_files(implementation),
-                  implementation_sha256=digest)
+    context: dict[str, Any] = dict(repository="owner/repo", run_id=10, revision="a" * 40, source_identity="b" * 64)
+    replay = dict(
+        context,
+        scope=PUBLIC_PROJECT_NAMES[-1],
+        sdk_files_sha256=_sdk_files(implementation),
+        implementation_sha256=digest,
+    )
     staged = write_json(tmp_path, tmp_path / _RESULT, replay)
-    write_json(tmp_path, tmp_path / _CLOSURE, dict(schema_version=CLOSURE_SCHEMA, status="pass", errors=[],
-              original_operation_deadline=deadline, implementation_bytes=dict(sha256=digest)))
+    write_json(
+        tmp_path,
+        tmp_path / _CLOSURE,
+        dict(
+            schema_version=CLOSURE_SCHEMA,
+            status="pass",
+            errors=[],
+            original_operation_deadline=deadline,
+            implementation_bytes=dict(sha256=digest),
+        ),
+    )
     marker = "installed_reader_sha256=" + staged["sha256"] + "\n"
     passed: dict[str, Any] = dict(accepted=True, timed_out=False, original_exit_code=0, stdout=marker)
     destination = tmp_path / "output/readiness/reader-cell-transport/reader.json"
-    for changed in (dict(original_exit_code=1), dict(original_exit_code=-9),dict(original_exit_code=False),
-                    dict(timed_out=True), dict(accepted=False), dict(stdout=""), dict(stdout=marker*2), dict(stdout=marker+"bad")):
+    for changed in (
+        dict(original_exit_code=1),
+        dict(original_exit_code=-9),
+        dict(original_exit_code=False),
+        dict(timed_out=True),
+        dict(accepted=False),
+        dict(stdout=""),
+        dict(stdout=marker * 2),
+        dict(stdout=marker + "bad"),
+    ):
         with pytest.raises(ValueError):
-            seal_reader_cell(tmp_path, cell=cell, deadline=deadline, result=dict(passed, **changed),
-                             implementation=implementation, **context)
+            seal_reader_cell(
+                tmp_path,
+                cell=cell,
+                deadline=deadline,
+                result=dict(passed, **changed),
+                implementation=implementation,
+                **context,
+            )
         assert not destination.exists()
     with pytest.raises(ValueError):
-        seal_reader_cell(tmp_path, cell=cell, deadline=deadline, result=passed, implementation=implementation+b" ", **context)
+        seal_reader_cell(
+            tmp_path, cell=cell, deadline=deadline, result=passed, implementation=implementation + b" ", **context
+        )
     assert not destination.exists()
     write_json(tmp_path, tmp_path / _RESULT, dict(replay, admitted_occurrences=0))
     with pytest.raises(ValueError, match="exact pending bytes"):
-        seal_reader_cell(tmp_path, cell=cell, deadline=deadline, result=passed, implementation=implementation, **context)
+        seal_reader_cell(
+            tmp_path, cell=cell, deadline=deadline, result=passed, implementation=implementation, **context
+        )
     assert not destination.exists()
 
 

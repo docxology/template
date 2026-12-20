@@ -1,11 +1,11 @@
 # Fresh native-format evidence
 
 Native acceptance requires an explicitly admitted installed SDK and independently
-prepared runtime, tools and providers. Follow the source-owned
-[required acceptance workflow](../../.github/workflows/platform-required-acceptance.yml):
-`native-original` uses `infrastructure.reporting.native_installed_launcher
---mode original`; `complete` supplies a separate installed reader with the actual
-original source, process and artifact context.
+prepared runtime, tools and providers. The [required acceptance workflow](../../.github/workflows/platform-required-acceptance.yml)
+runs `infrastructure.reporting.native_installed_launcher` in three stages.
+Each `native-original-cell` produces one project's evidence. A fresh
+`native-reader-cell` independently checks that project. The `complete` job
+reopens all Originals and reader proofs before it can admit a candidate.
 
 The [installed-wheel guide](../development/installed-wheel-matrix.md#separate-rendering-and-native-format-evidence)
 lists every required launcher and lower-level producer flag, including exact SDK
@@ -187,11 +187,27 @@ receipt for those launches can produce the hosted archive. The worker must finis
 inside its shorter deadline, leaving time for the supervisor to retain the
 result under the original clock.
 
-The installed reader accepts the complete native union. To investigate one
-example, use the workflow’s diagnostic input on the original worker. Each
-index and shard must come from that run and attempt, within the successful
-producer job’s time window. Both the installed command and the upload step
-must have succeeded.
+For a diagnostic, select a single project using the workflow's diagnostic
+input. This runs the original worker including its local readback. It cannot
+produce a complete candidate.
+
+In a full run the independent readers start after the original jobs pass.
+Each reader calls `--mode reader --reader-cell <project-name>` with the
+complete installed provider roster and an independent 14,400 second limit.
+It downloads its exact Original, executes the full scientific check on a
+fresh mirror, and checks the controls and both residual graphs. Only cells
+with EPUB enabled forward Java and EPUBCheck into their installed workers.
+The launcher verifies the child's reported digest, process exit and installed
+code before uploading `reader.json`.
+
+The final installed reader calls `--native-cell-union`. It authenticates every
+producer, upload and archive against the same workflow, commit, run and
+attempt. It reconstructs each ordered format contract from Source and checks
+the original artifacts against the reader's independently recorded hashes.
+Image occurrences and decoded pixels share one aggregate limit. The candidate
+archive must contain the exact proof for every project. Handoff collects all
+proofs again from the successful workflow before comparing the archive.
+A local copy of a proof cannot authorize acceptance.
 
 Each job names the same published checkout. Runtime, coverage and Root checks
 use its unchanged deliverables. The reader assembles regenerated files in a
