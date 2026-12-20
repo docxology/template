@@ -6,6 +6,7 @@ import builtins
 import hashlib
 import io
 import json
+import subprocess
 import time
 from pathlib import Path
 from typing import Any
@@ -16,13 +17,17 @@ from infrastructure.core.analysis_file_observation import observe_analysis_files
 from infrastructure.core.analysis_launch import analysis_receipt_path, launch_analysis_script
 from infrastructure.core.analysis_read_custody import observe_stage_analysis_reads
 from infrastructure.core.analysis_write_custody import observe_stage_analysis_writes
+from infrastructure.core.pipeline.artifacts import collect_stable_output_inventory
+from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.core.pipeline.outcomes import StageStatus
 from infrastructure.core.runtime._python_env import build_analysis_script_cmd_and_env
+from infrastructure.reporting.native_analysis_boundary_replay import _boundary, _completed_output_paths
+from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
 
-def _project(tmp_path: Path, script: str) -> tuple[Path, Path, Path]:
+def _project(tmp_path: Path, script: str, slug: str = "template_observation") -> tuple[Path, Path, Path]:
     repo = tmp_path.resolve()
-    project = repo / "projects/templates/template_observation"
+    project = repo / "projects/templates" / slug
     for name in ("src", "scripts", "tests", "manuscript", "data", "output/data", "output/figures"):
         (project / name).mkdir(parents=True)
     (project / "manuscript/config.yaml").write_text("sample: 3\n", encoding="utf-8")
@@ -38,8 +43,7 @@ def _project(tmp_path: Path, script: str) -> tuple[Path, Path, Path]:
     return repo, project, stage
 
 
-def _launch(tmp_path: Path, script: str) -> tuple[Path, dict[str, Any]]:
-    repo, project, stage = _project(tmp_path, script)
+def _execute(repo: Path, project: Path, stage: Path) -> dict[str, Any]:
     cmd, env = build_analysis_script_cmd_and_env(stage, project, repo)
     env.update(
         PIPELINE_RUN_ID="real-file-operations",
@@ -54,7 +58,110 @@ def _launch(tmp_path: Path, script: str) -> tuple[Path, dict[str, Any]]:
     reads = packet["completion"]["analysis_reads"]
     assert reads["owner_pid"] == packet["original_process"]["pid"]
     assert reads["analysis_nonce"] == packet["request"]["analysis_nonce"]
-    return project, reads
+    return packet
+
+
+def _launch(tmp_path: Path, script: str) -> tuple[Path, dict[str, Any]]:
+    repo, project, stage = _project(tmp_path, script)
+    packet = _execute(repo, project, stage)
+    return project, packet["completion"]["analysis_reads"]
+
+
+@pytest.mark.timeout(150)
+@pytest.mark.parametrize(
+    ("slug", "tracked"),
+    [
+        ("template_experiment_tree", "experiment_tree.json"),
+        ("template_advanced_literature_review", "cross_phase_analysis.json"),
+    ],
+    ids=["experiment", "review"],
+)
+def test_ignored_variables_survive_real_analysis_and_replay(tmp_path: Path, slug: str, tracked: str) -> None:
+    repo, project, stage = _project(
+        tmp_path,
+        """
+variables = data/"manuscript_variables.json"
+assert json.loads(variables.read_text()) == {"old": 3}
+variables.write_text('{"new": -3}')
+assert json.loads(variables.read_text()) == {"new": -3}
+(data/"topics.json").write_text('{"topic": 1}')
+(data/"validator.json").write_text('{"private": 1}')
+""",
+        slug,
+    )
+    scope = f"templates/{slug}"
+    output = project / "output"
+    kept = output / "data" / tracked
+    kept.write_bytes(b"{}")
+    variables = "output/data/manuscript_variables.json"
+    (repo / ".gitignore").write_text(f"projects/{scope}/output/data/*\n!projects/{scope}/output/data/{tracked}\n")
+
+    def git(*args: str) -> bytes:
+        return subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True, timeout=10).stdout
+
+    git("init", "-q")
+    git("add", "--", kept.relative_to(repo).as_posix())
+    assert git("ls-files").strip().decode() == kept.relative_to(repo).as_posix()
+    assert git("check-ignore", f"projects/{scope}/{variables}")
+    packet = _execute(repo, project, stage)
+    # Shipping is still restricted to the real Git-selected output.
+    assert collect_stable_output_inventory(output).files == (kept,)
+    request, completion = packet["request"], packet["completion"]
+    reader = SnapshotReader(repo)
+    args = (scope, request["run_id"], request["stage_key"], reader, time.monotonic() + 30)
+    incoming, _ = _boundary(request["data_before"], *args)
+    outgoing, _ = _boundary(completion["data_after"], *args)
+    assert "output/data/validator.json" not in outgoing
+    assert "output/data/" + tracked in incoming.keys() & outgoing.keys()
+    reads = completion["analysis_reads"]
+    writes = reads["completed_writes"]["records"]
+    expected = {variables}
+    if slug == "template_advanced_literature_review":
+        expected.add("output/data/topics.json")
+    assert _completed_output_paths(reads, outgoing) == expected
+    assert [row["origin"] for row in reads["records"]] == ["original-incoming-body", "actual-completed-Source-write:1"]
+    for field in ("sha256", "bytes", "native_identity", "retained_path"):
+        assert writes[0]["prior_observed"][field] == incoming[variables][field]
+        assert writes[0][field] == outgoing[variables][field]
+    assert (project / incoming[variables]["retained_path"]).read_bytes() == b'{"old": 3}'
+    assert (project / outgoing[variables]["retained_path"]).read_bytes() == b'{"new": -3}'
+    assert reader.unchanged()
+    outgoing.pop(variables)
+    with pytest.raises(ValueError, match="last actual completed"):
+        _completed_output_paths(reads, outgoing)
+    altered = dict(completion["data_after"])
+    altered.pop("content_digest")
+    altered["output_policy"] = "stable-shippable-output-v1"
+    with pytest.raises(ValueError, match="Source protocol"):
+        _boundary({**altered, "content_digest": canonical_digest(altered)}, *args)
+
+
+@pytest.mark.timeout(150)
+def test_complete_text_csv_chunks_and_pandas_keep_one_body_per_read(tmp_path: Path) -> None:
+    project, reads = _launch(
+        tmp_path,
+        """
+import pandas as pd
+import shutil
+source = project/"data/rows.csv"
+with source.open("r", encoding="utf-8") as stream:
+    assert stream.read(2) == "na"
+with source.open("r", encoding="utf-8") as stream:
+    assert "".join(iter(lambda: stream.read(3), "")) == "name,value\\napple,3\\n"
+with source.open("r", encoding="utf-8") as stream:
+    stream.seek(0)
+    stream.read(1024)
+with source.open("r", encoding="utf-8") as stream, (data/"copied.csv").open("w") as out:
+    shutil.copyfileobj(stream, out, length=3)
+frame = pd.read_csv(source)
+assert int(frame.loc[0,"value"]) == 3
+""",
+    )
+    assert not reads["completed_writes"]["records"]
+    assert [row["path"] for row in reads["records"]] == ["data/rows.csv", "data/rows.csv"]
+    for row in reads["records"]:
+        assert row["origin"] == "original-incoming-body"
+        assert (project / row["retained_path"]).read_bytes() == b"name,value\napple,3\n"
 
 
 @pytest.mark.timeout(150)

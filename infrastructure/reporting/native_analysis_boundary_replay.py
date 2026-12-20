@@ -14,11 +14,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
 from infrastructure.core.analysis_data_custody import (
-    DATA_FILES,
     DATA_ROOTS,
     MAX_FILES,
     MAX_FILE_BYTES,
     MAX_SNAPSHOT_BYTES,
+    analysis_output_policy,
+    data_files,
 )
 from infrastructure.core.analysis_data_custody import SCHEMA as DATA_SCHEMA
 from infrastructure.core.analysis_launch import analysis_receipt_path, analysis_stage_key
@@ -76,6 +77,8 @@ def _boundary(
     deadline: float,
 ) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
     """Read every authenticated inventory member; DATA cannot select a subset."""
+    project = reader.root / "projects" / scope
+    declared_files = data_files(project)
     if (
         not isinstance(raw, dict)
         or set(raw) != _BOUNDARY_FIELDS
@@ -83,8 +86,8 @@ def _boundary(
         or raw.get("run_id") != run_id
         or raw.get("stage_key") != stage
         or raw.get("root_policy") != list(DATA_ROOTS)
-        or raw.get("file_policy") != list(DATA_FILES)
-        or raw.get("output_policy") != "stable-shippable-output-v1"
+        or raw.get("file_policy") != list(declared_files)
+        or raw.get("output_policy") != analysis_output_policy(project)
         or raw.get("claim_boundary") != "boundary-inventory-only; not-per-read-lineage-or-scientific-truth"
         or raw.get("content_digest")
         != canonical_digest({key: value for key, value in raw.items() if key != "content_digest"})
@@ -118,7 +121,7 @@ def _boundary(
             or not path.parts
             or path.as_posix() != row["path"]
             or not (
-                row["path"] in DATA_FILES
+                row["path"] in declared_files
                 or any(path.is_relative_to(Path(root)) for root in roots)
                 or path.is_relative_to(Path("output"))
             )

@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from infrastructure.core.analysis_data_custody import DATA_FILES, DATA_ROOTS, MAX_FILE_BYTES
+from infrastructure.core.analysis_data_custody import DATA_ROOTS, MAX_FILE_BYTES, data_files
 from infrastructure.core.analysis_read_custody import MAX_READ_METADATA_BYTES
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.project.public_reference_git import remaining
@@ -74,6 +74,7 @@ def reconstruct_returned_reads(
     from infrastructure.reporting.native_analysis_write_replay import reconstruct_completed_writes
 
     writes = reconstruct_completed_writes(raw["completed_writes"], raw, scope, source, reader, deadline=deadline)
+    declared_files = data_files(reader.root / "projects" / scope)
     total = 0
     rebuilt = []
     for ordinal, row in enumerate(raw["records"], 1):
@@ -97,7 +98,7 @@ def reconstruct_returned_reads(
             or ".." in path.parts
             or path.as_posix() != row["path"]
             or not (
-                row["path"] in DATA_FILES
+                row["path"] in declared_files
                 or any(path.is_relative_to(Path(root)) for root in DATA_ROOTS)
                 or path.is_relative_to(Path("output"))
             )

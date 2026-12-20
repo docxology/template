@@ -18,29 +18,19 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Iterator
 
-from infrastructure.core.analysis_data_custody import DATA_FILES, DATA_ROOTS, MAX_FILE_BYTES
+from infrastructure.core.analysis_data_custody import DATA_ROOTS, MAX_FILE_BYTES, data_files, scientific_outputs
 from infrastructure.core.analysis_read_custody import _CHAPTER_INPUTS, _identity, _project_frame, _record_read
 from infrastructure.core.analysis_stream import _ObservedStream
 from infrastructure.core.analysis_write_custody import _WriteCapture, _prior_body, _record_write
 from infrastructure.core.files.secure_write import _FILE_OBSERVER, _without_observation, read_bytes_confined
 
 _FIGURE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".svg", ".pdf", ".webp", ".gif"}
-_DATA_EXTENSIONS = {".csv", ".json", ".tsv", ".yaml", ".yml"}
+_DATA_EXTENSIONS = {".csv", ".tsv", ".yaml", ".yml"}
 _CONFIG_INPUTS = {
-    *DATA_FILES,
     "manuscript/config.yaml",
     "manuscript/config.yml",
     "docs/manuscript/config.yaml",
     "docs/manuscript/config.yml",
-}
-# Nested validators repeatedly build and scan their own auxiliary indices.
-# Register the generated JSON bodies consumed by the scientific checks in
-# native_execution_lineage. Every read and write retains its actual position.
-_SCIENTIFIC_JSON = {
-    "output/data/analysis_statistics.json",
-    "output/data/manuscript_variables.json",
-    "output/data/metrics.json",
-    "output/data/si_tmaze_trace.json",
 }
 
 
@@ -60,6 +50,8 @@ class _StageFiles:
     def __init__(self, writes: _WriteCapture) -> None:
         self.writes = writes
         self.reads = writes.reads
+        self.data_files = frozenset(data_files(self.reads.project))
+        self.scientific_outputs = frozenset(scientific_outputs(self.reads.project))
         self.thread = threading.get_ident()
         self._source_inputs: set[tuple[Any, ...]] = set()
         self._write_boundary = 0
@@ -78,11 +70,11 @@ class _StageFiles:
         relative = path.relative_to(project)
         if not relative.parts or any(part.startswith(".") for part in relative.parts):
             return False
-        if relative.as_posix() == "output/manuscript_report.json":
+        # The same exact generated JSON paths must survive boundary capture.
+        # Nested validators also scan unrelated auxiliary indexes.
+        if relative.as_posix() in self.scientific_outputs:
             return True
         if relative.is_relative_to("output/data"):
-            if relative.suffix.lower() == ".json":
-                return relative.as_posix() in _SCIENTIFIC_JSON
             return relative.suffix.lower() in _DATA_EXTENSIONS
         if writing:
             return relative.is_relative_to("output/figures") and relative.suffix.lower() in _FIGURE_EXTENSIONS
@@ -93,7 +85,7 @@ class _StageFiles:
                 return relative.as_posix() in _CONFIG_INPUTS or (
                     _CHAPTER_INPUTS.get() and relative.suffix.lower() == ".md"
                 )
-        return relative.as_posix() in DATA_FILES or any(relative.is_relative_to(root) for root in DATA_ROOTS)
+        return relative.as_posix() in self.data_files or any(relative.is_relative_to(root) for root in DATA_ROOTS)
 
     def prepare_write(self, target: Path) -> _Pending | None:
         path = target.absolute()
