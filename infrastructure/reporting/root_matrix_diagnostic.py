@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import os
+import time
 from pathlib import Path
 
+from infrastructure.project._hosted_protocol import ArtifactListingGrew
 from infrastructure.project.public_hosted_origin import ARTIFACTS, HostedReadbackContext, collect_hosted_origin
 from infrastructure.reporting.readiness_receipts import GateEvidence, source_fingerprint
 from infrastructure.reporting.release_readiness_profile import _gate, required_profile
@@ -39,14 +41,35 @@ def read_root_matrix(root: Path, context: HostedReadbackContext) -> tuple[GateEv
     return results
 
 
+def _collect(root: Path, repository: str, run_id: int, revision: str) -> dict[str, str]:
+    """Give concurrent native uploads up to two whole-list restarts on one clock."""
+    deadline = time.monotonic() + 180
+    for attempt in range(1, 4):
+        directory = root / "output/readiness" / f"root-diagnostic-{attempt}"
+        try:
+            return collect_hosted_origin(
+                root,
+                directory,
+                repository=repository,
+                run_id=run_id,
+                head_sha=revision,
+                operation_deadline=deadline,
+            )
+        except ArtifactListingGrew as error:
+            # No archive has been selected yet. Keep the prior API responses
+            # intact and start at page one, never combining two observations.
+            if attempt == 3:
+                raise
+            print(f"Retaining {directory.name} ({error}). Rechecking the complete listing.", flush=True)
+    raise AssertionError("unreachable")
+
+
 def main() -> int:
     root = Path.cwd().resolve()
     repository = os.environ["GITHUB_REPOSITORY"]
     run_id = int(os.environ["GITHUB_RUN_ID"])
     revision = os.environ["GITHUB_SHA"]
-    binding = collect_hosted_origin(
-        root, root / "output/readiness/root-diagnostic", repository=repository, run_id=run_id, head_sha=revision
-    )
+    binding = _collect(root, repository, run_id, revision)
     results = read_root_matrix(root, HostedReadbackContext(binding, repository, run_id, revision))
     print(f"### Root results for `{revision}`\n")
     for result in results:
