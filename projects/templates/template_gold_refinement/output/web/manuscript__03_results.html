@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="From Ore to Nine-Nines Purity via Mega-Madlib Token Injection" />
-  <title>Refinement of Gold: A Metallurgical Analogy for Scientific
-Manuscript Composition</title>
+  <title>Refinement of Gold: A Metallurgical Analogy for Scientific Manuscript Composition</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,21 +844,12 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="5" id="sec:results"><span
-class="header-section-number">5</span> Results: Purity Progression and
-Karat Grading</h1>
-<p>The canonical run completed 5 ordered, continuous stages and reached
-the configured terminal state of 99.9999999% (nine-nines) (24K
-(nine-nines certified)). These values verify execution of the declared
-model; they are not empirical estimates of manuscript quality.</p>
-<h2 data-number="5.1" id="purity-progression"><span
-class="header-section-number">5.1</span> Purity progression</h2>
+<h1 data-number="5" id="sec:results"><span class="header-section-number">5</span> Results: Purity Progression and Karat Grading</h1>
+<p>The canonical run completed 5 ordered, continuous stages and reached the configured terminal state of 99.9999999% (nine-nines) (24K (nine-nines certified)). These values verify execution of the declared model; they are not empirical estimates of manuscript quality.</p>
+<h2 data-number="5.1" id="purity-progression"><span class="header-section-number">5.1</span> Purity progression</h2>
 <figure id="fig:purity_progression">
-<a class="figure-full-size-link" href="../figures/purity_progression.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Purity progression across the five refinery stages from ore"><img src="../figures/purity_progression.png"
-alt="Bars and a cumulative line rise monotonically across ore, smelting, assaying, cupellation, and certification, ending at nine-nines purity." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 1: Purity progression across the
-five refinery stages from ore (9K) to nine-nines
-certification.</figcaption>
+<a class="figure-full-size-link" href="../figures/purity_progression.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Purity progression across the five refinery stages from ore"><img src="../figures/purity_progression.png" alt="Bars and a cumulative line rise monotonically across ore, smelting, assaying, cupellation, and certification, ending at nine-nines purity." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 1: Purity progression across the five refinery stages from ore (9K) to nine-nines certification.</figcaption>
 </figure>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table style="width:100%;" data-responsive-table="true">
 <colgroup>
@@ -897,16 +906,12 @@ certification.</figcaption>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="5.2" id="karat-grading-scale"><span
-class="header-section-number">5.2</span> Karat grading scale</h2>
+<h2 data-number="5.2" id="karat-grading-scale"><span class="header-section-number">5.2</span> Karat grading scale</h2>
 <figure id="fig:karat_grading">
-<a class="figure-full-size-link" href="../figures/karat_grading.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Gold karat grading scale (9K–24K + nine-nines) with refinery stage markers."><img src="../figures/karat_grading.png"
-alt="A horizontal purity scale spans 9K through 24K and 99.999 percent, with markers showing where each successive refinery stage lands." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 2: Gold karat grading scale
-(9K–24K + nine-nines) with refinery stage markers.</figcaption>
+<a class="figure-full-size-link" href="../figures/karat_grading.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Gold karat grading scale (9K–24K + nine-nines) with refinery stage markers."><img src="../figures/karat_grading.png" alt="A horizontal purity scale spans 9K through 24K and 99.999 percent, with markers showing where each successive refinery stage lands." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 2: Gold karat grading scale (9K–24K + nine-nines) with refinery stage markers.</figcaption>
 </figure>
-<h2 data-number="5.3" id="final-certification"><span
-class="header-section-number">5.3</span> Final certification</h2>
+<h2 data-number="5.3" id="final-certification"><span class="header-section-number">5.3</span> Final certification</h2>
 <ul>
 <li><strong>Final purity:</strong> 99.9999999% (nine-nines)</li>
 <li><strong>Final karat:</strong> 24K (nine-nines certified)</li>
@@ -914,18 +919,13 @@ class="header-section-number">5.3</span> Final certification</h2>
 <li><strong>Nine-nines certified:</strong> Yes</li>
 <li><strong>Nines count:</strong> 9</li>
 </ul>
-<h2 data-number="5.4" id="token-plan-summary"><span
-class="header-section-number">5.4</span> Token plan summary</h2>
-<p>The mega-madlib engine generated 24 tokens from seed 431 across 8
-lexicon categories.</p>
+<h2 data-number="5.4" id="token-plan-summary"><span class="header-section-number">5.4</span> Token plan summary</h2>
+<p>The mega-madlib engine generated 24 tokens from seed 431 across 8 lexicon categories.</p>
 <figure id="fig:token_density">
-<a class="figure-full-size-link" href="../figures/token_density.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Mega-madlib token distribution across manuscript sections and lexicon categories."><img src="../figures/token_density.png"
-alt="Ordered bars compare the number of injected manuscript tokens across sections and lexicon categories, exposing where the template concentrates configurable prose." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 3: Mega-madlib token distribution
-across manuscript sections and lexicon categories.</figcaption>
+<a class="figure-full-size-link" href="../figures/token_density.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Mega-madlib token distribution across manuscript sections and lexicon categories."><img src="../figures/token_density.png" alt="Ordered bars compare the number of injected manuscript tokens across sections and lexicon categories, exposing where the template concentrates configurable prose." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 3: Mega-madlib token distribution across manuscript sections and lexicon categories.</figcaption>
 </figure>
-<h3 data-number="5.4.1" id="category-distribution"><span
-class="header-section-number">5.4.1</span> Category distribution</h3>
+<h3 data-number="5.4.1" id="category-distribution"><span class="header-section-number">5.4.1</span> Category distribution</h3>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <thead>
 <tr>
@@ -968,8 +968,7 @@ class="header-section-number">5.4.1</span> Category distribution</h3>
 </tr>
 </tbody>
 </table></div>
-<h3 data-number="5.4.2" id="section-distribution"><span
-class="header-section-number">5.4.2</span> Section distribution</h3>
+<h3 data-number="5.4.2" id="section-distribution"><span class="header-section-number">5.4.2</span> Section distribution</h3>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <thead>
 <tr>
@@ -1008,8 +1007,7 @@ class="header-section-number">5.4.2</span> Section distribution</h3>
 </tr>
 </tbody>
 </table></div>
-<h3 data-number="5.4.3" id="provenance-trace"><span
-class="header-section-number">5.4.3</span> Provenance trace</h3>
+<h3 data-number="5.4.3" id="provenance-trace"><span class="header-section-number">5.4.3</span> Provenance trace</h3>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 22%" />
@@ -1198,290 +1196,78 @@ class="header-section-number">5.4.3</span> Provenance trace</h3>
 </tr>
 </tbody>
 </table></div>
-<p>Selected purity adjectives for this section: unrefined, purified.
-Selected evidence terms: artifact manifest, figure registry, token
-provenance.</p>
-<h2 data-number="5.5" id="provenance-flow"><span
-class="header-section-number">5.5</span> Provenance flow</h2>
-<p>The provenance flow in fig. <a href="#fig:provenance_sankey">4</a>
-makes the refinement analogy auditable as a directed source path rather
-than a decorative metaphor. The graph starts from the same stage
-sequence used in the purity table and carries that sequence forward to
-certification, with edge width proportional to the purity gain owned by
-<code>src/template_gold_refinement/refinery.py::run_refinery</code>. A
-reader can therefore ask where each improvement enters the pipeline and
-whether it is supported by the same source that generated the reported
-purity numbers.</p>
-<p>The main result is structural: certification is not allowed to appear
-as a terminal label detached from the intermediate stages. It is only
-reached after the upstream transformations have been generated, ordered,
-and connected. This matters for the manuscript contract because
-provenance is doing more than recording file paths. It is preserving
-causal custody from raw material through assay and final certification,
-so a later change to the stage model must move through the same graph,
-table, and validation surfaces.</p>
+<p>Selected purity adjectives for this section: unrefined, purified. Selected evidence terms: artifact manifest, figure registry, token provenance.</p>
+<h2 data-number="5.5" id="provenance-flow"><span class="header-section-number">5.5</span> Provenance flow</h2>
+<p>The provenance flow in fig. <a href="#fig:provenance_sankey">4</a> makes the refinement analogy auditable as a directed source path rather than a decorative metaphor. The graph starts from the same stage sequence used in the purity table and carries that sequence forward to certification, with edge width proportional to the purity gain owned by <code>src/template_gold_refinement/refinery.py::run_refinery</code>. A reader can therefore ask where each improvement enters the pipeline and whether it is supported by the same source that generated the reported purity numbers.</p>
+<p>The main result is structural: certification is not allowed to appear as a terminal label detached from the intermediate stages. It is only reached after the upstream transformations have been generated, ordered, and connected. This matters for the manuscript contract because provenance is doing more than recording file paths. It is preserving causal custody from raw material through assay and final certification, so a later change to the stage model must move through the same graph, table, and validation surfaces.</p>
 <figure id="fig:provenance_sankey">
-<a class="figure-full-size-link" href="../figures/provenance_sankey.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 4, Provenance trace: ore → stages → certification purity flow."><img src="../figures/provenance_sankey.png"
-alt="A directed left-to-right flow links ore through four refining stages to certification; edge widths increase with each stage&#x27;s purity gain." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 4: Provenance trace: ore → stages
-→ certification purity flow.</figcaption>
+<a class="figure-full-size-link" href="../figures/provenance_sankey.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 4, Provenance trace: ore → stages → certification purity flow."><img src="../figures/provenance_sankey.png" alt="A directed left-to-right flow links ore through four refining stages to certification; edge widths increase with each stage&#x27;s purity gain." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 4: Provenance trace: ore → stages → certification purity flow.</figcaption>
 </figure>
-<h2 data-number="5.6" id="purity-vs-claim-support"><span
-class="header-section-number">5.6</span> Purity vs claim support</h2>
-<p>The purity-versus-claim-support view in fig. <a
-href="#fig:purity_claim_scatter">5</a> places two differently scoped
-measurements on explicit axes: stage output purity on the horizontal
-axis and the single project-level contribution-claim assay on the
-vertical axis. The same observed support rate is therefore repeated
-across stages. The figure does not fabricate a stagewise claim-support
-trajectory from a project-level aggregate.</p>
-<p>In the current generated assay, 9 of 9 contribution claims are
-supported (100.00%). The plot is diagnostic rather than correlational:
-five stage states and one ledger-level rate do not constitute
-independent observations suitable for association testing. Its purpose
-is to reveal disagreement between a late refinery state and weak overall
-claim support without combining the two into one score.</p>
+<h2 data-number="5.6" id="purity-vs-claim-support"><span class="header-section-number">5.6</span> Purity vs claim support</h2>
+<p>The purity-versus-claim-support view in fig. <a href="#fig:purity_claim_scatter">5</a> places two differently scoped measurements on explicit axes: stage output purity on the horizontal axis and the single project-level contribution-claim assay on the vertical axis. The same observed support rate is therefore repeated across stages. The figure does not fabricate a stagewise claim-support trajectory from a project-level aggregate.</p>
+<p>In the current generated assay, 9 of 9 contribution claims are supported (100.00%). The plot is diagnostic rather than correlational: five stage states and one ledger-level rate do not constitute independent observations suitable for association testing. Its purpose is to reveal disagreement between a late refinery state and weak overall claim support without combining the two into one score.</p>
 <figure id="fig:purity_claim_scatter">
-<a class="figure-full-size-link" href="../figures/purity_claim_scatter.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 5, Stage purity plotted against the single project-level claim-support assay."><img src="../figures/purity_claim_scatter.png"
-alt="Five stage points progress rightward with increasing purity while sharing one vertical claim-support value, separating stage refinement from the project-level evidence assay." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 5: Stage purity plotted against
-the single project-level claim-support assay.</figcaption>
+<a class="figure-full-size-link" href="../figures/purity_claim_scatter.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 5, Stage purity plotted against the single project-level claim-support assay."><img src="../figures/purity_claim_scatter.png" alt="Five stage points progress rightward with increasing purity while sharing one vertical claim-support value, separating stage refinement from the project-level evidence assay." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 5: Stage purity plotted against the single project-level claim-support assay.</figcaption>
 </figure>
-<h2 data-number="5.7" id="token-selection-sensitivity"><span
-class="header-section-number">5.7</span> Token selection
-sensitivity</h2>
-<p>The token selection heatmap in fig. <a
-href="#fig:token_heatmap">6</a> turns the mega-madlib engine into an
-inspectable sensitivity surface. The manuscript uses seed 431 for the
-reported token plan, but the figure asks a neighboring question: how do
-selected inventory indices move when seeds and lexicon categories vary?
-This is not a stochastic robustness claim. It is a deterministic audit
-of the digest rule in
-<code>src/template_gold_refinement/composition.py::generate_token_plan</code>
-against the configured lexicon inventories in
-<code>manuscript/config.yaml</code>.</p>
-<p>This view separates three issues that prose alone tends to blur.
-First, token injection is reproducible: the same seed and inventory
-generate the same choices. Second, the available vocabulary is a real
-input surface: a thin or unbalanced category would be visible as a
-constrained selection band. Third, render-time hydration is not silently
-sampling new language. The heatmap therefore protects the manuscript
-from a common generative-writing failure mode, where a polished section
-appears stable but its wording is actually controlled by hidden or
-late-bound choices. The result is a sensitivity check on authoring
-machinery, not a claim that any particular synonym is scientifically
-superior.</p>
+<h2 data-number="5.7" id="token-selection-sensitivity"><span class="header-section-number">5.7</span> Token selection sensitivity</h2>
+<p>The token selection heatmap in fig. <a href="#fig:token_heatmap">6</a> turns the mega-madlib engine into an inspectable sensitivity surface. The manuscript uses seed 431 for the reported token plan, but the figure asks a neighboring question: how do selected inventory indices move when seeds and lexicon categories vary? This is not a stochastic robustness claim. It is a deterministic audit of the digest rule in <code>src/template_gold_refinement/composition.py::generate_token_plan</code> against the configured lexicon inventories in <code>manuscript/config.yaml</code>.</p>
+<p>This view separates three issues that prose alone tends to blur. First, token injection is reproducible: the same seed and inventory generate the same choices. Second, the available vocabulary is a real input surface: a thin or unbalanced category would be visible as a constrained selection band. Third, render-time hydration is not silently sampling new language. The heatmap therefore protects the manuscript from a common generative-writing failure mode, where a polished section appears stable but its wording is actually controlled by hidden or late-bound choices. The result is a sensitivity check on authoring machinery, not a claim that any particular synonym is scientifically superior.</p>
 <figure id="fig:token_heatmap">
-<a class="figure-full-size-link" href="../figures/token_heatmap.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 6, Token selection heatmap: seed × category → selected index."><img src="../figures/token_heatmap.png"
-alt="A heatmap crosses deterministic seeds with lexicon categories; each cell color and label identify the selected inventory index for that seed-category pair." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 6: Token selection heatmap: seed ×
-category → selected index.</figcaption>
+<a class="figure-full-size-link" href="../figures/token_heatmap.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 6, Token selection heatmap: seed × category → selected index."><img src="../figures/token_heatmap.png" alt="A heatmap crosses deterministic seeds with lexicon categories; each cell color and label identify the selected inventory index for that seed-category pair." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 6: Token selection heatmap: seed × category → selected index.</figcaption>
 </figure>
-<h2 data-number="5.8" id="integrity-gate-matrix"><span
-class="header-section-number">5.8</span> Integrity gate matrix</h2>
-<p>The integrity gate matrix in fig. <a
-href="#fig:integrity_gate_matrix">7</a> makes the validation story
-visible: audit rules are not prose promises unless they connect to
-tests, manuscript surfaces, and generated artifacts.</p>
-<p>Each row begins as a configured audit rule, but the matrix asks
-whether that rule has enough contact with the project to matter. A rule
-that names a risk but does not touch tests, manuscript text, or
-generated outputs remains advisory. A rule that reaches all three
-surfaces becomes enforceable: tests can fail, manuscript hydration can
-expose stale or missing variables, and generated reports can show
-whether the artifact exists. The matrix is therefore a map of
-operational coverage, not a checklist of intentions.</p>
-<p>This is the validation story that supports the broader purity
-analogy. Smelting can remove obvious dross, but scientific-integrity
-failures often survive as well-written unsupported claims, stale tables,
-or figures that no longer match their source data. By separating
-missing, partial, and full coverage across gate surfaces, fig. <a
-href="#fig:integrity_gate_matrix">7</a> identifies where a future author
-would need to add a test, generated artifact, or manuscript variable
-before strengthening a claim. The result is intentionally local to this
-exemplar: coverage is measured against the specific audit rules
-configured here, not against a universal publication-readiness
-standard.</p>
+<h2 data-number="5.8" id="integrity-gate-matrix"><span class="header-section-number">5.8</span> Integrity gate matrix</h2>
+<p>The integrity gate matrix in fig. <a href="#fig:integrity_gate_matrix">7</a> makes the validation story visible: audit rules are not prose promises unless they connect to tests, manuscript surfaces, and generated artifacts.</p>
+<p>Each row begins as a configured audit rule, but the matrix asks whether that rule has enough contact with the project to matter. A rule that names a risk but does not touch tests, manuscript text, or generated outputs remains advisory. A rule that reaches all three surfaces becomes enforceable: tests can fail, manuscript hydration can expose stale or missing variables, and generated reports can show whether the artifact exists. The matrix is therefore a map of operational coverage, not a checklist of intentions.</p>
+<p>This is the validation story that supports the broader purity analogy. Smelting can remove obvious dross, but scientific-integrity failures often survive as well-written unsupported claims, stale tables, or figures that no longer match their source data. By separating missing, partial, and full coverage across gate surfaces, fig. <a href="#fig:integrity_gate_matrix">7</a> identifies where a future author would need to add a test, generated artifact, or manuscript variable before strengthening a claim. The result is intentionally local to this exemplar: coverage is measured against the specific audit rules configured here, not against a universal publication-readiness standard.</p>
 <figure id="fig:integrity_gate_matrix">
-<a class="figure-full-size-link" href="../figures/integrity_gate_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 7, Integrity-gate matrix linking audit rules to tests, manuscript surfaces"><img src="../figures/integrity_gate_matrix.png"
-alt="Rows of integrity rules cross columns for tests, manuscript, and artifacts; categorical cells distinguish missing, partial, and complete gate coverage." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 7: Integrity-gate matrix linking
-audit rules to tests, manuscript surfaces, and generated
-artifacts.</figcaption>
+<a class="figure-full-size-link" href="../figures/integrity_gate_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 7, Integrity-gate matrix linking audit rules to tests, manuscript surfaces"><img src="../figures/integrity_gate_matrix.png" alt="Rows of integrity rules cross columns for tests, manuscript, and artifacts; categorical cells distinguish missing, partial, and complete gate coverage." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 7: Integrity-gate matrix linking audit rules to tests, manuscript surfaces, and generated artifacts.</figcaption>
 </figure>
-<h2 data-number="5.9" id="formalism-traceability"><span
-class="header-section-number">5.9</span> Formalism traceability</h2>
-<p>The formalism traceability view in fig. <a
-href="#fig:formalism_traceability">8</a> links each equation-backed
-formalism to the source surface that owns it. This is the visual
-counterpart to tbl. <a href="manuscript__02_methodology.html#tbl:formalism_registry">1</a>.</p>
-<p>The registry currently exposes 7 source-owned formalisms. The figure
-makes their ownership legible by linking each formalism to its equation
-identifier and to the source surface that emits it. That linkage is
-important because equation labels can otherwise create a false sense of
-rigor: a numbered equation looks formal even when its assumptions,
-variables, and implementation owner are not recoverable. Here the formal
-object must remain connected to
-<code>src/template_gold_refinement/formalisms.py</code>, the generated
-registry table, and the manuscript reference that consumes it.</p>
-<p>The graph also helps distinguish formal support from decorative
-notation. A formalism earns a place in the manuscript only when it names
-a claim boundary or computation that the source can regenerate. If an
-equation is added without a source owner, it should fail this
-traceability pattern before it becomes part of the results narrative.
-Conversely, if the source registry changes, the visual traceability
-layer should change with it. That is the desired behavior: the formal
-layer is a generated contract, not hand-maintained mathematical
-ornamentation.</p>
+<h2 data-number="5.9" id="formalism-traceability"><span class="header-section-number">5.9</span> Formalism traceability</h2>
+<p>The formalism traceability view in fig. <a href="#fig:formalism_traceability">8</a> links each equation-backed formalism to the source surface that owns it. This is the visual counterpart to tbl. <a href="manuscript__02_methodology.html#tbl:formalism_registry">1</a>.</p>
+<p>The registry currently exposes 7 source-owned formalisms. The figure makes their ownership legible by linking each formalism to its equation identifier and to the source surface that emits it. That linkage is important because equation labels can otherwise create a false sense of rigor: a numbered equation looks formal even when its assumptions, variables, and implementation owner are not recoverable. Here the formal object must remain connected to <code>src/template_gold_refinement/formalisms.py</code>, the generated registry table, and the manuscript reference that consumes it.</p>
+<p>The graph also helps distinguish formal support from decorative notation. A formalism earns a place in the manuscript only when it names a claim boundary or computation that the source can regenerate. If an equation is added without a source owner, it should fail this traceability pattern before it becomes part of the results narrative. Conversely, if the source registry changes, the visual traceability layer should change with it. That is the desired behavior: the formal layer is a generated contract, not hand-maintained mathematical ornamentation.</p>
 <figure id="fig:formalism_traceability">
-<a class="figure-full-size-link" href="../figures/formalism_traceability.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 8, Formalism traceability from source-owned equation identifiers to source evidence."><img src="../figures/formalism_traceability.png"
-alt="A bipartite network connects each named formalism to its equation label and then to the source module that owns the supporting definition." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 8: Formalism traceability from
-source-owned equation identifiers to source evidence.</figcaption>
+<a class="figure-full-size-link" href="../figures/formalism_traceability.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 8, Formalism traceability from source-owned equation identifiers to source evidence."><img src="../figures/formalism_traceability.png" alt="A bipartite network connects each named formalism to its equation label and then to the source module that owns the supporting definition." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 8: Formalism traceability from source-owned equation identifiers to source evidence.</figcaption>
 </figure>
-<h2 data-number="5.10" id="implementation-circuit-1"><span
-class="header-section-number">5.10</span> Implementation circuit</h2>
-<p>The implementation circuit in fig. <a
-href="#fig:implementation_circuit">9</a> shows how the concept is
-executed rather than merely described. Configuration feeds code; code
-emits variables, figures, and reports; manuscript hydration consumes
-those artifacts; validators feed errors back to source ownership. The
-figure is intentionally circular because the artifact is not complete
-after prose generation. It is complete only after the validation return
-path has no blocking evidence, citation, reference, or render
-failures.</p>
-<p>The circuit is the results section’s strongest guard against a
-prose-only interpretation of the template. It shows four layers that
-must remain connected: configuration, project code, generated artifacts,
-and validation feedback. A change in <code>manuscript/config.yaml</code>
-is not complete when the file is saved. It must pass through source
-functions, generate updated variables and figures, hydrate the
-manuscript, and survive the validator return path. The circular layout
-is therefore a process claim: the manuscript is complete only when the
-loop closes without unresolved failures.</p>
-<p>This view also explains why the exemplar treats generated output as
-disposable but not optional. Output files are not edited by hand, yet
-they are the evidence surface through which the reader and validators
-inspect the source contract. When a validator reports a broken citation,
-missing figure, stale variable, or unsupported claim, the circuit points
-backward to the owning source surface rather than encouraging local
-patching of rendered Markdown. That direction of repair is central to
-the manuscript’s definition of refinement.</p>
+<h2 data-number="5.10" id="implementation-circuit-1"><span class="header-section-number">5.10</span> Implementation circuit</h2>
+<p>The implementation circuit in fig. <a href="#fig:implementation_circuit">9</a> shows how the concept is executed rather than merely described. Configuration feeds code; code emits variables, figures, and reports; manuscript hydration consumes those artifacts; validators feed errors back to source ownership. The figure is intentionally circular because the artifact is not complete after prose generation. It is complete only after the validation return path has no blocking evidence, citation, reference, or render failures.</p>
+<p>The circuit is the results section’s strongest guard against a prose-only interpretation of the template. It shows four layers that must remain connected: configuration, project code, generated artifacts, and validation feedback. A change in <code>manuscript/config.yaml</code> is not complete when the file is saved. It must pass through source functions, generate updated variables and figures, hydrate the manuscript, and survive the validator return path. The circular layout is therefore a process claim: the manuscript is complete only when the loop closes without unresolved failures.</p>
+<p>This view also explains why the exemplar treats generated output as disposable but not optional. Output files are not edited by hand, yet they are the evidence surface through which the reader and validators inspect the source contract. When a validator reports a broken citation, missing figure, stale variable, or unsupported claim, the circuit points backward to the owning source surface rather than encouraging local patching of rendered Markdown. That direction of repair is central to the manuscript’s definition of refinement.</p>
 <figure id="fig:implementation_circuit">
-<a class="figure-full-size-link" href="../figures/implementation_circuit.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 9, Implementation circuit from config-owned ore through generated manuscript artifacts"><img src="../figures/implementation_circuit.png"
-alt="A layered directed graph routes configuration and source modules into generated data, figures, and manuscript artifacts, then through validation feedback to publication." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 9: Implementation circuit from
-config-owned ore through generated manuscript artifacts and validation
-feedback.</figcaption>
+<a class="figure-full-size-link" href="../figures/implementation_circuit.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 9, Implementation circuit from config-owned ore through generated manuscript artifacts"><img src="../figures/implementation_circuit.png" alt="A layered directed graph routes configuration and source modules into generated data, figures, and manuscript artifacts, then through validation feedback to publication." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 9: Implementation circuit from config-owned ore through generated manuscript artifacts and validation feedback.</figcaption>
 </figure>
-<h2 data-number="5.11" id="claim-evidence-assay"><span
-class="header-section-number">5.11</span> Claim-evidence assay</h2>
-<p>The claim-evidence assay in fig. <a
-href="#fig:claim_evidence_assay">10</a> turns the assaying stage into a
-reader-facing diagnostic. Each bar is a contribution claim from
-<code>manuscript/config.yaml</code>, and each annotation names the
-source file or symbol used to support it. This makes the contribution
-ledger inspectable at the same level as the purity plots: unsupported
-claims would appear as failed assays rather than remaining hidden in
-prose.</p>
-<p>The generated assay currently reports 9 supported claims out of 9.
-The value of the figure is not the perfect score by itself; it is the
-way the score is forced to name its evidence surface and boundary. A
-contribution claim is not merely present in prose. It must be
-registered, matched to supporting evidence, and assigned a boundary that
-tells the reader what the support does not cover. This keeps
-contribution language from drifting beyond the local evidence available
-in the project.</p>
-<p>The bar-plus-topology design makes two failure modes visible. If a
-claim lacks support, the bar view would show the failed assay directly.
-If a claim is supported only within a narrow scope, the graph side still
-preserves the boundary classification rather than flattening the result
-into a binary pass. That matters for the security and integrity
-extensions in this manuscript: a claim can be source-owned without
-becoming a compliance claim, and a generated assay can confirm local
-evidence without pretending to certify the wider supply chain.</p>
+<h2 data-number="5.11" id="claim-evidence-assay"><span class="header-section-number">5.11</span> Claim-evidence assay</h2>
+<p>The claim-evidence assay in fig. <a href="#fig:claim_evidence_assay">10</a> turns the assaying stage into a reader-facing diagnostic. Each bar is a contribution claim from <code>manuscript/config.yaml</code>, and each annotation names the source file or symbol used to support it. This makes the contribution ledger inspectable at the same level as the purity plots: unsupported claims would appear as failed assays rather than remaining hidden in prose.</p>
+<p>The generated assay currently reports 9 supported claims out of 9. The value of the figure is not the perfect score by itself; it is the way the score is forced to name its evidence surface and boundary. A contribution claim is not merely present in prose. It must be registered, matched to supporting evidence, and assigned a boundary that tells the reader what the support does not cover. This keeps contribution language from drifting beyond the local evidence available in the project.</p>
+<p>The bar-plus-topology design makes two failure modes visible. If a claim lacks support, the bar view would show the failed assay directly. If a claim is supported only within a narrow scope, the graph side still preserves the boundary classification rather than flattening the result into a binary pass. That matters for the security and integrity extensions in this manuscript: a claim can be source-owned without becoming a compliance claim, and a generated assay can confirm local evidence without pretending to certify the wider supply chain.</p>
 <figure id="fig:claim_evidence_assay">
-<a class="figure-full-size-link" href="../figures/claim_evidence_assay.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 10, Claim-evidence assay showing supported contribution claims, evidence surfaces"><img src="../figures/claim_evidence_assay.png"
-alt="Support bars summarize each contribution claim while a companion topology links claims to concrete evidence surfaces and explicit boundary classifications." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 10: Claim-evidence assay showing
-supported contribution claims, evidence surfaces, and boundary
-classifications.</figcaption>
+<a class="figure-full-size-link" href="../figures/claim_evidence_assay.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 10, Claim-evidence assay showing supported contribution claims, evidence surfaces"><img src="../figures/claim_evidence_assay.png" alt="Support bars summarize each contribution claim while a companion topology links claims to concrete evidence surfaces and explicit boundary classifications." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 10: Claim-evidence assay showing supported contribution claims, evidence surfaces, and boundary classifications.</figcaption>
 </figure>
-<h2 data-number="5.12" id="scientific-integrity-risk-matrix"><span
-class="header-section-number">5.12</span> Scientific-integrity risk
-matrix</h2>
-<p>The integrity risk matrix in fig. <a
-href="#fig:integrity_risk_matrix">11</a> plots severity against
-detectability for the 9 integrity dimensions in tbl. <a
-href="manuscript__02_methodology.html#tbl:integrity_dimensions">2</a>. Bubble size encodes residual
-risk, while color encodes the source tier that owns the evidence
-surface. This makes boundary failures more visible than cosmetic source
-checks without hiding whether the support comes from config, source
-code, claim ledger, generated metric, artifact, bibliography, or
-validation gate. The matrix is intentionally local: it prioritizes where
-this exemplar needs source ownership, not where every future manuscript
-should focus.</p>
-<p>The generated summary is: 9 integrity dimensions; highest residual
-risk is I4 (Analogy boundary) at 15. The matrix turns that summary into
-a triage surface. Severity asks how damaging a failure would be if it
-entered the manuscript. Detectability asks how readily the current
-project would catch it. Residual risk then becomes visible as size
-rather than being buried in a paragraph. A large point in a
-hard-to-detect region is a signal that the authoring contract needs
-stronger source ownership or a clearer boundary, even if the current
-text renders successfully.</p>
-<p>Color is equally important because not all evidence tiers have the
-same authority. A bibliography-backed statement, a source-code
-computation, a claim ledger row, and a validation-gate result can all
-support prose, but they support different kinds of claims. The risk
-matrix keeps that distinction visible. It does not collapse integrity
-into a single score, and it does not imply that every high-severity
-issue has already been eliminated. It shows which risks this exemplar
-has made inspectable and where future work would need to add stronger
-measurement before using stronger language.</p>
+<h2 data-number="5.12" id="scientific-integrity-risk-matrix"><span class="header-section-number">5.12</span> Scientific-integrity risk matrix</h2>
+<p>The integrity risk matrix in fig. <a href="#fig:integrity_risk_matrix">11</a> plots severity against detectability for the 9 integrity dimensions in tbl. <a href="manuscript__02_methodology.html#tbl:integrity_dimensions">2</a>. Bubble size encodes residual risk, while color encodes the source tier that owns the evidence surface. This makes boundary failures more visible than cosmetic source checks without hiding whether the support comes from config, source code, claim ledger, generated metric, artifact, bibliography, or validation gate. The matrix is intentionally local: it prioritizes where this exemplar needs source ownership, not where every future manuscript should focus.</p>
+<p>The generated summary is: 9 integrity dimensions; highest residual risk is I4 (Analogy boundary) at 15. The matrix turns that summary into a triage surface. Severity asks how damaging a failure would be if it entered the manuscript. Detectability asks how readily the current project would catch it. Residual risk then becomes visible as size rather than being buried in a paragraph. A large point in a hard-to-detect region is a signal that the authoring contract needs stronger source ownership or a clearer boundary, even if the current text renders successfully.</p>
+<p>Color is equally important because not all evidence tiers have the same authority. A bibliography-backed statement, a source-code computation, a claim ledger row, and a validation-gate result can all support prose, but they support different kinds of claims. The risk matrix keeps that distinction visible. It does not collapse integrity into a single score, and it does not imply that every high-severity issue has already been eliminated. It shows which risks this exemplar has made inspectable and where future work would need to add stronger measurement before using stronger language.</p>
 <figure id="fig:integrity_risk_matrix">
-<a class="figure-full-size-link" href="../figures/integrity_risk_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 11, Scientific-integrity risk matrix plotting severity, detectability, residual risk"><img src="../figures/integrity_risk_matrix.png"
-alt="A scatter matrix positions integrity risks by severity and detectability; marker size encodes residual risk and color identifies the evidence-source tier." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 11: Scientific-integrity risk
-matrix plotting severity, detectability, residual risk, and owning
-evidence surface.</figcaption>
+<a class="figure-full-size-link" href="../figures/integrity_risk_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 11, Scientific-integrity risk matrix plotting severity, detectability, residual risk"><img src="../figures/integrity_risk_matrix.png" alt="A scatter matrix positions integrity risks by severity and detectability; marker size encodes residual risk and color identifies the evidence-source tier." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 11: Scientific-integrity risk matrix plotting severity, detectability, residual risk, and owning evidence surface.</figcaption>
 </figure>
-<h2 data-number="5.13" id="evidence-tier-ladder"><span
-class="header-section-number">5.13</span> Evidence-tier ladder</h2>
-<p>The evidence-tier ladder in fig. <a
-href="#fig:evidence_tier_ladder">12</a> summarizes the evidence surfaces
-available to the shared template evidence registry or, before that gate
-has run, the fallback source tiers from the integrity model. It gives a
-quick view of whether the manuscript is leaning on generated metrics,
-claim-ledger facts, bibliography records, source code, or disposable
-artifacts.</p>
-<p>The ladder complements the risk matrix by counting source tiers
-rather than plotting risks. When the shared evidence registry is
-available, the manuscript can report 952 source-tiered facts to the
-validation surface. When that registry is not available, the same figure
-falls back to the integrity model’s configured tiers. Either way, the
-reader sees the evidentiary mix instead of receiving an undifferentiated
-assurance that evidence exists.</p>
-<p>This matters because evidence balance is itself an integrity signal.
-A manuscript that leans only on generated artifacts may be reproducible
-but weakly grounded in source rationale. A manuscript that leans only on
-bibliography may be well-cited but not locally executable. A manuscript
-that leans only on tests may catch regressions while still failing to
-explain claim boundaries to readers. The ladder gives a compact audit of
-that mix, while tbl. <a href="#tbl:evidence_tiers">4</a> keeps the
-counts visible in tabular form. Together they close the figure sequence
-by showing not only that the 12 public figures render, but also which
-source tiers make their claims inspectable.</p>
+<h2 data-number="5.13" id="evidence-tier-ladder"><span class="header-section-number">5.13</span> Evidence-tier ladder</h2>
+<p>The evidence-tier ladder in fig. <a href="#fig:evidence_tier_ladder">12</a> summarizes the evidence surfaces available to the shared template evidence registry or, before that gate has run, the fallback source tiers from the integrity model. It gives a quick view of whether the manuscript is leaning on generated metrics, claim-ledger facts, bibliography records, source code, or disposable artifacts.</p>
+<p>The ladder complements the risk matrix by counting source tiers rather than plotting risks. When the shared evidence registry is available, the manuscript can report 952 source-tiered facts to the validation surface. When that registry is not available, the same figure falls back to the integrity model’s configured tiers. Either way, the reader sees the evidentiary mix instead of receiving an undifferentiated assurance that evidence exists.</p>
+<p>This matters because evidence balance is itself an integrity signal. A manuscript that leans only on generated artifacts may be reproducible but weakly grounded in source rationale. A manuscript that leans only on bibliography may be well-cited but not locally executable. A manuscript that leans only on tests may catch regressions while still failing to explain claim boundaries to readers. The ladder gives a compact audit of that mix, while tbl. <a href="#tbl:evidence_tiers">4</a> keeps the counts visible in tabular form. Together they close the figure sequence by showing not only that the 12 public figures render, but also which source tiers make their claims inspectable.</p>
 <figure id="fig:evidence_tier_ladder">
-<a class="figure-full-size-link" href="../figures/evidence_tier_ladder.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 12, Evidence-tier ladder summarizing source tiers available to the shared template evidence…"><img src="../figures/evidence_tier_ladder.png"
-alt="Ordered horizontal bars form a ladder from weaker to stronger evidence-source tiers, with each bar annotated by its registry count and percentage." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 12: Evidence-tier ladder
-summarizing source tiers available to the shared template evidence
-registry.</figcaption>
+<a class="figure-full-size-link" href="../figures/evidence_tier_ladder.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 12, Evidence-tier ladder summarizing source tiers available to the shared template evidence…"><img src="../figures/evidence_tier_ladder.png" alt="Ordered horizontal bars form a ladder from weaker to stronger evidence-source tiers, with each bar annotated by its registry count and percentage." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 12: Evidence-tier ladder summarizing source tiers available to the shared template evidence registry.</figcaption>
 </figure>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 4: Evidence tiers used by the integrity model and shared registry when available."><table id="tbl:evidence_tiers" data-responsive-table="true">
-<caption>Table 4: Evidence tiers used by the integrity model and shared
-registry when available.</caption>
+<caption>Table 4: Evidence tiers used by the integrity model and shared registry when available.</caption>
 <thead>
 <tr>
 <th>Source tier</th>
@@ -1517,18 +1303,8 @@ registry when available.</caption>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="5.14" id="adversarial-security-assay"><span
-class="header-section-number">5.14</span> Adversarial security
-assay</h2>
-<p>The adversarial assay reports 5 adversarial assay rows, 5
-schema-complete, mapping threats and standards to local evidence
-surfaces, validators, and claim boundaries; completeness is a scope
-control, not completed scan findings. No Codex Security or Deep Security
-Scan findings are claimed unless a scan artifact is generated,
-validated, and cited. The rows are generated from
-<code>gold_refinement.security_assay</code> and are intentionally
-tabular rather than a new public figure, so the visual registry remains
-the stable 12-figure contract.</p>
+<h2 data-number="5.14" id="adversarial-security-assay"><span class="header-section-number">5.14</span> Adversarial security assay</h2>
+<p>The adversarial assay reports 5 adversarial assay rows, 5 schema-complete, mapping threats and standards to local evidence surfaces, validators, and claim boundaries; completeness is a scope control, not completed scan findings. No Codex Security or Deep Security Scan findings are claimed unless a scan artifact is generated, validated, and cited. The rows are generated from <code>gold_refinement.security_assay</code> and are intentionally tabular rather than a new public figure, so the visual registry remains the stable 12-figure contract.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 5: Source-owned adversarial security assay."><table id="tbl:security_assay" data-responsive-table="true">
 <caption>Table 5: Source-owned adversarial security assay.</caption>
 <colgroup>
@@ -1554,12 +1330,9 @@ the stable 12-figure contract.</p>
 <td>S1</td>
 <td>implicit trust in generated artifacts</td>
 <td>NIST SP 800-207 zero trust</td>
-<td><code>output/reports/evidence_registry.json</code> and
-<code>src/template_gold_refinement/security_assay.py</code></td>
-<td><code>infrastructure.validation.cli</code> evidence
-–fail-on-issues</td>
-<td>documents a verification posture, not a deployed zero-trust
-architecture</td>
+<td><code>output/reports/evidence_registry.json</code> and <code>src/template_gold_refinement/security_assay.py</code></td>
+<td><code>infrastructure.validation.cli</code> evidence –fail-on-issues</td>
+<td>documents a verification posture, not a deployed zero-trust architecture</td>
 </tr>
 <tr>
 <td>S2</td>
@@ -1567,8 +1340,7 @@ architecture</td>
 <td>NIST SP 800-218 secure software development framework</td>
 <td><code>tests/</code>, pre-render validation, and claim ledger</td>
 <td>project test suite and template validation gates</td>
-<td>maps local practices to SSDF concepts without claiming SSDF
-compliance</td>
+<td>maps local practices to SSDF concepts without claiming SSDF compliance</td>
 </tr>
 <tr>
 <td>S3</td>
@@ -1576,16 +1348,14 @@ compliance</td>
 <td>SLSA v1.2, Sigstore, SPDX, and CycloneDX</td>
 <td>config hash, artifact counts, and publication metadata</td>
 <td>pipeline regeneration and artifact registry checks</td>
-<td>identifies provenance requirements but does not assert signed SBOM
-or provenance is present</td>
+<td>identifies provenance requirements but does not assert signed SBOM or provenance is present</td>
 </tr>
 <tr>
 <td>S4</td>
 <td>unvalidated vulnerability narrative</td>
 <td>MITRE ATT&amp;CK and Codex Security scan phases</td>
 <td>security assay table and future scan artifacts</td>
-<td>Codex Security threat-model, discovery, validation, and attack-path
-receipts when run</td>
+<td>Codex Security threat-model, discovery, validation, and attack-path receipts when run</td>
 <td>no real scan finding is claimed in this manuscript pass</td>
 </tr>
 <tr>
@@ -1594,13 +1364,11 @@ receipts when run</td>
 <td>CISA Secure by Design</td>
 <td>authoring contract and scope limitations</td>
 <td>human source review plus citation and evidence validation</td>
-<td>uses guidance to bound responsibilities, not to certify product
-security</td>
+<td>uses guidance to bound responsibilities, not to certify product security</td>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="5.15" id="contribution-claims"><span
-class="header-section-number">5.15</span> Contribution claims</h2>
+<h2 data-number="5.15" id="contribution-claims"><span class="header-section-number">5.15</span> Contribution claims</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 18%" />
@@ -1619,8 +1387,7 @@ class="header-section-number">5.15</span> Contribution claims</h2>
 <tbody>
 <tr>
 <td>Five-stage refinery</td>
-<td>The refinery pipeline has 5 canonical stages from ore to
-nine-nines.</td>
+<td>The refinery pipeline has 5 canonical stages from ore to nine-nines.</td>
 <td><code>src/template_gold_refinement/refinery.py::CANONICAL_STAGES</code></td>
 <td>local</td>
 </tr>
@@ -1644,58 +1411,41 @@ nine-nines.</td>
 </tr>
 <tr>
 <td>Formalism registry</td>
-<td>The manuscript exposes 7 source-owned formalisms with equation
-labels.</td>
+<td>The manuscript exposes 7 source-owned formalisms with equation labels.</td>
 <td><code>src/template_gold_refinement/formalisms.py::FORMALISMS</code></td>
 <td>local</td>
 </tr>
 <tr>
 <td>Claim-support report separation</td>
-<td>The project-local contribution-claim report is written to
-claim_support_registry.json.</td>
+<td>The project-local contribution-claim report is written to claim_support_registry.json.</td>
 <td><code>scripts/refinement_analysis.py::CLAIM_SUPPORT_REGISTRY_NAME</code></td>
 <td>local</td>
 </tr>
 <tr>
 <td>Implementation-linked visualizations</td>
-<td>The manuscript includes generated visualizations that link the
-refinery analogy to source code, variables, evidence, and validation
-gates.</td>
+<td>The manuscript includes generated visualizations that link the refinery analogy to source code, variables, evidence, and validation gates.</td>
 <td><code>src/figures/diagrams.py::generate_implementation_circuit</code></td>
 <td>local</td>
 </tr>
 <tr>
 <td>Scientific-integrity risk model</td>
-<td>The manuscript includes a source-owned integrity risk model linking
-failure modes, validators, evidence surfaces, and fork obligations.</td>
+<td>The manuscript includes a source-owned integrity risk model linking failure modes, validators, evidence surfaces, and fork obligations.</td>
 <td><code>src/template_gold_refinement/integrity.py::build_integrity_dimensions</code></td>
 <td>local</td>
 </tr>
 <tr>
 <td>Adversarial security assay</td>
-<td>The manuscript includes a source-owned security assay mapping
-adversarial threats and standards to local evidence surfaces,
-validators, and claim boundaries.</td>
+<td>The manuscript includes a source-owned security assay mapping adversarial threats and standards to local evidence surfaces, validators, and claim boundaries.</td>
 <td><code>src/template_gold_refinement/security_assay.py::build_security_assay</code></td>
 <td>local</td>
 </tr>
 </tbody>
 </table></div>
-<p>The project-local claim-support assay reports 9 supported claims out
-of 9 total claims, for 100.00% support. Unsupported claims: 0. The
-generated project report path is
-<code>output/reports/claim_support_registry.json</code>; the shared
-template evidence report remains
-<code>output/reports/evidence_registry.json</code>.</p>
-<h2 data-number="5.16" id="shared-evidence-registry-summary"><span
-class="header-section-number">5.16</span> Shared evidence registry
-summary</h2>
-<p>When the template evidence gate has run, the shared registry supplies
-source-tiered facts used by the evidence validator. Current fact count
-available to this variable pass: 952.</p>
+<p>The project-local claim-support assay reports 9 supported claims out of 9 total claims, for 100.00% support. Unsupported claims: 0. The generated project report path is <code>output/reports/claim_support_registry.json</code>; the shared template evidence report remains <code>output/reports/evidence_registry.json</code>.</p>
+<h2 data-number="5.16" id="shared-evidence-registry-summary"><span class="header-section-number">5.16</span> Shared evidence registry summary</h2>
+<p>When the template evidence gate has run, the shared registry supplies source-tiered facts used by the evidence validator. Current fact count available to this variable pass: 952.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 6: Shared evidence-registry fact kinds when available."><table id="tbl:shared_evidence_kinds" data-responsive-table="true">
-<caption>Table 6: Shared evidence-registry fact kinds when
-available.</caption>
+<caption>Table 6: Shared evidence-registry fact kinds when available.</caption>
 <thead>
 <tr>
 <th>Fact kind</th>
@@ -1733,20 +1483,10 @@ available.</caption>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="5.17" id="figure-quality-report"><span
-class="header-section-number">5.17</span> Figure quality report</h2>
-<p>The visualization registry is paired with
-<code>output/reports/figure_quality_report.json</code>, a generated QA
-report that checks PNG and SVG existence, file dimensions, nonblank
-pixel mass, color variance, and registry parity. Current status: passing
-with 12/12 registered figures passing and registry parity reported as
-Yes. PNG remains the manuscript render path; SVG is the companion
-technical artifact for inspection, reuse, and source-level debugging.
-tbl. <a href="#tbl:figure_quality">7</a> summarizes the generated
-surface.</p>
+<h2 data-number="5.17" id="figure-quality-report"><span class="header-section-number">5.17</span> Figure quality report</h2>
+<p>The visualization registry is paired with <code>output/reports/figure_quality_report.json</code>, a generated QA report that checks PNG and SVG existence, file dimensions, nonblank pixel mass, color variance, and registry parity. Current status: passing with 12/12 registered figures passing and registry parity reported as Yes. PNG remains the manuscript render path; SVG is the companion technical artifact for inspection, reuse, and source-level debugging. tbl. <a href="#tbl:figure_quality">7</a> summarizes the generated surface.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 7: Figure-quality report generated from source-owned figure specs."><table id="tbl:figure_quality" data-responsive-table="true">
-<caption>Table 7: Figure-quality report generated from source-owned
-figure specs.</caption>
+<caption>Table 7: Figure-quality report generated from source-owned figure specs.</caption>
 <colgroup>
 <col style="width: 13%" />
 <col style="width: 8%" />

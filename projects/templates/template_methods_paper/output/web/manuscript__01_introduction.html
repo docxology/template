@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,128 +844,34 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="2" id="sec:introduction"><span
-class="header-section-number">2</span> Introduction</h1>
-<p>This <code>template_methods_paper</code> serves as the
-<strong>methods-paper exemplar</strong> for the <a
-href="https://github.com/docxology/template">Research Project
-Template</a> ecosystem: a manuscript whose subject is a methodology —
-here, a domain language for specifying controlled methods — rather than
-results produced by running one. The prose, the labelled figures, and
-the compiled-plan table are produced through the same auditable custody
-chain every exemplar in this template uses: tested functions in
-<code>src/</code>, a thin analysis script, and
-generated-variable-injected, multi-format rendering.</p>
-<h2 data-number="2.1" id="why-a-methods-paper-needs-its-own-dsl"><span
-class="header-section-number">2.1</span> Why a methods paper needs its
-own DSL</h2>
-<p>A methods section in ordinary prose is ambiguous by construction:
-“add 10 mL of water, then mix” admits multiple readings of order, units,
-and what “mix” means operationally. BPL <span class="citation"
-data-cites="bpl2026">(<a href="index.html#ref-bpl2026" role="doc-biblioref">Bota
-Biosciences 2026</a>)</span> makes the case for laboratory protocols
-directly: free-text instructions admit multiple interpretations, unit
-errors and reagent mismatches surface only at the bench, and
-re-executing a protocol on a different operator or instrument introduces
-silent variation. Fowler frames the general remedy as a
-<strong>domain-specific language</strong> <span class="citation"
-data-cites="fowler2010dsl">(<a href="index.html#ref-fowler2010dsl"
-role="doc-biblioref">Fowler 2010</a>)</span>: a small, purpose-built
-notation whose vocabulary is restricted exactly to the concepts the
-domain needs, so that what can be written down is exactly what is
-intended.</p>
-<h2 data-number="2.2"
-id="what-this-exemplar-borrows-from-bpl-and-what-it-generalizes"><span
-class="header-section-number">2.2</span> What this exemplar borrows from
-BPL, and what it generalizes</h2>
-<p>BPL’s architecture is a compiler pipeline — parse, semantic check,
-lower, schedule, execute, export — over a biology-native type system
-(units, dimensional analysis, MW-aware concentration), staged validation
-gates, and deterministic compilation with a stable plan hash. Three
-design choices carry over directly into
-<code>src/template_methods_paper/methods_dsl/</code>:</p>
+<h1 data-number="2" id="sec:introduction"><span class="header-section-number">2</span> Introduction</h1>
+<p>This <code>template_methods_paper</code> serves as the <strong>methods-paper exemplar</strong> for the <a href="https://github.com/docxology/template">Research Project Template</a> ecosystem: a manuscript whose subject is a methodology — here, a domain language for specifying controlled methods — rather than results produced by running one. The prose, the labelled figures, and the compiled-plan table are produced through the same auditable custody chain every exemplar in this template uses: tested functions in <code>src/</code>, a thin analysis script, and generated-variable-injected, multi-format rendering.</p>
+<h2 data-number="2.1" id="why-a-methods-paper-needs-its-own-dsl"><span class="header-section-number">2.1</span> Why a methods paper needs its own DSL</h2>
+<p>A methods section in ordinary prose is ambiguous by construction: “add 10 mL of water, then mix” admits multiple readings of order, units, and what “mix” means operationally. BPL <span class="citation" data-cites="bpl2026">(<a href="index.html#ref-bpl2026" role="doc-biblioref">Bota Biosciences 2026</a>)</span> makes the case for laboratory protocols directly: free-text instructions admit multiple interpretations, unit errors and reagent mismatches surface only at the bench, and re-executing a protocol on a different operator or instrument introduces silent variation. Fowler frames the general remedy as a <strong>domain-specific language</strong> <span class="citation" data-cites="fowler2010dsl">(<a href="index.html#ref-fowler2010dsl" role="doc-biblioref">Fowler 2010</a>)</span>: a small, purpose-built notation whose vocabulary is restricted exactly to the concepts the domain needs, so that what can be written down is exactly what is intended.</p>
+<h2 data-number="2.2" id="what-this-exemplar-borrows-from-bpl-and-what-it-generalizes"><span class="header-section-number">2.2</span> What this exemplar borrows from BPL, and what it generalizes</h2>
+<p>BPL’s architecture is a compiler pipeline — parse, semantic check, lower, schedule, execute, export — over a biology-native type system (units, dimensional analysis, MW-aware concentration), staged validation gates, and deterministic compilation with a stable plan hash. Three design choices carry over directly into <code>src/template_methods_paper/methods_dsl/</code>:</p>
 <ol type="1">
-<li><strong>Intent over instruction.</strong> BPL users write high-level
-intents (<code>transfer</code>, <code>add_reagent</code>,
-<code>incubate</code>); a compiler lowers them to backend-specific
-primitives.
-<code>src/template_methods_paper/methods_dsl/vocabulary.py</code>’s
-<code>StepKind</code> enum is the same idea, generalized:
-<code>TRANSFER</code>/<code>ADD</code>/<code>MIX</code> name
-<em>what</em> happens, never <em>how</em> a particular backend performs
-it.</li>
-<li><strong>Dimensional safety.</strong> BPL’s type system catches
-<code>mL + g</code> at compile time, not at the bench.
-<code>src/template_methods_paper/methods_dsl/units.py</code> implements
-the same guarantee with a small
-<code>Dimension</code>/<code>Quantity</code> system rather than a full
-unit library.</li>
-<li><strong>Deterministic compilation.</strong> Same source, same
-options, same plan hash.
-<code>src/template_methods_paper/methods_dsl/compiler.py::compile_method</code>
-reproduces this with a canonical-JSON SHA-256 hash over a
-Kahn’s-algorithm <span class="citation"
-data-cites="kahn1962topological">(<a href="index.html#ref-kahn1962topological"
-role="doc-biblioref">Kahn 1962</a>)</span> schedule.</li>
+<li><strong>Intent over instruction.</strong> BPL users write high-level intents (<code>transfer</code>, <code>add_reagent</code>, <code>incubate</code>); a compiler lowers them to backend-specific primitives. <code>src/template_methods_paper/methods_dsl/vocabulary.py</code>’s <code>StepKind</code> enum is the same idea, generalized: <code>TRANSFER</code>/<code>ADD</code>/<code>MIX</code> name <em>what</em> happens, never <em>how</em> a particular backend performs it.</li>
+<li><strong>Dimensional safety.</strong> BPL’s type system catches <code>mL + g</code> at compile time, not at the bench. <code>src/template_methods_paper/methods_dsl/units.py</code> implements the same guarantee with a small <code>Dimension</code>/<code>Quantity</code> system rather than a full unit library.</li>
+<li><strong>Deterministic compilation.</strong> Same source, same options, same plan hash. <code>src/template_methods_paper/methods_dsl/compiler.py::compile_method</code> reproduces this with a canonical-JSON SHA-256 hash over a Kahn’s-algorithm <span class="citation" data-cites="kahn1962topological">(<a href="index.html#ref-kahn1962topological" role="doc-biblioref">Kahn 1962</a>)</span> schedule.</li>
 </ol>
-<p>What this exemplar does <strong>not</strong> carry over is BPL’s text
-grammar and parser: a <code>Method</code> here is constructed directly
-as frozen Python dataclasses
-(<code>src/template_methods_paper/methods_dsl/model.py</code>), not
-parsed from <code>.bpl</code> source. This keeps the DSL’s discipline in
-its typed, validated shape rather than in new concrete syntax —
-appropriate for a template exemplar’s scope — while the controlled
-vocabulary, dimensional safety, and deterministic compilation generalize
-unchanged from wet-lab protocols to any controlled procedure,
-demonstrated in sec. <a href="manuscript__03_results.html#sec:results">4</a> by one
-wet-lab-flavored method and one instrument-calibration method.</p>
-<h2 data-number="2.3" id="template-architecture-context"><span
-class="header-section-number">2.3</span> Template architecture
-context</h2>
+<p>What this exemplar does <strong>not</strong> carry over is BPL’s text grammar and parser: a <code>Method</code> here is constructed directly as frozen Python dataclasses (<code>src/template_methods_paper/methods_dsl/model.py</code>), not parsed from <code>.bpl</code> source. This keeps the DSL’s discipline in its typed, validated shape rather than in new concrete syntax — appropriate for a template exemplar’s scope — while the controlled vocabulary, dimensional safety, and deterministic compilation generalize unchanged from wet-lab protocols to any controlled procedure, demonstrated in sec. <a href="manuscript__03_results.html#sec:results">4</a> by one wet-lab-flavored method and one instrument-calibration method.</p>
+<h2 data-number="2.3" id="template-architecture-context"><span class="header-section-number">2.3</span> Template architecture context</h2>
 <p>The project sits on the repository’s three pillars:</p>
 <ol type="1">
-<li><strong><code>src/template_methods_paper/methods_dsl/</code>
-library</strong>: pure, side-effect-free dataclasses and functions — no
-plotting, no file I/O, and (with one declared logging exception) no
-<code>infrastructure</code> imports. This purity is what makes the
-library forkable and trivially testable.</li>
-<li><strong><code>tests/</code> framework</strong>: a zero-mock suite
-that exercises every gate, the compiler, and the exporters against real
-<code>Method</code> fixtures covering both the success path and every
-gate-failure mode.</li>
-<li><strong><code>docs/</code> knowledge base</strong>: the
-correspondence with BPL’s pipeline, the testing philosophy, and the
-operational rules that govern agents editing this tree.</li>
+<li><strong><code>src/template_methods_paper/methods_dsl/</code> library</strong>: pure, side-effect-free dataclasses and functions — no plotting, no file I/O, and (with one declared logging exception) no <code>infrastructure</code> imports. This purity is what makes the library forkable and trivially testable.</li>
+<li><strong><code>tests/</code> framework</strong>: a zero-mock suite that exercises every gate, the compiler, and the exporters against real <code>Method</code> fixtures covering both the success path and every gate-failure mode.</li>
+<li><strong><code>docs/</code> knowledge base</strong>: the correspondence with BPL’s pipeline, the testing philosophy, and the operational rules that govern agents editing this tree.</li>
 </ol>
-<h2 data-number="2.4" id="the-worked-examples"><span
-class="header-section-number">2.4</span> The worked examples</h2>
-<p>We specify two methods with <code>all_example_methods()</code>
-(<code>src/template_methods_paper/methods_dsl/examples_methods.py</code>):
-<code>PBSPreparation</code>, an original — not copied from BPL’s shipped
-examples — manual bench preparation in BPL’s own domain, and
-<code>SensorCalibrationSweep</code>, a non-biology controlled procedure
-mixing automated measurement with a human sign-off step. The second
-example exists specifically to demonstrate that the DSL’s vocabulary
-generalizes beyond wet-lab protocols, as sec. <a
-href="#sec:introduction">2</a> claims.</p>
-<h2 data-number="2.5" id="readers-guide-to-the-manuscript"><span
-class="header-section-number">2.5</span> Reader’s guide to the
-manuscript</h2>
+<h2 data-number="2.4" id="the-worked-examples"><span class="header-section-number">2.4</span> The worked examples</h2>
+<p>We specify two methods with <code>all_example_methods()</code> (<code>src/template_methods_paper/methods_dsl/examples_methods.py</code>): <code>PBSPreparation</code>, an original — not copied from BPL’s shipped examples — manual bench preparation in BPL’s own domain, and <code>SensorCalibrationSweep</code>, a non-biology controlled procedure mixing automated measurement with a human sign-off step. The second example exists specifically to demonstrate that the DSL’s vocabulary generalizes beyond wet-lab protocols, as sec. <a href="#sec:introduction">2</a> claims.</p>
+<h2 data-number="2.5" id="readers-guide-to-the-manuscript"><span class="header-section-number">2.5</span> Reader’s guide to the manuscript</h2>
 <ul>
-<li><strong>sec. <a href="manuscript__02_methodology.html#sec:methodology">3</a></strong> ties each
-pipeline stage to its module in
-<code>src/template_methods_paper/methods_dsl/</code>.</li>
-<li><strong>sec. <a href="manuscript__03_results.html#sec:results">4</a></strong> is
-artifact-centric: every reported number names the function or report
-file that produced it.</li>
-<li><strong>sec. <a href="manuscript__05_experimental_setup.html#sec:experimental_setup">6</a></strong> lists
-the controlled vocabulary and software environment.</li>
-<li><strong>sec. <a href="manuscript__06_reproducibility.html#sec:reproducibility">7</a></strong> records
-the artifact inventory and the exact commands to regenerate
-everything.</li>
-<li><strong>sec. <a href="manuscript__07_scope_and_related_work.html#sec:scope">8</a></strong> states scope and
-related work so the exemplar is not mistaken for a general-purpose
-protocol-execution system.</li>
+<li><strong>sec. <a href="manuscript__02_methodology.html#sec:methodology">3</a></strong> ties each pipeline stage to its module in <code>src/template_methods_paper/methods_dsl/</code>.</li>
+<li><strong>sec. <a href="manuscript__03_results.html#sec:results">4</a></strong> is artifact-centric: every reported number names the function or report file that produced it.</li>
+<li><strong>sec. <a href="manuscript__05_experimental_setup.html#sec:experimental_setup">6</a></strong> lists the controlled vocabulary and software environment.</li>
+<li><strong>sec. <a href="manuscript__06_reproducibility.html#sec:reproducibility">7</a></strong> records the artifact inventory and the exact commands to regenerate everything.</li>
+<li><strong>sec. <a href="manuscript__07_scope_and_related_work.html#sec:scope">8</a></strong> states scope and related work so the exemplar is not mistaken for a general-purpose protocol-execution system.</li>
 </ul>
 </main>
 </body>

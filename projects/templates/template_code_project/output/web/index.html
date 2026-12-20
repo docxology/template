@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,273 +844,132 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <header id="title-block-header">
-<h1 class="title">Convergence Analysis of Gradient Descent
-Optimization</h1>
-<p class="subtitle">Theoretical Bounds and Empirical Performance in
-Quadratic Minimization</p>
+<h1 class="title">Convergence Analysis of Gradient Descent Optimization</h1>
+<p class="subtitle">Theoretical Bounds and Empirical Performance in Quadratic Minimization</p>
 <p class="author">Daniel Ari Friedman</p>
 </header>
 <nav id="TOC" role="doc-toc">
 <ul>
-<li><a href="#sec:abstract" id="toc-sec:abstract"><span
-class="toc-section-number">1</span> Abstract</a></li>
-<li><a href="#sec:introduction" id="toc-sec:introduction"><span
-class="toc-section-number">2</span> Introduction</a>
+<li><a href="#sec:abstract" id="toc-sec:abstract"><span class="toc-section-number">1</span> Abstract</a></li>
+<li><a href="#sec:introduction" id="toc-sec:introduction"><span class="toc-section-number">2</span> Introduction</a>
 <ul>
-<li><a href="#template-architecture-context"
-id="toc-template-architecture-context"><span
-class="toc-section-number">2.1</span> Template Architecture
-Context</a></li>
-<li><a href="#infrastructure-integration"
-id="toc-infrastructure-integration"><span
-class="toc-section-number">2.2</span> Infrastructure
-Integration</a></li>
-<li><a href="#algorithm-overview" id="toc-algorithm-overview"><span
-class="toc-section-number">2.3</span> Algorithm Overview</a></li>
-<li><a href="#exemplar-implementation-goals"
-id="toc-exemplar-implementation-goals"><span
-class="toc-section-number">2.4</span> Exemplar Implementation
-Goals</a></li>
-<li><a href="#readers-guide-to-the-manuscript"
-id="toc-readers-guide-to-the-manuscript"><span
-class="toc-section-number">2.5</span> Reader’s guide to the
-manuscript</a></li>
-<li><a href="#why-a-quadratic-model"
-id="toc-why-a-quadratic-model"><span
-class="toc-section-number">2.6</span> Why a quadratic model</a></li>
+<li><a href="#template-architecture-context" id="toc-template-architecture-context"><span class="toc-section-number">2.1</span> Template Architecture Context</a></li>
+<li><a href="#infrastructure-integration" id="toc-infrastructure-integration"><span class="toc-section-number">2.2</span> Infrastructure Integration</a></li>
+<li><a href="#algorithm-overview" id="toc-algorithm-overview"><span class="toc-section-number">2.3</span> Algorithm Overview</a></li>
+<li><a href="#exemplar-implementation-goals" id="toc-exemplar-implementation-goals"><span class="toc-section-number">2.4</span> Exemplar Implementation Goals</a></li>
+<li><a href="#readers-guide-to-the-manuscript" id="toc-readers-guide-to-the-manuscript"><span class="toc-section-number">2.5</span> Reader’s guide to the manuscript</a></li>
+<li><a href="#why-a-quadratic-model" id="toc-why-a-quadratic-model"><span class="toc-section-number">2.6</span> Why a quadratic model</a></li>
 </ul></li>
-<li><a href="#sec:methodology" id="toc-sec:methodology"><span
-class="toc-section-number">3</span> Methodology</a>
+<li><a href="#sec:methodology" id="toc-sec:methodology"><span class="toc-section-number">3</span> Methodology</a>
 <ul>
-<li><a href="#algorithm-implementation"
-id="toc-algorithm-implementation"><span
-class="toc-section-number">3.1</span> Algorithm Implementation</a>
+<li><a href="#algorithm-implementation" id="toc-algorithm-implementation"><span class="toc-section-number">3.1</span> Algorithm Implementation</a>
 <ul>
-<li><a href="#gradient-descent-algorithm"
-id="toc-gradient-descent-algorithm"><span
-class="toc-section-number">3.1.1</span> Gradient Descent
-Algorithm</a></li>
+<li><a href="#gradient-descent-algorithm" id="toc-gradient-descent-algorithm"><span class="toc-section-number">3.1.1</span> Gradient Descent Algorithm</a></li>
 </ul></li>
-<li><a href="#infrastructure-integration-1"
-id="toc-infrastructure-integration-1"><span
-class="toc-section-number">3.2</span> Infrastructure Integration</a>
+<li><a href="#infrastructure-integration-1" id="toc-infrastructure-integration-1"><span class="toc-section-number">3.2</span> Infrastructure Integration</a>
 <ul>
-<li><a href="#numerical-stability-analysis"
-id="toc-numerical-stability-analysis"><span
-class="toc-section-number">3.2.1</span> Numerical Stability
-Analysis</a></li>
-<li><a href="#performance-benchmarking"
-id="toc-performance-benchmarking"><span
-class="toc-section-number">3.2.2</span> Performance
-Benchmarking</a></li>
+<li><a href="#numerical-stability-analysis" id="toc-numerical-stability-analysis"><span class="toc-section-number">3.2.1</span> Numerical Stability Analysis</a></li>
+<li><a href="#performance-benchmarking" id="toc-performance-benchmarking"><span class="toc-section-number">3.2.2</span> Performance Benchmarking</a></li>
 </ul></li>
-<li><a href="#convergence-analysis" id="toc-convergence-analysis"><span
-class="toc-section-number">3.3</span> Convergence Analysis</a></li>
-<li><a href="#experimental-setup" id="toc-experimental-setup"><span
-class="toc-section-number">3.4</span> Experimental Setup</a>
+<li><a href="#convergence-analysis" id="toc-convergence-analysis"><span class="toc-section-number">3.3</span> Convergence Analysis</a></li>
+<li><a href="#experimental-setup" id="toc-experimental-setup"><span class="toc-section-number">3.4</span> Experimental Setup</a>
 <ul>
-<li><a href="#step-size-analysis" id="toc-step-size-analysis"><span
-class="toc-section-number">3.4.1</span> Step Size Analysis</a></li>
-<li><a href="#zero-mock-testing-methodology"
-id="toc-zero-mock-testing-methodology"><span
-class="toc-section-number">3.4.2</span> Zero-Mock Testing
-Methodology</a></li>
-<li><a href="#stopping-rule-and-reporting"
-id="toc-stopping-rule-and-reporting"><span
-class="toc-section-number">3.4.3</span> Stopping rule and
-reporting</a></li>
-<li><a href="#figure-generation-contract"
-id="toc-figure-generation-contract"><span
-class="toc-section-number">3.4.4</span> Figure generation
-contract</a></li>
+<li><a href="#step-size-analysis" id="toc-step-size-analysis"><span class="toc-section-number">3.4.1</span> Step Size Analysis</a></li>
+<li><a href="#zero-mock-testing-methodology" id="toc-zero-mock-testing-methodology"><span class="toc-section-number">3.4.2</span> Zero-Mock Testing Methodology</a></li>
+<li><a href="#stopping-rule-and-reporting" id="toc-stopping-rule-and-reporting"><span class="toc-section-number">3.4.3</span> Stopping rule and reporting</a></li>
+<li><a href="#figure-generation-contract" id="toc-figure-generation-contract"><span class="toc-section-number">3.4.4</span> Figure generation contract</a></li>
 </ul></li>
-<li><a href="#analysis-pipeline-latex-integration"
-id="toc-analysis-pipeline-latex-integration"><span
-class="toc-section-number">3.5</span> Analysis Pipeline &amp; LaTeX
-Integration</a></li>
+<li><a href="#analysis-pipeline-latex-integration" id="toc-analysis-pipeline-latex-integration"><span class="toc-section-number">3.5</span> Analysis Pipeline &amp; LaTeX Integration</a></li>
 </ul></li>
-<li><a href="#sec:results" id="toc-sec:results"><span
-class="toc-section-number">4</span> Results</a>
+<li><a href="#sec:results" id="toc-sec:results"><span class="toc-section-number">4</span> Results</a>
 <ul>
-<li><a href="#convergence-analysis-1"
-id="toc-convergence-analysis-1"><span
-class="toc-section-number">4.1</span> Convergence Analysis</a>
+<li><a href="#convergence-analysis-1" id="toc-convergence-analysis-1"><span class="toc-section-number">4.1</span> Convergence Analysis</a>
 <ul>
-<li><a href="#convergence-trajectories"
-id="toc-convergence-trajectories"><span
-class="toc-section-number">4.1.1</span> Convergence
-Trajectories</a></li>
-<li><a href="#step-size-sensitivity-analysis"
-id="toc-step-size-sensitivity-analysis"><span
-class="toc-section-number">4.1.2</span> Step Size Sensitivity
-Analysis</a></li>
+<li><a href="#convergence-trajectories" id="toc-convergence-trajectories"><span class="toc-section-number">4.1.1</span> Convergence Trajectories</a></li>
+<li><a href="#step-size-sensitivity-analysis" id="toc-step-size-sensitivity-analysis"><span class="toc-section-number">4.1.2</span> Step Size Sensitivity Analysis</a></li>
 </ul></li>
-<li><a href="#quantitative-results" id="toc-quantitative-results"><span
-class="toc-section-number">4.2</span> Quantitative Results</a></li>
-<li><a href="#convergence-rate-analysis"
-id="toc-convergence-rate-analysis"><span
-class="toc-section-number">4.3</span> Convergence Rate Analysis</a>
+<li><a href="#quantitative-results" id="toc-quantitative-results"><span class="toc-section-number">4.2</span> Quantitative Results</a></li>
+<li><a href="#convergence-rate-analysis" id="toc-convergence-rate-analysis"><span class="toc-section-number">4.3</span> Convergence Rate Analysis</a>
 <ul>
-<li><a href="#theoretical-vs-empirical-convergence"
-id="toc-theoretical-vs-empirical-convergence"><span
-class="toc-section-number">4.3.1</span> Theoretical vs Empirical
-Convergence</a></li>
-<li><a href="#error-bounds" id="toc-error-bounds"><span
-class="toc-section-number">4.3.2</span> Error Bounds</a></li>
-<li><a href="#performance-metrics" id="toc-performance-metrics"><span
-class="toc-section-number">4.3.3</span> Performance Metrics</a></li>
+<li><a href="#theoretical-vs-empirical-convergence" id="toc-theoretical-vs-empirical-convergence"><span class="toc-section-number">4.3.1</span> Theoretical vs Empirical Convergence</a></li>
+<li><a href="#error-bounds" id="toc-error-bounds"><span class="toc-section-number">4.3.2</span> Error Bounds</a></li>
+<li><a href="#performance-metrics" id="toc-performance-metrics"><span class="toc-section-number">4.3.3</span> Performance Metrics</a></li>
 </ul></li>
-<li><a href="#performance-analysis" id="toc-performance-analysis"><span
-class="toc-section-number">4.4</span> Performance Analysis</a>
+<li><a href="#performance-analysis" id="toc-performance-analysis"><span class="toc-section-number">4.4</span> Performance Analysis</a>
 <ul>
-<li><a href="#convergence-speed" id="toc-convergence-speed"><span
-class="toc-section-number">4.4.1</span> Convergence Speed</a></li>
-<li><a href="#solution-accuracy" id="toc-solution-accuracy"><span
-class="toc-section-number">4.4.2</span> Solution Accuracy</a></li>
+<li><a href="#convergence-speed" id="toc-convergence-speed"><span class="toc-section-number">4.4.1</span> Convergence Speed</a></li>
+<li><a href="#solution-accuracy" id="toc-solution-accuracy"><span class="toc-section-number">4.4.2</span> Solution Accuracy</a></li>
 </ul></li>
-<li><a href="#algorithm-characteristics"
-id="toc-algorithm-characteristics"><span
-class="toc-section-number">4.5</span> Algorithm Characteristics</a>
+<li><a href="#algorithm-characteristics" id="toc-algorithm-characteristics"><span class="toc-section-number">4.5</span> Algorithm Characteristics</a>
 <ul>
-<li><a href="#strengths" id="toc-strengths"><span
-class="toc-section-number">4.5.1</span> Strengths</a></li>
-<li><a href="#limitations" id="toc-limitations"><span
-class="toc-section-number">4.5.2</span> Limitations</a></li>
+<li><a href="#strengths" id="toc-strengths"><span class="toc-section-number">4.5.1</span> Strengths</a></li>
+<li><a href="#limitations" id="toc-limitations"><span class="toc-section-number">4.5.2</span> Limitations</a></li>
 </ul></li>
-<li><a href="#computational-performance"
-id="toc-computational-performance"><span
-class="toc-section-number">4.6</span> Computational Performance</a>
+<li><a href="#computational-performance" id="toc-computational-performance"><span class="toc-section-number">4.6</span> Computational Performance</a>
 <ul>
-<li><a href="#algorithm-complexity-visualization"
-id="toc-algorithm-complexity-visualization"><span
-class="toc-section-number">4.6.1</span> Algorithm Complexity
-Visualization</a></li>
-<li><a href="#performance-benchmarking-1"
-id="toc-performance-benchmarking-1"><span
-class="toc-section-number">4.6.2</span> Performance
-Benchmarking</a></li>
-<li><a href="#numerical-stability-analysis-1"
-id="toc-numerical-stability-analysis-1"><span
-class="toc-section-number">4.6.3</span> Numerical Stability
-Analysis</a></li>
-<li><a href="#performance-metrics-summary"
-id="toc-performance-metrics-summary"><span
-class="toc-section-number">4.6.4</span> Performance Metrics
-Summary</a></li>
+<li><a href="#algorithm-complexity-visualization" id="toc-algorithm-complexity-visualization"><span class="toc-section-number">4.6.1</span> Algorithm Complexity Visualization</a></li>
+<li><a href="#performance-benchmarking-1" id="toc-performance-benchmarking-1"><span class="toc-section-number">4.6.2</span> Performance Benchmarking</a></li>
+<li><a href="#numerical-stability-analysis-1" id="toc-numerical-stability-analysis-1"><span class="toc-section-number">4.6.3</span> Numerical Stability Analysis</a></li>
+<li><a href="#performance-metrics-summary" id="toc-performance-metrics-summary"><span class="toc-section-number">4.6.4</span> Performance Metrics Summary</a></li>
 </ul></li>
-<li><a href="#validation" id="toc-validation"><span
-class="toc-section-number">4.7</span> Validation</a></li>
-<li><a href="#discussion" id="toc-discussion"><span
-class="toc-section-number">4.8</span> Discussion</a></li>
+<li><a href="#validation" id="toc-validation"><span class="toc-section-number">4.7</span> Validation</a></li>
+<li><a href="#discussion" id="toc-discussion"><span class="toc-section-number">4.8</span> Discussion</a></li>
 </ul></li>
-<li><a href="#sec:conclusion" id="toc-sec:conclusion"><span
-class="toc-section-number">5</span> Conclusion</a>
+<li><a href="#sec:conclusion" id="toc-sec:conclusion"><span class="toc-section-number">5</span> Conclusion</a>
 <ul>
-<li><a href="#exemplar-project-achievements"
-id="toc-exemplar-project-achievements"><span
-class="toc-section-number">5.1</span> Exemplar Project
-Achievements</a></li>
-<li><a href="#technical-contributions"
-id="toc-technical-contributions"><span
-class="toc-section-number">5.2</span> Technical Contributions</a>
+<li><a href="#exemplar-project-achievements" id="toc-exemplar-project-achievements"><span class="toc-section-number">5.1</span> Exemplar Project Achievements</a></li>
+<li><a href="#technical-contributions" id="toc-technical-contributions"><span class="toc-section-number">5.2</span> Technical Contributions</a>
 <ul>
-<li><a href="#test-coverage-strategy"
-id="toc-test-coverage-strategy"><span
-class="toc-section-number">5.2.1</span> Test Coverage Strategy</a></li>
-<li><a href="#infrastructure-backed-capabilities"
-id="toc-infrastructure-backed-capabilities"><span
-class="toc-section-number">5.2.2</span> Infrastructure-Backed
-Capabilities</a></li>
+<li><a href="#test-coverage-strategy" id="toc-test-coverage-strategy"><span class="toc-section-number">5.2.1</span> Test Coverage Strategy</a></li>
+<li><a href="#infrastructure-backed-capabilities" id="toc-infrastructure-backed-capabilities"><span class="toc-section-number">5.2.2</span> Infrastructure-Backed Capabilities</a></li>
 </ul></li>
-<li><a href="#research-pipeline-validation"
-id="toc-research-pipeline-validation"><span
-class="toc-section-number">5.3</span> Research Pipeline
-Validation</a></li>
-<li><a href="#key-insights" id="toc-key-insights"><span
-class="toc-section-number">5.4</span> Key Insights</a></li>
-<li><a href="#future-extensions" id="toc-future-extensions"><span
-class="toc-section-number">5.5</span> Future Extensions</a></li>
-<li><a href="#final-assessment" id="toc-final-assessment"><span
-class="toc-section-number">5.6</span> Final Assessment</a></li>
+<li><a href="#research-pipeline-validation" id="toc-research-pipeline-validation"><span class="toc-section-number">5.3</span> Research Pipeline Validation</a></li>
+<li><a href="#key-insights" id="toc-key-insights"><span class="toc-section-number">5.4</span> Key Insights</a></li>
+<li><a href="#future-extensions" id="toc-future-extensions"><span class="toc-section-number">5.5</span> Future Extensions</a></li>
+<li><a href="#final-assessment" id="toc-final-assessment"><span class="toc-section-number">5.6</span> Final Assessment</a></li>
 </ul></li>
-<li><a href="#sec:experimental_setup"
-id="toc-sec:experimental_setup"><span
-class="toc-section-number">6</span> Experimental Setup</a>
+<li><a href="#sec:experimental_setup" id="toc-sec:experimental_setup"><span class="toc-section-number">6</span> Experimental Setup</a>
 <ul>
-<li><a href="#problem-definition" id="toc-problem-definition"><span
-class="toc-section-number">6.1</span> Problem Definition</a></li>
-<li><a href="#parameter-space" id="toc-parameter-space"><span
-class="toc-section-number">6.2</span> Parameter Space</a></li>
-<li><a href="#numerical-stability-grid"
-id="toc-numerical-stability-grid"><span
-class="toc-section-number">6.3</span> Numerical Stability Grid</a></li>
-<li><a href="#dimensional-scaling" id="toc-dimensional-scaling"><span
-class="toc-section-number">6.4</span> Dimensional Scaling</a></li>
-<li><a href="#computational-environment"
-id="toc-computational-environment"><span
-class="toc-section-number">6.5</span> Computational Environment</a></li>
-<li><a href="#pipeline-ordering" id="toc-pipeline-ordering"><span
-class="toc-section-number">6.6</span> Pipeline ordering</a></li>
-<li><a href="#relation-to-figures" id="toc-relation-to-figures"><span
-class="toc-section-number">6.7</span> Relation to figures</a></li>
+<li><a href="#problem-definition" id="toc-problem-definition"><span class="toc-section-number">6.1</span> Problem Definition</a></li>
+<li><a href="#parameter-space" id="toc-parameter-space"><span class="toc-section-number">6.2</span> Parameter Space</a></li>
+<li><a href="#numerical-stability-grid" id="toc-numerical-stability-grid"><span class="toc-section-number">6.3</span> Numerical Stability Grid</a></li>
+<li><a href="#dimensional-scaling" id="toc-dimensional-scaling"><span class="toc-section-number">6.4</span> Dimensional Scaling</a></li>
+<li><a href="#computational-environment" id="toc-computational-environment"><span class="toc-section-number">6.5</span> Computational Environment</a></li>
+<li><a href="#pipeline-ordering" id="toc-pipeline-ordering"><span class="toc-section-number">6.6</span> Pipeline ordering</a></li>
+<li><a href="#relation-to-figures" id="toc-relation-to-figures"><span class="toc-section-number">6.7</span> Relation to figures</a></li>
 </ul></li>
-<li><a href="#sec:reproducibility" id="toc-sec:reproducibility"><span
-class="toc-section-number">7</span> Reproducibility Certification</a>
+<li><a href="#sec:reproducibility" id="toc-sec:reproducibility"><span class="toc-section-number">7</span> Reproducibility Certification</a>
 <ul>
-<li><a href="#configuration-provenance"
-id="toc-configuration-provenance"><span
-class="toc-section-number">7.1</span> Configuration Provenance</a></li>
-<li><a href="#generated-artifact-registry"
-id="toc-generated-artifact-registry"><span
-class="toc-section-number">7.2</span> Generated Artifact
-Registry</a></li>
-<li><a href="#numerical-validation-summary"
-id="toc-numerical-validation-summary"><span
-class="toc-section-number">7.3</span> Numerical Validation Summary</a>
+<li><a href="#configuration-provenance" id="toc-configuration-provenance"><span class="toc-section-number">7.1</span> Configuration Provenance</a></li>
+<li><a href="#generated-artifact-registry" id="toc-generated-artifact-registry"><span class="toc-section-number">7.2</span> Generated Artifact Registry</a></li>
+<li><a href="#numerical-validation-summary" id="toc-numerical-validation-summary"><span class="toc-section-number">7.3</span> Numerical Validation Summary</a>
 <ul>
-<li><a href="#convergence-verification"
-id="toc-convergence-verification"><span
-class="toc-section-number">7.3.1</span> Convergence
-Verification</a></li>
-<li><a href="#numerical-stability" id="toc-numerical-stability"><span
-class="toc-section-number">7.3.2</span> Numerical Stability</a></li>
-<li><a href="#benchmark-demonstration"
-id="toc-benchmark-demonstration"><span
-class="toc-section-number">7.3.3</span> Benchmark Demonstration</a></li>
+<li><a href="#convergence-verification" id="toc-convergence-verification"><span class="toc-section-number">7.3.1</span> Convergence Verification</a></li>
+<li><a href="#numerical-stability" id="toc-numerical-stability"><span class="toc-section-number">7.3.2</span> Numerical Stability</a></li>
+<li><a href="#benchmark-demonstration" id="toc-benchmark-demonstration"><span class="toc-section-number">7.3.3</span> Benchmark Demonstration</a></li>
 </ul></li>
-<li><a href="#madlib-injection-verification"
-id="toc-madlib-injection-verification"><span
-class="toc-section-number">7.4</span> Madlib Injection
-Verification</a></li>
+<li><a href="#madlib-injection-verification" id="toc-madlib-injection-verification"><span class="toc-section-number">7.4</span> Madlib Injection Verification</a></li>
 </ul></li>
-<li><a href="#sec:scope" id="toc-sec:scope"><span
-class="toc-section-number">8</span> Scope, Related Work, and
-Positioning</a>
+<li><a href="#sec:scope" id="toc-sec:scope"><span class="toc-section-number">8</span> Scope, Related Work, and Positioning</a>
 <ul>
-<li><a href="#classical-gradient-methods"
-id="toc-classical-gradient-methods"><span
-class="toc-section-number">8.1</span> Classical gradient
-methods</a></li>
-<li><a href="#adaptive-and-stochastic-extensions"
-id="toc-adaptive-and-stochastic-extensions"><span
-class="toc-section-number">8.2</span> Adaptive and stochastic
-extensions</a></li>
-<li><a href="#what-this-project-proves-about-the-template"
-id="toc-what-this-project-proves-about-the-template"><span
-class="toc-section-number">8.3</span> What this project proves about the
-template</a></li>
-<li><a href="#explicit-limitations" id="toc-explicit-limitations"><span
-class="toc-section-number">8.4</span> Explicit limitations</a></li>
+<li><a href="#classical-gradient-methods" id="toc-classical-gradient-methods"><span class="toc-section-number">8.1</span> Classical gradient methods</a></li>
+<li><a href="#adaptive-and-stochastic-extensions" id="toc-adaptive-and-stochastic-extensions"><span class="toc-section-number">8.2</span> Adaptive and stochastic extensions</a></li>
+<li><a href="#what-this-project-proves-about-the-template" id="toc-what-this-project-proves-about-the-template"><span class="toc-section-number">8.3</span> What this project proves about the template</a></li>
+<li><a href="#explicit-limitations" id="toc-explicit-limitations"><span class="toc-section-number">8.4</span> Explicit limitations</a></li>
 </ul></li>
-<li><a href="#sec:references" id="toc-sec:references"><span
-class="toc-section-number">9</span> References</a></li>
+<li><a href="#sec:references" id="toc-sec:references"><span class="toc-section-number">9</span> References</a></li>
 </ul>
 </nav>
 <main id="main-content" tabindex="-1">
 
+<h1 class="unnumbered unlisted" id="beginning-of-transmission">BEGINNING OF TRANSMISSION</h1>
 <p><strong>State:</strong> unpublished / pending pairing</p>
-<p><strong>Pairing:</strong> pending — unresolved: - ✗ GitHub release
-URL: <code>pending</code> - ✗ PDF SHA-256: <code>pending</code></p>
+<p><strong>Pairing:</strong> pending — unresolved:</p>
+<ul>
+<li>GitHub release URL: <code>pending</code></li>
+<li>PDF SHA-256: <code>pending</code></li>
+</ul>
+<h3 class="unnumbered unlisted" id="release-metadata">Release metadata</h3>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 50%" />
@@ -1122,8 +1000,7 @@ URL: <code>pending</code> - ✗ PDF SHA-256: <code>pending</code></p>
 </tr>
 <tr>
 <td>Zenodo</td>
-<td><a
-href="https://zenodo.org/records/20417136">https://zenodo.org/records/20417136</a></td>
+<td><a href="https://zenodo.org/records/20417136">https://zenodo.org/records/20417136</a></td>
 </tr>
 <tr>
 <td>SHA-256</td>
@@ -1135,526 +1012,168 @@ href="https://zenodo.org/records/20417136">https://zenodo.org/records/20417136</
 </tr>
 </tbody>
 </table></div>
+<h3 class="unnumbered unlisted" id="how-to-verify">How to verify</h3>
 <ul>
-<li>Scan <strong>Integrity</strong> QR and compare the embedded SHA-256
-prefix to the table above.</li>
-<li>Scan <strong>Zenodo</strong> / <strong>GitHub</strong> QR codes and
-confirm they resolve to this release pairing.</li>
-<li>Full hashes and structured fields:
-<code>../data/transmission_manifest.json</code>.</li>
+<li>Scan <strong>Integrity</strong> QR and compare the embedded SHA-256 prefix to the table above.</li>
+<li>Scan <strong>Zenodo</strong> / <strong>GitHub</strong> QR codes and confirm they resolve to this release pairing.</li>
+<li>Full hashes and structured fields: <code>../data/transmission_manifest.json</code>.</li>
 </ul>
 <figure>
-<a class="figure-full-size-link" href="../figures/transmission_integrity_strip.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Integrity QR strip"><img src="../figures/transmission_integrity_strip.png"
-style="width:98.0%" alt="Integrity QR strip" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<a class="figure-full-size-link" href="../figures/transmission_integrity_strip.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Integrity QR strip"><img src="../figures/transmission_integrity_strip.png" style="width:98.0%" alt="Integrity QR strip" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Integrity QR strip</figcaption>
 </figure>
-<p>Structured manifest:
-<code>../data/transmission_manifest.json</code></p>
+<p>Structured manifest: <code>../data/transmission_manifest.json</code></p>
 <figure>
-<a class="figure-full-size-link" href="../figures/transmission_pairing.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Publication pairing flow"><img src="../figures/transmission_pairing.png" style="width:35.0%"
-alt="Publication pairing flow" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<a class="figure-full-size-link" href="../figures/transmission_pairing.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Publication pairing flow"><img src="../figures/transmission_pairing.png" style="width:35.0%" alt="Publication pairing flow" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Publication pairing flow</figcaption>
 </figure>
-<p><strong>Stego:</strong> on | overlays text | barcodes on | XMP on |
-manifest on → <code>./secure_run.sh</code></p>
+<p><strong>Stego:</strong> on | overlays text | barcodes on | XMP on | manifest on → <code>./secure_run.sh</code></p>
 <!-- BEGINNING OF TRANSMISSION -->
 
 <hr />
 
-<h1 data-number="1" id="sec:abstract"><span
-class="header-section-number">1</span> Abstract</h1>
-<p>This paper presents a convergence study of <strong>fixed-step
-gradient descent</strong> on a convex quadratic, framed as the
-computational exemplar of the <a
-href="https://github.com/docxology/template">Research Project
-Template</a>. The implementation lives in
-<code>projects/templates/template_code_project/src/template_code_project/core/optimizer.py</code>;
-experiments and figures are orchestrated by
-<code>projects/templates/template_code_project/scripts/optimization_analysis.py</code>
-and hydrated into the manuscript through
-<code>scripts/z_generate_manuscript_variables.py</code>, so tables and
-prose track <code>output/data/optimization_results.csv</code> after
-every pipeline run.</p>
-<p>We evaluate 4 step sizes from <span class="math inline">\(\alpha =
-0.25\)</span> to <span class="math inline">\(\alpha = 2.5\)</span>,
-spanning conservative, near-optimal, aggressive, and divergent regimes
-for a unit Hessian model. The build chain exercises template
-infrastructure end-to-end: scientific helpers
-(<code>infrastructure.scientific.stability</code>,
-<code>infrastructure.scientific.benchmarking</code>), validation,
-rendering (<code>infrastructure/rendering/pdf_renderer.py</code>), and
-reporting. Accessibility-oriented plotting defaults (colourblind-safe
-palette, 150 dpi exports) are centralized in
-<code>src/template_code_project/figures/</code> and
-<code>src/template_code_project/analysis/</code>.</p>
-<p>Contributions are <strong>methodological</strong> and
-<strong>architectural</strong>. On the methods side, we relate empirical
-iteration counts and error decay to the scalar contraction factor <span
-class="math inline">\(\rho(\alpha) = |1-\alpha|\)</span> and document
-cases where runs hit <span class="math inline">\(N_{\max} = 80\)</span>
-before meeting the gradient tolerance. On the architecture side, we
-demonstrate a zero-mock test suite on project <code>src/</code> (see <a
-href="https://github.com/docxology/template/blob/main/projects/templates/template_code_project/tests/core/test_optimizer.py">test_optimizer.py</a>),
-automated six-figure analysis, and reproducibility metadata
-(configuration hash, artifact counts) injected into sec. <a
-href="#sec:reproducibility">7</a>.</p>
-<p><strong>Results (this configuration).</strong> 3 of 4 runs met the
-configured gradient tolerance. The CSV records the termination reason
-for every step size. The analytical minimizer is <span
-class="math inline">\(x^\ast = 1.0\)</span> with <span
-class="math inline">\(f(x^\ast) = -0.5\)</span> for the configured <span
-class="math inline">\((A,b)\)</span>.</p>
-<p><strong>Keywords:</strong> optimization algorithms, gradient descent,
-convergence analysis, numerical methods, mathematical programming,
-reproducible research, infrastructure automation</p>
+<h1 data-number="1" id="sec:abstract"><span class="header-section-number">1</span> Abstract</h1>
+<p>This paper presents a convergence study of <strong>fixed-step gradient descent</strong> on a convex quadratic, framed as the computational exemplar of the <a href="https://github.com/docxology/template">Research Project Template</a>. The implementation lives in <code>projects/templates/template_code_project/src/template_code_project/core/optimizer.py</code>; experiments and figures are orchestrated by <code>projects/templates/template_code_project/scripts/optimization_analysis.py</code> and hydrated into the manuscript through <code>scripts/z_generate_manuscript_variables.py</code>, so tables and prose track <code>output/data/optimization_results.csv</code> after every pipeline run.</p>
+<p>We evaluate 4 step sizes from <span class="math inline">\(\alpha = 0.25\)</span> to <span class="math inline">\(\alpha = 2.5\)</span>, spanning conservative, near-optimal, aggressive, and divergent regimes for a unit Hessian model. The build chain exercises template infrastructure end-to-end: scientific helpers (<code>infrastructure.scientific.stability</code>, <code>infrastructure.scientific.benchmarking</code>), validation, rendering (<code>infrastructure/rendering/pdf_renderer.py</code>), and reporting. Accessibility-oriented plotting defaults (colourblind-safe palette, 150 dpi exports) are centralized in <code>src/template_code_project/figures/</code> and <code>src/template_code_project/analysis/</code>.</p>
+<p>Contributions are <strong>methodological</strong> and <strong>architectural</strong>. On the methods side, we relate empirical iteration counts and error decay to the scalar contraction factor <span class="math inline">\(\rho(\alpha) = |1-\alpha|\)</span> and document cases where runs hit <span class="math inline">\(N_{\max} = 80\)</span> before meeting the gradient tolerance. On the architecture side, we demonstrate a zero-mock test suite on project <code>src/</code> (see <a href="https://github.com/docxology/template/blob/main/projects/templates/template_code_project/tests/core/test_optimizer.py">test_optimizer.py</a>), automated six-figure analysis, and reproducibility metadata (configuration hash, artifact counts) injected into sec. <a href="#sec:reproducibility">7</a>.</p>
+<p><strong>Results (this configuration).</strong> 3 of 4 runs met the configured gradient tolerance. The CSV records the termination reason for every step size. The analytical minimizer is <span class="math inline">\(x^\ast = 1.0\)</span> with <span class="math inline">\(f(x^\ast) = -0.5\)</span> for the configured <span class="math inline">\((A,b)\)</span>.</p>
+<p><strong>Keywords:</strong> optimization algorithms, gradient descent, convergence analysis, numerical methods, mathematical programming, reproducible research, infrastructure automation</p>
 
 <hr />
 
-<h1 data-number="2" id="sec:introduction"><span
-class="header-section-number">2</span> Introduction</h1>
-<p>This <code>template_code_project</code> serves as the foundational
-exemplar for the <a
-href="https://github.com/docxology/template">Research Project
-Template</a> ecosystem, demonstrating a fully-tested numerical
-optimization implementation bracketed by rigorous infrastructure,
-hermetic testing, and extensive documentation architectures. The prose,
-the labelled figures, and the labelled equations have all been generated
-through an auditable custody chain starting from algorithm
-implementation through strict CI/CD validation to multi-format
-<code>.pdf</code> compilation.</p>
-<h2 data-number="2.1" id="template-architecture-context"><span
-class="header-section-number">2.1</span> Template Architecture
-Context</h2>
-<p>Scientific engineering requires mathematical accuracy combined with
-software reliability. This project unifies theoretical optimization with
-the repository’s three foundational pillars:</p>
+<h1 data-number="2" id="sec:introduction"><span class="header-section-number">2</span> Introduction</h1>
+<p>This <code>template_code_project</code> serves as the foundational exemplar for the <a href="https://github.com/docxology/template">Research Project Template</a> ecosystem, demonstrating a fully-tested numerical optimization implementation bracketed by rigorous infrastructure, hermetic testing, and extensive documentation architectures. The prose, the labelled figures, and the labelled equations have all been generated through an auditable custody chain starting from algorithm implementation through strict CI/CD validation to multi-format <code>.pdf</code> compilation.</p>
+<h2 data-number="2.1" id="template-architecture-context"><span class="header-section-number">2.1</span> Template Architecture Context</h2>
+<p>Scientific engineering requires mathematical accuracy combined with software reliability. This project unifies theoretical optimization with the repository’s three foundational pillars:</p>
 <ol type="1">
-<li><strong><code>infrastructure/</code> Layer (Root
-Directory)</strong>: A modular stack of importable Python packages
-providing the computational scaffolding. The current package count is
-measured in the template repository’s generated canonical facts rather
-than repeated here because it changes as infrastructure modules are
-added or retired.</li>
-<li><strong><code>tests/</code> Framework
-(<code>projects/templates/template_code_project/tests/</code>)</strong>:
-An uncompromising validation layer maintaining a zero-mock testing
-policy. This is enforced automatically via the <a
-href="https://github.com/docxology/template/blob/main/.github/workflows/ci.yml">CI
-workflow</a> mapping to <code>pyproject.toml</code> directives.</li>
-<li><strong><code>docs/</code> Knowledge Base
-(<code>projects/templates/template_code_project/docs/</code>)</strong>:
-A structured repository of architectural guidelines, operational
-patterns, and the Rigorous Agentic Scientific Protocol (RASP) that
-governs the AI-assisted agents writing these very texts.</li>
+<li><strong><code>infrastructure/</code> Layer (Root Directory)</strong>: A modular stack of importable Python packages providing the computational scaffolding. The current package count is measured in the template repository’s generated canonical facts rather than repeated here because it changes as infrastructure modules are added or retired.</li>
+<li><strong><code>tests/</code> Framework (<code>projects/templates/template_code_project/tests/</code>)</strong>: An uncompromising validation layer maintaining a zero-mock testing policy. This is enforced automatically via the <a href="https://github.com/docxology/template/blob/main/.github/workflows/ci.yml">CI workflow</a> mapping to <code>pyproject.toml</code> directives.</li>
+<li><strong><code>docs/</code> Knowledge Base (<code>projects/templates/template_code_project/docs/</code>)</strong>: A structured repository of architectural guidelines, operational patterns, and the Rigorous Agentic Scientific Protocol (RASP) that governs the AI-assisted agents writing these very texts.</li>
 </ol>
-<p>This implementation of gradient descent algorithms for solving
-optimization problems is used as the vehicle to demonstrate these
-pillars. The theoretical problem stated in eq. <a
-href="#eq:optimization_problem">1</a> is mapped programmatically inside
-the <a
-href="https://github.com/docxology/template/blob/main/projects/templates/template_code_project/src/template_code_project/core/optimizer.py">optimizer
-module</a>:</p>
+<p>This implementation of gradient descent algorithms for solving optimization problems is used as the vehicle to demonstrate these pillars. The theoretical problem stated in eq. <a href="#eq:optimization_problem">1</a> is mapped programmatically inside the <a href="https://github.com/docxology/template/blob/main/projects/templates/template_code_project/src/template_code_project/core/optimizer.py">optimizer module</a>:</p>
 <p><span id="eq:optimization_problem"><span class="math display">\[
 \min_{x \in \mathbb{R}^n} f(x)
 \qquad{(1)}\]</span></span></p>
-<p>where <span class="math inline">\(f: \mathbb{R}^n \rightarrow
-\mathbb{R}\)</span> is a continuously differentiable objective
-function.</p>
-<h2 data-number="2.2" id="infrastructure-integration"><span
-class="header-section-number">2.2</span> Infrastructure Integration</h2>
-<p>Rather than existing as isolated scripts, this project extensively
-leverages the <code>infrastructure</code> layer:</p>
+<p>where <span class="math inline">\(f: \mathbb{R}^n \rightarrow \mathbb{R}\)</span> is a continuously differentiable objective function.</p>
+<h2 data-number="2.2" id="infrastructure-integration"><span class="header-section-number">2.2</span> Infrastructure Integration</h2>
+<p>Rather than existing as isolated scripts, this project extensively leverages the <code>infrastructure</code> layer:</p>
 <ul>
-<li><strong>Scientific Utilities</strong>: Utilizing
-<code>infrastructure.scientific.stability</code> and
-<code>infrastructure.scientific.benchmarking</code> to check numerical
-boundaries and exercise runtime performance diagnostics without pinning
-host-dependent timings.</li>
-<li><strong>Hermetic Validation</strong>: Deploying
-<code>infrastructure.validation</code> components
-(<code>markdown_validator</code>, <code>output_validator</code>) to
-ensure generated artifacts are structurally valid and traceable.</li>
-<li><strong>Reporting &amp; Rendering</strong>: The project hydrates
-manuscript variables from its analysis outputs, then
-<code>infrastructure.rendering.pdf_renderer</code> compiles the
-manuscript. The supported <code>infrastructure.reporting</code> API
-produces separate pipeline and cross-project summaries.</li>
+<li><strong>Scientific Utilities</strong>: Utilizing <code>infrastructure.scientific.stability</code> and <code>infrastructure.scientific.benchmarking</code> to check numerical boundaries and exercise runtime performance diagnostics without pinning host-dependent timings.</li>
+<li><strong>Hermetic Validation</strong>: Deploying <code>infrastructure.validation</code> components (<code>markdown_validator</code>, <code>output_validator</code>) to ensure generated artifacts are structurally valid and traceable.</li>
+<li><strong>Reporting &amp; Rendering</strong>: The project hydrates manuscript variables from its analysis outputs, then <code>infrastructure.rendering.pdf_renderer</code> compiles the manuscript. The supported <code>infrastructure.reporting</code> API produces separate pipeline and cross-project summaries.</li>
 </ul>
-<h2 data-number="2.3" id="algorithm-overview"><span
-class="header-section-number">2.3</span> Algorithm Overview</h2>
-<p>The reference gradient descent algorithm iteratively updates the
-solution using the rule shown in eq. <a
-href="#eq:gradient_descent_update">2</a>:</p>
+<h2 data-number="2.3" id="algorithm-overview"><span class="header-section-number">2.3</span> Algorithm Overview</h2>
+<p>The reference gradient descent algorithm iteratively updates the solution using the rule shown in eq. <a href="#eq:gradient_descent_update">2</a>:</p>
 <p><span id="eq:gradient_descent_update"><span class="math display">\[
 x_{k+1} = x_k - \alpha \nabla f(x_k)
 \qquad{(2)}\]</span></span></p>
-<p>where <span class="math inline">\(\alpha &gt; 0\)</span> is the step
-size (learning rate) and <span class="math inline">\(\nabla
-f(x_k)\)</span> is the gradient of the objective function at iteration
-<span class="math inline">\(k\)</span>.</p>
-<h2 data-number="2.4" id="exemplar-implementation-goals"><span
-class="header-section-number">2.4</span> Exemplar Implementation
-Goals</h2>
-<p>As the representative project for the repository, this implementation
-explicitly demonstrates:</p>
+<p>where <span class="math inline">\(\alpha &gt; 0\)</span> is the step size (learning rate) and <span class="math inline">\(\nabla f(x_k)\)</span> is the gradient of the objective function at iteration <span class="math inline">\(k\)</span>.</p>
+<h2 data-number="2.4" id="exemplar-implementation-goals"><span class="header-section-number">2.4</span> Exemplar Implementation Goals</h2>
+<p>As the representative project for the repository, this implementation explicitly demonstrates:</p>
 <ol type="1">
-<li><strong>Infrastructure-Coupled Code</strong>: Scientific
-implementations that delegate logging, file ops, and reporting to the
-<code>infrastructure</code> core.</li>
-<li><strong>Zero-Mock Verification</strong>: A strict comprehensive
-validation suite proving numerical accuracy without artificial test
-boundaries.</li>
-<li><strong>Automated Research Pipelines</strong>: High-precision
-analyses that generate publication-quality, accessible visualizations
-automatically.</li>
-<li><strong>Agentic Documentation standards</strong>: Native adherence
-to the RASP methodology and <code>AGENTS.md</code> guidelines, ensuring
-the logic remains verifiable by both human and artificial
-intelligence.</li>
+<li><strong>Infrastructure-Coupled Code</strong>: Scientific implementations that delegate logging, file ops, and reporting to the <code>infrastructure</code> core.</li>
+<li><strong>Zero-Mock Verification</strong>: A strict comprehensive validation suite proving numerical accuracy without artificial test boundaries.</li>
+<li><strong>Automated Research Pipelines</strong>: High-precision analyses that generate publication-quality, accessible visualizations automatically.</li>
+<li><strong>Agentic Documentation standards</strong>: Native adherence to the RASP methodology and <code>AGENTS.md</code> guidelines, ensuring the logic remains verifiable by both human and artificial intelligence.</li>
 </ol>
-<h2 data-number="2.5" id="readers-guide-to-the-manuscript"><span
-class="header-section-number">2.5</span> Reader’s guide to the
-manuscript</h2>
+<h2 data-number="2.5" id="readers-guide-to-the-manuscript"><span class="header-section-number">2.5</span> Reader’s guide to the manuscript</h2>
 <ul>
-<li><strong>sec. <a href="#sec:methodology">3</a></strong> ties
-pseudocode to <code>gradient_descent()</code> and explains how stability
-checks and benchmarks call into
-<code>infrastructure.scientific</code>.</li>
-<li><strong>sec. <a href="#sec:results">4</a></strong> is
-figure-centric: every panel references a generator in
-<code>src/template_code_project/figures/</code> (orchestrated via
-<code>scripts/optimization_analysis.py</code>) and uses
-<code>CONFIG_*</code> / <code>RESULT_*</code> template tokens for
-numeric values.</li>
-<li><strong>sec. <a href="#sec:experimental_setup">6</a></strong> lists
-the exact YAML fields (<code>experiment:</code> block) that controlled
-the run whose artifacts you are viewing.</li>
-<li><strong>sec. <a href="#sec:reproducibility">7</a></strong> records
-the configuration hash and artifact inventory produced alongside the
-PDF.</li>
-<li><strong>sec. <a href="#sec:scope">8</a></strong> states scope and
-related literature so the exemplar is not mistaken for a general-purpose
-optimizer benchmark suite.</li>
+<li><strong>sec. <a href="#sec:methodology">3</a></strong> ties pseudocode to <code>gradient_descent()</code> and explains how stability checks and benchmarks call into <code>infrastructure.scientific</code>.</li>
+<li><strong>sec. <a href="#sec:results">4</a></strong> is figure-centric: every panel references a generator in <code>src/template_code_project/figures/</code> (orchestrated via <code>scripts/optimization_analysis.py</code>) and uses <code>CONFIG_*</code> / <code>RESULT_*</code> template tokens for numeric values.</li>
+<li><strong>sec. <a href="#sec:experimental_setup">6</a></strong> lists the exact YAML fields (<code>experiment:</code> block) that controlled the run whose artifacts you are viewing.</li>
+<li><strong>sec. <a href="#sec:reproducibility">7</a></strong> records the configuration hash and artifact inventory produced alongside the PDF.</li>
+<li><strong>sec. <a href="#sec:scope">8</a></strong> states scope and related literature so the exemplar is not mistaken for a general-purpose optimizer benchmark suite.</li>
 </ul>
-<h2 data-number="2.6" id="why-a-quadratic-model"><span
-class="header-section-number">2.6</span> Why a quadratic model</h2>
-<p>Restricting <span class="math inline">\(f\)</span> to a quadratic
-with known <span class="math inline">\((A,b)\)</span> keeps the optimum,
-gradient, and spectral data explicit. For <span class="math inline">\(A
-= I\)</span> and <span class="math inline">\(b = \mathbf{1}\)</span>,
-the optimal point is <span class="math inline">\(x^\ast =
-\mathbf{1}\)</span> and gradient descent with fixed <span
-class="math inline">\(\alpha\)</span> reduces to a linear iteration in
-the error (see eq. <a href="#eq:scalar_linear_update">4</a> in the
-results section). That simplicity isolates step-size effects and makes
-noncontracting choices (<span class="math inline">\(\alpha \geq
-2\)</span> in this unit-Hessian example) visible in both plots and CSV
-rows without requiring trust-region or line-search fixes—those
-extensions are left to future work (sec. <a
-href="#sec:scope">8</a>).</p>
+<h2 data-number="2.6" id="why-a-quadratic-model"><span class="header-section-number">2.6</span> Why a quadratic model</h2>
+<p>Restricting <span class="math inline">\(f\)</span> to a quadratic with known <span class="math inline">\((A,b)\)</span> keeps the optimum, gradient, and spectral data explicit. For <span class="math inline">\(A = I\)</span> and <span class="math inline">\(b = \mathbf{1}\)</span>, the optimal point is <span class="math inline">\(x^\ast = \mathbf{1}\)</span> and gradient descent with fixed <span class="math inline">\(\alpha\)</span> reduces to a linear iteration in the error (see eq. <a href="#eq:scalar_linear_update">4</a> in the results section). That simplicity isolates step-size effects and makes noncontracting choices (<span class="math inline">\(\alpha \geq 2\)</span> in this unit-Hessian example) visible in both plots and CSV rows without requiring trust-region or line-search fixes—those extensions are left to future work (sec. <a href="#sec:scope">8</a>).</p>
 
 <hr />
 
-<h1 data-number="3" id="sec:methodology"><span
-class="header-section-number">3</span> Methodology</h1>
-<p>This section describes the implementation methodology, explicitly
-detailing how the optimization algorithms are constructed, validated,
-and analyzed using the Generalized Research Template’s
-<code>infrastructure</code> and <code>tests</code> ecosystems.</p>
-<h2 data-number="3.1" id="algorithm-implementation"><span
-class="header-section-number">3.1</span> Algorithm Implementation</h2>
-<h3 data-number="3.1.1" id="gradient-descent-algorithm"><span
-class="header-section-number">3.1.1</span> Gradient Descent
-Algorithm</h3>
-<p>The core algorithm implements the iterative procedure for
-unconstrained optimization. The <a
-href="https://github.com/docxology/template/blob/main/projects/templates/template_code_project/src/template_code_project/core/optimizer.py"><code>optimizer</code>
-module</a> uses the standard-library <code>logging</code> logger for
-optional verbose diagnostics; the <a
-href="https://github.com/docxology/template/blob/main/projects/templates/template_code_project/scripts/optimization_analysis.py">analysis
-orchestrator</a> uses
-<code>infrastructure.core.logging.utils.get_logger</code>. Tests run
-under the hermetic boundaries defined in the <a
-href="https://github.com/docxology/template/blob/main/projects/templates/template_code_project/tests/conftest.py">test
-configuration</a>.</p>
-<p><strong>Algorithm — Gradient Descent (implemented in the <a
-href="https://github.com/docxology/template/blob/main/projects/templates/template_code_project/src/template_code_project/core/optimizer.py#L87-L173">optimizer
-module</a>)</strong></p>
+<h1 data-number="3" id="sec:methodology"><span class="header-section-number">3</span> Methodology</h1>
+<p>This section describes the implementation methodology, explicitly detailing how the optimization algorithms are constructed, validated, and analyzed using the Generalized Research Template’s <code>infrastructure</code> and <code>tests</code> ecosystems.</p>
+<h2 data-number="3.1" id="algorithm-implementation"><span class="header-section-number">3.1</span> Algorithm Implementation</h2>
+<h3 data-number="3.1.1" id="gradient-descent-algorithm"><span class="header-section-number">3.1.1</span> Gradient Descent Algorithm</h3>
+<p>The core algorithm implements the iterative procedure for unconstrained optimization. The <a href="https://github.com/docxology/template/blob/main/projects/templates/template_code_project/src/template_code_project/core/optimizer.py"><code>optimizer</code> module</a> uses the standard-library <code>logging</code> logger for optional verbose diagnostics; the <a href="https://github.com/docxology/template/blob/main/projects/templates/template_code_project/scripts/optimization_analysis.py">analysis orchestrator</a> uses <code>infrastructure.core.logging.utils.get_logger</code>. Tests run under the hermetic boundaries defined in the <a href="https://github.com/docxology/template/blob/main/projects/templates/template_code_project/tests/conftest.py">test configuration</a>.</p>
+<p><strong>Algorithm — Gradient Descent (implemented in the <a href="https://github.com/docxology/template/blob/main/projects/templates/template_code_project/src/template_code_project/core/optimizer.py#L87-L173">optimizer module</a>)</strong></p>
 <blockquote>
-<p><strong>Input:</strong> Initial point <span
-class="math inline">\(x_0\)</span>, step size <span
-class="math inline">\(\alpha\)</span>, tolerance <span
-class="math inline">\(\epsilon\)</span>, max iterations <span
-class="math inline">\(N_{\max}\)</span></p>
+<p><strong>Input:</strong> Initial point <span class="math inline">\(x_0\)</span>, step size <span class="math inline">\(\alpha\)</span>, tolerance <span class="math inline">\(\epsilon\)</span>, max iterations <span class="math inline">\(N_{\max}\)</span></p>
 <ol type="1">
 <li>Initialize <span class="math inline">\(k \leftarrow 0\)</span></li>
-<li><strong>While</strong> <span class="math inline">\(k &lt;
-N_{\max}\)</span> <strong>do:</strong>
+<li><strong>While</strong> <span class="math inline">\(k &lt; N_{\max}\)</span> <strong>do:</strong>
 <ul>
-<li>Compute gradient <span class="math inline">\(g_k = \nabla
-f(x_k)\)</span></li>
-<li><strong>If</strong> <span class="math inline">\(\|g_k\|_2 &lt;
-\epsilon\)</span> <strong>then return</strong> <span
-class="math inline">\(x_k\)</span> <em>(converged)</em></li>
-<li>Update: <span class="math inline">\(x_{k+1} \leftarrow x_k - \alpha
-\cdot g_k\)</span></li>
+<li>Compute gradient <span class="math inline">\(g_k = \nabla f(x_k)\)</span></li>
+<li><strong>If</strong> <span class="math inline">\(\|g_k\|_2 &lt; \epsilon\)</span> <strong>then return</strong> <span class="math inline">\(x_k\)</span> <em>(converged)</em></li>
+<li>Update: <span class="math inline">\(x_{k+1} \leftarrow x_k - \alpha \cdot g_k\)</span></li>
 <li><span class="math inline">\(k \leftarrow k + 1\)</span></li>
 </ul></li>
-<li><strong>Return</strong> <span class="math inline">\(x_k\)</span>
-<em>(max iterations reached)</em></li>
+<li><strong>Return</strong> <span class="math inline">\(x_k\)</span> <em>(max iterations reached)</em></li>
 </ol>
 </blockquote>
-<h2 data-number="3.2" id="infrastructure-integration-1"><span
-class="header-section-number">3.2</span> Infrastructure Integration</h2>
-<p>The methodology explicitly bridges theoretical mathematics with
-production-grade validation through the
-<code>infrastructure.scientific</code> module.</p>
-<h3 data-number="3.2.1" id="numerical-stability-analysis"><span
-class="header-section-number">3.2.1</span> Numerical Stability
-Analysis</h3>
-<p><code>run_stability_analysis()</code> passes up to four configured
-starting points to
-<code>infrastructure.scientific.stability.check_numerical_stability</code>.
-This routine scores the scalar objective evaluations. The separate
-heatmap records optimizer termination error over the full configured
-starting-point and step-size grid.</p>
-<h3 data-number="3.2.2" id="performance-benchmarking"><span
-class="header-section-number">3.2.2</span> Performance Benchmarking</h3>
-<p>The analysis exercises <a
-href="https://github.com/docxology/template/blob/main/infrastructure/scientific/benchmarking.py"><code>infrastructure.scientific.benchmarking.benchmark_function</code></a>
-as a runtime diagnostic. Host-dependent timing and memory observations
-are logged but excluded from tracked evidence. The canonical report
-records fixed inputs and exact objective values, while the dimensional
-figure reports deterministic convergence iterations and the proxy <span
-class="math inline">\(d \times \text{iterations}\)</span>; neither
-surface claims that one host run proves an asymptotic bound.</p>
-<h2 data-number="3.3" id="convergence-analysis"><span
-class="header-section-number">3.3</span> Convergence Analysis</h2>
-<p>For the configured unit-Hessian quadratic, each gradient-descent
-update multiplies the error by <span
-class="math inline">\(1-\alpha\)</span> <span class="citation"
-data-cites="bertsekas1999nonlinear">(<a
-href="#ref-bertsekas1999nonlinear" role="doc-biblioref">Bertsekas
-1999</a>)</span>. The magnitude changes by the factor</p>
+<h2 data-number="3.2" id="infrastructure-integration-1"><span class="header-section-number">3.2</span> Infrastructure Integration</h2>
+<p>The methodology explicitly bridges theoretical mathematics with production-grade validation through the <code>infrastructure.scientific</code> module.</p>
+<h3 data-number="3.2.1" id="numerical-stability-analysis"><span class="header-section-number">3.2.1</span> Numerical Stability Analysis</h3>
+<p><code>run_stability_analysis()</code> passes up to four configured starting points to <code>infrastructure.scientific.stability.check_numerical_stability</code>. This routine scores the scalar objective evaluations. The separate heatmap records optimizer termination error over the full configured starting-point and step-size grid.</p>
+<h3 data-number="3.2.2" id="performance-benchmarking"><span class="header-section-number">3.2.2</span> Performance Benchmarking</h3>
+<p>The analysis exercises <a href="https://github.com/docxology/template/blob/main/infrastructure/scientific/benchmarking.py"><code>infrastructure.scientific.benchmarking.benchmark_function</code></a> as a runtime diagnostic. Host-dependent timing and memory observations are logged but excluded from tracked evidence. The canonical report records fixed inputs and exact objective values, while the dimensional figure reports deterministic convergence iterations and the proxy <span class="math inline">\(d \times \text{iterations}\)</span>; neither surface claims that one host run proves an asymptotic bound.</p>
+<h2 data-number="3.3" id="convergence-analysis"><span class="header-section-number">3.3</span> Convergence Analysis</h2>
+<p>For the configured unit-Hessian quadratic, each gradient-descent update multiplies the error by <span class="math inline">\(1-\alpha\)</span> <span class="citation" data-cites="bertsekas1999nonlinear">(<a href="#ref-bertsekas1999nonlinear" role="doc-biblioref">Bertsekas 1999</a>)</span>. The magnitude changes by the factor</p>
 <p><span id="eq:convergence_factor"><span class="math display">\[
 \rho(\alpha) = |1-\alpha|
 \qquad{(3)}\]</span></span></p>
-<p>The error contracts for <span
-class="math inline">\(0&lt;\alpha&lt;2\)</span>. When <span
-class="math inline">\(\alpha=1\)</span>, the update reaches the
-minimizer in one step.</p>
-<h2 data-number="3.4" id="experimental-setup"><span
-class="header-section-number">3.4</span> Experimental Setup</h2>
-<h3 data-number="3.4.1" id="step-size-analysis"><span
-class="header-section-number">3.4.1</span> Step Size Analysis</h3>
-<p>Step sizes are not chosen ad hoc in the manuscript: they are read
-from <code>experiment.step_sizes</code> in
-<code>manuscript/config.yaml</code> and passed through
-<code>run_convergence_experiment()</code> in
-<code>src/template_code_project/analysis/</code> (entry:
-<code>scripts/optimization_analysis.py</code>). The active grid for this
-build is:</p>
+<p>The error contracts for <span class="math inline">\(0&lt;\alpha&lt;2\)</span>. When <span class="math inline">\(\alpha=1\)</span>, the update reaches the minimizer in one step.</p>
+<h2 data-number="3.4" id="experimental-setup"><span class="header-section-number">3.4</span> Experimental Setup</h2>
+<h3 data-number="3.4.1" id="step-size-analysis"><span class="header-section-number">3.4.1</span> Step Size Analysis</h3>
+<p>Step sizes are not chosen ad hoc in the manuscript: they are read from <code>experiment.step_sizes</code> in <code>manuscript/config.yaml</code> and passed through <code>run_convergence_experiment()</code> in <code>src/template_code_project/analysis/</code> (entry: <code>scripts/optimization_analysis.py</code>). The active grid for this build is:</p>
 <ul>
-<li><span class="math inline">\(\alpha = 0.25\)</span>
-(conservative)</li>
-<li><span class="math inline">\(\alpha = 1.0\)</span>
-(near-optimal)</li>
+<li><span class="math inline">\(\alpha = 0.25\)</span> (conservative)</li>
+<li><span class="math inline">\(\alpha = 1.0\)</span> (near-optimal)</li>
 <li><span class="math inline">\(\alpha = 1.5\)</span> (aggressive)</li>
-<li><span class="math inline">\(\alpha = 2.5\)</span> (divergent
-(expected unstable for H = I))</li>
+<li><span class="math inline">\(\alpha = 2.5\)</span> (divergent (expected unstable for H = I))</li>
 </ul>
-<p>Labels follow the same agency taxonomy used for plot colours
-(<code>agency_category</code> in
-<code>template_code_project.figures.viz_config</code>):
-<strong>conservative</strong> (small <span
-class="math inline">\(\alpha\)</span>, slow but stable on <span
-class="math inline">\(H=I\)</span>), <strong>near-optimal</strong>
-(including <span class="math inline">\(\alpha=1\)</span> where the
-method reaches <span class="math inline">\(x^\ast\)</span> in one step
-for this quadratic), <strong>aggressive</strong> (<span
-class="math inline">\(1 &lt; \alpha &lt; 2\)</span>, still linearly
-contracting in <span class="math inline">\(|x-x^\ast|\)</span> but
-oscillatory in sign), and <strong>divergent</strong>, the plot label for
-the noncontracting region <span class="math inline">\(\alpha \geq
-2\)</span>.</p>
-<h3 data-number="3.4.2" id="zero-mock-testing-methodology"><span
-class="header-section-number">3.4.2</span> Zero-Mock Testing
-Methodology</h3>
-<p>The most critical aspect of the project’s methodology is its
-validation framework. The project is governed by a strict Zero-Mock
-testing policy, evaluated actively by executing
-<code>uv run pytest projects/templates/template_code_project/tests/</code>
-during the infrastructure build phase (negative control: the repository
-lexical no-mock gate
-<code>scripts/audit/verify_no_mocks.py --inventory</code> flags any
-prohibited mock import or call and fails on dependency-replacement
-debt).</p>
+<p>Labels follow the same agency taxonomy used for plot colours (<code>agency_category</code> in <code>template_code_project.figures.viz_config</code>): <strong>conservative</strong> (small <span class="math inline">\(\alpha\)</span>, slow but stable on <span class="math inline">\(H=I\)</span>), <strong>near-optimal</strong> (including <span class="math inline">\(\alpha=1\)</span> where the method reaches <span class="math inline">\(x^\ast\)</span> in one step for this quadratic), <strong>aggressive</strong> (<span class="math inline">\(1 &lt; \alpha &lt; 2\)</span>, still linearly contracting in <span class="math inline">\(|x-x^\ast|\)</span> but oscillatory in sign), and <strong>divergent</strong>, the plot label for the noncontracting region <span class="math inline">\(\alpha \geq 2\)</span>.</p>
+<h3 data-number="3.4.2" id="zero-mock-testing-methodology"><span class="header-section-number">3.4.2</span> Zero-Mock Testing Methodology</h3>
+<p>The most critical aspect of the project’s methodology is its validation framework. The project is governed by a strict Zero-Mock testing policy, evaluated actively by executing <code>uv run pytest projects/templates/template_code_project/tests/</code> during the infrastructure build phase (negative control: the repository lexical no-mock gate <code>scripts/audit/verify_no_mocks.py --inventory</code> flags any prohibited mock import or call and fails on dependency-replacement debt).</p>
 <ol type="1">
-<li><strong>Project tests</strong>: <a
-href="https://github.com/docxology/template/blob/main/projects/templates/template_code_project/tests/core/test_optimizer.py">the
-project optimizer test suite</a> exercises
-<code>src/template_code_project/core/optimizer.py</code> (typical, edge,
-boundary, and pathological inputs including NaN/Inf and zero gradients)
-and, when infrastructure imports succeed, call into
-<code>optimization_analysis.py</code> helpers—without mocks. Suite size:
-<a
-href="https://github.com/docxology/template/blob/main/docs/_generated/COUNTS.md">the
-measured repository counts</a>.</li>
-<li><strong>Infrastructure validation</strong>: The repository-level
-<code>tests/infra_tests/</code> suite validates shared template modules
-(e.g. pipeline and discovery helpers) independently of this project’s
-manuscript.</li>
-<li><strong>Coverage Gates</strong>: The <a
-href="https://github.com/docxology/template/blob/main/.github/workflows/ci.yml">GitHub
-Actions CI workflow</a> enforces a mandatory ≥90% statement coverage
-gate on <code>projects/templates/template_code_project/src/</code> prior
-to treating the project as build-green. Coverage below the floor fails
-the test process through <code>--cov-fail-under</code>, so build-green
-status cannot be reached while silently skipping weakened coverage.
-Falling below that floor fails the gate outright
-(<code>--cov-fail-under</code> enforces it).</li>
+<li><strong>Project tests</strong>: <a href="https://github.com/docxology/template/blob/main/projects/templates/template_code_project/tests/core/test_optimizer.py">the project optimizer test suite</a> exercises <code>src/template_code_project/core/optimizer.py</code> (typical, edge, boundary, and pathological inputs including NaN/Inf and zero gradients) and, when infrastructure imports succeed, call into <code>optimization_analysis.py</code> helpers—without mocks. Suite size: <a href="https://github.com/docxology/template/blob/main/docs/_generated/COUNTS.md">the measured repository counts</a>.</li>
+<li><strong>Infrastructure validation</strong>: The repository-level <code>tests/infra_tests/</code> suite validates shared template modules (e.g. pipeline and discovery helpers) independently of this project’s manuscript.</li>
+<li><strong>Coverage Gates</strong>: The <a href="https://github.com/docxology/template/blob/main/.github/workflows/ci.yml">GitHub Actions CI workflow</a> enforces a mandatory ≥90% statement coverage gate on <code>projects/templates/template_code_project/src/</code> prior to treating the project as build-green. Coverage below the floor fails the test process through <code>--cov-fail-under</code>, so build-green status cannot be reached while silently skipping weakened coverage. Falling below that floor fails the gate outright (<code>--cov-fail-under</code> enforces it).</li>
 </ol>
-<h3 data-number="3.4.3" id="stopping-rule-and-reporting"><span
-class="header-section-number">3.4.3</span> Stopping rule and
-reporting</h3>
-<p><code>gradient_descent()</code> terminates when <span
-class="math inline">\(\|\nabla f(x_k)\|\)</span> falls below
-<code>experiment.tolerance</code>, when <span
-class="math inline">\(k\)</span> reaches
-<code>experiment.max_iterations</code>, or when an objective, gradient,
-or update becomes non-finite. The boolean <code>converged</code> plus
-<code>termination_reason</code> in exported CSV rows distinguish these
-outcomes. A non-finite candidate is rejected before it enters
-<code>objective_history</code>, preserving the last finite state for
-reproducible reporting. Downstream,
-<code>scripts/z_generate_manuscript_variables.py</code> aggregates the
-CSV into <code>RESULT_*</code> placeholders so tables and prose cannot
-drift from the last analysis run.</p>
-<h3 data-number="3.4.4" id="figure-generation-contract"><span
-class="header-section-number">3.4.4</span> Figure generation
-contract</h3>
-<p>Each figure in <code>03_results.md</code> maps to a generator in
-<code>src/template_code_project/figures/</code>
-(<code>generate_convergence_plot</code>,
-<code>generate_step_size_sensitivity_plot</code>,
-<code>generate_convergence_rate_plot</code>,
-<code>generate_complexity_visualization</code>,
-<code>generate_stability_visualization</code>,
-<code>generate_benchmark_visualization</code>), orchestrated by
-<code>src/template_code_project/analysis/</code> /
-<code>scripts/optimization_analysis.py</code>. Captions in the markdown
-intentionally name the function and the key parameters (tolerance lines,
-grids, dimensions) so reviewers can navigate from PDF to code without
-inferring hidden defaults.</p>
-<p>The same generator writes explicit <code>metadata.alt_text</code> for
-every registered figure. The alt text states what the visual encodes and
-preserves the boundary between deterministic observations and
-host-dependent diagnostics. Run the opt-in publication migration gate
-with <code>--require-figure-accessibility</code> to verify that every
-referenced figure has this metadata before promotion.</p>
-<h2 data-number="3.5" id="analysis-pipeline-latex-integration"><span
-class="header-section-number">3.5</span> Analysis Pipeline &amp; LaTeX
-Integration</h2>
-<p>The automated analysis script leverages <a
-href="https://github.com/docxology/template/blob/main/infrastructure/core/progress.py"><code>infrastructure.core.progress</code></a>
-(<code>ProgressBar</code>, <code>SubStageProgress</code>) to orchestrate
-experiments, collect convergence trajectories, and generate
-publication-quality visualizations seamlessly.</p>
-<p>The research template supports advanced LaTeX customization through
-the <code>preamble.md</code> configuration. This is ingested directly by
-<code>infrastructure.rendering.latex_utils.py</code> and
-<code>pdf_renderer.py</code>, automatically linking compiled PGF plots
-and BibTeX citations. This automated approach ensures an unbreakable
-chain of custody from raw algorithmic execution to the final rendered
-manuscript.</p>
+<h3 data-number="3.4.3" id="stopping-rule-and-reporting"><span class="header-section-number">3.4.3</span> Stopping rule and reporting</h3>
+<p><code>gradient_descent()</code> terminates when <span class="math inline">\(\|\nabla f(x_k)\|\)</span> falls below <code>experiment.tolerance</code>, when <span class="math inline">\(k\)</span> reaches <code>experiment.max_iterations</code>, or when an objective, gradient, or update becomes non-finite. The boolean <code>converged</code> plus <code>termination_reason</code> in exported CSV rows distinguish these outcomes. A non-finite candidate is rejected before it enters <code>objective_history</code>, preserving the last finite state for reproducible reporting. Downstream, <code>scripts/z_generate_manuscript_variables.py</code> aggregates the CSV into <code>RESULT_*</code> placeholders so tables and prose cannot drift from the last analysis run.</p>
+<h3 data-number="3.4.4" id="figure-generation-contract"><span class="header-section-number">3.4.4</span> Figure generation contract</h3>
+<p>Each figure in <code>03_results.md</code> maps to a generator in <code>src/template_code_project/figures/</code> (<code>generate_convergence_plot</code>, <code>generate_step_size_sensitivity_plot</code>, <code>generate_convergence_rate_plot</code>, <code>generate_complexity_visualization</code>, <code>generate_stability_visualization</code>, <code>generate_benchmark_visualization</code>), orchestrated by <code>src/template_code_project/analysis/</code> / <code>scripts/optimization_analysis.py</code>. Captions in the markdown intentionally name the function and the key parameters (tolerance lines, grids, dimensions) so reviewers can navigate from PDF to code without inferring hidden defaults.</p>
+<p>The same generator writes explicit <code>metadata.alt_text</code> for every registered figure. The alt text states what the visual encodes and preserves the boundary between deterministic observations and host-dependent diagnostics. Run the opt-in publication migration gate with <code>--require-figure-accessibility</code> to verify that every referenced figure has this metadata before promotion.</p>
+<h2 data-number="3.5" id="analysis-pipeline-latex-integration"><span class="header-section-number">3.5</span> Analysis Pipeline &amp; LaTeX Integration</h2>
+<p>The automated analysis script leverages <a href="https://github.com/docxology/template/blob/main/infrastructure/core/progress.py"><code>infrastructure.core.progress</code></a> (<code>ProgressBar</code>, <code>SubStageProgress</code>) to orchestrate experiments, collect convergence trajectories, and generate publication-quality visualizations seamlessly.</p>
+<p>The research template supports advanced LaTeX customization through the <code>preamble.md</code> configuration. This is ingested directly by <code>infrastructure.rendering.latex_utils.py</code> and <code>pdf_renderer.py</code>, automatically linking compiled PGF plots and BibTeX citations. This automated approach ensures an unbreakable chain of custody from raw algorithmic execution to the final rendered manuscript.</p>
 
 <hr />
 
-<h1 data-number="4" id="sec:results"><span
-class="header-section-number">4</span> Results</h1>
-<p>The results come from <code>scripts/optimization_analysis.py</code>
-and are read from its CSV, figures, and JSON reports. The manuscript
-inserts the quantitative tables and summaries during hydration.</p>
-<h2 data-number="4.1" id="convergence-analysis-1"><span
-class="header-section-number">4.1</span> Convergence Analysis</h2>
-<h3 data-number="4.1.1" id="convergence-trajectories"><span
-class="header-section-number">4.1.1</span> Convergence Trajectories</h3>
-<p>fig. <a href="#fig:convergence">1</a> compares gradient-descent
-trajectories from the configured initial point <span
-class="math inline">\(x_0 = 0.0\)</span>. The plotted objective
-histories come from the same <code>gradient_descent()</code> runs listed
-in tbl. <a href="#tbl:opt_results">1</a>. The update is <span
-class="math inline">\(x_{k+1} = x_k - \alpha \nabla f(x_k)\)</span>.</p>
+<h1 data-number="4" id="sec:results"><span class="header-section-number">4</span> Results</h1>
+<p>The results come from <code>scripts/optimization_analysis.py</code> and are read from its CSV, figures, and JSON reports. The manuscript inserts the quantitative tables and summaries during hydration.</p>
+<h2 data-number="4.1" id="convergence-analysis-1"><span class="header-section-number">4.1</span> Convergence Analysis</h2>
+<h3 data-number="4.1.1" id="convergence-trajectories"><span class="header-section-number">4.1.1</span> Convergence Trajectories</h3>
+<p>fig. <a href="#fig:convergence">1</a> compares gradient-descent trajectories from the configured initial point <span class="math inline">\(x_0 = 0.0\)</span>. The plotted objective histories come from the same <code>gradient_descent()</code> runs listed in tbl. <a href="#tbl:opt_results">1</a>. The update is <span class="math inline">\(x_{k+1} = x_k - \alpha \nabla f(x_k)\)</span>.</p>
 <figure id="fig:convergence">
-<a class="figure-full-size-link" href="../figures/convergence_plot.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Objective value f(x_k) versus iteration k at 4 configured step sizes."><img src="../figures/convergence_plot.png"
-alt="Objective value over iterations for each declared step size; lower curves indicate faster convergence." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 1: Objective value <span
-class="math inline">\(f(x_k)\)</span> versus iteration <span
-class="math inline">\(k\)</span> at 4 configured step sizes. The y-axis
-limits keep the contracting trajectories visible. The dashed reference
-marks the analytic optimum <span
-class="math inline">\(f(x^\ast)=-0.5\)</span>.</figcaption>
+<a class="figure-full-size-link" href="../figures/convergence_plot.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Objective value f(x_k) versus iteration k at 4 configured step sizes."><img src="../figures/convergence_plot.png" alt="Objective value over iterations for each declared step size; lower curves indicate faster convergence." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 1: Objective value <span class="math inline">\(f(x_k)\)</span> versus iteration <span class="math inline">\(k\)</span> at 4 configured step sizes. The y-axis limits keep the contracting trajectories visible. The dashed reference marks the analytic optimum <span class="math inline">\(f(x^\ast)=-0.5\)</span>.</figcaption>
 </figure>
-<p><strong>Key observations from fig. <a
-href="#fig:convergence">1</a>:</strong></p>
+<p><strong>Key observations from fig. <a href="#fig:convergence">1</a>:</strong></p>
 <ol type="1">
-<li><strong>Fastest termination</strong>. The row for <span
-class="math inline">\(\alpha=1.0\)</span> records 1 iteration(s).
-tbl. <a href="#tbl:opt_results">1</a> gives the convergence flag and
-reason for every termination.</li>
-<li><strong>Agency categories</strong>. The grid samples conservative
-(<span class="math inline">\(\alpha&lt;0.3\)</span>), near-optimal
-(<span class="math inline">\(0.3\leq\alpha\leq1\)</span>), aggressive
-(<span class="math inline">\(1&lt;\alpha&lt;2\)</span>), and unstable
-(<span class="math inline">\(\alpha\geq2\)</span>) settings.</li>
-<li><strong>Stability boundary</strong>. On the unit Hessian, <span
-class="math inline">\(0&lt;\alpha&lt;2\)</span> contracts. At <span
-class="math inline">\(\alpha=2\)</span> a nonzero error oscillates
-without decay, and for <span class="math inline">\(\alpha&gt;2\)</span>
-it grows.</li>
+<li><strong>Fastest termination</strong>. The row for <span class="math inline">\(\alpha=1.0\)</span> records 1 iteration(s). tbl. <a href="#tbl:opt_results">1</a> gives the convergence flag and reason for every termination.</li>
+<li><strong>Agency categories</strong>. The grid samples conservative (<span class="math inline">\(\alpha&lt;0.3\)</span>), near-optimal (<span class="math inline">\(0.3\leq\alpha\leq1\)</span>), aggressive (<span class="math inline">\(1&lt;\alpha&lt;2\)</span>), and unstable (<span class="math inline">\(\alpha\geq2\)</span>) settings.</li>
+<li><strong>Stability boundary</strong>. On the unit Hessian, <span class="math inline">\(0&lt;\alpha&lt;2\)</span> contracts. At <span class="math inline">\(\alpha=2\)</span> a nonzero error oscillates without decay, and for <span class="math inline">\(\alpha&gt;2\)</span> it grows.</li>
 </ol>
-<h3 data-number="4.1.2" id="step-size-sensitivity-analysis"><span
-class="header-section-number">4.1.2</span> Step Size Sensitivity
-Analysis</h3>
-<p>fig. <a href="#fig:step_sensitivity">2</a> examines how the choice of
-step size affects the convergence path and solution quality. The
-analysis reveals the trade-off between convergence speed and numerical
-stability.</p>
+<h3 data-number="4.1.2" id="step-size-sensitivity-analysis"><span class="header-section-number">4.1.2</span> Step Size Sensitivity Analysis</h3>
+<p>fig. <a href="#fig:step_sensitivity">2</a> examines how the choice of step size affects the convergence path and solution quality. The analysis reveals the trade-off between convergence speed and numerical stability.</p>
 <figure id="fig:step_sensitivity">
-<a class="figure-full-size-link" href="../figures/step_size_sensitivity.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Sensitivity sweep on the separate stable grid defined in…"><img src="../figures/step_size_sensitivity.png"
-alt="Comparison of convergence iterations and final solution quality across the configured step-size grid." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 2: Sensitivity sweep on the
-separate stable grid defined in
-<code>src/template_code_project/core/sweeps.py</code>. Left, iterations
-at termination compared with the configured cap <span
-class="math inline">\(N_{\max}=80\)</span>. Reaching the cap can leave a
-nonzero error. Right, final objective values against the initial and
-analytic optimum references.</figcaption>
+<a class="figure-full-size-link" href="../figures/step_size_sensitivity.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Sensitivity sweep on the separate stable grid defined in…"><img src="../figures/step_size_sensitivity.png" alt="Comparison of convergence iterations and final solution quality across the configured step-size grid." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 2: Sensitivity sweep on the separate stable grid defined in <code>src/template_code_project/core/sweeps.py</code>. Left, iterations at termination compared with the configured cap <span class="math inline">\(N_{\max}=80\)</span>. Reaching the cap can leave a nonzero error. Right, final objective values against the initial and analytic optimum references.</figcaption>
 </figure>
-<h2 data-number="4.2" id="quantitative-results"><span
-class="header-section-number">4.2</span> Quantitative Results</h2>
-<p>The optimization analysis writes
-<code>output/data/optimization_results.csv</code> through
-<code>template_code_project.analysis.experiments.save_optimization_results</code>,
-orchestrated by
-<code>projects/templates/template_code_project/scripts/optimization_analysis.py</code>.
-That CSV is the source of truth for tbl. <a
-href="#tbl:opt_results">1</a>; the supported <a
-href="https://github.com/docxology/template/blob/main/infrastructure/reporting/__init__.py"><code>infrastructure.reporting</code></a>
-API supplies reusable pipeline and cross-project summaries. Rows follow
-<code>experiment.step_sizes</code> in <code>config.yaml</code>; the body
-rows below are injected at render time from that CSV
-(<code>RESULT_TABLE_ROWS</code> in
-<code>scripts/z_generate_manuscript_variables.py</code>).</p>
+<h2 data-number="4.2" id="quantitative-results"><span class="header-section-number">4.2</span> Quantitative Results</h2>
+<p>The optimization analysis writes <code>output/data/optimization_results.csv</code> through <code>template_code_project.analysis.experiments.save_optimization_results</code>, orchestrated by <code>projects/templates/template_code_project/scripts/optimization_analysis.py</code>. That CSV is the source of truth for tbl. <a href="#tbl:opt_results">1</a>; the supported <a href="https://github.com/docxology/template/blob/main/infrastructure/reporting/__init__.py"><code>infrastructure.reporting</code></a> API supplies reusable pipeline and cross-project summaries. Rows follow <code>experiment.step_sizes</code> in <code>config.yaml</code>; the body rows below are injected at render time from that CSV (<code>RESULT_TABLE_ROWS</code> in <code>scripts/z_generate_manuscript_variables.py</code>).</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 1: Gradient descent outcomes per configured step size: state at termination, iteration count capped by \(N_{\ma…"><table id="tbl:opt_results" style="width:100%;" data-responsive-table="true">
-<caption>Table 1: Gradient descent outcomes per configured step size:
-state at termination, iteration count capped by <span
-class="math inline">\(N_{\max} = 80\)</span>, the <code>converged</code>
-flag from <code>gradient_descent()</code> using <span
-class="math inline">\(\|\nabla f\| &lt; 10^{-8}\)</span>, and its
-structured termination reason. A <code>non_finite</code> row stops
-before an overflowing update is serialized and retains the last finite
-iterate.</caption>
+<caption>Table 1: Gradient descent outcomes per configured step size: state at termination, iteration count capped by <span class="math inline">\(N_{\max} = 80\)</span>, the <code>converged</code> flag from <code>gradient_descent()</code> using <span class="math inline">\(\|\nabla f\| &lt; 10^{-8}\)</span>, and its structured termination reason. A <code>non_finite</code> row stops before an overflowing update is serialized and retains the last finite iterate.</caption>
 <colgroup>
 <col style="width: 17%" />
 <col style="width: 19%" />
@@ -1708,514 +1227,212 @@ iterate.</caption>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="4.3" id="convergence-rate-analysis"><span
-class="header-section-number">4.3</span> Convergence Rate Analysis</h2>
-<h3 data-number="4.3.1" id="theoretical-vs-empirical-convergence"><span
-class="header-section-number">4.3.1</span> Theoretical vs Empirical
-Convergence</h3>
-<p>Modern convergence analysis builds on foundational work in gradient
-methods <span class="citation" data-cites="nesterov2013gradient">(<a
-href="#ref-nesterov2013gradient" role="doc-biblioref">Nesterov
-2013</a>)</span>.</p>
-<p>fig. <a href="#fig:convergence_rate">3</a> provides a comparative
-analysis of convergence rates across different step sizes, validating
-theoretical predictions against empirical results.</p>
+<h2 data-number="4.3" id="convergence-rate-analysis"><span class="header-section-number">4.3</span> Convergence Rate Analysis</h2>
+<h3 data-number="4.3.1" id="theoretical-vs-empirical-convergence"><span class="header-section-number">4.3.1</span> Theoretical vs Empirical Convergence</h3>
+<p>Modern convergence analysis builds on foundational work in gradient methods <span class="citation" data-cites="nesterov2013gradient">(<a href="#ref-nesterov2013gradient" role="doc-biblioref">Nesterov 2013</a>)</span>.</p>
+<p>fig. <a href="#fig:convergence_rate">3</a> provides a comparative analysis of convergence rates across different step sizes, validating theoretical predictions against empirical results.</p>
 <figure id="fig:convergence_rate">
-<a class="figure-full-size-link" href="../figures/convergence_rate_comparison.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Absolute objective error |f(x_k)-f(x^\ast)| on a logarithmic y-axis."><img src="../figures/convergence_rate_comparison.png"
-alt="Log-scale comparison of convergence error across step sizes, showing the stable and aggressive regimes." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 3: Absolute objective error <span
-class="math inline">\(|f(x_k)-f(x^\ast)|\)</span> on a logarithmic
-y-axis. For the unit-Hessian example, a nonzero error has slope <span
-class="math inline">\(2\log_{10}\rho(\alpha)\)</span> until numerical
-precision limits the comparison. The exact step <span
-class="math inline">\(\alpha=1\)</span> makes the error zero in one
-update. The dashed line shows the configured plotting reference <span
-class="math inline">\(\varepsilon=10^{-8}\)</span>.</figcaption>
+<a class="figure-full-size-link" href="../figures/convergence_rate_comparison.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Absolute objective error |f(x_k)-f(x^\ast)| on a logarithmic y-axis."><img src="../figures/convergence_rate_comparison.png" alt="Log-scale comparison of convergence error across step sizes, showing the stable and aggressive regimes." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 3: Absolute objective error <span class="math inline">\(|f(x_k)-f(x^\ast)|\)</span> on a logarithmic y-axis. For the unit-Hessian example, a nonzero error has slope <span class="math inline">\(2\log_{10}\rho(\alpha)\)</span> until numerical precision limits the comparison. The exact step <span class="math inline">\(\alpha=1\)</span> makes the error zero in one update. The dashed line shows the configured plotting reference <span class="math inline">\(\varepsilon=10^{-8}\)</span>.</figcaption>
 </figure>
-<p>For the scalar problem with <span class="math inline">\(A =
-1\)</span> and optimum <span class="math inline">\(x^\ast = b\)</span>,
-one step of gradient descent with fixed <span
-class="math inline">\(\alpha\)</span> gives <span
-id="eq:scalar_linear_update"><span class="math display">\[
+<p>For the scalar problem with <span class="math inline">\(A = 1\)</span> and optimum <span class="math inline">\(x^\ast = b\)</span>, one step of gradient descent with fixed <span class="math inline">\(\alpha\)</span> gives <span id="eq:scalar_linear_update"><span class="math display">\[
 x_{k+1} - x^\ast = (1 - \alpha)(x_k - x^\ast),
-\qquad{(4)}\]</span></span> so the distance to the minimizer contracts
-by <span class="math inline">\(\rho(\alpha) = |1 - \alpha|\)</span> per
-iteration whenever <span class="math inline">\(\rho &lt; 1\)</span>.
-Equivalently, for the objective (which is a translated quadratic in
-<span class="math inline">\(x\)</span>), <span
-id="eq:convergence_bound"><span class="math display">\[
+\qquad{(4)}\]</span></span> so the distance to the minimizer contracts by <span class="math inline">\(\rho(\alpha) = |1 - \alpha|\)</span> per iteration whenever <span class="math inline">\(\rho &lt; 1\)</span>. Equivalently, for the objective (which is a translated quadratic in <span class="math inline">\(x\)</span>), <span id="eq:convergence_bound"><span class="math display">\[
 |f(x_{k+1}) - f(x^\ast)| \approx \rho(\alpha)^2 \, |f(x_k) - f(x^\ast)|
-\qquad{(5)}\]</span></span> in the neighbourhood of <span
-class="math inline">\(x^\ast\)</span> for this model (the per-iteration
-objective contraction in eq. <a href="#eq:convergence_bound">5</a>),
-which explains the straight-line segments on the log–error plot in
-fig. <a href="#fig:convergence_rate">3</a> for stable <span
-class="math inline">\(\alpha\)</span>.</p>
-<p>Our experimental grid uses <span class="math inline">\(\alpha \in
-\{0.25, 1.0, 1.5, 2.5\}\)</span>, spanning conservative, near-optimal,
-aggressive, and divergent regimes for <span class="math inline">\(H =
-I\)</span>.</p>
-<h3 data-number="4.3.2" id="error-bounds"><span
-class="header-section-number">4.3.2</span> Error Bounds</h3>
-<p>For the unit Hessian, the exact-arithmetic iterate error follows
-eq. <a href="#eq:scalar_linear_update">4</a>. For <span
-class="math inline">\(k\geq 1\)</span>,</p>
+\qquad{(5)}\]</span></span> in the neighbourhood of <span class="math inline">\(x^\ast\)</span> for this model (the per-iteration objective contraction in eq. <a href="#eq:convergence_bound">5</a>), which explains the straight-line segments on the log–error plot in fig. <a href="#fig:convergence_rate">3</a> for stable <span class="math inline">\(\alpha\)</span>.</p>
+<p>Our experimental grid uses <span class="math inline">\(\alpha \in \{0.25, 1.0, 1.5, 2.5\}\)</span>, spanning conservative, near-optimal, aggressive, and divergent regimes for <span class="math inline">\(H = I\)</span>.</p>
+<h3 data-number="4.3.2" id="error-bounds"><span class="header-section-number">4.3.2</span> Error Bounds</h3>
+<p>For the unit Hessian, the exact-arithmetic iterate error follows eq. <a href="#eq:scalar_linear_update">4</a>. For <span class="math inline">\(k\geq 1\)</span>,</p>
 <p><span id="eq:error_bound"><span class="math display">\[
 |x_k-x^\ast| = |1-\alpha|^k\,|x_0-x^\ast|.
 \qquad{(6)}\]</span></span></p>
-<p>For <span class="math inline">\(0&lt;\alpha&lt;1\)</span>, the error
-decreases without a sign change. For <span
-class="math inline">\(1&lt;\alpha&lt;2\)</span>, the sign alternates as
-the magnitude decreases. The boundary <span
-class="math inline">\(\alpha=2\)</span> preserves the error magnitude,
-and <span class="math inline">\(\alpha&gt;2\)</span> increases it for a
-nonzero initial error. tbl. <a href="#tbl:opt_results">1</a> records the
-actual termination status under the configured cap.</p>
-<h3 data-number="4.3.3" id="performance-metrics"><span
-class="header-section-number">4.3.3</span> Performance Metrics</h3>
-<p><strong>Iteration complexity.</strong> For <span
-class="math inline">\(0&lt;\rho(\alpha)&lt;1\)</span>, reducing the
-iterate error to at most a fraction <span
-class="math inline">\(\epsilon\)</span> of its initial magnitude
-requires</p>
+<p>For <span class="math inline">\(0&lt;\alpha&lt;1\)</span>, the error decreases without a sign change. For <span class="math inline">\(1&lt;\alpha&lt;2\)</span>, the sign alternates as the magnitude decreases. The boundary <span class="math inline">\(\alpha=2\)</span> preserves the error magnitude, and <span class="math inline">\(\alpha&gt;2\)</span> increases it for a nonzero initial error. tbl. <a href="#tbl:opt_results">1</a> records the actual termination status under the configured cap.</p>
+<h3 data-number="4.3.3" id="performance-metrics"><span class="header-section-number">4.3.3</span> Performance Metrics</h3>
+<p><strong>Iteration complexity.</strong> For <span class="math inline">\(0&lt;\rho(\alpha)&lt;1\)</span>, reducing the iterate error to at most a fraction <span class="math inline">\(\epsilon\)</span> of its initial magnitude requires</p>
 <p><span id="eq:iteration_complexity"><span class="math display">\[
 k \geq \frac{\log(\epsilon)}{\log(\rho)}
 \qquad{(7)}\]</span></span></p>
-<p>Here <span class="math inline">\(\rho(\alpha)=|1-\alpha|\)</span> and
-<span class="math inline">\(0&lt;\epsilon&lt;1\)</span>. When <span
-class="math inline">\(\rho=0\)</span>, one update reaches the
-minimizer.</p>
-<p>Per-step contraction factors <span class="math inline">\(\rho =
-|1-\alpha|\)</span> and qualitative iteration demand for small fixed
-<span class="math inline">\(\epsilon\)</span> (see eq. <a
-href="#eq:iteration_complexity">7</a>) are:</p>
+<p>Here <span class="math inline">\(\rho(\alpha)=|1-\alpha|\)</span> and <span class="math inline">\(0&lt;\epsilon&lt;1\)</span>. When <span class="math inline">\(\rho=0\)</span>, one update reaches the minimizer.</p>
+<p>Per-step contraction factors <span class="math inline">\(\rho = |1-\alpha|\)</span> and qualitative iteration demand for small fixed <span class="math inline">\(\epsilon\)</span> (see eq. <a href="#eq:iteration_complexity">7</a>) are:</p>
 <ul>
-<li><span class="math inline">\(\alpha = 0.25\)</span>: <span
-class="math inline">\(\rho \approx 0.75\)</span>, requiring ~49
-iterations for <span class="math inline">\(\epsilon =
-10^{-6}\)</span></li>
-<li><span class="math inline">\(\alpha = 1.0\)</span>: <span
-class="math inline">\(\rho \approx 0.00\)</span>, converges in one step
-(<span class="math inline">\(\rho = 0\)</span>)</li>
-<li><span class="math inline">\(\alpha = 1.5\)</span>: <span
-class="math inline">\(\rho \approx 0.50\)</span>, requiring ~20
-iterations for <span class="math inline">\(\epsilon =
-10^{-6}\)</span></li>
-<li><span class="math inline">\(\alpha = 2.5\)</span>: <span
-class="math inline">\(\rho \approx 1.50\)</span>,
-<strong>divergent</strong></li>
+<li><span class="math inline">\(\alpha = 0.25\)</span>: <span class="math inline">\(\rho \approx 0.75\)</span>, requiring ~49 iterations for <span class="math inline">\(\epsilon = 10^{-6}\)</span></li>
+<li><span class="math inline">\(\alpha = 1.0\)</span>: <span class="math inline">\(\rho \approx 0.00\)</span>, converges in one step (<span class="math inline">\(\rho = 0\)</span>)</li>
+<li><span class="math inline">\(\alpha = 1.5\)</span>: <span class="math inline">\(\rho \approx 0.50\)</span>, requiring ~20 iterations for <span class="math inline">\(\epsilon = 10^{-6}\)</span></li>
+<li><span class="math inline">\(\alpha = 2.5\)</span>: <span class="math inline">\(\rho \approx 1.50\)</span>, <strong>divergent</strong></li>
 </ul>
-<h2 data-number="4.4" id="performance-analysis"><span
-class="header-section-number">4.4</span> Performance Analysis</h2>
-<h3 data-number="4.4.1" id="convergence-speed"><span
-class="header-section-number">4.4.1</span> Convergence Speed</h3>
-<p>Among contractive step sizes for the unit Hessian, those closer to
-<span class="math inline">\(\alpha=1\)</span> reduce the error faster.
-The recorded iteration counts also reflect the gradient tolerance and
-iteration cap.</p>
-<h3 data-number="4.4.2" id="solution-accuracy"><span
-class="header-section-number">4.4.2</span> Solution Accuracy</h3>
-<p>3 of 4 tested step sizes satisfied the configured gradient
-tolerance:</p>
+<h2 data-number="4.4" id="performance-analysis"><span class="header-section-number">4.4</span> Performance Analysis</h2>
+<h3 data-number="4.4.1" id="convergence-speed"><span class="header-section-number">4.4.1</span> Convergence Speed</h3>
+<p>Among contractive step sizes for the unit Hessian, those closer to <span class="math inline">\(\alpha=1\)</span> reduce the error faster. The recorded iteration counts also reflect the gradient tolerance and iteration cap.</p>
+<h3 data-number="4.4.2" id="solution-accuracy"><span class="header-section-number">4.4.2</span> Solution Accuracy</h3>
+<p>3 of 4 tested step sizes satisfied the configured gradient tolerance:</p>
 <ul>
-<li>Target solution: <span class="math inline">\(x = 1.0\)</span>
-(relative error <span class="math inline">\(&lt; 10^{-4}\)</span> for
-converged settings)</li>
-<li>Target objective: <span class="math inline">\(f(x) = -0.5\)</span>
-(absolute error <span class="math inline">\(&lt; 10^{-8}\)</span> for
-converged settings)</li>
+<li>Target solution: <span class="math inline">\(x = 1.0\)</span> (relative error <span class="math inline">\(&lt; 10^{-4}\)</span> for converged settings)</li>
+<li>Target objective: <span class="math inline">\(f(x) = -0.5\)</span> (absolute error <span class="math inline">\(&lt; 10^{-8}\)</span> for converged settings)</li>
 </ul>
-<p>For a positive-definite quadratic, contraction requires <span
-class="math inline">\(0 &lt; \alpha &lt; 2/\lambda_{\max}\)</span>. At
-the unit-Hessian boundary <span class="math inline">\(\alpha=2\)</span>,
-the error alternates without contracting; for <span
-class="math inline">\(\alpha&gt;2\)</span>, it grows when the initial
-point is not already the optimum. The configured divergent runs
-therefore illustrate the instability region rather than uniform
-convergence.</p>
-<h2 data-number="4.5" id="algorithm-characteristics"><span
-class="header-section-number">4.5</span> Algorithm Characteristics</h2>
-<h3 data-number="4.5.1" id="strengths"><span
-class="header-section-number">4.5.1</span> Strengths</h3>
+<p>For a positive-definite quadratic, contraction requires <span class="math inline">\(0 &lt; \alpha &lt; 2/\lambda_{\max}\)</span>. At the unit-Hessian boundary <span class="math inline">\(\alpha=2\)</span>, the error alternates without contracting; for <span class="math inline">\(\alpha&gt;2\)</span>, it grows when the initial point is not already the optimum. The configured divergent runs therefore illustrate the instability region rather than uniform convergence.</p>
+<h2 data-number="4.5" id="algorithm-characteristics"><span class="header-section-number">4.5</span> Algorithm Characteristics</h2>
+<h3 data-number="4.5.1" id="strengths"><span class="header-section-number">4.5.1</span> Strengths</h3>
 <ul>
 <li><strong>Simplicity</strong>: Easy to implement and understand</li>
-<li><strong>Generality</strong>: Applicable to any differentiable
-objective function</li>
-<li><strong>Reliability</strong>: Converges for convex functions under
-appropriate conditions</li>
+<li><strong>Generality</strong>: Applicable to any differentiable objective function</li>
+<li><strong>Reliability</strong>: Converges for convex functions under appropriate conditions</li>
 </ul>
-<h3 data-number="4.5.2" id="limitations"><span
-class="header-section-number">4.5.2</span> Limitations</h3>
+<h3 data-number="4.5.2" id="limitations"><span class="header-section-number">4.5.2</span> Limitations</h3>
 <ul>
-<li><strong>Step size sensitivity</strong>: Performance depends
-critically on step size selection</li>
-<li><strong>Local convergence</strong>: May converge to local minima in
-non-convex problems</li>
-<li><strong>Fixed step size</strong>: No adaptation to problem
-characteristics</li>
+<li><strong>Step size sensitivity</strong>: Performance depends critically on step size selection</li>
+<li><strong>Local convergence</strong>: May converge to local minima in non-convex problems</li>
+<li><strong>Fixed step size</strong>: No adaptation to problem characteristics</li>
 </ul>
-<h2 data-number="4.6" id="computational-performance"><span
-class="header-section-number">4.6</span> Computational Performance</h2>
-<h3 data-number="4.6.1" id="algorithm-complexity-visualization"><span
-class="header-section-number">4.6.1</span> Algorithm Complexity
-Visualization</h3>
-<p>fig. <a href="#fig:complexity">4</a> provides a visualization of the
-algorithm’s computational characteristics, including time and space
-complexity analysis across different problem scales.</p>
+<h2 data-number="4.6" id="computational-performance"><span class="header-section-number">4.6</span> Computational Performance</h2>
+<h3 data-number="4.6.1" id="algorithm-complexity-visualization"><span class="header-section-number">4.6.1</span> Algorithm Complexity Visualization</h3>
+<p>fig. <a href="#fig:complexity">4</a> provides a visualization of the algorithm’s computational characteristics, including time and space complexity analysis across different problem scales.</p>
 <figure id="fig:complexity">
-<a class="figure-full-size-link" href="../figures/algorithm_complexity.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 4, Six-panel diagnostic from generate_complexity_visualization() (3×2 grid)."><img src="../figures/algorithm_complexity.png"
-alt="Deterministic proxy for optimization work by problem dimension and recorded iteration count." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 4: Six-panel diagnostic from
-<code>generate_complexity_visualization()</code> (3×2
-grid).</figcaption>
+<a class="figure-full-size-link" href="../figures/algorithm_complexity.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 4, Six-panel diagnostic from generate_complexity_visualization() (3×2 grid)."><img src="../figures/algorithm_complexity.png" alt="Deterministic proxy for optimization work by problem dimension and recorded iteration count." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 4: Six-panel diagnostic from <code>generate_complexity_visualization()</code> (3×2 grid).</figcaption>
 </figure>
-<p>The panels in fig. <a href="#fig:complexity">4</a> encode the
-following diagnostics:</p>
+<p>The panels in fig. <a href="#fig:complexity">4</a> encode the following diagnostics:</p>
 <ul>
-<li><strong>Top left</strong>. Each bar records the termination
-iteration for a configured step size. tbl. <a
-href="#tbl:opt_results">1</a> lists the convergence flag and termination
-reason.</li>
-<li><strong>Top right</strong>. Each bar gives the final log-scale
-objective error. The dashed reference uses
-<code>experiment.convergence_tolerance</code>.</li>
-<li><strong>Middle left</strong>: empirical iterations (solid) versus
-the smooth proxy <span
-class="math inline">\(1/(2\alpha(1-\alpha))\)</span> (dashed) on log
-axes — a shape comparison, not a tight count prediction for every <span
-class="math inline">\(\alpha\)</span>.</li>
-<li><strong>Middle right</strong>: per-step error contraction factor
-<span class="math inline">\(\rho=|1-\alpha|\)</span> from the
-unit-Hessian linear recurrence (eq. <a
-href="#eq:scalar_linear_update">4</a>); the dashed reference at <span
-class="math inline">\(\rho=1\)</span> separates stable bars (left of it)
-from divergent ones (right).</li>
-<li><strong>Bottom left</strong>: stable step-size region width <span
-class="math inline">\(2/L\)</span> per backend profile (<span
-class="math inline">\(H=I,2I,5I,10I\)</span>) with the optimal <span
-class="math inline">\(\alpha^\ast=1/L\)</span> overlaid.</li>
-<li><strong>Bottom right</strong>: cross-profile contraction curves
-<span class="math inline">\(\rho(\alpha)=|1-\alpha L|\)</span> with
-dotted verticals at each <span class="math inline">\(2/L\)</span>
-stability boundary.</li>
+<li><strong>Top left</strong>. Each bar records the termination iteration for a configured step size. tbl. <a href="#tbl:opt_results">1</a> lists the convergence flag and termination reason.</li>
+<li><strong>Top right</strong>. Each bar gives the final log-scale objective error. The dashed reference uses <code>experiment.convergence_tolerance</code>.</li>
+<li><strong>Middle left</strong>: empirical iterations (solid) versus the smooth proxy <span class="math inline">\(1/(2\alpha(1-\alpha))\)</span> (dashed) on log axes — a shape comparison, not a tight count prediction for every <span class="math inline">\(\alpha\)</span>.</li>
+<li><strong>Middle right</strong>: per-step error contraction factor <span class="math inline">\(\rho=|1-\alpha|\)</span> from the unit-Hessian linear recurrence (eq. <a href="#eq:scalar_linear_update">4</a>); the dashed reference at <span class="math inline">\(\rho=1\)</span> separates stable bars (left of it) from divergent ones (right).</li>
+<li><strong>Bottom left</strong>: stable step-size region width <span class="math inline">\(2/L\)</span> per backend profile (<span class="math inline">\(H=I,2I,5I,10I\)</span>) with the optimal <span class="math inline">\(\alpha^\ast=1/L\)</span> overlaid.</li>
+<li><strong>Bottom right</strong>: cross-profile contraction curves <span class="math inline">\(\rho(\alpha)=|1-\alpha L|\)</span> with dotted verticals at each <span class="math inline">\(2/L\)</span> stability boundary.</li>
 </ul>
-<p>The algorithm demonstrates efficient performance for small-scale
-optimization problems:</p>
+<p>The algorithm demonstrates efficient performance for small-scale optimization problems:</p>
 <ul>
-<li><strong>Time complexity</strong>. The scalar example uses constant
-work per iteration. The dimensional benchmark uses a dense matrix-vector
-multiply, which takes <span class="math inline">\(O(d^2)\)</span> work
-per iteration.</li>
-<li><strong>Space complexity</strong>. The dense matrix uses <span
-class="math inline">\(O(d^2)\)</span> storage. The optimizer also stores
-an objective history with one scalar per iteration.</li>
-<li><strong>Convergence</strong>: Fastest at <span
-class="math inline">\(\alpha = 1.0\)</span> (1 iteration), average 43
-iterations</li>
+<li><strong>Time complexity</strong>. The scalar example uses constant work per iteration. The dimensional benchmark uses a dense matrix-vector multiply, which takes <span class="math inline">\(O(d^2)\)</span> work per iteration.</li>
+<li><strong>Space complexity</strong>. The dense matrix uses <span class="math inline">\(O(d^2)\)</span> storage. The optimizer also stores an objective history with one scalar per iteration.</li>
+<li><strong>Convergence</strong>: Fastest at <span class="math inline">\(\alpha = 1.0\)</span> (1 iteration), average 43 iterations</li>
 </ul>
-<p>The benchmark illustrates these relationships over the configured
-small dimensions.</p>
-<h3 data-number="4.6.2" id="performance-benchmarking-1"><span
-class="header-section-number">4.6.2</span> Performance Benchmarking</h3>
-<p>fig. <a href="#fig:benchmark">5</a> shows deterministic computational
-work and convergence iterations for <code>gradient_descent()</code> on
-identity-Hessian quadratics of dimension <span class="math inline">\(d
-\in \{1, 2, 5\}\)</span>.</p>
+<p>The benchmark illustrates these relationships over the configured small dimensions.</p>
+<h3 data-number="4.6.2" id="performance-benchmarking-1"><span class="header-section-number">4.6.2</span> Performance Benchmarking</h3>
+<p>fig. <a href="#fig:benchmark">5</a> shows deterministic computational work and convergence iterations for <code>gradient_descent()</code> on identity-Hessian quadratics of dimension <span class="math inline">\(d \in \{1, 2, 5\}\)</span>.</p>
 <figure id="fig:benchmark">
-<a class="figure-full-size-link" href="../figures/performance_benchmark.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 5, Deterministic dimensional benchmark from generate_benchmark_visualization() ."><img src="../figures/performance_benchmark.png"
-alt="Deterministic objective-evaluation observations; host-dependent wall-clock timing is excluded from the claim." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 5: Deterministic dimensional
-benchmark from <code>generate_benchmark_visualization()</code>.
-Dimensions <span class="math inline">\(d \in \{1, 2, 5\}\)</span> run on
-identity-Hessian quadratics with <span
-class="math inline">\(\alpha=0.1\)</span> and gradient tolerance <span
-class="math inline">\(10^{-10}\)</span>. <strong>Left</strong>: the work
-proxy <span class="math inline">\(d \times \text{iterations}\)</span>
-counts the vector dimensions across the recorded iterations.
-<strong>Right</strong>: exact iterations to convergence. Wall-clock
-microseconds are intentionally excluded because they vary with hardware
-and host load. The similar iteration counts are expected because <span
-class="math inline">\(\kappa(I_d)=1\)</span> and the contraction factor
-<span class="math inline">\(\rho=|1-\alpha|=0.9\)</span> is
-dimension-independent.</figcaption>
+<a class="figure-full-size-link" href="../figures/performance_benchmark.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 5, Deterministic dimensional benchmark from generate_benchmark_visualization() ."><img src="../figures/performance_benchmark.png" alt="Deterministic objective-evaluation observations; host-dependent wall-clock timing is excluded from the claim." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 5: Deterministic dimensional benchmark from <code>generate_benchmark_visualization()</code>. Dimensions <span class="math inline">\(d \in \{1, 2, 5\}\)</span> run on identity-Hessian quadratics with <span class="math inline">\(\alpha=0.1\)</span> and gradient tolerance <span class="math inline">\(10^{-10}\)</span>. <strong>Left</strong>: the work proxy <span class="math inline">\(d \times \text{iterations}\)</span> counts the vector dimensions across the recorded iterations. <strong>Right</strong>: exact iterations to convergence. Wall-clock microseconds are intentionally excluded because they vary with hardware and host load. The similar iteration counts are expected because <span class="math inline">\(\kappa(I_d)=1\)</span> and the contraction factor <span class="math inline">\(\rho=|1-\alpha|=0.9\)</span> is dimension-independent.</figcaption>
 </figure>
-<h3 data-number="4.6.3" id="numerical-stability-analysis-1"><span
-class="header-section-number">4.6.3</span> Numerical Stability
-Analysis</h3>
-<p>fig. <a href="#fig:stability">6</a> maps the final objective error
-across 3 configured starting points and 3 configured step sizes.</p>
+<h3 data-number="4.6.3" id="numerical-stability-analysis-1"><span class="header-section-number">4.6.3</span> Numerical Stability Analysis</h3>
+<p>fig. <a href="#fig:stability">6</a> maps the final objective error across 3 configured starting points and 3 configured step sizes.</p>
 <figure id="fig:stability">
-<a class="figure-full-size-link" href="../figures/stability_analysis.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 6, Numerical stability heatmap."><img src="../figures/stability_analysis.png"
-alt="Numerical stability score and recommendations produced by the configured stability checks." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 6: Numerical stability heatmap.
-Each of the 9 cells shows <span
-class="math inline">\(\log_{10}|f(x)-f(x^\ast)|\)</span> at termination
-for one starting point and step size, with a lower floor for plotting.
-The configured iteration cap applies to every cell. The right panel
-shows the separate scalar objective stability score, 1.00 out of
-1.00.</figcaption>
+<a class="figure-full-size-link" href="../figures/stability_analysis.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 6, Numerical stability heatmap."><img src="../figures/stability_analysis.png" alt="Numerical stability score and recommendations produced by the configured stability checks." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 6: Numerical stability heatmap. Each of the 9 cells shows <span class="math inline">\(\log_{10}|f(x)-f(x^\ast)|\)</span> at termination for one starting point and step size, with a lower floor for plotting. The configured iteration cap applies to every cell. The right panel shows the separate scalar objective stability score, 1.00 out of 1.00.</figcaption>
 </figure>
-<h3 data-number="4.6.4" id="performance-metrics-summary"><span
-class="header-section-number">4.6.4</span> Performance Metrics
-Summary</h3>
-<p><strong>Iteration statistics (configured grid, including
-non-converged runs):</strong></p>
+<h3 data-number="4.6.4" id="performance-metrics-summary"><span class="header-section-number">4.6.4</span> Performance Metrics Summary</h3>
+<p><strong>Iteration statistics (configured grid, including non-converged runs):</strong></p>
 <ul>
 <li>Smallest iteration count recorded: 1</li>
 <li>Largest iteration count recorded: 80</li>
-<li>Mean iterations across rows in tbl. <a
-href="#tbl:opt_results">1</a>: 43</li>
+<li>Mean iterations across rows in tbl. <a href="#tbl:opt_results">1</a>: 43</li>
 </ul>
 <p><strong>Numerical Accuracy:</strong></p>
 <ul>
-<li>Solution precision: <span class="math inline">\(&lt;
-10^{-4}\)</span> relative error (for converged step sizes)</li>
-<li>Objective accuracy: <span class="math inline">\(&lt;
-10^{-8}\)</span> absolute error (for converged step sizes)</li>
-<li>Gradient tolerance: <span class="math inline">\(&lt;
-10^{-8}\)</span> achieved for converged cases</li>
+<li>Solution precision: <span class="math inline">\(&lt; 10^{-4}\)</span> relative error (for converged step sizes)</li>
+<li>Objective accuracy: <span class="math inline">\(&lt; 10^{-8}\)</span> absolute error (for converged step sizes)</li>
+<li>Gradient tolerance: <span class="math inline">\(&lt; 10^{-8}\)</span> achieved for converged cases</li>
 </ul>
-<h2 data-number="4.7" id="validation"><span
-class="header-section-number">4.7</span> Validation</h2>
-<p>The implementation was validated through the comprehensive
-<code>tests/</code> suite:</p>
+<h2 data-number="4.7" id="validation"><span class="header-section-number">4.7</span> Validation</h2>
+<p>The implementation was validated through the comprehensive <code>tests/</code> suite:</p>
 <ul>
-<li><strong>Integration tests</strong> verifying algorithm convergence
-and visualization pipelines.</li>
-<li><strong>Infrastructure tests</strong> covering all underlying
-mechanisms across <code>infrastructure.reporting</code>,
-<code>infrastructure.validation</code>, and
-<code>infrastructure.rendering</code>.</li>
-<li><strong>Numerical accuracy</strong> checks verified systematically
-using PyTest.</li>
+<li><strong>Integration tests</strong> verifying algorithm convergence and visualization pipelines.</li>
+<li><strong>Infrastructure tests</strong> covering all underlying mechanisms across <code>infrastructure.reporting</code>, <code>infrastructure.validation</code>, and <code>infrastructure.rendering</code>.</li>
+<li><strong>Numerical accuracy</strong> checks verified systematically using PyTest.</li>
 </ul>
-<p>Passing the declared suite and its 90% coverage floor provides
-evidence for the tested core logic, convergence detection, and logging
-pathways. It does not prove correctness for every input or replace
-scientific validation.</p>
-<h2 data-number="4.8" id="discussion"><span
-class="header-section-number">4.8</span> Discussion</h2>
-<p>The results report the convergence flag and termination reason for
-each configured step size. For the unit Hessian, <span
-class="math inline">\(\rho(\alpha)=|1-\alpha|\)</span> decreases toward
-<span class="math inline">\(\alpha=1\)</span> and increases after it.
-tbl. <a href="#tbl:opt_results">1</a> and the figures document this
-finite sweep under the configured tolerance and cap.</p>
-<p>Successful generation and reference resolution establish this
-artifact path for the tested candidate; they do not establish absolute
-renderer reliability or replace visual inspection of its output.</p>
+<p>Passing the declared suite and its 90% coverage floor provides evidence for the tested core logic, convergence detection, and logging pathways. It does not prove correctness for every input or replace scientific validation.</p>
+<h2 data-number="4.8" id="discussion"><span class="header-section-number">4.8</span> Discussion</h2>
+<p>The results report the convergence flag and termination reason for each configured step size. For the unit Hessian, <span class="math inline">\(\rho(\alpha)=|1-\alpha|\)</span> decreases toward <span class="math inline">\(\alpha=1\)</span> and increases after it. tbl. <a href="#tbl:opt_results">1</a> and the figures document this finite sweep under the configured tolerance and cap.</p>
+<p>Successful generation and reference resolution establish this artifact path for the tested candidate; they do not establish absolute renderer reliability or replace visual inspection of its output.</p>
 
 <hr />
 
-<h1 data-number="5" id="sec:conclusion"><span
-class="header-section-number">5</span> Conclusion</h1>
-<p>This study demonstrated a complete computational research pipeline
-from algorithmic implementation through uncompromising testing,
-automated analysis, and zero-intervention manuscript generation.
-Ultimately, it validates the proposition that high-quality mathematical
-research software benefits from production-tier engineering
-practices.</p>
-<h2 data-number="5.1" id="exemplar-project-achievements"><span
-class="header-section-number">5.1</span> Exemplar Project
-Achievements</h2>
-<p>Operating as the representative exemplar for the Generalized Research
-Template methodology, the project successfully deployed the three
-foundational pillars:</p>
+<h1 data-number="5" id="sec:conclusion"><span class="header-section-number">5</span> Conclusion</h1>
+<p>This study demonstrated a complete computational research pipeline from algorithmic implementation through uncompromising testing, automated analysis, and zero-intervention manuscript generation. Ultimately, it validates the proposition that high-quality mathematical research software benefits from production-tier engineering practices.</p>
+<h2 data-number="5.1" id="exemplar-project-achievements"><span class="header-section-number">5.1</span> Exemplar Project Achievements</h2>
+<p>Operating as the representative exemplar for the Generalized Research Template methodology, the project successfully deployed the three foundational pillars:</p>
 <ol type="1">
-<li><strong><code>infrastructure</code> Ecosystem</strong>: Fully
-leveraged the measured infrastructure package cluster to handle
-scientific benchmarking, rendering, prose review, literature search,
-BibTeX validation, and reporting.</li>
-<li><strong><code>tests</code> Integrity</strong>: Established absolute
-logical hermeticity through a comprehensive integration and
-infrastructure validation suite operating continuously.</li>
-<li><strong><code>docs</code> Knowledge Operations</strong>: Adhered
-structurally to the RASP methodology, producing verified, accessible
-output spanning from documentation indices to the final LLM-assisted
-publication configurations.</li>
+<li><strong><code>infrastructure</code> Ecosystem</strong>: Fully leveraged the measured infrastructure package cluster to handle scientific benchmarking, rendering, prose review, literature search, BibTeX validation, and reporting.</li>
+<li><strong><code>tests</code> Integrity</strong>: Established absolute logical hermeticity through a comprehensive integration and infrastructure validation suite operating continuously.</li>
+<li><strong><code>docs</code> Knowledge Operations</strong>: Adhered structurally to the RASP methodology, producing verified, accessible output spanning from documentation indices to the final LLM-assisted publication configurations.</li>
 </ol>
-<h2 data-number="5.2" id="technical-contributions"><span
-class="header-section-number">5.2</span> Technical Contributions</h2>
-<h3 data-number="5.2.1" id="test-coverage-strategy"><span
-class="header-section-number">5.2.1</span> Test Coverage Strategy</h3>
+<h2 data-number="5.2" id="technical-contributions"><span class="header-section-number">5.2</span> Technical Contributions</h2>
+<h3 data-number="5.2.1" id="test-coverage-strategy"><span class="header-section-number">5.2.1</span> Test Coverage Strategy</h3>
 <p>The hallmark of this implementation is the test matrix:</p>
 <ul>
-<li>Comprehensive tests traversing execution pipelines, integration
-flows, and algorithmic bounds.</li>
-<li>Strict enforcement of zero-mock policies guaranteeing real execution
-dynamics.</li>
-<li>CI/CD validation gates requiring ≥90% statement coverage before
-progression.</li>
+<li>Comprehensive tests traversing execution pipelines, integration flows, and algorithmic bounds.</li>
+<li>Strict enforcement of zero-mock policies guaranteeing real execution dynamics.</li>
+<li>CI/CD validation gates requiring ≥90% statement coverage before progression.</li>
 </ul>
-<h3 data-number="5.2.2" id="infrastructure-backed-capabilities"><span
-class="header-section-number">5.2.2</span> Infrastructure-Backed
-Capabilities</h3>
+<h3 data-number="5.2.2" id="infrastructure-backed-capabilities"><span class="header-section-number">5.2.2</span> Infrastructure-Backed Capabilities</h3>
 <ul>
-<li><strong>Analytical Automation</strong>:
-<code>infrastructure.core.progress</code> (<code>ProgressBar</code>,
-<code>SubStageProgress</code>) executing deterministic optimization
-experiments.</li>
-<li><strong>Reporting &amp; Integrity</strong>: the supported
-<code>infrastructure.reporting</code> summary API and
-<code>infrastructure.validation.output.validator</code> for output
-diagnostics.</li>
-<li><strong>Visual Cryptography</strong>: Publication-ready graphics
-compiled by <code>infrastructure.rendering.pdf_renderer.py</code> using
-metadata from
-<code>projects/templates/template_code_project/manuscript/config.yaml</code>,
-automatically linked via the LaTeX configuration in
-<code>projects/templates/template_code_project/manuscript/preamble.md</code>.</li>
+<li><strong>Analytical Automation</strong>: <code>infrastructure.core.progress</code> (<code>ProgressBar</code>, <code>SubStageProgress</code>) executing deterministic optimization experiments.</li>
+<li><strong>Reporting &amp; Integrity</strong>: the supported <code>infrastructure.reporting</code> summary API and <code>infrastructure.validation.output.validator</code> for output diagnostics.</li>
+<li><strong>Visual Cryptography</strong>: Publication-ready graphics compiled by <code>infrastructure.rendering.pdf_renderer.py</code> using metadata from <code>projects/templates/template_code_project/manuscript/config.yaml</code>, automatically linked via the LaTeX configuration in <code>projects/templates/template_code_project/manuscript/preamble.md</code>.</li>
 </ul>
-<h2 data-number="5.3" id="research-pipeline-validation"><span
-class="header-section-number">5.3</span> Research Pipeline
-Validation</h2>
-<p>The project validates the research template’s ability to handle
-operations seamlessly across disciplines:</p>
+<h2 data-number="5.3" id="research-pipeline-validation"><span class="header-section-number">5.3</span> Research Pipeline Validation</h2>
+<p>The project validates the research template’s ability to handle operations seamlessly across disciplines:</p>
 <ul>
-<li><strong>Mathematical fidelity</strong>: Zero-mock gradients and
-bounds checks solving problems dynamically.</li>
-<li><strong>Reporting architecture</strong>: Cross-project and local
-metrics compiled rapidly into dashboards.</li>
-<li><strong>Multi-format scaling</strong>: Effortless conversion from
-semantic Markdown files to LaTeX-structured PDFs.</li>
-<li><strong>Intelligent Verification</strong>: LLM integration analyzing
-output completeness contextually without degrading hermetic logic.</li>
+<li><strong>Mathematical fidelity</strong>: Zero-mock gradients and bounds checks solving problems dynamically.</li>
+<li><strong>Reporting architecture</strong>: Cross-project and local metrics compiled rapidly into dashboards.</li>
+<li><strong>Multi-format scaling</strong>: Effortless conversion from semantic Markdown files to LaTeX-structured PDFs.</li>
+<li><strong>Intelligent Verification</strong>: LLM integration analyzing output completeness contextually without degrading hermetic logic.</li>
 </ul>
-<h2 data-number="5.4" id="key-insights"><span
-class="header-section-number">5.4</span> Key Insights</h2>
+<h2 data-number="5.4" id="key-insights"><span class="header-section-number">5.4</span> Key Insights</h2>
 <ol type="1">
-<li><strong>Mathematical Accuracy Requires Testing Fidelity</strong>:
-Real execution data, unpolluted by mocks, exposes actual computational
-limits fast.</li>
-<li><strong>Infrastructure Abstraction</strong>: By delegating tracking
-to the underlying <code>infrastructure</code>, scientists remain
-hyper-focused on their <code>algorithm</code>.</li>
-<li><strong>Automated Consistency</strong>: Re-compiling the pipeline
-enforces an immutable bond between algorithm version and final visual
-reporting.</li>
+<li><strong>Mathematical Accuracy Requires Testing Fidelity</strong>: Real execution data, unpolluted by mocks, exposes actual computational limits fast.</li>
+<li><strong>Infrastructure Abstraction</strong>: By delegating tracking to the underlying <code>infrastructure</code>, scientists remain hyper-focused on their <code>algorithm</code>.</li>
+<li><strong>Automated Consistency</strong>: Re-compiling the pipeline enforces an immutable bond between algorithm version and final visual reporting.</li>
 </ol>
-<h2 data-number="5.5" id="future-extensions"><span
-class="header-section-number">5.5</span> Future Extensions</h2>
+<h2 data-number="5.5" id="future-extensions"><span class="header-section-number">5.5</span> Future Extensions</h2>
 <p>This foundation could be extended to:</p>
 <ul>
-<li><strong>Advanced algorithms</strong>: Newton methods, quasi-Newton
-approaches</li>
-<li><strong>Constrained optimization</strong>: Handling inequality
-constraints</li>
-<li><strong>Stochastic methods</strong>: Mini-batch and online learning
-variants, including adaptive optimization algorithms such as Adam <span
-class="citation" data-cites="kingma2014adam">(<a
-href="#ref-kingma2014adam" role="doc-biblioref">Kingma and Ba
-2015</a>)</span></li>
-<li><strong>Agentic Generation Systems</strong>: Extending validation
-tools built over <code>infrastructure.validation</code> to analyze novel
-model interactions automatically.</li>
+<li><strong>Advanced algorithms</strong>: Newton methods, quasi-Newton approaches</li>
+<li><strong>Constrained optimization</strong>: Handling inequality constraints</li>
+<li><strong>Stochastic methods</strong>: Mini-batch and online learning variants, including adaptive optimization algorithms such as Adam <span class="citation" data-cites="kingma2014adam">(<a href="#ref-kingma2014adam" role="doc-biblioref">Kingma and Ba 2015</a>)</span></li>
+<li><strong>Agentic Generation Systems</strong>: Extending validation tools built over <code>infrastructure.validation</code> to analyze novel model interactions automatically.</li>
 </ul>
-<h2 data-number="5.6" id="final-assessment"><span
-class="header-section-number">5.6</span> Final Assessment</h2>
-<p>This work demonstrates that the research template supports projects
-spanning the full spectrum—from prose-focused manuscripts to
-fully-tested algorithmic ecosystems. The optimization exemplar ties
-every quantitative claim to <code>output/data/</code> artifacts and
-enforces a zero-mock test policy on
-<code>projects/templates/template_code_project/src/</code> with coverage
-gates documented in the root <code>pyproject.toml</code>.</p>
-<p>The pipeline produced the figures referenced in sec. <a
-href="#sec:results">4</a>, wrote <code>optimization_results.csv</code>,
-and rendered this markdown
-(<code>projects/templates/template_code_project/manuscript/04_conclusion.md</code>)
-together with <code>config.yaml</code> into PDF through
-<code>infrastructure.rendering</code>. The
-<code>template_code_project</code> tree remains the canonical reference
-for how algorithm code, analysis scripts, variable injection, and
-manuscript stay synchronized across rebuilds.</p>
+<h2 data-number="5.6" id="final-assessment"><span class="header-section-number">5.6</span> Final Assessment</h2>
+<p>This work demonstrates that the research template supports projects spanning the full spectrum—from prose-focused manuscripts to fully-tested algorithmic ecosystems. The optimization exemplar ties every quantitative claim to <code>output/data/</code> artifacts and enforces a zero-mock test policy on <code>projects/templates/template_code_project/src/</code> with coverage gates documented in the root <code>pyproject.toml</code>.</p>
+<p>The pipeline produced the figures referenced in sec. <a href="#sec:results">4</a>, wrote <code>optimization_results.csv</code>, and rendered this markdown (<code>projects/templates/template_code_project/manuscript/04_conclusion.md</code>) together with <code>config.yaml</code> into PDF through <code>infrastructure.rendering</code>. The <code>template_code_project</code> tree remains the canonical reference for how algorithm code, analysis scripts, variable injection, and manuscript stay synchronized across rebuilds.</p>
 
 <hr />
 
-<h1 data-number="6" id="sec:experimental_setup"><span
-class="header-section-number">6</span> Experimental Setup</h1>
-<p>The default experiment is a small deterministic scalar quadratic. The
-configuration and generated outputs supply the numeric values for this
-study.</p>
-<h2 data-number="6.1" id="problem-definition"><span
-class="header-section-number">6.1</span> Problem Definition</h2>
-<p>The optimization target is the quadratic objective function defined
-in eq. <a href="#eq:quadratic_objective">8</a>:</p>
+<h1 data-number="6" id="sec:experimental_setup"><span class="header-section-number">6</span> Experimental Setup</h1>
+<p>The default experiment is a small deterministic scalar quadratic. The configuration and generated outputs supply the numeric values for this study.</p>
+<h2 data-number="6.1" id="problem-definition"><span class="header-section-number">6.1</span> Problem Definition</h2>
+<p>The optimization target is the quadratic objective function defined in eq. <a href="#eq:quadratic_objective">8</a>:</p>
 <p><span id="eq:quadratic_objective"><span class="math display">\[
 f(x) = \frac{1}{2} x^T A x - b^T x
 \qquad{(8)}\]</span></span></p>
-<p>with <span class="math inline">\(A = [(1.0,)]\)</span> and <span
-class="math inline">\(b = [1.0]\)</span>, yielding the analytical
-optimum at <span class="math inline">\(x^* = 1.0\)</span> with <span
-class="math inline">\(f(x^*) = -0.5\)</span>.</p>
-<h2 data-number="6.2" id="parameter-space"><span
-class="header-section-number">6.2</span> Parameter Space</h2>
-<p>The experiment systematically varies the gradient descent step size
-across 4 values:</p>
+<p>with <span class="math inline">\(A = [(1.0,)]\)</span> and <span class="math inline">\(b = [1.0]\)</span>, yielding the analytical optimum at <span class="math inline">\(x^* = 1.0\)</span> with <span class="math inline">\(f(x^*) = -0.5\)</span>.</p>
+<h2 data-number="6.2" id="parameter-space"><span class="header-section-number">6.2</span> Parameter Space</h2>
+<p>The experiment systematically varies the gradient descent step size across 4 values:</p>
 <ul>
-<li><span class="math inline">\(\alpha = 0.25\)</span>
-(conservative)</li>
-<li><span class="math inline">\(\alpha = 1.0\)</span>
-(near-optimal)</li>
+<li><span class="math inline">\(\alpha = 0.25\)</span> (conservative)</li>
+<li><span class="math inline">\(\alpha = 1.0\)</span> (near-optimal)</li>
 <li><span class="math inline">\(\alpha = 1.5\)</span> (aggressive)</li>
-<li><span class="math inline">\(\alpha = 2.5\)</span> (divergent
-(expected unstable for H = I))</li>
+<li><span class="math inline">\(\alpha = 2.5\)</span> (divergent (expected unstable for H = I))</li>
 </ul>
-<p>The configured step-size comparison starts from the initial point
-<span class="math inline">\(x_0 = 0.0\)</span> and uses a convergence
-tolerance of <span class="math inline">\(\|{\nabla f}\| &lt;
-10^{-8}\)</span> with a maximum iteration limit of <span
-class="math inline">\(N_{\max} = 80\)</span>.</p>
-<h2 data-number="6.3" id="numerical-stability-grid"><span
-class="header-section-number">6.3</span> Numerical Stability Grid</h2>
-<p>To validate robustness, the optimizer is exercised across a grid of 3
-starting points and 3 step sizes, producing 9 total evaluations. This
-finite sweep measures sensitivity to the selected initial points and
-step sizes; it does not establish convergence outside the contractive
-region or before every iteration cap. The stability metric is computed
-for the <code>quadratic_function</code> objective via
-<code>infrastructure.scientific.stability.check_numerical_stability()</code>.</p>
-<h2 data-number="6.4" id="dimensional-scaling"><span
-class="header-section-number">6.4</span> Dimensional Scaling</h2>
-<p>Performance benchmarking spans problem dimensions <span
-class="math inline">\(d \in \{1, 2, 5\}\)</span>, from the scalar case
-(<span class="math inline">\(d = 1\)</span>) to moderate dimensionality
-(<span class="math inline">\(d = 5\)</span>), using identity-Hessian
-quadratics to isolate algorithmic scaling from problem conditioning
-effects. The tracked
-<code>output/reports/performance_benchmark.json</code> records fixed
-inputs, exact objective values, and validation checks. Wall-clock timing
-is retained only as a runtime diagnostic because host load and hardware
-make microsecond values unsuitable as pinned reproducibility claims.</p>
-<h2 data-number="6.5" id="computational-environment"><span
-class="header-section-number">6.5</span> Computational Environment</h2>
+<p>The configured step-size comparison starts from the initial point <span class="math inline">\(x_0 = 0.0\)</span> and uses a convergence tolerance of <span class="math inline">\(\|{\nabla f}\| &lt; 10^{-8}\)</span> with a maximum iteration limit of <span class="math inline">\(N_{\max} = 80\)</span>.</p>
+<h2 data-number="6.3" id="numerical-stability-grid"><span class="header-section-number">6.3</span> Numerical Stability Grid</h2>
+<p>To validate robustness, the optimizer is exercised across a grid of 3 starting points and 3 step sizes, producing 9 total evaluations. This finite sweep measures sensitivity to the selected initial points and step sizes; it does not establish convergence outside the contractive region or before every iteration cap. The stability metric is computed for the <code>quadratic_function</code> objective via <code>infrastructure.scientific.stability.check_numerical_stability()</code>.</p>
+<h2 data-number="6.4" id="dimensional-scaling"><span class="header-section-number">6.4</span> Dimensional Scaling</h2>
+<p>Performance benchmarking spans problem dimensions <span class="math inline">\(d \in \{1, 2, 5\}\)</span>, from the scalar case (<span class="math inline">\(d = 1\)</span>) to moderate dimensionality (<span class="math inline">\(d = 5\)</span>), using identity-Hessian quadratics to isolate algorithmic scaling from problem conditioning effects. The tracked <code>output/reports/performance_benchmark.json</code> records fixed inputs, exact objective values, and validation checks. Wall-clock timing is retained only as a runtime diagnostic because host load and hardware make microsecond values unsuitable as pinned reproducibility claims.</p>
+<h2 data-number="6.5" id="computational-environment"><span class="header-section-number">6.5</span> Computational Environment</h2>
 <ul>
 <li><strong>Python</strong>: 3.14.10</li>
 <li><strong>NumPy</strong>: 2.5.5</li>
 <li><strong>Platform</strong>: Linux x86_64</li>
-<li><strong>Generated</strong>: 2026-12-17T08:15:04Z</li>
+<li><strong>Generated</strong>: 2026-12-20T12:13:21Z</li>
 </ul>
-<h2 data-number="6.6" id="pipeline-ordering"><span
-class="header-section-number">6.6</span> Pipeline ordering</h2>
-<p>Typical <code>template_code_project</code> analysis order (see
-<code>scripts/pipeline/stage_02_analysis.py</code> discovery) is:</p>
+<h2 data-number="6.6" id="pipeline-ordering"><span class="header-section-number">6.6</span> Pipeline ordering</h2>
+<p>Typical <code>template_code_project</code> analysis order (see <code>scripts/pipeline/stage_02_analysis.py</code> discovery) is:</p>
 <ol type="1">
-<li><code>optimization_analysis.py</code> — writes
-<code>output/data/optimization_results.csv</code>,
-<code>output/figures/*.png</code>, and JSON reports under
-<code>output/reports/</code>.</li>
-<li><code>z_generate_manuscript_variables.py</code> — reads the CSV and
-YAML, emits <code>output/data/manuscript_variables.json</code>, and
-writes substituted copies to <code>output/manuscript/</code> for
-rendering.</li>
-<li><code>generate_api_docs.py</code> — refreshes API markdown consumed
-by documentation targets.</li>
+<li><code>optimization_analysis.py</code> — writes <code>output/data/optimization_results.csv</code>, <code>output/figures/*.png</code>, and JSON reports under <code>output/reports/</code>.</li>
+<li><code>z_generate_manuscript_variables.py</code> — reads the CSV and YAML, emits <code>output/data/manuscript_variables.json</code>, and writes substituted copies to <code>output/manuscript/</code> for rendering.</li>
+<li><code>generate_api_docs.py</code> — refreshes API markdown consumed by documentation targets.</li>
 </ol>
-<p>PDF compilation then reads from <code>output/manuscript/</code> so
-that figure paths and numeric tables match the analysis that just
-completed.</p>
-<h2 data-number="6.7" id="relation-to-figures"><span
-class="header-section-number">6.7</span> Relation to figures</h2>
+<p>PDF compilation then reads from <code>output/manuscript/</code> so that figure paths and numeric tables match the analysis that just completed.</p>
+<h2 data-number="6.7" id="relation-to-figures"><span class="header-section-number">6.7</span> Relation to figures</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 52%" />
@@ -2230,51 +1447,37 @@ class="header-section-number">6.7</span> Relation to figures</h2>
 <tbody>
 <tr>
 <td>Convergence trajectories</td>
-<td><code>experiment.step_sizes</code>, <code>initial_point</code>,
-<code>tolerance</code>, <code>max_iterations</code></td>
+<td><code>experiment.step_sizes</code>, <code>initial_point</code>, <code>tolerance</code>, <code>max_iterations</code></td>
 </tr>
 <tr>
 <td>Step-size sensitivity</td>
-<td>Stable step sizes in
-<code>src/template_code_project/core/sweeps.py</code> and the configured
-iteration cap</td>
+<td>Stable step sizes in <code>src/template_code_project/core/sweeps.py</code> and the configured iteration cap</td>
 </tr>
 <tr>
 <td>Convergence rate</td>
-<td>Same trajectories as above; tolerance line uses
-<code>convergence_tolerance</code></td>
+<td>Same trajectories as above; tolerance line uses <code>convergence_tolerance</code></td>
 </tr>
 <tr>
 <td>Complexity diagnostic</td>
-<td>Iteration counts and objective errors from the configured sweep,
-plus theoretical curves</td>
+<td>Iteration counts and objective errors from the configured sweep, plus theoretical curves</td>
 </tr>
 <tr>
 <td>Stability heatmap</td>
-<td><code>stability_starting_points</code> <span
-class="math inline">\(\times\)</span>
-<code>stability_step_sizes</code></td>
+<td><code>stability_starting_points</code> <span class="math inline">\(\times\)</span> <code>stability_step_sizes</code></td>
 </tr>
 <tr>
 <td>Dimensional benchmark</td>
-<td><code>benchmark_dimensions</code>, fixed <span
-class="math inline">\(\alpha=0.1\)</span>, internal tol <span
-class="math inline">\(10^{-10}\)</span></td>
+<td><code>benchmark_dimensions</code>, fixed <span class="math inline">\(\alpha=0.1\)</span>, internal tol <span class="math inline">\(10^{-10}\)</span></td>
 </tr>
 </tbody>
 </table></div>
-<p>This table is descriptive documentation only; it is not executed as
-code during the build.</p>
+<p>This table is descriptive documentation only; it is not executed as code during the build.</p>
 
 <hr />
 
-<h1 data-number="7" id="sec:reproducibility"><span
-class="header-section-number">7</span> Reproducibility
-Certification</h1>
-<p>This section records the configuration, generated artifacts, and
-numerical checks used for reproduction.</p>
-<h2 data-number="7.1" id="configuration-provenance"><span
-class="header-section-number">7.1</span> Configuration Provenance</h2>
+<h1 data-number="7" id="sec:reproducibility"><span class="header-section-number">7</span> Reproducibility Certification</h1>
+<p>This section records the configuration, generated artifacts, and numerical checks used for reproduction.</p>
+<h2 data-number="7.1" id="configuration-provenance"><span class="header-section-number">7.1</span> Configuration Provenance</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 61%" />
@@ -2301,22 +1504,13 @@ class="header-section-number">7.1</span> Configuration Provenance</h2>
 </tr>
 <tr>
 <td>Keywords</td>
-<td>optimization algorithms, gradient descent, convergence analysis,
-numerical methods, mathematical programming, reproducible research,
-infrastructure automation</td>
+<td>optimization algorithms, gradient descent, convergence analysis, numerical methods, mathematical programming, reproducible research, infrastructure automation</td>
 </tr>
 </tbody>
 </table></div>
-<p>The configuration hash identifies the YAML read by manuscript
-hydration. Re-run <code>scripts/optimization_analysis.py</code> before
-hydrating after an experiment change. Strict hydration checks that the
-CSV follows the configured step-size order and iteration cap.</p>
-<h2 data-number="7.2" id="generated-artifact-registry"><span
-class="header-section-number">7.2</span> Generated Artifact
-Registry</h2>
-<p>The analysis pipeline produced the following artifacts, each
-validated by
-<code>infrastructure.validation.output.validator</code>:</p>
+<p>The configuration hash identifies the YAML read by manuscript hydration. Re-run <code>scripts/optimization_analysis.py</code> before hydrating after an experiment change. Strict hydration checks that the CSV follows the configured step-size order and iteration cap.</p>
+<h2 data-number="7.2" id="generated-artifact-registry"><span class="header-section-number">7.2</span> Generated Artifact Registry</h2>
+<p>The analysis pipeline produced the following artifacts, each validated by <code>infrastructure.validation.output.validator</code>:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <thead>
 <tr>
@@ -2343,229 +1537,93 @@ validated by
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="7.3" id="numerical-validation-summary"><span
-class="header-section-number">7.3</span> Numerical Validation
-Summary</h2>
-<h3 data-number="7.3.1" id="convergence-verification"><span
-class="header-section-number">7.3.1</span> Convergence Verification</h3>
-<p>Within the configured grid, <strong>3</strong> of <strong>4</strong>
-runs satisfied <code>gradient_descent()</code> convergence
-(<code>No</code> indicates whether every row in
-<code>optimization_results.csv</code> converged).</p>
+<h2 data-number="7.3" id="numerical-validation-summary"><span class="header-section-number">7.3</span> Numerical Validation Summary</h2>
+<h3 data-number="7.3.1" id="convergence-verification"><span class="header-section-number">7.3.1</span> Convergence Verification</h3>
+<p>Within the configured grid, <strong>3</strong> of <strong>4</strong> runs satisfied <code>gradient_descent()</code> convergence (<code>No</code> indicates whether every row in <code>optimization_results.csv</code> converged).</p>
 <ul>
 <li>Converged step sizes: 0.25, 1.0, 1.5</li>
 <li>Non-convergent or hit-iteration-cap step sizes: 2.5</li>
-<li>Smallest recorded iteration count: 1 (at <span
-class="math inline">\(\alpha = 1.0\)</span>)</li>
-<li>Largest recorded iteration count: 80 (at <span
-class="math inline">\(\alpha = 2.5\)</span>)</li>
+<li>Smallest recorded iteration count: 1 (at <span class="math inline">\(\alpha = 1.0\)</span>)</li>
+<li>Largest recorded iteration count: 80 (at <span class="math inline">\(\alpha = 2.5\)</span>)</li>
 <li>Mean iterations across all rows: 43</li>
 </ul>
-<h3 data-number="7.3.2" id="numerical-stability"><span
-class="header-section-number">7.3.2</span> Numerical Stability</h3>
-<p>Stability score from
-<code>infrastructure.scientific.stability</code>: <strong>1.00</strong>
-(out of 1.00)</p>
-<p>The stability analysis tested 9 parameter combinations (3 starting
-points <span class="math inline">\(\times\)</span> 3 step sizes),
-recording termination accuracy across this finite gradient-descent grid.
-This is distinct from the reported stability score, which checks scalar
-objective evaluations and does not certify convergence of every
-optimization trajectory.</p>
-<h3 data-number="7.3.3" id="benchmark-demonstration"><span
-class="header-section-number">7.3.3</span> Benchmark Demonstration</h3>
-<p>This exemplar also demonstrates
-<code>infrastructure.benchmark</code>. The thin orchestrator
-<code>scripts/04_benchmark_stage.py</code> calls
-<code>src/template_code_project/core/benchmark_support.py</code>, which
-evaluates the pure <code>quadratic_function</code> across fixed seeded
-inputs and turns reproducible completion, finiteness, and
-output-stability facts into boolean rubric checks. Those checks are
-scored through <code>infrastructure.benchmark.score_rubric</code>
-against a weighted <code>RubricSet</code>, then rendered with
-<code>scores_to_markdown</code> into the byte-stable
-<code>output/reports/benchmark_report.json</code> with a deterministic
-objective-value figure. Real timing still executes as a runtime
-diagnostic, but it is not serialized into tracked evidence.</p>
-<h2 data-number="7.4" id="madlib-injection-verification"><span
-class="header-section-number">7.4</span> Madlib Injection
-Verification</h2>
-<p>The manuscript uses generated variables for measured outcomes. The
-formulas and methods come from the authored source.</p>
+<h3 data-number="7.3.2" id="numerical-stability"><span class="header-section-number">7.3.2</span> Numerical Stability</h3>
+<p>Stability score from <code>infrastructure.scientific.stability</code>: <strong>1.00</strong> (out of 1.00)</p>
+<p>The stability analysis tested 9 parameter combinations (3 starting points <span class="math inline">\(\times\)</span> 3 step sizes), recording termination accuracy across this finite gradient-descent grid. This is distinct from the reported stability score, which checks scalar objective evaluations and does not certify convergence of every optimization trajectory.</p>
+<h3 data-number="7.3.3" id="benchmark-demonstration"><span class="header-section-number">7.3.3</span> Benchmark Demonstration</h3>
+<p>This exemplar also demonstrates <code>infrastructure.benchmark</code>. The thin orchestrator <code>scripts/04_benchmark_stage.py</code> calls <code>src/template_code_project/core/benchmark_support.py</code>, which evaluates the pure <code>quadratic_function</code> across fixed seeded inputs and turns reproducible completion, finiteness, and output-stability facts into boolean rubric checks. Those checks are scored through <code>infrastructure.benchmark.score_rubric</code> against a weighted <code>RubricSet</code>, then rendered with <code>scores_to_markdown</code> into the byte-stable <code>output/reports/benchmark_report.json</code> with a deterministic objective-value figure. Real timing still executes as a runtime diagnostic, but it is not serialized into tracked evidence.</p>
+<h2 data-number="7.4" id="madlib-injection-verification"><span class="header-section-number">7.4</span> Madlib Injection Verification</h2>
+<p>The manuscript uses generated variables for measured outcomes. The formulas and methods come from the authored source.</p>
 <ul>
-<li><strong>Configuration variables</strong>: Drawn from
-<code>manuscript/config.yaml</code> (<code>experiment:</code>
-section)</li>
-<li><strong>Result variables</strong>: Computed from
-<code>output/data/optimization_results.csv</code></li>
-<li><strong>Stability variables</strong>: Extracted from
-<code>output/reports/stability_analysis.json</code></li>
-<li><strong>Provenance variables</strong>: Generated at substitution
-time (timestamps, hashes, versions)</li>
+<li><strong>Configuration variables</strong>: Drawn from <code>manuscript/config.yaml</code> (<code>experiment:</code> section)</li>
+<li><strong>Result variables</strong>: Computed from <code>output/data/optimization_results.csv</code></li>
+<li><strong>Stability variables</strong>: Extracted from <code>output/reports/stability_analysis.json</code></li>
+<li><strong>Provenance variables</strong>: Generated at substitution time (timestamps, hashes, versions)</li>
 </ul>
-<p>After changing an experiment setting, regenerate the analysis and
-hydrate the manuscript from those outputs before running the reader and
-publication checks.</p>
+<p>After changing an experiment setting, regenerate the analysis and hydrate the manuscript from those outputs before running the reader and publication checks.</p>
 
 <hr />
 
-<h1 data-number="8" id="sec:scope"><span
-class="header-section-number">8</span> Scope, Related Work, and
-Positioning</h1>
-<p>This section situates the exemplar scientifically and states explicit
-boundaries. The goal is not to compete with monographs on nonlinear
-programming <span class="citation"
-data-cites="nocedal2006numerical bertsekas1999nonlinear">(<a
-href="#ref-nocedal2006numerical" role="doc-biblioref">Nocedal and Wright
-2006</a>; <a href="#ref-bertsekas1999nonlinear"
-role="doc-biblioref">Bertsekas 1999</a>)</span>, but to show how a
-minimal, test-backed optimization story fits the template’s
-reproducibility and rendering stack <span class="citation"
-data-cites="peng2011reproducible">(<a href="#ref-peng2011reproducible"
-role="doc-biblioref">Peng 2011</a>)</span>.</p>
-<h2 data-number="8.1" id="classical-gradient-methods"><span
-class="header-section-number">8.1</span> Classical gradient methods</h2>
-<p>Smooth unconstrained minimization via first-order updates has a long
-lineage, from Cauchy’s early descent perspective <span class="citation"
-data-cites="cauchy1847methode">(<a href="#ref-cauchy1847methode"
-role="doc-biblioref">Cauchy 1847</a>)</span> to modern treatments of
-convex problems <span class="citation" data-cites="boyd2004convex">(<a
-href="#ref-boyd2004convex" role="doc-biblioref">Boyd and Vandenberghe
-2004</a>)</span> and accelerated gradient schemes <span class="citation"
-data-cites="nesterov2013gradient">(<a href="#ref-nesterov2013gradient"
-role="doc-biblioref">Nesterov 2013</a>)</span>. Polyak’s classical
-discussion of gradient convergence factors remains relevant when
-interpreting empirical iteration counts <span class="citation"
-data-cites="polyak1964some">(<a href="#ref-polyak1964some"
-role="doc-biblioref">Polyak 1964</a>)</span>. The present manuscript
-restricts attention to <strong>fixed-step</strong> gradient descent on a
-<strong>convex quadratic</strong>, where rates reduce to scalar linear
-recurrences in the error (sec. <a href="#sec:results">4</a>, eq. <a
-href="#eq:scalar_linear_update">4</a>).</p>
-<h2 data-number="8.2" id="adaptive-and-stochastic-extensions"><span
-class="header-section-number">8.2</span> Adaptive and stochastic
-extensions</h2>
-<p>Practical machine-learning optimizers (e.g., Adam <span
-class="citation" data-cites="kingma2014adam">(<a
-href="#ref-kingma2014adam" role="doc-biblioref">Kingma and Ba
-2015</a>)</span>) introduce momentum, adaptive preconditioning, or noise
-from minibatching. Those methods are <strong>out of scope</strong> for
-<code>template_code_project</code>: the exemplar deliberately keeps the
-algorithm minimal so that failures (divergent <span
-class="math inline">\(\alpha\)</span>, iteration caps) are interpretable
-without confounding from stochastic sampling or line-search logic.</p>
-<h2 data-number="8.3"
-id="what-this-project-proves-about-the-template"><span
-class="header-section-number">8.3</span> What this project proves about
-the template</h2>
-<p>The scientific claims through sec. <a href="#sec:introduction">2</a>,
-sec. <a href="#sec:methodology">3</a>, and sec. <a
-href="#sec:results">4</a> are standard textbook material. The
-<strong>non-standard</strong> contribution is procedural: configuration
-in <code>manuscript/config.yaml</code> drives
-<code>run_convergence_experiment()</code>, figures, CSV exports, and
-<code>RESULT_*</code> token substitution
-(<code>scripts/z_generate_manuscript_variables.py</code>) so that PDF,
-HTML, and validation logs refer to the same numbers. That pattern is
-what downstream projects should copy—whether the domain is optimization,
-differential equations, or Bayesian workflows.</p>
-<h2 data-number="8.4" id="explicit-limitations"><span
-class="header-section-number">8.4</span> Explicit limitations</h2>
+<h1 data-number="8" id="sec:scope"><span class="header-section-number">8</span> Scope, Related Work, and Positioning</h1>
+<p>This section situates the exemplar scientifically and states explicit boundaries. The goal is not to compete with monographs on nonlinear programming <span class="citation" data-cites="nocedal2006numerical bertsekas1999nonlinear">(<a href="#ref-nocedal2006numerical" role="doc-biblioref">Nocedal and Wright 2006</a>; <a href="#ref-bertsekas1999nonlinear" role="doc-biblioref">Bertsekas 1999</a>)</span>, but to show how a minimal, test-backed optimization story fits the template’s reproducibility and rendering stack <span class="citation" data-cites="peng2011reproducible">(<a href="#ref-peng2011reproducible" role="doc-biblioref">Peng 2011</a>)</span>.</p>
+<h2 data-number="8.1" id="classical-gradient-methods"><span class="header-section-number">8.1</span> Classical gradient methods</h2>
+<p>Smooth unconstrained minimization via first-order updates has a long lineage, from Cauchy’s early descent perspective <span class="citation" data-cites="cauchy1847methode">(<a href="#ref-cauchy1847methode" role="doc-biblioref">Cauchy 1847</a>)</span> to modern treatments of convex problems <span class="citation" data-cites="boyd2004convex">(<a href="#ref-boyd2004convex" role="doc-biblioref">Boyd and Vandenberghe 2004</a>)</span> and accelerated gradient schemes <span class="citation" data-cites="nesterov2013gradient">(<a href="#ref-nesterov2013gradient" role="doc-biblioref">Nesterov 2013</a>)</span>. Polyak’s classical discussion of gradient convergence factors remains relevant when interpreting empirical iteration counts <span class="citation" data-cites="polyak1964some">(<a href="#ref-polyak1964some" role="doc-biblioref">Polyak 1964</a>)</span>. The present manuscript restricts attention to <strong>fixed-step</strong> gradient descent on a <strong>convex quadratic</strong>, where rates reduce to scalar linear recurrences in the error (sec. <a href="#sec:results">4</a>, eq. <a href="#eq:scalar_linear_update">4</a>).</p>
+<h2 data-number="8.2" id="adaptive-and-stochastic-extensions"><span class="header-section-number">8.2</span> Adaptive and stochastic extensions</h2>
+<p>Practical machine-learning optimizers (e.g., Adam <span class="citation" data-cites="kingma2014adam">(<a href="#ref-kingma2014adam" role="doc-biblioref">Kingma and Ba 2015</a>)</span>) introduce momentum, adaptive preconditioning, or noise from minibatching. Those methods are <strong>out of scope</strong> for <code>template_code_project</code>: the exemplar deliberately keeps the algorithm minimal so that failures (divergent <span class="math inline">\(\alpha\)</span>, iteration caps) are interpretable without confounding from stochastic sampling or line-search logic.</p>
+<h2 data-number="8.3" id="what-this-project-proves-about-the-template"><span class="header-section-number">8.3</span> What this project proves about the template</h2>
+<p>The scientific claims through sec. <a href="#sec:introduction">2</a>, sec. <a href="#sec:methodology">3</a>, and sec. <a href="#sec:results">4</a> are standard textbook material. The <strong>non-standard</strong> contribution is procedural: configuration in <code>manuscript/config.yaml</code> drives <code>run_convergence_experiment()</code>, figures, CSV exports, and <code>RESULT_*</code> token substitution (<code>scripts/z_generate_manuscript_variables.py</code>) so that PDF, HTML, and validation logs refer to the same numbers. That pattern is what downstream projects should copy—whether the domain is optimization, differential equations, or Bayesian workflows.</p>
+<h2 data-number="8.4" id="explicit-limitations"><span class="header-section-number">8.4</span> Explicit limitations</h2>
 <ol type="1">
-<li><strong>Dimensionality</strong>: Default experiments emphasize <span
-class="math inline">\(d = 1\)</span> with <span class="math inline">\(A
-= I\)</span> for transparent plotting; the benchmark figure explores
-<span class="math inline">\(d &gt; 1\)</span> only with identity
-Hessians, so no ill-conditioning effects appear.</li>
-<li><strong>Step-size policy</strong>: Only constant <span
-class="math inline">\(\alpha\)</span> is implemented in
-<code>src/template_code_project/core/optimizer.py</code>; there is no
-Wolfe or Armijo backtracking.</li>
-<li><strong>Global optimization</strong>: Convexity is assumed; no
-basin-hopping or restarts are studied.</li>
-<li><strong>Numerical model</strong>: Double-precision floating point
-only; no interval or arbitrary-precision analysis.</li>
+<li><strong>Dimensionality</strong>: Default experiments emphasize <span class="math inline">\(d = 1\)</span> with <span class="math inline">\(A = I\)</span> for transparent plotting; the benchmark figure explores <span class="math inline">\(d &gt; 1\)</span> only with identity Hessians, so no ill-conditioning effects appear.</li>
+<li><strong>Step-size policy</strong>: Only constant <span class="math inline">\(\alpha\)</span> is implemented in <code>src/template_code_project/core/optimizer.py</code>; there is no Wolfe or Armijo backtracking.</li>
+<li><strong>Global optimization</strong>: Convexity is assumed; no basin-hopping or restarts are studied.</li>
+<li><strong>Numerical model</strong>: Double-precision floating point only; no interval or arbitrary-precision analysis.</li>
 </ol>
-<p>These limitations are intentional: they narrow the failure surface so
-that infrastructure concerns—tests, logging, figure registration, and
-PDF cross-references—remain visible rather than buried under algorithmic
-complexity.</p>
+<p>These limitations are intentional: they narrow the failure surface so that infrastructure concerns—tests, logging, figure registration, and PDF cross-references—remain visible rather than buried under algorithmic complexity.</p>
 
 <hr />
 
-<h1 data-number="9" id="sec:references"><span
-class="header-section-number">9</span> References</h1>
-<p>Bibliography lives in <code>manuscript/references.bib</code> and is
-read by Pandoc during PDF render. The build pipeline invokes Pandoc with
-<code>--natbib</code>, so every <code>[@key]</code> citation in the
-manuscript is rewritten to the appropriate
-<code>\cite{}</code>/<code>\citep{}</code>/<code>\citet{}</code> LaTeX
-command and resolved against the bib file.</p>
-<p>To validate that <code>references.bib</code> is syntactically clean
-and contains the required fields per entry type:</p>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python <span class="at">-m</span> infrastructure.reference.citation.cli validate <span class="dt">\</span></span>
+<h1 data-number="9" id="sec:references"><span class="header-section-number">9</span> References</h1>
+<p>Bibliography lives in <code>manuscript/references.bib</code> and is read by Pandoc during PDF render. The build pipeline invokes Pandoc with <code>--natbib</code>, so every <code>[@key]</code> citation in the manuscript is rewritten to the appropriate <code>\cite{}</code>/<code>\citep{}</code>/<code>\citet{}</code> LaTeX command and resolved against the bib file.</p>
+<p>To validate that <code>references.bib</code> is syntactically clean and contains the required fields per entry type:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python <span class="at">-m</span> infrastructure.reference.citation.cli validate <span class="dt">\</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    projects/templates/template_code_project/manuscript/references.bib <span class="at">--strict</span></span></code></pre></div>
 
 <hr />
 
-<p><strong>Release:</strong> v3.0.0 · DOI
-<code>10.5281/zenodo.20417136</code> · SHA-256 <code>pending…</code> ·
-pairing pending</p>
+<h1 class="unnumbered unlisted" id="end-of-transmission">END OF TRANSMISSION</h1>
+<p><strong>Release:</strong> v3.0.0 · DOI <code>10.5281/zenodo.20417136</code> · SHA-256 <code>pending…</code> · pairing pending</p>
 <figure>
-<a class="figure-full-size-link" href="../figures/transmission_integrity_strip.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Integrity QR strip"><img src="../figures/transmission_integrity_strip.png"
-style="width:88.0%" alt="Integrity QR strip" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<a class="figure-full-size-link" href="../figures/transmission_integrity_strip.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Integrity QR strip"><img src="../figures/transmission_integrity_strip.png" style="width:88.0%" alt="Integrity QR strip" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Integrity QR strip</figcaption>
 </figure>
-<p><strong>Prior:</strong> <code>v3.0.0</code> ·
-<code>10.5281/zenodo.24987624</code> · <code>fe79c270…</code></p>
+<p><strong>Prior:</strong> <code>v3.0.0</code> · <code>10.5281/zenodo.24987624</code> · <code>fe79c270…</code></p>
 <!-- END OF TRANSMISSION -->
 
-<div id="refs" class="references csl-bib-body hanging-indent"
-role="list">
+<div id="refs" class="references csl-bib-body hanging-indent" role="list">
 <div id="ref-bertsekas1999nonlinear" class="csl-entry" role="listitem">
-Bertsekas, Dimitri P. 1999. <em>Nonlinear Programming</em>. 2nd ed.
-Athena Scientific.
+Bertsekas, Dimitri P. 1999. <em>Nonlinear Programming</em>. 2nd ed. Athena Scientific.
 </div>
 <div id="ref-boyd2004convex" class="csl-entry" role="listitem">
-Boyd, Stephen, and Lieven Vandenberghe. 2004. <em>Convex
-Optimization</em>. Cambridge University Press. <a
-href="https://doi.org/10.1017/CBO9780511804441">https://doi.org/10.1017/CBO9780511804441</a>.
+Boyd, Stephen, and Lieven Vandenberghe. 2004. <em>Convex Optimization</em>. Cambridge University Press. <a href="https://doi.org/10.1017/CBO9780511804441">https://doi.org/10.1017/CBO9780511804441</a>.
 </div>
 <div id="ref-cauchy1847methode" class="csl-entry" role="listitem">
-Cauchy, Augustin-Louis. 1847. <span>“Méthode Générale Pour La Résolution
-Des Systèmes d’équations Simultanées.”</span> <em>Comptes Rendus
-Hebdomadaires Des Séances de l’Académie Des Sciences</em> 25: 536–38. <a
-href="https://gallica.bnf.fr/ark:/12148/bpt6k2982c/f540">https://gallica.bnf.fr/ark:/12148/bpt6k2982c/f540</a>.
+Cauchy, Augustin-Louis. 1847. <span>“Méthode Générale Pour La Résolution Des Systèmes d’équations Simultanées.”</span> <em>Comptes Rendus Hebdomadaires Des Séances de l’Académie Des Sciences</em> 25: 536–38. <a href="https://gallica.bnf.fr/ark:/12148/bpt6k2982c/f540">https://gallica.bnf.fr/ark:/12148/bpt6k2982c/f540</a>.
 </div>
 <div id="ref-kingma2014adam" class="csl-entry" role="listitem">
-Kingma, Diederik P., and Jimmy Ba. 2015. <span>“<span>Adam</span>: A
-Method for Stochastic Optimization.”</span> <em>3rd International
-Conference on Learning Representations (ICLR)</em> (San Diego, CA, USA).
-<a
-href="https://doi.org/10.48550/arXiv.1412.6980">https://doi.org/10.48550/arXiv.1412.6980</a>.
+Kingma, Diederik P., and Jimmy Ba. 2015. <span>“<span>Adam</span>: A Method for Stochastic Optimization.”</span> <em>3rd International Conference on Learning Representations (ICLR)</em> (San Diego, CA, USA). <a href="https://doi.org/10.48550/arXiv.1412.6980">https://doi.org/10.48550/arXiv.1412.6980</a>.
 </div>
 <div id="ref-nesterov2013gradient" class="csl-entry" role="listitem">
-Nesterov, Yurii. 2013. <span>“Gradient Methods for Minimizing Composite
-Functions.”</span> <em>Mathematical Programming</em> 140 (1): 125–61. <a
-href="https://doi.org/10.1007/s10107-012-0629-5">https://doi.org/10.1007/s10107-012-0629-5</a>.
+Nesterov, Yurii. 2013. <span>“Gradient Methods for Minimizing Composite Functions.”</span> <em>Mathematical Programming</em> 140 (1): 125–61. <a href="https://doi.org/10.1007/s10107-012-0629-5">https://doi.org/10.1007/s10107-012-0629-5</a>.
 </div>
 <div id="ref-nocedal2006numerical" class="csl-entry" role="listitem">
-Nocedal, Jorge, and Stephen J. Wright. 2006. <em>Numerical
-Optimization</em>. 2nd ed. Springer Series in Operations Research and
-Financial Engineering. Springer. <a
-href="https://doi.org/10.1007/978-0-387-40065-5">https://doi.org/10.1007/978-0-387-40065-5</a>.
+Nocedal, Jorge, and Stephen J. Wright. 2006. <em>Numerical Optimization</em>. 2nd ed. Springer Series in Operations Research and Financial Engineering. Springer. <a href="https://doi.org/10.1007/978-0-387-40065-5">https://doi.org/10.1007/978-0-387-40065-5</a>.
 </div>
 <div id="ref-peng2011reproducible" class="csl-entry" role="listitem">
-Peng, Roger D. 2011. <span>“Reproducible Research in Computational
-Science.”</span> <em>Science</em> 334 (6060): 1226–27. <a
-href="https://doi.org/10.1126/science.1213847">https://doi.org/10.1126/science.1213847</a>.
+Peng, Roger D. 2011. <span>“Reproducible Research in Computational Science.”</span> <em>Science</em> 334 (6060): 1226–27. <a href="https://doi.org/10.1126/science.1213847">https://doi.org/10.1126/science.1213847</a>.
 </div>
 <div id="ref-polyak1964some" class="csl-entry" role="listitem">
-Polyak, Boris T. 1964. <span>“Some Methods of Speeding up the
-Convergence of Iteration Methods.”</span> <em>USSR Computational
-Mathematics and Mathematical Physics</em> 4 (5): 1–17. <a
-href="https://doi.org/10.1016/0041-5553(64)90137-5">https://doi.org/10.1016/0041-5553(64)90137-5</a>.
+Polyak, Boris T. 1964. <span>“Some Methods of Speeding up the Convergence of Iteration Methods.”</span> <em>USSR Computational Mathematics and Mathematical Physics</em> 4 (5): 1–17. <a href="https://doi.org/10.1016/0041-5553(64)90137-5">https://doi.org/10.1016/0041-5553(64)90137-5</a>.
 </div>
 </div>
 </main>

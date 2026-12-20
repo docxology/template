@@ -258,7 +258,6 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
-  
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
 window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,129 +844,51 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="10" id="sec:part_I_structure_and_form"><span
-class="header-section-number">10</span> Structure and Form</h1>
+<h1 data-number="10" id="sec:part_I_structure_and_form"><span class="header-section-number">10</span> Structure and Form</h1>
 <figure id="fig:part_I_structure_and_form">
-<a class="figure-full-size-link" href="../figures/part_I_structure_and_form.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 6, Dimensionless static response curves illustrate how shape"><img src="../figures/part_I_structure_and_form.png"
-style="width:90.0%"
-alt="Three response curves share the same output scale and midpoint but have different slopes near the midpoint; equal normalized range does not make the relationships identical." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 6: Dimensionless static response
-curves illustrate how shape and scale are distinct choices.</figcaption>
+<a class="figure-full-size-link" href="../figures/part_I_structure_and_form.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 6, Dimensionless static response curves illustrate how shape"><img src="../figures/part_I_structure_and_form.png" style="width:90.0%" alt="Three response curves share the same output scale and midpoint but have different slopes near the midpoint; equal normalized range does not make the relationships identical." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 6: Dimensionless static response curves illustrate how shape and scale are distinct choices.</figcaption>
 </figure>
 <!-- alt: Three response curves share the same output scale and midpoint but have different slopes near the midpoint; equal normalized range does not make the relationships identical. -->
 <!-- chapter-metadata-badge -->
 <blockquote>
-<p>Guided study · Prerequisites: basic arithmetic and the preceding
-unit’s vocabulary</p>
+<p>Guided study · Prerequisites: basic arithmetic and the preceding unit’s vocabulary</p>
 </blockquote>
 <!-- curriculum-scaffold-start -->
-<h3 data-number="10.0.1" id="study-blueprint-5"><span
-class="header-section-number">10.0.1</span> Study Blueprint</h3>
+<h3 data-number="10.0.1" id="study-blueprint-5"><span class="header-section-number">10.0.1</span> Study Blueprint</h3>
 <ul>
-<li><strong>Big idea:</strong> Representation exposes some relationships
-and suppresses others; retain the mapping back to original
-quantities.</li>
-<li><strong>Core concepts:</strong> <a
-href="manuscript__glossary.html#gl:network"><strong>network</strong></a>, <a
-href="manuscript__glossary.html#gl:boundary"><strong>boundary</strong></a>, <a
-href="manuscript__glossary.html#gl:model"><strong>model</strong></a>, <a
-href="manuscript__glossary.html#gl:variable"><strong>variable</strong></a>.</li>
-<li><strong>Quantitative lens:</strong> eq. <a
-href="#eq:part_I_structure_and_form_model">7</a>.</li>
-<li><strong>Data skill:</strong> Preserve units, reference bounds and
-identifiers when transforming a representation.</li>
-<li><strong>Common misconception to repair:</strong> Equal normalized
-values do not imply equal original quantities or equal mechanisms.</li>
-<li><strong>Primary lab:</strong> sec. <a
-href="part_I__lab_structure_and_form~5f35057c29543121829076dee85db860c10580a31c51a32de9602fb4b26de648.html#sec:lab_part_I_structure_and_form">24</a>.</li>
-<li><strong>Question bank:</strong> sec. <a
-href="part_I__q_structure_and_form~0c2ea1a2415e8283cac48860a82b5f44333f0320cdf9dfedb3c11e9f5ebab618.html#sec:q_part_I_structure_and_form">36</a>.</li>
-<li><strong>Bridge to computation:</strong>
-<code>textbook.models.normalize_unit_interval</code>.
-<!-- curriculum-scaffold-end --></li>
+<li><strong>Big idea:</strong> Representation exposes some relationships and suppresses others; retain the mapping back to original quantities.</li>
+<li><strong>Core concepts:</strong> <a href="manuscript__glossary.html#gl:network"><strong>network</strong></a>, <a href="manuscript__glossary.html#gl:boundary"><strong>boundary</strong></a>, <a href="manuscript__glossary.html#gl:model"><strong>model</strong></a>, <a href="manuscript__glossary.html#gl:variable"><strong>variable</strong></a>.</li>
+<li><strong>Quantitative lens:</strong> eq. <a href="#eq:part_I_structure_and_form_model">7</a>.</li>
+<li><strong>Data skill:</strong> Preserve units, reference bounds and identifiers when transforming a representation.</li>
+<li><strong>Common misconception to repair:</strong> Equal normalized values do not imply equal original quantities or equal mechanisms.</li>
+<li><strong>Primary lab:</strong> sec. <a href="part_I__lab_structure_and_form~5f35057c29543121829076dee85db860c10580a31c51a32de9602fb4b26de648.html#sec:lab_part_I_structure_and_form">24</a>.</li>
+<li><strong>Question bank:</strong> sec. <a href="part_I__q_structure_and_form~0c2ea1a2415e8283cac48860a82b5f44333f0320cdf9dfedb3c11e9f5ebab618.html#sec:q_part_I_structure_and_form">36</a>.</li>
+<li><strong>Bridge to computation:</strong> <code>textbook.models.normalize_unit_interval</code>. <!-- curriculum-scaffold-end --></li>
 </ul>
-<h2 data-number="10.1" id="learning-objectives-5"><span
-class="header-section-number">10.1</span> Learning Objectives</h2>
+<h2 data-number="10.1" id="learning-objectives-5"><span class="header-section-number">10.1</span> Learning Objectives</h2>
 <ol type="1">
-<li>Distinguish an interaction structure from the values placed on
-it.</li>
+<li>Distinguish an interaction structure from the values placed on it.</li>
 <li>Apply min-max normalization and interpret its degenerate case.</li>
 <li>Identify information a normalized display does not preserve.</li>
 </ol>
 <blockquote>
-<p><strong>Opening example.</strong> Three rooms have readings of ten,
-twenty and thirty units. A normalized display colors them zero, one half
-and one. A second building with one hundred, two hundred and three
-hundred units receives the same colors. The pattern is comparable, but
-the magnitude has disappeared. A useful representation keeps both the
-pattern and its reference scale available.</p>
+<p><strong>Opening example.</strong> Three rooms have readings of ten, twenty and thirty units. A normalized display colors them zero, one half and one. A second building with one hundred, two hundred and three hundred units receives the same colors. The pattern is comparable, but the magnitude has disappeared. A useful representation keeps both the pattern and its reference scale available.</p>
 </blockquote>
-<h2 data-number="10.2" id="separate-structure-and-state"><span
-class="header-section-number">10.2</span> Separate structure and
-state</h2>
-<p>A network describes elements and their relationships. Values on its
-nodes or edges describe a state or observation associated with that
-structure. A room adjacency network can stay fixed while temperatures
-change; a contact network can change while some node attributes remain
-fixed. Mixing these two layers makes it difficult to state what a model
-predicts. Define the node identity, edge meaning and associated quantity
-separately. A drawing’s position or color is an encoding choice unless
-the study explicitly gives it a physical meaning.</p>
-<h2 data-number="10.3" id="a-transformation-is-a-model-choice"><span
-class="header-section-number">10.3</span> A transformation is a model
-choice</h2>
-<p>Min-max normalization uses the smallest and largest supplied
-observations as reference bounds. It preserves order for a collection
-with a nonzero range, and maps its endpoints to zero and one. This makes
-a representation convenient for comparing relative position within that
-collection. It removes the original unit scale unless the bounds are
-retained. The worked example deliberately uses an exact evenly spaced
-collection so the transformation can be checked without relying on an
-intricate plotting routine or a fitted parameter.</p>
-<h2 data-number="10.4" id="degenerate-forms-need-explicit-rules"><span
-class="header-section-number">10.4</span> Degenerate forms need explicit
-rules</h2>
-<p>If all observations are equal, the range is zero. The ordinary
-fraction would divide by zero, so the tested helper chooses all zeros.
-This is an interface convention describing a degenerate case. It is not
-evidence that every room is at a physically meaningful zero, nor that no
-measurement uncertainty exists. Document the convention in an output
-record. A downstream visualization can then distinguish a truly varying
-range from a constant collection instead of presenting identical colors
-as if they conveyed the same information.</p>
-<h2 data-number="10.5" id="compare-compatible-representations"><span
-class="header-section-number">10.5</span> Compare compatible
-representations</h2>
-<p>Two independently normalized buildings each fill the entire
-zero-to-one color range. Comparing their colors as absolute temperatures
-would be an error. Choose shared reference bounds when the task concerns
-absolute comparisons; choose within-building bounds when the task
-concerns relative ordering, and label that choice. Neither choice is
-automatically superior. The scientific question determines which
-information must survive. The static response figure similarly shows
-several shapes on a common scale: equal range and midpoint do not imply
-that the functions have the same shape.</p>
-<h2 data-number="10.6" id="keep-identifiers-through-the-pipeline"><span
-class="header-section-number">10.6</span> Keep identifiers through the
-pipeline</h2>
-<p>A transformed value needs a route back to its source observation.
-Carry the room identifier, original units and reference bounds alongside
-normalized values; never depend solely on display position. Explicit
-reusable metadata is part of the FAIR guidance <span class="citation"
-data-cites="wilkinson2016fair">(<a href="index.html#ref-wilkinson2016fair"
-role="doc-biblioref"><span class="nocase">Wilkinson et al.</span>
-2016</a>)</span>. Here, that idea becomes a small data table rather than
-a claim that a pretty plot is reusable. The lab asks you to normalize
-two differently scaled collections and explain exactly which similarity
-the shared output establishes and which difference it conceals.</p>
-<h2 data-number="10.7" id="a-worked-formalism-4"><span
-class="header-section-number">10.7</span> A Worked Formalism</h2>
-<p><span id="eq:part_I_structure_and_form_model"><span
-class="math display">\[ z_i=\frac{x_i-\min_j x_j}{\max_j x_j-\min_j x_j}
-\qquad{(7)}\]</span></span></p>
+<h2 data-number="10.2" id="separate-structure-and-state"><span class="header-section-number">10.2</span> Separate structure and state</h2>
+<p>A network describes elements and their relationships. Values on its nodes or edges describe a state or observation associated with that structure. A room adjacency network can stay fixed while temperatures change; a contact network can change while some node attributes remain fixed. Mixing these two layers makes it difficult to state what a model predicts. Define the node identity, edge meaning and associated quantity separately. A drawing’s position or color is an encoding choice unless the study explicitly gives it a physical meaning.</p>
+<h2 data-number="10.3" id="a-transformation-is-a-model-choice"><span class="header-section-number">10.3</span> A transformation is a model choice</h2>
+<p>Min-max normalization uses the smallest and largest supplied observations as reference bounds. It preserves order for a collection with a nonzero range, and maps its endpoints to zero and one. This makes a representation convenient for comparing relative position within that collection. It removes the original unit scale unless the bounds are retained. The worked example deliberately uses an exact evenly spaced collection so the transformation can be checked without relying on an intricate plotting routine or a fitted parameter.</p>
+<h2 data-number="10.4" id="degenerate-forms-need-explicit-rules"><span class="header-section-number">10.4</span> Degenerate forms need explicit rules</h2>
+<p>If all observations are equal, the range is zero. The ordinary fraction would divide by zero, so the tested helper chooses all zeros. This is an interface convention describing a degenerate case. It is not evidence that every room is at a physically meaningful zero, nor that no measurement uncertainty exists. Document the convention in an output record. A downstream visualization can then distinguish a truly varying range from a constant collection instead of presenting identical colors as if they conveyed the same information.</p>
+<h2 data-number="10.5" id="compare-compatible-representations"><span class="header-section-number">10.5</span> Compare compatible representations</h2>
+<p>Two independently normalized buildings each fill the entire zero-to-one color range. Comparing their colors as absolute temperatures would be an error. Choose shared reference bounds when the task concerns absolute comparisons; choose within-building bounds when the task concerns relative ordering, and label that choice. Neither choice is automatically superior. The scientific question determines which information must survive. The static response figure similarly shows several shapes on a common scale: equal range and midpoint do not imply that the functions have the same shape.</p>
+<h2 data-number="10.6" id="keep-identifiers-through-the-pipeline"><span class="header-section-number">10.6</span> Keep identifiers through the pipeline</h2>
+<p>A transformed value needs a route back to its source observation. Carry the room identifier, original units and reference bounds alongside normalized values; never depend solely on display position. Explicit reusable metadata is part of the FAIR guidance <span class="citation" data-cites="wilkinson2016fair">(<a href="index.html#ref-wilkinson2016fair" role="doc-biblioref"><span class="nocase">Wilkinson et al.</span> 2016</a>)</span>. Here, that idea becomes a small data table rather than a claim that a pretty plot is reusable. The lab asks you to normalize two differently scaled collections and explain exactly which similarity the shared output establishes and which difference it conceals.</p>
+<h2 data-number="10.7" id="a-worked-formalism-4"><span class="header-section-number">10.7</span> A Worked Formalism</h2>
+<p><span id="eq:part_I_structure_and_form_model"><span class="math display">\[ z_i=\frac{x_i-\min_j x_j}{\max_j x_j-\min_j x_j} \qquad{(7)}\]</span></span></p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 6: Quantities and conventions for this chapter’s worked example."><table id="tbl:part_I_structure_and_form_parameters" data-responsive-table="true">
-<caption>Table 6: Quantities and conventions for this chapter’s worked
-example.</caption>
+<caption>Table 6: Quantities and conventions for this chapter’s worked example.</caption>
 <thead>
 <tr>
 <th>Symbol</th>
@@ -974,78 +914,32 @@ example.</caption>
 </tr>
 </tbody>
 </table></div>
-<p>The reference range is twenty. Subtracting ten from the three
-observations gives zero, ten and twenty, and division by the range gives
-zero, one half and one. A constant collection has no nonzero range, so
-the tested function explicitly returns zeros. That convention prevents
-division by zero; it does not manufacture variation or an interpretable
-physical distance.</p>
-<div class="sourceCode" id="cb6"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<p>The reference range is twenty. Subtracting ten from the three observations gives zero, ten and twenty, and division by the range gives zero, one half and one. A constant collection has no nonzero range, so the tested function explicitly returns zeros. That convention prevents division by zero; it does not manufacture variation or an interpretable physical distance.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook.models <span class="im">import</span> normalize_unit_interval</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>z <span class="op">=</span> normalize_unit_interval([<span class="fl">10.0</span>, <span class="fl">20.0</span>, <span class="fl">30.0</span>])</span>
 <span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.allclose(z, [<span class="fl">0.0</span>, <span class="fl">0.5</span>, <span class="fl">1.0</span>])</span>
 <span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.allclose(normalize_unit_interval([<span class="fl">7.0</span>, <span class="fl">7.0</span>]), [<span class="fl">0.0</span>, <span class="fl">0.0</span>])</span>
 <span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(z)</span></code></pre></div>
-<p>The equation is evaluated by the tested
-<code>textbook.models.normalize_unit_interval</code>. The assertions
-above are independent expectations for this designed example; the
-displayed figure in fig. <a href="#fig:part_I_structure_and_form">6</a>
-is a deterministic illustration with its own explicitly stated inputs,
-not evidence collected from the opening scenario.</p>
-<h2 data-number="10.8" id="assumptions-and-limits-4"><span
-class="header-section-number">10.8</span> Assumptions and Limits</h2>
-<p>Scaling changes representation, not the evidence that generated it.
-Bounds estimated from one dataset must not be silently recalculated when
-comparing it with another. The function normalizes one supplied
-collection; fitting bounds on training data and applying them to future
-data requires a separately declared transformation. A visually neat
-scale can conceal these differences unless original units and bounds are
-retained.</p>
+<p>The equation is evaluated by the tested <code>textbook.models.normalize_unit_interval</code>. The assertions above are independent expectations for this designed example; the displayed figure in fig. <a href="#fig:part_I_structure_and_form">6</a> is a deterministic illustration with its own explicitly stated inputs, not evidence collected from the opening scenario.</p>
+<h2 data-number="10.8" id="assumptions-and-limits-4"><span class="header-section-number">10.8</span> Assumptions and Limits</h2>
+<p>Scaling changes representation, not the evidence that generated it. Bounds estimated from one dataset must not be silently recalculated when comparing it with another. The function normalizes one supplied collection; fitting bounds on training data and applying them to future data requires a separately declared transformation. A visually neat scale can conceal these differences unless original units and bounds are retained.</p>
 <figure>
-<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0006_cfd4b27bda2f.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
-src="../figures/mermaid_inline/web/inline_mermaid_0006_cfd4b27bda2f.png"
-style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
-data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0006_cfd4b27bda2f.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img src="../figures/mermaid_inline/web/inline_mermaid_0006_cfd4b27bda2f.png" style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%" data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Mermaid diagram</figcaption>
 </figure>
-<p>This diagram records the direction of a modeling workflow. An arrow
-names a relationship to specify; it does not add an unimplemented
-physical mechanism. Keep the original prediction when making the
-recorded revision.</p>
-<h2 data-number="10.9" id="summary-5"><span
-class="header-section-number">10.9</span> Summary</h2>
-<p>Representation exposes some relationships and suppresses others;
-retain the mapping back to original quantities. The worked example makes
-a narrow quantitative claim that can be checked with exact inputs and a
-tested function. Equal normalized values do not imply equal original
-quantities or equal mechanisms. State the assumptions, preserve the
-observation record and choose a comparison that can distinguish an
-arithmetic error from an inadequate model. Those habits make a result
-inspectable without expanding what its evidence establishes.</p>
-<h2 data-number="10.10" id="key-terms-5"><span
-class="header-section-number">10.10</span> Key Terms</h2>
-<p><a href="manuscript__glossary.html#gl:network"><strong>network</strong></a>, <a
-href="manuscript__glossary.html#gl:boundary"><strong>boundary</strong></a>, <a
-href="manuscript__glossary.html#gl:model"><strong>model</strong></a>, <a
-href="manuscript__glossary.html#gl:variable"><strong>variable</strong></a>.</p>
-<h2 data-number="10.11" id="further-reading-5"><span
-class="header-section-number">10.11</span> Further Reading</h2>
-<p>Wilkinson and colleagues <span class="citation"
-data-cites="wilkinson2016fair">(<a href="index.html#ref-wilkinson2016fair"
-role="doc-biblioref"><span class="nocase">Wilkinson et al.</span>
-2016</a>)</span> describe metadata and reuse principles; consider which
-metadata makes a normalized value interpretable.</p>
-<h2 data-number="10.12" id="practice-5"><span
-class="header-section-number">10.12</span> Practice</h2>
+<p>This diagram records the direction of a modeling workflow. An arrow names a relationship to specify; it does not add an unimplemented physical mechanism. Keep the original prediction when making the recorded revision.</p>
+<h2 data-number="10.9" id="summary-5"><span class="header-section-number">10.9</span> Summary</h2>
+<p>Representation exposes some relationships and suppresses others; retain the mapping back to original quantities. The worked example makes a narrow quantitative claim that can be checked with exact inputs and a tested function. Equal normalized values do not imply equal original quantities or equal mechanisms. State the assumptions, preserve the observation record and choose a comparison that can distinguish an arithmetic error from an inadequate model. Those habits make a result inspectable without expanding what its evidence establishes.</p>
+<h2 data-number="10.10" id="key-terms-5"><span class="header-section-number">10.10</span> Key Terms</h2>
+<p><a href="manuscript__glossary.html#gl:network"><strong>network</strong></a>, <a href="manuscript__glossary.html#gl:boundary"><strong>boundary</strong></a>, <a href="manuscript__glossary.html#gl:model"><strong>model</strong></a>, <a href="manuscript__glossary.html#gl:variable"><strong>variable</strong></a>.</p>
+<h2 data-number="10.11" id="further-reading-5"><span class="header-section-number">10.11</span> Further Reading</h2>
+<p>Wilkinson and colleagues <span class="citation" data-cites="wilkinson2016fair">(<a href="index.html#ref-wilkinson2016fair" role="doc-biblioref"><span class="nocase">Wilkinson et al.</span> 2016</a>)</span> describe metadata and reuse principles; consider which metadata makes a normalized value interpretable.</p>
+<h2 data-number="10.12" id="practice-5"><span class="header-section-number">10.12</span> Practice</h2>
 <ul>
-<li><strong>Lab:</strong> sec. <a
-href="part_I__lab_structure_and_form~5f35057c29543121829076dee85db860c10580a31c51a32de9602fb4b26de648.html#sec:lab_part_I_structure_and_form">24</a> — execute the worked
-computation and its boundary control.</li>
-<li><strong>Question bank:</strong> sec. <a
-href="part_I__q_structure_and_form~0c2ea1a2415e8283cac48860a82b5f44333f0320cdf9dfedb3c11e9f5ebab618.html#sec:q_part_I_structure_and_form">36</a> — compare your reasoning
-with the supplied solutions.</li>
+<li><strong>Lab:</strong> sec. <a href="part_I__lab_structure_and_form~5f35057c29543121829076dee85db860c10580a31c51a32de9602fb4b26de648.html#sec:lab_part_I_structure_and_form">24</a> — execute the worked computation and its boundary control.</li>
+<li><strong>Question bank:</strong> sec. <a href="part_I__q_structure_and_form~0c2ea1a2415e8283cac48860a82b5f44333f0320cdf9dfedb3c11e9f5ebab618.html#sec:q_part_I_structure_and_form">36</a> — compare your reasoning with the supplied solutions.</li>
 </ul>
 </main>
 </body>

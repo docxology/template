@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,121 +844,26 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="5" id="sec:active-inference"><span
-class="header-section-number">5</span> The Active Inference Framing of
-the Decision Loop</h1>
-<h2 data-number="5.1" id="the-decision-loop"><span
-class="header-section-number">5.1</span> The decision loop</h2>
-<p><code>src/template_formal/agent/agent.py</code>’s
-<code>Agent.decide</code> scores each candidate action by a closed-form
-quantity, formalized here once and cited by number everywhere else in
-this manuscript that uses it:</p>
+<h1 data-number="5" id="sec:active-inference"><span class="header-section-number">5</span> The Active Inference Framing of the Decision Loop</h1>
+<h2 data-number="5.1" id="the-decision-loop"><span class="header-section-number">5.1</span> The decision loop</h2>
+<p><code>src/template_formal/agent/agent.py</code>’s <code>Agent.decide</code> scores each candidate action by a closed-form quantity, formalized here once and cited by number everywhere else in this manuscript that uses it:</p>
 <div class="theorem-box definition">
-<p><strong>Definition 5</strong> (Expected free energy of a candidate
-action). For a scalar Gaussian belief <span class="math inline">\(Q(o
-\mid \text{action}) = \mathcal{N}(\mu_q, \sigma_q^2)\)</span> about the
-outcome a candidate action would produce, and a fixed Gaussian
-preference <span class="math inline">\(P(o) = \mathcal{N}(\mu_p,
-\sigma_p^2)\)</span>, subject to <span class="math inline">\(\sigma_q^2
-&gt; 0\)</span> and <span class="math inline">\(\sigma_p^2 &gt;
-0\)</span> (enforced at construction by
-<code>BeliefState.__post_init__</code>, ISC-81), the of the action is
-the sum of a KL-divergence risk term and a differential-entropy
-ambiguity term over <span class="math inline">\(Q\)</span>, given in .
-<code>Agent.decide</code> selects the candidate action minimizing this
-quantity.</p>
+<p><strong>Definition 5</strong> (Expected free energy of a candidate action). For a scalar Gaussian belief <span class="math inline">\(Q(o \mid \text{action}) = \mathcal{N}(\mu_q, \sigma_q^2)\)</span> about the outcome a candidate action would produce, and a fixed Gaussian preference <span class="math inline">\(P(o) = \mathcal{N}(\mu_p,
+\sigma_p^2)\)</span>, subject to <span class="math inline">\(\sigma_q^2 &gt; 0\)</span> and <span class="math inline">\(\sigma_p^2 &gt; 0\)</span> (enforced at construction by <code>BeliefState.__post_init__</code>, ISC-81), the expected free energy of the action is the sum of a KL-divergence risk term and a differential-entropy ambiguity term over <span class="math inline">\(Q\)</span>.</p>
 </div>
+<p><code>Agent.decide</code> selects the action with the smallest value of the following sum.</p>
 <p><span id="eq:expected-free-energy"><span class="math display">\[
-G(\text{action}) = \mathrm{KL}\!\left[Q(o \mid \text{action}) \,\|\,
-P(o)\right] + \mathrm{H}\!\left[Q(o \mid \text{action})\right]
+G(\text{action}) = \mathrm{KL}\!\left[Q(o \mid \text{action}) \,\|\, P(o)\right] + \mathrm{H}\!\left[Q(o \mid \text{action})\right]
 \qquad{(1)}\]</span></span></p>
-<p>Both terms of eq. <a href="#eq:expected-free-energy">1</a> are
-ordinary, exactly-computable closed forms — the univariate Gaussian
-KL-divergence and the univariate Gaussian differential entropy — and
-<code>tests/agent/test_agent_free_energy.py</code> checks the
-implementation against a hand-derived numeric expectation (ISC-29), not
-merely a “runs without error” smoke assertion.</p>
-<p>A third adversarial pass (FirstPrinciples and an independent security
-review, converging on the same finding without coordinating) caught a
-real gap here: <code>BeliefState.variance</code> — the divisor in eq. <a
-href="#eq:expected-free-energy">1</a>’s KL term and the argument to
-<span class="math inline">\(\log\)</span> in its entropy term — carried
-no validation, so <code>BeliefState(mean=0.0, variance=0.0)</code>
-constructed silently and only failed three calls later with an
-undocumented <code>ZeroDivisionError</code>. <code>BeliefState</code>
-now validates <code>variance</code> (finite, <code>&gt; 0.0</code>) at
-construction (ISC-81), mirroring the same construction-time-guard
-pattern the storage layer’s SQL identifiers and the colony harness’s
-<code>decay</code>/<code>sensing_noise_std</code> already use.
-<code>tests/agent/test_agent_free_energy.py</code> proves the fix is
-load-bearing: the <code>ValueError</code> now fires at
-<code>BeliefState.__init__</code>, not deep inside <span
-class="math inline">\(G\)</span>’s computation.</p>
-<h2 data-number="5.2"
-id="what-this-borrows-from-friston-2005-and-what-it-does-not"><span
-class="header-section-number">5.2</span> What this borrows from Friston
-(2005), and what it does not</h2>
-<p>The general framing — that adaptive behavior can be cast as
-approximate minimization of a variational free energy over beliefs about
-hidden or observed states — traces to <span class="citation"
-data-cites="friston2005theory">Friston (<a href="index.html#ref-friston2005theory"
-role="doc-biblioref">2005</a>)</span>, “A Theory of Cortical Responses.”
-That paper establishes the free-energy principle for perception; it does
-not itself present the risk/ambiguity decomposition of <em>expected</em>
-free energy used above, which was formalized in later active-inference
-literature building on it. This template borrows only the general
-framing — behavior as free-energy minimization over a belief
-distribution — and states the borrowed formula explicitly in the source
-docstring rather than presenting it as a verbatim reproduction of
-Friston’s 2005 equations. What a research-grade active-inference
-implementation would additionally require — hierarchical generative
-models, policy-conditioned rollouts over multi-step futures,
-precision-weighting of prediction errors, and message-passing
-(variational) inference over a structured generative model — is out of
-scope for this template and is not claimed to be present.</p>
-<h2 data-number="5.3"
-id="from-individual-free-energy-minimization-to-collective-organization"><span
-class="header-section-number">5.3</span> From individual free-energy
-minimization to collective organization</h2>
-<p>The colony’s convergence behavior (sec. <a
-href="manuscript__05_results_discussion.html#sec:results-discussion">6</a>; not claimed as emergence in the
-stronger sense there defined) is not produced by any single agent’s
-free-energy calculation; it is produced by many agents independently
-minimizing <span class="math inline">\(G\)</span> against a
-<strong>shared, environment-mediated</strong> substrate — the pheromone
-field (<code>src/template_formal/colony/pheromone.py</code>). This is
-exactly the bridge Ehresmann and Vanbremeersch’s Memory Evolutive
-Systems framework <span class="citation"
-data-cites="ehresmann2007memory">(<a href="index.html#ref-ehresmann2007memory"
-role="doc-biblioref">Ehresmann and Vanbremeersch 2007</a>)</span> is
-built to describe: a hierarchy in which lower-level components
-(individual agents, each running its own local free-energy minimization)
-interact through a shared structure to produce higher-level, emergent
-organizational patterns, formalized category-theoretically as colimits
-over evolving diagrams of interacting sub-systems. This template does
-not implement or check Ehresmann and Vanbremeersch’s formal colimit
-construction — the connection drawn here is, like sec. <a
-href="manuscript__03_storage_as_functor.html#sec:storage-functor">4</a>’s functorial framing, a conceptual
-bridge from an individual-level computational mechanism
-(expected-free-energy minimization) to a collective-level phenomenon
-(stigmergic convergence), not a claim that this template’s code
-constitutes a formal Memory Evolutive System.</p>
-<h2 data-number="5.4"
-id="structural-boundary-the-decision-loop-respects"><span
-class="header-section-number">5.4</span> Structural boundary the
-decision loop respects</h2>
-<p><code>Agent.decide</code> and <code>Agent.record_observation</code>
-never read or write another agent’s storage file; the type system and
-the <code>Agent</code> class’s public surface make this structurally
-true rather than merely conventionally true (ISC-30, sec. <a
-href="manuscript__03_storage_as_functor.html#sec:storage-functor">4</a>). The colony coordinator that drives
-many agents through repeated ticks holds references only to each agent’s
-public interface and to the shared <code>PheromoneField</code>
-<code>Protocol</code> — never to an agent’s internal
-<code>Database</code> or protocol <code>SessionEndpoint</code> (ISC-34).
-This keeps the “many local free-energy minimizers coordinating through a
-shared environment, with no shared internal state” framing honest at the
-code level, not just at the level of the manuscript’s prose.</p>
+<p>The first term measures risk and the second measures ambiguity.</p>
+<p>Both terms in eq. <a href="#eq:expected-free-energy">1</a> have closed forms for a univariate Gaussian. <code>tests/agent/test_agent_free_energy.py</code> checks the sum against a hand-derived numeric expectation (ISC-29).</p>
+<p>A third adversarial pass (FirstPrinciples and an independent security review, converging on the same finding without coordinating) caught a real gap in eq. <a href="#eq:expected-free-energy">1</a>. <code>BeliefState.variance</code> — the divisor in the KL term and the argument to <span class="math inline">\(\log\)</span> in the entropy term — carried no validation, so <code>BeliefState(mean=0.0, variance=0.0)</code> constructed silently and only failed three calls later with an undocumented <code>ZeroDivisionError</code>. <code>BeliefState</code> now validates <code>variance</code> (finite, <code>&gt; 0.0</code>) at construction (ISC-81), mirroring the same construction-time-guard pattern the storage layer’s SQL identifiers and the colony harness’s <code>decay</code>/<code>sensing_noise_std</code> already use. <code>tests/agent/test_agent_free_energy.py</code> proves the fix is load-bearing: the <code>ValueError</code> now fires at <code>BeliefState.__init__</code>, not deep inside <span class="math inline">\(G\)</span>’s computation.</p>
+<h2 data-number="5.2" id="what-this-borrows-from-friston-2005-and-what-it-does-not"><span class="header-section-number">5.2</span> What this borrows from Friston (2005), and what it does not</h2>
+<p>The general framing — that adaptive behavior can be cast as approximate minimization of a variational free energy over beliefs about hidden or observed states — traces to <span class="citation" data-cites="friston2005theory">Friston (<a href="index.html#ref-friston2005theory" role="doc-biblioref">2005</a>)</span>, “A Theory of Cortical Responses.” That paper establishes the free-energy principle for perception; it does not itself present the risk/ambiguity decomposition of <em>expected</em> free energy used above, which was formalized in later active-inference literature building on it. This template borrows only the general framing — behavior as free-energy minimization over a belief distribution — and states the borrowed formula explicitly in the source docstring rather than presenting it as a verbatim reproduction of Friston’s 2005 equations. What a research-grade active-inference implementation would additionally require — hierarchical generative models, policy-conditioned rollouts over multi-step futures, precision-weighting of prediction errors, and message-passing (variational) inference over a structured generative model — is out of scope for this template and is not claimed to be present.</p>
+<h2 data-number="5.3" id="from-individual-free-energy-minimization-to-collective-organization"><span class="header-section-number">5.3</span> From individual free-energy minimization to collective organization</h2>
+<p>The colony’s convergence behavior (sec. <a href="manuscript__05_results_discussion.html#sec:results-discussion">6</a>; not claimed as emergence in the stronger sense there defined) is not produced by any single agent’s free-energy calculation; it is produced by many agents independently minimizing <span class="math inline">\(G\)</span> against a <strong>shared, environment-mediated</strong> substrate — the pheromone field (<code>src/template_formal/colony/pheromone.py</code>). This is exactly the bridge Ehresmann and Vanbremeersch’s Memory Evolutive Systems framework <span class="citation" data-cites="ehresmann2007memory">(<a href="index.html#ref-ehresmann2007memory" role="doc-biblioref">Ehresmann and Vanbremeersch 2007</a>)</span> is built to describe: a hierarchy in which lower-level components (individual agents, each running its own local free-energy minimization) interact through a shared structure to produce higher-level, emergent organizational patterns, formalized category-theoretically as colimits over evolving diagrams of interacting sub-systems. This template does not implement or check Ehresmann and Vanbremeersch’s formal colimit construction — the connection drawn here is, like sec. <a href="manuscript__03_storage_as_functor.html#sec:storage-functor">4</a>’s functorial framing, a conceptual bridge from an individual-level computational mechanism (expected-free-energy minimization) to a collective-level phenomenon (stigmergic convergence), not a claim that this template’s code constitutes a formal Memory Evolutive System.</p>
+<h2 data-number="5.4" id="structural-boundary-the-decision-loop-respects"><span class="header-section-number">5.4</span> Structural boundary the decision loop respects</h2>
+<p><code>Agent.decide</code> and <code>Agent.record_observation</code> never read or write another agent’s storage file; the type system and the <code>Agent</code> class’s public surface make this structurally true rather than merely conventionally true (ISC-30, sec. <a href="manuscript__03_storage_as_functor.html#sec:storage-functor">4</a>). The colony coordinator that drives many agents through repeated ticks holds references only to each agent’s public interface and to the shared <code>PheromoneField</code> <code>Protocol</code> — never to an agent’s internal <code>Database</code> or protocol <code>SessionEndpoint</code> (ISC-34). This keeps the “many local free-energy minimizers coordinating through a shared environment, with no shared internal state” framing honest at the code level, not just at the level of the manuscript’s prose.</p>
 </main>
 </body>
 </html>

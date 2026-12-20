@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,79 +844,25 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="15" id="discussion"><span
-class="header-section-number">15</span> Discussion</h1>
-<h2 data-number="15.1" id="what-the-template-is-and-is-not"><span
-class="header-section-number">15.1</span> What the Template Is, and Is
-Not</h2>
-<p>The pipeline measures the <em>shape</em> of a literature — its size,
-growth, subfield composition, topical structure, citation geometry, and
-the hypotheses a field frames. It does not adjudicate scientific truth.
-The optional hypothesis scores summarize how the retrieved corpus
-<em>talks about</em> each claim, weighted by citation influence; they
-are an evidence-landscape instrument, not a verdict.</p>
-<p>The 5 topics extracted by NMF provide a data-driven complement to the
-keyword-based subfield taxonomy. Where the taxonomy assigns each paper
-to a single bucket, the topics reveal overlapping thematic structure: a
-paper on modafinil’s cognitive effects in ADHD patients belongs to the
-“Psychiatry” subfield but also loads on the “Cognitive Enhancement” and
-“ADHD Treatment” topics. This multi-resolution view is more informative
-than either approach alone.</p>
-<h2 data-number="15.2" id="engine-coverage-and-bias"><span
-class="header-section-number">15.2</span> Engine Coverage and Bias</h2>
-<p>The committed analysis corpus is a bounded retrieval snapshot. It
-predates the deterministic per-engine retrieval report introduced by
-this template, so this paper does not attribute record counts or
-success/failure states to individual engines by reverse-engineering the
-merged corpus. New runs write those facts directly to
-<code>output/data/retrieval_report.json</code>; a resumed retained
-snapshot is explicitly labelled
-<code>resume_without_prior_retrieval_report</code> rather than being
-given invented provenance.</p>
-<p>The max-results cap of 1,000 per engine means the full literature is
-larger than the retrieved corpus; the 2334 records represent a bounded
-sample rather than the complete literature. The citation network
-resolution rate of 22.4% reflects this: many cited works lie outside the
-retrieved slice. Increasing the cap or adding more engines would improve
-coverage but also increase runtime and API load.</p>
-<h2 data-number="15.3" id="honest-defaults"><span
-class="header-section-number">15.3</span> Honest Defaults</h2>
-<p>The small corpus under <code>data/fixtures/</code> is synthetic
-(reserved test DOIs and generated authors) and exists only for offline
-tests. It is not silently substituted for the tracked analysis corpus. A
-user who regenerates empirical findings must run retrieval, analysis,
-figures, and manuscript injection together and retain the resulting
-corpus and retrieval report; fixture-only runs demonstrate machinery,
-not findings about modafinil.</p>
-<h2 data-number="15.4" id="limitations-and-extensions"><span
-class="header-section-number">15.4</span> Limitations and
-Extensions</h2>
+<h1 data-number="15" id="discussion"><span class="header-section-number">15</span> Discussion</h1>
+<h2 data-number="15.1" id="what-the-template-is-and-is-not"><span class="header-section-number">15.1</span> What the Template Is, and Is Not</h2>
+<p>The pipeline measures the <em>shape</em> of a literature — its size, growth, subfield composition, topical structure, citation geometry, and the hypotheses a field frames. It does not adjudicate scientific truth. The optional hypothesis scores summarize how the retrieved corpus <em>talks about</em> each claim, weighted by citation influence; they are an evidence-landscape instrument, not a verdict.</p>
+<p>The 5 topics extracted by NMF provide a data-driven complement to the keyword-based subfield taxonomy. Where the taxonomy assigns each paper to a single bucket, the topics reveal overlapping thematic structure: a paper on modafinil’s cognitive effects in ADHD patients belongs to the “Psychiatry” subfield but also loads on the “Cognitive Enhancement” and “ADHD Treatment” topics. This multi-resolution view is more informative than either approach alone.</p>
+<h2 data-number="15.2" id="engine-coverage-and-bias"><span class="header-section-number">15.2</span> Engine Coverage and Bias</h2>
+<p>The committed analysis corpus is a bounded retrieval snapshot. It predates the deterministic per-engine retrieval report introduced by this template, so this paper does not attribute record counts or success/failure states to individual engines by reverse-engineering the merged corpus. New runs write those facts directly to <code>output/data/retrieval_report.json</code>; a resumed retained snapshot is explicitly labelled <code>resume_without_prior_retrieval_report</code> rather than being given invented provenance.</p>
+<p>The max-results cap of 1,000 per engine means the full literature is larger than the retrieved corpus; the 2334 records represent a bounded sample rather than the complete literature. The citation network resolution rate of 22.4% reflects this: many cited works lie outside the retrieved slice. Increasing the cap or adding more engines would improve coverage but also increase runtime and API load.</p>
+<h2 data-number="15.3" id="honest-defaults"><span class="header-section-number">15.3</span> Honest Defaults</h2>
+<p>The small corpus under <code>data/fixtures/</code> is synthetic (reserved test DOIs and generated authors) and exists only for offline tests. It is not silently substituted for the tracked analysis corpus. A user who regenerates empirical findings must run retrieval, analysis, figures, and manuscript injection together and retain the resulting corpus and retrieval report; fixture-only runs demonstrate machinery, not findings about modafinil.</p>
+<h2 data-number="15.4" id="limitations-and-extensions"><span class="header-section-number">15.4</span> Limitations and Extensions</h2>
 <p>Several limitations bound the interpretation of results:</p>
 <ul>
-<li><p><strong>Coverage is bounded by the enabled engines and the
-query.</strong> The max-results cap truncates each engine’s
-contribution. Semantic Scholar’s rate limiting excluded a major source;
-a Semantic Scholar API key would resolve this.</p></li>
-<li><p><strong>Subfield classification is keyword-based</strong> and
-only as good as the configured taxonomy. Ambiguous papers may be
-misclassified; a classifier based on embeddings or supervised learning
-could improve accuracy.</p></li>
-<li><p><strong>The default embeddings are lexical</strong> (TF-IDF/SVD).
-They capture term co-occurrence but not semantic similarity; a
-transformer backend (<code>embeddings</code> extra) would improve the
-quality of nearest-neighbour retrieval and clustering.</p></li>
-<li><p><strong>Hypothesis scoring depends on an external language
-model.</strong> Without Ollama running, scores read <em>pending</em>;
-with Ollama configured (as in this run, with 127 assertions extracted),
-scores are populated. The scoring is also sensitive to prompt design and
-model choice; the default <code>gemma3:4b</code> is a lightweight model
-suitable for demonstration but may miss nuanced assertions.</p></li>
-<li><p><strong>Abstract coverage is 61.6%.</strong> Text analytics
-operate only on the subset of records with abstracts, biasing topic
-models and embeddings toward well-indexed sources.</p></li>
+<li><p><strong>Coverage is bounded by the enabled engines and the query.</strong> The max-results cap truncates each engine’s contribution. Semantic Scholar’s rate limiting excluded a major source; a Semantic Scholar API key would resolve this.</p></li>
+<li><p><strong>Subfield classification is keyword-based</strong> and only as good as the configured taxonomy. Ambiguous papers may be misclassified; a classifier based on embeddings or supervised learning could improve accuracy.</p></li>
+<li><p><strong>The default embeddings are lexical</strong> (TF-IDF/SVD). They capture term co-occurrence but not semantic similarity; a transformer backend (<code>embeddings</code> extra) would improve the quality of nearest-neighbour retrieval and clustering.</p></li>
+<li><p><strong>Hypothesis scoring depends on an external language model.</strong> Without Ollama running, scores read <em>pending</em>; with Ollama configured (as in this run, with 127 assertions extracted), scores are populated. The scoring is also sensitive to prompt design and model choice; the default <code>gemma3:4b</code> is a lightweight model suitable for demonstration but may miss nuanced assertions.</p></li>
+<li><p><strong>Abstract coverage is 61.6%.</strong> Text analytics operate only on the subset of records with abstracts, biasing topic models and embeddings toward well-indexed sources.</p></li>
 </ul>
-<p>Each limitation is a configuration or dependency choice rather than a
-change to the core architecture.</p>
+<p>Each limitation is a configuration or dependency choice rather than a change to the core architecture.</p>
 </main>
 </body>
 </html>

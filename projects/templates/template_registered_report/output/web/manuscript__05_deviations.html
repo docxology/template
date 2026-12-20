@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A reproducible exemplar for registered analysis plans" />
-  <title>Registered Report Template: Preregistration, Deviations, and
-Claim Boundaries</title>
+  <title>Registered Report Template: Preregistration, Deviations, and Claim Boundaries</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,25 +844,10 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="6" id="sec:deviations"><span
-class="header-section-number">6</span> Deviation register</h1>
-<p>A registered report must state, explicitly, every way the executed
-analysis departed from the frozen plan. This template treats that
-register as a first-class artifact: <code>build_deviation_ledger</code>
-produces one row per executed outcome and model, classifying each as
-<code>ok</code> (registered), <code>warning</code> (an unregistered
-element carried with a documented rationale), or <code>error</code> (an
-unregistered element with no rationale).
-<code>compare_analysis_to_registration</code> downgrades a documented
-model change from <code>error</code> to <code>warning</code> and refuses
-to accept any deviation whose <code>rationale</code> is empty.</p>
-<h2 data-number="6.1" id="demonstration-deviations"><span
-class="header-section-number">6.1</span> Demonstration deviations</h2>
-<p>To exercise the machinery, the demonstration executes a deliberately
-plan-divergent analysis: it adds a <code>secondary_score</code> endpoint
-and swaps the registered <code>permutation_test</code> for a
-<code>linear_model</code>, each accompanied by a rationale. The
-resulting ledger is:</p>
+<h1 data-number="6" id="sec:deviations"><span class="header-section-number">6</span> Deviation register</h1>
+<p>A registered report must state, explicitly, every way the executed analysis departed from the frozen plan. This template treats that register as a first-class artifact: <code>build_deviation_ledger</code> produces one row per executed outcome and model, classifying each as <code>ok</code> (registered), <code>warning</code> (an unregistered element carried with a documented rationale), or <code>error</code> (an unregistered element with no rationale). <code>compare_analysis_to_registration</code> downgrades a documented model change from <code>error</code> to <code>warning</code> and refuses to accept any deviation whose <code>rationale</code> is empty.</p>
+<h2 data-number="6.1" id="demonstration-deviations"><span class="header-section-number">6.1</span> Demonstration deviations</h2>
+<p>To exercise the machinery, the demonstration executes a deliberately plan-divergent analysis: it adds a <code>secondary_score</code> endpoint and swaps the registered <code>permutation_test</code> for a <code>linear_model</code>, each accompanied by a rationale. The resulting ledger is:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <thead>
 <tr>
@@ -883,39 +886,14 @@ resulting ledger is:</p>
 </tr>
 </tbody>
 </table></div>
-<p>Because both departures are documented, the review packet remains
-valid: it reports <code>primary_score</code> as the only confirmatory
-outcome, <code>secondary_score</code> as exploratory, and an integrity
-score of <code>0.9</code> (a single <code>0.10</code> warning penalty
-against a perfect plan). Had either deviation lacked a rationale, the
-same code would have raised a blocking
-<code>deviation_without_rationale</code> or
-<code>unregistered_outcome</code> error, and the packet would be
-invalid. fig. <a href="#fig:deviation_timeline">4</a> plots this
-register along the registered-to-executed axis.</p>
+<p>Because both departures are documented, the review packet remains valid: it reports <code>primary_score</code> as the only confirmatory outcome, <code>secondary_score</code> as exploratory, and an integrity score of <code>0.9</code> (a single <code>0.10</code> warning penalty against a perfect plan). Had either deviation lacked a rationale, the same code would have raised a blocking <code>deviation_without_rationale</code> or <code>unregistered_outcome</code> error, and the packet would be invalid. fig. <a href="#fig:deviation_timeline">4</a> plots this register along the registered-to-executed axis.</p>
 <figure id="fig:deviation_timeline">
-<a class="figure-full-size-link" href="../figures/deviation_timeline.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 4, Preregistration-versus-executed deviation ledger timeline, rendered by…"><img src="../figures/deviation_timeline.png"
-alt="A horizontal timeline contains 3 decision events: 1 registered, 2 documented deviation(s), and 0 undocumented deviation(s)." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 4: Preregistration-versus-executed
-deviation ledger timeline, rendered by
-<code>plot_deviation_timeline</code> from
-<code>build_deviation_ledger</code> and <code>deviation_timeline</code>.
-Each marker is a ledger row coloured by severity: the registered
-<code>primary_score</code> outcome is green (<code>ok</code>), while the
-added <code>secondary_score</code> endpoint and the
-<code>linear_model</code> substitution are amber (<code>warning</code>,
-documented deviations). No marker is red because every departure carries
-a rationale. An undocumented departure would appear in red and
-invalidate the review packet.</figcaption>
+<a class="figure-full-size-link" href="../figures/deviation_timeline.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 4, Preregistration-versus-executed deviation ledger timeline, rendered by…"><img src="../figures/deviation_timeline.png" alt="A horizontal timeline contains 3 decision events: 1 registered, 2 documented deviation(s), and 0 undocumented deviation(s)." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 4: Preregistration-versus-executed deviation ledger timeline, rendered by <code>plot_deviation_timeline</code> from <code>build_deviation_ledger</code> and <code>deviation_timeline</code>. Each marker is a ledger row coloured by severity: the registered <code>primary_score</code> outcome is green (<code>ok</code>), while the added <code>secondary_score</code> endpoint and the <code>linear_model</code> substitution are amber (<code>warning</code>, documented deviations). No marker is red because every departure carries a rationale. An undocumented departure would appear in red and invalidate the review packet.</figcaption>
 </figure>
-<h2 data-number="6.2" id="reading-the-register"><span
-class="header-section-number">6.2</span> Reading the register</h2>
-<p>The register limits the confirmatory claim in Section <a
-href="manuscript__04_results.html#sec:results">5</a> to the registered <code>primary_score</code>
-outcome. It labels <code>secondary_score</code> as exploratory and
-excludes it from confirmatory interpretation.</p>
-<p>If the executed analysis diverges from the plan, extend the ledger
-and preserve the frozen registration.</p>
+<h2 data-number="6.2" id="reading-the-register"><span class="header-section-number">6.2</span> Reading the register</h2>
+<p>The register limits the confirmatory claim in Section <a href="manuscript__04_results.html#sec:results">5</a> to the registered <code>primary_score</code> outcome. It labels <code>secondary_score</code> as exploratory and excludes it from confirmatory interpretation.</p>
+<p>If the executed analysis diverges from the plan, extend the ledger and preserve the frozen registration.</p>
 </main>
 </body>
 </html>

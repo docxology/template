@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,55 +844,11 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="1" id="abstract"><span
-class="header-section-number">1</span> Abstract</h1>
-<p>Manual synthesis cannot keep pace with a fast-growing research
-literature, and ad-hoc reviews bind no evidence to a reproducible
-pipeline. We present a configurable, reproducible meta-analysis
-framework that takes a single search term and produces a complete
-quantitative portrait of its literature. For this instance the term is
-<strong>Modafinil</strong>. The pipeline dispatches across 10 literature
-engines (arXiv, OpenAlex, Semantic Scholar, Crossref, PubMed,
-SovietRxiv, ChinaRxiv, Europe PMC, bioRxiv, and medRxiv), each degrading
-gracefully to a skipped source when an API key or the network is
-unavailable, then merges and de-duplicates records by a canonical
-identifier hierarchy (DOI <span class="math inline">\(&gt;\)</span> PMID
-<span class="math inline">\(&gt;\)</span> arXiv ID <span
-class="math inline">\(&gt;\)</span> Semantic Scholar ID <span
-class="math inline">\(&gt;\)</span> OpenAlex ID <span
-class="math inline">\(&gt;\)</span> title digest) into a retrieved
-corpus of <span class="math inline">\(N = 2334\)</span> records.
-Bibliometric analysis retains 2234 records. Of these, 2234 have
-publication years from 2000 to 2026 (26 years). The analyzed records are
-classified into a configurable 6-bucket subfield taxonomy (Clinical
-Sleep, Cognition, Pharmacology, Psychiatry, Safety, and Neuroscience);
-the largest subfield is <strong>Clinical Sleep</strong> (63.0% of the
-classified corpus). The dated subset grows at a compound annual rate of
-5.48% (mean year-over-year growth 7.8%, doubling time 9.2 years),
-peaking in 2025 with 147 records.</p>
-<p>Non-negative matrix factorization extracts 5 latent topics over a
-500-feature vocabulary, offline deterministic embeddings place every
-title, abstract, and (when available) full text in a shared vector
-space, and citation-network analysis exposes the corpus’s internal
-structure (8,623 intra-corpus edges across 2234 nodes, 1416 communities,
-graph density 0.17%). Of 38,489 total outgoing references, 22.4% resolve
-to another record inside the corpus. Across the retrieved corpus,
-abstract coverage stands at 61.6%, 24.6% of records are open access, and
-54.6% have a direct PDF link. An optional, LLM-gated knowledge-graph
-stage scores the 6 hypotheses explored against the evidence. This run
-produced 21 publication-quality figures.</p>
-<p>Every domain-specific value in this manuscript — the search term,
-keyword set, engine roster, subfield taxonomy, and hypotheses — is
-injected from a single configuration file and the pipeline’s own
-outputs; re-targeting the configuration re-targets the entire paper. The
-result is a reusable architecture for <em>living literature
-reviews</em>: continuously re-runnable, evidence-bound syntheses for any
-topic.</p>
-<p><strong>Keywords:</strong> modafinil, meta-analysis, literature
-retrieval, bibliometrics, record de-duplication, full-text mining,
-document embeddings, citation network, topic modeling, entity
-extraction, wakefulness, cognitive enhancement, reproducible
-research</p>
+<h1 data-number="1" id="abstract"><span class="header-section-number">1</span> Abstract</h1>
+<p>Manual synthesis cannot keep pace with a fast-growing research literature, and ad-hoc reviews bind no evidence to a reproducible pipeline. We present a configurable, reproducible meta-analysis framework that takes a single search term and produces a complete quantitative portrait of its literature. For this instance the term is <strong>Modafinil</strong>. The pipeline dispatches across 10 literature engines (arXiv, OpenAlex, Semantic Scholar, Crossref, PubMed, SovietRxiv, ChinaRxiv, Europe PMC, bioRxiv, and medRxiv), each degrading gracefully to a skipped source when an API key or the network is unavailable, then merges and de-duplicates records by a canonical identifier hierarchy (DOI <span class="math inline">\(&gt;\)</span> PMID <span class="math inline">\(&gt;\)</span> arXiv ID <span class="math inline">\(&gt;\)</span> Semantic Scholar ID <span class="math inline">\(&gt;\)</span> OpenAlex ID <span class="math inline">\(&gt;\)</span> title digest) into a retrieved corpus of <span class="math inline">\(N = 2334\)</span> records. Bibliometric analysis retains 2234 records. Of these, 2234 have publication years from 2000 to 2026 (26 years). The analyzed records are classified into a configurable 6-bucket subfield taxonomy (Clinical Sleep, Cognition, Pharmacology, Psychiatry, Safety, and Neuroscience); the largest subfield is <strong>Clinical Sleep</strong> (63.0% of the classified corpus). The dated subset grows at a compound annual rate of 5.48% (mean year-over-year growth 7.8%, doubling time 9.2 years), peaking in 2025 with 147 records.</p>
+<p>Non-negative matrix factorization extracts 5 latent topics over a 500-feature vocabulary, offline deterministic embeddings place every title, abstract, and (when available) full text in a shared vector space, and citation-network analysis exposes the corpus’s internal structure (8,623 intra-corpus edges across 2234 nodes, 1416 communities, graph density 0.17%). Of 38,489 total outgoing references, 22.4% resolve to another record inside the corpus. Across the retrieved corpus, abstract coverage stands at 61.6%, 24.6% of records are open access, and 54.6% have a direct PDF link. An optional, LLM-gated knowledge-graph stage scores the 6 hypotheses explored against the evidence. This run produced 21 publication-quality figures.</p>
+<p>Every domain-specific value in this manuscript — the search term, keyword set, engine roster, subfield taxonomy, and hypotheses — is injected from a single configuration file and the pipeline’s own outputs; re-targeting the configuration re-targets the entire paper. The result is a reusable architecture for <em>living literature reviews</em>: continuously re-runnable, evidence-bound syntheses for any topic.</p>
+<p><strong>Keywords:</strong> modafinil, meta-analysis, literature retrieval, bibliometrics, record de-duplication, full-text mining, document embeddings, citation network, topic modeling, entity extraction, wakefulness, cognitive enhancement, reproducible research</p>
 </main>
 </body>
 </html>

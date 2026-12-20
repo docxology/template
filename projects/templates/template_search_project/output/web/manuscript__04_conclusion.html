@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A configurable pipeline from query → references.bib → LLM-driven reading report" />
-  <title>Reproducible Literature Synthesis with infrastructure/search
-and infrastructure/reference</title>
+  <title>Reproducible Literature Synthesis with infrastructure/search and infrastructure/reference</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,29 +844,10 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="5" id="sec:conclusion"><span
-class="header-section-number">5</span> Conclusion</h1>
-<p>The offline example separates discovery, citation management and
-optional synthesis. A reviewer can repeat the search over the bundled
-corpus, inspect the resulting BibTeX database and compare its
-identifiers with the references in the manuscript.</p>
-<p>The small <code>data/corpus.json</code> fixture contains records for
-testing this workflow <span class="citation"
-data-cites="boyd2004convex nocedal2006numerical nesterov2013gradient kingma2014adam reddi2018convergence peng2011reproducible">(<a
-href="index.html#ref-boyd2004convex" role="doc-biblioref">Boyd and Vandenberghe
-2004</a>; <a href="index.html#ref-nocedal2006numerical"
-role="doc-biblioref">Nocedal and Wright 2006</a>; <a
-href="index.html#ref-nesterov2013gradient" role="doc-biblioref">Nesterov 2013</a>;
-<a href="index.html#ref-kingma2014adam" role="doc-biblioref">Kingma and Ba
-2014</a>; <a href="index.html#ref-reddi2018convergence" role="doc-biblioref">Reddi
-et al. 2018</a>; <a href="index.html#ref-peng2011reproducible"
-role="doc-biblioref">Peng 2011</a>)</span>. Drawing scientific
-conclusions from a search would require a documented selection method
-and an assessment of the underlying studies.</p>
-<p>For a live review, preserve the configuration, software revision,
-query results and selected records. A provider can update its index
-between two requests. A saved result lets another reader check the
-selection even after the index changes.</p>
+<h1 data-number="5" id="sec:conclusion"><span class="header-section-number">5</span> Conclusion</h1>
+<p>The offline example separates discovery, citation management and optional synthesis. A reviewer can repeat the search over the bundled corpus, inspect the resulting BibTeX database and compare its identifiers with the references in the manuscript.</p>
+<p>The small <code>data/corpus.json</code> fixture contains records for testing this workflow <span class="citation" data-cites="boyd2004convex nocedal2006numerical nesterov2013gradient kingma2014adam reddi2018convergence peng2011reproducible">(<a href="index.html#ref-boyd2004convex" role="doc-biblioref">Boyd and Vandenberghe 2004</a>; <a href="index.html#ref-nocedal2006numerical" role="doc-biblioref">Nocedal and Wright 2006</a>; <a href="index.html#ref-nesterov2013gradient" role="doc-biblioref">Nesterov 2013</a>; <a href="index.html#ref-kingma2014adam" role="doc-biblioref">Kingma and Ba 2014</a>; <a href="index.html#ref-reddi2018convergence" role="doc-biblioref">Reddi et al. 2018</a>; <a href="index.html#ref-peng2011reproducible" role="doc-biblioref">Peng 2011</a>)</span>. Drawing scientific conclusions from a search would require a documented selection method and an assessment of the underlying studies.</p>
+<p>For a live review, preserve the configuration, software revision, query results and selected records. A provider can update its index between two requests. A saved result lets another reader check the selection even after the index changes.</p>
 </main>
 </body>
 </html>

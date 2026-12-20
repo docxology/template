@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A public exemplar for source-owned lexical composition" />
-  <title>Template Madlib: Deterministic Token Injection for Conditional
-IMRAD Manuscripts</title>
+  <title>Template Madlib: Deterministic Token Injection for Conditional IMRAD Manuscripts</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -320,8 +319,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -373,7 +371,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -400,7 +399,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -471,7 +470,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -506,12 +505,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -548,6 +553,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -563,7 +574,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -583,7 +598,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -593,7 +608,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -615,8 +634,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -694,8 +713,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -717,7 +735,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -761,49 +779,24 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="6"
-id="configuration-schema-controlled-lexicon-slots-and-narrative-moves"><span
-class="header-section-number">6</span> Configuration: Schema-Controlled
-Lexicon, Slots, and Narrative Moves</h1>
-<p>The active composition depth is <code>deep</code>. The lexicon
-exposes 10 category list(s), and the slot declaration expands to 40
-concrete token choice(s). Section switches are evaluated before
-composition so disabled sections cannot silently borrow enabled-section
-claims.</p>
-<p>Configuration owns more than vocabulary. It also owns section titles,
-narrative moves, method protocol rows, contribution claims, and audit
-rules. That makes the manuscript shape visible in one YAML file while
-preserving the rule that source code, not hand-edited output, performs
-the composition.</p>
-<p>The tables in this section expose the declared surface that controls
-rendering. They are useful during review because a title change, slot
-expansion, or disabled section appears as a small config diff and a
-regenerated artifact diff rather than as scattered prose edits.</p>
-<p>The configured-field inventory separates 126 explicit YAML path(s)
-from 11 loader-defaulted path(s). That distinction matters for forks: a
-field that appears in the rendered manuscript may be intentionally
-authored in <code>config.yaml</code>, or it may be a documented default
-inherited from the template.</p>
+<h1 data-number="6" id="configuration-schema-controlled-lexicon-slots-and-narrative-moves"><span class="header-section-number">6</span> Configuration: Schema-Controlled Lexicon, Slots, and Narrative Moves</h1>
+<p>The active composition depth is <code>deep</code>. The lexicon exposes 10 category list(s), and the slot declaration expands to 40 concrete token choice(s). Section switches are evaluated before composition so disabled sections cannot silently borrow enabled-section claims.</p>
+<p>Configuration owns more than vocabulary. It also owns section titles, narrative moves, method protocol rows, contribution claims, and audit rules. That makes the manuscript shape visible in one YAML file while preserving the rule that source code, not hand-edited output, performs the composition.</p>
+<p>The tables in this section expose the declared surface that controls rendering. They are useful during review because a title change, slot expansion, or disabled section appears as a small config diff and a regenerated artifact diff rather than as scattered prose edits.</p>
+<p>The configured-field inventory separates 126 explicit YAML path(s) from 11 loader-defaulted path(s). That distinction matters for forks: a field that appears in the rendered manuscript may be intentionally authored in <code>config.yaml</code>, or it may be a documented default inherited from the template.</p>
 <figure id="fig:configured-field-matrix">
-<a class="figure-full-size-link" href="../figures/configured_field_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 5, Configured field origin matrix"><img src="../figures/configured_field_matrix.png"
-alt="Five-by-two heatmap of tracked config-field paths by scope and origin: schema: 19 explicit, 0 defaulted; section: 33 explicit, 0 defaulted; lexicon: 10 explicit, 0 defaulted; slot: 55 explicit, 11 defaulted; visualization: 9 explicit, 0 defaulted. Counts describe configuration provenance and do not establish schema completeness." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 5: Configured field origin
-matrix</figcaption>
+<a class="figure-full-size-link" href="../figures/configured_field_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 5, Configured field origin matrix"><img src="../figures/configured_field_matrix.png" alt="Five-by-two heatmap of tracked config-field paths by scope and origin: schema: 19 explicit, 0 defaulted; section: 33 explicit, 0 defaulted; lexicon: 10 explicit, 0 defaulted; slot: 55 explicit, 11 defaulted; visualization: 9 explicit, 0 defaulted. Counts describe configuration provenance and do not establish schema completeness." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 5: Configured field origin matrix</figcaption>
 </figure>
 <figure id="fig:section-configuration-heatmap">
-<a class="figure-full-size-link" href="../figures/section_configuration_heatmap.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 6, Section configuration heatmap"><img src="../figures/section_configuration_heatmap.png"
-alt="11-row heatmap with columns for section switch, title, narrative moves, and slot count: abstract: switch explicit, title explicit, moves explicit, 3 slots; introduction: switch explicit, title explicit, moves explicit, 8 slots; methods: switch explicit, title explicit, moves explicit, 6 slots; results: switch explicit, title explicit, moves explicit, 5 slots; discussion: switch explicit, title explicit, moves explicit, 3 slots; configuration: switch explicit, title explicit, moves explicit, 1 slots; evaluation: switch explicit, title explicit, moves explicit, 5 slots; reproducibility: switch explicit, title explicit, moves explicit, 2 slots; limitations: switch explicit, title explicit, moves explicit, 3 slots; scope: switch explicit, title explicit, moves explicit, 2 slots; authoring_contract: switch explicit, title explicit, moves explicit, 2 slots. The matrix records configuration coverage, not manuscript quality." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 6: Section configuration
-heatmap</figcaption>
+<a class="figure-full-size-link" href="../figures/section_configuration_heatmap.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 6, Section configuration heatmap"><img src="../figures/section_configuration_heatmap.png" alt="11-row heatmap with columns for section switch, title, narrative moves, and slot count: abstract: switch explicit, title explicit, moves explicit, 3 slots; introduction: switch explicit, title explicit, moves explicit, 8 slots; methods: switch explicit, title explicit, moves explicit, 6 slots; results: switch explicit, title explicit, moves explicit, 5 slots; discussion: switch explicit, title explicit, moves explicit, 3 slots; configuration: switch explicit, title explicit, moves explicit, 1 slots; evaluation: switch explicit, title explicit, moves explicit, 5 slots; reproducibility: switch explicit, title explicit, moves explicit, 2 slots; limitations: switch explicit, title explicit, moves explicit, 3 slots; scope: switch explicit, title explicit, moves explicit, 2 slots; authoring_contract: switch explicit, title explicit, moves explicit, 2 slots. The matrix records configuration coverage, not manuscript quality." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 6: Section configuration heatmap</figcaption>
 </figure>
 <figure id="fig:field-origin-summary">
-<a class="figure-full-size-link" href="../figures/field_origin_summary.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 7, Field origin summary"><img src="../figures/field_origin_summary.png"
-alt="Two horizontal bars summarize configured-field provenance: 126 explicit paths and 11 defaulted paths, out of 137 tracked paths. The counts identify origin and do not indicate validation status or research quality." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 7: Field origin
-summary</figcaption>
+<a class="figure-full-size-link" href="../figures/field_origin_summary.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 7, Field origin summary"><img src="../figures/field_origin_summary.png" alt="Two horizontal bars summarize configured-field provenance: 126 explicit paths and 11 defaulted paths, out of 137 tracked paths. The counts identify origin and do not indicate validation status or research quality." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 7: Field origin summary</figcaption>
 </figure>
-<h2 data-number="6.1" id="declared-section-titles"><span
-class="header-section-number">6.1</span> Declared Section Titles</h2>
+<h2 data-number="6.1" id="declared-section-titles"><span class="header-section-number">6.1</span> Declared Section Titles</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 30%" />
@@ -830,8 +823,7 @@ class="header-section-number">6.1</span> Declared Section Titles</h2>
 </tr>
 <tr>
 <td><code>methods</code></td>
-<td>Methods: Source-Owned Token Injection and Conditional IMRAD
-Assembly</td>
+<td>Methods: Source-Owned Token Injection and Conditional IMRAD Assembly</td>
 <td style="text-align: right;">True</td>
 </tr>
 <tr>
@@ -846,8 +838,7 @@ Assembly</td>
 </tr>
 <tr>
 <td><code>configuration</code></td>
-<td>Configuration: Schema-Controlled Lexicon, Slots, and Narrative
-Moves</td>
+<td>Configuration: Schema-Controlled Lexicon, Slots, and Narrative Moves</td>
 <td style="text-align: right;">True</td>
 </tr>
 <tr>
@@ -877,8 +868,7 @@ Moves</td>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="6.2" id="configuration-counts"><span
-class="header-section-number">6.2</span> Configuration Counts</h2>
+<h2 data-number="6.2" id="configuration-counts"><span class="header-section-number">6.2</span> Configuration Counts</h2>
 <ul>
 <li>Seed: <code>431</code></li>
 <li>Composition depth: <code>deep</code></li>
@@ -901,8 +891,7 @@ class="header-section-number">6.2</span> Configuration Counts</h2>
 <li>Audit rules: <code>12</code></li>
 <li>Contribution claims: <code>9</code></li>
 </ul>
-<h2 data-number="6.3" id="configured-field-summary"><span
-class="header-section-number">6.3</span> Configured Field Summary</h2>
+<h2 data-number="6.3" id="configured-field-summary"><span class="header-section-number">6.3</span> Configured Field Summary</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <thead>
 <tr>
@@ -949,8 +938,7 @@ class="header-section-number">6.3</span> Configured Field Summary</h2>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="6.4" id="configured-field-inventory"><span
-class="header-section-number">6.4</span> Configured Field Inventory</h2>
+<h2 data-number="6.4" id="configured-field-inventory"><span class="header-section-number">6.4</span> Configured Field Inventory</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 25%" />
@@ -1019,9 +1007,7 @@ class="header-section-number">6.4</span> Configured Field Inventory</h2>
 <td><code>madlib.hypothesis</code></td>
 <td>explicit</td>
 <td>schema</td>
-<td>Deterministic lexical injection can generate a complete conditional
-IMRAD manuscript while preserving token provenance, section intent, and
-audit-ready method evidence.</td>
+<td>Deterministic lexical injection can generate a complete conditional IMRAD manuscript while preserving token provenance, section intent, and audit-ready method evidence.</td>
 </tr>
 <tr>
 <td><code>madlib.lexicon</code></td>
@@ -1279,8 +1265,7 @@ audit-ready method evidence.</td>
 <td><code>madlib.section_titles.configuration</code></td>
 <td>explicit</td>
 <td>section</td>
-<td>Configuration: Schema-Controlled Lexicon, Slots, and Narrative
-Moves</td>
+<td>Configuration: Schema-Controlled Lexicon, Slots, and Narrative Moves</td>
 </tr>
 <tr>
 <td><code>madlib.section_titles.discussion</code></td>
@@ -1310,8 +1295,7 @@ Moves</td>
 <td><code>madlib.section_titles.methods</code></td>
 <td>explicit</td>
 <td>section</td>
-<td>Methods: Source-Owned Token Injection and Conditional IMRAD
-Assembly</td>
+<td>Methods: Source-Owned Token Injection and Conditional IMRAD Assembly</td>
 </tr>
 <tr>
 <td><code>madlib.section_titles.reproducibility</code></td>

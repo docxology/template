@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A geometric fable of belonging, bracing, and reciprocal form" />
-  <title>The Shape Between: A Full-Page Illustrated Storybook
-Template</title>
+  <title>The Shape Between: A Full-Page Illustrated Storybook Template</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -320,8 +319,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -373,7 +371,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -400,7 +399,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -471,7 +470,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -506,12 +505,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -548,6 +553,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -563,7 +574,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -583,7 +598,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -593,7 +608,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -615,8 +634,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -694,8 +713,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -717,7 +735,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -761,150 +779,71 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <header id="title-block-header">
-<h1 class="title">The Shape Between: A Full-Page Illustrated Storybook
-Template</h1>
-<p class="subtitle">A geometric fable of belonging, bracing, and
-reciprocal form</p>
+<h1 class="title">The Shape Between: A Full-Page Illustrated Storybook Template</h1>
+<p class="subtitle">A geometric fable of belonging, bracing, and reciprocal form</p>
 <p class="author">Daniel Ari Friedman</p>
 </header>
 <nav id="TOC" role="doc-toc">
 <ul>
-<li><a href="#abstract" id="toc-abstract"><span
-class="toc-section-number">1</span> Abstract</a></li>
-<li><a href="#introduction" id="toc-introduction"><span
-class="toc-section-number">2</span> Introduction</a></li>
-<li><a href="#architecture" id="toc-architecture"><span
-class="toc-section-number">3</span> Architecture</a></li>
-<li><a href="#story-and-graphics" id="toc-story-and-graphics"><span
-class="toc-section-number">4</span> Story and Graphics</a>
+<li><a href="#abstract" id="toc-abstract"><span class="toc-section-number">1</span> Abstract</a></li>
+<li><a href="#introduction" id="toc-introduction"><span class="toc-section-number">2</span> Introduction</a></li>
+<li><a href="#architecture" id="toc-architecture"><span class="toc-section-number">3</span> Architecture</a></li>
+<li><a href="#story-and-graphics" id="toc-story-and-graphics"><span class="toc-section-number">4</span> Story and Graphics</a>
 <ul>
-<li><a href="#methods" id="toc-methods"><span
-class="toc-section-number">4.1</span> Methods</a></li>
+<li><a href="#methods" id="toc-methods"><span class="toc-section-number">4.1</span> Methods</a></li>
 </ul></li>
-<li><a href="#reproducibility" id="toc-reproducibility"><span
-class="toc-section-number">5</span> Reproducibility</a></li>
-<li><a href="#references" id="toc-references"><span
-class="toc-section-number">6</span> References</a></li>
+<li><a href="#reproducibility" id="toc-reproducibility"><span class="toc-section-number">5</span> Reproducibility</a></li>
+<li><a href="#references" id="toc-references"><span class="toc-section-number">6</span> References</a></li>
 </ul>
 </nav>
 <main id="main-content" tabindex="-1">
 
-<h1 data-number="1" id="abstract"><span
-class="header-section-number">1</span> Abstract</h1>
-<p><code>template_storybook</code> demonstrates a public, standalone
-picture-book workflow in the research template repository. The bundled
-project renders a deterministic fourteen-page storybook subtitled <em>A
-geometric fable of belonging, bracing, and reciprocal form</em>: a clear
-cover, a publication-and-acknowledgements page, and twelve story pages
-in which a child tetrahedron raised by cubes meets a child cube raised
-by tetrahedra. The story uses a large reciprocal symbol, a
-tetrahedron-inside-cube stability spread, a shadow-projection lesson, a
-tensegrity lantern, and a vector garden to frame belonging without
-sameness: square and triangle families remain distinct while the space
-between them becomes navigable.</p>
-<p>The project separates story data, rendering logic, and orchestration.
-Story text, characters, page order, palettes, and overlay choices live
-in <code>content/story.yaml</code>; character generation and
-illustration live in <code>src/storybook/</code>; one script renders the
-cover, each page script renders a numbered page, and a final script
-assembles the PDF. This makes the exemplar a forkable pattern for
-full-page creative artifacts rather than standard manuscript-centered
-figure generation.</p>
+<h1 data-number="1" id="abstract"><span class="header-section-number">1</span> Abstract</h1>
+<p><code>template_storybook</code> demonstrates a public, standalone picture-book workflow in the research template repository. The bundled project renders a deterministic fourteen-page storybook subtitled <em>A geometric fable of belonging, bracing, and reciprocal form</em>: a clear cover, a publication-and-acknowledgements page, and twelve story pages in which a child tetrahedron raised by cubes meets a child cube raised by tetrahedra. The story uses a large reciprocal symbol, a tetrahedron-inside-cube stability spread, a shadow-projection lesson, a tensegrity lantern, and a vector garden to frame belonging without sameness: square and triangle families remain distinct while the space between them becomes navigable.</p>
+<p>The project separates story data, rendering logic, and orchestration. Story text, characters, page order, palettes, and overlay choices live in <code>content/story.yaml</code>; character generation and illustration live in <code>src/storybook/</code>; one script renders the cover, each page script renders a numbered page, and a final script assembles the PDF. This makes the exemplar a forkable pattern for full-page creative artifacts rather than standard manuscript-centered figure generation.</p>
 
 <hr />
 
-<h1 data-number="2" id="introduction"><span
-class="header-section-number">2</span> Introduction</h1>
-<p>Most template exemplars in this repository produce analytical
-reports, manuscripts, newspapers, textbooks, or structured research
-artifacts. A storybook stresses a different surface: the designed page
-is the artifact. The page must be a complete visual composition, text
-must remain readable, and the pipeline must still expose deterministic
-source data, tests, and generated outputs.</p>
-<p>The bundled story is intentionally symbolic. Tessa is a tetrahedron
-in a family of cubes. Ciro is a cube in a tetrahedral family. Their
-meeting is arranged around a yin-yang-like valley so that each family
-contains a trace of the other without erasing its own geometry. The
-point is not mathematical instruction; it is a compact visual grammar
-for reciprocal belonging.</p>
+<h1 data-number="2" id="introduction"><span class="header-section-number">2</span> Introduction</h1>
+<p>Most template exemplars in this repository produce analytical reports, manuscripts, newspapers, textbooks, or structured research artifacts. A storybook stresses a different surface: the designed page is the artifact. The page must be a complete visual composition, text must remain readable, and the pipeline must still expose deterministic source data, tests, and generated outputs.</p>
+<p>The bundled story is intentionally symbolic. Tessa is a tetrahedron in a family of cubes. Ciro is a cube in a tetrahedral family. Their meeting is arranged around a yin-yang-like valley so that each family contains a trace of the other without erasing its own geometry. The point is not mathematical instruction; it is a compact visual grammar for reciprocal belonging.</p>
 
 <hr />
 
-<h1 data-number="3" id="architecture"><span
-class="header-section-number">3</span> Architecture</h1>
-<p>The storybook uses the same Layer-2 project contract as the other
-public templates:</p>
+<h1 data-number="3" id="architecture"><span class="header-section-number">3</span> Architecture</h1>
+<p>The storybook uses the same Layer-2 project contract as the other public templates:</p>
 <ul>
-<li><code>content/story.yaml</code> owns cast records and page
-records.</li>
-<li><code>src/storybook/characters.py</code> validates shape
-characters.</li>
-<li><code>src/storybook/story.py</code> loads the content file into
-typed records.</li>
-<li><code>src/storybook/illustration.py</code> renders the full-page
-scenes.</li>
-<li><code>src/storybook/text_layout.py</code> owns deterministic
-typography, wrapping, and text overlays.</li>
-<li><code>src/storybook/rendering.py</code> assembles PNG pages into the
-PDF and writes the manifest.</li>
+<li><code>content/story.yaml</code> owns cast records and page records.</li>
+<li><code>src/storybook/characters.py</code> validates shape characters.</li>
+<li><code>src/storybook/story.py</code> loads the content file into typed records.</li>
+<li><code>src/storybook/illustration.py</code> renders the full-page scenes.</li>
+<li><code>src/storybook/text_layout.py</code> owns deterministic typography, wrapping, and text overlays.</li>
+<li><code>src/storybook/rendering.py</code> assembles PNG pages into the PDF and writes the manifest.</li>
 <li><code>scripts/</code> contains the thin Stage-02 entry points.</li>
 </ul>
-<p>The page scripts are deliberately repetitive. Their job is visible
-orchestration: cover, page 1, page 2, and so on. The repetition keeps
-the creative page surface easy to inspect while preventing scripts from
-becoming hidden rendering engines.</p>
+<p>The page scripts are deliberately repetitive. Their job is visible orchestration: cover, page 1, page 2, and so on. The repetition keeps the creative page surface easy to inspect while preventing scripts from becoming hidden rendering engines.</p>
 
 <hr />
 
-<h1 data-number="4" id="story-and-graphics"><span
-class="header-section-number">4</span> Story and Graphics</h1>
-<p>Every page is rendered as a full-page PNG. Some pages place text
-directly over the illustration with shadowed lettering; others use a
-translucent box when the scene is visually dense. The YAML
-<code>overlay_box</code> value controls that choice per page.</p>
-<h2 data-number="4.1" id="methods"><span
-class="header-section-number">4.1</span> Methods</h2>
-<p>The renderer uses simple geometric primitives: isometric cubes,
-shaded tetrahedra, family clusters, a curved reciprocal symbol,
-deterministic star fields, projected shadows, suspended tensegrity
-struts, and radial vector gardens. The stability page borrows from the
-Synergetics intuition that triangulated structure braces square space: a
-tetrahedron is drawn through four alternating cube corners so the cube
-becomes steadier without ceasing to be a cube <span class="citation"
-data-cites="fuller1975synergetics">(<a href="#ref-fuller1975synergetics"
-role="doc-biblioref">Fuller 1975</a>)</span>. Later pages extend that
-grammar through projection, push-pull balance, and directional growth.
-This gives forks a readable baseline. Replacing the story does not
-require editing Python; replacing the visual grammar does.</p>
+<h1 data-number="4" id="story-and-graphics"><span class="header-section-number">4</span> Story and Graphics</h1>
+<p>Every page is rendered as a full-page PNG. Some pages place text directly over the illustration with shadowed lettering; others use a translucent box when the scene is visually dense. The YAML <code>overlay_box</code> value controls that choice per page.</p>
+<h2 data-number="4.1" id="methods"><span class="header-section-number">4.1</span> Methods</h2>
+<p>The renderer uses simple geometric primitives: isometric cubes, shaded tetrahedra, family clusters, a curved reciprocal symbol, deterministic star fields, projected shadows, suspended tensegrity struts, and radial vector gardens. The stability page borrows from the Synergetics intuition that triangulated structure braces square space: a tetrahedron is drawn through four alternating cube corners so the cube becomes steadier without ceasing to be a cube <span class="citation" data-cites="fuller1975synergetics">(<a href="#ref-fuller1975synergetics" role="doc-biblioref">Fuller 1975</a>)</span>. Later pages extend that grammar through projection, push-pull balance, and directional growth. This gives forks a readable baseline. Replacing the story does not require editing Python; replacing the visual grammar does.</p>
 
 <hr />
 
-<h1 data-number="5" id="reproducibility"><span
-class="header-section-number">5</span> Reproducibility</h1>
-<p>The project avoids external image services and live APIs. Page images
-are procedurally generated from checked-in content, and the final PDF is
-assembled from those generated images. Tests check that the story loads,
-the two central characters have opposite family shapes, a page renders
-at the configured dimensions, the PDF page count matches the content
-file, and at least one page script can run against a temporary project
-root.</p>
-<p>The generated manifest records the cast, page list, and render paths.
-That manifest is the compact evidence surface for the primary
-artifact.</p>
+<h1 data-number="5" id="reproducibility"><span class="header-section-number">5</span> Reproducibility</h1>
+<p>The project avoids external image services and live APIs. Page images are procedurally generated from checked-in content, and the final PDF is assembled from those generated images. Tests check that the story loads, the two central characters have opposite family shapes, a page renders at the configured dimensions, the PDF page count matches the content file, and at least one page script can run against a temporary project root.</p>
+<p>The generated manifest records the cast, page list, and render paths. That manifest is the compact evidence surface for the primary artifact.</p>
 
 <hr />
 
-<h1 data-number="6" id="references"><span
-class="header-section-number">6</span> References</h1>
-<p>The bundled story is illustrative fiction. The Synergetics reference
-grounds the tetrahedron-inside-cube design motif used in the stability
-page and the later tensegrity/vector motifs.</p>
+<h1 data-number="6" id="references"><span class="header-section-number">6</span> References</h1>
+<p>The bundled story is illustrative fiction. The Synergetics reference grounds the tetrahedron-inside-cube design motif used in the stability page and the later tensegrity/vector motifs.</p>
 
-<div id="refs" class="references csl-bib-body hanging-indent"
-role="list">
+<div id="refs" class="references csl-bib-body hanging-indent" role="list">
 <div id="ref-fuller1975synergetics" class="csl-entry" role="listitem">
-Fuller, R. Buckminster. 1975. <em>Synergetics: Explorations in the
-Geometry of Thinking</em>. Macmillan.
+Fuller, R. Buckminster. 1975. <em>Synergetics: Explorations in the Geometry of Thinking</em>. Macmillan.
 </div>
 </div>
 </main>

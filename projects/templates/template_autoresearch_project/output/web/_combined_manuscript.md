@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-0-start-->
+<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-0-start-->
 ```
 
 ```{=latex}
@@ -10,19 +10,16 @@
 \scriptsize
 ```
 
-```{=latex}
-\section*{BEGINNING OF TRANSMISSION}\label{beginning-of-transmission}
-```
+# BEGINNING OF TRANSMISSION {#beginning-of-transmission .unnumbered .unlisted}
 
 **State:** unpublished / pending pairing
 
 **Pairing:** pending — unresolved:
-- ✗ GitHub release URL: `pending`
-- ✗ PDF SHA-256: `pending`
 
-```{=latex}
-\subsubsection*{Release metadata}
-```
+- GitHub release URL: `pending`
+- PDF SHA-256: `pending`
+
+### Release metadata {.unnumbered .unlisted}
 
 | Field | Value |
 | --- | --- |
@@ -34,9 +31,7 @@
 | SHA-256 | pending |
 | SHA-512 | pending |
 
-```{=latex}
-\subsubsection*{How to verify}
-```
+### How to verify {.unnumbered .unlisted}
 
 - Scan **Integrity** QR and compare the embedded SHA-256 prefix to the table above.
 - Scan **Zenodo** / **GitHub** QR codes and confirm they resolve to this release pairing.
@@ -59,7 +54,7 @@ Structured manifest: `../data/transmission_manifest.json`
 <!-- BEGINNING OF TRANSMISSION -->
 
 ```{=html}
-<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-0-end-->
+<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-0-end-->
 ```
 
 
@@ -69,7 +64,7 @@ Structured manifest: `../data/transmission_manifest.json`
 
 
 ```{=html}
-<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-1-start-->
+<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-1-start-->
 ```
 
 # Abstract {#sec:abstract}
@@ -101,7 +96,7 @@ readiness status is `passed`, with review gates deferred to a
 human rather than self-approved by the generated run.
 
 ```{=html}
-<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-1-end-->
+<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-1-end-->
 ```
 
 
@@ -111,7 +106,7 @@ human rather than self-approved by the generated run.
 
 
 ```{=html}
-<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-2-start-->
+<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-2-start-->
 ```
 
 # Introduction {#sec:introduction}
@@ -350,7 +345,7 @@ artifact integrity: checksums, inventories, review gates, and explicit
 non-claims, not production deployment certification.
 
 ```{=html}
-<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-2-end-->
+<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-2-end-->
 ```
 
 
@@ -360,7 +355,7 @@ non-claims, not production deployment certification.
 
 
 ```{=html}
-<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-3-start-->
+<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-3-start-->
 ```
 
 # Methodology {#sec:methodology}
@@ -640,7 +635,7 @@ maintained manually.
 \endgroup
 
 ```{=html}
-<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-3-end-->
+<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-3-end-->
 ```
 
 
@@ -650,7 +645,7 @@ maintained manually.
 
 
 ```{=html}
-<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-4-start-->
+<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-4-start-->
 ```
 
 # Results {#sec:results}
@@ -1255,7 +1250,7 @@ recorded as deferred for human review rather than as self-approval.
 : Variable provenance summary from `output/data/manuscript_variable_provenance.json`. {#tbl:variable-provenance}
 
 ```{=html}
-<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-4-end-->
+<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-4-end-->
 ```
 
 
@@ -1265,7 +1260,7 @@ recorded as deferred for human review rather than as self-approval.
 
 
 ```{=html}
-<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-5-start-->
+<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-5-start-->
 ```
 
 # Conclusion {#sec:conclusion}
@@ -1310,7 +1305,7 @@ part of scientific automation that should not be optional: inspectable
 provenance, explicit limits, and human-governed publication judgment.
 
 ```{=html}
-<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-5-end-->
+<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-5-end-->
 ```
 
 
@@ -1320,7 +1315,7 @@ provenance, explicit limits, and human-governed publication judgment.
 
 
 ```{=html}
-<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-6-start-->
+<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-6-start-->
 ```
 
 # References
@@ -1328,7 +1323,7 @@ provenance, explicit limits, and human-governed publication judgment.
 References are managed in `references.bib`.
 
 ```{=html}
-<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-6-end-->
+<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-6-end-->
 ```
 
 
@@ -1338,7 +1333,7 @@ References are managed in `references.bib`.
 
 
 ```{=html}
-<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-7-start-->
+<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-7-start-->
 ```
 
 ```{=latex}
@@ -1351,9 +1346,7 @@ References are managed in `references.bib`.
 \scriptsize
 ```
 
-```{=latex}
-\section*{END OF TRANSMISSION}\label{end-of-transmission}
-```
+# END OF TRANSMISSION {#end-of-transmission .unnumbered .unlisted}
 
 **Release:** v0.4.0 · DOI `10.5281/zenodo.20417016` · SHA-256 `pending…` · pairing pending
 
@@ -1369,5 +1362,5 @@ References are managed in `references.bib`.
 <!-- END OF TRANSMISSION -->
 
 ```{=html}
-<!--template-web-source-add402df938c9a108a52e78ea89bddc6353bc9ee56881d516c631ba38bfe14e7-7-end-->
+<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-7-end-->
 ```

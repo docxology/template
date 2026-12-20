@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-0-start-->
+<!--template-web-source-aa59ff69c0dbe5c546398ea326a18e53685e6825cff943ad06bc29955fd53f01-0-start-->
 ```
 
 # Abstract {#sec:abstract}
@@ -71,7 +71,7 @@ types, category theory, Active Inference, multiagent systems, affine types,
 illegal state unrepresentable.
 
 ```{=html}
-<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-0-end-->
+<!--template-web-source-aa59ff69c0dbe5c546398ea326a18e53685e6825cff943ad06bc29955fd53f01-0-end-->
 ```
 
 
@@ -81,7 +81,7 @@ illegal state unrepresentable.
 
 
 ```{=html}
-<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-1-start-->
+<!--template-web-source-aa59ff69c0dbe5c546398ea326a18e53685e6825cff943ad06bc29955fd53f01-1-start-->
 ```
 
 # Introduction {#sec:introduction}
@@ -176,7 +176,7 @@ solves in full; the comparison is drawn explicitly, not left implicit, in
 @sec:results-discussion.
 
 ```{=html}
-<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-1-end-->
+<!--template-web-source-aa59ff69c0dbe5c546398ea326a18e53685e6825cff943ad06bc29955fd53f01-1-end-->
 ```
 
 
@@ -186,7 +186,7 @@ solves in full; the comparison is drawn explicitly, not left implicit, in
 
 
 ```{=html}
-<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-2-start-->
+<!--template-web-source-aa59ff69c0dbe5c546398ea326a18e53685e6825cff943ad06bc29955fd53f01-2-start-->
 ```
 
 # Type Architecture {#sec:type-architecture}
@@ -302,7 +302,7 @@ neither ever crashes or silently advances the phase
 
 
 ::: {.theorem-box .definition}
-**Definition 1** (Affine-discipline resource handle). An \emph{affine-discipline handle} is an object that (i) is immutable after construction
+**Definition 1** (Affine-discipline resource handle). An *affine-discipline handle* is an object that (i) is immutable after construction
 (`frozen=True`, `__slots__`-restricted, no public mutator), (ii) carries a private
 consumed flag set exactly once by its first consuming call, and (iii) raises a dedicated exception
 on every subsequent consuming call rather than silently re-executing or returning stale state.
@@ -434,7 +434,7 @@ exemption, because the template makes neither claim anywhere to
 begin with.
 
 ```{=html}
-<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-2-end-->
+<!--template-web-source-aa59ff69c0dbe5c546398ea326a18e53685e6825cff943ad06bc29955fd53f01-2-end-->
 ```
 
 
@@ -444,7 +444,7 @@ begin with.
 
 
 ```{=html}
-<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-3-start-->
+<!--template-web-source-aa59ff69c0dbe5c546398ea326a18e53685e6825cff943ad06bc29955fd53f01-3-start-->
 ```
 
 # Storage as a Functor {#sec:storage-functor}
@@ -454,8 +454,8 @@ begin with.
 
 
 ::: {.theorem-box .definition}
-**Definition 4** (Schema-as-category design lens). A \emph{schema category} has one object per table and one morphism per foreign key. A
-\emph{schema-conforming instance} is a functor from the schema category into $\mathbf{Set}$,
+**Definition 4** (Schema-as-category design lens). A *schema category* has one object per table and one morphism per foreign key. A
+*schema-conforming instance* is a functor from the schema category into $\mathbf{Set}$,
 sending each table object to the set of its rows and each foreign-key morphism to the corresponding
 function between row-sets. This template uses the term as a design lens (below), not as a
 mechanically checked property.
@@ -521,7 +521,7 @@ unreachable through the first agent’s public API, not merely unreached in
 the tests that happen to exist.
 
 ```{=html}
-<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-3-end-->
+<!--template-web-source-aa59ff69c0dbe5c546398ea326a18e53685e6825cff943ad06bc29955fd53f01-3-end-->
 ```
 
 
@@ -531,7 +531,7 @@ the tests that happen to exist.
 
 
 ```{=html}
-<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-4-start-->
+<!--template-web-source-aa59ff69c0dbe5c546398ea326a18e53685e6825cff943ad06bc29955fd53f01-4-start-->
 ```
 
 # The Active Inference Framing of the Decision Loop {#sec:active-inference}
@@ -548,28 +548,28 @@ everywhere else in this manuscript that uses it:
 **Definition 5** (Expected free energy of a candidate action). For a scalar Gaussian belief $Q(o \mid \text{action}) = \mathcal{N}(\mu_q, \sigma_q^2)$ about the
 outcome a candidate action would produce, and a fixed Gaussian preference $P(o) = \mathcal{N}(\mu_p,
 \sigma_p^2)$, subject to $\sigma_q^2 > 0$ and $\sigma_p^2 > 0$ (enforced at construction by
-`BeliefState.__post_init__`, ISC-81), the \emph{expected free energy} of the action is
-the sum of a KL-divergence risk term and a differential-entropy ambiguity term over $Q$, given in
-\cref{eq:expected-free-energy}. `Agent.decide` selects the candidate action minimizing this
-quantity.
+`BeliefState.__post_init__`, ISC-81), the expected free energy of the action is
+the sum of a KL-divergence risk term and a differential-entropy ambiguity term over $Q$.
 :::
 
 
+
+`Agent.decide` selects the action with the smallest value of the following sum.
 
 $$
 G(\text{action}) = \mathrm{KL}\!\left[Q(o \mid \text{action}) \,\|\, P(o)\right] + \mathrm{H}\!\left[Q(o \mid \text{action})\right]
 $$ {#eq:expected-free-energy}
 
-Both terms of @eq:expected-free-energy are ordinary, exactly-computable
-closed forms — the univariate Gaussian KL-divergence and the univariate
-Gaussian differential entropy — and `tests/agent/test_agent_free_energy.py`
-checks the implementation against a hand-derived numeric expectation
-(ISC-29), not merely a “runs without error” smoke assertion.
+The first term measures risk and the second measures ambiguity.
+
+Both terms in [@eq:expected-free-energy] have closed forms for a univariate Gaussian.
+`tests/agent/test_agent_free_energy.py` checks the sum against a hand-derived
+numeric expectation (ISC-29).
 
 A third adversarial pass (FirstPrinciples and an independent security
 review, converging on the same finding without coordinating) caught a real
-gap here: `BeliefState.variance` — the divisor in @eq:expected-free-energy’s
-KL term and the argument to $\log$ in its entropy term — carried no
+gap in [@eq:expected-free-energy]. `BeliefState.variance` — the divisor in the
+KL term and the argument to $\log$ in the entropy term — carried no
 validation, so
 `BeliefState(mean=0.0, variance=0.0)` constructed silently and only failed
 three calls later with an undocumented `ZeroDivisionError`. `BeliefState`
@@ -638,7 +638,7 @@ environment, with no shared internal state” framing honest at the code
 level, not just at the level of the manuscript’s prose.
 
 ```{=html}
-<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-4-end-->
+<!--template-web-source-aa59ff69c0dbe5c546398ea326a18e53685e6825cff943ad06bc29955fd53f01-4-end-->
 ```
 
 
@@ -648,7 +648,7 @@ level, not just at the level of the manuscript’s prose.
 
 
 ```{=html}
-<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-5-start-->
+<!--template-web-source-aa59ff69c0dbe5c546398ea326a18e53685e6825cff943ad06bc29955fd53f01-5-start-->
 ```
 
 # Results and Discussion {#sec:results-discussion}
@@ -781,12 +781,16 @@ per-agent preferences drawn from a seeded `random.Random`, plus seeded
 Gaussian sensing noise — see @sec:type-architecture’s module layout) and
 `colony/stats.py`'s closed-form `wilson_score_interval`:
 
-\begin{hypothesis}[Calibrated-configuration convergence floor]
-The true colony convergence rate, at the calibrated baseline configuration (8 heterogeneous agents,
-2 locations, 30 ticks, sensing-noise \(\sigma=0.5\), decay \(=0.46\)), is at most \(0.8\). Rejected at
-\(\alpha=0.05\) iff the real Wilson 95\% lower confidence bound over \(N=150\) real, independently
-seeded trials exceeds \(0.8\).
-\end{hypothesis}
+
+
+::: {.theorem-box .hypothesis}
+**Hypothesis 6** (Calibrated-configuration convergence floor). The true colony convergence rate, at the calibrated baseline configuration (8 heterogeneous agents,
+2 locations, 30 ticks, sensing-noise $\sigma=0.5$, decay $=0.46$), is at most $0.8$. Rejected at
+$\alpha=0.05$ iff the real Wilson 95\% lower confidence bound over $N=150$ real, independently
+seeded trials exceeds $0.8$.
+:::
+
+
 
 The actual run settles this hypothesis: **140/150 trials converged (rate $=0.9333$), Wilson
 95% CI $=(0.8816,\ 0.9634)$** — the lower bound clears $0.8$ by a wide
@@ -840,15 +844,19 @@ and noise are already this severe?** A dedicated ablation (Experiment I,
 (`decay=0.97`, `sensing_noise_std=4.0`, identical `n=50`/`seed_base=0` as
 the positive control above), asking a narrower, precisely-stated question:
 
-\begin{hypothesis}[Pheromone contribution under severe decay and noise]
-The real mechanism with pheromone deposit disabled (\texttt{deposit\_amount=0.0}) at the extreme
-positive-control configuration (\(\text{decay}=0.97\), \(\sigma_{\text{sense}}=4.0\), \(n=50\),
-\(\texttt{seed\_base}=0\)) converges no differently than the existing full-mechanism
-(\texttt{deposit\_amount=1.0}) positive control at the identical configuration. Falsified by a
-two-sided Fisher's exact test on the pairwise comparison reaching significance at \(\alpha=0.05\),
+
+
+::: {.theorem-box .hypothesis}
+**Hypothesis 7** (Pheromone contribution under severe decay and noise). The real mechanism with pheromone deposit disabled (`deposit_amount=0.0`) at the extreme
+positive-control configuration ($\text{decay}=0.97$, $\sigma_{\text{sense}}=4.0$, $n=50$,
+$\texttt{seed\_base}=0$) converges no differently than the existing full-mechanism
+(`deposit_amount=1.0`) positive control at the identical configuration. Falsified by a
+two-sided Fisher's exact test on the pairwise comparison reaching significance at $\alpha=0.05$,
 together with the full mechanism’s Wilson lower bound exceeding the zero-deposit condition’s Wilson
 upper bound.
-\end{hypothesis}
+:::
+
+
 
 **Real result:**
 
@@ -943,13 +951,17 @@ approximate).
 
 ### Experiment A — does convergence rate vary monotonically with decay?
 
-\begin{hypothesis}[Monotonic decay sensitivity]
-The colony's convergence rate is a monotonically non-decreasing function of \texttt{decay} over
-\(\{0.10, 0.30, 0.46, 0.60, 0.80, 1.00\}\), holding every other parameter at the calibrated baseline
-(8 agents, 2 locations, 30 ticks, \(\sigma_{\text{sense}}=0.5\), preference range \((8, 12)\)).
+
+
+::: {.theorem-box .hypothesis}
+**Hypothesis 8** (Monotonic decay sensitivity). The colony's convergence rate is a monotonically non-decreasing function of `decay` over
+$\{0.10, 0.30, 0.46, 0.60, 0.80, 1.00\}$, holding every other parameter at the calibrated baseline
+(8 agents, 2 locations, 30 ticks, $\sigma_{\text{sense}}=0.5$, preference range $(8, 12)$).
 Falsified by any pair of decay values where a larger decay scores a lower convergence rate than a
 smaller one.
-\end{hypothesis}
+:::
+
+
 
 **Real result** (`n=60` independently-seeded trials per value,
 `seed_base=0`):
@@ -1039,12 +1051,16 @@ isolated by a dedicated ablation (e.g. artificially capping sensed
 concentration) — that was named as a distinct future experiment. It has now
 been built.
 
-\begin{hypothesis}[Sensed-concentration cap recovers low-decay convergence]
-Capping sensed concentration does not improve convergence at low decay (\(\text{decay}=0.10\),
-\(\text{decay}=0.30\)) relative to the uncapped baseline (\(0/60\) at both). Falsified by the capped
+
+
+::: {.theorem-box .hypothesis}
+**Hypothesis 9** (Sensed-concentration cap recovers low-decay convergence). Capping sensed concentration does not improve convergence at low decay ($\text{decay}=0.10$,
+$\text{decay}=0.30$) relative to the uncapped baseline ($0/60$ at both). Falsified by the capped
 condition’s Wilson lower bound clearing the uncapped condition’s Wilson upper bound at both decay
 values.
-\end{hypothesis}
+:::
+
+
 
 `ColonyTrialConfig` gained a new, opt-in
 `sensed_concentration_cap: float | None = None` field (`None` is fully
@@ -1128,12 +1144,16 @@ effect holds essentially unchanged for any cap in $[12.5, 14.0]$ and fades
 out entirely by cap $=20.0$ … not gated, not quoted as a result"). This
 round promotes that probe into a real, pre-registered, gated sweep.
 
-\begin{hypothesis}[Sensed-concentration-cap dose-response at low decay]
-Convergence rate at \(\text{decay}=0.10\) does not vary as \texttt{sensed\_concentration\_cap}
-increases from near the preference-range ceiling (\(12.5\)) toward a value that never binds within
-the tick horizon (\(20.0\)). Falsified by any non-monotonic reversal in the ordered sweep, or by no
+
+
+::: {.theorem-box .hypothesis}
+**Hypothesis 10** (Sensed-concentration-cap dose-response at low decay). Convergence rate at $\text{decay}=0.10$ does not vary as `sensed_concentration_cap`
+increases from near the preference-range ceiling ($12.5$) toward a value that never binds within
+the tick horizon ($20.0$). Falsified by any non-monotonic reversal in the ordered sweep, or by no
 measurable variation at all.
-\end{hypothesis}
+:::
+
+
 
 `colony/sweep.py`'s `run_parameter_sweep` is generic over any
 `ColonyTrialConfig` field except `seed` — confirmed directly rather than
@@ -1199,15 +1219,19 @@ two prior audit rounds undetected.
 
 ### Experiment B — does the real mechanism beat a random-choice baseline?
 
-\begin{hypothesis}[Mechanism beats random-choice baseline]
-The real stigmergic mechanism’s convergence rate is no higher than a colony of agents that ignore the
+
+
+::: {.theorem-box .hypothesis}
+**Hypothesis 11** (Mechanism beats random-choice baseline). The real stigmergic mechanism’s convergence rate is no higher than a colony of agents that ignore the
 pheromone field entirely and each pick a location uniformly at random every tick
-(\texttt{colony/nullmodel.py}'s \texttt{run\_null\_model\_trial} — no \texttt{Agent}, no
-\texttt{BeliefState}, no free-energy computation, no pheromone field: literally
-\texttt{random.Random(seed).choice(locations)} per agent per tick, proven structurally isolated from
+(`colony/nullmodel.py`'s `run_null_model_trial` — no `Agent`, no
+`BeliefState`, no free-energy computation, no pheromone field: literally
+`random.Random(seed).choice(locations)` per agent per tick, proven structurally isolated from
 the rest of the colony machinery by a source-text grep test). Falsified by the real mechanism’s
 Wilson lower bound failing to exceed the null model’s Wilson upper bound.
-\end{hypothesis}
+:::
+
+
 
 **Real result** ($N=150$ trials each, identical seed sequence
 `seed_base=0`, calibrated baseline configuration, `decay=0.46`):
@@ -1251,12 +1275,16 @@ assumed: `ColonyTrialConfig.__post_init__` validates `decay`,
 `deposit_amount` — `0.0` is a legal, unvalidated configuration and
 constructs without error.)
 
-\begin{hypothesis}[Zero-deposit ablation closes the stigmergy-attribution confound]
-The real mechanism with pheromone deposit disabled (\texttt{deposit\_amount=0.0} — the identical real
-\texttt{Agent}/\texttt{BeliefState}/free-energy decision loop as the full mechanism above, same seed
+
+
+::: {.theorem-box .hypothesis}
+**Hypothesis 12** (Zero-deposit ablation closes the stigmergy-attribution confound). The real mechanism with pheromone deposit disabled (`deposit_amount=0.0` — the identical real
+`Agent`/`BeliefState`/free-energy decision loop as the full mechanism above, same seed
 sequence, same everything else) converges no better than the null model. Falsified by this
 zero-deposit condition’s Wilson lower bound exceeding the null model’s Wilson upper bound.
-\end{hypothesis}
+:::
+
+
 
 **Real result** ($N=150$ trials, identical seed sequence `seed_base=0`,
 identical calibrated baseline configuration except `deposit_amount=0.0`):
@@ -1304,12 +1332,16 @@ in `test_colony_experiments_extended.py`.
 
 ### Experiment C — does convergence rate decrease monotonically with heterogeneity magnitude?
 
-\begin{hypothesis}[Monotonic heterogeneity sensitivity]
-Convergence rate is a monotonically non-increasing function of the width of
-\texttt{preference\_mean\_range} over four conditions — tight \((9, 11)\), medium \((8, 12)\) (the
-calibrated baseline), wide \((5, 15)\), very-wide \((2, 18)\) — holding every other parameter fixed.
+
+
+::: {.theorem-box .hypothesis}
+**Hypothesis 13** (Monotonic heterogeneity sensitivity). Convergence rate is a monotonically non-increasing function of the width of
+`preference_mean_range` over four conditions — tight $(9, 11)$, medium $(8, 12)$ (the
+calibrated baseline), wide $(5, 15)$, very-wide $(2, 18)$ — holding every other parameter fixed.
 Falsified by any pair where a wider range scores a higher rate than a narrower one.
-\end{hypothesis}
+:::
+
+
 
 **Real result** (`n=60` per condition, `seed_base=0`):
 
@@ -1364,13 +1396,17 @@ identical seed base, following the same “identical seed block” apples-to-
 apples principle Experiment B’s own zero-deposit ablation uses, rather than
 reusing a single null-model figure across different seed blocks.
 
-\begin{hypothesis}[Mechanism advantage over chance at the heterogeneity sweep's extreme]
-The real mechanism's convergence rate at the \texttt{very-wide} $(2, 18)$ heterogeneity
+
+
+::: {.theorem-box .hypothesis}
+**Hypothesis 14** (Mechanism advantage over chance at the heterogeneity sweep's extreme). The real mechanism's convergence rate at the `very-wide` $(2, 18)$ heterogeneity
 condition is no higher than the null-random-choice model’s rate at the identical
-\texttt{num\_agents}/\texttt{locations}/\texttt{num\_ticks} and the same seed block. Falsified (at a
-given seed base) by \texttt{very-wide}'s Wilson lower bound exceeding the null model's Wilson upper
+`num_agents`/`locations`/`num_ticks` and the same seed block. Falsified (at a
+given seed base) by `very-wide`'s Wilson lower bound exceeding the null model's Wilson upper
 bound AND a two-sided Fisher's exact test on the two counts reaching $p < 0.05$ at that seed base.
-\end{hypothesis}
+:::
+
+
 
 **Real result** (`n=60` for `very-wide`, `N=150` for the null model, each
 seed base’s null-model run freshly computed at that seed base):
@@ -1532,7 +1568,7 @@ the Python code in `src/`.
 
 
 ::: {.theorem-box .theorem}
-**Theorem 6** (Mechanically verified protocol invariants). Three claims about the handshake protocol's \emph{design} (not this template's Python
+**Theorem 15** (Mechanically verified protocol invariants). Three claims about the handshake protocol's *design* (not this template's Python
 implementation, per the scoping note above) are machine-checked, zero-`sorry`, zero-extra-axiom
 results, re-verified end to end by `scripts/check_formal_specs.sh`: (i)
 `step_to_closed_cases` (Lean 4) — every transition into the `closed` phase originates
@@ -1540,7 +1576,7 @@ from `idle`, `established`, or `handshaking`, never any other phase; (ii)
 `cannot_reuse_consumed_token` (Lean 4) — a second, un-reassigned `use` call on a
 consumed session token has an unsatisfiable precondition; (iii) `NoFalseEstablishment` (TLA+,
 `AntProtocolFaulty.tla`) — a peer is never `established` without the other peer having
-genuinely \emph{sent} the corresponding real message at some point (\emph{send-provenance}), checked
+genuinely *sent* the corresponding real message at some point (*send-provenance*), checked
 over 494 generated / 92 distinct states under arbitrary drop/corrupt/duplicate fault interleaving, and
 independently proven non-vacuous by a permanent negative control (below) rather than merely asserted.
 :::
@@ -1600,7 +1636,7 @@ one-step non-existence claim its name promised. Re-verified directly:
 A second cross-vendor audit pass caught one more instance of the exact
 vacuity class `no_direct_idle_to_established` had already been introduced
 to fix: the theorem `closed_only_via_known_paths` concluded a three-way
-`Reaches idle established ∨ Reaches idle idle ∨ Reaches idle handshaking`
+`Reaches idle established` $\lor$ `Reaches idle idle` $\lor$ `Reaches idle handshaking`
 disjunction, and `Reaches idle idle` is unconditionally provable via
 `Reaches.refl` regardless of which run was passed in — so the whole
 disjunction was satisfiable by a fixed proof term that never inspected its
@@ -1704,7 +1740,7 @@ not, and neither is gated by a cross-seed-base regression test the way the
 heterogeneity ordering is).
 
 ```{=html}
-<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-5-end-->
+<!--template-web-source-aa59ff69c0dbe5c546398ea326a18e53685e6825cff943ad06bc29955fd53f01-5-end-->
 ```
 
 
@@ -1714,7 +1750,7 @@ heterogeneity ordering is).
 
 
 ```{=html}
-<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-6-start-->
+<!--template-web-source-aa59ff69c0dbe5c546398ea326a18e53685e6825cff943ad06bc29955fd53f01-6-start-->
 ```
 
 # References {#sec:references}
@@ -1729,5 +1765,5 @@ uv run python -m infrastructure.reference.citation.cli validate \
 ```
 
 ```{=html}
-<!--template-web-source-3ab10e5765ab99dec24365ea2b9e4b6e0bfdfcbc7d28daf506557fbff7e14316-6-end-->
+<!--template-web-source-aa59ff69c0dbe5c546398ea326a18e53685e6825cff943ad06bc29955fd53f01-6-end-->
 ```

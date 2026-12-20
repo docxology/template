@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Notebook-to-Tested-Source Extraction for Computational Research" />
-  <title>Exploratory Data Analysis: A Reproducible Notebook
-Template</title>
+  <title>Exploratory Data Analysis: A Reproducible Notebook Template</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,19 +844,10 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="6" id="sec:experimental_setup"><span
-class="header-section-number">6</span> Experimental Setup</h1>
-<p>This section details the dataset, schema, and software environment
-used to produce the results. The exemplar deliberately avoids manuscript
-token injection: concrete numbers are reproduced by running the analysis
-script, and the figures are regenerated from tested code, so nothing
-here can silently drift from a hardcoded value.</p>
-<h2 data-number="6.1" id="dataset"><span
-class="header-section-number">6.1</span> Dataset</h2>
-<p>The analysis uses a shipped, deterministic CSV fixture
-(<code>data/measurements.csv</code>): a static, committed file with
-fixed content. It contains 120 subject records with the following
-columns:</p>
+<h1 data-number="6" id="sec:experimental_setup"><span class="header-section-number">6</span> Experimental Setup</h1>
+<p>This section details the dataset, schema, and software environment used to produce the results. The exemplar deliberately avoids manuscript token injection: concrete numbers are reproduced by running the analysis script, and the figures are regenerated from tested code, so nothing here can silently drift from a hardcoded value.</p>
+<h2 data-number="6.1" id="dataset"><span class="header-section-number">6.1</span> Dataset</h2>
+<p>The analysis uses a shipped, deterministic CSV fixture (<code>data/measurements.csv</code>): a static, committed file with fixed content. It contains 120 subject records with the following columns:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <thead>
 <tr>
@@ -855,8 +864,7 @@ columns:</p>
 </tr>
 <tr>
 <td><code>group</code></td>
-<td>categorical group (<code>alpha</code>, <code>beta</code>,
-<code>gamma</code>)</td>
+<td>categorical group (<code>alpha</code>, <code>beta</code>, <code>gamma</code>)</td>
 <td>string</td>
 </tr>
 <tr>
@@ -876,53 +884,28 @@ columns:</p>
 </tr>
 </tbody>
 </table></div>
-<p>These roles are declared once in
-<code>src/template_eda_notebook/eda/dataset.py::DatasetSchema</code>,
-which the statistics, correlation, and figure functions consult. The
-generating process makes weight depend positively on height (a strong
-correlation) while resting heart rate is only weakly related, and a few
-numeric cells are left blank to exercise the missing-data path.</p>
-<h2 data-number="6.2" id="analysis-conditions"><span
-class="header-section-number">6.2</span> Analysis conditions</h2>
-<p>The experiment overlay (<code>experiment_plan.yaml</code>) declares
-three conditions:</p>
+<p>These roles are declared once in <code>src/template_eda_notebook/eda/dataset.py::DatasetSchema</code>, which the statistics, correlation, and figure functions consult. The generating process makes weight depend positively on height (a strong correlation) while resting heart rate is only weakly related, and a few numeric cells are left blank to exercise the missing-data path.</p>
+<h2 data-number="6.2" id="analysis-conditions"><span class="header-section-number">6.2</span> Analysis conditions</h2>
+<p>The experiment overlay (<code>experiment_plan.yaml</code>) declares three conditions:</p>
 <ul>
-<li><strong>raw_dataset</strong> (reference) — as loaded, with missing
-cells as <code>NaN</code>.</li>
-<li><strong>cleaned_dataset</strong> (proposed) — rows with any missing
-numeric feature dropped via <code>clean_dataset()</code>, which reports
-the count removed.</li>
-<li><strong>normalized_dataset</strong> (variant) — the cleaned dataset
-with numeric columns z-score standardized by
-<code>normalize_numeric()</code> for cross-feature comparison.</li>
+<li><strong>raw_dataset</strong> (reference) — as loaded, with missing cells as <code>NaN</code>.</li>
+<li><strong>cleaned_dataset</strong> (proposed) — rows with any missing numeric feature dropped via <code>clean_dataset()</code>, which reports the count removed.</li>
+<li><strong>normalized_dataset</strong> (variant) — the cleaned dataset with numeric columns z-score standardized by <code>normalize_numeric()</code> for cross-feature comparison.</li>
 </ul>
-<p>The primary descriptive lens is the pairwise Pearson correlation
-among the numeric features.</p>
-<h2 data-number="6.3" id="computational-environment"><span
-class="header-section-number">6.3</span> Computational environment</h2>
+<p>The primary descriptive lens is the pairwise Pearson correlation among the numeric features.</p>
+<h2 data-number="6.3" id="computational-environment"><span class="header-section-number">6.3</span> Computational environment</h2>
 <ul>
-<li><strong>Language</strong>: Python (see root
-<code>pyproject.toml</code> for the supported range).</li>
-<li><strong>Core dependencies</strong>: <code>numpy</code>,
-<code>pandas</code>, <code>matplotlib</code> (declared in
-<code>domain_profile.yaml::required_packages</code>).</li>
-<li><strong>Headless plotting</strong>: the analysis script sets
-<code>MPLBACKEND=Agg</code> before importing matplotlib.</li>
+<li><strong>Language</strong>: Python (see root <code>pyproject.toml</code> for the supported range).</li>
+<li><strong>Core dependencies</strong>: <code>numpy</code>, <code>pandas</code>, <code>matplotlib</code> (declared in <code>domain_profile.yaml::required_packages</code>).</li>
+<li><strong>Headless plotting</strong>: the analysis script sets <code>MPLBACKEND=Agg</code> before importing matplotlib.</li>
 </ul>
-<h2 data-number="6.4" id="pipeline-ordering"><span
-class="header-section-number">6.4</span> Pipeline ordering</h2>
+<h2 data-number="6.4" id="pipeline-ordering"><span class="header-section-number">6.4</span> Pipeline ordering</h2>
 <p>The typical analysis order is:</p>
 <ol type="1">
-<li><code>scripts/eda_analysis.py</code> — loads and cleans the dataset,
-then writes <code>output/figures/*.png</code> and
-<code>output/data/summary_statistics.csv</code>, printing each output
-path for manifest collection.</li>
-<li>PDF rendering reads <code>manuscript/*.md</code> and
-<code>config.yaml</code> so figure paths and prose match the analysis
-that just completed.</li>
+<li><code>scripts/eda_analysis.py</code> — loads and cleans the dataset, then writes <code>output/figures/*.png</code> and <code>output/data/summary_statistics.csv</code>, printing each output path for manifest collection.</li>
+<li>PDF rendering reads <code>manuscript/*.md</code> and <code>config.yaml</code> so figure paths and prose match the analysis that just completed.</li>
 </ol>
-<h2 data-number="6.5" id="relation-to-figures"><span
-class="header-section-number">6.5</span> Relation to figures</h2>
+<h2 data-number="6.5" id="relation-to-figures"><span class="header-section-number">6.5</span> Relation to figures</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 33%" />
@@ -932,8 +915,7 @@ class="header-section-number">6.5</span> Relation to figures</h2>
 <thead>
 <tr>
 <th>Figure (sec. <a href="manuscript__03_results.html#sec:results">4</a>)</th>
-<th>Figure-data preparer
-(<code>src/template_eda_notebook/eda/figures.py</code>)</th>
+<th>Figure-data preparer (<code>src/template_eda_notebook/eda/figures.py</code>)</th>
 <th>Primary inputs</th>
 </tr>
 </thead>
@@ -955,8 +937,7 @@ class="header-section-number">6.5</span> Relation to figures</h2>
 </tr>
 </tbody>
 </table></div>
-<p>This table is descriptive documentation only; it is not executed as
-code during the build.</p>
+<p>This table is descriptive documentation only; it is not executed as code during the build.</p>
 </main>
 </body>
 </html>

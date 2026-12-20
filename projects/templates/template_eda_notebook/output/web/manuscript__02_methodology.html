@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Notebook-to-Tested-Source Extraction for Computational Research" />
-  <title>Exploratory Data Analysis: A Reproducible Notebook
-Template</title>
+  <title>Exploratory Data Analysis: A Reproducible Notebook Template</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,116 +844,28 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="3" id="sec:methodology"><span
-class="header-section-number">3</span> Methodology</h1>
-<p>This section maps each step of the exploratory analysis to the tested
-function that implements it. Every function lives in
-<code>src/template_eda_notebook/eda/</code>, takes a
-<code>pandas.DataFrame</code> in, and returns data out — no plotting, no
-file I/O — so the notebook, the analysis script, and this manuscript all
-reach the same code.</p>
-<h2 data-number="3.1" id="dataset-loading-and-schema"><span
-class="header-section-number">3.1</span> Dataset loading and schema</h2>
-<p><code>src/template_eda_notebook/eda/dataset.py::load_dataset()</code>
-reads the shipped CSV and coerces the numeric columns with
-<code>pandas.to_numeric(errors="coerce")</code>. Coercion is deliberate:
-a blank or non-numeric cell becomes <code>NaN</code> rather than raising
-or being silently dropped, so missingness is <em>surfaced</em> and
-handled in an explicit later step. The column roles are declared once in
-a frozen <code>DatasetSchema</code> (an identifier column, a categorical
-group column, and three numeric features), which downstream functions
-consult instead of re-sniffing dtypes.</p>
-<h2 data-number="3.2" id="cleaning-explicit-reported-row-removal"><span
-class="header-section-number">3.2</span> Cleaning: explicit, reported
-row removal</h2>
-<p><code>src/template_eda_notebook/eda/cleaning.py::clean_dataset()</code>
-drops any row missing a numeric feature and returns a
-<code>CleaningReport</code> recording how many rows entered, how many
-remained, and how many were dropped. This exemplar makes a deliberate
-choice — listwise deletion with a visible count — rather than
-imputation, because a first EDA pass should <em>see</em> the
-missingness, not paper over it. A separate
-<code>normalize_numeric()</code> z-score standardizes the numeric
-columns (mean 0, sample standard deviation 1), with a guard that maps a
-constant or single-row column to zeros instead of producing
-<code>inf</code>/<code>NaN</code>.</p>
-<h2 data-number="3.3" id="descriptive-statistics"><span
-class="header-section-number">3.3</span> Descriptive statistics</h2>
-<p><code>src/template_eda_notebook/eda/statistics.py::summary_statistics()</code>
-returns one <code>ColumnSummary</code> per numeric column — count of
-non-missing observations, mean, sample standard deviation, minimum,
-median, and maximum — computed with real pandas aggregation.
-<code>group_means()</code> returns the mean of each numeric feature
-grouped by the categorical column, sorted by group name for
-deterministic output.</p>
-<h2 data-number="3.4" id="correlation-structure"><span
-class="header-section-number">3.4</span> Correlation structure</h2>
-<p><code>src/template_eda_notebook/eda/correlation.py::correlation_matrix()</code>
-returns the Pearson correlation matrix of the numeric columns <span
-class="citation" data-cites="tukey1977eda">(<a href="index.html#ref-tukey1977eda"
-role="doc-biblioref">Tukey 1977</a>)</span>. The companion
-<code>strongest_pairs(matrix, top_n)</code> ranks the distinct
-off-diagonal feature pairs by absolute correlation while preserving sign
-— usually the single most useful artifact of a first pass, because it
-points directly at the relationships worth investigating. Each unordered
-pair appears exactly once.</p>
-<h2 data-number="3.5" id="figure-data-preparers"><span
-class="header-section-number">3.5</span> Figure-data preparers</h2>
-<p>Plotting is kept out of the library entirely.
-<code>src/template_eda_notebook/eda/figures.py</code> returns
-<em>plot-ready data structures</em> — bin counts and edges for a
-histogram, a square value grid plus labels for a correlation heatmap,
-and sorted category counts for a bar chart — as frozen dataclasses of
-plain numbers. The thin analysis script
-(<code>scripts/eda_analysis.py</code>) and notebook cells consume these
-structures and call matplotlib. This keeps the library importable on a
-headless machine and makes every preparer testable without a display
-backend.</p>
-<h2 data-number="3.6" id="zero-mock-testing-methodology"><span
-class="header-section-number">3.6</span> Zero-mock testing
-methodology</h2>
-<p>The project is governed by a strict zero-mock policy, evaluated by
-running
-<code>uv run pytest projects/templates/template_eda_notebook/tests</code>
-during the build.</p>
+<h1 data-number="3" id="sec:methodology"><span class="header-section-number">3</span> Methodology</h1>
+<p>This section maps each step of the exploratory analysis to the tested function that implements it. Every function lives in <code>src/template_eda_notebook/eda/</code>, takes a <code>pandas.DataFrame</code> in, and returns data out — no plotting, no file I/O — so the notebook, the analysis script, and this manuscript all reach the same code.</p>
+<h2 data-number="3.1" id="dataset-loading-and-schema"><span class="header-section-number">3.1</span> Dataset loading and schema</h2>
+<p><code>src/template_eda_notebook/eda/dataset.py::load_dataset()</code> reads the shipped CSV and coerces the numeric columns with <code>pandas.to_numeric(errors="coerce")</code>. Coercion is deliberate: a blank or non-numeric cell becomes <code>NaN</code> rather than raising or being silently dropped, so missingness is <em>surfaced</em> and handled in an explicit later step. The column roles are declared once in a frozen <code>DatasetSchema</code> (an identifier column, a categorical group column, and three numeric features), which downstream functions consult instead of re-sniffing dtypes.</p>
+<h2 data-number="3.2" id="cleaning-explicit-reported-row-removal"><span class="header-section-number">3.2</span> Cleaning: explicit, reported row removal</h2>
+<p><code>src/template_eda_notebook/eda/cleaning.py::clean_dataset()</code> drops any row missing a numeric feature and returns a <code>CleaningReport</code> recording how many rows entered, how many remained, and how many were dropped. This exemplar makes a deliberate choice — listwise deletion with a visible count — rather than imputation, because a first EDA pass should <em>see</em> the missingness, not paper over it. A separate <code>normalize_numeric()</code> z-score standardizes the numeric columns (mean 0, sample standard deviation 1), with a guard that maps a constant or single-row column to zeros instead of producing <code>inf</code>/<code>NaN</code>.</p>
+<h2 data-number="3.3" id="descriptive-statistics"><span class="header-section-number">3.3</span> Descriptive statistics</h2>
+<p><code>src/template_eda_notebook/eda/statistics.py::summary_statistics()</code> returns one <code>ColumnSummary</code> per numeric column — count of non-missing observations, mean, sample standard deviation, minimum, median, and maximum — computed with real pandas aggregation. <code>group_means()</code> returns the mean of each numeric feature grouped by the categorical column, sorted by group name for deterministic output.</p>
+<h2 data-number="3.4" id="correlation-structure"><span class="header-section-number">3.4</span> Correlation structure</h2>
+<p><code>src/template_eda_notebook/eda/correlation.py::correlation_matrix()</code> returns the Pearson correlation matrix of the numeric columns <span class="citation" data-cites="tukey1977eda">(<a href="index.html#ref-tukey1977eda" role="doc-biblioref">Tukey 1977</a>)</span>. The companion <code>strongest_pairs(matrix, top_n)</code> ranks the distinct off-diagonal feature pairs by absolute correlation while preserving sign — usually the single most useful artifact of a first pass, because it points directly at the relationships worth investigating. Each unordered pair appears exactly once.</p>
+<h2 data-number="3.5" id="figure-data-preparers"><span class="header-section-number">3.5</span> Figure-data preparers</h2>
+<p>Plotting is kept out of the library entirely. <code>src/template_eda_notebook/eda/figures.py</code> returns <em>plot-ready data structures</em> — bin counts and edges for a histogram, a square value grid plus labels for a correlation heatmap, and sorted category counts for a bar chart — as frozen dataclasses of plain numbers. The thin analysis script (<code>scripts/eda_analysis.py</code>) and notebook cells consume these structures and call matplotlib. This keeps the library importable on a headless machine and makes every preparer testable without a display backend.</p>
+<h2 data-number="3.6" id="zero-mock-testing-methodology"><span class="header-section-number">3.6</span> Zero-mock testing methodology</h2>
+<p>The project is governed by a strict zero-mock policy, evaluated by running <code>uv run pytest projects/templates/template_eda_notebook/tests</code> during the build.</p>
 <ol type="1">
-<li><strong>Library tests</strong> exercise every public function
-against the shipped CSV or a tiny hand-built frame with values chosen so
-the expected statistic is exact (e.g. <code>weight = 2 * height</code>
-gives a correlation of exactly <code>+1.0</code>). No
-<code>unittest.mock</code>, no <code>MagicMock</code>, no
-<code>@patch</code>.</li>
-<li><strong>Script test</strong> runs <code>run_eda()</code> against a
-temporary output root and asserts that real PNG figures and a real
-summary CSV are written.</li>
-<li><strong>Notebook test</strong> parses the real <code>.ipynb</code>
-and asserts it is valid nbformat, that every name imported
-<code>from src</code> exists in the library’s public surface, and that
-no cell defines its own <code>def</code>/<code>class</code>.</li>
-<li><strong>Coverage gate</strong>: CI enforces a minimum of 90%
-statement coverage on Falling below that floor fails the gate outright
-(<code>--cov-fail-under</code> enforces it).
-<code>projects/templates/template_eda_notebook/src/</code>; because the
-threshold is wired through <code>--cov-fail-under</code>, any drop below
-the floor fails the test process itself rather than producing a warning.
-The live figure is tracked in <a
-href="https://github.com/docxology/template/blob/main/docs/_generated/COUNTS.md"><code>docs/_generated/COUNTS.md</code></a>.
-Negative control:
-<code>tests/test_cleaning.py::TestCleanDataset::test_all_rows_missing_yields_empty</code>
-feeds an all-invalid input frame and asserts the documented empty-frame
-result, so the measured coverage exercises failure behavior, not only
-happy paths.</li>
+<li><strong>Library tests</strong> exercise every public function against the shipped CSV or a tiny hand-built frame with values chosen so the expected statistic is exact (e.g. <code>weight = 2 * height</code> gives a correlation of exactly <code>+1.0</code>). No <code>unittest.mock</code>, no <code>MagicMock</code>, no <code>@patch</code>.</li>
+<li><strong>Script test</strong> runs <code>run_eda()</code> against a temporary output root and asserts that real PNG figures and a real summary CSV are written.</li>
+<li><strong>Notebook test</strong> parses the real <code>.ipynb</code> and asserts it is valid nbformat, that every name imported <code>from src</code> exists in the library’s public surface, and that no cell defines its own <code>def</code>/<code>class</code>.</li>
+<li><strong>Coverage gate</strong>: CI enforces a minimum of 90% statement coverage on Falling below that floor fails the gate outright (<code>--cov-fail-under</code> enforces it). <code>projects/templates/template_eda_notebook/src/</code>; because the threshold is wired through <code>--cov-fail-under</code>, any drop below the floor fails the test process itself rather than producing a warning. The live figure is tracked in <a href="https://github.com/docxology/template/blob/main/docs/_generated/COUNTS.md"><code>docs/_generated/COUNTS.md</code></a>. Negative control: <code>tests/test_cleaning.py::TestCleanDataset::test_all_rows_missing_yields_empty</code> feeds an all-invalid input frame and asserts the documented empty-frame result, so the measured coverage exercises failure behavior, not only happy paths.</li>
 </ol>
-<h2 data-number="3.7" id="figure-generation-contract"><span
-class="header-section-number">3.7</span> Figure generation contract</h2>
-<p>Each figure in <code>03_results.md</code> maps to a figure-data
-preparer in <code>src/template_eda_notebook/eda/figures.py</code>:
-<code>histogram_data</code> → height histogram,
-<code>correlation_heatmap_data</code> → feature-correlation heatmap, and
-<code>group_count_data</code> → per-group row counts. Captions name the
-preparer and the key parameters (bin count, value range) so reviewers
-can navigate from the PDF to the code without inferring hidden
-defaults.</p>
+<h2 data-number="3.7" id="figure-generation-contract"><span class="header-section-number">3.7</span> Figure generation contract</h2>
+<p>Each figure in <code>03_results.md</code> maps to a figure-data preparer in <code>src/template_eda_notebook/eda/figures.py</code>: <code>histogram_data</code> → height histogram, <code>correlation_heatmap_data</code> → feature-correlation heatmap, and <code>group_count_data</code> → per-group row counts. Captions name the preparer and the key parameters (bin count, value range) so reviewers can navigate from the PDF to the code without inferring hidden defaults.</p>
 </main>
 </body>
 </html>

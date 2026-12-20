@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Every experiment is a node; the paper is the projection" />
-  <title>A Living Research Record: Version-Controlled Experiment Trees
-with Frozen Nodes</title>
+  <title>A Living Research Record: Version-Controlled Experiment Trees with Frozen Nodes</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -301,8 +300,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -354,7 +352,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -381,7 +380,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -452,7 +451,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -487,12 +486,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -529,6 +534,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -544,7 +555,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -564,7 +579,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -574,7 +589,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -596,8 +615,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -675,8 +694,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -698,7 +716,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -742,105 +760,64 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <header id="title-block-header">
-<h1 class="title">A Living Research Record: Version-Controlled
-Experiment Trees with Frozen Nodes</h1>
-<p class="subtitle">Every experiment is a node; the paper is the
-projection</p>
+<h1 class="title">A Living Research Record: Version-Controlled Experiment Trees with Frozen Nodes</h1>
+<p class="subtitle">Every experiment is a node; the paper is the projection</p>
 <p class="author">Daniel Ari Friedman</p>
 </header>
 <nav id="TOC" role="doc-toc">
 <ul>
-<li><a href="#abstract" id="toc-abstract"><span
-class="toc-section-number">1</span> Abstract</a></li>
-<li><a href="#introduction" id="toc-introduction"><span
-class="toc-section-number">2</span> Introduction</a></li>
-<li><a href="#methodology" id="toc-methodology"><span
-class="toc-section-number">3</span> Methodology</a></li>
-<li><a href="#results" id="toc-results"><span
-class="toc-section-number">4</span> Results</a>
+<li><a href="#abstract" id="toc-abstract"><span class="toc-section-number">1</span> Abstract</a></li>
+<li><a href="#introduction" id="toc-introduction"><span class="toc-section-number">2</span> Introduction</a></li>
+<li><a href="#methodology" id="toc-methodology"><span class="toc-section-number">3</span> Methodology</a></li>
+<li><a href="#results" id="toc-results"><span class="toc-section-number">4</span> Results</a>
 <ul>
-<li><a href="#answered-nodes" id="toc-answered-nodes"><span
-class="toc-section-number">4.1</span> Answered nodes</a></li>
-<li><a href="#winners-per-round" id="toc-winners-per-round"><span
-class="toc-section-number">4.2</span> Winners per round</a></li>
+<li><a href="#answered-nodes" id="toc-answered-nodes"><span class="toc-section-number">4.1</span> Answered nodes</a></li>
+<li><a href="#winners-per-round" id="toc-winners-per-round"><span class="toc-section-number">4.2</span> Winners per round</a></li>
 </ul></li>
-<li><a href="#dead-ends-and-discussion"
-id="toc-dead-ends-and-discussion"><span
-class="toc-section-number">5</span> Dead ends and discussion</a>
+<li><a href="#dead-ends-and-discussion" id="toc-dead-ends-and-discussion"><span class="toc-section-number">5</span> Dead ends and discussion</a>
 <ul>
-<li><a href="#in-progress-frozen-preregistrations"
-id="toc-in-progress-frozen-preregistrations"><span
-class="toc-section-number">5.1</span> In progress (frozen
-preregistrations)</a></li>
+<li><a href="#in-progress-frozen-preregistrations" id="toc-in-progress-frozen-preregistrations"><span class="toc-section-number">5.1</span> In progress (frozen preregistrations)</a></li>
 </ul></li>
-<li><a href="#references" id="toc-references"><span
-class="toc-section-number">6</span> References</a></li>
+<li><a href="#references" id="toc-references"><span class="toc-section-number">6</span> References</a></li>
 </ul>
 </nav>
 <main id="main-content" tabindex="-1">
 
-<h1 data-number="1" id="abstract"><span
-class="header-section-number">1</span> Abstract</h1>
-<p>This living record tracks 3 experiments organized as a
-version-controlled tree with frozen nodes. Of these, 0 are answered (0
-wins, 0 dead ends), 1 are frozen preregistrations, and 2 are provisional
-plans. The paper you are reading is generated from the tree state;
-answering or freezing a node regenerates it.</p>
+<h1 data-number="1" id="abstract"><span class="header-section-number">1</span> Abstract</h1>
+<p>This living record tracks 3 experiments organized as a version-controlled tree with frozen nodes. Of these, 0 are answered (0 wins, 0 dead ends), 1 are frozen preregistrations, and 2 are provisional plans. The paper you are reading is generated from the tree state; answering or freezing a node regenerates it.</p>
 
 <hr />
 
-<h1 data-number="2" id="introduction"><span
-class="header-section-number">2</span> Introduction</h1>
-<p>Research logs rot because outcomes live in notebooks while plans live
-in issue trackers. We propose the opposite coupling: a single experiment
-tree where nodes are preregistered (frozen) before being run, and the
-manuscript is a deterministic projection of that tree. The tree carries
-a run_command contract per node, so every recorded experiment names the
-canonical command that produced its evidence.</p>
+<h1 data-number="2" id="introduction"><span class="header-section-number">2</span> Introduction</h1>
+<p>Research logs rot because outcomes live in notebooks while plans live in issue trackers. We propose the opposite coupling: a single experiment tree where nodes are preregistered (frozen) before being run, and the manuscript is a deterministic projection of that tree. The tree carries a run_command contract per node, so every recorded experiment names the canonical command that produced its evidence.</p>
 
 <hr />
 
-<h1 data-number="3" id="methodology"><span
-class="header-section-number">3</span> Methodology</h1>
-<p>Each node carries a status from the ladder {provisional, frozen,
-answered}. A provisional node may be frozen (preregistered, immutable)
-or answered directly. Answering a frozen node is refused by
-construction: preregistered commitments may not be back-filled. Within
-one tree, each run_command may be declared by at most one node, so an
-experiment identity maps one-to-one onto the command that runs it.</p>
+<h1 data-number="3" id="methodology"><span class="header-section-number">3</span> Methodology</h1>
+<p>Each node carries a status from the ladder {provisional, frozen, answered}. A provisional node may be frozen (preregistered, immutable) or answered directly. Answering a frozen node is refused by construction: preregistered commitments may not be back-filled. Within one tree, each run_command may be declared by at most one node, so an experiment identity maps one-to-one onto the command that runs it.</p>
 
 <hr />
 
-<h1 data-number="4" id="results"><span
-class="header-section-number">4</span> Results</h1>
-<h2 data-number="4.1" id="answered-nodes"><span
-class="header-section-number">4.1</span> Answered nodes</h2>
+<h1 data-number="4" id="results"><span class="header-section-number">4</span> Results</h1>
+<h2 data-number="4.1" id="answered-nodes"><span class="header-section-number">4.1</span> Answered nodes</h2>
 <p>No answered experiments yet.</p>
-<h2 data-number="4.2" id="winners-per-round"><span
-class="header-section-number">4.2</span> Winners per round</h2>
+<h2 data-number="4.2" id="winners-per-round"><span class="header-section-number">4.2</span> Winners per round</h2>
 <p>{}</p>
 
 <hr />
 
-<h1 data-number="5" id="dead-ends-and-discussion"><span
-class="header-section-number">5</span> Dead ends and discussion</h1>
-<p>Negative results are first-class: every answered node with outcome
-<code>dead_end</code> is registered below, keeping future rounds away
-from retired directions.</p>
+<h1 data-number="5" id="dead-ends-and-discussion"><span class="header-section-number">5</span> Dead ends and discussion</h1>
+<p>Negative results are first-class: every answered node with outcome <code>dead_end</code> is registered below, keeping future rounds away from retired directions.</p>
 <p>No dead ends recorded.</p>
-<h2 data-number="5.1" id="in-progress-frozen-preregistrations"><span
-class="header-section-number">5.1</span> In progress (frozen
-preregistrations)</h2>
+<h2 data-number="5.1" id="in-progress-frozen-preregistrations"><span class="header-section-number">5.1</span> In progress (frozen preregistrations)</h2>
 <ul>
 <li>E003: Frozen preregistration: momentum follow-up</li>
 </ul>
 
 <hr />
 
-<h1 data-number="6" id="references"><span
-class="header-section-number">6</span> References</h1>
-<p>See <code>references.bib</code> for the bibliography (rendered by
-Pandoc).</p>
+<h1 data-number="6" id="references"><span class="header-section-number">6</span> References</h1>
+<p>See <code>references.bib</code> for the bibliography (rendered by Pandoc).</p>
 
 </main>
 </body>

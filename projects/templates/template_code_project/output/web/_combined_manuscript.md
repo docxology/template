@@ -13,8 +13,9 @@
 **State:** unpublished / pending pairing
 
 **Pairing:** pending — unresolved:
-- ✗ GitHub release URL: `pending`
-- ✗ PDF SHA-256: `pending`
+
+- GitHub release URL: `pending`
+- PDF SHA-256: `pending`
 
 ```{=latex}
 \subsubsection*{Release metadata}
@@ -532,7 +533,7 @@ Performance benchmarking spans problem dimensions $d \in \{1, 2, 5\}$, from the 
 - **Python**: 3.14.10
 - **NumPy**: 2.5.5
 - **Platform**: Linux x86_64
-- **Generated**: 2026-12-17T08:15:04Z
+- **Generated**: 2026-12-20T12:13:21Z
 
 ## Pipeline ordering
 

@@ -1,9 +1,9 @@
 {
   "algorithm": "web-renderer-source-context-v2",
-  "binding_sha256": "f8eb00bb50d0c47414556c0f6affa83a8c5e134e50a79b7ea69644e24224412e",
+  "binding_sha256": "60e533411f29757d18b5d565a221eafd84b1aa576a5c55596edbce579b4d2bc5",
   "combined_path": "output/web/_combined_manuscript.md",
-  "combined_sha256": "559356bc498ca6ebeb24d129562a67c344c2cd5ff6d55e62dba8763ce29d3c8c",
-  "combined_size_bytes": 101102,
+  "combined_sha256": "ca22e8093e6d1c95b904ce02814b1ad65ce7f9de41d914074ccf2a963b098f98",
+  "combined_size_bytes": 100964,
   "input_root_kind": "source",
   "ordered_inputs": [
     {
@@ -33,14 +33,14 @@
     {
       "ordinal": 5,
       "path": "manuscript/04_active_inference.md",
-      "sha256": "b0cd429b8448f53578e3db2b8479f259e9ad9f83353f738ff4943baafa257b93",
-      "size_bytes": 5635
+      "sha256": "417ede0aac472dbf2274c469314023a06479ce1236e791559d9e495ab7898eea",
+      "size_bytes": 5492
     },
     {
       "ordinal": 6,
       "path": "manuscript/05_results_discussion.md",
-      "sha256": "5f44277edd0d6d1317abc0949584eec743110ca5ed040d3d9a029701a45ab375",
-      "size_bytes": 67079
+      "sha256": "24fae7a840fb085c12b84a523137b678ccb0a0b036db13a854c196f77cc50e8b",
+      "size_bytes": 67089
     },
     {
       "ordinal": 7,
@@ -49,7 +49,7 @@
       "size_bytes": 610
     }
   ],
-  "ordered_inputs_sha256": "bcca63003b9ab8635e9ba7deb58f839795e67d6bf9f023ef93fdd7febc39463a",
+  "ordered_inputs_sha256": "66131c6fe291769cf7231a3943b10671289faad7840cae41e268f78f96e470b4",
   "project": "templates/template_formal",
   "schema_version": "template-manuscript-composition-v1"
 }

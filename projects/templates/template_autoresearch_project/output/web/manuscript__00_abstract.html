@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A public exemplar for autoresearch, metric loops, evidence ledgers, review gates, and template orchestration" />
-  <title>Bounded AutoResearch for a Tiny Reproducible Machine-Learning
-Task</title>
+  <title>Bounded AutoResearch for a Tiny Reproducible Machine-Learning Task</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -320,8 +319,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -373,7 +371,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -400,7 +399,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -471,7 +470,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -506,12 +505,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -548,6 +553,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -563,7 +574,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -583,7 +598,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -593,7 +608,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -615,8 +634,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -694,8 +713,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -717,7 +735,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -761,35 +779,8 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="1" id="sec:abstract"><span
-class="header-section-number">1</span> Abstract</h1>
-<p>This paper presents
-<code>Deterministic bounded AutoResearch for a small MNIST neural-network task</code>,
-a public template exemplar that turns an AutoResearch loop into ordinary
-reproducible research infrastructure. The case study is intentionally
-small but concrete: <code>2000</code> training and <code>500</code> test
-images from <code>MNIST handwritten digit database</code> are evaluated
-by the bounded <code>small MNIST neural-network classification</code>
-loop. The run evaluates <code>4</code> of <code>5</code> proposed
-candidates, including <code>Tiny patch-attention classifier</code>,
-selects <code>exp-mlp-tanh-64</code> (<code>MLP</code>,
-<code>50890</code> parameters), and improves <code>test_accuracy</code>
-from <code>82.6%</code> to <code>89.4%</code> (<code>6.8%</code>
-absolute change). The validated diagnostic layer reports macro F1
-<code>89.4%</code>, bootstrap accuracy interval
-<code>86.4% to 92.0%</code>, Brier score <code>0.161</code>, negative
-log likelihood <code>0.361</code>, top-2 accuracy <code>95.6%</code>,
-and exact McNemar p-value <code>0.000</code>. The same pipeline writes
-proposal, candidate, run, review, benchmark, evidence, figure,
-confusion-matrix, statistical-summary, probability-quality, and
-security-integrity artifacts from declared output contracts; uses
-<code>0</code> LLM calls at USD <code>0.00</code> cost; and records
-<code>7</code> configured stages, <code>6</code> supported
-local-artifact claims, and <code>78</code> required artifacts. The local
-security attestation status is <code>passed</code>, with <code>0</code>
-checksum mismatch(es). The final readiness status is
-<code>passed</code>, with review gates deferred to a human rather than
-self-approved by the generated run.</p>
+<h1 data-number="1" id="sec:abstract"><span class="header-section-number">1</span> Abstract</h1>
+<p>This paper presents <code>Deterministic bounded AutoResearch for a small MNIST neural-network task</code>, a public template exemplar that turns an AutoResearch loop into ordinary reproducible research infrastructure. The case study is intentionally small but concrete: <code>2000</code> training and <code>500</code> test images from <code>MNIST handwritten digit database</code> are evaluated by the bounded <code>small MNIST neural-network classification</code> loop. The run evaluates <code>4</code> of <code>5</code> proposed candidates, including <code>Tiny patch-attention classifier</code>, selects <code>exp-mlp-tanh-64</code> (<code>MLP</code>, <code>50890</code> parameters), and improves <code>test_accuracy</code> from <code>82.6%</code> to <code>89.4%</code> (<code>6.8%</code> absolute change). The validated diagnostic layer reports macro F1 <code>89.4%</code>, bootstrap accuracy interval <code>86.4% to 92.0%</code>, Brier score <code>0.161</code>, negative log likelihood <code>0.361</code>, top-2 accuracy <code>95.6%</code>, and exact McNemar p-value <code>0.000</code>. The same pipeline writes proposal, candidate, run, review, benchmark, evidence, figure, confusion-matrix, statistical-summary, probability-quality, and security-integrity artifacts from declared output contracts; uses <code>0</code> LLM calls at USD <code>0.00</code> cost; and records <code>7</code> configured stages, <code>6</code> supported local-artifact claims, and <code>78</code> required artifacts. The local security attestation status is <code>passed</code>, with <code>0</code> checksum mismatch(es). The final readiness status is <code>passed</code>, with review gates deferred to a human rather than self-approved by the generated run.</p>
 </main>
 </body>
 </html>

@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A configurable pipeline from query → references.bib → LLM-driven reading report" />
-  <title>Reproducible Literature Synthesis with infrastructure/search
-and infrastructure/reference</title>
+  <title>Reproducible Literature Synthesis with infrastructure/search and infrastructure/reference</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,51 +844,14 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="9" id="sec:supplemental_s1"><span
-class="header-section-number">9</span> Supplemental S1. Checking a
-search result</h1>
-<p>A repeated title can hide two different publications. Consider the
-first two entries for each keyword in the <a
-href="https://github.com/docxology/template/blob/main/projects/templates/template_search_project/docs/deep_search_snapshot.md">archived
-search tables</a>. We use the recorded order so the selection can be
-repeated without rerunning a search.</p>
-<h2 data-number="9.1" id="which-records-belong-together"><span
-class="header-section-number">9.1</span> Which records belong
-together?</h2>
-<p><strong>Convex optimization.</strong> The chapters on convex
-optimization problems <span class="citation"
-data-cites="anon2004convex">(<a href="index.html#ref-anon2004convex"
-role="doc-biblioref">Cambridge University Press 2004b</a>)</span> and
-convex functions <span class="citation" data-cites="anon2004convexa">(<a
-href="index.html#ref-anon2004convexa" role="doc-biblioref">Cambridge University
-Press 2004a</a>)</span> share a publication year. Their distinct chapter
-identifiers let us cite them separately.</p>
-<p><strong>Stochastic gradient descent.</strong> A record about speech
-disambiguation <span class="citation"
-data-cites="gwozdz2018stochastic">(<a href="index.html#ref-gwozdz2018stochastic"
-role="doc-biblioref">Gwóźdź 2018</a>)</span> and one titled
-<em>Stochastic gradient descent</em> <span class="citation"
-data-cites="wang2018stochastic">(<a href="index.html#ref-wang2018stochastic"
-role="doc-biblioref">Wang and Murphy 2018</a>)</span> match the same
-query. The shared phrase alone tells us little about which record a
-reader needs.</p>
-<p><strong>Reproducible research.</strong> Two records for
-<em>Introducing Reproducible Research</em> name the same author <span
-class="citation"
-data-cites="gandrud2018introducing gandrud2020introducing">(<a
-href="index.html#ref-gandrud2018introducing" role="doc-biblioref">Gandrud
-2018</a>, <a href="index.html#ref-gandrud2020introducing"
-role="doc-biblioref">2020</a>)</span>. Their years, page ranges and
-ISBNs differ. Merging by title would lose the distinction between the
-editions.</p>
-<h2 data-number="9.2" id="repeat-the-check"><span
-class="header-section-number">9.2</span> Repeat the check</h2>
-<p>Look up the two Gandrud entries in the <a
-href="https://github.com/docxology/template/blob/main/projects/templates/template_search_project/manuscript/references_deep.bib">curated
-bibliography</a>. Compare the year and ISBN fields, then follow the DOI
-links in the archived tables. Record which edition supplied the passage
-you intend to cite. The keyword search found both records. Choosing the
-edition requires checking the source.</p>
+<h1 data-number="9" id="sec:supplemental_s1"><span class="header-section-number">9</span> Supplemental S1. Checking a search result</h1>
+<p>A repeated title can hide two different publications. Consider the first two entries for each keyword in the <a href="https://github.com/docxology/template/blob/main/projects/templates/template_search_project/docs/deep_search_snapshot.md">archived search tables</a>. We use the recorded order so the selection can be repeated without rerunning a search.</p>
+<h2 data-number="9.1" id="which-records-belong-together"><span class="header-section-number">9.1</span> Which records belong together?</h2>
+<p><strong>Convex optimization.</strong> The chapters on convex optimization problems <span class="citation" data-cites="anon2004convex">(<a href="index.html#ref-anon2004convex" role="doc-biblioref">Cambridge University Press 2004b</a>)</span> and convex functions <span class="citation" data-cites="anon2004convexa">(<a href="index.html#ref-anon2004convexa" role="doc-biblioref">Cambridge University Press 2004a</a>)</span> share a publication year. Their distinct chapter identifiers let us cite them separately.</p>
+<p><strong>Stochastic gradient descent.</strong> A record about speech disambiguation <span class="citation" data-cites="gwozdz2018stochastic">(<a href="index.html#ref-gwozdz2018stochastic" role="doc-biblioref">Gwóźdź 2018</a>)</span> and one titled <em>Stochastic gradient descent</em> <span class="citation" data-cites="wang2018stochastic">(<a href="index.html#ref-wang2018stochastic" role="doc-biblioref">Wang and Murphy 2018</a>)</span> match the same query. The shared phrase alone tells us little about which record a reader needs.</p>
+<p><strong>Reproducible research.</strong> Two records for <em>Introducing Reproducible Research</em> name the same author <span class="citation" data-cites="gandrud2018introducing gandrud2020introducing">(<a href="index.html#ref-gandrud2018introducing" role="doc-biblioref">Gandrud 2018</a>, <a href="index.html#ref-gandrud2020introducing" role="doc-biblioref">2020</a>)</span>. Their years, page ranges and ISBNs differ. Merging by title would lose the distinction between the editions.</p>
+<h2 data-number="9.2" id="repeat-the-check"><span class="header-section-number">9.2</span> Repeat the check</h2>
+<p>Look up the two Gandrud entries in the <a href="https://github.com/docxology/template/blob/main/projects/templates/template_search_project/manuscript/references_deep.bib">curated bibliography</a>. Compare the year and ISBN fields, then follow the DOI links in the archived tables. Record which edition supplied the passage you intend to cite. The keyword search found both records. Choosing the edition requires checking the source.</p>
 </main>
 </body>
 </html>

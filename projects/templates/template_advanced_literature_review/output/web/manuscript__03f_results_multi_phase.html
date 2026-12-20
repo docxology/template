@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Synthetic Fixture Exemplar with Source-Aware Retrieval and Optional LLM Analysis" />
-  <title>A Reproducible Multi-Phase Literature-Review Pipeline for
-Exoplanet Atmospheres</title>
+  <title>A Reproducible Multi-Phase Literature-Review Pipeline for Exoplanet Atmospheres</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,42 +844,16 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="16"
-id="multi-phase-results-and-cross-phase-analysis"><span
-class="header-section-number">16</span> Multi-Phase Results and
-Cross-Phase Analysis</h1>
-<h2 data-number="16.1" id="phase-specific-findings"><span
-class="header-section-number">16.1</span> Phase-Specific Findings</h2>
-<h3 data-number="16.1.1" id="foundation-phase-phase-1"><span
-class="header-section-number">16.1.1</span> Foundation Phase (Phase
-1)</h3>
-<p>The configured foundation phase retained 46 records after its search,
-filtering, and de-duplication rules. Its taxonomy includes transit
-spectroscopy, emission spectroscopy, phase-curve analysis, and direct
-imaging. These labels describe the configured retrieval design; the
-synthetic fixture cannot establish how widely those approaches occur in
-the published literature.</p>
-<h3 data-number="16.1.2" id="jwst-phase-phase-2"><span
-class="header-section-number">16.1.2</span> JWST Phase (Phase 2)</h3>
-<p>Phase 2 retained 17 records under the JWST-oriented queries and the
-configured year filter (≥2020). The boundary is intended to include
-pre-launch calibration work and post-launch observations. It is a design
-choice, not evidence that the phase is exhaustive or that any instrument
-caused a change in the field.</p>
-<h3 data-number="16.1.3" id="molecular-detection-phase-phase-3"><span
-class="header-section-number">16.1.3</span> Molecular Detection Phase
-(Phase 3)</h3>
-<p>Phase 3 retained 29 records across five search groups. Four targeted
-water vapor, carbon dioxide, methane and hydrogen sulfide individually.
-The fifth covered sodium and potassium together. These fixture counts
-describe the search design. They cannot establish detection frequencies
-or trends.</p>
-<h2 data-number="16.2" id="knowledge-graph-results"><span
-class="header-section-number">16.2</span> Knowledge Graph Results</h2>
-<p>The optional knowledge-graph stage reports <strong>pending</strong>
-assertions from the eligible sample. The configuration-derived
-hypothesis table is the authoritative mapping from review question to
-score:</p>
+<h1 data-number="16" id="multi-phase-results-and-cross-phase-analysis"><span class="header-section-number">16</span> Multi-Phase Results and Cross-Phase Analysis</h1>
+<h2 data-number="16.1" id="phase-specific-findings"><span class="header-section-number">16.1</span> Phase-Specific Findings</h2>
+<h3 data-number="16.1.1" id="foundation-phase-phase-1"><span class="header-section-number">16.1.1</span> Foundation Phase (Phase 1)</h3>
+<p>The configured foundation phase retained 46 records after its search, filtering, and de-duplication rules. Its taxonomy includes transit spectroscopy, emission spectroscopy, phase-curve analysis, and direct imaging. These labels describe the configured retrieval design; the synthetic fixture cannot establish how widely those approaches occur in the published literature.</p>
+<h3 data-number="16.1.2" id="jwst-phase-phase-2"><span class="header-section-number">16.1.2</span> JWST Phase (Phase 2)</h3>
+<p>Phase 2 retained 17 records under the JWST-oriented queries and the configured year filter (≥2020). The boundary is intended to include pre-launch calibration work and post-launch observations. It is a design choice, not evidence that the phase is exhaustive or that any instrument caused a change in the field.</p>
+<h3 data-number="16.1.3" id="molecular-detection-phase-phase-3"><span class="header-section-number">16.1.3</span> Molecular Detection Phase (Phase 3)</h3>
+<p>Phase 3 retained 29 records across five search groups. Four targeted water vapor, carbon dioxide, methane and hydrogen sulfide individually. The fifth covered sodium and potassium together. These fixture counts describe the search design. They cannot establish detection frequencies or trends.</p>
+<h2 data-number="16.2" id="knowledge-graph-results"><span class="header-section-number">16.2</span> Knowledge Graph Results</h2>
+<p>The optional knowledge-graph stage reports <strong>pending</strong> assertions from the eligible sample. The configuration-derived hypothesis table is the authoritative mapping from review question to score:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <thead>
 <tr>
@@ -898,27 +890,11 @@ score:</p>
 </tr>
 </tbody>
 </table></div>
-<p>The configured scores are descriptive evidence summaries, not
-calibrated probabilities, causal effects, or conclusions about
-instrument performance. The table should be read together with the claim
-ledger and source-tier metadata. A fixture run cannot establish whether
-models and observations agree in the broader literature.</p>
-<h2 data-number="16.3" id="citation-network-analysis"><span
-class="header-section-number">16.3</span> Citation Network Analysis</h2>
-<p>The separate bibliometric corpus contains <strong>132</strong>
-citation relationships across <strong>70</strong> papers, with a network
-density of 2.73%. This is a descriptive statistic for the retained
-corpus; it does not establish a field-wide citation structure or
-community claim.</p>
-<h2 data-number="16.4" id="reproducibility-assessment"><span
-class="header-section-number">16.4</span> Reproducibility
-Assessment</h2>
-<p>Reproducibility assessment of the sampled papers revealed a mean
-composite reproducibility score of pending, with 0 papers successfully
-scored. This analysis examines the computational workflow transparency
-of each paper, evaluating source data availability, method
-documentation, experimental reproducibility, and output
-accessibility.</p>
+<p>The configured scores are descriptive evidence summaries, not calibrated probabilities, causal effects, or conclusions about instrument performance. The table should be read together with the claim ledger and source-tier metadata. A fixture run cannot establish whether models and observations agree in the broader literature.</p>
+<h2 data-number="16.3" id="citation-network-analysis"><span class="header-section-number">16.3</span> Citation Network Analysis</h2>
+<p>The separate bibliometric corpus contains <strong>132</strong> citation relationships across <strong>70</strong> papers, with a network density of 2.73%. This is a descriptive statistic for the retained corpus; it does not establish a field-wide citation structure or community claim.</p>
+<h2 data-number="16.4" id="reproducibility-assessment"><span class="header-section-number">16.4</span> Reproducibility Assessment</h2>
+<p>Reproducibility assessment of the sampled papers revealed a mean composite reproducibility score of pending, with 0 papers successfully scored. This analysis examines the computational workflow transparency of each paper, evaluating source data availability, method documentation, experimental reproducibility, and output accessibility.</p>
 </main>
 </body>
 </html>

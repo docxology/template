@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A configurable pipeline from query → references.bib → LLM-driven reading report" />
-  <title>Reproducible Literature Synthesis with infrastructure/search
-and infrastructure/reference</title>
+  <title>Reproducible Literature Synthesis with infrastructure/search and infrastructure/reference</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,30 +844,14 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="7" id="sec:reproducibility"><span
-class="header-section-number">7</span> Reproducibility</h1>
-<p>To repeat a computation, a reader needs the inputs as well as the
-code <span class="citation" data-cites="peng2011reproducible">(<a
-href="index.html#ref-peng2011reproducible" role="doc-biblioref">Peng
-2011</a>)</span>. The default search reads the bundled
-<code>data/corpus.json</code>. Abstract fetching, full text retrieval
-and language model synthesis are disabled. This makes it possible to
-repeat the query without a network connection.</p>
-<h2 data-number="7.1" id="checking-a-second-run"><span
-class="header-section-number">7.1</span> Checking a second run</h2>
-<p>Use two clean copies of the same revision with the recorded
-dependencies. From the repository root in each copy, run the standard
-search.</p>
+<h1 data-number="7" id="sec:reproducibility"><span class="header-section-number">7</span> Reproducibility</h1>
+<p>To repeat a computation, a reader needs the inputs as well as the code <span class="citation" data-cites="peng2011reproducible">(<a href="index.html#ref-peng2011reproducible" role="doc-biblioref">Peng 2011</a>)</span>. The default search reads the bundled <code>data/corpus.json</code>. Abstract fetching, full text retrieval and language model synthesis are disabled. This makes it possible to repeat the query without a network connection.</p>
+<h2 data-number="7.1" id="checking-a-second-run"><span class="header-section-number">7.1</span> Checking a second run</h2>
+<p>Use two clean copies of the same revision with the recorded dependencies. From the repository root in each copy, run the standard search.</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_search_pipeline.py</span></code></pre></div>
-<p>Compare the selected identifiers in
-<code>output/search/results.json</code>, then the citation keys and
-fields in <code>output/bibliography/references.bib</code>. If the
-records agree but a chart differs, check the plotting environment.
-tbl. <a href="#tbl:determinism">1</a> lists the inputs to check at each
-step.</p>
+<p>Compare the selected identifiers in <code>output/search/results.json</code>, then the citation keys and fields in <code>output/bibliography/references.bib</code>. If the records agree but a chart differs, check the plotting environment. tbl. <a href="#tbl:determinism">1</a> lists the inputs to check at each step.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 1: Conditions for repeating the same search and presentation steps."><table id="tbl:determinism" data-responsive-table="true">
-<caption>Table 1: Conditions for repeating the same search and
-presentation steps.</caption>
+<caption>Table 1: Conditions for repeating the same search and presentation steps.</caption>
 <thead>
 <tr>
 <th>Stage</th>
@@ -905,14 +907,8 @@ presentation steps.</caption>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="7.2" id="switching-to-live-search"><span
-class="header-section-number">7.2</span> Switching to live search</h2>
-<p>Select the desired providers under
-<code>project_config.search.sources</code>. Record the exact query,
-time, provider responses and errors with the run. To study a change in
-the deduplication rule, apply both rules to the same saved responses.
-Repeating the live query could also change the input set and obscure the
-effect of the rule.</p>
+<h2 data-number="7.2" id="switching-to-live-search"><span class="header-section-number">7.2</span> Switching to live search</h2>
+<p>Select the desired providers under <code>project_config.search.sources</code>. Record the exact query, time, provider responses and errors with the run. To study a change in the deduplication rule, apply both rules to the same saved responses. Repeating the live query could also change the input set and obscure the effect of the rule.</p>
 </main>
 </body>
 </html>

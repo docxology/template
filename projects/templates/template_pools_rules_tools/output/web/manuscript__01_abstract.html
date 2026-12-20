@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A Meta-Project Demonstrating Fonds, Rules, and Tools Integration in Research Software" />
-  <title>Pools, Rules, and Tools: A Template-Integrated Resource
-Architecture</title>
+  <title>Pools, Rules, and Tools: A Template-Integrated Resource Architecture</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,66 +844,14 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="2" id="abstract"><span
-class="header-section-number">2</span> Abstract</h1>
-<p>Research software repositories in monorepo configurations accumulate
-three categories of shared resources that individual projects must
-consume without re-implementing discovery logic: <strong>data
-pools</strong> (bibliographies, contacts, datasets), <strong>governance
-rules</strong> (style guides, coverage thresholds, citation schemas),
-and <strong>executable tools</strong> (code executors, validators, skill
-invocations). Without a canonical integration pattern, projects either
-duplicate discovery logic or silently ignore resources that fail to load
-— both outcomes degrade reproducibility and collaborative cohesion <span
-class="citation" data-cites="Wilson2014best Taschuk2017ten">(<a
-href="index.html#ref-Wilson2014best" role="doc-biblioref">Wilson et al. 2014</a>;
-<a href="index.html#ref-Taschuk2017ten" role="doc-biblioref">Taschuk and Wilson
-2017</a>)</span>.</p>
-<p>This paper presents <code>template_pools_rules_tools</code>, a
-meta-project exemplar that demonstrates how a single project can
-programmatically discover, validate, and exercise all three resource
-categories with zero tight coupling to any specific resource instance.
-The exemplar comprises 13 Python modules, including resource readers, an
-integration orchestrator, semantic rule evaluation, figure generation,
-manuscript-token generation, resource-schema validation, and shared type
-definitions, plus 6 thin orchestration scripts and a fully
-token-injected manuscript pipeline.</p>
-<p>The architecture (fig. <a href="manuscript__02_introduction.html#fig:architecture">1</a>) separates
-<em>resource ownership</em> from <em>resource consumption</em>.
-Resources live in top-level <code>fonds/</code>, <code>rules/</code>,
-and <code>tools/</code> directories and are never modified by consumers.
-Each resource exposes a typed manifest (<code>fonds.yaml</code>,
-<code>rules.yaml</code>, <code>tools.yaml</code>) that the corresponding
-reader module uses for discovery and validation. All readers implement
-graceful fallbacks: they return <code>None</code> or empty collections
-when a resource is absent, log a warning via the standard library
-<code>logging</code> module, and allow the integration pipeline to
-continue. This revision extends the original three-figure presentation
-to 8 content figures plus 1 cover illustration — a fond taxonomy
-(fig. <a href="manuscript__03_pools.html#fig:taxonomy">2</a>), a rule hierarchy (fig. <a
-href="manuscript__04_rules.html#fig:rulehier">3</a>), a tool invocation contract (fig. <a
-href="manuscript__05_tools.html#fig:toolcontract">4</a>), a three-level resilience diagram
-(fig. <a href="manuscript__06_integration.html#fig:resilience">8</a>), and a script pipeline flow
-(fig. <a href="manuscript__06_integration.html#fig:pipelineflow">6</a>) — so that every structural
-claim in the prose has a corresponding visual.</p>
-<p>In a representative pipeline run, the integration demo loaded 3
-fonds, validated 2 rule sets, discovered 4 tools, and processed 8
-bibliography entries — all reported as structured JSON that populates
-manuscript variable tokens at render time. Tests covering the 13
-<code>src/</code> modules across 13 test files achieve above the
-required ≥90% combined line coverage and use real file paths rather than
-mocks; rerun the project pytest command for current measured
-coverage.</p>
-<p>The <code>template_pools_rules_tools</code> exemplar provides a
-reference implementation that any project in the template repository can
-consult when designing its own resource-consumption layer.</p>
-<p>This reference implementation is deliberately reproducible
-end-to-end: every count, figure, and page-layout choice in this document
-is regenerated from source rather than hand-authored, per the
-Reproducibility Checklist in the front matter.</p>
-<p><strong>Keywords:</strong> research software engineering, monorepo
-architecture, reproducibility, fonds, governance rules, tool discovery,
-graceful degradation</p>
+<h1 data-number="2" id="abstract"><span class="header-section-number">2</span> Abstract</h1>
+<p>Research software repositories in monorepo configurations accumulate three categories of shared resources that individual projects must consume without re-implementing discovery logic: <strong>data pools</strong> (bibliographies, contacts, datasets), <strong>governance rules</strong> (style guides, coverage thresholds, citation schemas), and <strong>executable tools</strong> (code executors, validators, skill invocations). Without a canonical integration pattern, projects either duplicate discovery logic or silently ignore resources that fail to load — both outcomes degrade reproducibility and collaborative cohesion <span class="citation" data-cites="Wilson2014best Taschuk2017ten">(<a href="index.html#ref-Wilson2014best" role="doc-biblioref">Wilson et al. 2014</a>; <a href="index.html#ref-Taschuk2017ten" role="doc-biblioref">Taschuk and Wilson 2017</a>)</span>.</p>
+<p>This paper presents <code>template_pools_rules_tools</code>, a meta-project exemplar that demonstrates how a single project can programmatically discover, validate, and exercise all three resource categories with zero tight coupling to any specific resource instance. The exemplar comprises 13 Python modules, including resource readers, an integration orchestrator, semantic rule evaluation, figure generation, manuscript-token generation, resource-schema validation, and shared type definitions, plus 6 thin orchestration scripts and a fully token-injected manuscript pipeline.</p>
+<p>The architecture (fig. <a href="manuscript__02_introduction.html#fig:architecture">1</a>) separates <em>resource ownership</em> from <em>resource consumption</em>. Resources live in top-level <code>fonds/</code>, <code>rules/</code>, and <code>tools/</code> directories and are never modified by consumers. Each resource exposes a typed manifest (<code>fonds.yaml</code>, <code>rules.yaml</code>, <code>tools.yaml</code>) that the corresponding reader module uses for discovery and validation. All readers implement graceful fallbacks: they return <code>None</code> or empty collections when a resource is absent, log a warning via the standard library <code>logging</code> module, and allow the integration pipeline to continue. This revision extends the original three-figure presentation to 8 content figures plus 1 cover illustration — a fond taxonomy (fig. <a href="manuscript__03_pools.html#fig:taxonomy">2</a>), a rule hierarchy (fig. <a href="manuscript__04_rules.html#fig:rulehier">3</a>), a tool invocation contract (fig. <a href="manuscript__05_tools.html#fig:toolcontract">4</a>), a three-level resilience diagram (fig. <a href="manuscript__06_integration.html#fig:resilience">8</a>), and a script pipeline flow (fig. <a href="manuscript__06_integration.html#fig:pipelineflow">6</a>) — so that every structural claim in the prose has a corresponding visual.</p>
+<p>In a representative pipeline run, the integration demo loaded 3 fonds, validated 2 rule sets, discovered 4 tools, and processed 8 bibliography entries — all reported as structured JSON that populates manuscript variable tokens at render time. Tests covering the 13 <code>src/</code> modules across 13 test files achieve above the required ≥90% combined line coverage and use real file paths rather than mocks; rerun the project pytest command for current measured coverage.</p>
+<p>The <code>template_pools_rules_tools</code> exemplar provides a reference implementation that any project in the template repository can consult when designing its own resource-consumption layer.</p>
+<p>This reference implementation is deliberately reproducible end-to-end: every count, figure, and page-layout choice in this document is regenerated from source rather than hand-authored, per the Reproducibility Checklist in the front matter.</p>
+<p><strong>Keywords:</strong> research software engineering, monorepo architecture, reproducibility, fonds, governance rules, tool discovery, graceful degradation</p>
 </main>
 </body>
 </html>

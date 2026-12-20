@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A Meta-Project Demonstrating Fonds, Rules, and Tools Integration in Research Software" />
-  <title>Pools, Rules, and Tools: A Template-Integrated Resource
-Architecture</title>
+  <title>Pools, Rules, and Tools: A Template-Integrated Resource Architecture</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,52 +844,25 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="7" id="sec:integration"><span
-class="header-section-number">7</span> Integration: Unified Pipeline and
-Token Injection</h1>
-<h2 data-number="7.1" id="architecture-overview"><span
-class="header-section-number">7.1</span> Architecture Overview</h2>
-<p>The three resource layers described in sec. <a
-href="manuscript__03_pools.html#sec:pools">4</a>, sec. <a href="manuscript__04_rules.html#sec:rules">5</a>, and sec. <a
-href="manuscript__05_tools.html#sec:tools">6</a> are orchestrated by a single function in
-<code>src/template_pools_rules_tools/tools/integration.py</code>. The
-<code>run_integration_demo()</code> function calls all three subsystems
-in a defined order, collects their results into a structured dictionary,
-and writes summary counts to
-<code>output/data/manuscript_variables.json</code> for injection into
-this manuscript at render time. fig. <a href="manuscript__02_introduction.html#fig:architecture">1</a>
-illustrates the complete architecture.</p>
+<h1 data-number="7" id="sec:integration"><span class="header-section-number">7</span> Integration: Unified Pipeline and Token Injection</h1>
+<h2 data-number="7.1" id="architecture-overview"><span class="header-section-number">7.1</span> Architecture Overview</h2>
+<p>The three resource layers described in sec. <a href="manuscript__03_pools.html#sec:pools">4</a>, sec. <a href="manuscript__04_rules.html#sec:rules">5</a>, and sec. <a href="manuscript__05_tools.html#sec:tools">6</a> are orchestrated by a single function in <code>src/template_pools_rules_tools/tools/integration.py</code>. The <code>run_integration_demo()</code> function calls all three subsystems in a defined order, collects their results into a structured dictionary, and writes summary counts to <code>output/data/manuscript_variables.json</code> for injection into this manuscript at render time. fig. <a href="manuscript__02_introduction.html#fig:architecture">1</a> illustrates the complete architecture.</p>
 <pre><code>run_integration_demo()
-  ├── read_bibliography_fond()       → {&quot;manifest&quot;: ..., &quot;bibtex&quot;: ..., &quot;csv_rows&quot;: [...]}
-  ├── read_contacts_fond()           → {&quot;manifest&quot;: ..., &quot;contacts&quot;: [...]}
-  ├── read_datasets_fond()           → {&quot;manifest&quot;: ..., &quot;datasets&quot;: [...]}
-  ├── validate_against_rules(&quot;template_project_rules&quot;)    → {&quot;status&quot;: &quot;ok&quot;, ...}
-  ├── validate_against_rules(&quot;template_manuscript_rules&quot;) → {&quot;status&quot;: &quot;ok&quot;, ...}
-  ├── discover_tools()               → [{&quot;name&quot;: ..., &quot;manifest&quot;: ...}, ...]
-  └── validate_tool_scripts_exist(&lt;each tool&gt;)            → {&quot;status&quot;: &quot;ok&quot;, ...}</code></pre>
-<p>The function returns a top-level dict with keys <code>fonds</code>,
-<code>rules</code>, <code>tools</code>, and <code>summary</code>. The
-<code>summary</code> sub-dict provides the counts that populate
-manuscript tokens.</p>
-<h2 data-number="7.2" id="manuscript-variable-tokens"><span
-class="header-section-number">7.2</span> Manuscript Variable Tokens</h2>
-<p>The token injection system bridges the integration pipeline and the
-manuscript prose. Tokens use double-brace syntax: <code>3</code> expands
-to the integer count of fonds successfully loaded during the most recent
-integration run. Tokens are resolved by
-<code>scripts/03_generate_manuscript.py</code>, which reads
-<code>output/data/manuscript_variables.json</code> and substitutes each
-token before the manuscript is passed to the rendering engine.</p>
+  |-- read_bibliography_fond()       → {&quot;manifest&quot;: ..., &quot;bibtex&quot;: ..., &quot;csv_rows&quot;: [...]}
+  |-- read_contacts_fond()           → {&quot;manifest&quot;: ..., &quot;contacts&quot;: [...]}
+  |-- read_datasets_fond()           → {&quot;manifest&quot;: ..., &quot;datasets&quot;: [...]}
+  |-- validate_against_rules(&quot;template_project_rules&quot;)    → {&quot;status&quot;: &quot;ok&quot;, ...}
+  |-- validate_against_rules(&quot;template_manuscript_rules&quot;) → {&quot;status&quot;: &quot;ok&quot;, ...}
+  |-- discover_tools()               → [{&quot;name&quot;: ..., &quot;manifest&quot;: ...}, ...]
+  +-- validate_tool_scripts_exist(&lt;each tool&gt;)            → {&quot;status&quot;: &quot;ok&quot;, ...}</code></pre>
+<p>The function returns a top-level dict with keys <code>fonds</code>, <code>rules</code>, <code>tools</code>, and <code>summary</code>. The <code>summary</code> sub-dict provides the counts that populate manuscript tokens.</p>
+<h2 data-number="7.2" id="manuscript-variable-tokens"><span class="header-section-number">7.2</span> Manuscript Variable Tokens</h2>
+<p>The token injection system bridges the integration pipeline and the manuscript prose. Tokens use double-brace syntax: <code>3</code> expands to the integer count of fonds successfully loaded during the most recent integration run. Tokens are resolved by <code>scripts/03_generate_manuscript.py</code>, which reads <code>output/data/manuscript_variables.json</code> and substitutes each token before the manuscript is passed to the rendering engine.</p>
 <figure id="fig:counts">
-<a class="figure-full-size-link" href="../figures/resource_counts.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 5, Runtime integration counts from manuscript_variables.json."><img src="../figures/resource_counts.png" style="width:75.0%"
-alt="Bar chart comparing the runtime counts discovered for fonds, rules, and tools." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 5: Runtime integration counts from
-manuscript_variables.json. Bars show fonds loaded, rule sets validated,
-and tools discovered during a single pipeline run.</figcaption>
+<a class="figure-full-size-link" href="../figures/resource_counts.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 5, Runtime integration counts from manuscript_variables.json."><img src="../figures/resource_counts.png" style="width:75.0%" alt="Bar chart comparing the runtime counts discovered for fonds, rules, and tools." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 5: Runtime integration counts from manuscript_variables.json. Bars show fonds loaded, rule sets validated, and tools discovered during a single pipeline run.</figcaption>
 </figure>
-<p>The current <code>manuscript_variables.json</code> contains the
-following summary values (see fig. <a href="#fig:counts">5</a> for a
-visual representation):</p>
+<p>The current <code>manuscript_variables.json</code> contains the following summary values (see fig. <a href="#fig:counts">5</a> for a visual representation):</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <thead>
 <tr>
@@ -898,21 +889,9 @@ visual representation):</p>
 </tr>
 </tbody>
 </table></div>
-<p>This table is itself token-injected: the values shown are those
-produced by the pipeline, not hard-coded by the manuscript author. If
-the pipeline results change — for example, because a new fond is added —
-re-running <code>scripts/03_generate_manuscript.py</code> updates the
-manuscript automatically, without manual editing. This property is
-central to reproducibility: the manuscript’s quantitative claims are
-always consistent with the code that generated them <span
-class="citation" data-cites="Stodden2016enhancing">(<a
-href="index.html#ref-Stodden2016enhancing" role="doc-biblioref">Stodden et al.
-2013</a>)</span>.</p>
-<h2 data-number="7.3" id="methods-the-script-pipeline"><span
-class="header-section-number">7.3</span> Methods: The Script
-Pipeline</h2>
-<p>6 thin orchestration scripts govern the integration workflow (fig. <a
-href="#fig:pipeline">7</a>, fig. <a href="#fig:pipelineflow">6</a>):</p>
+<p>This table is itself token-injected: the values shown are those produced by the pipeline, not hard-coded by the manuscript author. If the pipeline results change — for example, because a new fond is added — re-running <code>scripts/03_generate_manuscript.py</code> updates the manuscript automatically, without manual editing. This property is central to reproducibility: the manuscript’s quantitative claims are always consistent with the code that generated them <span class="citation" data-cites="Stodden2016enhancing">(<a href="index.html#ref-Stodden2016enhancing" role="doc-biblioref">Stodden et al. 2013</a>)</span>.</p>
+<h2 data-number="7.3" id="methods-the-script-pipeline"><span class="header-section-number">7.3</span> Methods: The Script Pipeline</h2>
+<p>6 thin orchestration scripts govern the integration workflow (fig. <a href="#fig:pipeline">7</a>, fig. <a href="#fig:pipelineflow">6</a>):</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 33%" />
@@ -944,8 +923,7 @@ href="#fig:pipeline">7</a>, fig. <a href="#fig:pipelineflow">6</a>):</p>
 </tr>
 <tr>
 <td><code>scripts/04_validate_strong_rules.py</code></td>
-<td>Semantic evaluation of strong-rule constraints (sec. <a
-href="manuscript__04_rules.html#sec:rules">5</a>) against this project’s own tree</td>
+<td>Semantic evaluation of strong-rule constraints (sec. <a href="manuscript__04_rules.html#sec:rules">5</a>) against this project’s own tree</td>
 <td>Console report, non-zero exit on violation</td>
 </tr>
 <tr>
@@ -955,135 +933,37 @@ href="manuscript__04_rules.html#sec:rules">5</a>) against this project’s own t
 </tr>
 <tr>
 <td><code>scripts/z_generate_manuscript_variables.py</code></td>
-<td>Hydrate declared manuscript-variable placeholders and inject them
-into <code>output/manuscript/</code> immediately before rendering</td>
+<td>Hydrate declared manuscript-variable placeholders and inject them into <code>output/manuscript/</code> immediately before rendering</td>
 <td>JSON file + resolved manuscript tree</td>
 </tr>
 </tbody>
 </table></div>
 <figure id="fig:pipelineflow">
-<a class="figure-full-size-link" href="../figures/pipeline_flow.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 6, The 6-script pipeline from source validation through token hydration, ending at the…"><img src="../figures/pipeline_flow.png" style="width:95.0%"
-alt="Left-to-right pipeline from source validation through integration, figure generation, variable hydration, and publication rendering." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 6: The 6-script pipeline from
-source validation through token hydration, ending at the combined-PDF
-render step.</figcaption>
+<a class="figure-full-size-link" href="../figures/pipeline_flow.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 6, The 6-script pipeline from source validation through token hydration, ending at the…"><img src="../figures/pipeline_flow.png" style="width:95.0%" alt="Left-to-right pipeline from source validation through integration, figure generation, variable hydration, and publication rendering." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 6: The 6-script pipeline from source validation through token hydration, ending at the combined-PDF render step.</figcaption>
 </figure>
 <figure id="fig:pipeline">
-<a class="figure-full-size-link" href="../figures/status_dashboard.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 7, Integration status dashboard showing per-resource validation results."><img src="../figures/status_dashboard.png" style="width:85.0%"
-alt="Status dashboard showing pass, partial, or missing state for each resource category." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 7: Integration status dashboard
-showing per-resource validation results. Green indicates ok, amber
-indicates partial, red indicates missing.</figcaption>
+<a class="figure-full-size-link" href="../figures/status_dashboard.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 7, Integration status dashboard showing per-resource validation results."><img src="../figures/status_dashboard.png" style="width:85.0%" alt="Status dashboard showing pass, partial, or missing state for each resource category." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 7: Integration status dashboard showing per-resource validation results. Green indicates ok, amber indicates partial, red indicates missing.</figcaption>
 </figure>
-<p>fig. <a href="#fig:pipelineflow">6</a> traces this sequence left to
-right: source validation feeds the integration demo, whose summary feeds
-both the manuscript-variable token file and the strong-rule semantic
-evaluator; the figure-generation stage runs independently; and
-<code>z_generate_manuscript_variables.py</code> — invoked automatically
-by the rendering pipeline immediately before the PDF render step — is
-what actually substitutes every declared placeholder and writes the
-resolved manuscript that pandoc consumes. fig. <a
-href="#fig:pipeline">7</a> shows the corresponding per-component
-pass/partial/missing status from the same run.</p>
-<p>Each script imports all business logic from <code>src/</code> and
-stays free of computation of its own — even
-<code>01_validate_sources.py</code>, the largest entry point in this
-project, is entirely CLI plumbing (argument parsing, console formatting)
-around calls into
-<code>src/template_pools_rules_tools/tools/fonds_reader.py</code>,
-<code>src/template_pools_rules_tools/rules/rules_applier.py</code>, and
-<code>src/template_pools_rules_tools/tools/tools_invoker.py</code>. This
-thin-orchestrator pattern <span class="citation"
-data-cites="Wilson2014best">(<a href="index.html#ref-Wilson2014best"
-role="doc-biblioref">Wilson et al. 2014</a>)</span> ensures that all
-testable logic is in <code>src/</code> under the configured project
-coverage gate, while the scripts themselves remain readable without a
-dedicated test suite of their own.</p>
-<h2 data-number="7.4" id="resilience-design"><span
-class="header-section-number">7.4</span> Resilience Design</h2>
-<p>The integration layer enforces resilience at three levels,
-corresponding to the three failure modes a monorepo integration pipeline
-encounters:</p>
+<p>fig. <a href="#fig:pipelineflow">6</a> traces this sequence left to right: source validation feeds the integration demo, whose summary feeds both the manuscript-variable token file and the strong-rule semantic evaluator; the figure-generation stage runs independently; and <code>z_generate_manuscript_variables.py</code> — invoked automatically by the rendering pipeline immediately before the PDF render step — is what actually substitutes every declared placeholder and writes the resolved manuscript that pandoc consumes. fig. <a href="#fig:pipeline">7</a> shows the corresponding per-component pass/partial/missing status from the same run.</p>
+<p>Each script imports all business logic from <code>src/</code> and stays free of computation of its own — even <code>01_validate_sources.py</code>, the largest entry point in this project, is entirely CLI plumbing (argument parsing, console formatting) around calls into <code>src/template_pools_rules_tools/tools/fonds_reader.py</code>, <code>src/template_pools_rules_tools/rules/rules_applier.py</code>, and <code>src/template_pools_rules_tools/tools/tools_invoker.py</code>. This thin-orchestrator pattern <span class="citation" data-cites="Wilson2014best">(<a href="index.html#ref-Wilson2014best" role="doc-biblioref">Wilson et al. 2014</a>)</span> ensures that all testable logic is in <code>src/</code> under the configured project coverage gate, while the scripts themselves remain readable without a dedicated test suite of their own.</p>
+<h2 data-number="7.4" id="resilience-design"><span class="header-section-number">7.4</span> Resilience Design</h2>
+<p>The integration layer enforces resilience at three levels, corresponding to the three failure modes a monorepo integration pipeline encounters:</p>
 <ol type="1">
-<li><p><strong>Resource absence</strong>: A fond, rule set, or tool
-directory may not yet exist if the resource was created by a parallel
-agent that has not yet completed. All three reader modules return
-<code>None</code> or empty collections in this case, and
-<code>run_integration_demo()</code> reports the missing resource in the
-<code>summary</code> dict without raising.</p></li>
-<li><p><strong>Schema malformation</strong>: A manifest may be present
-but contain invalid YAML or missing required fields. Readers catch
-<code>yaml.YAMLError</code> and return a degraded result
-(<code>status="partial"</code> in rule validation; <code>None</code> in
-fond reading) rather than propagating the parse error.</p></li>
-<li><p><strong>Script absence</strong>: A tool may declare entrypoints
-in its manifest that have not yet been created.
-<code>validate_tool_scripts_exist()</code> detects this at discovery
-time and returns <code>status="partial"</code> with a list of missing
-script paths, so the pipeline can report the defect without attempting
-to invoke a non-existent script.</p></li>
+<li><p><strong>Resource absence</strong>: A fond, rule set, or tool directory may not yet exist if the resource was created by a parallel agent that has not yet completed. All three reader modules return <code>None</code> or empty collections in this case, and <code>run_integration_demo()</code> reports the missing resource in the <code>summary</code> dict without raising.</p></li>
+<li><p><strong>Schema malformation</strong>: A manifest may be present but contain invalid YAML or missing required fields. Readers catch <code>yaml.YAMLError</code> and return a degraded result (<code>status="partial"</code> in rule validation; <code>None</code> in fond reading) rather than propagating the parse error.</p></li>
+<li><p><strong>Script absence</strong>: A tool may declare entrypoints in its manifest that have not yet been created. <code>validate_tool_scripts_exist()</code> detects this at discovery time and returns <code>status="partial"</code> with a list of missing script paths, so the pipeline can report the defect without attempting to invoke a non-existent script.</p></li>
 </ol>
 <figure id="fig:resilience">
-<a class="figure-full-size-link" href="../figures/resilience_layers.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 8, The integration layer’s three-level resilience design: resource absence, schema malformation"><img src="../figures/resilience_layers.png" style="width:85.0%"
-alt="Layered flow showing resource absence, malformed data, and missing scripts with bounded fallback responses." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 8: The integration layer’s
-three-level resilience design: resource absence, schema malformation,
-and script absence, each with its own graceful-degradation
-response.</figcaption>
+<a class="figure-full-size-link" href="../figures/resilience_layers.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 8, The integration layer’s three-level resilience design: resource absence, schema malformation"><img src="../figures/resilience_layers.png" style="width:85.0%" alt="Layered flow showing resource absence, malformed data, and missing scripts with bounded fallback responses." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 8: The integration layer’s three-level resilience design: resource absence, schema malformation, and script absence, each with its own graceful-degradation response.</figcaption>
 </figure>
-<p>This three-level resilience design reflects the principle that
-shared-resource pipelines should fail <em>informatively</em> rather than
-<em>catastrophically</em> — surfacing the cause of incompleteness in
-structured output that downstream consumers can act on <span
-class="citation" data-cites="Taschuk2017ten">(<a
-href="index.html#ref-Taschuk2017ten" role="doc-biblioref">Taschuk and Wilson
-2017</a>)</span>. fig. <a href="#fig:resilience">8</a> presents the
-three levels as a single funnel: each level’s failure mode and
-graceful-degradation response, read top to bottom in the order a
-pipeline run actually encounters them (resource discovery happens before
-schema parsing, which happens before script-existence checks).</p>
-<h2 data-number="7.5" id="performance-and-overhead"><span
-class="header-section-number">7.5</span> Performance and Overhead</h2>
-<p>The resilience design above trades a small, constant amount of I/O
-overhead for the ability to degrade gracefully. Each reader performs at
-most two filesystem existence checks
-(<code>pathlib.Path.exists()</code>) before attempting a read, and every
-YAML parse uses <code>yaml.safe_load()</code> rather than a
-schema-validating parser — the module deliberately performs
-<em>structural</em> validation (parseable, expected top-level keys
-present) and leaves deep <em>semantic</em> validation to the dedicated
-<code>strong_rule_evaluator</code> module (sec. <a
-href="manuscript__04_rules.html#sec:rules">5</a>) rather than paying that cost on every discovery
-call. In practice, <code>scripts/02_run_integration.py</code> completes
-in well under a second on the exemplar’s small fond/rule/tool counts;
-the design does not attempt to optimise for repositories with thousands
-of fonds, since the target use case is a curated, human-reviewed set of
-shared resources rather than a large-scale data catalogue.</p>
-<h2 data-number="7.6" id="test-coverage"><span
-class="header-section-number">7.6</span> Test Coverage</h2>
-<p>The 13 <code>src/</code> modules — including the readers,
-orchestrator, evaluator, figure modules, token generator,
-resource-schema validator, and type definitions — are covered by tests
-across 13 test files in <code>tests/</code>, including property-based
-tests (<code>test_property_based.py</code>) and coverage-extras tests
-targeting previously-uncovered branches
-(<code>test_coverage_extras.py</code>). Tests use real file paths, real
-YAML files, and real BibTeX content rather than mocks, ensuring that
-coverage numbers reflect genuine code paths through the
-resource-discovery logic. The current coverage report shows combined
-line coverage comfortably above the project’s 90% floor; exact test and
-coverage totals drift as the suite grows, so re-run
-<code>uv run pytest … --cov-report=term</code> for the current
-measurements. The <code>tests/tools/test_integration.py</code> suite
-includes an end-to-end test that calls
-<code>run_integration_demo()</code> and asserts that the
-<code>summary</code> dict contains the expected keys with non-negative
-integer values — a contract test that verifies the token injection
-pipeline’s data source.
-<code>tests/figures/test_manuscript_variables.py</code> adds negative
-controls that change both integration results and a real temporary
-project tree, proving the token generator tracks runtime and filesystem
-sources rather than emitting fixed constants.</p>
+<p>This three-level resilience design reflects the principle that shared-resource pipelines should fail <em>informatively</em> rather than <em>catastrophically</em> — surfacing the cause of incompleteness in structured output that downstream consumers can act on <span class="citation" data-cites="Taschuk2017ten">(<a href="index.html#ref-Taschuk2017ten" role="doc-biblioref">Taschuk and Wilson 2017</a>)</span>. fig. <a href="#fig:resilience">8</a> presents the three levels as a single funnel: each level’s failure mode and graceful-degradation response, read top to bottom in the order a pipeline run actually encounters them (resource discovery happens before schema parsing, which happens before script-existence checks).</p>
+<h2 data-number="7.5" id="performance-and-overhead"><span class="header-section-number">7.5</span> Performance and Overhead</h2>
+<p>The resilience design above trades a small, constant amount of I/O overhead for the ability to degrade gracefully. Each reader performs at most two filesystem existence checks (<code>pathlib.Path.exists()</code>) before attempting a read, and every YAML parse uses <code>yaml.safe_load()</code> rather than a schema-validating parser — the module deliberately performs <em>structural</em> validation (parseable, expected top-level keys present) and leaves deep <em>semantic</em> validation to the dedicated <code>strong_rule_evaluator</code> module (sec. <a href="manuscript__04_rules.html#sec:rules">5</a>) rather than paying that cost on every discovery call. In practice, <code>scripts/02_run_integration.py</code> completes in well under a second on the exemplar’s small fond/rule/tool counts; the design does not attempt to optimise for repositories with thousands of fonds, since the target use case is a curated, human-reviewed set of shared resources rather than a large-scale data catalogue.</p>
+<h2 data-number="7.6" id="test-coverage"><span class="header-section-number">7.6</span> Test Coverage</h2>
+<p>The 13 <code>src/</code> modules — including the readers, orchestrator, evaluator, figure modules, token generator, resource-schema validator, and type definitions — are covered by tests across 13 test files in <code>tests/</code>, including property-based tests (<code>test_property_based.py</code>) and coverage-extras tests targeting previously-uncovered branches (<code>test_coverage_extras.py</code>). Tests use real file paths, real YAML files, and real BibTeX content rather than mocks, ensuring that coverage numbers reflect genuine code paths through the resource-discovery logic. The current coverage report shows combined line coverage comfortably above the project’s 90% floor; exact test and coverage totals drift as the suite grows, so re-run <code>uv run pytest … --cov-report=term</code> for the current measurements. The <code>tests/tools/test_integration.py</code> suite includes an end-to-end test that calls <code>run_integration_demo()</code> and asserts that the <code>summary</code> dict contains the expected keys with non-negative integer values — a contract test that verifies the token injection pipeline’s data source. <code>tests/figures/test_manuscript_variables.py</code> adds negative controls that change both integration results and a real temporary project tree, proving the token generator tracks runtime and filesystem sources rather than emitting fixed constants.</p>
 </main>
 </body>
 </html>

@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-a4c87068b0ef76b3aaddf0536bdd745f615fda48ce4c2f21383c62c1587b9178-0-start-->
+<!--template-web-source-cc3dbe232d6abf30d997a7d4f761b8cc0af88983c8d088b4a187f02e5a0749f4-0-start-->
 ```
 
 # Abstract
@@ -7,7 +7,7 @@
 This exemplar demonstrates a complete disclosure-control pipeline for sanitized public release reports. The methodology combines classification-ceiling enforcement, source-protection validation, mosaic-risk scoring, and TPM-backed sealed sidecars across a sixteen-variant visual proof matrix. Four redaction styles—blackout, whiteout, grayout, and blur—are rendered across four PDF backgrounds—white, gray, black, and blur—yielding sixteen base proof PDFs. Each receives nine steganographic security methods including SHA-256/SHA-512 hash manifests, diagonal watermark overlays, footer provenance stamps, invisible text, QR and Code128 barcodes, PDF Info and XMP metadata, and embedded manifest attachments. Optional Kmyth TPM sealing wraps each hash manifest and steganography PDF in a `.ski` sidecar sealed against the TPM2-TSS storage hierarchy, bound to PCR selections and policy or-values. The release gate requires three reviewer roles—originator, classification reviewer, and release authority—each providing a non-empty rationale. A source-safe redaction ledger records SHA-256 hashes of each redacted span without exposing source text, and a segment hash manifest compares source and public SHA-256 digests for reproducible audit. The comprehensive release packet is built in memory; canonical public JSON separates a text-free audit from the hashed ledger so neither artifact exposes narrative or source spans. This exemplar confirms that visual presentation choices remain orthogonal to the release gate: the same source-safe decisions drive every output variant.
 
 ```{=html}
-<!--template-web-source-a4c87068b0ef76b3aaddf0536bdd745f615fda48ce4c2f21383c62c1587b9178-0-end-->
+<!--template-web-source-cc3dbe232d6abf30d997a7d4f761b8cc0af88983c8d088b4a187f02e5a0749f4-0-end-->
 ```
 
 
@@ -17,7 +17,7 @@ This exemplar demonstrates a complete disclosure-control pipeline for sanitized 
 
 
 ```{=html}
-<!--template-web-source-a4c87068b0ef76b3aaddf0536bdd745f615fda48ce4c2f21383c62c1587b9178-1-start-->
+<!--template-web-source-cc3dbe232d6abf30d997a7d4f761b8cc0af88983c8d088b4a187f02e5a0749f4-1-start-->
 ```
 
 # Introduction
@@ -89,7 +89,7 @@ On macOS, which lacks a hardware TPM, a software TPM emulator (swtpm) and an mss
 The kmyth-seal binary was patched to call `Tss2_Sys_FlushContext` for the storage key handle before freeing TPM2 resources. Without this patch, consecutive kmyth-seal invocations exhaust the swtpm transient object slots (typically three), causing "out of memory for object contexts" errors on the second seal.
 
 ```{=html}
-<!--template-web-source-a4c87068b0ef76b3aaddf0536bdd745f615fda48ce4c2f21383c62c1587b9178-1-end-->
+<!--template-web-source-cc3dbe232d6abf30d997a7d4f761b8cc0af88983c8d088b4a187f02e5a0749f4-1-end-->
 ```
 
 
@@ -99,7 +99,7 @@ The kmyth-seal binary was patched to call `Tss2_Sys_FlushContext` for the storag
 
 
 ```{=html}
-<!--template-web-source-a4c87068b0ef76b3aaddf0536bdd745f615fda48ce4c2f21383c62c1587b9178-2-start-->
+<!--template-web-source-cc3dbe232d6abf30d997a7d4f761b8cc0af88983c8d088b4a187f02e5a0749f4-2-start-->
 ```
 
 # Results
@@ -202,7 +202,7 @@ In the verified run, all sixteen variants produced both sidecars, yielding thirt
 The residual-risk detector scans sanitized text for common public-release leaks:
 
 | Pattern | Regex |
-|---------|-------|
+|-------------------------|-----------------------------------------------------------|
 | Email address | `\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b` |
 | IPv4 address | `\b(?:\d{1,3}\.){3}\d{1,3}\b` |
 | Coordinate pair | `\b-?\d{1,2}\.\d{3,},\s*-?\d{1,3}\.\d{3,}\b` |
@@ -232,5 +232,5 @@ The FlushContext patch to kmyth-seal is a critical fix for batch sealing workflo
 - PDF password encryption is optional and uses AES-256; the password is not stored in the variant matrix.
 
 ```{=html}
-<!--template-web-source-a4c87068b0ef76b3aaddf0536bdd745f615fda48ce4c2f21383c62c1587b9178-2-end-->
+<!--template-web-source-cc3dbe232d6abf30d997a7d4f761b8cc0af88983c8d088b4a187f02e5a0749f4-2-end-->
 ```

@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,61 +844,27 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="4" id="sec:intro_contributions"><span
-class="header-section-number">4</span> Contributions</h1>
+<h1 data-number="4" id="sec:intro_contributions"><span class="header-section-number">4</span> Contributions</h1>
 <!-- sheaf-track:prose -->
-<h2 data-number="4.1" id="scientific-contributions"><span
-class="header-section-number">4.1</span> Scientific contributions</h2>
+<h2 data-number="4.1" id="scientific-contributions"><span class="header-section-number">4.1</span> Scientific contributions</h2>
 <ol type="1">
-<li><strong>Analytical oracle</strong> (sec. <a
-href="manuscript__05_methods_analytical.html#sec:methods_analytical">5</a>): closed-form mutual information
-and free-energy decomposition on a symmetric Bernoulli–Ising toy with an
-independent exact-recomputation cross-check (sec. <a
-href="manuscript__10_results_mi_sweep.html#sec:results_mi_sweep">9</a>, sec. <a
-href="manuscript__11_results_free_energy.html#sec:results_free_energy">10</a>).</li>
-<li><strong>Active-inference harness</strong> (sec. <a
-href="manuscript__06_methods_pymdp.html#sec:methods_pymdp">6</a>): deterministic pymdp T-maze rollout —
-default <code>state_inference</code> belief filtering, with
-sophisticated expected-free-energy policy inference selectable via
-<code>mode: policy_inference</code> — with logged beliefs, actions, and
-merged invariant gates (sec. <a href="manuscript__12_results_si_tmaze.html#sec:results_si_tmaze">11</a>,
-sec. <a href="manuscript__13_results_invariants.html#sec:results_invariants">12</a>).</li>
-<li><strong>Sheaf-indexed composition</strong> (sec. <a
-href="manuscript__08_methods_sheaf.html#sec:methods_sheaf">8</a>): 34 optional fragment types bind to 17
-manifest rows under eq. <a href="manuscript__08_methods_sheaf.html#eq:coverage_cell">3</a>, with a
-33-track appendix composability proof (sec. <a
-href="manuscript__16_appendix_full_sheaf.html#sec:appendix_full_sheaf">14</a>).</li>
+<li><strong>Analytical oracle</strong> (sec. <a href="manuscript__05_methods_analytical.html#sec:methods_analytical">5</a>): closed-form mutual information and free-energy decomposition on a symmetric Bernoulli–Ising toy with an independent exact-recomputation cross-check (sec. <a href="manuscript__10_results_mi_sweep.html#sec:results_mi_sweep">9</a>, sec. <a href="manuscript__11_results_free_energy.html#sec:results_free_energy">10</a>).</li>
+<li><strong>Active-inference harness</strong> (sec. <a href="manuscript__06_methods_pymdp.html#sec:methods_pymdp">6</a>): deterministic pymdp T-maze rollout — default <code>state_inference</code> belief filtering, with sophisticated expected-free-energy policy inference selectable via <code>mode: policy_inference</code> — with logged beliefs, actions, and merged invariant gates (sec. <a href="manuscript__12_results_si_tmaze.html#sec:results_si_tmaze">11</a>, sec. <a href="manuscript__13_results_invariants.html#sec:results_invariants">12</a>).</li>
+<li><strong>Sheaf-indexed composition</strong> (sec. <a href="manuscript__08_methods_sheaf.html#sec:methods_sheaf">8</a>): 34 optional fragment types bind to 17 manifest rows under eq. <a href="manuscript__08_methods_sheaf.html#eq:coverage_cell">3</a>, with a 33-track appendix composability proof (sec. <a href="manuscript__16_appendix_full_sheaf.html#sec:appendix_full_sheaf">14</a>).</li>
 </ol>
-<p>fig. <a href="#fig:multi_track_architecture">2</a> maps the three
-scientific tracks to 31 pipeline gates and 34 composable fragment
-renderers. Measured invariant checks: 12 / 12 passed.</p>
-<p>Ontology-facing symbols are checked per model: the Bernoulli toy
-binds <code>pi1</code>, <code>pi2</code>, <code>J</code>,
-<code>gamma</code>, and <code>q_joint</code>, while the SI T-maze binds
-<code>location</code>, <code>observation</code>, <code>policy</code>,
-and <code>belief_entropy</code> to <strong>HiddenState</strong>,
-<strong>ObservationLikelihood</strong>,
-<strong>PolicyPosterior</strong>, and <strong>BeliefEntropy</strong>
-(fig. <a href="manuscript__05_methods_analytical.html#fig:gnn_ontology_concordance">4</a>, sec. <a
-href="manuscript__06_methods_pymdp.html#sec:methods_pymdp">6</a>).</p>
+<p>fig. <a href="#fig:multi_track_architecture">2</a> maps the three scientific tracks to 31 pipeline gates and 34 composable fragment renderers. Measured invariant checks: 12 / 12 passed.</p>
+<p>Ontology-facing symbols are checked per model: the Bernoulli toy binds <code>pi1</code>, <code>pi2</code>, <code>J</code>, <code>gamma</code>, and <code>q_joint</code>, while the SI T-maze binds <code>location</code>, <code>observation</code>, <code>policy</code>, and <code>belief_entropy</code> to <strong>HiddenState</strong>, <strong>ObservationLikelihood</strong>, <strong>PolicyPosterior</strong>, and <strong>BeliefEntropy</strong> (fig. <a href="manuscript__05_methods_analytical.html#fig:gnn_ontology_concordance">4</a>, sec. <a href="manuscript__06_methods_pymdp.html#sec:methods_pymdp">6</a>).</p>
 <!-- sheaf-track:visualization -->
 <figure id="fig:multi_track_architecture">
-<a class="figure-full-size-link" href="../figures/multi_track_architecture.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Multi-track architecture: analytical, pymdp"><img src="../figures/multi_track_architecture.png" style="width:95.0%"
-data-fig-alt="Process diagram linking three scientific tracks to 31 pipeline gates and 34 sheaf fragment types across 17 manifest rows."
-alt="Process diagram linking three scientific tracks to 31 pipeline gates and 34 sheaf fragment types across 17 manifest rows." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 2: Multi-track architecture:
-analytical, pymdp, and sheaf composition lanes mapped to 31 pipeline
-gates and 34 composable fragment types.</figcaption>
+<a class="figure-full-size-link" href="../figures/multi_track_architecture.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Multi-track architecture: analytical, pymdp"><img src="../figures/multi_track_architecture.png" style="width:95.0%" data-fig-alt="Process diagram linking three scientific tracks to 31 pipeline gates and 34 sheaf fragment types across 17 manifest rows." alt="Process diagram linking three scientific tracks to 31 pipeline gates and 34 sheaf fragment types across 17 manifest rows." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 2: Multi-track architecture: analytical, pymdp, and sheaf composition lanes mapped to 31 pipeline gates and 34 composable fragment types.</figcaption>
 </figure>
 <!-- sheaf-track:ontology -->
-<h3 data-number="4.1.1" id="ontology-bindings"><span
-class="header-section-number">4.1.1</span> Ontology bindings</h3>
+<h3 data-number="4.1.1" id="ontology-bindings"><span class="header-section-number">4.1.1</span> Ontology bindings</h3>
 <ul>
-<li><code>expected_free_energy</code> →
-<strong>ExpectedFreeEnergy</strong></li>
+<li><code>expected_free_energy</code> → <strong>ExpectedFreeEnergy</strong></li>
 <li><code>location</code> → <strong>HiddenState</strong></li>
-<li><code>observation</code> →
-<strong>ObservationLikelihood</strong></li>
+<li><code>observation</code> → <strong>ObservationLikelihood</strong></li>
 <li><code>policy</code> → <strong>PolicyPosterior</strong></li>
 </ul>
 </main>

@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,19 +844,11 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="7" id="sec:reproducibility"><span
-class="header-section-number">7</span> Reproducibility</h1>
-<p>This section explains how to regenerate every artifact in the study
-from a clean checkout. The exemplar’s reproducibility guarantee is
-structural: each result is produced by a tested function and a thin
-script, then injected into the manuscript by generated-variable
-substitution — never transcribed by hand.</p>
-<h2 data-number="7.1" id="how-to-regenerate-everything"><span
-class="header-section-number">7.1</span> How to regenerate
-everything</h2>
+<h1 data-number="7" id="sec:reproducibility"><span class="header-section-number">7</span> Reproducibility</h1>
+<p>This section explains how to regenerate every artifact in the study from a clean checkout. The exemplar’s reproducibility guarantee is structural: each result is produced by a tested function and a thin script, then injected into the manuscript by generated-variable substitution — never transcribed by hand.</p>
+<h2 data-number="7.1" id="how-to-regenerate-everything"><span class="header-section-number">7.1</span> How to regenerate everything</h2>
 <p>From the repository root:</p>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Run the analysis (compiles methods, exports artifacts, writes figure + reports)</span></span>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Run the analysis (compiles methods, exports artifacts, writes figure + reports)</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_methods_paper/scripts/methods_analysis.py</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. Run the test suite with the coverage gate</span></span>
@@ -850,13 +861,9 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="
 <span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="co"># 4. Render the manuscript</span></span>
 <span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/pipeline/stage_03_render.py <span class="at">--project</span> templates/template_methods_paper</span></code></pre></div>
 <p>Or, end to end via the orchestrated pipeline:</p>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/runner/execute_pipeline.py <span class="at">--project</span> templates/template_methods_paper <span class="at">--mode</span> core</span></code></pre></div>
-<h2 data-number="7.2" id="generated-artifact-registry"><span
-class="header-section-number">7.2</span> Generated artifact
-registry</h2>
-<p>The analysis script writes the following artifacts under
-<code>projects/templates/template_methods_paper/output/</code>:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/runner/execute_pipeline.py <span class="at">--project</span> templates/template_methods_paper <span class="at">--mode</span> core</span></code></pre></div>
+<h2 data-number="7.2" id="generated-artifact-registry"><span class="header-section-number">7.2</span> Generated artifact registry</h2>
+<p>The analysis script writes the following artifacts under <code>projects/templates/template_methods_paper/output/</code>:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 50%" />
@@ -870,25 +877,16 @@ registry</h2>
 </thead>
 <tbody>
 <tr>
-<td><code>data/pbspreparation_worklist.md</code>,
-<code>data/pbspreparation_plan.csv</code>,
-<code>data/pbspreparation_graph.mmd</code>,
-<code>data/pbspreparation_plan.json</code></td>
-<td><code>compile_method()</code> + exporters, for
-<code>PBSPreparation</code></td>
+<td><code>data/pbspreparation_worklist.md</code>, <code>data/pbspreparation_plan.csv</code>, <code>data/pbspreparation_graph.mmd</code>, <code>data/pbspreparation_plan.json</code></td>
+<td><code>compile_method()</code> + exporters, for <code>PBSPreparation</code></td>
 </tr>
 <tr>
-<td><code>data/sensorcalibrationsweep_worklist.md</code>,
-<code>data/sensorcalibrationsweep_plan.csv</code>,
-<code>data/sensorcalibrationsweep_graph.mmd</code>,
-<code>data/sensorcalibrationsweep_plan.json</code></td>
-<td><code>compile_method()</code> + exporters, for
-<code>SensorCalibrationSweep</code></td>
+<td><code>data/sensorcalibrationsweep_worklist.md</code>, <code>data/sensorcalibrationsweep_plan.csv</code>, <code>data/sensorcalibrationsweep_graph.mmd</code>, <code>data/sensorcalibrationsweep_plan.json</code></td>
+<td><code>compile_method()</code> + exporters, for <code>SensorCalibrationSweep</code></td>
 </tr>
 <tr>
 <td><code>data/compiled_plans.json</code></td>
-<td>Per-method plan summary, consumed by
-<code>src/template_methods_paper/manuscript_variables.py</code></td>
+<td>Per-method plan summary, consumed by <code>src/template_methods_paper/manuscript_variables.py</code></td>
 </tr>
 <tr>
 <td><code>reports/gate_report.json</code></td>
@@ -896,8 +894,7 @@ registry</h2>
 </tr>
 <tr>
 <td><code>reports/trust_chain_report.json</code></td>
-<td><code>append_record()</code>/<code>verify_chain()</code>
-demonstration chain</td>
+<td><code>append_record()</code>/<code>verify_chain()</code> demonstration chain</td>
 </tr>
 <tr>
 <td><code>figures/step_counts.png</code></td>
@@ -905,44 +902,19 @@ demonstration chain</td>
 </tr>
 <tr>
 <td><code>data/manuscript_variables.json</code></td>
-<td>Every generated-variable value, written by
-<code>z_generate_manuscript_variables.py</code></td>
+<td>Every generated-variable value, written by <code>z_generate_manuscript_variables.py</code></td>
 </tr>
 </tbody>
 </table></div>
-<p>The <code>output/</code> tree is disposable and regenerated on every
-run; it is not the source of truth.</p>
-<h2 data-number="7.3" id="determinism-1"><span
-class="header-section-number">7.3</span> Determinism</h2>
+<p>The <code>output/</code> tree is disposable and regenerated on every run; it is not the source of truth.</p>
+<h2 data-number="7.3" id="determinism-1"><span class="header-section-number">7.3</span> Determinism</h2>
 <ul>
-<li><code>compile_method()</code> is deterministic by construction: the
-plan hash is computed from a canonical, sort-keys JSON payload over
-<code>method_name</code>, <code>method_version</code>,
-<code>target</code>, and each scheduled step’s identifying fields —
-never from a wall-clock timestamp or a UUID.</li>
-<li><code>topological_order()</code> breaks scheduling ties by ascending
-<code>step_id</code>, so the same <code>Method</code> object always
-yields the same step order across processes and platforms.</li>
-<li>Yes —
-<code>src/template_methods_paper/manuscript_variables.py::generate_variables</code>
-recompiles every example method twice at manuscript-build time and
-compares hashes live, so this guarantee is checked on every build, not
-merely asserted once in a test.</li>
+<li><code>compile_method()</code> is deterministic by construction: the plan hash is computed from a canonical, sort-keys JSON payload over <code>method_name</code>, <code>method_version</code>, <code>target</code>, and each scheduled step’s identifying fields — never from a wall-clock timestamp or a UUID.</li>
+<li><code>topological_order()</code> breaks scheduling ties by ascending <code>step_id</code>, so the same <code>Method</code> object always yields the same step order across processes and platforms.</li>
+<li>Yes — <code>src/template_methods_paper/manuscript_variables.py::generate_variables</code> recompiles every example method twice at manuscript-build time and compares hashes live, so this guarantee is checked on every build, not merely asserted once in a test.</li>
 </ul>
-<h2 data-number="7.4"
-id="verification-no-hand-transcribed-numbers"><span
-class="header-section-number">7.4</span> Verification (no
-hand-transcribed numbers)</h2>
-<p>Every quantitative claim in sec. <a href="manuscript__03_results.html#sec:results">4</a> is
-either a generated variable sourced from a live analysis output or
-registered in <code>data/claim_ledger.yaml</code> for evidence-registry
-validation. The manuscript intentionally does not hand-transcribe
-volatile values, so prose and artifacts cannot disagree. Configuration
-provenance is itself injected: <code>c4c6c688e76f5289</code> is the
-SHA-256 of <code>manuscript/config.yaml</code> at build time, and
-<code>2026-12-17T08:15:04Z</code> records when the variables were
-generated (honoring <code>SOURCE_DATE_EPOCH</code> for byte-reproducible
-builds).</p>
+<h2 data-number="7.4" id="verification-no-hand-transcribed-numbers"><span class="header-section-number">7.4</span> Verification (no hand-transcribed numbers)</h2>
+<p>Every quantitative claim in sec. <a href="manuscript__03_results.html#sec:results">4</a> is either a generated variable sourced from a live analysis output or registered in <code>data/claim_ledger.yaml</code> for evidence-registry validation. The manuscript intentionally does not hand-transcribe volatile values, so prose and artifacts cannot disagree. Configuration provenance is itself injected: <code>c4c6c688e76f5289</code> is the SHA-256 of <code>manuscript/config.yaml</code> at build time, and <code>2026-12-20T12:13:21Z</code> records when the variables were generated (honoring <code>SOURCE_DATE_EPOCH</code> for byte-reproducible builds).</p>
 </main>
 </body>
 </html>

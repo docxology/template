@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Short/Medium/Long PDF+PPTX decks from one token-resolved content source" />
-  <title>template_pitch_deck: Reproducible, Validated Pitch-Deck
-Generation</title>
+  <title>template_pitch_deck: Reproducible, Validated Pitch-Deck Generation</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,76 +844,28 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="3" id="sec:architecture"><span
-class="header-section-number">3</span> Deck Rendering Architecture</h1>
-<h2 data-number="3.1" id="content-model"><span
-class="header-section-number">3.1</span> Content model</h2>
-<p><code>infrastructure/rendering/slide_deck.py</code> defines the
-format-agnostic content model shared by both renderers:</p>
+<h1 data-number="3" id="sec:architecture"><span class="header-section-number">3</span> Deck Rendering Architecture</h1>
+<h2 data-number="3.1" id="content-model"><span class="header-section-number">3.1</span> Content model</h2>
+<p><code>infrastructure/rendering/slide_deck.py</code> defines the format-agnostic content model shared by both renderers:</p>
 <ul>
-<li><code>Slide</code> holds a title and bullets, with optional speaker
-notes and a local figure path. Its <code>kind</code> selects one of six
-layouts.
+<li><code>Slide</code> holds a title and bullets, with optional speaker notes and a local figure path. Its <code>kind</code> selects one of six layouts.
 <ul>
 <li><code>title</code> opens or closes the deck.</li>
 <li><code>section</code> introduces a section.</li>
 <li><code>content</code> shows the title and bullets by default.</li>
 <li><code>stat</code> highlights a single number with a label.</li>
 <li><code>quote</code> pairs a quotation with its attribution.</li>
-<li><code>diagram</code> shows a title and a large figure, such as a
-Mermaid diagram.</li>
+<li><code>diagram</code> shows a title and a large figure, such as a Mermaid diagram.</li>
 </ul></li>
-<li><code>DeckContent</code> — a deck title/subtitle plus an ordered
-tuple of <code>Slide</code>.</li>
-<li><code>SlideBudget</code> — the three published maximum lengths
-(<code>SHORT</code> ≤ 11 slides, <code>MEDIUM</code> ≤ 38,
-<code>LONG</code> ≤ 58) and <code>filter_deck_for_budget</code>, a pure
-function that truncates a deck to a budget without mutating slide order
-or content.</li>
+<li><code>DeckContent</code> — a deck title/subtitle plus an ordered tuple of <code>Slide</code>.</li>
+<li><code>SlideBudget</code> — the three published maximum lengths (<code>SHORT</code> ≤ 11 slides, <code>MEDIUM</code> ≤ 38, <code>LONG</code> ≤ 58) and <code>filter_deck_for_budget</code>, a pure function that truncates a deck to a budget without mutating slide order or content.</li>
 </ul>
-<h2 data-number="3.2" id="two-renderers-one-model"><span
-class="header-section-number">3.2</span> Two renderers, one model</h2>
-<p><code>infrastructure/rendering/slide_deck.render_pdf</code> draws
-each slide directly with ReportLab’s canvas API onto a 16:9 page — no
-LaTeX/pandoc dependency, following the same “project needs pixel-level
-layout control” reasoning that led <code>template_newspaper</code> to a
-hand-written ReportLab engine, but implemented as a generic,
-project-agnostic <em>format</em> renderer (like
-<code>infrastructure/rendering/docx_renderer.py</code> or
-<code>epub_renderer.py</code>) rather than a project-owned layout
-engine, because a slide deck — unlike a newspaper’s column geometry — is
-a reusable output shape any future project can consume.</p>
-<p><code>infrastructure/rendering/pptx_deck.render_pptx</code> builds
-the identical slide sequence with <code>python-pptx</code> (an opt-in
-dependency: <code>uv sync --group rendering-pptx</code>), matching
-title/section/content slide handling 1:1 with the PDF path. Both paths
-consume one exact Helvetica glyph-width fitter and one precomputed
-content-line layout from <code>slide_deck.py</code>; neither
-independently estimates title width or body wrapping. The shared
-preflight rejects an unfit title or content entering the protected
-QR/source-footer band before an existing artifact is replaced. Both
-renderers are exercised by
-<code>tests/infra_tests/rendering/test_slide_deck.py</code> and
-<code>test_pptx_deck.py</code>, including a direct parity test that
-renders the same <code>DeckContent</code> through both paths and asserts
-matching PDF/PPTX title sizes, body line breaks, and slide counts.</p>
-<h2 data-number="3.3" id="project-side-content"><span
-class="header-section-number">3.3</span> Project-side content</h2>
-<p><code>projects/templates/template_pitch_deck/src/</code> holds only
-pitch-deck-domain code — loading
-<code>manuscript/deck_content_*.yaml</code> into
-<code>DeckContent</code> objects, resolving <code>{{TOKEN}}</code>
-values, and linting for cliché — never layout/drawing code.
-<code>scripts/20_render_decks.py</code> is the thin orchestrator that
-ties content loading, token resolution, cliché linting, and the two
-infra renderers together into the six published artifacts under
-<code>output/{pdf,pptx}/</code>.</p>
-<p>Medium and long split the public roster into one source-cited
-names-only slide and one identically cited contract slide. The split
-preserves every live name and all three original claims without
-shrinking presentation body text; executable tests derive the exact
-roster dynamically and bind each authored deck to its declared
-budget.</p>
+<h2 data-number="3.2" id="two-renderers-one-model"><span class="header-section-number">3.2</span> Two renderers, one model</h2>
+<p><code>infrastructure/rendering/slide_deck.render_pdf</code> draws each slide directly with ReportLab’s canvas API onto a 16:9 page — no LaTeX/pandoc dependency, following the same “project needs pixel-level layout control” reasoning that led <code>template_newspaper</code> to a hand-written ReportLab engine, but implemented as a generic, project-agnostic <em>format</em> renderer (like <code>infrastructure/rendering/docx_renderer.py</code> or <code>epub_renderer.py</code>) rather than a project-owned layout engine, because a slide deck — unlike a newspaper’s column geometry — is a reusable output shape any future project can consume.</p>
+<p><code>infrastructure/rendering/pptx_deck.render_pptx</code> builds the identical slide sequence with <code>python-pptx</code> (an opt-in dependency: <code>uv sync --group rendering-pptx</code>), matching title/section/content slide handling 1:1 with the PDF path. Both paths consume one exact Helvetica glyph-width fitter and one precomputed content-line layout from <code>slide_deck.py</code>; neither independently estimates title width or body wrapping. The shared preflight rejects an unfit title or content entering the protected QR/source-footer band before an existing artifact is replaced. Both renderers are exercised by <code>tests/infra_tests/rendering/test_slide_deck.py</code> and <code>test_pptx_deck.py</code>, including a direct parity test that renders the same <code>DeckContent</code> through both paths and asserts matching PDF/PPTX title sizes, body line breaks, and slide counts.</p>
+<h2 data-number="3.3" id="project-side-content"><span class="header-section-number">3.3</span> Project-side content</h2>
+<p><code>projects/templates/template_pitch_deck/src/</code> holds only pitch-deck-domain code — loading <code>manuscript/deck_content_*.yaml</code> into <code>DeckContent</code> objects, resolving <code>{{TOKEN}}</code> values, and linting for cliché — never layout/drawing code. <code>scripts/20_render_decks.py</code> is the thin orchestrator that ties content loading, token resolution, cliché linting, and the two infra renderers together into the six published artifacts under <code>output/{pdf,pptx}/</code>.</p>
+<p>Medium and long split the public roster into one source-cited names-only slide and one identically cited contract slide. The split preserves every live name and all three original claims without shrinking presentation body text; executable tests derive the exact roster dynamically and bind each authored deck to its declared budget.</p>
 </main>
 </body>
 </html>

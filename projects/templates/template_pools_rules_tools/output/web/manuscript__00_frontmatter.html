@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A Meta-Project Demonstrating Fonds, Rules, and Tools Integration in Research Software" />
-  <title>Pools, Rules, and Tools: A Template-Integrated Resource
-Architecture</title>
+  <title>Pools, Rules, and Tools: A Template-Integrated Resource Architecture</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,12 +844,8 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="1"
-id="pools-rules-and-tools-a-template-integrated-resource-architecture"><span
-class="header-section-number">1</span> Pools, Rules, and Tools: A
-Template-Integrated Resource Architecture</h1>
-<p><strong>A Meta-Project Demonstrating Fonds, Rules, and Tools
-Integration in Research Software</strong></p>
+<h1 data-number="1" id="pools-rules-and-tools-a-template-integrated-resource-architecture"><span class="header-section-number">1</span> Pools, Rules, and Tools: A Template-Integrated Resource Architecture</h1>
+<p><strong>A Meta-Project Demonstrating Fonds, Rules, and Tools Integration in Research Software</strong></p>
 <hr />
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
@@ -859,8 +873,7 @@ Integration in Research Software</strong></p>
 </tr>
 <tr>
 <td><strong>ORCID</strong></td>
-<td><a
-href="https://orcid.org/0000-0001-6232-9096">0000-0001-6232-9096</a></td>
+<td><a href="https://orcid.org/0000-0001-6232-9096">0000-0001-6232-9096</a></td>
 </tr>
 <tr>
 <td><strong>Version</strong></td>
@@ -876,8 +889,7 @@ href="https://orcid.org/0000-0001-6232-9096">0000-0001-6232-9096</a></td>
 </tr>
 <tr>
 <td><strong>Repository</strong></td>
-<td><a href="https://github.com/docxology/template">Public template
-repository</a></td>
+<td><a href="https://github.com/docxology/template">Public template repository</a></td>
 </tr>
 <tr>
 <td><strong>DOI</strong></td>
@@ -885,57 +897,21 @@ repository</a></td>
 </tr>
 <tr>
 <td><strong>Keywords</strong></td>
-<td>research software engineering, monorepo architecture,
-reproducibility, fonds, governance rules, tool discovery, graceful
-degradation</td>
+<td>research software engineering, monorepo architecture, reproducibility, fonds, governance rules, tool discovery, graceful degradation</td>
 </tr>
 </tbody>
 </table></div>
 <hr />
-<h2 data-number="1.1" id="author-contributions"><span
-class="header-section-number">1.1</span> Author Contributions</h2>
-<p><strong>Daniel Ari Friedman</strong>: Conceptualisation, architecture
-design, module implementation (<code>fonds_reader</code>,
-<code>rules_applier</code>, <code>tools_invoker</code>,
-<code>integration</code>, <code>strong_rule_evaluator</code>,
-<code>figures</code>, <code>manuscript_variables</code>), manuscript
-writing (all sections), test suite design, exemplar resource authoring
-(fonds, rules, tools), validation.</p>
-<h2 data-number="1.2" id="acknowledgements"><span
-class="header-section-number">1.2</span> Acknowledgements</h2>
-<p>The author thanks the Active Inference Institute for hosting the
-public template repository and providing the infrastructure within which
-this exemplar was developed. The design of the three-layer resource
-architecture draws inspiration from the Unix philosophy <span
-class="citation" data-cites="Raymond2003art">(<a
-href="index.html#ref-Raymond2003art" role="doc-biblioref">Raymond 2003</a>)</span>
-and the enterprise application patterns documented by <span
-class="citation" data-cites="Fowler2002patterns">(<a
-href="index.html#ref-Fowler2002patterns" role="doc-biblioref">Fowler
-2002</a>)</span>.</p>
-<h2 data-number="1.3" id="data-availability"><span
-class="header-section-number">1.3</span> Data Availability</h2>
-<p>All source code, configuration files, and exemplar resources
-described in this paper are available in the <a
-href="https://github.com/docxology/template">public template
-repository</a> under the
-<code>projects/templates/template_pools_rules_tools/</code> path. The
-integration pipeline is fully reproducible from source using
-<code>uv run python projects/templates/template_pools_rules_tools/scripts/02_run_integration.py</code>
-from the repository root. Generated manuscript variables are stored in
-<code>output/data/manuscript_variables.json</code> and injected at
-render time. Every figure in this manuscript, including the cover
-illustration, is likewise reproducible from source via
-<code>uv run python projects/templates/template_pools_rules_tools/scripts/05_generate_figures.py</code>,
-which writes current assets to <code>output/figures/</code> while
-preserving the checked-in <code>manuscript/figures/</code> sources.</p>
-<h2 data-number="1.4" id="competing-interests"><span
-class="header-section-number">1.4</span> Competing Interests</h2>
+<h2 data-number="1.1" id="author-contributions"><span class="header-section-number">1.1</span> Author Contributions</h2>
+<p><strong>Daniel Ari Friedman</strong>: Conceptualisation, architecture design, module implementation (<code>fonds_reader</code>, <code>rules_applier</code>, <code>tools_invoker</code>, <code>integration</code>, <code>strong_rule_evaluator</code>, <code>figures</code>, <code>manuscript_variables</code>), manuscript writing (all sections), test suite design, exemplar resource authoring (fonds, rules, tools), validation.</p>
+<h2 data-number="1.2" id="acknowledgements"><span class="header-section-number">1.2</span> Acknowledgements</h2>
+<p>The author thanks the Active Inference Institute for hosting the public template repository and providing the infrastructure within which this exemplar was developed. The design of the three-layer resource architecture draws inspiration from the Unix philosophy <span class="citation" data-cites="Raymond2003art">(<a href="index.html#ref-Raymond2003art" role="doc-biblioref">Raymond 2003</a>)</span> and the enterprise application patterns documented by <span class="citation" data-cites="Fowler2002patterns">(<a href="index.html#ref-Fowler2002patterns" role="doc-biblioref">Fowler 2002</a>)</span>.</p>
+<h2 data-number="1.3" id="data-availability"><span class="header-section-number">1.3</span> Data Availability</h2>
+<p>All source code, configuration files, and exemplar resources described in this paper are available in the <a href="https://github.com/docxology/template">public template repository</a> under the <code>projects/templates/template_pools_rules_tools/</code> path. The integration pipeline is fully reproducible from source using <code>uv run python projects/templates/template_pools_rules_tools/scripts/02_run_integration.py</code> from the repository root. Generated manuscript variables are stored in <code>output/data/manuscript_variables.json</code> and injected at render time. Every figure in this manuscript, including the cover illustration, is likewise reproducible from source via <code>uv run python projects/templates/template_pools_rules_tools/scripts/05_generate_figures.py</code>, which writes current assets to <code>output/figures/</code> while preserving the checked-in <code>manuscript/figures/</code> sources.</p>
+<h2 data-number="1.4" id="competing-interests"><span class="header-section-number">1.4</span> Competing Interests</h2>
 <p>The author declares no competing interests.</p>
-<h2 data-number="1.5" id="reproducibility-checklist"><span
-class="header-section-number">1.5</span> Reproducibility Checklist</h2>
-<p>This exemplar targets full computational reproducibility for every
-quantitative claim and figure it makes:</p>
+<h2 data-number="1.5" id="reproducibility-checklist"><span class="header-section-number">1.5</span> Reproducibility Checklist</h2>
+<p>This exemplar targets full computational reproducibility for every quantitative claim and figure it makes:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 33%" />
@@ -953,8 +929,7 @@ quantitative claim and figure it makes:</p>
 <tr>
 <td>Integration counts (fonds/rules/tools)</td>
 <td><code>scripts/02_run_integration.py</code></td>
-<td><code>tests/tools/test_integration.py</code> end-to-end
-assertion</td>
+<td><code>tests/tools/test_integration.py</code> end-to-end assertion</td>
 </tr>
 <tr>
 <td>Manuscript variable tokens</td>
@@ -964,8 +939,7 @@ assertion</td>
 <tr>
 <td>All 9 figures (8 content + 1 cover)</td>
 <td><code>scripts/05_generate_figures.py</code></td>
-<td><code>tests/figures/test_figures.py</code> (per-function
-file-existence checks)</td>
+<td><code>tests/figures/test_figures.py</code> (per-function file-existence checks)</td>
 </tr>
 <tr>
 <td>≥90% <code>src/</code> line coverage</td>
@@ -974,24 +948,12 @@ file-existence checks)</td>
 </tr>
 <tr>
 <td>Combined PDF</td>
-<td>full project pipeline, PDF rendering stage (4-pass xelatex +
-bibtex)</td>
-<td><code>pdftotext</code> scan for unresolved-reference markers and
-page-scale raster read</td>
+<td>full project pipeline, PDF rendering stage (4-pass xelatex + bibtex)</td>
+<td><code>pdftotext</code> scan for unresolved-reference markers and page-scale raster read</td>
 </tr>
 </tbody>
 </table></div>
-<p>A reader who clones the repository and runs the listed commands in
-order reproduces every number and image in this document without manual
-intervention. Quantitative claims in this document — fond/rule/tool
-counts, project inventory counts, and the runtime bar-chart figures
-(fig. <a href="manuscript__06_integration.html#fig:counts">5</a>, fig. <a href="manuscript__06_integration.html#fig:pipeline">7</a>) —
-are derived from the integration result, declared figure contracts, or
-the project filesystem at render time. None of these values are
-hand-typed; negative controls in
-<code>tests/figures/test_manuscript_variables.py</code> change both
-integration inputs and a real temporary project tree to prove that token
-generation tracks its sources rather than emitting fixed constants.</p>
+<p>A reader who clones the repository and runs the listed commands in order reproduces every number and image in this document without manual intervention. Quantitative claims in this document — fond/rule/tool counts, project inventory counts, and the runtime bar-chart figures (fig. <a href="manuscript__06_integration.html#fig:counts">5</a>, fig. <a href="manuscript__06_integration.html#fig:pipeline">7</a>) — are derived from the integration result, declared figure contracts, or the project filesystem at render time. None of these values are hand-typed; negative controls in <code>tests/figures/test_manuscript_variables.py</code> change both integration inputs and a real temporary project tree to prove that token generation tracks its sources rather than emitting fixed constants.</p>
 </main>
 </body>
 </html>

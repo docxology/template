@@ -258,7 +258,6 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
-  
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
 window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,158 +844,60 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="45" id="sec:appendix_math_review"><span
-class="header-section-number">45</span> Appendix C — Mathematical
-Review</h1>
+<h1 data-number="45" id="sec:appendix_math_review"><span class="header-section-number">45</span> Appendix C — Mathematical Review</h1>
 <!-- chapter-metadata-badge -->
 <blockquote>
-<p>Reference appendix · From explicit assumptions to runnable
-calculations.</p>
+<p>Reference appendix · From explicit assumptions to runnable calculations.</p>
 </blockquote>
-<p>This review derives the arithmetic used by the book’s examples. The
-functions in <code>textbook.models</code> implement these formulas under
-declared input restrictions. Mathematical reasoning and numerical tests
-supply different checks: a formula explains a relationship, while an
-executable example checks a specific implementation and finite
-input.</p>
-<h2 data-number="45.1" id="functions-and-rescaling"><span
-class="header-section-number">45.1</span> Functions and rescaling</h2>
-<p>A function assigns an output to each input in its domain. With
-reference minimum <span class="math inline">\(a\)</span> and maximum
-<span class="math inline">\(b&gt;a\)</span>, define <span
-class="math inline">\(z=(x-a)/(b-a)\)</span>. For <span
-class="math inline">\(x=[10,20,30]\)</span>, <span
-class="math inline">\(a=10\)</span> and <span
-class="math inline">\(b=30\)</span> give <span
-class="math inline">\(z=[0,0.5,1]\)</span>. Values outside these
-reference bounds would lie outside the interval. The helper derives
-bounds from the supplied array, so fitting bounds separately to two
-groups can hide their absolute difference. For a constant array it
-returns zeros by an explicit convention, rather than dividing by
-zero.</p>
-<div class="sourceCode" id="cb27"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<p>This review derives the arithmetic used by the book’s examples. The functions in <code>textbook.models</code> implement these formulas under declared input restrictions. Mathematical reasoning and numerical tests supply different checks: a formula explains a relationship, while an executable example checks a specific implementation and finite input.</p>
+<h2 data-number="45.1" id="functions-and-rescaling"><span class="header-section-number">45.1</span> Functions and rescaling</h2>
+<p>A function assigns an output to each input in its domain. With reference minimum <span class="math inline">\(a\)</span> and maximum <span class="math inline">\(b&gt;a\)</span>, define <span class="math inline">\(z=(x-a)/(b-a)\)</span>. For <span class="math inline">\(x=[10,20,30]\)</span>, <span class="math inline">\(a=10\)</span> and <span class="math inline">\(b=30\)</span> give <span class="math inline">\(z=[0,0.5,1]\)</span>. Values outside these reference bounds would lie outside the interval. The helper derives bounds from the supplied array, so fitting bounds separately to two groups can hide their absolute difference. For a constant array it returns zeros by an explicit convention, rather than dividing by zero.</p>
+<div class="sourceCode" id="cb27"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
 <span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>np.testing.assert_allclose(models.normalize_unit_interval(np.array([<span class="fl">10.</span>, <span class="fl">20.</span>, <span class="fl">30.</span>])), [<span class="fl">0.</span>, <span class="fl">.5</span>, <span class="fl">1.</span>])</span>
 <span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>np.testing.assert_allclose(models.normalize_unit_interval(np.array([<span class="fl">4.</span>, <span class="fl">4.</span>])), [<span class="fl">0.</span>, <span class="fl">0.</span>])</span></code></pre></div>
-<h2 data-number="45.2" id="logistic-growth"><span
-class="header-section-number">45.2</span> Logistic growth</h2>
-<p>The rate law is <span
-class="math inline">\(N&#39;=rN(1-N/K)\)</span>. For <span
-class="math inline">\(r&gt;0\)</span>, <span
-class="math inline">\(K&gt;0\)</span>, and positive initial <span
-class="math inline">\(N_0\)</span>, its solution is <span
-class="math inline">\(N(t)=K/(1+A e^{-rt})\)</span>, where <span
-class="math inline">\(A=(K-N_0)/N_0\)</span>. At <span
-class="math inline">\(t=0\)</span>, the denominator is <span
-class="math inline">\(K/N_0\)</span>, recovering the initial condition.
-As <span class="math inline">\(t\)</span> increases without bound, the
-exponential tends to zero and the quantity tends to <span
-class="math inline">\(K\)</span>. This limit does not establish that a
-real population has a fixed capacity.</p>
-<p>Take <span class="math inline">\(r=0.8\)</span>, <span
-class="math inline">\(K=100\)</span>, <span
-class="math inline">\(N_0=5\)</span>, and <span
-class="math inline">\(t=5\)</span>. Then <span
-class="math inline">\(A=19\)</span> and <span
-class="math inline">\(e^{-4}\approx0.0183156\)</span>. The denominator
-is <span class="math inline">\(1+19(0.0183156)\approx1.347997\)</span>,
-giving <span class="math inline">\(N(5)\approx74.1841\)</span>. A
-reproducible calculation retains more precision than the printed
-explanation:</p>
-<div class="sourceCode" id="cb28"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> math <span class="im">import</span> exp</span>
+<h2 data-number="45.2" id="logistic-growth"><span class="header-section-number">45.2</span> Logistic growth</h2>
+<p>The rate law is <span class="math inline">\(N&#39;=rN(1-N/K)\)</span>. For <span class="math inline">\(r&gt;0\)</span>, <span class="math inline">\(K&gt;0\)</span>, and positive initial <span class="math inline">\(N_0\)</span>, its solution is <span class="math inline">\(N(t)=K/(1+A e^{-rt})\)</span>, where <span class="math inline">\(A=(K-N_0)/N_0\)</span>. At <span class="math inline">\(t=0\)</span>, the denominator is <span class="math inline">\(K/N_0\)</span>, recovering the initial condition. As <span class="math inline">\(t\)</span> increases without bound, the exponential tends to zero and the quantity tends to <span class="math inline">\(K\)</span>. This limit does not establish that a real population has a fixed capacity.</p>
+<p>Take <span class="math inline">\(r=0.8\)</span>, <span class="math inline">\(K=100\)</span>, <span class="math inline">\(N_0=5\)</span>, and <span class="math inline">\(t=5\)</span>. Then <span class="math inline">\(A=19\)</span> and <span class="math inline">\(e^{-4}\approx0.0183156\)</span>. The denominator is <span class="math inline">\(1+19(0.0183156)\approx1.347997\)</span>, giving <span class="math inline">\(N(5)\approx74.1841\)</span>. A reproducible calculation retains more precision than the printed explanation:</p>
+<div class="sourceCode" id="cb28"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> math <span class="im">import</span> exp</span>
 <span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
 <span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>expected <span class="op">=</span> <span class="fl">100.</span> <span class="op">/</span> (<span class="fl">1.</span> <span class="op">+</span> <span class="fl">19.</span> <span class="op">*</span> exp(<span class="op">-</span><span class="fl">4.</span>))</span>
 <span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>observed <span class="op">=</span> models.logistic_growth(<span class="fl">5.</span>, r<span class="op">=</span><span class="fl">.8</span>, carrying_capacity<span class="op">=</span><span class="fl">100.</span>, initial<span class="op">=</span><span class="fl">5.</span>)</span>
 <span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(<span class="bu">float</span>(observed) <span class="op">-</span> expected) <span class="op">&lt;</span> <span class="fl">1e-12</span></span></code></pre></div>
-<h2 data-number="45.3" id="exponential-decay"><span
-class="header-section-number">45.3</span> Exponential decay</h2>
-<p>For <span class="math inline">\(N&#39;=-\lambda N\)</span>, <span
-class="math inline">\(N(t)=N_0e^{-\lambda t}\)</span>. Solving <span
-class="math inline">\(N(t_{1/2})=N_0/2\)</span> gives <span
-class="math inline">\(t_{1/2}=\ln(2)/\lambda\)</span>. If <span
-class="math inline">\(\lambda=\ln(2)\)</span> per time unit, the
-half-life is one unit: a quantity beginning at <span
-class="math inline">\(100\)</span> reaches <span
-class="math inline">\(50\)</span> at one and <span
-class="math inline">\(25\)</span> at two. This states a multiplicative
-rate; it is not a subtraction of the same amount at every step.</p>
-<div class="sourceCode" id="cb29"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> math <span class="im">import</span> log</span>
+<h2 data-number="45.3" id="exponential-decay"><span class="header-section-number">45.3</span> Exponential decay</h2>
+<p>For <span class="math inline">\(N&#39;=-\lambda N\)</span>, <span class="math inline">\(N(t)=N_0e^{-\lambda t}\)</span>. Solving <span class="math inline">\(N(t_{1/2})=N_0/2\)</span> gives <span class="math inline">\(t_{1/2}=\ln(2)/\lambda\)</span>. If <span class="math inline">\(\lambda=\ln(2)\)</span> per time unit, the half-life is one unit: a quantity beginning at <span class="math inline">\(100\)</span> reaches <span class="math inline">\(50\)</span> at one and <span class="math inline">\(25\)</span> at two. This states a multiplicative rate; it is not a subtraction of the same amount at every step.</p>
+<div class="sourceCode" id="cb29"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> math <span class="im">import</span> log</span>
 <span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
 <span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>np.testing.assert_allclose(models.exponential_decay(np.array([<span class="fl">0.</span>, <span class="fl">1.</span>, <span class="fl">2.</span>]), initial<span class="op">=</span><span class="fl">100.</span>, rate<span class="op">=</span>log(<span class="fl">2.</span>)), [<span class="fl">100.</span>, <span class="fl">50.</span>, <span class="fl">25.</span>])</span>
 <span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(models.half_life(log(<span class="fl">2.</span>)) <span class="op">-</span> <span class="fl">1.</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span></code></pre></div>
-<h2 data-number="45.4" id="saturating-response"><span
-class="header-section-number">45.4</span> Saturating response</h2>
-<p>For positive <span class="math inline">\(V_{\max}\)</span> and <span
-class="math inline">\(K_m\)</span>, <span
-class="math inline">\(v(x)=V_{\max}x/(K_m+x)\)</span> at nonnegative
-<span class="math inline">\(x\)</span>. At zero the response is zero. At
-<span class="math inline">\(x=K_m\)</span> the response is <span
-class="math inline">\(V_{\max}/2\)</span>. For large input it approaches
-<span class="math inline">\(V_{\max}\)</span>. With <span
-class="math inline">\(V_{\max}=1\)</span> and <span
-class="math inline">\(K_m=3\)</span>, inputs <span
-class="math inline">\(0,3,12\)</span> produce <span
-class="math inline">\(0,0.5,0.8\)</span>. The shape is illustrative; it
-does not identify a biochemical mechanism from a curve alone.</p>
-<div class="sourceCode" id="cb30"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<h2 data-number="45.4" id="saturating-response"><span class="header-section-number">45.4</span> Saturating response</h2>
+<p>For positive <span class="math inline">\(V_{\max}\)</span> and <span class="math inline">\(K_m\)</span>, <span class="math inline">\(v(x)=V_{\max}x/(K_m+x)\)</span> at nonnegative <span class="math inline">\(x\)</span>. At zero the response is zero. At <span class="math inline">\(x=K_m\)</span> the response is <span class="math inline">\(V_{\max}/2\)</span>. For large input it approaches <span class="math inline">\(V_{\max}\)</span>. With <span class="math inline">\(V_{\max}=1\)</span> and <span class="math inline">\(K_m=3\)</span>, inputs <span class="math inline">\(0,3,12\)</span> produce <span class="math inline">\(0,0.5,0.8\)</span>. The shape is illustrative; it does not identify a biochemical mechanism from a curve alone.</p>
+<div class="sourceCode" id="cb30"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
 <span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>np.testing.assert_allclose(models.saturating_response(np.array([<span class="fl">0.</span>, <span class="fl">3.</span>, <span class="fl">12.</span>]), maximum<span class="op">=</span><span class="fl">1.</span>, half_saturation<span class="op">=</span><span class="fl">3.</span>), [<span class="fl">0.</span>, <span class="fl">.5</span>, <span class="fl">.8</span>])</span></code></pre></div>
-<h2 data-number="45.5" id="least-squares-fitting"><span
-class="header-section-number">45.5</span> Least-squares fitting</h2>
-<p>A line predicts <span class="math inline">\(\widehat
-y_i=mx_i+b\)</span>. Least squares minimizes the sum of squared
-residuals. If <span class="math inline">\(x=[0,1,2]\)</span> and <span
-class="math inline">\(y=[1,3,5]\)</span>, the exact relation is <span
-class="math inline">\(y=2x+1\)</span> and the residuals vanish. For the
-case-study means <span class="math inline">\([2.20,3.50,4.95]\)</span>,
-the fitted slope is <span class="math inline">\(1.375\)</span> and
-intercept <span class="math inline">\(2.175\)</span>; predictions are
-<span class="math inline">\([2.175,3.55,4.925]\)</span>, with residuals
-<span class="math inline">\([0.025,-0.05,0.025]\)</span>. Their sum is
-zero up to roundoff. The small residuals describe these three points,
-not an unseen dose.</p>
-<div class="sourceCode" id="cb31"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<h2 data-number="45.5" id="least-squares-fitting"><span class="header-section-number">45.5</span> Least-squares fitting</h2>
+<p>A line predicts <span class="math inline">\(\widehat y_i=mx_i+b\)</span>. Least squares minimizes the sum of squared residuals. If <span class="math inline">\(x=[0,1,2]\)</span> and <span class="math inline">\(y=[1,3,5]\)</span>, the exact relation is <span class="math inline">\(y=2x+1\)</span> and the residuals vanish. For the case-study means <span class="math inline">\([2.20,3.50,4.95]\)</span>, the fitted slope is <span class="math inline">\(1.375\)</span> and intercept <span class="math inline">\(2.175\)</span>; predictions are <span class="math inline">\([2.175,3.55,4.925]\)</span>, with residuals <span class="math inline">\([0.025,-0.05,0.025]\)</span>. Their sum is zero up to roundoff. The small residuals describe these three points, not an unseen dose.</p>
+<div class="sourceCode" id="cb31"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
 <span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>fit <span class="op">=</span> models.linear_fit(np.array([<span class="fl">0.</span>, <span class="fl">1.</span>, <span class="fl">2.</span>]), np.array([<span class="fl">1.</span>, <span class="fl">3.</span>, <span class="fl">5.</span>]))</span>
 <span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(fit.slope <span class="op">-</span> <span class="fl">2.</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span>
 <span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(fit.intercept <span class="op">-</span> <span class="fl">1.</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span></code></pre></div>
-<h2 data-number="45.6" id="means-and-spread"><span
-class="header-section-number">45.6</span> Means and spread</h2>
-<p>For <span class="math inline">\(x=[2,4,6,8]\)</span>, the mean is
-<span class="math inline">\(5\)</span> and the squared deviations sum to
-<span class="math inline">\(20\)</span>. Population variance divides by
-<span class="math inline">\(4\)</span>, yielding <span
-class="math inline">\(5\)</span> and standard deviation <span
-class="math inline">\(\sqrt5\)</span>. Sample variance divides by <span
-class="math inline">\(3\)</span>, yielding <span
-class="math inline">\(20/3\)</span>. Neither quantity is automatically a
-standard error of a mean. Reporting which denominator was used is part
-of reporting the result.</p>
-<div class="sourceCode" id="cb32"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> math <span class="im">import</span> sqrt</span>
+<h2 data-number="45.6" id="means-and-spread"><span class="header-section-number">45.6</span> Means and spread</h2>
+<p>For <span class="math inline">\(x=[2,4,6,8]\)</span>, the mean is <span class="math inline">\(5\)</span> and the squared deviations sum to <span class="math inline">\(20\)</span>. Population variance divides by <span class="math inline">\(4\)</span>, yielding <span class="math inline">\(5\)</span> and standard deviation <span class="math inline">\(\sqrt5\)</span>. Sample variance divides by <span class="math inline">\(3\)</span>, yielding <span class="math inline">\(20/3\)</span>. Neither quantity is automatically a standard error of a mean. Reporting which denominator was used is part of reporting the result.</p>
+<div class="sourceCode" id="cb32"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> math <span class="im">import</span> sqrt</span>
 <span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
 <span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>stats <span class="op">=</span> models.descriptive_statistics([<span class="fl">2.</span>, <span class="fl">4.</span>, <span class="fl">6.</span>, <span class="fl">8.</span>])</span>
 <span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(stats[<span class="st">&quot;mean&quot;</span>] <span class="op">-</span> <span class="fl">5.</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span>
 <span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(stats[<span class="st">&quot;std&quot;</span>] <span class="op">-</span> sqrt(<span class="fl">5.</span>)) <span class="op">&lt;</span> <span class="fl">1e-12</span></span></code></pre></div>
-<h2 data-number="45.7" id="exercise-and-solution"><span
-class="header-section-number">45.7</span> Exercise and solution</h2>
-<p>A learner changes the time unit from days to hours but keeps the
-decay rate’s numeric value unchanged. Will the predicted half-life
-describe the same process? No: the rate must be divided by twenty-four
-when time is measured in hours. The numeric half-life then multiplies by
-twenty-four. Check units before interpreting a change in a graph.</p>
+<h2 data-number="45.7" id="exercise-and-solution"><span class="header-section-number">45.7</span> Exercise and solution</h2>
+<p>A learner changes the time unit from days to hours but keeps the decay rate’s numeric value unchanged. Will the predicted half-life describe the same process? No: the rate must be divided by twenty-four when time is measured in hours. The numeric half-life then multiplies by twenty-four. Check units before interpreting a change in a graph.</p>
 </main>
 </body>
 </html>

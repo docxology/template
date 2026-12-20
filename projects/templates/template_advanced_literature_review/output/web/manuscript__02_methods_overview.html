@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Synthetic Fixture Exemplar with Source-Aware Retrieval and Optional LLM Analysis" />
-  <title>A Reproducible Multi-Phase Literature-Review Pipeline for
-Exoplanet Atmospheres</title>
+  <title>A Reproducible Multi-Phase Literature-Review Pipeline for Exoplanet Atmospheres</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,76 +844,26 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="3" id="methods-overview"><span
-class="header-section-number">3</span> Methods Overview</h1>
-<p>The project is an eleven-stage, file-system-backed pipeline.
-<code>methods_pipeline.yaml</code> is the executable contract: each
-stage names its method, dependencies, inputs, outputs, definition of
-done, and stable failure code. Business logic lives in tested
-<code>src/</code> modules; numbered scripts only perform bootstrapping,
-argument parsing, orchestration, and boundary I/O.</p>
-<h2 data-number="3.1" id="pipeline-stages"><span
-class="header-section-number">3.1</span> Pipeline stages</h2>
+<h1 data-number="3" id="methods-overview"><span class="header-section-number">3</span> Methods Overview</h1>
+<p>The project is an eleven-stage, file-system-backed pipeline. <code>methods_pipeline.yaml</code> is the executable contract: each stage names its method, dependencies, inputs, outputs, definition of done, and stable failure code. Business logic lives in tested <code>src/</code> modules; numbered scripts only perform bootstrapping, argument parsing, orchestration, and boundary I/O.</p>
+<h2 data-number="3.1" id="pipeline-stages"><span class="header-section-number">3.1</span> Pipeline stages</h2>
 <ol type="1">
-<li><strong>Multi-phase retrieval</strong>
-(<code>01_multi_phase_search.py</code>) acquires records or runs the
-labelled offline fixture, applies configured filters, de-duplicates
-identifiers, and writes phase corpora plus
-<code>phase_metadata.json</code> and the
-<code>phase_artifact_manifest.json</code> phase-to-artifact provenance
-map.</li>
-<li><strong>Corpus analysis</strong>
-(<code>02_meta_analysis_pipeline.py</code>) computes subfields, temporal
-trends, TF-IDF/topics, and citation-network artifacts.</li>
-<li><strong>Knowledge graph construction</strong>
-(<code>03_build_knowledge_graph.py</code>) optionally extracts
-assertions and phase-aware hypothesis evidence; disabled or unmeasured
-LLM outputs remain explicitly pending.</li>
-<li><strong>Visualization</strong> (<code>04_generate_figures.py</code>)
-renders figures from analysis artifacts and records each figure’s label,
-caption, filename, and generating stage in the figure registry.</li>
-<li><strong>Manuscript hydration</strong>
-(<code>05_inject_variables.py</code>) computes variables from outputs
-and writes rendered Markdown without changing source sections.</li>
-<li><strong>Full-text assessment</strong>
-(<code>06_fulltext_assessment.py</code>) records abstract, open-access,
-and PDF availability; downloading is opt-in and network-gated.</li>
-<li><strong>Literature evaluation</strong>
-(<code>07_literature_evaluation.py</code>) applies configured quality
-and fixture-honesty checks.</li>
-<li><strong>Research dispatch</strong>
-(<code>08_deep_research_dispatch.py</code>) replays a recorded report by
-default and exposes live provider dispatch only as an explicit
-opt-in.</li>
-<li><strong>Bibliography export</strong>
-(<code>09_export_bibliography.py</code>) writes a deterministic
-bibliography from the retained corpus and source references.</li>
-<li><strong>Reproducibility assessment</strong>
-(<code>10_reproducibility_assessment.py</code>) records workflow and
-source-consumption evidence.</li>
-<li><strong>Publication validation</strong>
-(<code>11_validate_outputs.py</code>) validates artifact, evidence,
-figure, and report contracts before the shared publication audit
-runs.</li>
+<li><strong>Multi-phase retrieval</strong> (<code>01_multi_phase_search.py</code>) acquires records or runs the labelled offline fixture, applies configured filters, de-duplicates identifiers, and writes phase corpora plus <code>phase_metadata.json</code> and the <code>phase_artifact_manifest.json</code> phase-to-artifact provenance map.</li>
+<li><strong>Corpus analysis</strong> (<code>02_meta_analysis_pipeline.py</code>) computes subfields, temporal trends, TF-IDF/topics, and citation-network artifacts.</li>
+<li><strong>Knowledge graph construction</strong> (<code>03_build_knowledge_graph.py</code>) optionally extracts assertions and phase-aware hypothesis evidence; disabled or unmeasured LLM outputs remain explicitly pending.</li>
+<li><strong>Visualization</strong> (<code>04_generate_figures.py</code>) renders figures from analysis artifacts and records each figure’s label, caption, filename, and generating stage in the figure registry.</li>
+<li><strong>Manuscript hydration</strong> (<code>05_inject_variables.py</code>) computes variables from outputs and writes rendered Markdown without changing source sections.</li>
+<li><strong>Full-text assessment</strong> (<code>06_fulltext_assessment.py</code>) records abstract, open-access, and PDF availability; downloading is opt-in and network-gated.</li>
+<li><strong>Literature evaluation</strong> (<code>07_literature_evaluation.py</code>) applies configured quality and fixture-honesty checks.</li>
+<li><strong>Research dispatch</strong> (<code>08_deep_research_dispatch.py</code>) replays a recorded report by default and exposes live provider dispatch only as an explicit opt-in.</li>
+<li><strong>Bibliography export</strong> (<code>09_export_bibliography.py</code>) writes a deterministic bibliography from the retained corpus and source references.</li>
+<li><strong>Reproducibility assessment</strong> (<code>10_reproducibility_assessment.py</code>) records workflow and source-consumption evidence.</li>
+<li><strong>Publication validation</strong> (<code>11_validate_outputs.py</code>) validates artifact, evidence, figure, and report contracts before the shared publication audit runs.</li>
 </ol>
-<h2 data-number="3.2" id="reproducibility-model"><span
-class="header-section-number">3.2</span> Reproducibility model</h2>
-<p>The offline path uses a deterministic synthetic fixture with reserved
-identifiers and generated authors. It is useful for CI and structural
-testing only; it is never a substitute for a representative live review.
-A live run must preserve the retrieval report, engine status, source
-identifiers, configuration, and claim classifications. Seeds and
-timestamp-free serializers are used where the pipeline supports exact
-replay.</p>
-<h2 data-number="3.3" id="configuration-surface"><span
-class="header-section-number">3.3</span> Configuration surface</h2>
-<p><code>manuscript/config.yaml</code> owns search terms, engines, phase
-boundaries, filters, sampling seeds, full-text policy, embedding
-settings, knowledge-graph settings, hypotheses, and subfield taxonomy.
-<code>domain_profile.yaml</code> owns package and gate expectations;
-<code>experiment_plan.yaml</code> records the review design;
-<code>data/claim_ledger.yaml</code> records the provenance tier and
-fixture/synthetic status of manuscript-facing claims.</p>
+<h2 data-number="3.2" id="reproducibility-model"><span class="header-section-number">3.2</span> Reproducibility model</h2>
+<p>The offline path uses a deterministic synthetic fixture with reserved identifiers and generated authors. It is useful for CI and structural testing only; it is never a substitute for a representative live review. A live run must preserve the retrieval report, engine status, source identifiers, configuration, and claim classifications. Seeds and timestamp-free serializers are used where the pipeline supports exact replay.</p>
+<h2 data-number="3.3" id="configuration-surface"><span class="header-section-number">3.3</span> Configuration surface</h2>
+<p><code>manuscript/config.yaml</code> owns search terms, engines, phase boundaries, filters, sampling seeds, full-text policy, embedding settings, knowledge-graph settings, hypotheses, and subfield taxonomy. <code>domain_profile.yaml</code> owns package and gate expectations; <code>experiment_plan.yaml</code> records the review design; <code>data/claim_ledger.yaml</code> records the provenance tier and fixture/synthetic status of manuscript-facing claims.</p>
 </main>
 </body>
 </html>

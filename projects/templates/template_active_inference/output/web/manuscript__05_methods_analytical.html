@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,119 +844,46 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="5" id="sec:methods_analytical"><span
-class="header-section-number">5</span> Bernoulli–Ising analytical
-model</h1>
+<h1 class="unnumbered" id="methods-1">Methods</h1>
+<h1 data-number="5" id="sec:methods_analytical"><span class="header-section-number">5</span> Bernoulli–Ising analytical model</h1>
 <!-- sheaf-track:prose -->
-<p>The analytical method is a finite <strong>K=2 Bernoulli /
-Ising</strong> oracle. The entangled joint eq. <a
-href="#eq:entangled_joint">1</a> gives closed-form mutual information
-<span class="math inline">\(I(\lambda)\)</span>;
-<code>output/data/parameter_sweep.csv</code> then checks the same curve
-by an independent exact total-correlation recomputation before the value
-is used in sec. <a href="manuscript__10_results_mi_sweep.html#sec:results_mi_sweep">9</a>. GNN and ontology
-rows share the same symbol surface (fig. <a
-href="#fig:gnn_ontology_concordance">4</a>), so the derivation, sweep,
-and model notation are one audited toy contract rather than parallel
-descriptions.</p>
-<p>The scope is intentionally small: finite variational quantities only,
-no sampling, and no empirical generalization. “Free energy” here means
-exactly computed variational functionals on this tiny discrete
-state-space, aligned with mathematical FEP reviews <span
-class="citation" data-cites="buckley2017mathreview">(<a
-href="index.html#ref-buckley2017mathreview" role="doc-biblioref">Buckley et al.
-2017</a>)</span>, not continuous-time or biological FEP dynamics <span
-class="citation" data-cites="gershman2019fepbrain">(<a
-href="index.html#ref-gershman2019fepbrain" role="doc-biblioref">Gershman
-2019</a>)</span>. The generated sweep contains 21 grid points, and the
-merged invariant report records 12 / 12 passing checks.</p>
+<p>The analytical method is a finite <strong>K=2 Bernoulli / Ising</strong> oracle. The entangled joint eq. <a href="#eq:entangled_joint">1</a> gives closed-form mutual information <span class="math inline">\(I(\lambda)\)</span>; <code>output/data/parameter_sweep.csv</code> then checks the same curve by an independent exact total-correlation recomputation before the value is used in sec. <a href="manuscript__10_results_mi_sweep.html#sec:results_mi_sweep">9</a>. GNN and ontology rows share the same symbol surface (fig. <a href="#fig:gnn_ontology_concordance">4</a>), so the derivation, sweep, and model notation are one audited toy contract rather than parallel descriptions.</p>
+<p>The scope is intentionally small: finite variational quantities only, no sampling, and no empirical generalization. “Free energy” here means exactly computed variational functionals on this tiny discrete state-space, aligned with mathematical FEP reviews <span class="citation" data-cites="buckley2017mathreview">(<a href="index.html#ref-buckley2017mathreview" role="doc-biblioref">Buckley et al. 2017</a>)</span>, not continuous-time or biological FEP dynamics <span class="citation" data-cites="gershman2019fepbrain">(<a href="index.html#ref-gershman2019fepbrain" role="doc-biblioref">Gershman 2019</a>)</span>. The generated sweep contains 21 grid points, and the merged invariant report records 12 / 12 passing checks.</p>
 <!-- sheaf-track:formalism -->
 <p>The entangled joint over binary policies satisfies</p>
 <p><span id="eq:entangled_joint"><span class="math display">\[
 q_\lambda(\pi) \propto E(\pi)\,\exp(\lambda J(\pi)),
 \qquad{(1)}\]</span></span></p>
-<p>with symmetric Ising coupling <span class="math inline">\(J\)</span>
-and deformation parameter <span class="math inline">\(\lambda\)</span>.
-Let <span
-class="math inline">\(\sigma(\lambda)=q_\lambda(\pi_1=\pi_2)\)</span> be
-the probability that the two streams agree (the diagonal mass of the
-<span class="math inline">\(2\times2\)</span> joint); by symmetry both
-marginals are uniform. With binary entropy <span
-class="math inline">\(H_b(p)=-p\log p-(1-p)\log(1-p)\)</span> in nats,
-the joint entropy is <span class="math inline">\(H(q_\lambda)=\log 2 +
-H_b(\sigma(\lambda))\)</span> while each marginal contributes <span
-class="math inline">\(\log 2\)</span>, so the mutual information is</p>
+<p>with symmetric Ising coupling <span class="math inline">\(J\)</span> and deformation parameter <span class="math inline">\(\lambda\)</span>. Let <span class="math inline">\(\sigma(\lambda)=q_\lambda(\pi_1=\pi_2)\)</span> be the probability that the two streams agree (the diagonal mass of the <span class="math inline">\(2\times2\)</span> joint); by symmetry both marginals are uniform. With binary entropy <span class="math inline">\(H_b(p)=-p\log p-(1-p)\log(1-p)\)</span> in nats, the joint entropy is <span class="math inline">\(H(q_\lambda)=\log 2 + H_b(\sigma(\lambda))\)</span> while each marginal contributes <span class="math inline">\(\log 2\)</span>, so the mutual information is</p>
 <p><span class="math display">\[
 I(\lambda)=\sum_k H(q_k)-H(q_\lambda)=\log 2 - H_b(\sigma(\lambda)),
 \]</span></p>
-<p>vanishing at <span class="math inline">\(\lambda=0\)</span> (<span
-class="math inline">\(\sigma=\tfrac12\)</span>, independent streams) and
-saturating at <span class="math inline">\(\log 2\)</span> as <span
-class="math inline">\(\lambda\to\infty\)</span> (<span
-class="math inline">\(\sigma\to1\)</span>, perfectly entangled). These
-symbols are the rows of <code>analytical_assumption_index.json</code>,
-so the derivation is auditable rather than asserted.</p>
+<p>vanishing at <span class="math inline">\(\lambda=0\)</span> (<span class="math inline">\(\sigma=\tfrac12\)</span>, independent streams) and saturating at <span class="math inline">\(\log 2\)</span> as <span class="math inline">\(\lambda\to\infty\)</span> (<span class="math inline">\(\sigma\to1\)</span>, perfectly entangled). These symbols are the rows of <code>analytical_assumption_index.json</code>, so the derivation is auditable rather than asserted.</p>
 <!-- sheaf-track:simulation -->
-<p>The analytical track writes a parameter sweep comparing closed-form
-mutual information with an independent exact recomputation of it (via
-total correlation) across <span class="math inline">\(\lambda \in [0,
-4]\)</span> on 21 grid points (sec. <a
-href="manuscript__10_results_mi_sweep.html#sec:results_mi_sweep">9</a>, fig. <a
-href="#fig:ising_mi_curve">3</a>).</p>
+<p>The analytical track writes a parameter sweep comparing closed-form mutual information with an independent exact recomputation of it (via total correlation) across <span class="math inline">\(\lambda \in [0, 4]\)</span> on 21 grid points (sec. <a href="manuscript__10_results_mi_sweep.html#sec:results_mi_sweep">9</a>, fig. <a href="#fig:ising_mi_curve">3</a>).</p>
 <!-- sheaf-track:assumption_index -->
-<p>The <code>assumption_index</code> fragment makes the analytical
-equations inspectable as a generated artifact instead of relying on
-prose labels. <code>output/data/analytical_assumption_index.json</code>
-indexes 7 finite-model equation identifiers and 7 rows; the hydrated
-pass flag is <code>true</code>.</p>
-<p>The index is deliberately narrow. It covers the Bernoulli-Ising toy
-equations, their finite binary state assumptions, and the generated
-artifacts that test the same symbols. Any missing equation identifier or
-empty assumption list fails the toy-sweep validation gate.</p>
+<p>The <code>assumption_index</code> fragment makes the analytical equations inspectable as a generated artifact instead of relying on prose labels. <code>output/data/analytical_assumption_index.json</code> indexes 7 finite-model equation identifiers and 7 rows; the hydrated pass flag is <code>true</code>.</p>
+<p>The index is deliberately narrow. It covers the Bernoulli-Ising toy equations, their finite binary state assumptions, and the generated artifacts that test the same symbols. Any missing equation identifier or empty assumption list fails the toy-sweep validation gate.</p>
 <!-- sheaf-track:visualization -->
 <figure id="fig:ising_mi_curve">
-<a class="figure-full-size-link" href="../figures/ising_mi_curve.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Closed-form I(\lambda) and an independent exact recomputation via total correlation"><img src="../figures/ising_mi_curve.png" style="width:90.0%"
-data-fig-alt="Two-panel plot of mutual information versus coupling strength lambda for the symmetric Bernoulli-Ising toy. Left panel shows the closed-form curve (solid dark line) and an independent exact recomputation via total correlation (dashed blue line) with lambda on the x-axis and mutual information in nats on the y-axis. Right panel shows the recompute-minus-closed-form residual versus lambda with a zero reference line; the two deterministic estimators agree to machine precision."
-alt="Two-panel plot of mutual information versus coupling strength lambda for the symmetric Bernoulli-Ising toy. Left panel shows the closed-form curve (solid dark line) and an independent exact recomputation via total correlation (dashed blue line) with lambda on the x-axis and mutual information in nats on the y-axis. Right panel shows the recompute-minus-closed-form residual versus lambda with a zero reference line; the two deterministic estimators agree to machine precision." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 3: Closed-form <span
-class="math inline">\(I(\lambda)\)</span> and an independent exact
-recomputation via total correlation for the symmetric Bernoulli-Ising
-toy across 21 grid points up to <span
-class="math inline">\(\lambda_{\max}\)</span> = 4; grid maximum 0.6031
-nats. Both estimators are deterministic (no sampling), so the right
-panel is a cross-implementation agreement check (max residual 0 nats),
-not a sampling residual.</figcaption>
+<a class="figure-full-size-link" href="../figures/ising_mi_curve.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Closed-form I(\lambda) and an independent exact recomputation via total correlation"><img src="../figures/ising_mi_curve.png" style="width:90.0%" data-fig-alt="Two-panel plot of mutual information versus coupling strength lambda for the symmetric Bernoulli-Ising toy. Left panel shows the closed-form curve (solid dark line) and an independent exact recomputation via total correlation (dashed blue line) with lambda on the x-axis and mutual information in nats on the y-axis. Right panel shows the recompute-minus-closed-form residual versus lambda with a zero reference line; the two deterministic estimators agree to machine precision." alt="Two-panel plot of mutual information versus coupling strength lambda for the symmetric Bernoulli-Ising toy. Left panel shows the closed-form curve (solid dark line) and an independent exact recomputation via total correlation (dashed blue line) with lambda on the x-axis and mutual information in nats on the y-axis. Right panel shows the recompute-minus-closed-form residual versus lambda with a zero reference line; the two deterministic estimators agree to machine precision." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 3: Closed-form <span class="math inline">\(I(\lambda)\)</span> and an independent exact recomputation via total correlation for the symmetric Bernoulli-Ising toy across 21 grid points up to <span class="math inline">\(\lambda_{\max}\)</span> = 4; grid maximum 0.6031 nats. Both estimators are deterministic (no sampling), so the right panel is a cross-implementation agreement check (max residual 0 nats), not a sampling residual.</figcaption>
 </figure>
 <figure id="fig:gnn_ontology_concordance">
-<a class="figure-full-size-link" href="../figures/gnn_ontology_concordance.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 4, GNN \leftrightarrow ontology concordance for the Bernoulli–Ising toy (GNN v1.1)."><img src="../figures/gnn_ontology_concordance.png" style="width:90.0%"
-data-fig-alt="Layered concordance diagram linking analytical symbols, GNN variables from bernoulli_toy.gnn.md (GNN v1.1), and Active Inference Ontology terms."
-alt="Layered concordance diagram linking analytical symbols, GNN variables from bernoulli_toy.gnn.md (GNN v1.1), and Active Inference Ontology terms." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 4: GNN <span
-class="math inline">\(\leftrightarrow\)</span> ontology concordance for
-the Bernoulli–Ising toy (GNN v1.1).</figcaption>
+<a class="figure-full-size-link" href="../figures/gnn_ontology_concordance.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 4, GNN \leftrightarrow ontology concordance for the Bernoulli–Ising toy (GNN v1.1)."><img src="../figures/gnn_ontology_concordance.png" style="width:90.0%" data-fig-alt="Layered concordance diagram linking analytical symbols, GNN variables from bernoulli_toy.gnn.md (GNN v1.1), and Active Inference Ontology terms." alt="Layered concordance diagram linking analytical symbols, GNN variables from bernoulli_toy.gnn.md (GNN v1.1), and Active Inference Ontology terms." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 4: GNN <span class="math inline">\(\leftrightarrow\)</span> ontology concordance for the Bernoulli–Ising toy (GNN v1.1).</figcaption>
 </figure>
 <!-- sheaf-track:gnn -->
-<p>The Bernoulli toy is declared in
-<code>gnn/bernoulli_toy.gnn.md</code> (GNN v1.1), following the GNN
-notation role described by Smekal and Friedman <span class="citation"
-data-cites="gnn2023">(<a href="index.html#ref-gnn2023" role="doc-biblioref">Smékal
-and Friedman 2023</a>)</span>. fig. <a
-href="#fig:gnn_ontology_concordance">4</a> links GNN variables to Active
-Inference Ontology terms bound in the analytical ontology fragment;
-round-trip parity is checked before render.</p>
-<p>Measured MI and sweep artifacts in sec. <a
-href="manuscript__10_results_mi_sweep.html#sec:results_mi_sweep">9</a> ground the same symbol map used in
-the concordance diagram.</p>
+<p>The Bernoulli toy is declared in <code>gnn/bernoulli_toy.gnn.md</code> (GNN v1.1), following the GNN notation role described by Smekal and Friedman <span class="citation" data-cites="gnn2023">(<a href="index.html#ref-gnn2023" role="doc-biblioref">Smékal and Friedman 2023</a>)</span>. fig. <a href="#fig:gnn_ontology_concordance">4</a> links GNN variables to Active Inference Ontology terms bound in the analytical ontology fragment; round-trip parity is checked before render.</p>
+<p>Measured MI and sweep artifacts in sec. <a href="manuscript__10_results_mi_sweep.html#sec:results_mi_sweep">9</a> ground the same symbol map used in the concordance diagram.</p>
 <!-- sheaf-track:ontology -->
-<h3 data-number="5.0.1" id="ontology-bindings-1"><span
-class="header-section-number">5.0.1</span> Ontology bindings</h3>
+<h3 data-number="5.0.1" id="ontology-bindings-1"><span class="header-section-number">5.0.1</span> Ontology bindings</h3>
 <ul>
 <li><code>E1</code> → <strong>Stream1HabitPrior</strong></li>
 <li><code>E2</code> → <strong>Stream2HabitPrior</strong></li>
 <li><code>J</code> → <strong>CrossStreamCouplingPotential</strong></li>
 <li><code>gamma</code> → <strong>SophisticationWeight</strong></li>
-<li><code>lam</code> →
-<strong>EntanglementDeformationParameter</strong></li>
+<li><code>lam</code> → <strong>EntanglementDeformationParameter</strong></li>
 <li><code>pi1</code> → <strong>Stream1PolicyVector</strong></li>
 <li><code>pi2</code> → <strong>Stream2PolicyVector</strong></li>
 <li><code>q_joint</code> → <strong>EntangledJointPosterior</strong></li>

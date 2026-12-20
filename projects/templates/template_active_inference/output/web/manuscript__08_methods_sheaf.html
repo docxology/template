@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,432 +844,111 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="8" id="sec:methods_sheaf"><span
-class="header-section-number">8</span> Sheaf composition</h1>
+<h1 data-number="8" id="sec:methods_sheaf"><span class="header-section-number">8</span> Sheaf composition</h1>
 <!-- sheaf-track:prose -->
-<h2 data-number="8.1" id="compose-contract"><span
-class="header-section-number">8.1</span> Compose contract</h2>
-<p>Each manifest row in <code>manuscript/sheaf/manifest.yaml</code>
-binds fragment tracks from <code>manuscript/sheaf/tracks.yaml</code>. A
-track supplies a renderer, compose order, label, optional flag, general
-paper role, and paper-specific use statement; the composer then flattens
-the binding set into one Markdown section for PDF and web output.</p>
-<p>The operational claim is auditable binding. Analytical, simulation,
-pymdp, visualization, Lean, GNN, ontology, scholarship, and optional
-media fragments attach to IMRAD rows under eq. <a
-href="#eq:coverage_cell">3</a> (<strong>P</strong> present,
-<strong>—</strong> unbound, <strong>M</strong> missing). This is an
-applied local-to-global consistency contract in the spirit of cellular
-sheaf and sheaf-signal-processing work <span class="citation"
-data-cites="curry2014sheaves robinson2014topological">(<a
-href="index.html#ref-curry2014sheaves" role="doc-biblioref">Curry 2014</a>; <a
-href="index.html#ref-robinson2014topological" role="doc-biblioref">Robinson
-2014</a>)</span>, instantiated here as a finite artifact gate rather
-than a cohomology claim.</p>
-<h2 data-number="8.2" id="coverage-and-figures"><span
-class="header-section-number">8.2</span> Coverage and figures</h2>
-<p>fig. <a href="#fig:sheaf_layers_overview">7</a> summarizes 34
-fragment types and their IMRAD bindings. Generated tables below list
-every track definition and section×track binding at compose time. The
-visualization track is gated by
-<code>output/reports/visualization_quality_audit.json</code>: 23 / 23
-registered figures render, 23 are source-mapped, and 23 have sufficient
-alt/caption metadata; the all-quality flag is <code>true</code>.</p>
-<p>The visualization gate is deliberately row-level. It requires
-declared visual/evidence roles (<code>true</code>), artifact-backed
-paper claims (<code>true</code>), section bindings (<code>true</code>),
-RGB nonblank image renders, hashes, and source-map agreement. A
-registered figure whose render, hash, or source map is absent or
-mismatched fails the row-level audit (negative control: deleting an
-output render flips <code>true</code> to false during recomposition).
-Rows missing a declared role still fail the all-quality flag — a
-known-wrong row is flagged by the audit rather than implicitly satisfied
-(negative control:
-<code>tests/test_figures.py::test_visualization_quality_audit_rejects_stale_section_and_source_rows</code>).
-The statistical bridge then expands 7 statistically backed figures into
-7 figure-source-scholarship rows with connected status
-<code>true</code>, manuscript-reference status <code>true</code>, and
-visualization-bound reference status <code>true</code>. Rows lacking
-declared roles are rejected outright — an undeclared visualization
-cannot slip past the gate.</p>
-<p>Negative controls for these gates live in <code>tests/gates/</code>
-(e.g. <code>test_validate_outputs_negative_missing_sheaf_matrix</code>,
-<code>test_figures_nonblank_negative_blank_png</code>) and
-<code>tests/test_track_consolidation_negative.py</code> asserts forged
-or missing rows fail closed. The claim ledger is also checked at row
-level rather than as prose metadata.
-<code>claim_evidence_audit.json</code> resolves 97 claim rows to live
-artifacts (<code>true</code>) and replays their typed predicates
-(<code>true</code>), yielding the promoted completeness flag
-<code>true</code>.</p>
-<h2 data-number="8.3" id="compose-commands"><span
-class="header-section-number">8.3</span> Compose commands</h2>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/compose_manuscript.py</span>
+<h2 data-number="8.1" id="compose-contract"><span class="header-section-number">8.1</span> Compose contract</h2>
+<p>Each manifest row in <code>manuscript/sheaf/manifest.yaml</code> binds fragment tracks from <code>manuscript/sheaf/tracks.yaml</code>. A track supplies a renderer, compose order, label, optional flag, general paper role, and paper-specific use statement; the composer then flattens the binding set into one Markdown section for PDF and web output.</p>
+<p>The operational claim is auditable binding. Analytical, simulation, pymdp, visualization, Lean, GNN, ontology, scholarship, and optional media fragments attach to IMRAD rows under eq. <a href="#eq:coverage_cell">3</a> (<strong>P</strong> present, <strong>—</strong> unbound, <strong>M</strong> missing). This is an applied local-to-global consistency contract in the spirit of cellular sheaf and sheaf-signal-processing work <span class="citation" data-cites="curry2014sheaves robinson2014topological">(<a href="index.html#ref-curry2014sheaves" role="doc-biblioref">Curry 2014</a>; <a href="index.html#ref-robinson2014topological" role="doc-biblioref">Robinson 2014</a>)</span>, instantiated here as a finite artifact gate rather than a cohomology claim.</p>
+<h2 data-number="8.2" id="coverage-and-figures"><span class="header-section-number">8.2</span> Coverage and figures</h2>
+<p>fig. <a href="#fig:sheaf_layers_overview">7</a> summarizes 34 fragment types and their IMRAD bindings. Generated tables below list every track definition and section×track binding at compose time. The visualization track is gated by <code>output/reports/visualization_quality_audit.json</code>: 23 / 23 registered figures render, 23 are source-mapped, and 23 have sufficient alt/caption metadata; the all-quality flag is <code>true</code>.</p>
+<p>The visualization gate is deliberately row-level. It requires declared visual/evidence roles (<code>true</code>), artifact-backed paper claims (<code>true</code>), section bindings (<code>true</code>), RGB nonblank image renders, hashes, and source-map agreement. A registered figure whose render, hash, or source map is absent or mismatched fails the row-level audit (negative control: deleting an output render flips <code>true</code> to false during recomposition). Rows missing a declared role still fail the all-quality flag — a known-wrong row is flagged by the audit rather than implicitly satisfied (negative control: <code>tests/test_figures.py::test_visualization_quality_audit_rejects_stale_section_and_source_rows</code>). The statistical bridge then expands 7 statistically backed figures into 7 figure-source-scholarship rows with connected status <code>true</code>, manuscript-reference status <code>true</code>, and visualization-bound reference status <code>true</code>. Rows lacking declared roles are rejected outright — an undeclared visualization cannot slip past the gate.</p>
+<p>Negative controls for these gates live in <code>tests/gates/</code> (e.g. <code>test_validate_outputs_negative_missing_sheaf_matrix</code>, <code>test_figures_nonblank_negative_blank_png</code>) and <code>tests/test_track_consolidation_negative.py</code> asserts forged or missing rows fail closed. The claim ledger is also checked at row level rather than as prose metadata. <code>claim_evidence_audit.json</code> resolves 97 claim rows to live artifacts (<code>true</code>) and replays their typed predicates (<code>true</code>), yielding the promoted completeness flag <code>true</code>.</p>
+<h2 data-number="8.3" id="compose-commands"><span class="header-section-number">8.3</span> Compose commands</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/compose_manuscript.py</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/compose_manuscript.py <span class="at">--validate-only</span> <span class="at">--strict</span></span></code></pre></div>
-<p>Each run emits <code>output/data/sheaf_coverage_matrix.json</code>
-and regenerates coverage artifacts. Partial compose
-(<code>--section</code>) is draft-only; the matrix always reflects the
-full manifest. Coverage totals appear on sec. <a
-href="manuscript__00_00_sheaf_coverage.html#sec:sheaf_coverage">1</a>; discussion scope is in sec. <a
-href="manuscript__15_discussion_outlook.html#sec:discussion_outlook">13</a>.</p>
-<h2 data-number="8.4" id="law-verification"><span
-class="header-section-number">8.4</span> Law verification</h2>
-<p><code>--validate-only --strict</code> runs the structural gate before
-any fragment is glued. Beyond per-cell coverage, it invokes the
-sheaf-law oracle (<code>verify_sheaf_laws</code>,
-<code>src/manuscript/sheaf/laws.py</code>), which checks 6 axioms —
-poset, presheaf functoriality, separation, gluing, typing, and
-compositionality — and reports 6/6 satisfied for the current manifest. A
-violation is raised as an error-level issue and aborts the build, so a
-malformed manifest (a section colliding on an output file, an off-chain
-block, a mistyped fragment, a fragment shared between sections) can
-never compose. The formal statements are in the formalism block below;
-the negative-control suite (<code>tests/test_sheaf_laws.py</code>)
-proves each check is falsifiable.</p>
-<p>The semantic layer is separate from those structural laws.
-<code>output/data/sheaf_gluing_certificate.json</code> records
-cross-track symbols, typed claim evidence, artifact sources, and
-manuscript-variable restrictions; validation fails when the analytical,
-pymdp, GNN, ontology, Lean, visualization, or manuscript tracks disagree
-about a shared symbol or measured claim. The visualization-quality audit
-is one of those restrictions, so a missing source map, missing
-statistical bridge source, missing hash, blank render, non-RGB render,
-undersized figure, or unbound section breaks the same semantic contract
-that checks statistics and theorem witnesses. fig. <a
-href="#fig:semantic_gluing_graph">8</a> renders the configured
-producers, generated evidence artifacts, and validation consumers that
-read each shared symbol.</p>
+<p>Each run emits <code>output/data/sheaf_coverage_matrix.json</code> and regenerates coverage artifacts. Partial compose (<code>--section</code>) is draft-only; the matrix always reflects the full manifest. Coverage totals appear on sec. <a href="manuscript__00_00_sheaf_coverage.html#sec:sheaf_coverage">1</a>; discussion scope is in sec. <a href="manuscript__15_discussion_outlook.html#sec:discussion_outlook">13</a>.</p>
+<h2 data-number="8.4" id="law-verification"><span class="header-section-number">8.4</span> Law verification</h2>
+<p><code>--validate-only --strict</code> runs the structural gate before any fragment is glued. Beyond per-cell coverage, it invokes the sheaf-law oracle (<code>verify_sheaf_laws</code>, <code>src/manuscript/sheaf/laws.py</code>), which checks 6 axioms — poset, presheaf functoriality, separation, gluing, typing, and compositionality — and reports 6/6 satisfied for the current manifest. A violation is raised as an error-level issue and aborts the build, so a malformed manifest (a section colliding on an output file, an off-chain block, a mistyped fragment, a fragment shared between sections) can never compose. The formal statements are in the formalism block below; the negative-control suite (<code>tests/test_sheaf_laws.py</code>) proves each check is falsifiable.</p>
+<p>The semantic layer is separate from those structural laws. <code>output/data/sheaf_gluing_certificate.json</code> records cross-track symbols, typed claim evidence, artifact sources, and manuscript-variable restrictions; validation fails when the analytical, pymdp, GNN, ontology, Lean, visualization, or manuscript tracks disagree about a shared symbol or measured claim. The visualization-quality audit is one of those restrictions, so a missing source map, missing statistical bridge source, missing hash, blank render, non-RGB render, undersized figure, or unbound section breaks the same semantic contract that checks statistics and theorem witnesses. fig. <a href="#fig:semantic_gluing_graph">8</a> renders the configured producers, generated evidence artifacts, and validation consumers that read each shared symbol.</p>
 <!-- sheaf-track:formalism -->
-<h3 data-number="8.4.1" id="base-poset-and-presheaf"><span
-class="header-section-number">8.4.1</span> Base poset and presheaf</h3>
-<p>The manuscript is modelled as a coverage sheaf over a finite base
-poset. Let the <strong>base</strong> <span
-class="math inline">\(P\)</span> be the IMRAD blocks ordered as a
-chain,</p>
+<h3 data-number="8.4.1" id="base-poset-and-presheaf"><span class="header-section-number">8.4.1</span> Base poset and presheaf</h3>
+<p>The manuscript is modelled as a coverage sheaf over a finite base poset. Let the <strong>base</strong> <span class="math inline">\(P\)</span> be the IMRAD blocks ordered as a chain,</p>
 <p><span id="eq:imrad_chain"><span class="math display">\[
-\mathsf{Introduction} \prec \mathsf{Methods} \prec \mathsf{Results}
-\prec \mathsf{Discussion} \prec \mathsf{Appendix},
+\mathsf{Introduction} \prec \mathsf{Methods} \prec \mathsf{Results} \prec \mathsf{Discussion} \prec \mathsf{Appendix},
 \qquad{(2)}\]</span></span></p>
-<p>with, in each block, a <em>group</em> node above its <em>section</em>
-nodes (written <span class="math inline">\(G \sqsupseteq s\)</span>).
-<span class="math inline">\(P\)</span> is therefore a finite poset
-(equivalently a finite Alexandrov space). Let <span
-class="math inline">\(\mathcal{T}\)</span> be the registered
-fragment-track set from <code>manuscript/sheaf/tracks.yaml</code>; each
-track <span class="math inline">\(t \in \mathcal{T}\)</span> carries a
-renderer <span class="math inline">\(R(t)\)</span>, label <span
-class="math inline">\(L(t)\)</span>, optional flag <span
-class="math inline">\(O(t)\)</span>, a general paper role <span
-class="math inline">\(U(t)\)</span>, a section-use statement <span
-class="math inline">\(V(t)\)</span>, and a strict compose-order index
-<span class="math inline">\(\pi(t)\)</span>.</p>
-<p>The <strong>presheaf</strong> <span
-class="math inline">\(\mathcal{F}\)</span> is a contravariant functor on
-<span class="math inline">\(P\)</span> — <span
-class="math inline">\(\mathcal{F}\colon P \to \mathbf{Set}\)</span> with
-restriction maps along <span class="math inline">\(\sqsupseteq\)</span>
-— assigning to each composing section <span
-class="math inline">\(s\)</span> its bound fragment set <span
-class="math inline">\(\mathcal{F}(s) = \{\,(t, F_s(t)) : t \text{ bound
-in } s\,\}\)</span>, where <span class="math inline">\(F_s : \mathcal{T}
-\rightharpoonup \mathbf{Path}\)</span> is the section’s partial binding
-map. Restriction along <span class="math inline">\(G \sqsupseteq
-s\)</span> is projection onto a section’s own bindings; group nodes
-carry the empty assignment and do not compose.</p>
+<p>with, in each block, a <em>group</em> node above its <em>section</em> nodes (written <span class="math inline">\(G \sqsupseteq s\)</span>). <span class="math inline">\(P\)</span> is therefore a finite poset (equivalently a finite Alexandrov space). Let <span class="math inline">\(\mathcal{T}\)</span> be the registered fragment-track set from <code>manuscript/sheaf/tracks.yaml</code>; each track <span class="math inline">\(t \in \mathcal{T}\)</span> carries a renderer <span class="math inline">\(R(t)\)</span>, label <span class="math inline">\(L(t)\)</span>, optional flag <span class="math inline">\(O(t)\)</span>, a general paper role <span class="math inline">\(U(t)\)</span>, a section-use statement <span class="math inline">\(V(t)\)</span>, and a strict compose-order index <span class="math inline">\(\pi(t)\)</span>.</p>
+<p>The <strong>presheaf</strong> <span class="math inline">\(\mathcal{F}\)</span> is a contravariant functor on <span class="math inline">\(P\)</span> — <span class="math inline">\(\mathcal{F}\colon P \to \mathbf{Set}\)</span> with restriction maps along <span class="math inline">\(\sqsupseteq\)</span> — assigning to each composing section <span class="math inline">\(s\)</span> its bound fragment set <span class="math inline">\(\mathcal{F}(s) = \{\,(t, F_s(t)) : t \text{ bound in } s\,\}\)</span>, where <span class="math inline">\(F_s : \mathcal{T} \rightharpoonup \mathbf{Path}\)</span> is the section’s partial binding map. Restriction along <span class="math inline">\(G \sqsupseteq s\)</span> is projection onto a section’s own bindings; group nodes carry the empty assignment and do not compose.</p>
 <p>The coverage cell is</p>
 <p><span id="eq:coverage_cell"><span class="math display">\[
 B(s,t) \in \{\mathrm{P}, \mathrm{—}, \mathrm{M}\}
 \qquad{(3)}\]</span></span></p>
-<p>derived from <span class="math inline">\(F_s(t)\)</span> and
-filesystem existence at compose time: <strong>P</strong> when a bound
-fragment exists, <strong>—</strong> when the track is unbound for that
-row, and <strong>M</strong> when a bound path is missing. The current
-regenerated matrix reports 95 present / 95 bound / 0 missing cells.
-Registry size: <span class="math inline">\(|\mathcal{T}| = 34\)</span>
-types across 17 IMRAD manifest rows (5 group rows, 12 composing
-sections).</p>
-<h3 data-number="8.4.2" id="verified-sheaf-laws"><span
-class="header-section-number">8.4.2</span> Verified sheaf laws</h3>
-<p>What makes this presheaf a <em>sheaf</em> — rather than a bare
-incidence table — is that the composer’s structural axioms are
-machine-checked. The oracle <code>verify_sheaf_laws</code>
-(<code>src/manuscript/sheaf/laws.py</code>) verifies 6 laws, and the
-regenerated build reports 6/6 satisfied:</p>
+<p>derived from <span class="math inline">\(F_s(t)\)</span> and filesystem existence at compose time: <strong>P</strong> when a bound fragment exists, <strong>—</strong> when the track is unbound for that row, and <strong>M</strong> when a bound path is missing. The current regenerated matrix reports 95 present / 95 bound / 0 missing cells. Registry size: <span class="math inline">\(|\mathcal{T}| = 34\)</span> types across 17 IMRAD manifest rows (5 group rows, 12 composing sections).</p>
+<h3 data-number="8.4.2" id="verified-sheaf-laws"><span class="header-section-number">8.4.2</span> Verified sheaf laws</h3>
+<p>What makes this presheaf a <em>sheaf</em> — rather than a bare incidence table — is that the composer’s structural axioms are machine-checked. The oracle <code>verify_sheaf_laws</code> (<code>src/manuscript/sheaf/laws.py</code>) verifies 6 laws, and the regenerated build reports 6/6 satisfied:</p>
 <ol type="1">
-<li><strong>Poset.</strong> The IMRAD blocks form the chain of eq. <a
-href="#eq:imrad_chain">2</a>; compose order is monotone in block rank
-and every composing section’s block carries a group row.</li>
-<li><strong>Presheaf (functoriality).</strong> Every bound track lies in
-<span class="math inline">\(\mathcal{T}\)</span>; <span
-class="math inline">\(\pi\)</span> is a strict total order; and each
-section’s resolved track order is the monotone restriction of <span
-class="math inline">\(\pi\)</span> (an explicit <code>track_order</code>
-override must be a permutation of the section’s bound tracks).</li>
-<li><strong>Separation (locality).</strong> The map <span
-class="math inline">\(s \mapsto \mathrm{output\_name}(s)\)</span> is
-injective over composing sections: distinct locals glue to distinct
-global positions, so the global section is unique.</li>
-<li><strong>Gluing.</strong> Compose order is a linear extension of
-<span class="math inline">\(P\)</span> — each block’s rows are
-contiguous and strictly increasing in order — so the local fragments
-glue to a unique global manuscript in which every composing section
-appears exactly once.</li>
-<li><strong>Typing.</strong> Each binding <span
-class="math inline">\((t, F_s(t))\)</span> is well-typed: <span
-class="math inline">\(R(t)\)</span> is a registered renderer and the
-fragment suffix lies in <span class="math inline">\(R(t)\)</span>’s
-accepted suffix set. Generated renderers (<code>section_figures</code>,
-<code>layers_report</code>) synthesize their body and are explicitly
-type-exempt.</li>
-<li><strong>Compositionality.</strong> Every fragment file is private to
-one section (no path is bound twice), so global composition is the
-coproduct of the per-section bodies and is independent of inclusion
-order.</li>
+<li><strong>Poset.</strong> The IMRAD blocks form the chain of eq. <a href="#eq:imrad_chain">2</a>; compose order is monotone in block rank and every composing section’s block carries a group row.</li>
+<li><strong>Presheaf (functoriality).</strong> Every bound track lies in <span class="math inline">\(\mathcal{T}\)</span>; <span class="math inline">\(\pi\)</span> is a strict total order; and each section’s resolved track order is the monotone restriction of <span class="math inline">\(\pi\)</span> (an explicit <code>track_order</code> override must be a permutation of the section’s bound tracks).</li>
+<li><strong>Separation (locality).</strong> The map <span class="math inline">\(s \mapsto \mathrm{output\_name}(s)\)</span> is injective over composing sections: distinct locals glue to distinct global positions, so the global section is unique.</li>
+<li><strong>Gluing.</strong> Compose order is a linear extension of <span class="math inline">\(P\)</span> — each block’s rows are contiguous and strictly increasing in order — so the local fragments glue to a unique global manuscript in which every composing section appears exactly once.</li>
+<li><strong>Typing.</strong> Each binding <span class="math inline">\((t, F_s(t))\)</span> is well-typed: <span class="math inline">\(R(t)\)</span> is a registered renderer and the fragment suffix lies in <span class="math inline">\(R(t)\)</span>’s accepted suffix set. Generated renderers (<code>section_figures</code>, <code>layers_report</code>) synthesize their body and are explicitly type-exempt.</li>
+<li><strong>Compositionality.</strong> Every fragment file is private to one section (no path is bound twice), so global composition is the coproduct of the per-section bodies and is independent of inclusion order.</li>
 </ol>
-<p>Each law is paired with a negative control in
-<code>tests/test_sheaf_laws.py</code> — a single mutation that breaks
-the law and is proven to be caught — so the gate binds the laws’
-<em>content</em>, not merely their shape. Under <code>--strict</code>,
-any violation is surfaced as an error-level manifest issue and aborts
-composition.</p>
-<h3 data-number="8.4.3" id="scope-what-is-and-is-not-claimed"><span
-class="header-section-number">8.4.3</span> Scope (what is and is not
-claimed)</h3>
-<p>These laws verify the sheaf <em>axioms</em> on a finite base poset.
-They do <strong>not</strong> compute sheaf <em>cohomology</em> (<span
-class="math inline">\(H^0\)</span>/<span
-class="math inline">\(H^1\)</span>, Čech complexes, derived functors);
-“sheaf” here names the verified separation-and-gluing structure of a
-multi-track coverage assignment, not a cohomological invariant. Formal
-track definitions and section×track bindings appear in the generated
-tables below.</p>
-<p>Semantic gluing then checks agreement of the glued content: coverage
-counts, manuscript variables, typed claim predicates, pymdp mode/hash,
-Bernoulli GNN ontology, and SI T-maze GNN ontology. This certificate is
-a content-level audit over the same base, not an additional topological
-law.</p>
+<p>Each law is paired with a negative control in <code>tests/test_sheaf_laws.py</code> — a single mutation that breaks the law and is proven to be caught — so the gate binds the laws’ <em>content</em>, not merely their shape. Under <code>--strict</code>, any violation is surfaced as an error-level manifest issue and aborts composition.</p>
+<h3 data-number="8.4.3" id="scope-what-is-and-is-not-claimed"><span class="header-section-number">8.4.3</span> Scope (what is and is not claimed)</h3>
+<p>These laws verify the sheaf <em>axioms</em> on a finite base poset. They do <strong>not</strong> compute sheaf <em>cohomology</em> (<span class="math inline">\(H^0\)</span>/<span class="math inline">\(H^1\)</span>, Čech complexes, derived functors); “sheaf” here names the verified separation-and-gluing structure of a multi-track coverage assignment, not a cohomological invariant. Formal track definitions and section×track bindings appear in the generated tables below.</p>
+<p>Semantic gluing then checks agreement of the glued content: coverage counts, manuscript variables, typed claim predicates, pymdp mode/hash, Bernoulli GNN ontology, and SI T-maze GNN ontology. This certificate is a content-level audit over the same base, not an additional topological law.</p>
 <!-- sheaf-track:visualization -->
 <figure id="fig:sheaf_layers_overview">
-<a class="figure-full-size-link" href="../figures/sheaf_layers_overview.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 7, Sheaf layers overview: registry stack"><img src="../figures/sheaf_layers_overview.png" style="width:98.0%"
-data-fig-alt="Two-panel overview of sheaf fragment layers. Left panel shows 34 composable track types in registry compose order with labels and renderer ids. Right panel shows the IMRAD section binding heatmap with black present, white absent, and gray missing cells across 17 manifest rows and 34 tracks."
-alt="Two-panel overview of sheaf fragment layers. Left panel shows 34 composable track types in registry compose order with labels and renderer ids. Right panel shows the IMRAD section binding heatmap with black present, white absent, and gray missing cells across 17 manifest rows and 34 tracks." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 7: Sheaf layers overview: registry
-stack (compose order, renderer ids) and IMRAD binding heatmap for 34
-fragment types across 17 manifest rows (95 present / 95 bound / 0
-missing), generated from
-<code>output/data/sheaf_coverage_matrix.json</code>.</figcaption>
+<a class="figure-full-size-link" href="../figures/sheaf_layers_overview.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 7, Sheaf layers overview: registry stack"><img src="../figures/sheaf_layers_overview.png" style="width:98.0%" data-fig-alt="Two-panel overview of sheaf fragment layers. Left panel shows 34 composable track types in registry compose order with labels and renderer ids. Right panel shows the IMRAD section binding heatmap with black present, white absent, and gray missing cells across 17 manifest rows and 34 tracks." alt="Two-panel overview of sheaf fragment layers. Left panel shows 34 composable track types in registry compose order with labels and renderer ids. Right panel shows the IMRAD section binding heatmap with black present, white absent, and gray missing cells across 17 manifest rows and 34 tracks." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 7: Sheaf layers overview: registry stack (compose order, renderer ids) and IMRAD binding heatmap for 34 fragment types across 17 manifest rows (95 present / 95 bound / 0 missing), generated from <code>output/data/sheaf_coverage_matrix.json</code>.</figcaption>
 </figure>
 <figure id="fig:semantic_gluing_graph">
-<a class="figure-full-size-link" href="../figures/semantic_gluing_graph.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 8, Semantic gluing graph: configured producers, generated evidence artifacts"><img src="../figures/semantic_gluing_graph.png" style="width:95.0%"
-data-fig-alt="Dependency diagram linking configured analysis scripts to generated evidence artifacts, manuscript consumers, and validation gates for the semantic sheaf gluing certificate."
-alt="Dependency diagram linking configured analysis scripts to generated evidence artifacts, manuscript consumers, and validation gates for the semantic sheaf gluing certificate." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 8: Semantic gluing graph:
-configured producers, generated evidence artifacts, and validation
-consumers for the multi-track sheaf certificate.</figcaption>
+<a class="figure-full-size-link" href="../figures/semantic_gluing_graph.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 8, Semantic gluing graph: configured producers, generated evidence artifacts"><img src="../figures/semantic_gluing_graph.png" style="width:95.0%" data-fig-alt="Dependency diagram linking configured analysis scripts to generated evidence artifacts, manuscript consumers, and validation gates for the semantic sheaf gluing certificate." alt="Dependency diagram linking configured analysis scripts to generated evidence artifacts, manuscript consumers, and validation gates for the semantic sheaf gluing certificate." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 8: Semantic gluing graph: configured producers, generated evidence artifacts, and validation consumers for the multi-track sheaf certificate.</figcaption>
 </figure>
 <figure id="fig:track_lane_promotion_map">
-<a class="figure-full-size-link" href="../figures/track_lane_promotion_map.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 9, Track-lane promotion map: 32 pipeline-to-sheaf rows with complete promotion status true."><img src="../figures/track_lane_promotion_map.png" style="width:98.0%"
-data-fig-alt="Two-panel matrix generated from track_lane_matrix.json. The left panel lists pipeline tracks against producer, artifact, manuscript consumer, typed claim, semantic restriction, validation gate, and negative control obligations. The right panel shows the sheaf fragment lanes bound to each pipeline track."
-alt="Two-panel matrix generated from track_lane_matrix.json. The left panel lists pipeline tracks against producer, artifact, manuscript consumer, typed claim, semantic restriction, validation gate, and negative control obligations. The right panel shows the sheaf fragment lanes bound to each pipeline track." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 9: Track-lane promotion map: 32
-pipeline-to-sheaf rows with complete promotion status true. Left: seven
-promotion-rule obligations; right: sheaf fragment bindings.</figcaption>
+<a class="figure-full-size-link" href="../figures/track_lane_promotion_map.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 9, Track-lane promotion map: 32 pipeline-to-sheaf rows with complete promotion status true."><img src="../figures/track_lane_promotion_map.png" style="width:98.0%" data-fig-alt="Two-panel matrix generated from track_lane_matrix.json. The left panel lists pipeline tracks against producer, artifact, manuscript consumer, typed claim, semantic restriction, validation gate, and negative control obligations. The right panel shows the sheaf fragment lanes bound to each pipeline track." alt="Two-panel matrix generated from track_lane_matrix.json. The left panel lists pipeline tracks against producer, artifact, manuscript consumer, typed claim, semantic restriction, validation gate, and negative control obligations. The right panel shows the sheaf fragment lanes bound to each pipeline track." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 9: Track-lane promotion map: 32 pipeline-to-sheaf rows with complete promotion status true. Left: seven promotion-rule obligations; right: sheaf fragment bindings.</figcaption>
 </figure>
 <figure id="fig:artifact_contract_map">
-<a class="figure-full-size-link" href="../figures/artifact_contract_map.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 10, Artifact contract map: 86 generated artifact rows with complete contract status true"><img src="../figures/artifact_contract_map.png" style="width:98.0%"
-data-fig-alt="Matrix generated from artifact_contract_index.json. Rows are generated artifacts; columns show producer configured, source present, claim bound or exempt, validation gate, negative control, freshness hash, copied-output parity, and complete contract status."
-alt="Matrix generated from artifact_contract_index.json. Rows are generated artifacts; columns show producer configured, source present, claim bound or exempt, validation gate, negative control, freshness hash, copied-output parity, and complete contract status." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 10: Artifact contract map: 86
-generated artifact rows with complete contract status true and
-copied-output parity complete true. Cycle rows are explicit in
-<code>output/data/artifact_contract_index.json</code>.</figcaption>
+<a class="figure-full-size-link" href="../figures/artifact_contract_map.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 10, Artifact contract map: 86 generated artifact rows with complete contract status true"><img src="../figures/artifact_contract_map.png" style="width:98.0%" data-fig-alt="Matrix generated from artifact_contract_index.json. Rows are generated artifacts; columns show producer configured, source present, claim bound or exempt, validation gate, negative control, freshness hash, copied-output parity, and complete contract status." alt="Matrix generated from artifact_contract_index.json. Rows are generated artifacts; columns show producer configured, source present, claim bound or exempt, validation gate, negative control, freshness hash, copied-output parity, and complete contract status." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 10: Artifact contract map: 86 generated artifact rows with complete contract status true and copied-output parity complete true. Cycle rows are explicit in <code>output/data/artifact_contract_index.json</code>.</figcaption>
 </figure>
 <figure id="fig:scholarship_source_map">
-<a class="figure-full-size-link" href="../figures/scholarship_source_map.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 11, Scholarship source map: 21 source rows across 21 method roles and 10 source families."><img src="../figures/scholarship_source_map.png" style="width:95.0%"
-data-fig-alt="Five-column source map generated from the scholarship source matrix. Each row links a bibliography key to a DOI or URL locator, manuscript citation status, guarded scope boundary, method role, and generated evidence artifact; green borders mark rows rederived from bibliography entries, manuscript citations, registered tracks, bound manuscript sections, and existing artifacts."
-alt="Five-column source map generated from the scholarship source matrix. Each row links a bibliography key to a DOI or URL locator, manuscript citation status, guarded scope boundary, method role, and generated evidence artifact; green borders mark rows rederived from bibliography entries, manuscript citations, registered tracks, bound manuscript sections, and existing artifacts." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 11: Scholarship source map: 21
-source rows across 21 method roles and 10 source families. Connected
-status: true; row evidence rederived: true.</figcaption>
+<a class="figure-full-size-link" href="../figures/scholarship_source_map.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 11, Scholarship source map: 21 source rows across 21 method roles and 10 source families."><img src="../figures/scholarship_source_map.png" style="width:95.0%" data-fig-alt="Five-column source map generated from the scholarship source matrix. Each row links a bibliography key to a DOI or URL locator, manuscript citation status, guarded scope boundary, method role, and generated evidence artifact; green borders mark rows rederived from bibliography entries, manuscript citations, registered tracks, bound manuscript sections, and existing artifacts." alt="Five-column source map generated from the scholarship source matrix. Each row links a bibliography key to a DOI or URL locator, manuscript citation status, guarded scope boundary, method role, and generated evidence artifact; green borders mark rows rederived from bibliography entries, manuscript citations, registered tracks, bound manuscript sections, and existing artifacts." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 11: Scholarship source map: 21 source rows across 21 method roles and 10 source families. Connected status: true; row evidence rederived: true.</figcaption>
 </figure>
 <figure id="fig:security_posture_map">
-<a class="figure-full-size-link" href="../figures/security_posture_map.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 12, Security posture map: 9 controls, 7 enforced"><img src="../figures/security_posture_map.png" style="width:96.0%"
-data-fig-alt="Matrix generated from security_posture_audit.json. Rows are defensive controls such as public data boundary, offline reproducibility, hash integrity, release parity, claim traceability, formal boundary, secret scan, signed attestation, and zero-trust runtime boundary; columns show evidence, validator, negative-control, scoping, and overall status."
-alt="Matrix generated from security_posture_audit.json. Rows are defensive controls such as public data boundary, offline reproducibility, hash integrity, release parity, claim traceability, formal boundary, secret scan, signed attestation, and zero-trust runtime boundary; columns show evidence, validator, negative-control, scoping, and overall status." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 12: Security posture map: 9
-controls, 7 enforced and 2 scoped as deferred; secret findings: 0;
-high-risk gaps: 0.</figcaption>
+<a class="figure-full-size-link" href="../figures/security_posture_map.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 12, Security posture map: 9 controls, 7 enforced"><img src="../figures/security_posture_map.png" style="width:96.0%" data-fig-alt="Matrix generated from security_posture_audit.json. Rows are defensive controls such as public data boundary, offline reproducibility, hash integrity, release parity, claim traceability, formal boundary, secret scan, signed attestation, and zero-trust runtime boundary; columns show evidence, validator, negative-control, scoping, and overall status." alt="Matrix generated from security_posture_audit.json. Rows are defensive controls such as public data boundary, offline reproducibility, hash integrity, release parity, claim traceability, formal boundary, secret scan, signed attestation, and zero-trust runtime boundary; columns show evidence, validator, negative-control, scoping, and overall status." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 12: Security posture map: 9 controls, 7 enforced and 2 scoped as deferred; secret findings: 0; high-risk gaps: 0.</figcaption>
 </figure>
 <!-- sheaf-track:provenance -->
-<p>The <code>provenance</code> fragment makes artifact lineage a live
-canonical sheaf track. The configured producer
-<code>generate_sheaf_tracks.py</code> writes
-<code>output/data/artifact_provenance.json</code>, which hashes 86
-required toy artifacts and records producer scripts, source commit,
-deterministic seed fields, config digests, and 5 artifact bundles.
-Publication claims that depend on generated files must be traceable to
-this lineage table or to a narrower artifact-specific certificate.</p>
-<p>The provenance claim is intentionally limited: every listed artifact
-exists, has a SHA-256 digest or an explicit cycle exclusion, is produced
-by a configured analysis script, and carries seed/config provenance
-(<code>86</code> seeded rows; all seeded flag <code>true</code>;
-bundle-complete flag <code>true</code>). A changed file, missing
-producer, or stale saved digest is a validation failure, not a prose
-warning.</p>
+<p>The <code>provenance</code> fragment makes artifact lineage a live canonical sheaf track. The configured producer <code>generate_sheaf_tracks.py</code> writes <code>output/data/artifact_provenance.json</code>, which hashes 86 required toy artifacts and records producer scripts, source commit, deterministic seed fields, config digests, and 5 artifact bundles. Publication claims that depend on generated files must be traceable to this lineage table or to a narrower artifact-specific certificate.</p>
+<p>The provenance claim is intentionally limited: every listed artifact exists, has a SHA-256 digest or an explicit cycle exclusion, is produced by a configured analysis script, and carries seed/config provenance (<code>86</code> seeded rows; all seeded flag <code>true</code>; bundle-complete flag <code>true</code>). A changed file, missing producer, or stale saved digest is a validation failure, not a prose warning.</p>
 <!-- sheaf-track:counterexample -->
-<p>The <code>counterexample</code> fragment records expected-failure
-fixtures as first-class evidence.
-<code>output/reports/counterexample_matrix.json</code> lists 25 negative
-controls that intentionally mutate ontology mappings, semantic
-certificates, graph-world trace agreement, typed claim evidence, replay
-rows, release parity, and provenance hashes.</p>
-<p>The matrix is not an empirical result. It is a falsifiability ledger:
-each row names the gate that must fail and the test that proves the
-failure path remains live.</p>
+<p>The <code>counterexample</code> fragment records expected-failure fixtures as first-class evidence. <code>output/reports/counterexample_matrix.json</code> lists 25 negative controls that intentionally mutate ontology mappings, semantic certificates, graph-world trace agreement, typed claim evidence, replay rows, release parity, and provenance hashes.</p>
+<p>The matrix is not an empirical result. It is a falsifiability ledger: each row names the gate that must fail and the test that proves the failure path remains live.</p>
 <!-- sheaf-track:adversarial_audit -->
-<p>The <code>adversarial_audit</code> fragment makes expected failures
-part of the sheaf rather than an informal test note.
-<code>output/reports/adversarial_audit.json</code> records 25 known-bad
-rows and 0 known-bad rows passing; publication proceeds only when every
-row is documented as an expected failure and mapped to a gate.</p>
-<p>The audit rows target the same failure modes as the semantic
-certificate: incomplete sweep cells, unnormalized uncertainty rows,
-interop field loss, stale certificate state, and empirical-scope
-leakage. The scope boundary remains toy-only:
-<code>toy_only_pass</code>.</p>
+<p>The <code>adversarial_audit</code> fragment makes expected failures part of the sheaf rather than an informal test note. <code>output/reports/adversarial_audit.json</code> records 25 known-bad rows and 0 known-bad rows passing; publication proceeds only when every row is documented as an expected failure and mapped to a gate.</p>
+<p>The audit rows target the same failure modes as the semantic certificate: incomplete sweep cells, unnormalized uncertainty rows, interop field loss, stale certificate state, and empirical-scope leakage. The scope boundary remains toy-only: <code>toy_only_pass</code>.</p>
 <!-- sheaf-track:evidence_fields -->
-<p>The <code>evidence_fields</code> fragment indexes the exact artifact
-fields that support typed claims and hydrated manuscript tokens.
-<code>output/data/evidence_field_index.json</code> records 97 field
-rows, and the track passes only when every referenced JSONPath or dotted
-field is present (<code>true</code>).</p>
+<p>The <code>evidence_fields</code> fragment indexes the exact artifact fields that support typed claims and hydrated manuscript tokens. <code>output/data/evidence_field_index.json</code> records 97 field rows, and the track passes only when every referenced JSONPath or dotted field is present (<code>true</code>).</p>
 <!-- sheaf-track:release_bundle -->
-<p>The <code>release_bundle</code> fragment records whether the
-canonical deliverables exist before copying and whether copied root
-outputs match or are explicitly deferred until the copy stage.
-<code>output/reports/release_bundle_manifest.json</code> tracks 36
-required deliverables with source-present flag <code>true</code>.</p>
-<p>The bundle contract is now indexed artifact-by-artifact rather than
-inferred from isolated reports.
-<code>output/data/artifact_contract_index.json</code> contains 86
-generated artifact rows; each row binds its producer, configured script,
-pipeline/sheaf lanes, manuscript consumers, claim predicates,
-validators, negative control, freshness status, and copied-output
-parity. The aggregate row-complete flag is <code>true</code>, and
-copied-root parity completeness is <code>true</code>.</p>
+<p>The <code>release_bundle</code> fragment records whether the canonical deliverables exist before copying and whether copied root outputs match or are explicitly deferred until the copy stage. <code>output/reports/release_bundle_manifest.json</code> tracks 36 required deliverables with source-present flag <code>true</code>.</p>
+<p>The bundle contract is now indexed artifact-by-artifact rather than inferred from isolated reports. <code>output/data/artifact_contract_index.json</code> contains 86 generated artifact rows; each row binds its producer, configured script, pipeline/sheaf lanes, manuscript consumers, claim predicates, validators, negative control, freshness status, and copied-output parity. The aggregate row-complete flag is <code>true</code>, and copied-root parity completeness is <code>true</code>.</p>
 <!-- sheaf-track:gate_ergonomics -->
-<p>The <code>gate_ergonomics</code> fragment turns validation commands
-into evidence rows. <code>output/data/validation_gate_index.json</code>
-records 26 gate rows, each naming required inputs and the
-negative-control surface that should fail closed.</p>
-<p><code>output/data/track_lane_matrix.json</code> is the cross-track
-audit table for the same gate surface: 32 pipeline rows map to sheaf
-fragments, producer scripts, primary artifacts, validation gates, and
-manuscript consumers, with completion flag <code>true</code>.</p>
+<p>The <code>gate_ergonomics</code> fragment turns validation commands into evidence rows. <code>output/data/validation_gate_index.json</code> records 26 gate rows, each naming required inputs and the negative-control surface that should fail closed.</p>
+<p><code>output/data/track_lane_matrix.json</code> is the cross-track audit table for the same gate surface: 32 pipeline rows map to sheaf fragments, producer scripts, primary artifacts, validation gates, and manuscript consumers, with completion flag <code>true</code>.</p>
 <!-- sheaf-track:artifact_diffoscope -->
-<h3 data-number="8.4.4" id="artifact-diffoscope-track"><span
-class="header-section-number">8.4.4</span> Artifact diffoscope
-track</h3>
-<p>The <code>artifact_diffoscope</code> track compares saved provenance
-hashes against live artifact hashes at the artifact root JSONPath. Its
-proof artifact is <code>output/reports/artifact_diffoscope.json</code>:
-it currently records 43 comparison rows, with equality status
-<code>true</code>.</p>
+<h3 data-number="8.4.4" id="artifact-diffoscope-track"><span class="header-section-number">8.4.4</span> Artifact diffoscope track</h3>
+<p>The <code>artifact_diffoscope</code> track compares saved provenance hashes against live artifact hashes at the artifact root JSONPath. Its proof artifact is <code>output/reports/artifact_diffoscope.json</code>: it currently records 43 comparison rows, with equality status <code>true</code>.</p>
 <!-- sheaf-track:artifact_license -->
-<h3 data-number="8.4.5" id="artifact-license-track"><span
-class="header-section-number">8.4.5</span> Artifact license track</h3>
-<p>The <code>artifact_license</code> track classifies generated and
-project-source artifacts under the public project license boundary. Its
-audit artifact is
-<code>output/reports/artifact_license_audit.json</code>: it currently
-records 86 rows, with license-safe status <code>true</code>.</p>
+<h3 data-number="8.4.5" id="artifact-license-track"><span class="header-section-number">8.4.5</span> Artifact license track</h3>
+<p>The <code>artifact_license</code> track classifies generated and project-source artifacts under the public project license boundary. Its audit artifact is <code>output/reports/artifact_license_audit.json</code>: it currently records 86 rows, with license-safe status <code>true</code>.</p>
 <!-- sheaf-track:scholarship -->
-<p>The <code>scholarship</code> fragment turns citations into an audited
-method surface rather than decorative bibliography.
-<code>output/data/scholarship_source_matrix.json</code> records 21
-source rows across 21 method roles and 10 source families, including 3
-quantitative/statistical or visualization-quality method roles; fig. <a
-href="#fig:scholarship_source_map">11</a> renders the resulting
-source-to-artifact map with 1 locator kinds. The row set connects
-foundational free-energy and active-inference references <span
-class="citation"
-data-cites="friston2010fep buckley2017mathreview dacosta2020discrete parr2022active smith2022tutorial">(<a
-href="index.html#ref-friston2010fep" role="doc-biblioref">Friston 2010</a>; <a
-href="index.html#ref-buckley2017mathreview" role="doc-biblioref">Buckley et al.
-2017</a>; <a href="index.html#ref-dacosta2020discrete" role="doc-biblioref">Da
-Costa et al. 2020</a>; <a href="index.html#ref-parr2022active"
-role="doc-biblioref">Parr et al. 2022</a>; <a
-href="index.html#ref-smith2022tutorial" role="doc-biblioref">Smith et al.
-2022</a>)</span>, planning context <span class="citation"
-data-cites="champion2021branching nuijten2026efeplanning">(<a
-href="index.html#ref-champion2021branching" role="doc-biblioref">Champion et al.
-2021</a>; <a href="index.html#ref-nuijten2026efeplanning"
-role="doc-biblioref">Nuijten et al. 2026</a>)</span>, implementation and
-notation anchors <span class="citation"
-data-cites="pymdp2024 gnn2023">(<a href="index.html#ref-pymdp2024"
-role="doc-biblioref">Heins et al. 2022</a>; <a href="index.html#ref-gnn2023"
-role="doc-biblioref">Smékal and Friedman 2023</a>)</span>, and applied
-sheaf/local-to-global sources <span class="citation"
-data-cites="curry2014sheaves robinson2014topological bosca2026localglobal">(<a
-href="index.html#ref-curry2014sheaves" role="doc-biblioref">Curry 2014</a>; <a
-href="index.html#ref-robinson2014topological" role="doc-biblioref">Robinson
-2014</a>; <a href="index.html#ref-bosca2026localglobal" role="doc-biblioref">Bosca
-and Ghrist 2026</a>)</span> to the exact artifact or method role they
-support.</p>
-<p>The validation claim is deliberately narrow: every row must have a
-bibliography entry with a DOI or URL, a manuscript citation, registered
-sheaf tracks, bound manifest consumer sections, an existing evidence
-artifact, and a scope-guarded claim-boundary statement. The saved matrix
-is then rederived from live bibliography, manuscript, registry,
-manifest, and artifact evidence before validation accepts it
-(<code>true</code>), so a forged row-level boolean cannot launder a
-disconnected source. The added statistics and visualization rows point
-to <code>analysis_statistics.json</code> and
-<code>visualization_quality_audit.json</code>, including a
-statistical-visualization bridge row, so the scholarship track now
-distinguishes method lineage from the generated numerical,
-figure-quality, and figure-provenance evidence. The hydrated flags
-<code>true</code>, <code>true</code>, and <code>true</code> are
-therefore source-traceability and scope-control claims, not claims that
-the toy results inherit empirical support from the cited literature.</p>
-<p>The newer arXiv rows are intentionally constrained. They situate the
-toy EFE and planning artifacts against branching-time and
-variational-planning work, and they situate the finite manuscript sheaf
-against modern local-to-global computation framing, but none of those
-citations promotes empirical, neural network, or scalable-agent
-performance claims for this exemplar.</p>
+<p>The <code>scholarship</code> fragment turns citations into an audited method surface rather than decorative bibliography. <code>output/data/scholarship_source_matrix.json</code> records 21 source rows across 21 method roles and 10 source families, including 3 quantitative/statistical or visualization-quality method roles; fig. <a href="#fig:scholarship_source_map">11</a> renders the resulting source-to-artifact map with 1 locator kinds. The row set connects foundational free-energy and active-inference references <span class="citation" data-cites="friston2010fep buckley2017mathreview dacosta2020discrete parr2022active smith2022tutorial">(<a href="index.html#ref-friston2010fep" role="doc-biblioref">Friston 2010</a>; <a href="index.html#ref-buckley2017mathreview" role="doc-biblioref">Buckley et al. 2017</a>; <a href="index.html#ref-dacosta2020discrete" role="doc-biblioref">Da Costa et al. 2020</a>; <a href="index.html#ref-parr2022active" role="doc-biblioref">Parr et al. 2022</a>; <a href="index.html#ref-smith2022tutorial" role="doc-biblioref">Smith et al. 2022</a>)</span>, planning context <span class="citation" data-cites="champion2021branching nuijten2026efeplanning">(<a href="index.html#ref-champion2021branching" role="doc-biblioref">Champion et al. 2021</a>; <a href="index.html#ref-nuijten2026efeplanning" role="doc-biblioref">Nuijten et al. 2026</a>)</span>, implementation and notation anchors <span class="citation" data-cites="pymdp2024 gnn2023">(<a href="index.html#ref-pymdp2024" role="doc-biblioref">Heins et al. 2022</a>; <a href="index.html#ref-gnn2023" role="doc-biblioref">Smékal and Friedman 2023</a>)</span>, and applied sheaf/local-to-global sources <span class="citation" data-cites="curry2014sheaves robinson2014topological bosca2026localglobal">(<a href="index.html#ref-curry2014sheaves" role="doc-biblioref">Curry 2014</a>; <a href="index.html#ref-robinson2014topological" role="doc-biblioref">Robinson 2014</a>; <a href="index.html#ref-bosca2026localglobal" role="doc-biblioref">Bosca and Ghrist 2026</a>)</span> to the exact artifact or method role they support.</p>
+<p>The validation claim is deliberately narrow: every row must have a bibliography entry with a DOI or URL, a manuscript citation, registered sheaf tracks, bound manifest consumer sections, an existing evidence artifact, and a scope-guarded claim-boundary statement. The saved matrix is then rederived from live bibliography, manuscript, registry, manifest, and artifact evidence before validation accepts it (<code>true</code>), so a forged row-level boolean cannot launder a disconnected source. The added statistics and visualization rows point to <code>analysis_statistics.json</code> and <code>visualization_quality_audit.json</code>, including a statistical-visualization bridge row, so the scholarship track now distinguishes method lineage from the generated numerical, figure-quality, and figure-provenance evidence. The hydrated flags <code>true</code>, <code>true</code>, and <code>true</code> are therefore source-traceability and scope-control claims, not claims that the toy results inherit empirical support from the cited literature.</p>
+<p>The newer arXiv rows are intentionally constrained. They situate the toy EFE and planning artifacts against branching-time and variational-planning work, and they situate the finite manuscript sheaf against modern local-to-global computation framing, but none of those citations promotes empirical, neural network, or scalable-agent performance claims for this exemplar.</p>
 <!-- sheaf-track:security_posture -->
-<p>The security-posture track treats the public exemplar itself as the
-defended asset. <code>output/reports/security_posture_audit.json</code>
-records 9 controls: 7 enforced local controls and 2 production-security
-obligations that are explicitly deferred rather than claimed. The
-enforced rows cover public-data boundaries, offline reproducibility,
-artifact hashes, copied-output parity, claim/scope traceability, the
-Lean boundary, and a source/config secret-pattern scan.</p>
-<p>The audit is intentionally not a production certification. It records
-0 high-risk local gaps and 0 high-risk secret-pattern findings; the
-all-controls flag is <code>true</code>, and all listed evidence is
-present: <code>true</code>. Deferred rows cover signed provenance/SBOM
-release attestation and zero-trust runtime controls, which require
-deployment-specific identity, device posture, logging, and signing
-infrastructure outside this toy-only manuscript.</p>
+<p>The security-posture track treats the public exemplar itself as the defended asset. <code>output/reports/security_posture_audit.json</code> records 9 controls: 7 enforced local controls and 2 production-security obligations that are explicitly deferred rather than claimed. The enforced rows cover public-data boundaries, offline reproducibility, artifact hashes, copied-output parity, claim/scope traceability, the Lean boundary, and a source/config secret-pattern scan.</p>
+<p>The audit is intentionally not a production certification. It records 0 high-risk local gaps and 0 high-risk secret-pattern findings; the all-controls flag is <code>true</code>, and all listed evidence is present: <code>true</code>. Deferred rows cover signed provenance/SBOM release attestation and zero-trust runtime controls, which require deployment-specific identity, device posture, logging, and signing infrastructure outside this toy-only manuscript.</p>
 <!-- sheaf-track:manuscript_staleness -->
-<p>The <code>manuscript_staleness</code> fragment closes the hydration
-loop. <code>output/reports/manuscript_staleness_report.json</code>
-checks 322 manuscript token bindings against the current generated
-variables after resolved markdown is written; the pass flag is
-<code>true</code>.</p>
-<p>This is a publication-systems claim, not a domain result. A stale
-hydrated value, unresolved token, or missing resolved section becomes a
-validation failure before PDF or web outputs are accepted.</p>
+<p>The <code>manuscript_staleness</code> fragment closes the hydration loop. <code>output/reports/manuscript_staleness_report.json</code> checks 322 manuscript token bindings against the current generated variables after resolved markdown is written; the pass flag is <code>true</code>.</p>
+<p>This is a publication-systems claim, not a domain result. A stale hydrated value, unresolved token, or missing resolved section becomes a validation failure before PDF or web outputs are accepted.</p>
 <!-- sheaf-track:layers -->
 <!-- sheaf-layers:registry -->
-<h2 data-number="8.5" id="sheaf-fragment-track-registry"><span
-class="header-section-number">8.5</span> Sheaf fragment track
-registry</h2>
-<p>Compose order and renderer bindings from
-<code>manuscript/sheaf/tracks.yaml</code>.</p>
+<h2 data-number="8.5" id="sheaf-fragment-track-registry"><span class="header-section-number">8.5</span> Sheaf fragment track registry</h2>
+<p>Compose order and renderer bindings from <code>manuscript/sheaf/tracks.yaml</code>.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table style="width:100%;" data-responsive-table="true">
 <colgroup>
 <col style="width: 8%" />
@@ -1288,8 +986,7 @@ registry</h2>
 <td>Mathematical formalism</td>
 <td><code>markdown</code></td>
 <td>Mathematical definitions and equations</td>
-<td>States the finite equations, laws, and boundary assumptions used by
-prose claims.</td>
+<td>States the finite equations, laws, and boundary assumptions used by prose claims.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1298,8 +995,7 @@ prose claims.</td>
 <td>Analytical simulation notes</td>
 <td><code>markdown</code></td>
 <td>Deterministic toy analysis evidence</td>
-<td>Connects analytical sweeps and toy simulations to results
-claims.</td>
+<td>Connects analytical sweeps and toy simulations to results claims.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1308,8 +1004,7 @@ claims.</td>
 <td>Analytical assumption index</td>
 <td><code>markdown</code></td>
 <td>Assumption boundary ledger</td>
-<td>Lists finite-model assumptions so analytical claims stay
-scoped.</td>
+<td>Lists finite-model assumptions so analytical claims stay scoped.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1318,8 +1013,7 @@ scoped.</td>
 <td>Sheaf layers tables</td>
 <td><code>layers_report</code></td>
 <td>Registry and binding disclosure</td>
-<td>Generates the track registry, binding matrix, and evidence crosswalk
-tables.</td>
+<td>Generates the track registry, binding matrix, and evidence crosswalk tables.</td>
 <td>Yes</td>
 </tr>
 <tr>
@@ -1328,8 +1022,7 @@ tables.</td>
 <td>pymdp harness artifacts</td>
 <td><code>markdown</code></td>
 <td>Active-inference implementation evidence</td>
-<td>Binds pymdp traces, runtime diagnostics, and policy comparisons to
-methods and results.</td>
+<td>Binds pymdp traces, runtime diagnostics, and policy comparisons to methods and results.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1338,8 +1031,7 @@ methods and results.</td>
 <td>GNN / ontology / JSON interop checks</td>
 <td><code>markdown</code></td>
 <td>Cross-format compatibility evidence</td>
-<td>Shows that GNN, ontology, and JSON artifacts preserve model
-meaning.</td>
+<td>Shows that GNN, ontology, and JSON artifacts preserve model meaning.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1348,8 +1040,7 @@ meaning.</td>
 <td>Artifact provenance and bundle lineage spine</td>
 <td><code>markdown</code></td>
 <td>Artifact lineage evidence</td>
-<td>Documents producers, hashes, seeds, and bundle lineage for generated
-claims.</td>
+<td>Documents producers, hashes, seeds, and bundle lineage for generated claims.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1358,8 +1049,7 @@ claims.</td>
 <td>Deterministic replay matrix</td>
 <td><code>markdown</code></td>
 <td>Reproducibility replay evidence</td>
-<td>Shows configured producers replay and match their expected
-artifacts.</td>
+<td>Shows configured producers replay and match their expected artifacts.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1377,8 +1067,7 @@ artifacts.</td>
 <td>Adversarial audit matrix</td>
 <td><code>markdown</code></td>
 <td>Adversarial robustness evidence</td>
-<td>Documents stress cases and expected failures for sheaf-track
-claims.</td>
+<td>Documents stress cases and expected failures for sheaf-track claims.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1387,8 +1076,7 @@ claims.</td>
 <td>Evidence field index</td>
 <td><code>markdown</code></td>
 <td>Claim field traceability</td>
-<td>Maps evidence fields to sections and artifacts for claim
-hydration.</td>
+<td>Maps evidence fields to sections and artifacts for claim hydration.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1397,8 +1085,7 @@ hydration.</td>
 <td>Release bundle parity manifest</td>
 <td><code>markdown</code></td>
 <td>Release artifact parity evidence</td>
-<td>Checks that required deliverables exist and copied outputs match or
-defer explicitly.</td>
+<td>Checks that required deliverables exist and copied outputs match or defer explicitly.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1416,8 +1103,7 @@ defer explicitly.</td>
 <td>Artifact diffoscope</td>
 <td><code>markdown</code></td>
 <td>Artifact equality evidence</td>
-<td>Compares generated and copied artifacts to surface publication
-drift.</td>
+<td>Compares generated and copied artifacts to surface publication drift.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1426,8 +1112,7 @@ drift.</td>
 <td>Artifact license audit</td>
 <td><code>markdown</code></td>
 <td>License safety evidence</td>
-<td>Records license status for artifacts included in release
-surfaces.</td>
+<td>Records license status for artifacts included in release surfaces.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1436,8 +1121,7 @@ surfaces.</td>
 <td>Source-backed scholarship matrix</td>
 <td><code>markdown</code></td>
 <td>Scholarship and method-source lineage</td>
-<td>Connects cited sources to method roles, sections, and generated
-evidence.</td>
+<td>Connects cited sources to method roles, sections, and generated evidence.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1446,8 +1130,7 @@ evidence.</td>
 <td>Security posture audit</td>
 <td><code>markdown</code></td>
 <td>Public release security boundary evidence</td>
-<td>Separates enforced local controls from deferred production-security
-obligations.</td>
+<td>Separates enforced local controls from deferred production-security obligations.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1456,8 +1139,7 @@ obligations.</td>
 <td>Toy sensitivity sweep</td>
 <td><code>markdown</code></td>
 <td>Parameter sensitivity evidence</td>
-<td>Summarizes deterministic toy perturbations behind robustness
-claims.</td>
+<td>Summarizes deterministic toy perturbations behind robustness claims.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1466,8 +1148,7 @@ claims.</td>
 <td>Toy uncertainty summaries</td>
 <td><code>markdown</code></td>
 <td>Uncertainty summary evidence</td>
-<td>Reports normalized uncertainty bins and summaries for finite toy
-analyses.</td>
+<td>Reports normalized uncertainty bins and summaries for finite toy analyses.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1485,8 +1166,7 @@ analyses.</td>
 <td>Hydrated manuscript staleness report</td>
 <td><code>markdown</code></td>
 <td>Manuscript freshness evidence</td>
-<td>Checks hydrated sections against current generated artifacts and
-variables.</td>
+<td>Checks hydrated sections against current generated artifacts and variables.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1504,8 +1184,7 @@ variables.</td>
 <td>Lean boundary fragment</td>
 <td><code>markdown</code></td>
 <td>Formal proof boundary evidence</td>
-<td>Separates proved Lean witnesses from intentionally scoped formal
-boundaries.</td>
+<td>Separates proved Lean witnesses from intentionally scoped formal boundaries.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1523,8 +1202,7 @@ boundaries.</td>
 <td>Lean theorem traceability matrix</td>
 <td><code>markdown</code></td>
 <td>Theorem dependency traceability</td>
-<td>Links theorem rows to proof dependencies and finite model
-witnesses.</td>
+<td>Links theorem rows to proof dependencies and finite model witnesses.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1533,8 +1211,7 @@ witnesses.</td>
 <td>Lean proof extraction index</td>
 <td><code>markdown</code></td>
 <td>Constructive proof extraction evidence</td>
-<td>Shows extracted theorem artifacts remain constructive and
-available.</td>
+<td>Shows extracted theorem artifacts remain constructive and available.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1543,8 +1220,7 @@ available.</td>
 <td>Finite state-space catalog</td>
 <td><code>markdown</code></td>
 <td>Finite model catalog evidence</td>
-<td>Enumerates reachable states so toy models remain explicitly
-finite.</td>
+<td>Enumerates reachable states so toy models remain explicitly finite.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1553,8 +1229,7 @@ finite.</td>
 <td>Deterministic causal ablation matrix</td>
 <td><code>markdown</code></td>
 <td>Causal ablation evidence</td>
-<td>Summarizes deterministic perturbation effects across toy
-topologies.</td>
+<td>Summarizes deterministic perturbation effects across toy topologies.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1563,8 +1238,7 @@ topologies.</td>
 <td>GNN notation fragment</td>
 <td><code>markdown</code></td>
 <td>GNN notation evidence</td>
-<td>Documents notation and round-trip status for the analytical
-model.</td>
+<td>Documents notation and round-trip status for the analytical model.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1573,8 +1247,7 @@ model.</td>
 <td>Active Inference Ontology bindings</td>
 <td><code>ontology_yaml</code></td>
 <td>Ontology binding evidence</td>
-<td>Maps local variables to ontology terms for semantic
-consistency.</td>
+<td>Maps local variables to ontology terms for semantic consistency.</td>
 <td>No</td>
 </tr>
 <tr>
@@ -1583,8 +1256,7 @@ consistency.</td>
 <td>Animation fragment</td>
 <td><code>markdown</code></td>
 <td>Dynamic trace visualization</td>
-<td>Provides a deterministic GIF trace as optional appendix
-evidence.</td>
+<td>Provides a deterministic GIF trace as optional appendix evidence.</td>
 <td>Yes</td>
 </tr>
 <tr>
@@ -1609,14 +1281,9 @@ evidence.</td>
 </table></div>
 <p><strong>Track count:</strong> 34 registered fragment types.</p>
 <!-- sheaf-layers:binding-matrix -->
-<h2 data-number="8.6" id="imrad-binding-matrix"><span
-class="header-section-number">8.6</span> IMRAD binding matrix</h2>
-<p>Compact section summary: <strong>P</strong> = present (bound and file
-exists); <strong>M</strong> = missing (bound, file absent). Every track
-not listed for a row is absent (not bound).</p>
-<p>The complete cell-level matrix is stored in
-<code>output/data/sheaf_coverage_matrix.json</code> and visualized in
-fig. <a href="manuscript__00_00_sheaf_coverage.html#fig:sheaf_coverage_heatmap">1</a>.</p>
+<h2 data-number="8.6" id="imrad-binding-matrix"><span class="header-section-number">8.6</span> IMRAD binding matrix</h2>
+<p>Compact section summary: <strong>P</strong> = present (bound and file exists); <strong>M</strong> = missing (bound, file absent). Every track not listed for a row is absent (not bound).</p>
+<p>The complete cell-level matrix is stored in <code>output/data/sheaf_coverage_matrix.json</code> and visualized in fig. <a href="manuscript__00_00_sheaf_coverage.html#fig:sheaf_coverage_heatmap">1</a>.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 33%" />
@@ -1643,8 +1310,7 @@ fig. <a href="manuscript__00_00_sheaf_coverage.html#fig:sheaf_coverage_heatmap"
 </tr>
 <tr>
 <td>- Contributions</td>
-<td><code>prose</code>, <code>visualization</code>,
-<code>ontology</code></td>
+<td><code>prose</code>, <code>visualization</code>, <code>ontology</code></td>
 <td>—</td>
 </tr>
 <tr>
@@ -1654,34 +1320,22 @@ fig. <a href="manuscript__00_00_sheaf_coverage.html#fig:sheaf_coverage_heatmap"
 </tr>
 <tr>
 <td>- Bernoulli–Ising analytical model</td>
-<td><code>prose</code>, <code>formalism</code>, <code>simulation</code>,
-<code>assumption_index</code>, <code>visualization</code>,
-<code>gnn</code>, <code>ontology</code></td>
+<td><code>prose</code>, <code>formalism</code>, <code>simulation</code>, <code>assumption_index</code>, <code>visualization</code>, <code>gnn</code>, <code>ontology</code></td>
 <td>—</td>
 </tr>
 <tr>
 <td>- pymdp simulation harness</td>
-<td><code>prose</code>, <code>formalism</code>, <code>pymdp</code>,
-<code>interop</code>, <code>visualization</code>, <code>gnn</code>,
-<code>ontology</code></td>
+<td><code>prose</code>, <code>formalism</code>, <code>pymdp</code>, <code>interop</code>, <code>visualization</code>, <code>gnn</code>, <code>ontology</code></td>
 <td>—</td>
 </tr>
 <tr>
 <td>- Lean formalization boundary</td>
-<td><code>prose</code>, <code>visualization</code>, <code>lean</code>,
-<code>model_checking</code>, <code>theorem_traceability</code>,
-<code>proof_extraction</code></td>
+<td><code>prose</code>, <code>visualization</code>, <code>lean</code>, <code>model_checking</code>, <code>theorem_traceability</code>, <code>proof_extraction</code></td>
 <td>—</td>
 </tr>
 <tr>
 <td>- Sheaf composition</td>
-<td><code>prose</code>, <code>formalism</code>, <code>layers</code>,
-<code>provenance</code>, <code>counterexample</code>,
-<code>adversarial_audit</code>, <code>evidence_fields</code>,
-<code>release_bundle</code>, <code>gate_ergonomics</code>,
-<code>artifact_diffoscope</code>, <code>artifact_license</code>,
-<code>scholarship</code>, <code>security_posture</code>,
-<code>manuscript_staleness</code>, <code>visualization</code></td>
+<td><code>prose</code>, <code>formalism</code>, <code>layers</code>, <code>provenance</code>, <code>counterexample</code>, <code>adversarial_audit</code>, <code>evidence_fields</code>, <code>release_bundle</code>, <code>gate_ergonomics</code>, <code>artifact_diffoscope</code>, <code>artifact_license</code>, <code>scholarship</code>, <code>security_posture</code>, <code>manuscript_staleness</code>, <code>visualization</code></td>
 <td>—</td>
 </tr>
 <tr>
@@ -1691,8 +1345,7 @@ fig. <a href="manuscript__00_00_sheaf_coverage.html#fig:sheaf_coverage_heatmap"
 </tr>
 <tr>
 <td>- Mutual-information parameter sweep</td>
-<td><code>prose</code>, <code>formalism</code>, <code>simulation</code>,
-<code>visualization</code></td>
+<td><code>prose</code>, <code>formalism</code>, <code>simulation</code>, <code>visualization</code></td>
 <td>—</td>
 </tr>
 <tr>
@@ -1702,17 +1355,12 @@ fig. <a href="manuscript__00_00_sheaf_coverage.html#fig:sheaf_coverage_heatmap"
 </tr>
 <tr>
 <td>- T-maze active-inference rollout</td>
-<td><code>prose</code>, <code>pymdp</code>,
-<code>visualization</code></td>
+<td><code>prose</code>, <code>pymdp</code>, <code>visualization</code></td>
 <td>—</td>
 </tr>
 <tr>
 <td>- Validation invariants</td>
-<td><code>prose</code>, <code>simulation</code>,
-<code>replay_matrix</code>, <code>sensitivity</code>,
-<code>uncertainty</code>, <code>benchmark</code>,
-<code>visualization</code>, <code>state_space_catalog</code>,
-<code>causal_ablation</code></td>
+<td><code>prose</code>, <code>simulation</code>, <code>replay_matrix</code>, <code>sensitivity</code>, <code>uncertainty</code>, <code>benchmark</code>, <code>visualization</code>, <code>state_space_catalog</code>, <code>causal_ablation</code></td>
 <td>—</td>
 </tr>
 <tr>
@@ -1722,9 +1370,7 @@ fig. <a href="manuscript__00_00_sheaf_coverage.html#fig:sheaf_coverage_heatmap"
 </tr>
 <tr>
 <td>- Limitations and outlook</td>
-<td><code>prose</code>, <code>simulation</code>,
-<code>scholarship</code>, <code>ontology</code>,
-<code>release_notes</code></td>
+<td><code>prose</code>, <code>simulation</code>, <code>scholarship</code>, <code>ontology</code>, <code>release_notes</code></td>
 <td>—</td>
 </tr>
 <tr>
@@ -1734,21 +1380,7 @@ fig. <a href="manuscript__00_00_sheaf_coverage.html#fig:sheaf_coverage_heatmap"
 </tr>
 <tr>
 <td>- Appendix: full track coverage</td>
-<td><code>prose</code>, <code>formalism</code>, <code>simulation</code>,
-<code>assumption_index</code>, <code>pymdp</code>, <code>interop</code>,
-<code>provenance</code>, <code>replay_matrix</code>,
-<code>counterexample</code>, <code>adversarial_audit</code>,
-<code>evidence_fields</code>, <code>release_bundle</code>,
-<code>gate_ergonomics</code>, <code>artifact_diffoscope</code>,
-<code>artifact_license</code>, <code>scholarship</code>,
-<code>security_posture</code>, <code>sensitivity</code>,
-<code>uncertainty</code>, <code>benchmark</code>,
-<code>manuscript_staleness</code>, <code>visualization</code>,
-<code>lean</code>, <code>model_checking</code>,
-<code>theorem_traceability</code>, <code>proof_extraction</code>,
-<code>state_space_catalog</code>, <code>causal_ablation</code>,
-<code>gnn</code>, <code>ontology</code>, <code>animation</code>,
-<code>animation_delta</code>, <code>release_notes</code></td>
+<td><code>prose</code>, <code>formalism</code>, <code>simulation</code>, <code>assumption_index</code>, <code>pymdp</code>, <code>interop</code>, <code>provenance</code>, <code>replay_matrix</code>, <code>counterexample</code>, <code>adversarial_audit</code>, <code>evidence_fields</code>, <code>release_bundle</code>, <code>gate_ergonomics</code>, <code>artifact_diffoscope</code>, <code>artifact_license</code>, <code>scholarship</code>, <code>security_posture</code>, <code>sensitivity</code>, <code>uncertainty</code>, <code>benchmark</code>, <code>manuscript_staleness</code>, <code>visualization</code>, <code>lean</code>, <code>model_checking</code>, <code>theorem_traceability</code>, <code>proof_extraction</code>, <code>state_space_catalog</code>, <code>causal_ablation</code>, <code>gnn</code>, <code>ontology</code>, <code>animation</code>, <code>animation_delta</code>, <code>release_notes</code></td>
 <td>—</td>
 </tr>
 </tbody>
@@ -1782,10 +1414,8 @@ fig. <a href="manuscript__00_00_sheaf_coverage.html#fig:sheaf_coverage_heatmap"
 </tbody>
 </table></div>
 <!-- sheaf-layers:section-status -->
-<h2 data-number="8.7" id="section-track-status"><span
-class="header-section-number">8.7</span> Section-track status</h2>
-<p>Generated status for the current manuscript sheaf, summarized per
-composable section.</p>
+<h2 data-number="8.7" id="section-track-status"><span class="header-section-number">8.7</span> Section-track status</h2>
+<p>Generated status for the current manuscript sheaf, summarized per composable section.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 14%" />
@@ -1904,11 +1534,9 @@ composable section.</p>
 </tr>
 </tbody>
 </table></div>
-<p><strong>Section status:</strong> 12 / 12 composable sections fully
-sheafed; 0 required bound fragments missing.</p>
+<p><strong>Section status:</strong> 12 / 12 composable sections fully sheafed; 0 required bound fragments missing.</p>
 <!-- sheaf-layers:track-status -->
-<h2 data-number="8.8" id="track-status"><span
-class="header-section-number">8.8</span> Track status</h2>
+<h2 data-number="8.8" id="track-status"><span class="header-section-number">8.8</span> Track status</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 29%" />
@@ -2241,8 +1869,7 @@ class="header-section-number">8.8</span> Track status</h2>
 </table></div>
 <p><strong>Status cells:</strong> 578 section-track cells.</p>
 <!-- sheaf-layers:render-log -->
-<h2 data-number="8.9" id="render-and-logging-summary"><span
-class="header-section-number">8.9</span> Render and logging summary</h2>
+<h2 data-number="8.9" id="render-and-logging-summary"><span class="header-section-number">8.9</span> Render and logging summary</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 20%" />
@@ -2321,8 +1948,7 @@ class="header-section-number">8.9</span> Render and logging summary</h2>
 </table></div>
 <p><strong>Render events:</strong> 8.</p>
 <!-- sheaf-layers:evidence-crosswalk -->
-<h2 data-number="8.10" id="evidence-crosswalk"><span
-class="header-section-number">8.10</span> Evidence crosswalk</h2>
+<h2 data-number="8.10" id="evidence-crosswalk"><span class="header-section-number">8.10</span> Evidence crosswalk</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 25%" />
@@ -2391,8 +2017,7 @@ class="header-section-number">8.10</span> Evidence crosswalk</h2>
 </table></div>
 <p><strong>Claim rows:</strong> 97 typed evidence claims.</p>
 <!-- sheaf-layers:artifact-producers -->
-<h2 data-number="8.11" id="artifact-producer-graph"><span
-class="header-section-number">8.11</span> Artifact producer graph</h2>
+<h2 data-number="8.11" id="artifact-producer-graph"><span class="header-section-number">8.11</span> Artifact producer graph</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 25%" />
@@ -2869,9 +2494,7 @@ class="header-section-number">8.11</span> Artifact producer graph</h2>
 </table></div>
 <p><strong>Producer issues:</strong> 0.</p>
 <!-- sheaf-layers:semantic-restrictions -->
-<h2 data-number="8.12" id="semantic-gluing-restrictions"><span
-class="header-section-number">8.12</span> Semantic gluing
-restrictions</h2>
+<h2 data-number="8.12" id="semantic-gluing-restrictions"><span class="header-section-number">8.12</span> Semantic gluing restrictions</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <thead>
 <tr>
@@ -2983,12 +2606,8 @@ restrictions</h2>
 </tbody>
 </table></div>
 <!-- sheaf-layers:track-lane-matrix -->
-<h2 data-number="8.13" id="track-lane-matrix"><span
-class="header-section-number">8.13</span> Track-lane matrix</h2>
-<p>Every pipeline row is shown below in canonical order. The
-source-owned full matrix in output/data/track_lane_matrix.json remains
-the authority for exact source paths, claim IDs, semantic-restriction
-IDs, gate IDs, negative-control IDs, and promotion cells.</p>
+<h2 data-number="8.13" id="track-lane-matrix"><span class="header-section-number">8.13</span> Track-lane matrix</h2>
+<p>Every pipeline row is shown below in canonical order. The source-owned full matrix in output/data/track_lane_matrix.json remains the authority for exact source paths, claim IDs, semantic-restriction IDs, gate IDs, negative-control IDs, and promotion cells.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 33%" />
@@ -3005,345 +2624,170 @@ IDs, gate IDs, negative-control IDs, and promotion cells.</p>
 <tbody>
 <tr>
 <td><strong>lean</strong></td>
-<td>Sources (present): TemplateActiveInference. Producer (configured):
-generate formal interop tracks.py. Primary artifact (present): lean
-theorem inventory.json.</td>
-<td>Role: Lean boundary fragment. Required; matrix complete. Fragments
-(registered): lean; 2 manuscript consumers; 9 claims; 2 semantic
-restrictions. Gates: build lean, validate outputs. Negative control:
-track lane matrix row only forgery.</td>
+<td>Sources (present): TemplateActiveInference. Producer (configured): generate formal interop tracks.py. Primary artifact (present): lean theorem inventory.json.</td>
+<td>Role: Lean boundary fragment. Required; matrix complete. Fragments (registered): lean; 2 manuscript consumers; 9 claims; 2 semantic restrictions. Gates: build lean, validate outputs. Negative control: track lane matrix row only forgery.</td>
 </tr>
 <tr>
 <td><strong>analytical</strong></td>
-<td>Sources (present): analytical. Producer (configured): run analytical
-sweep.py. Primary artifact (present): parameter sweep.csv.</td>
-<td>Role: Python analytical companion. Required; matrix complete.
-Fragments (registered): formalism, simulation, assumption index; 7
-manuscript consumers; 3 claims; 2 semantic restrictions. Gates: validate
-outputs. Negative control: track lane matrix row only forgery.</td>
+<td>Sources (present): analytical. Producer (configured): run analytical sweep.py. Primary artifact (present): parameter sweep.csv.</td>
+<td>Role: Python analytical companion. Required; matrix complete. Fragments (registered): formalism, simulation, assumption index; 7 manuscript consumers; 3 claims; 2 semantic restrictions. Gates: validate outputs. Negative control: track lane matrix row only forgery.</td>
 </tr>
 <tr>
 <td><strong>pymdp</strong></td>
-<td>Sources (present): simulation. Producer (configured): simulate si
-tmaze.py. Primary artifact (present): si policy comparison.json.</td>
-<td>Role: pymdp sophisticated-inference harness. Required; matrix
-complete. Fragments (registered): pymdp; 3 manuscript consumers; 15
-claims; 2 semantic restrictions. Gates: validate outputs. Negative
-control: track lane matrix row only forgery.</td>
+<td>Sources (present): simulation. Producer (configured): simulate si tmaze.py. Primary artifact (present): si policy comparison.json.</td>
+<td>Role: pymdp sophisticated-inference harness. Required; matrix complete. Fragments (registered): pymdp; 3 manuscript consumers; 15 claims; 2 semantic restrictions. Gates: validate outputs. Negative control: track lane matrix row only forgery.</td>
 </tr>
 <tr>
 <td><strong>gnn</strong></td>
-<td>Sources (present): gnn, gnn. Producer (configured): generate formal
-interop tracks.py. Primary artifact (present): gnn lint
-report.json.</td>
-<td>Role: Generalized Notation Notation. Required; matrix complete.
-Fragments (registered): gnn; 3 manuscript consumers; 4 claims; 2
-semantic restrictions. Gates: validate outputs. Negative control: track
-lane matrix row only forgery.</td>
+<td>Sources (present): gnn, gnn. Producer (configured): generate formal interop tracks.py. Primary artifact (present): gnn lint report.json.</td>
+<td>Role: Generalized Notation Notation. Required; matrix complete. Fragments (registered): gnn; 3 manuscript consumers; 4 claims; 2 semantic restrictions. Gates: validate outputs. Negative control: track lane matrix row only forgery.</td>
 </tr>
 <tr>
 <td><strong>ontology</strong></td>
-<td>Sources (present): ontology. Producer (configured): generate formal
-interop tracks.py. Primary artifact (present): ontology profile
-matrix.json.</td>
-<td>Role: Active Inference Ontology concordance. Required; matrix
-complete. Fragments (registered): ontology; 5 manuscript consumers; 5
-claims; 2 semantic restrictions. Gates: validate manuscript, validate
-outputs. Negative control: track lane matrix row only forgery.</td>
+<td>Sources (present): ontology. Producer (configured): generate formal interop tracks.py. Primary artifact (present): ontology profile matrix.json.</td>
+<td>Role: Active Inference Ontology concordance. Required; matrix complete. Fragments (registered): ontology; 5 manuscript consumers; 5 claims; 2 semantic restrictions. Gates: validate manuscript, validate outputs. Negative control: track lane matrix row only forgery.</td>
 </tr>
 <tr>
 <td><strong>visualizations</strong></td>
-<td>Sources (present): visualizations. Producer (configured): generate
-integration audit.py. Primary artifact (present): visualization quality
-audit.json.</td>
-<td>Role: Figures and optional animation. Required; matrix complete.
-Fragments (registered): visualization; 10 manuscript consumers; 2
-claims; 2 semantic restrictions. Gates: validate manuscript, validate
-outputs. Negative control: track lane matrix row only forgery.</td>
+<td>Sources (present): visualizations. Producer (configured): generate integration audit.py. Primary artifact (present): visualization quality audit.json.</td>
+<td>Role: Figures and optional animation. Required; matrix complete. Fragments (registered): visualization; 10 manuscript consumers; 2 claims; 2 semantic restrictions. Gates: validate manuscript, validate outputs. Negative control: track lane matrix row only forgery.</td>
 </tr>
 <tr>
 <td><strong>provenance</strong></td>
-<td>Sources (present): roadmap tracks, artifact provenance.json.
-Producer (configured): generate sheaf tracks.py. Primary artifact
-(present): artifact provenance.json.</td>
-<td>Role: Artifact provenance and bundle-lineage spine. Required; matrix
-complete. Fragments (registered): provenance; 2 manuscript consumers; 15
-claims; 2 semantic restrictions. Gates: validate manuscript, validate
-outputs. Negative control: missing sheaf track producer.</td>
+<td>Sources (present): roadmap tracks, artifact provenance.json. Producer (configured): generate sheaf tracks.py. Primary artifact (present): artifact provenance.json.</td>
+<td>Role: Artifact provenance and bundle-lineage spine. Required; matrix complete. Fragments (registered): provenance; 2 manuscript consumers; 15 claims; 2 semantic restrictions. Gates: validate manuscript, validate outputs. Negative control: missing sheaf track producer.</td>
 </tr>
 <tr>
 <td><strong>replay matrix</strong></td>
-<td>Sources (present): roadmap tracks, replay matrix.json. Producer
-(configured): generate sheaf tracks.py. Primary artifact (present):
-replay matrix.json.</td>
-<td>Role: Deterministic replay matrix. Required; matrix complete.
-Fragments (registered): replay matrix; 2 manuscript consumers; 3 claims;
-2 semantic restrictions. Gates: validate manuscript, validate outputs.
-Negative control: replay mismatch.</td>
+<td>Sources (present): roadmap tracks, replay matrix.json. Producer (configured): generate sheaf tracks.py. Primary artifact (present): replay matrix.json.</td>
+<td>Role: Deterministic replay matrix. Required; matrix complete. Fragments (registered): replay matrix; 2 manuscript consumers; 3 claims; 2 semantic restrictions. Gates: validate manuscript, validate outputs. Negative control: replay mismatch.</td>
 </tr>
 <tr>
 <td><strong>counterexample</strong></td>
-<td>Sources (present): roadmap tracks, counterexample matrix.json.
-Producer (configured): generate sheaf tracks.py. Primary artifact
-(present): counterexample matrix.json.</td>
-<td>Role: Expected-failure counterexample matrix. Required; matrix
-complete. Fragments (registered): counterexample; 2 manuscript
-consumers; 2 claims; 2 semantic restrictions. Gates: validate
-manuscript, validate outputs. Negative control: known bad counterexample
-passed.</td>
+<td>Sources (present): roadmap tracks, counterexample matrix.json. Producer (configured): generate sheaf tracks.py. Primary artifact (present): counterexample matrix.json.</td>
+<td>Role: Expected-failure counterexample matrix. Required; matrix complete. Fragments (registered): counterexample; 2 manuscript consumers; 2 claims; 2 semantic restrictions. Gates: validate manuscript, validate outputs. Negative control: known bad counterexample passed.</td>
 </tr>
 <tr>
 <td><strong>sensitivity</strong></td>
-<td>Sources (present): roadmap tracks, sensitivity sweep.json. Producer
-(configured): generate sheaf tracks.py. Primary artifact (present):
-sensitivity sweep.json.</td>
-<td>Role: Deterministic toy sensitivity sweep. Required; matrix
-complete. Fragments (registered): sensitivity; 2 manuscript consumers; 9
-claims; 2 semantic restrictions. Gates: validate outputs. Negative
-control: missing sensitivity cell.</td>
+<td>Sources (present): roadmap tracks, sensitivity sweep.json. Producer (configured): generate sheaf tracks.py. Primary artifact (present): sensitivity sweep.json.</td>
+<td>Role: Deterministic toy sensitivity sweep. Required; matrix complete. Fragments (registered): sensitivity; 2 manuscript consumers; 9 claims; 2 semantic restrictions. Gates: validate outputs. Negative control: missing sensitivity cell.</td>
 </tr>
 <tr>
 <td><strong>assumption index</strong></td>
-<td>Sources (present): roadmap tracks, analytical assumption index.json.
-Producer (configured): generate toy sweep tracks.py. Primary artifact
-(present): analytical assumption index.json.</td>
-<td>Role: Analytical equation assumption index. Required; matrix
-complete. Fragments (registered): assumption index; 2 manuscript
-consumers; 1 claims; 2 semantic restrictions. Gates: validate
-manuscript, validate outputs. Negative control: track lane matrix row
-only forgery.</td>
+<td>Sources (present): roadmap tracks, analytical assumption index.json. Producer (configured): generate toy sweep tracks.py. Primary artifact (present): analytical assumption index.json.</td>
+<td>Role: Analytical equation assumption index. Required; matrix complete. Fragments (registered): assumption index; 2 manuscript consumers; 1 claims; 2 semantic restrictions. Gates: validate manuscript, validate outputs. Negative control: track lane matrix row only forgery.</td>
 </tr>
 <tr>
 <td><strong>uncertainty</strong></td>
-<td>Sources (present): roadmap tracks, uncertainty summary.json.
-Producer (configured): generate sheaf tracks.py. Primary artifact
-(present): uncertainty summary.json.</td>
-<td>Role: Posterior and policy uncertainty summaries. Required; matrix
-complete. Fragments (registered): uncertainty; 2 manuscript consumers; 4
-claims; 2 semantic restrictions. Gates: validate outputs. Negative
-control: unnormalized uncertainty row.</td>
+<td>Sources (present): roadmap tracks, uncertainty summary.json. Producer (configured): generate sheaf tracks.py. Primary artifact (present): uncertainty summary.json.</td>
+<td>Role: Posterior and policy uncertainty summaries. Required; matrix complete. Fragments (registered): uncertainty; 2 manuscript consumers; 4 claims; 2 semantic restrictions. Gates: validate outputs. Negative control: unnormalized uncertainty row.</td>
 </tr>
 <tr>
 <td><strong>benchmark</strong></td>
-<td>Sources (present): roadmap tracks, toy benchmark matrix.json.
-Producer (configured): generate toy sweep tracks.py. Primary artifact
-(present): toy benchmark matrix.json.</td>
-<td>Role: Compact deterministic toy benchmark matrix. Required; matrix
-complete. Fragments (registered): benchmark; 2 manuscript consumers; 3
-claims; 2 semantic restrictions. Gates: validate outputs. Negative
-control: track lane matrix row only forgery.</td>
+<td>Sources (present): roadmap tracks, toy benchmark matrix.json. Producer (configured): generate toy sweep tracks.py. Primary artifact (present): toy benchmark matrix.json.</td>
+<td>Role: Compact deterministic toy benchmark matrix. Required; matrix complete. Fragments (registered): benchmark; 2 manuscript consumers; 3 claims; 2 semantic restrictions. Gates: validate outputs. Negative control: track lane matrix row only forgery.</td>
 </tr>
 <tr>
 <td><strong>model checking</strong></td>
-<td>Sources (present): roadmap tracks, model checking witnesses.json.
-Producer (configured): generate sheaf tracks.py. Primary artifact
-(present): model checking witnesses.json.</td>
-<td>Role: Finite-state model-checking witnesses. Required; matrix
-complete. Fragments (registered): model checking; 2 manuscript
-consumers; 7 claims; 2 semantic restrictions. Gates: validate outputs.
-Negative control: missed model checking counterexample.</td>
+<td>Sources (present): roadmap tracks, model checking witnesses.json. Producer (configured): generate sheaf tracks.py. Primary artifact (present): model checking witnesses.json.</td>
+<td>Role: Finite-state model-checking witnesses. Required; matrix complete. Fragments (registered): model checking; 2 manuscript consumers; 7 claims; 2 semantic restrictions. Gates: validate outputs. Negative control: missed model checking counterexample.</td>
 </tr>
 <tr>
 <td><strong>interop</strong></td>
-<td>Sources (present): roadmap tracks, interop roundtrip report.json.
-Producer (configured): generate formal interop tracks.py. Primary
-artifact (present): interop roundtrip report.json.</td>
-<td>Role: GNN/ontology/JSON round-trip checks. Required; matrix
-complete. Fragments (registered): interop; 2 manuscript consumers; 3
-claims; 2 semantic restrictions. Gates: validate outputs. Negative
-control: interop shape loss.</td>
+<td>Sources (present): roadmap tracks, interop roundtrip report.json. Producer (configured): generate formal interop tracks.py. Primary artifact (present): interop roundtrip report.json.</td>
+<td>Role: GNN/ontology/JSON round-trip checks. Required; matrix complete. Fragments (registered): interop; 2 manuscript consumers; 3 claims; 2 semantic restrictions. Gates: validate outputs. Negative control: interop shape loss.</td>
 </tr>
 <tr>
 <td><strong>adversarial audit</strong></td>
-<td>Sources (present): roadmap tracks, adversarial audit.json. Producer
-(configured): generate sheaf tracks.py. Primary artifact (present):
-adversarial audit.json.</td>
-<td>Role: Expected-failure adversarial audit matrix. Required; matrix
-complete. Fragments (registered): adversarial audit; 2 manuscript
-consumers; 9 claims; 2 semantic restrictions. Gates: validate
-manuscript, validate outputs. Negative control: adversarial known bad
-passes.</td>
+<td>Sources (present): roadmap tracks, adversarial audit.json. Producer (configured): generate sheaf tracks.py. Primary artifact (present): adversarial audit.json.</td>
+<td>Role: Expected-failure adversarial audit matrix. Required; matrix complete. Fragments (registered): adversarial audit; 2 manuscript consumers; 9 claims; 2 semantic restrictions. Gates: validate manuscript, validate outputs. Negative control: adversarial known bad passes.</td>
 </tr>
 <tr>
 <td><strong>evidence fields</strong></td>
-<td>Sources (present): roadmap tracks, evidence field index.json.
-Producer (configured): generate sheaf tracks.py. Primary artifact
-(present): evidence field index.json.</td>
-<td>Role: Artifact field to claim and token index. Required; matrix
-complete. Fragments (registered): evidence fields; 2 manuscript
-consumers; 1 claims; 2 semantic restrictions. Gates: validate
-manuscript, validate outputs. Negative control: missing typed
-claim.</td>
+<td>Sources (present): roadmap tracks, evidence field index.json. Producer (configured): generate sheaf tracks.py. Primary artifact (present): evidence field index.json.</td>
+<td>Role: Artifact field to claim and token index. Required; matrix complete. Fragments (registered): evidence fields; 2 manuscript consumers; 1 claims; 2 semantic restrictions. Gates: validate manuscript, validate outputs. Negative control: missing typed claim.</td>
 </tr>
 <tr>
 <td><strong>release bundle</strong></td>
-<td>Sources (present): roadmap tracks, release bundle manifest.json.
-Producer (configured): generate sheaf tracks.py. Primary artifact
-(present): release bundle manifest.json.</td>
-<td>Role: Release bundle parity manifest. Required; matrix complete.
-Fragments (registered): release bundle; 2 manuscript consumers; 9
-claims; 2 semantic restrictions. Gates: validate manuscript, validate
-outputs. Negative control: release bundle parity failure.</td>
+<td>Sources (present): roadmap tracks, release bundle manifest.json. Producer (configured): generate sheaf tracks.py. Primary artifact (present): release bundle manifest.json.</td>
+<td>Role: Release bundle parity manifest. Required; matrix complete. Fragments (registered): release bundle; 2 manuscript consumers; 9 claims; 2 semantic restrictions. Gates: validate manuscript, validate outputs. Negative control: release bundle parity failure.</td>
 </tr>
 <tr>
 <td><strong>theorem traceability</strong></td>
-<td>Sources (present): roadmap tracks, theorem traceability matrix.json.
-Producer (configured): generate sheaf tracks.py. Primary artifact
-(present): theorem traceability matrix.json.</td>
-<td>Role: Lean theorem and model-checking traceability matrix. Required;
-matrix complete. Fragments (registered): theorem traceability; 2
-manuscript consumers; 3 claims; 2 semantic restrictions. Gates: validate
-manuscript, validate outputs. Negative control: theorem traceability
-unlinked.</td>
+<td>Sources (present): roadmap tracks, theorem traceability matrix.json. Producer (configured): generate sheaf tracks.py. Primary artifact (present): theorem traceability matrix.json.</td>
+<td>Role: Lean theorem and model-checking traceability matrix. Required; matrix complete. Fragments (registered): theorem traceability; 2 manuscript consumers; 3 claims; 2 semantic restrictions. Gates: validate manuscript, validate outputs. Negative control: theorem traceability unlinked.</td>
 </tr>
 <tr>
 <td><strong>gate ergonomics</strong></td>
-<td>Sources (present): roadmap tracks, validation gate index.json.
-Producer (configured): generate integration audit.py. Primary artifact
-(present): validation gate index.json.</td>
-<td>Role: Validation gate command/input/negative-control index.
-Required; matrix complete. Fragments (registered): gate ergonomics; 2
-manuscript consumers; 8 claims; 2 semantic restrictions. Gates: validate
-manuscript, validate outputs. Negative control: gate ergonomics
-unindexed.</td>
+<td>Sources (present): roadmap tracks, validation gate index.json. Producer (configured): generate integration audit.py. Primary artifact (present): validation gate index.json.</td>
+<td>Role: Validation gate command/input/negative-control index. Required; matrix complete. Fragments (registered): gate ergonomics; 2 manuscript consumers; 8 claims; 2 semantic restrictions. Gates: validate manuscript, validate outputs. Negative control: gate ergonomics unindexed.</td>
 </tr>
 <tr>
 <td><strong>artifact diffoscope</strong></td>
-<td>Sources (present): roadmap tracks, artifact diffoscope.json.
-Producer (configured): generate integration audit.py. Primary artifact
-(present): artifact diffoscope.json.</td>
-<td>Role: Artifact hash and JSONPath diffoscope. Required; matrix
-complete. Fragments (registered): artifact diffoscope; 2 manuscript
-consumers; 2 claims; 2 semantic restrictions. Gates: validate
-manuscript, validate outputs. Negative control: artifact diffoscope
-missed hash drift.</td>
+<td>Sources (present): roadmap tracks, artifact diffoscope.json. Producer (configured): generate integration audit.py. Primary artifact (present): artifact diffoscope.json.</td>
+<td>Role: Artifact hash and JSONPath diffoscope. Required; matrix complete. Fragments (registered): artifact diffoscope; 2 manuscript consumers; 2 claims; 2 semantic restrictions. Gates: validate manuscript, validate outputs. Negative control: artifact diffoscope missed hash drift.</td>
 </tr>
 <tr>
 <td><strong>proof extraction</strong></td>
-<td>Sources (present): roadmap tracks, proof extraction index.json.
-Producer (configured): generate formal interop tracks.py. Primary
-artifact (present): proof extraction index.json.</td>
-<td>Role: Lean proof extraction evidence index. Required; matrix
-complete. Fragments (registered): proof extraction; 2 manuscript
-consumers; 2 claims; 2 semantic restrictions. Gates: validate
-manuscript, validate outputs. Negative control: proof extraction missing
-statement.</td>
+<td>Sources (present): roadmap tracks, proof extraction index.json. Producer (configured): generate formal interop tracks.py. Primary artifact (present): proof extraction index.json.</td>
+<td>Role: Lean proof extraction evidence index. Required; matrix complete. Fragments (registered): proof extraction; 2 manuscript consumers; 2 claims; 2 semantic restrictions. Gates: validate manuscript, validate outputs. Negative control: proof extraction missing statement.</td>
 </tr>
 <tr>
 <td><strong>state space catalog</strong></td>
-<td>Sources (present): roadmap tracks, state space catalog.json.
-Producer (configured): generate toy sweep tracks.py. Primary artifact
-(present): state space catalog.json.</td>
-<td>Role: Finite toy state-space catalog. Required; matrix complete.
-Fragments (registered): state space catalog; 2 manuscript consumers; 2
-claims; 2 semantic restrictions. Gates: validate manuscript, validate
-outputs. Negative control: state space catalog missing finite
-space.</td>
+<td>Sources (present): roadmap tracks, state space catalog.json. Producer (configured): generate toy sweep tracks.py. Primary artifact (present): state space catalog.json.</td>
+<td>Role: Finite toy state-space catalog. Required; matrix complete. Fragments (registered): state space catalog; 2 manuscript consumers; 2 claims; 2 semantic restrictions. Gates: validate manuscript, validate outputs. Negative control: state space catalog missing finite space.</td>
 </tr>
 <tr>
 <td><strong>causal ablation</strong></td>
-<td>Sources (present): roadmap tracks, causal ablation matrix.json.
-Producer (configured): generate toy sweep tracks.py. Primary artifact
-(present): causal ablation matrix.json.</td>
-<td>Role: Deterministic toy causal ablation matrix. Required; matrix
-complete. Fragments (registered): causal ablation; 2 manuscript
-consumers; 2 claims; 2 semantic restrictions. Gates: validate
-manuscript, validate outputs. Negative control: causal ablation missing
-cell.</td>
+<td>Sources (present): roadmap tracks, causal ablation matrix.json. Producer (configured): generate toy sweep tracks.py. Primary artifact (present): causal ablation matrix.json.</td>
+<td>Role: Deterministic toy causal ablation matrix. Required; matrix complete. Fragments (registered): causal ablation; 2 manuscript consumers; 2 claims; 2 semantic restrictions. Gates: validate manuscript, validate outputs. Negative control: causal ablation missing cell.</td>
 </tr>
 <tr>
 <td><strong>artifact license</strong></td>
-<td>Sources (present): roadmap tracks, artifact license audit.json.
-Producer (configured): generate integration audit.py. Primary artifact
-(present): artifact license audit.json.</td>
-<td>Role: Generated artifact license audit. Required; matrix complete.
-Fragments (registered): artifact license; 2 manuscript consumers; 1
-claims; 2 semantic restrictions. Gates: validate manuscript, validate
-outputs. Negative control: artifact license unsafe artifact.</td>
+<td>Sources (present): roadmap tracks, artifact license audit.json. Producer (configured): generate integration audit.py. Primary artifact (present): artifact license audit.json.</td>
+<td>Role: Generated artifact license audit. Required; matrix complete. Fragments (registered): artifact license; 2 manuscript consumers; 1 claims; 2 semantic restrictions. Gates: validate manuscript, validate outputs. Negative control: artifact license unsafe artifact.</td>
 </tr>
 <tr>
 <td><strong>scholarship</strong></td>
-<td>Sources (present): roadmap tracks, scholarship source matrix.json.
-Producer (configured): generate sheaf tracks.py. Primary artifact
-(present): scholarship source matrix.json.</td>
-<td>Role: Source-backed scholarship matrix. Required; matrix complete.
-Fragments (registered): scholarship; 3 manuscript consumers; 4 claims; 2
-semantic restrictions. Gates: validate manuscript, validate outputs.
-Negative control: missing scholarship source binding.</td>
+<td>Sources (present): roadmap tracks, scholarship source matrix.json. Producer (configured): generate sheaf tracks.py. Primary artifact (present): scholarship source matrix.json.</td>
+<td>Role: Source-backed scholarship matrix. Required; matrix complete. Fragments (registered): scholarship; 3 manuscript consumers; 4 claims; 2 semantic restrictions. Gates: validate manuscript, validate outputs. Negative control: missing scholarship source binding.</td>
 </tr>
 <tr>
 <td><strong>security posture</strong></td>
-<td>Sources (present): roadmap tracks, security posture audit.json.
-Producer (configured): generate sheaf tracks.py. Primary artifact
-(present): security posture audit.json.</td>
-<td>Role: Local security posture and deferred production controls.
-Required; matrix complete. Fragments (registered): security posture; 2
-manuscript consumers; 2 claims; 2 semantic restrictions. Gates: validate
-manuscript, validate outputs. Negative control: security posture
-aggregate forgery.</td>
+<td>Sources (present): roadmap tracks, security posture audit.json. Producer (configured): generate sheaf tracks.py. Primary artifact (present): security posture audit.json.</td>
+<td>Role: Local security posture and deferred production controls. Required; matrix complete. Fragments (registered): security posture; 2 manuscript consumers; 2 claims; 2 semantic restrictions. Gates: validate manuscript, validate outputs. Negative control: security posture aggregate forgery.</td>
 </tr>
 <tr>
 <td><strong>release notes</strong></td>
-<td>Sources (present): roadmap tracks, release notes evidence.json.
-Producer (configured): generate integration audit.py. Primary artifact
-(present): release notes evidence.json.</td>
-<td>Role: Source-backed release notes evidence. Required; matrix
-complete. Fragments (registered): release notes; 2 manuscript consumers;
-2 claims; 2 semantic restrictions. Gates: validate manuscript, validate
-outputs. Negative control: release notes claim failed gate passed.</td>
+<td>Sources (present): roadmap tracks, release notes evidence.json. Producer (configured): generate integration audit.py. Primary artifact (present): release notes evidence.json.</td>
+<td>Role: Source-backed release notes evidence. Required; matrix complete. Fragments (registered): release notes; 2 manuscript consumers; 2 claims; 2 semantic restrictions. Gates: validate manuscript, validate outputs. Negative control: release notes claim failed gate passed.</td>
 </tr>
 <tr>
 <td><strong>animation delta</strong></td>
-<td>Sources (present): visualizations, animation frame deltas.json.
-Producer (configured): render animation.py. Primary artifact (present):
-animation frame deltas.json.</td>
-<td>Role: Animation frame-delta manifest. Required; matrix complete.
-Fragments (registered): animation delta; 1 manuscript consumers; 1
-claims; 2 semantic restrictions. Gates: validate manuscript, validate
-outputs. Negative control: track lane matrix row only forgery.</td>
+<td>Sources (present): visualizations, animation frame deltas.json. Producer (configured): render animation.py. Primary artifact (present): animation frame deltas.json.</td>
+<td>Role: Animation frame-delta manifest. Required; matrix complete. Fragments (registered): animation delta; 1 manuscript consumers; 1 claims; 2 semantic restrictions. Gates: validate manuscript, validate outputs. Negative control: track lane matrix row only forgery.</td>
 </tr>
 <tr>
 <td><strong>manuscript staleness</strong></td>
-<td>Sources (present): roadmap tracks, manuscript staleness report.json.
-Producer (configured): z generate manuscript variables.py. Primary
-artifact (present): manuscript staleness report.json.</td>
-<td>Role: Hydrated manuscript staleness audit. Required; matrix
-complete. Fragments (registered): manuscript staleness; 2 manuscript
-consumers; 1 claims; 2 semantic restrictions. Gates: validate
-manuscript, validate outputs. Negative control: track lane matrix row
-only forgery.</td>
+<td>Sources (present): roadmap tracks, manuscript staleness report.json. Producer (configured): z generate manuscript variables.py. Primary artifact (present): manuscript staleness report.json.</td>
+<td>Role: Hydrated manuscript staleness audit. Required; matrix complete. Fragments (registered): manuscript staleness; 2 manuscript consumers; 1 claims; 2 semantic restrictions. Gates: validate manuscript, validate outputs. Negative control: track lane matrix row only forgery.</td>
 </tr>
 <tr>
 <td><strong>visualization</strong></td>
-<td>Sources (present): visualizations. Producer (configured): generate
-integration audit.py. Primary artifact (present): visualization quality
-audit.json.</td>
-<td>Role: Sheaf fragment alias for figures. Optional; matrix complete.
-Fragments (registered): visualization; 10 manuscript consumers; 17
-claims; 2 semantic restrictions. Gates: validate manuscript, validate
-outputs. Negative control: track lane matrix row only forgery.</td>
+<td>Sources (present): visualizations. Producer (configured): generate integration audit.py. Primary artifact (present): visualization quality audit.json.</td>
+<td>Role: Sheaf fragment alias for figures. Optional; matrix complete. Fragments (registered): visualization; 10 manuscript consumers; 17 claims; 2 semantic restrictions. Gates: validate manuscript, validate outputs. Negative control: track lane matrix row only forgery.</td>
 </tr>
 <tr>
 <td><strong>manuscript</strong></td>
-<td>Sources (present): manuscript, sheaf, figures.yaml. Producer
-(configured): compose manuscript.py. Primary artifact (present):
-manifest.yaml.</td>
-<td>Role: Sheaf composer and registry. Required; matrix complete.
-Fragments (registered): prose, formalism, layers; 12 manuscript
-consumers; 44 claims; 2 semantic restrictions. Gates: validate
-manuscript. Negative control: track lane matrix row only forgery.</td>
+<td>Sources (present): manuscript, sheaf, figures.yaml. Producer (configured): compose manuscript.py. Primary artifact (present): manifest.yaml.</td>
+<td>Role: Sheaf composer and registry. Required; matrix complete. Fragments (registered): prose, formalism, layers; 12 manuscript consumers; 44 claims; 2 semantic restrictions. Gates: validate manuscript. Negative control: track lane matrix row only forgery.</td>
 </tr>
 </tbody>
 </table></div>
-<p><strong>Pipeline rows:</strong> 32 total; 31 required; every row
-shown.</p>
+<p><strong>Pipeline rows:</strong> 32 total; 31 required; every row shown.</p>
 <!-- sheaf-layers:track-improvement-scope -->
-<h2 data-number="8.14" id="track-improvement-scope"><span
-class="header-section-number">8.14</span> Track improvement scope</h2>
-<p>Every roadmap row is shown below in canonical order. The source-owned
-full matrix in output/data/track_improvement_scope.json remains the
-authority for exact priorities, scope text, gate or predicate IDs,
-negative-control IDs, and promotion fields.</p>
+<h2 data-number="8.14" id="track-improvement-scope"><span class="header-section-number">8.14</span> Track improvement scope</h2>
+<p>Every roadmap row is shown below in canonical order. The source-owned full matrix in output/data/track_improvement_scope.json remains the authority for exact priorities, scope text, gate or predicate IDs, negative-control IDs, and promotion fields.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 33%" />
@@ -3360,332 +2804,202 @@ negative-control IDs, and promotion fields.</p>
 <tbody>
 <tr>
 <td><strong>adversarial audit</strong></td>
-<td>Producer: generate sheaf tracks.py. Current and next evidence:
-adversarial audit.json.</td>
-<td>Status: live; priority: high. Gate or predicate: validate outputs,
-validate manuscript. Negative control: adversarial known bad passes.
-Scope: deterministic toy-only.</td>
+<td>Producer: generate sheaf tracks.py. Current and next evidence: adversarial audit.json.</td>
+<td>Status: live; priority: high. Gate or predicate: validate outputs, validate manuscript. Negative control: adversarial known bad passes. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>animation</strong></td>
-<td>Producer: render animation.py. Current and next evidence: si belief
-trajectory.gif.</td>
-<td>Status: optional; priority: medium. Gate or predicate: validate
-outputs. Negative control: missing fragment coverage. Scope:
-deterministic toy-only.</td>
+<td>Producer: render animation.py. Current and next evidence: si belief trajectory.gif.</td>
+<td>Status: optional; priority: medium. Gate or predicate: validate outputs. Negative control: missing fragment coverage. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>animation delta</strong></td>
-<td>Producer: render animation.py. Current and next evidence: animation
-frame deltas.json.</td>
-<td>Status: live; priority: medium. Gate or predicate: validate outputs,
-validate manuscript. Negative control: missing fragment coverage. Scope:
-deterministic toy-only.</td>
+<td>Producer: render animation.py. Current and next evidence: animation frame deltas.json.</td>
+<td>Status: live; priority: medium. Gate or predicate: validate outputs, validate manuscript. Negative control: missing fragment coverage. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>artifact diffoscope</strong></td>
-<td>Producer: generate integration audit.py. Current and next evidence:
-artifact diffoscope.json.</td>
-<td>Status: live; priority: high. Gate or predicate: validate outputs,
-validate manuscript. Negative control: artifact diffoscope missed hash
-drift. Scope: deterministic toy-only.</td>
+<td>Producer: generate integration audit.py. Current and next evidence: artifact diffoscope.json.</td>
+<td>Status: live; priority: high. Gate or predicate: validate outputs, validate manuscript. Negative control: artifact diffoscope missed hash drift. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>artifact license</strong></td>
-<td>Producer: generate integration audit.py. Current and next evidence:
-artifact license audit.json.</td>
-<td>Status: live; priority: high. Gate or predicate: validate outputs,
-validate manuscript. Negative control: artifact license unsafe artifact.
-Scope: deterministic toy-only.</td>
+<td>Producer: generate integration audit.py. Current and next evidence: artifact license audit.json.</td>
+<td>Status: live; priority: high. Gate or predicate: validate outputs, validate manuscript. Negative control: artifact license unsafe artifact. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>assumption index</strong></td>
-<td>Producer: generate toy sweep tracks.py. Current and next evidence:
-analytical assumption index.json.</td>
-<td>Status: live; priority: medium. Gate or predicate: validate outputs,
-validate manuscript. Negative control: missing fragment coverage. Scope:
-deterministic toy-only.</td>
+<td>Producer: generate toy sweep tracks.py. Current and next evidence: analytical assumption index.json.</td>
+<td>Status: live; priority: medium. Gate or predicate: validate outputs, validate manuscript. Negative control: missing fragment coverage. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>benchmark</strong></td>
-<td>Producer: generate toy sweep tracks.py. Current and next evidence:
-toy benchmark matrix.json.</td>
-<td>Status: live; priority: medium. Gate or predicate: validate outputs.
-Negative control: missing fragment coverage. Scope: deterministic
-toy-only.</td>
+<td>Producer: generate toy sweep tracks.py. Current and next evidence: toy benchmark matrix.json.</td>
+<td>Status: live; priority: medium. Gate or predicate: validate outputs. Negative control: missing fragment coverage. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>causal ablation</strong></td>
-<td>Producer: generate toy sweep tracks.py. Current and next evidence:
-causal ablation matrix.json.</td>
-<td>Status: live; priority: high. Gate or predicate: validate outputs,
-validate manuscript. Negative control: causal ablation missing cell.
-Scope: deterministic toy-only.</td>
+<td>Producer: generate toy sweep tracks.py. Current and next evidence: causal ablation matrix.json.</td>
+<td>Status: live; priority: high. Gate or predicate: validate outputs, validate manuscript. Negative control: causal ablation missing cell. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>counterexample</strong></td>
-<td>Producer: generate sheaf tracks.py. Current and next evidence:
-counterexample matrix.json.</td>
-<td>Status: live; priority: high. Gate or predicate: validate outputs,
-validate manuscript. Negative control: known bad counterexample passed.
-Scope: deterministic toy-only.</td>
+<td>Producer: generate sheaf tracks.py. Current and next evidence: counterexample matrix.json.</td>
+<td>Status: live; priority: high. Gate or predicate: validate outputs, validate manuscript. Negative control: known bad counterexample passed. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>evidence fields</strong></td>
-<td>Producer: generate sheaf tracks.py. Current and next evidence:
-evidence field index.json.</td>
-<td>Status: live; priority: high. Gate or predicate: validate outputs,
-validate manuscript. Negative control: missing typed claim. Scope:
-deterministic toy-only.</td>
+<td>Producer: generate sheaf tracks.py. Current and next evidence: evidence field index.json.</td>
+<td>Status: live; priority: high. Gate or predicate: validate outputs, validate manuscript. Negative control: missing typed claim. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>formalism</strong></td>
-<td>Producer: compose manuscript.py. Current and next evidence:
-manifest.yaml.</td>
-<td>Status: live; priority: medium. Gate or predicate: validate
-manuscript. Negative control: missing fragment coverage. Scope:
-deterministic toy-only.</td>
+<td>Producer: compose manuscript.py. Current and next evidence: manifest.yaml.</td>
+<td>Status: live; priority: medium. Gate or predicate: validate manuscript. Negative control: missing fragment coverage. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>gate ergonomics</strong></td>
-<td>Producer: generate integration audit.py. Current and next evidence:
-validation gate index.json.</td>
-<td>Status: live; priority: high. Gate or predicate: validate outputs,
-validate manuscript. Negative control: gate ergonomics unindexed. Scope:
-deterministic toy-only.</td>
+<td>Producer: generate integration audit.py. Current and next evidence: validation gate index.json.</td>
+<td>Status: live; priority: high. Gate or predicate: validate outputs, validate manuscript. Negative control: gate ergonomics unindexed. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>gnn</strong></td>
-<td>Producer: generate formal interop tracks.py. Current and next
-evidence: gnn lint report.json.</td>
-<td>Status: live; priority: medium. Gate or predicate: validate outputs.
-Negative control: missing fragment coverage. Scope: deterministic
-toy-only.</td>
+<td>Producer: generate formal interop tracks.py. Current and next evidence: gnn lint report.json.</td>
+<td>Status: live; priority: medium. Gate or predicate: validate outputs. Negative control: missing fragment coverage. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>interop</strong></td>
-<td>Producer: generate formal interop tracks.py. Current and next
-evidence: interop roundtrip report.json.</td>
-<td>Status: live; priority: high. Gate or predicate: validate outputs.
-Negative control: interop shape loss. Scope: deterministic
-toy-only.</td>
+<td>Producer: generate formal interop tracks.py. Current and next evidence: interop roundtrip report.json.</td>
+<td>Status: live; priority: high. Gate or predicate: validate outputs. Negative control: interop shape loss. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>layers</strong></td>
-<td>Producer: generate figures.py. Current and next evidence: sheaf
-coverage matrix.json.</td>
-<td>Status: optional; priority: medium. Gate or predicate: validate
-outputs, validate manuscript. Negative control: missing fragment
-coverage. Scope: deterministic toy-only.</td>
+<td>Producer: generate figures.py. Current and next evidence: sheaf coverage matrix.json.</td>
+<td>Status: optional; priority: medium. Gate or predicate: validate outputs, validate manuscript. Negative control: missing fragment coverage. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>lean</strong></td>
-<td>Producer: generate formal interop tracks.py. Current and next
-evidence: lean theorem inventory.json.</td>
-<td>Status: live; priority: medium. Gate or predicate: validate outputs.
-Negative control: missing fragment coverage. Scope: deterministic
-toy-only.</td>
+<td>Producer: generate formal interop tracks.py. Current and next evidence: lean theorem inventory.json.</td>
+<td>Status: live; priority: medium. Gate or predicate: validate outputs. Negative control: missing fragment coverage. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>manuscript staleness</strong></td>
-<td>Producer: z generate manuscript variables.py. Current and next
-evidence: manuscript staleness report.json.</td>
-<td>Status: live; priority: medium. Gate or predicate: validate outputs,
-validate manuscript. Negative control: missing fragment coverage. Scope:
-deterministic toy-only.</td>
+<td>Producer: z generate manuscript variables.py. Current and next evidence: manuscript staleness report.json.</td>
+<td>Status: live; priority: medium. Gate or predicate: validate outputs, validate manuscript. Negative control: missing fragment coverage. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>model checking</strong></td>
-<td>Producer: generate sheaf tracks.py. Current and next evidence: model
-checking witnesses.json.</td>
-<td>Status: live; priority: high. Gate or predicate: validate outputs.
-Negative control: missed model checking counterexample. Scope:
-deterministic toy-only.</td>
+<td>Producer: generate sheaf tracks.py. Current and next evidence: model checking witnesses.json.</td>
+<td>Status: live; priority: high. Gate or predicate: validate outputs. Negative control: missed model checking counterexample. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>ontology</strong></td>
-<td>Producer: generate formal interop tracks.py. Current and next
-evidence: ontology profile matrix.json.</td>
-<td>Status: live; priority: medium. Gate or predicate: validate outputs.
-Negative control: missing fragment coverage. Scope: deterministic
-toy-only.</td>
+<td>Producer: generate formal interop tracks.py. Current and next evidence: ontology profile matrix.json.</td>
+<td>Status: live; priority: medium. Gate or predicate: validate outputs. Negative control: missing fragment coverage. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>proof extraction</strong></td>
-<td>Producer: generate formal interop tracks.py. Current and next
-evidence: proof extraction index.json.</td>
-<td>Status: live; priority: high. Gate or predicate: validate outputs,
-validate manuscript. Negative control: proof extraction missing
-statement. Scope: deterministic toy-only.</td>
+<td>Producer: generate formal interop tracks.py. Current and next evidence: proof extraction index.json.</td>
+<td>Status: live; priority: high. Gate or predicate: validate outputs, validate manuscript. Negative control: proof extraction missing statement. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>prose</strong></td>
-<td>Producer: compose manuscript.py. Current and next evidence:
-manifest.yaml.</td>
-<td>Status: live; priority: medium. Gate or predicate: validate
-manuscript. Negative control: missing fragment coverage. Scope:
-deterministic toy-only.</td>
+<td>Producer: compose manuscript.py. Current and next evidence: manifest.yaml.</td>
+<td>Status: live; priority: medium. Gate or predicate: validate manuscript. Negative control: missing fragment coverage. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>provenance</strong></td>
-<td>Producer: generate sheaf tracks.py. Current and next evidence:
-artifact provenance.json.</td>
-<td>Status: live; priority: high. Gate or predicate: validate
-manuscript, validate outputs. Negative control: missing sheaf track
-producer. Scope: deterministic toy-only.</td>
+<td>Producer: generate sheaf tracks.py. Current and next evidence: artifact provenance.json.</td>
+<td>Status: live; priority: high. Gate or predicate: validate manuscript, validate outputs. Negative control: missing sheaf track producer. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>pymdp</strong></td>
-<td>Producer: simulate si tmaze.py. Current and next evidence: si policy
-comparison.json.</td>
-<td>Status: live; priority: medium. Gate or predicate: validate outputs.
-Negative control: missing fragment coverage. Scope: deterministic
-toy-only.</td>
+<td>Producer: simulate si tmaze.py. Current and next evidence: si policy comparison.json.</td>
+<td>Status: live; priority: medium. Gate or predicate: validate outputs. Negative control: missing fragment coverage. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>release bundle</strong></td>
-<td>Producer: generate sheaf tracks.py. Current and next evidence:
-release bundle manifest.json.</td>
-<td>Status: live; priority: high. Gate or predicate: validate outputs,
-validate manuscript. Negative control: release bundle parity failure.
-Scope: deterministic toy-only.</td>
+<td>Producer: generate sheaf tracks.py. Current and next evidence: release bundle manifest.json.</td>
+<td>Status: live; priority: high. Gate or predicate: validate outputs, validate manuscript. Negative control: release bundle parity failure. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>release notes</strong></td>
-<td>Producer: generate integration audit.py. Current and next evidence:
-release notes evidence.json.</td>
-<td>Status: live; priority: high. Gate or predicate: validate outputs,
-validate manuscript. Negative control: release notes claim failed gate
-passed. Scope: deterministic toy-only.</td>
+<td>Producer: generate integration audit.py. Current and next evidence: release notes evidence.json.</td>
+<td>Status: live; priority: high. Gate or predicate: validate outputs, validate manuscript. Negative control: release notes claim failed gate passed. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>replay matrix</strong></td>
-<td>Producer: generate sheaf tracks.py. Current and next evidence:
-replay matrix.json.</td>
-<td>Status: live; priority: high. Gate or predicate: validate outputs,
-validate manuscript. Negative control: replay mismatch. Scope:
-deterministic toy-only.</td>
+<td>Producer: generate sheaf tracks.py. Current and next evidence: replay matrix.json.</td>
+<td>Status: live; priority: high. Gate or predicate: validate outputs, validate manuscript. Negative control: replay mismatch. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>scholarship</strong></td>
-<td>Producer: generate sheaf tracks.py. Current and next evidence:
-scholarship source matrix.json.</td>
-<td>Status: live; priority: high. Gate or predicate: validate outputs,
-validate manuscript. Negative control: missing scholarship source
-binding. Scope: deterministic toy-only.</td>
+<td>Producer: generate sheaf tracks.py. Current and next evidence: scholarship source matrix.json.</td>
+<td>Status: live; priority: high. Gate or predicate: validate outputs, validate manuscript. Negative control: missing scholarship source binding. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>security posture</strong></td>
-<td>Producer: generate sheaf tracks.py. Current and next evidence:
-security posture audit.json.</td>
-<td>Status: live; priority: high. Gate or predicate: validate outputs,
-validate manuscript. Negative control: security posture aggregate
-forgery. Scope: deterministic toy-only.</td>
+<td>Producer: generate sheaf tracks.py. Current and next evidence: security posture audit.json.</td>
+<td>Status: live; priority: high. Gate or predicate: validate outputs, validate manuscript. Negative control: security posture aggregate forgery. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>sensitivity</strong></td>
-<td>Producer: generate sheaf tracks.py. Current and next evidence:
-sensitivity sweep.json.</td>
-<td>Status: live; priority: high. Gate or predicate: validate outputs.
-Negative control: missing sensitivity cell. Scope: deterministic
-toy-only.</td>
+<td>Producer: generate sheaf tracks.py. Current and next evidence: sensitivity sweep.json.</td>
+<td>Status: live; priority: high. Gate or predicate: validate outputs. Negative control: missing sensitivity cell. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>simulation</strong></td>
-<td>Producer: generate toy sweep tracks.py. Current and next evidence:
-analytical observable sweep.json.</td>
-<td>Status: live; priority: medium. Gate or predicate: validate outputs.
-Negative control: missing fragment coverage. Scope: deterministic
-toy-only.</td>
+<td>Producer: generate toy sweep tracks.py. Current and next evidence: analytical observable sweep.json.</td>
+<td>Status: live; priority: medium. Gate or predicate: validate outputs. Negative control: missing fragment coverage. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>state space catalog</strong></td>
-<td>Producer: generate toy sweep tracks.py. Current and next evidence:
-state space catalog.json.</td>
-<td>Status: live; priority: high. Gate or predicate: validate outputs,
-validate manuscript. Negative control: state space catalog missing
-finite space. Scope: deterministic toy-only.</td>
+<td>Producer: generate toy sweep tracks.py. Current and next evidence: state space catalog.json.</td>
+<td>Status: live; priority: high. Gate or predicate: validate outputs, validate manuscript. Negative control: state space catalog missing finite space. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>theorem traceability</strong></td>
-<td>Producer: generate sheaf tracks.py. Current and next evidence:
-theorem traceability matrix.json.</td>
-<td>Status: live; priority: high. Gate or predicate: validate outputs,
-validate manuscript. Negative control: theorem traceability unlinked.
-Scope: deterministic toy-only.</td>
+<td>Producer: generate sheaf tracks.py. Current and next evidence: theorem traceability matrix.json.</td>
+<td>Status: live; priority: high. Gate or predicate: validate outputs, validate manuscript. Negative control: theorem traceability unlinked. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>uncertainty</strong></td>
-<td>Producer: generate sheaf tracks.py. Current and next evidence:
-uncertainty summary.json.</td>
-<td>Status: live; priority: high. Gate or predicate: validate outputs.
-Negative control: unnormalized uncertainty row. Scope: deterministic
-toy-only.</td>
+<td>Producer: generate sheaf tracks.py. Current and next evidence: uncertainty summary.json.</td>
+<td>Status: live; priority: high. Gate or predicate: validate outputs. Negative control: unnormalized uncertainty row. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>visualization</strong></td>
-<td>Producer: generate integration audit.py. Current and next evidence:
-visualization quality audit.json.</td>
-<td>Status: live; priority: medium. Gate or predicate: validate outputs,
-validate manuscript. Negative control: missing fragment coverage. Scope:
-deterministic toy-only.</td>
+<td>Producer: generate integration audit.py. Current and next evidence: visualization quality audit.json.</td>
+<td>Status: live; priority: medium. Gate or predicate: validate outputs, validate manuscript. Negative control: missing fragment coverage. Scope: deterministic toy-only.</td>
 </tr>
 <tr>
 <td><strong>empirical adapter</strong></td>
-<td>Producer: none while blocked. Current proof: blocked scope
-manifest.json. Next proving artifact: empirical adapter
-manifest.json.</td>
-<td>Status: blocked; priority: blocked. Gate or predicate: blocked scope
-manifest all blocked. Negative control: empirical claim appears without
-manifest. Scope: blocked until provenance, licensing/privacy,
-deterministic replay, and typed claim gates exist.</td>
+<td>Producer: none while blocked. Current proof: blocked scope manifest.json. Next proving artifact: empirical adapter manifest.json.</td>
+<td>Status: blocked; priority: blocked. Gate or predicate: blocked scope manifest all blocked. Negative control: empirical claim appears without manifest. Scope: blocked until provenance, licensing/privacy, deterministic replay, and typed claim gates exist.</td>
 </tr>
 <tr>
 <td><strong>private or restricted data</strong></td>
-<td>Producer: none while blocked. Current proof: blocked scope
-manifest.json. Next proving artifact: private data provenance
-manifest.json.</td>
-<td>Status: blocked; priority: blocked. Gate or predicate: blocked scope
-manifest all blocked. Negative control: private data artifact appears
-without provenance manifest. Scope: blocked until provenance,
-licensing/privacy, deterministic replay, and typed claim gates
-exist.</td>
+<td>Producer: none while blocked. Current proof: blocked scope manifest.json. Next proving artifact: private data provenance manifest.json.</td>
+<td>Status: blocked; priority: blocked. Gate or predicate: blocked scope manifest all blocked. Negative control: private data artifact appears without provenance manifest. Scope: blocked until provenance, licensing/privacy, deterministic replay, and typed claim gates exist.</td>
 </tr>
 <tr>
 <td><strong>network dependent research</strong></td>
-<td>Producer: none while blocked. Current proof: blocked scope
-manifest.json. Next proving artifact: network replay manifest.json.</td>
-<td>Status: blocked; priority: blocked. Gate or predicate: blocked scope
-manifest all blocked. Negative control: network derived claim appears
-without replay manifest. Scope: blocked until provenance,
-licensing/privacy, deterministic replay, and typed claim gates
-exist.</td>
+<td>Producer: none while blocked. Current proof: blocked scope manifest.json. Next proving artifact: network replay manifest.json.</td>
+<td>Status: blocked; priority: blocked. Gate or predicate: blocked scope manifest all blocked. Negative control: network derived claim appears without replay manifest. Scope: blocked until provenance, licensing/privacy, deterministic replay, and typed claim gates exist.</td>
 </tr>
 <tr>
 <td><strong>llm generated evidence</strong></td>
-<td>Producer: none while blocked. Current proof: blocked scope
-manifest.json. Next proving artifact: llm evidence audit.json.</td>
-<td>Status: blocked; priority: blocked. Gate or predicate: blocked scope
-manifest all blocked. Negative control: LLM generated evidence appears
-as a validation source. Scope: blocked until provenance,
-licensing/privacy, deterministic replay, and typed claim gates
-exist.</td>
+<td>Producer: none while blocked. Current proof: blocked scope manifest.json. Next proving artifact: llm evidence audit.json.</td>
+<td>Status: blocked; priority: blocked. Gate or predicate: blocked scope manifest all blocked. Negative control: LLM generated evidence appears as a validation source. Scope: blocked until provenance, licensing/privacy, deterministic replay, and typed claim gates exist.</td>
 </tr>
 <tr>
 <td><strong>non toy model claims</strong></td>
-<td>Producer: none while blocked. Current proof: blocked scope
-manifest.json. Next proving artifact: non toy model scope
-manifest.json.</td>
-<td>Status: blocked; priority: blocked. Gate or predicate: blocked scope
-manifest all blocked. Negative control: non toy result claim appears
-outside future only scope. Scope: blocked until provenance,
-licensing/privacy, deterministic replay, and typed claim gates
-exist.</td>
+<td>Producer: none while blocked. Current proof: blocked scope manifest.json. Next proving artifact: non toy model scope manifest.json.</td>
+<td>Status: blocked; priority: blocked. Gate or predicate: blocked scope manifest all blocked. Negative control: non toy result claim appears outside future only scope. Scope: blocked until provenance, licensing/privacy, deterministic replay, and typed claim gates exist.</td>
 </tr>
 </tbody>
 </table></div>
-<p><strong>Improvement rows:</strong> 39 total; 32 live / 2 optional / 5
-blocked; every row shown.</p>
+<p><strong>Improvement rows:</strong> 39 total; 32 live / 2 optional / 5 blocked; every row shown.</p>
 </main>
 </body>
 </html>

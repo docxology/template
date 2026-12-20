@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-0-start-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-0-start-->
 ```
 
 ```{=latex}
@@ -10,19 +10,16 @@
 \scriptsize
 ```
 
-```{=latex}
-\section*{BEGINNING OF TRANSMISSION}\label{beginning-of-transmission}
-```
+# BEGINNING OF TRANSMISSION {#beginning-of-transmission .unnumbered .unlisted}
 
 **State:** unpublished / pending pairing
 
 **Pairing:** pending — unresolved:
-- ✗ GitHub release URL: `pending`
-- ✗ PDF SHA-256: `pending`
 
-```{=latex}
-\subsubsection*{Release metadata}
-```
+- GitHub release URL: `pending`
+- PDF SHA-256: `pending`
+
+### Release metadata {.unnumbered .unlisted}
 
 | Field | Value |
 | --- | --- |
@@ -34,9 +31,7 @@
 | SHA-256 | pending |
 | SHA-512 | pending |
 
-```{=latex}
-\subsubsection*{How to verify}
-```
+### How to verify {.unnumbered .unlisted}
 
 - Scan **Integrity** QR and compare the embedded SHA-256 prefix to the table above.
 - Scan **Zenodo** / **GitHub** QR codes and confirm they resolve to this release pairing.
@@ -59,7 +54,7 @@ Structured manifest: `../data/transmission_manifest.json`
 <!-- BEGINNING OF TRANSMISSION -->
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-0-end-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-0-end-->
 ```
 
 
@@ -69,7 +64,7 @@ Structured manifest: `../data/transmission_manifest.json`
 
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-1-start-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-1-start-->
 ```
 
 # Sheaf Track Coverage {#sec:sheaf_coverage}
@@ -121,7 +116,7 @@ This page summarizes which **sheaf fragment tracks** are bound for each IMRAD ro
 Appendix row `16_appendix_full_sheaf.md` binds 33 fragment track types as a composability proof (registry defines 34 types; optional `layers` is methods-only).
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-1-end-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-1-end-->
 ```
 
 
@@ -131,7 +126,7 @@ Appendix row `16_appendix_full_sheaf.md` binds 33 fragment track types as a comp
 
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-2-start-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-2-start-->
 ```
 
 # Abstract {#sec:abstract}
@@ -143,7 +138,7 @@ We study a minimal Active Inference stack on toy models: a Bernoulli–Ising ana
 [@sec:results_invariants] records 12 / 12 invariant checks passed. SI planning horizon: 2 steps. Sweep RMSE 0 nats bounds analytical–empirical agreement on the coupling grid.
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-2-end-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-2-end-->
 ```
 
 
@@ -153,14 +148,10 @@ We study a minimal Active Inference stack on toy models: a Bernoulli–Ising ana
 
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-3-start-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-3-start-->
 ```
 
-```{=latex}
-\phantomsection
-\addcontentsline{toc}{section}{Introduction}
-\section*{Introduction}
-```
+# Introduction {.unnumbered}
 
 # Motivation and scope {#sec:intro_motivation}
 
@@ -177,7 +168,7 @@ Three **scientific tracks** (analytical, pymdp, sheaf composition) map onto 34 *
 The pymdp track follows the [pymdp sophisticated_inference examples](https://github.com/infer-actively/pymdp/tree/main/examples/experimental/sophisticated_inference) [@pymdp2024] with a minimal T-maze and planning horizon `policy_len = 2`. Other sections cite [@sec:methods_pymdp] instead of repeating that reference.
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-3-end-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-3-end-->
 ```
 
 
@@ -187,7 +178,7 @@ The pymdp track follows the [pymdp sophisticated_inference examples](https://git
 
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-4-start-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-4-start-->
 ```
 
 # Contributions {#sec:intro_contributions}
@@ -226,7 +217,7 @@ Ontology-facing symbols are checked per model: the Bernoulli toy binds `pi1`, `p
 ```
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-4-end-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-4-end-->
 ```
 
 
@@ -236,14 +227,10 @@ Ontology-facing symbols are checked per model: the Bernoulli toy binds `pi1`, `p
 
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-5-start-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-5-start-->
 ```
 
-```{=latex}
-\phantomsection
-\addcontentsline{toc}{section}{Methods}
-\section*{Methods}
-```
+# Methods {.unnumbered}
 
 # Bernoulli–Ising analytical model {#sec:methods_analytical}
 
@@ -313,7 +300,7 @@ Measured MI and sweep artifacts in [@sec:results_mi_sweep] ground the same symbo
 ```
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-5-end-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-5-end-->
 ```
 
 
@@ -323,7 +310,7 @@ Measured MI and sweep artifacts in [@sec:results_mi_sweep] ground the same symbo
 
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-6-start-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-6-start-->
 ```
 
 # pymdp simulation harness {#sec:methods_pymdp}
@@ -385,7 +372,7 @@ See `gnn/si_tmaze.gnn.md` for a GNN view of the T-maze hidden state, observation
 ```
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-6-end-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-6-end-->
 ```
 
 
@@ -395,7 +382,7 @@ See `gnn/si_tmaze.gnn.md` for a GNN view of the T-maze hidden state, observation
 
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-7-start-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-7-start-->
 ```
 
 # Lean formalization boundary {#sec:methods_lean}
@@ -436,7 +423,7 @@ contains 12 extracted theorem rows, with
 constructive-token status `true`.
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-7-end-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-7-end-->
 ```
 
 
@@ -446,7 +433,7 @@ constructive-token status `true`.
 
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-8-start-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-8-start-->
 ```
 
 # Sheaf composition {#sec:methods_sheaf}
@@ -1044,7 +1031,7 @@ Every roadmap row is shown below in canonical order. The source-owned full matri
 **Improvement rows:** 39 total; 32 live / 2 optional / 5 blocked; every row shown.
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-8-end-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-8-end-->
 ```
 
 
@@ -1054,14 +1041,10 @@ Every roadmap row is shown below in canonical order. The source-owned full matri
 
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-9-start-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-9-start-->
 ```
 
-```{=latex}
-\phantomsection
-\addcontentsline{toc}{section}{Results}
-\section*{Results}
-```
+# Results {.unnumbered}
 
 # Mutual-information parameter sweep {#sec:results_mi_sweep}
 
@@ -1086,7 +1069,7 @@ Both estimators are deterministic (no sampling, no RNG) and are evaluated on the
 *Reproduced from [@fig:ising_mi_curve]. Closed-form $I(\lambda)$ and an independent exact recomputation via total correlation for the symmetric Bernoulli-Ising toy across 21 grid points up to $\lambda_{\max}$ = 4; grid maximum 0.6031 nats. Both estimators are deterministic (no sampling), so the right panel is a cross-implementation agreement check (max residual 0 nats), not a sampling residual.*
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-9-end-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-9-end-->
 ```
 
 
@@ -1096,7 +1079,7 @@ Both estimators are deterministic (no sampling, no RNG) and are evaluated on the
 
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-10-start-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-10-start-->
 ```
 
 # Free-energy decomposition {#sec:results_free_energy}
@@ -1112,7 +1095,7 @@ Saturation MI (grid maximum on the measured $\lambda$ sweep): 0.6031 nats.
 ![Free energy of the entangled posterior relative to the mean-field prior across the hyperparameter sweep (grid points 21); relative to the entangled prior, the same posterior has identically zero free energy.](../figures/free_energy_curve.png){#fig:free_energy_curve width=90% fig-alt="Line plot of free energy in nats versus coupling strength lambda for the entangled posterior relative to a mean-field prior. The entangled-prior free energy is identically zero, so this plotted comparison isolates mean-field prior mismatch. A single dark curve traces free energy across the sweep; the minimum is marked with a teal scatter point and labeled with the argmin lambda value."}
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-10-end-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-10-end-->
 ```
 
 
@@ -1122,7 +1105,7 @@ Saturation MI (grid maximum on the measured $\lambda$ sweep): 0.6031 nats.
 
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-11-start-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-11-start-->
 ```
 
 # T-maze active-inference rollout {#sec:results_si_tmaze}
@@ -1164,7 +1147,7 @@ Rollout trace: `output/data/si_tmaze_trace.json`. JSONL run log: `output/logs/py
 ![Discrete action index over time for the pymdp T-maze rollout (policy length 2).](../figures/si_tmaze_actions.png){#fig:si_tmaze_actions width=90% fig-alt="Step plot of discrete action index versus timestep for the pymdp T-maze rollout in state_inference mode. Actions change at each timestep with light fill under the step trace; policy depth is 2 steps."}
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-11-end-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-11-end-->
 ```
 
 
@@ -1174,7 +1157,7 @@ Rollout trace: `output/data/si_tmaze_trace.json`. JSONL run log: `output/logs/py
 
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-12-start-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-12-start-->
 ```
 
 # Validation invariants {#sec:results_invariants}
@@ -1236,7 +1219,7 @@ records 36 cells, with complete-grid status
 `true`.
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-12-end-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-12-end-->
 ```
 
 
@@ -1246,14 +1229,10 @@ records 36 cells, with complete-grid status
 
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-13-start-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-13-start-->
 ```
 
-```{=latex}
-\phantomsection
-\addcontentsline{toc}{section}{Discussion}
-\section*{Discussion}
-```
+# Discussion {.unnumbered}
 
 # Limitations and outlook {#sec:discussion_outlook}
 
@@ -1322,7 +1301,7 @@ validation, semantic, and bundle artifacts. Its evidence artifact is
 `true`.
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-13-end-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-13-end-->
 ```
 
 
@@ -1332,14 +1311,10 @@ validation, semantic, and bundle artifacts. Its evidence artifact is
 
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-14-start-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-14-start-->
 ```
 
-```{=latex}
-\phantomsection
-\addcontentsline{toc}{section}{Appendix}
-\section*{Appendix}
-```
+# Appendix {.unnumbered}
 
 # Appendix: full track coverage {#sec:appendix_full_sheaf}
 
@@ -1700,7 +1675,7 @@ validation, release bundle hash, license audit, semantic certificate, and
 blocked-scope status, with all-attested flag `true`.
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-14-end-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-14-end-->
 ```
 
 
@@ -1710,7 +1685,7 @@ blocked-scope status, with all-attested flag `true`.
 
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-15-start-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-15-start-->
 ```
 
 # Conclusion {#sec:conclusion}
@@ -1722,7 +1697,7 @@ The T-maze harness runs in `state_inference` mode with config hash `133a13df72cf
 The exemplar therefore sits at a narrow intersection: finite discrete active inference on POMDP-like toy models [@dacosta2020discrete; @friston2021sophisticated; @dacosta2023reward], sheaf-style local-to-global checks for publication artifacts [@curry2014sheaves; @robinson2014topological], and GNN notation as an interop layer [@gnn2023].
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-15-end-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-15-end-->
 ```
 
 
@@ -1732,7 +1707,7 @@ The exemplar therefore sits at a narrow intersection: finite discrete active inf
 
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-16-start-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-16-start-->
 ```
 
 # References
@@ -1740,7 +1715,7 @@ The exemplar therefore sits at a narrow intersection: finite discrete active inf
 See `manuscript/references.bib` for bibliography entries cited in the composed sections.
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-16-end-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-16-end-->
 ```
 
 
@@ -1750,7 +1725,7 @@ See `manuscript/references.bib` for bibliography entries cited in the composed s
 
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-17-start-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-17-start-->
 ```
 
 ```{=latex}
@@ -1763,9 +1738,7 @@ See `manuscript/references.bib` for bibliography entries cited in the composed s
 \scriptsize
 ```
 
-```{=latex}
-\section*{END OF TRANSMISSION}\label{end-of-transmission}
-```
+# END OF TRANSMISSION {#end-of-transmission .unnumbered .unlisted}
 
 **Release:** v0.4.0 · DOI `10.5281/zenodo.20417021` · SHA-256 `pending…` · pairing pending
 
@@ -1781,5 +1754,5 @@ See `manuscript/references.bib` for bibliography entries cited in the composed s
 <!-- END OF TRANSMISSION -->
 
 ```{=html}
-<!--template-web-source-a59315d7bb308bfe406b2ff83ff7731790e09117bceee76dc4903e8579e91a97-17-end-->
+<!--template-web-source-5b9dd4edc1aa7483b64de208a014fdd882672e715bc2702e2925e8fa8c97667f-17-end-->
 ```

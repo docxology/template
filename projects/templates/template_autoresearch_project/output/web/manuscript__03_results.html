@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A public exemplar for autoresearch, metric loops, evidence ledgers, review gates, and template orchestration" />
-  <title>Bounded AutoResearch for a Tiny Reproducible Machine-Learning
-Task</title>
+  <title>Bounded AutoResearch for a Tiny Reproducible Machine-Learning Task</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -320,8 +319,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -373,7 +371,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -400,7 +399,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -471,7 +470,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -506,12 +505,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -548,6 +553,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -563,7 +574,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -583,7 +598,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -593,7 +608,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -615,8 +634,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -694,8 +713,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -717,7 +735,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -761,47 +779,12 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="4" id="sec:results"><span
-class="header-section-number">4</span> Results</h1>
-<h2 data-number="4.1" id="sec:candidate-outcome"><span
-class="header-section-number">4.1</span> Candidate Outcome</h2>
-<p>The generated loop selected <code>exp-mlp-tanh-64</code>
-(<code>One-hidden-layer tanh MLP</code>, <code>MLP</code>) after
-evaluating <code>4</code> candidate(s) from a proposed set of
-<code>5</code>. The <code>nearest_centroid_baseline</code>
-(<code>nearest-centroid</code>) baseline reached <code>82.6%</code>
-<code>test_accuracy</code>, while the selected candidate reached
-<code>89.4%</code>, an absolute change of <code>6.8%</code>. The
-selected model has <code>50890</code> parameters. The
-transformer-candidate evaluated flag is <code>true</code>, and the
-candidate budget exhausted flag is <code>true</code>, which means the
-ledger records <code>1</code> deferred proposal(s) rather than expanding
-the run automatically.</p>
-<p>The benchmark score is <code>1</code>. That score is not a
-model-quality claim by itself; it is a compact grading artifact for the
-methods contract: metric improvement, budget compliance, offline
-execution, and selected-candidate recording. Rank-stability diagnostics
-report that the selected candidate is top ranked in <code>72.5%</code>
-of deterministic bootstrap resamples, with runner-up
-<code>exp-mlp-relu-32</code>. The candidate score figure is registered
-as fig. <a href="#fig:ml_candidate_scores">4</a>, the confusion matrix
-as fig. <a href="#fig:ml_confusion_matrix">6</a>, the per-class
-diagnostic as fig. <a href="#fig:ml_per_class_accuracy">7</a>, the
-learning curves as fig. <a href="#fig:ml_learning_curves">8</a>, the
-complexity diagnostic as fig. <a
-href="#fig:ml_complexity_accuracy">10</a>, the selected-candidate error
-examples as fig. <a href="#fig:mnist_error_examples">11</a>, the
-candidate lifecycle diagnostic as fig. <a
-href="#fig:autoresearch_candidate_lifecycle">12</a>, rank stability as
-fig. <a href="#fig:ml_candidate_rank_stability">5</a>, the
-training-dynamics diagnostic as fig. <a
-href="#fig:ml_training_dynamics">9</a>, the final readiness matrix as
-fig. <a href="#fig:autoresearch_stage_matrix">23</a>, and the process
-closure as fig. <a href="#fig:autoresearch_closure_flow">24</a>.</p>
+<h1 data-number="4" id="sec:results"><span class="header-section-number">4</span> Results</h1>
+<h2 data-number="4.1" id="sec:candidate-outcome"><span class="header-section-number">4.1</span> Candidate Outcome</h2>
+<p>The generated loop selected <code>exp-mlp-tanh-64</code> (<code>One-hidden-layer tanh MLP</code>, <code>MLP</code>) after evaluating <code>4</code> candidate(s) from a proposed set of <code>5</code>. The <code>nearest_centroid_baseline</code> (<code>nearest-centroid</code>) baseline reached <code>82.6%</code> <code>test_accuracy</code>, while the selected candidate reached <code>89.4%</code>, an absolute change of <code>6.8%</code>. The selected model has <code>50890</code> parameters. The transformer-candidate evaluated flag is <code>true</code>, and the candidate budget exhausted flag is <code>true</code>, which means the ledger records <code>1</code> deferred proposal(s) rather than expanding the run automatically.</p>
+<p>The benchmark score is <code>1</code>. That score is not a model-quality claim by itself; it is a compact grading artifact for the methods contract: metric improvement, budget compliance, offline execution, and selected-candidate recording. Rank-stability diagnostics report that the selected candidate is top ranked in <code>72.5%</code> of deterministic bootstrap resamples, with runner-up <code>exp-mlp-relu-32</code>. The candidate score figure is registered as fig. <a href="#fig:ml_candidate_scores">4</a>, the confusion matrix as fig. <a href="#fig:ml_confusion_matrix">6</a>, the per-class diagnostic as fig. <a href="#fig:ml_per_class_accuracy">7</a>, the learning curves as fig. <a href="#fig:ml_learning_curves">8</a>, the complexity diagnostic as fig. <a href="#fig:ml_complexity_accuracy">10</a>, the selected-candidate error examples as fig. <a href="#fig:mnist_error_examples">11</a>, the candidate lifecycle diagnostic as fig. <a href="#fig:autoresearch_candidate_lifecycle">12</a>, rank stability as fig. <a href="#fig:ml_candidate_rank_stability">5</a>, the training-dynamics diagnostic as fig. <a href="#fig:ml_training_dynamics">9</a>, the final readiness matrix as fig. <a href="#fig:autoresearch_stage_matrix">23</a>, and the process closure as fig. <a href="#fig:autoresearch_closure_flow">24</a>.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 5: Candidate accuracy intervals from output/data/ml_candidate_intervals.json ; intervals describe the fixed loc…"><table id="tbl:candidate-intervals" data-responsive-table="true">
-<caption>Table 5: Candidate accuracy intervals from
-<code>output/data/ml_candidate_intervals.json</code>; intervals describe
-the fixed local test split.</caption>
+<caption>Table 5: Candidate accuracy intervals from <code>output/data/ml_candidate_intervals.json</code>; intervals describe the fixed local test split.</caption>
 <thead>
 <tr>
 <th>Candidate</th>
@@ -850,9 +833,7 @@ the fixed local test split.</caption>
 </tbody>
 </table></div>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 6: Candidate rank-stability table from output/data/ml_candidate_rank_stability.json ; frequencies are determini…"><table id="tbl:candidate-rank-stability" data-responsive-table="true">
-<caption>Table 6: Candidate rank-stability table from
-<code>output/data/ml_candidate_rank_stability.json</code>; frequencies
-are deterministic local bootstrap summaries.</caption>
+<caption>Table 6: Candidate rank-stability table from <code>output/data/ml_candidate_rank_stability.json</code>; frequencies are deterministic local bootstrap summaries.</caption>
 <colgroup>
 <col style="width: 20%" />
 <col style="width: 20%" />
@@ -900,117 +881,47 @@ are deterministic local bootstrap summaries.</caption>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="4.2" id="sec:run-derived-figures"><span
-class="header-section-number">4.2</span> Run-Derived Figures</h2>
+<h2 data-number="4.2" id="sec:run-derived-figures"><span class="header-section-number">4.2</span> Run-Derived Figures</h2>
 <figure id="fig:ml_candidate_scores">
-<a class="figure-full-size-link" href="../figures/ml_candidate_scores.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 4, Held-out accuracy with Wilson intervals"><img src="../figures/ml_candidate_scores.png"
-alt="Lollipop chart comparing baseline and evaluated candidate accuracies with Wilson interval error bars." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 4: Held-out accuracy with Wilson
-intervals for the baseline and evaluated candidates from
-output/data/ml_candidate_intervals.json; accepted candidate
-exp-mlp-tanh-64 improves accuracy from 82.6% to 89.4% on the fixed
-subset, with deferred proposals kept in the candidate ledger. Generation
-method: Lollipop accuracy comparison with Wilson interval error bars and
-direct labels. Registry metadata records the generation method, source
-artifact, and claim boundary for validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/ml_candidate_scores.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 4, Held-out accuracy with Wilson intervals"><img src="../figures/ml_candidate_scores.png" alt="Lollipop chart comparing baseline and evaluated candidate accuracies with Wilson interval error bars." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 4: Held-out accuracy with Wilson intervals for the baseline and evaluated candidates from output/data/ml_candidate_intervals.json; accepted candidate exp-mlp-tanh-64 improves accuracy from 82.6% to 89.4% on the fixed subset, with deferred proposals kept in the candidate ledger. Generation method: Lollipop accuracy comparison with Wilson interval error bars and direct labels. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
 <figure id="fig:ml_candidate_rank_stability">
-<a class="figure-full-size-link" href="../figures/ml_candidate_rank_stability.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 5, Rank-stability summary for exp-mlp-tanh-64 from output/data/ml_candidate_rank_stability.json"><img src="../figures/ml_candidate_rank_stability.png"
-alt="Two-panel chart of candidate top-rank frequency and mean rank under deterministic bootstrap resampling." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 5: Rank-stability summary for
-exp-mlp-tanh-64 from output/data/ml_candidate_rank_stability.json;
-deterministic local bootstrap resampling shows how often each evaluated
-candidate ranks first under the fixed test split. Generation method:
-Bootstrap top-rank frequency and mean-rank comparison. Registry metadata
-records the generation method, source artifact, and claim boundary for
-validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/ml_candidate_rank_stability.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 5, Rank-stability summary for exp-mlp-tanh-64 from output/data/ml_candidate_rank_stability.json"><img src="../figures/ml_candidate_rank_stability.png" alt="Two-panel chart of candidate top-rank frequency and mean rank under deterministic bootstrap resampling." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 5: Rank-stability summary for exp-mlp-tanh-64 from output/data/ml_candidate_rank_stability.json; deterministic local bootstrap resampling shows how often each evaluated candidate ranks first under the fixed test split. Generation method: Bootstrap top-rank frequency and mean-rank comparison. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
 <figure id="fig:ml_confusion_matrix">
-<a class="figure-full-size-link" href="../figures/ml_confusion_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 6, Accepted-candidate confusion matrix for exp-mlp-tanh-64 on the fixed MNIST handwritten digit…"><img src="../figures/ml_confusion_matrix.png"
-alt="Ten-by-ten confusion matrix for the accepted candidate on the local test split." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 6: Accepted-candidate confusion
-matrix for exp-mlp-tanh-64 on the fixed MNIST handwritten digit database
-test split, sourced from output/data/ml_confusion_matrix.csv; it
-diagnoses the selected run, not general full-dataset performance.
-Generation method: Row-normalized heatmap with cell counts and row
-percentages. Registry metadata records the generation method, source
-artifact, and claim boundary for validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/ml_confusion_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 6, Accepted-candidate confusion matrix for exp-mlp-tanh-64 on the fixed MNIST handwritten digit…"><img src="../figures/ml_confusion_matrix.png" alt="Ten-by-ten confusion matrix for the accepted candidate on the local test split." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 6: Accepted-candidate confusion matrix for exp-mlp-tanh-64 on the fixed MNIST handwritten digit database test split, sourced from output/data/ml_confusion_matrix.csv; it diagnoses the selected run, not general full-dataset performance. Generation method: Row-normalized heatmap with cell counts and row percentages. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
 <figure id="fig:ml_per_class_accuracy">
-<a class="figure-full-size-link" href="../figures/ml_per_class_accuracy.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 7, Per-class accuracy for exp-mlp-tanh-64, computed from output/data/ml_confusion_matrix.csv"><img src="../figures/ml_per_class_accuracy.png"
-alt="Bar chart of accepted-candidate accuracy for each true digit class." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 7: Per-class accuracy for
-exp-mlp-tanh-64, computed from output/data/ml_confusion_matrix.csv;
-variation across digits is a run diagnostic for the fixed local test
-split. Generation method: Per-class accuracy bars computed from the
-confusion matrix diagonal. Registry metadata records the generation
-method, source artifact, and claim boundary for validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/ml_per_class_accuracy.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 7, Per-class accuracy for exp-mlp-tanh-64, computed from output/data/ml_confusion_matrix.csv"><img src="../figures/ml_per_class_accuracy.png" alt="Bar chart of accepted-candidate accuracy for each true digit class." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 7: Per-class accuracy for exp-mlp-tanh-64, computed from output/data/ml_confusion_matrix.csv; variation across digits is a run diagnostic for the fixed local test split. Generation method: Per-class accuracy bars computed from the confusion matrix diagonal. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
-<h2 data-number="4.3" id="sec:training-error-diagnostics"><span
-class="header-section-number">4.3</span> Training And Error
-Diagnostics</h2>
+<h2 data-number="4.3" id="sec:training-error-diagnostics"><span class="header-section-number">4.3</span> Training And Error Diagnostics</h2>
 <figure id="fig:ml_learning_curves">
-<a class="figure-full-size-link" href="../figures/ml_learning_curves.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 8, Epoch-level held-out accuracy curves"><img src="../figures/ml_learning_curves.png"
-alt="Line chart of held-out accuracy by epoch for each evaluated candidate." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 8: Epoch-level held-out accuracy
-curves for evaluated candidates from
-output/data/ml_training_history.csv; the accepted curve is visually
-emphasized for exp-mlp-tanh-64. Generation method: Epoch-level held-out
-accuracy lines with accepted best-epoch marker. Registry metadata
-records the generation method, source artifact, and claim boundary for
-validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/ml_learning_curves.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 8, Epoch-level held-out accuracy curves"><img src="../figures/ml_learning_curves.png" alt="Line chart of held-out accuracy by epoch for each evaluated candidate." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 8: Epoch-level held-out accuracy curves for evaluated candidates from output/data/ml_training_history.csv; the accepted curve is visually emphasized for exp-mlp-tanh-64. Generation method: Epoch-level held-out accuracy lines with accepted best-epoch marker. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
 <figure id="fig:ml_training_dynamics">
-<a class="figure-full-size-link" href="../figures/ml_training_dynamics.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 9, Configured-training dynamics for evaluated candidates from…"><img src="../figures/ml_training_dynamics.png"
-alt="Two-panel chart showing final versus best held-out accuracy and train-test accuracy gaps by candidate." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 9: Configured-training dynamics
-for evaluated candidates from output/data/ml_training_diagnostics.json;
-exp-mlp-tanh-64 is highlighted while best-epoch markers and train-test
-gaps remain bounded to the local run. Generation method: Final and
-best-epoch accuracy bars plus train-test gap bars. Registry metadata
-records the generation method, source artifact, and claim boundary for
-validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/ml_training_dynamics.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 9, Configured-training dynamics for evaluated candidates from…"><img src="../figures/ml_training_dynamics.png" alt="Two-panel chart showing final versus best held-out accuracy and train-test accuracy gaps by candidate." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 9: Configured-training dynamics for evaluated candidates from output/data/ml_training_diagnostics.json; exp-mlp-tanh-64 is highlighted while best-epoch markers and train-test gaps remain bounded to the local run. Generation method: Final and best-epoch accuracy bars plus train-test gap bars. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
 <figure id="fig:ml_complexity_accuracy">
-<a class="figure-full-size-link" href="../figures/ml_complexity_accuracy.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 10, Parameter-count versus held-out accuracy"><img src="../figures/ml_complexity_accuracy.png"
-alt="Scatter plot comparing parameter count and held-out accuracy." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 10: Parameter-count versus
-held-out accuracy for the baseline and evaluated candidates from
-output/data/ml_task_results.json; the accepted candidate is highlighted
-without claiming a general scaling law. Generation method: Log-parameter
-scatter plot against held-out accuracy. Registry metadata records the
-generation method, source artifact, and claim boundary for
-validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/ml_complexity_accuracy.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 10, Parameter-count versus held-out accuracy"><img src="../figures/ml_complexity_accuracy.png" alt="Scatter plot comparing parameter count and held-out accuracy." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 10: Parameter-count versus held-out accuracy for the baseline and evaluated candidates from output/data/ml_task_results.json; the accepted candidate is highlighted without claiming a general scaling law. Generation method: Log-parameter scatter plot against held-out accuracy. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
 <figure id="fig:mnist_error_examples">
-<a class="figure-full-size-link" href="../figures/mnist_error_examples.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 11, First accepted-candidate error examples"><img src="../figures/mnist_error_examples.png"
-alt="Grid of accepted-candidate misclassified test examples with true and predicted labels." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 11: First accepted-candidate error
-examples for exp-mlp-tanh-64, sourced from
-output/data/ml_error_examples.json and data/mnist_small.npz; these
-images support qualitative diagnosis only. Generation method:
-Deterministic grid of the first accepted-candidate misclassifications.
-Registry metadata records the generation method, source artifact, and
-claim boundary for validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/mnist_error_examples.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 11, First accepted-candidate error examples"><img src="../figures/mnist_error_examples.png" alt="Grid of accepted-candidate misclassified test examples with true and predicted labels." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 11: First accepted-candidate error examples for exp-mlp-tanh-64, sourced from output/data/ml_error_examples.json and data/mnist_small.npz; these images support qualitative diagnosis only. Generation method: Deterministic grid of the first accepted-candidate misclassifications. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
 <figure id="fig:autoresearch_candidate_lifecycle">
-<a class="figure-full-size-link" href="../figures/autoresearch_candidate_lifecycle.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 12, Candidate lifecycle ledger from output/data/ml_candidate_ledger.json: 4 evaluated out of 5…"><img src="../figures/autoresearch_candidate_lifecycle.png"
-alt="Bar chart of proposed, evaluated, accepted, rejected, and deferred candidate counts." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 12: Candidate lifecycle ledger
-from output/data/ml_candidate_ledger.json: 4 evaluated out of 5 proposed
-candidates, with deferred proposals kept visible instead of executed
-automatically. Generation method: Candidate lifecycle status-count bar
-chart. Registry metadata records the generation method, source artifact,
-and claim boundary for validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/autoresearch_candidate_lifecycle.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 12, Candidate lifecycle ledger from output/data/ml_candidate_ledger.json: 4 evaluated out of 5…"><img src="../figures/autoresearch_candidate_lifecycle.png" alt="Bar chart of proposed, evaluated, accepted, rejected, and deferred candidate counts." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 12: Candidate lifecycle ledger from output/data/ml_candidate_ledger.json: 4 evaluated out of 5 proposed candidates, with deferred proposals kept visible instead of executed automatically. Generation method: Candidate lifecycle status-count bar chart. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
-<p>The selected candidate’s best held-out epoch is <code>14</code>, its
-final learning rate is <code>0.144</code>, its train-loss reduction is
-<code>4.161</code>, and its final train-test accuracy gap is
-<code>7.0%</code>. These values come from the configured training
-diagnostics rather than from a manually maintained result summary.</p>
+<p>The selected candidate’s best held-out epoch is <code>14</code>, its final learning rate is <code>0.144</code>, its train-loss reduction is <code>4.161</code>, and its final train-test accuracy gap is <code>7.0%</code>. These values come from the configured training diagnostics rather than from a manually maintained result summary.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 7: Configured-training diagnostics from output/data/ml_training_diagnostics.json ."><table id="tbl:training-diagnostics" data-responsive-table="true">
-<caption>Table 7: Configured-training diagnostics from
-<code>output/data/ml_training_diagnostics.json</code>.</caption>
+<caption>Table 7: Configured-training diagnostics from <code>output/data/ml_training_diagnostics.json</code>.</caption>
 <colgroup>
 <col style="width: 12%" />
 <col style="width: 12%" />
@@ -1076,62 +987,24 @@ diagnostics rather than from a manually maintained result summary.</p>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="4.4" id="sec:diagnostic-analysis"><span
-class="header-section-number">4.4</span> Diagnostic Analysis</h2>
-<p>The selected candidate macro F1 is <code>89.4%</code>, with a
-held-out accuracy interval of <code>86.4% to 91.8%</code>. Probability
-diagnostics report expected calibration error <code>2.9%</code> and
-<code>11</code> high-confidence error(s). The top non-diagonal confusion
-pair is <code>4 -&gt; 9 (4)</code>, and the minimum selected-candidate
-accuracy across deterministic robustness transforms is
-<code>80.0%</code>. These values are descriptive diagnostics for the
-validated local run, not external benchmark claims.</p>
-<h3 data-number="4.4.1" id="sec:classification-error-structure"><span
-class="header-section-number">4.4.1</span> Classification And Error
-Structure</h3>
-<p>The class-level and error-pattern diagnostics are intentionally
-visual-first: fig. <a href="#fig:ml_calibration_reliability">13</a>
-checks confidence calibration, fig. <a
-href="#fig:ml_classification_metrics_heatmap">14</a> separates
-precision, recall, and F1 by digit, and fig. <a
-href="#fig:ml_confusion_pairs">15</a> ranks the non-diagonal confusions
-that most shape the selected-candidate error profile. The accompanying
-tables preserve the same values for audit and downstream comparison.</p>
+<h2 data-number="4.4" id="sec:diagnostic-analysis"><span class="header-section-number">4.4</span> Diagnostic Analysis</h2>
+<p>The selected candidate macro F1 is <code>89.4%</code>, with a held-out accuracy interval of <code>86.4% to 91.8%</code>. Probability diagnostics report expected calibration error <code>2.9%</code> and <code>11</code> high-confidence error(s). The top non-diagonal confusion pair is <code>4 -&gt; 9 (4)</code>, and the minimum selected-candidate accuracy across deterministic robustness transforms is <code>80.0%</code>. These values are descriptive diagnostics for the validated local run, not external benchmark claims.</p>
+<h3 data-number="4.4.1" id="sec:classification-error-structure"><span class="header-section-number">4.4.1</span> Classification And Error Structure</h3>
+<p>The class-level and error-pattern diagnostics are intentionally visual-first: fig. <a href="#fig:ml_calibration_reliability">13</a> checks confidence calibration, fig. <a href="#fig:ml_classification_metrics_heatmap">14</a> separates precision, recall, and F1 by digit, and fig. <a href="#fig:ml_confusion_pairs">15</a> ranks the non-diagonal confusions that most shape the selected-candidate error profile. The accompanying tables preserve the same values for audit and downstream comparison.</p>
 <figure id="fig:ml_calibration_reliability">
-<a class="figure-full-size-link" href="../figures/ml_calibration_reliability.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 13, Reliability curve for exp-mlp-tanh-64 from output/data/ml_calibration_report.json"><img src="../figures/ml_calibration_reliability.png"
-alt="Reliability curve with accepted-candidate confidence-bin counts." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 13: Reliability curve for
-exp-mlp-tanh-64 from output/data/ml_calibration_report.json; expected
-calibration error and bin counts summarize the accepted candidate on the
-fixed local test split. Generation method: Reliability curve with
-confidence-bin support histogram. Registry metadata records the
-generation method, source artifact, and claim boundary for
-validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/ml_calibration_reliability.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 13, Reliability curve for exp-mlp-tanh-64 from output/data/ml_calibration_report.json"><img src="../figures/ml_calibration_reliability.png" alt="Reliability curve with accepted-candidate confidence-bin counts." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 13: Reliability curve for exp-mlp-tanh-64 from output/data/ml_calibration_report.json; expected calibration error and bin counts summarize the accepted candidate on the fixed local test split. Generation method: Reliability curve with confidence-bin support histogram. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
 <figure id="fig:ml_classification_metrics_heatmap">
-<a class="figure-full-size-link" href="../figures/ml_classification_metrics_heatmap.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 14, Per-class precision, recall, and F1 for exp-mlp-tanh-64, sourced from…"><img src="../figures/ml_classification_metrics_heatmap.png"
-alt="Heatmap of per-class precision, recall, and F1 for the accepted candidate." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 14: Per-class precision, recall,
-and F1 for exp-mlp-tanh-64, sourced from
-output/data/ml_classification_diagnostics.json; metrics are scoped to
-the local test split. Generation method: Per-class precision, recall,
-and F1 heatmap. Registry metadata records the generation method, source
-artifact, and claim boundary for validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/ml_classification_metrics_heatmap.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 14, Per-class precision, recall, and F1 for exp-mlp-tanh-64, sourced from…"><img src="../figures/ml_classification_metrics_heatmap.png" alt="Heatmap of per-class precision, recall, and F1 for the accepted candidate." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 14: Per-class precision, recall, and F1 for exp-mlp-tanh-64, sourced from output/data/ml_classification_diagnostics.json; metrics are scoped to the local test split. Generation method: Per-class precision, recall, and F1 heatmap. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
 <figure id="fig:ml_confusion_pairs">
-<a class="figure-full-size-link" href="../figures/ml_confusion_pairs.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 15, Top non-diagonal confusion pairs for exp-mlp-tanh-64, sourced from…"><img src="../figures/ml_confusion_pairs.png"
-alt="Horizontal bar chart of the most frequent non-diagonal confusion pairs." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 15: Top non-diagonal confusion
-pairs for exp-mlp-tanh-64, sourced from
-output/data/ml_classification_diagnostics.json; the bars highlight which
-local digit pairs account for accepted-candidate errors. Generation
-method: Ranked off-diagonal confusion-pair bars with true-class error
-rates. Registry metadata records the generation method, source artifact,
-and claim boundary for validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/ml_confusion_pairs.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 15, Top non-diagonal confusion pairs for exp-mlp-tanh-64, sourced from…"><img src="../figures/ml_confusion_pairs.png" alt="Horizontal bar chart of the most frequent non-diagonal confusion pairs." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 15: Top non-diagonal confusion pairs for exp-mlp-tanh-64, sourced from output/data/ml_classification_diagnostics.json; the bars highlight which local digit pairs account for accepted-candidate errors. Generation method: Ranked off-diagonal confusion-pair bars with true-class error rates. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 8: Accepted-candidate class diagnostics from output/data/ml_classification_diagnostics.json ."><table id="tbl:classification-diagnostics" data-responsive-table="true">
-<caption>Table 8: Accepted-candidate class diagnostics from
-<code>output/data/ml_classification_diagnostics.json</code>.</caption>
+<caption>Table 8: Accepted-candidate class diagnostics from <code>output/data/ml_classification_diagnostics.json</code>.</caption>
 <thead>
 <tr>
 <th>Class</th>
@@ -1215,8 +1088,7 @@ and claim boundary for validation.</figcaption>
 </tbody>
 </table></div>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 9: Calibration bins from output/data/ml_calibration_report.json ."><table id="tbl:calibration-bins" data-responsive-table="true">
-<caption>Table 9: Calibration bins from
-<code>output/data/ml_calibration_report.json</code>.</caption>
+<caption>Table 9: Calibration bins from <code>output/data/ml_calibration_report.json</code>.</caption>
 <thead>
 <tr>
 <th>Confidence bin</th>
@@ -1300,9 +1172,7 @@ and claim boundary for validation.</figcaption>
 </tbody>
 </table></div>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 10: Calibration-bin Wilson intervals from output/data/ml_calibration_bin_intervals.json ; empty bins are report…"><table id="tbl:calibration-bin-intervals" data-responsive-table="true">
-<caption>Table 10: Calibration-bin Wilson intervals from
-<code>output/data/ml_calibration_bin_intervals.json</code>; empty bins
-are reported explicitly.</caption>
+<caption>Table 10: Calibration-bin Wilson intervals from <code>output/data/ml_calibration_bin_intervals.json</code>; empty bins are reported explicitly.</caption>
 <thead>
 <tr>
 <th>Confidence bin</th>
@@ -1397,8 +1267,7 @@ are reported explicitly.</caption>
 </tbody>
 </table></div>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 11: Top non-diagonal confusion pairs from output/data/ml_classification_diagnostics.json ."><table id="tbl:confusion-pairs" data-responsive-table="true">
-<caption>Table 11: Top non-diagonal confusion pairs from
-<code>output/data/ml_classification_diagnostics.json</code>.</caption>
+<caption>Table 11: Top non-diagonal confusion pairs from <code>output/data/ml_classification_diagnostics.json</code>.</caption>
 <thead>
 <tr>
 <th>Pair</th>
@@ -1459,85 +1328,31 @@ are reported explicitly.</caption>
 </tr>
 </tbody>
 </table></div>
-<h3 data-number="4.4.2"
-id="sec:uncertainty-generalization-perturbation"><span
-class="header-section-number">4.4.2</span> Uncertainty, Generalization,
-And Perturbation</h3>
-<p>Additional uncertainty and matched-comparison diagnostics report
-bootstrap accuracy interval <code>86.4% to 92.0%</code>, bootstrap
-macro-F1 interval <code>86.5% to 91.9%</code>, paired net accuracy gain
-<code>6.8%</code>, exact McNemar p-value <code>0.000</code>, mean
-correct-prediction confidence <code>90.9%</code>, mean error confidence
-<code>63.1%</code>, and <code>22</code> low-margin selected-candidate
-prediction(s). These diagnostics are generated from the fixed local test
-split and are reported as run evidence, not as population-level
-certification.</p>
-<p>fig. <a href="#fig:ml_generalization_gap">16</a> compares train and
-test behavior, fig. <a href="#fig:ml_robustness_matrix">17</a> shows
-deterministic no-retrain perturbation results, fig. <a
-href="#fig:ml_probability_margin_distribution">18</a> summarizes
-confidence and margin distributions, fig. <a
-href="#fig:ml_bootstrap_intervals">19</a> shows local resampling
-intervals, and fig. <a href="#fig:ml_paired_correctness">20</a> exposes
-the matched selected-versus-baseline correctness table used by the
-paired comparison.</p>
+<h3 data-number="4.4.2" id="sec:uncertainty-generalization-perturbation"><span class="header-section-number">4.4.2</span> Uncertainty, Generalization, And Perturbation</h3>
+<p>Additional uncertainty and matched-comparison diagnostics report bootstrap accuracy interval <code>86.4% to 92.0%</code>, bootstrap macro-F1 interval <code>86.5% to 91.9%</code>, paired net accuracy gain <code>6.8%</code>, exact McNemar p-value <code>0.000</code>, mean correct-prediction confidence <code>90.9%</code>, mean error confidence <code>63.1%</code>, and <code>22</code> low-margin selected-candidate prediction(s). These diagnostics are generated from the fixed local test split and are reported as run evidence, not as population-level certification.</p>
+<p>fig. <a href="#fig:ml_generalization_gap">16</a> compares train and test behavior, fig. <a href="#fig:ml_robustness_matrix">17</a> shows deterministic no-retrain perturbation results, fig. <a href="#fig:ml_probability_margin_distribution">18</a> summarizes confidence and margin distributions, fig. <a href="#fig:ml_bootstrap_intervals">19</a> shows local resampling intervals, and fig. <a href="#fig:ml_paired_correctness">20</a> exposes the matched selected-versus-baseline correctness table used by the paired comparison.</p>
 <figure id="fig:ml_generalization_gap">
-<a class="figure-full-size-link" href="../figures/ml_generalization_gap.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 16, Train/test accuracy and loss for evaluated candidates from…"><img src="../figures/ml_generalization_gap.png"
-alt="Grouped bars comparing train and test accuracy and loss by candidate." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 16: Train/test accuracy and loss
-for evaluated candidates from
-output/data/ml_classification_diagnostics.json; the plot exposes local
-generalization gaps without claiming full-dataset behavior. Generation
-method: Grouped train/test accuracy and loss bars by evaluated
-candidate. Registry metadata records the generation method, source
-artifact, and claim boundary for validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/ml_generalization_gap.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 16, Train/test accuracy and loss for evaluated candidates from…"><img src="../figures/ml_generalization_gap.png" alt="Grouped bars comparing train and test accuracy and loss by candidate." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 16: Train/test accuracy and loss for evaluated candidates from output/data/ml_classification_diagnostics.json; the plot exposes local generalization gaps without claiming full-dataset behavior. Generation method: Grouped train/test accuracy and loss bars by evaluated candidate. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
 <figure id="fig:ml_robustness_matrix">
-<a class="figure-full-size-link" href="../figures/ml_robustness_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 17, Accuracy for evaluated candidates under identity, one-pixel shifts"><img src="../figures/ml_robustness_matrix.png"
-alt="Heatmap of candidate accuracy under identity, shift, and low-contrast transforms." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 17: Accuracy for evaluated
-candidates under identity, one-pixel shifts, and low contrast from
-output/data/ml_robustness_report.json; the deterministic transforms
-provide a bounded smoke test only. Generation method:
-Candidate-by-transform accuracy heatmap for deterministic perturbations.
-Registry metadata records the generation method, source artifact, and
-claim boundary for validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/ml_robustness_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 17, Accuracy for evaluated candidates under identity, one-pixel shifts"><img src="../figures/ml_robustness_matrix.png" alt="Heatmap of candidate accuracy under identity, shift, and low-contrast transforms." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 17: Accuracy for evaluated candidates under identity, one-pixel shifts, and low contrast from output/data/ml_robustness_report.json; the deterministic transforms provide a bounded smoke test only. Generation method: Candidate-by-transform accuracy heatmap for deterministic perturbations. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
 <figure id="fig:ml_probability_margin_distribution">
-<a class="figure-full-size-link" href="../figures/ml_probability_margin_distribution.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 18, Confidence and prediction-margin histograms"><img src="../figures/ml_probability_margin_distribution.png"
-alt="Two histograms of accepted-candidate confidence and prediction margin by correctness." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 18: Confidence and
-prediction-margin histograms for exp-mlp-tanh-64 from
-output/data/ml_probability_diagnostics.json; the figure separates
-correct and incorrect local test predictions. Generation method:
-Confidence and margin histograms split by correctness. Registry metadata
-records the generation method, source artifact, and claim boundary for
-validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/ml_probability_margin_distribution.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 18, Confidence and prediction-margin histograms"><img src="../figures/ml_probability_margin_distribution.png" alt="Two histograms of accepted-candidate confidence and prediction margin by correctness." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 18: Confidence and prediction-margin histograms for exp-mlp-tanh-64 from output/data/ml_probability_diagnostics.json; the figure separates correct and incorrect local test predictions. Generation method: Confidence and margin histograms split by correctness. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
 <figure id="fig:ml_bootstrap_intervals">
-<a class="figure-full-size-link" href="../figures/ml_bootstrap_intervals.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 19, Deterministic percentile-bootstrap intervals"><img src="../figures/ml_bootstrap_intervals.png"
-alt="Horizontal interval chart for accepted-candidate accuracy and macro F1." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 19: Deterministic
-percentile-bootstrap intervals for exp-mlp-tanh-64 from
-output/data/ml_bootstrap_intervals.json; the intervals summarize local
-sampling variation for accuracy and macro F1. Generation method:
-Horizontal percentile-bootstrap interval plot. Registry metadata records
-the generation method, source artifact, and claim boundary for
-validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/ml_bootstrap_intervals.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 19, Deterministic percentile-bootstrap intervals"><img src="../figures/ml_bootstrap_intervals.png" alt="Horizontal interval chart for accepted-candidate accuracy and macro F1." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 19: Deterministic percentile-bootstrap intervals for exp-mlp-tanh-64 from output/data/ml_bootstrap_intervals.json; the intervals summarize local sampling variation for accuracy and macro F1. Generation method: Horizontal percentile-bootstrap interval plot. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
 <figure id="fig:ml_paired_correctness">
-<a class="figure-full-size-link" href="../figures/ml_paired_correctness.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 20, Matched correctness comparison between exp-mlp-tanh-64"><img src="../figures/ml_paired_correctness.png"
-alt="Two-by-two heatmap of baseline and accepted-candidate correctness on matched examples." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 20: Matched correctness comparison
-between exp-mlp-tanh-64 and the nearest_centroid_baseline baseline from
-output/data/ml_paired_comparison.json; discordant cells support the
-paired test summary. Generation method: Matched accepted-versus-baseline
-correctness heatmap. Registry metadata records the generation method,
-source artifact, and claim boundary for validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/ml_paired_correctness.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 20, Matched correctness comparison between exp-mlp-tanh-64"><img src="../figures/ml_paired_correctness.png" alt="Two-by-two heatmap of baseline and accepted-candidate correctness on matched examples." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 20: Matched correctness comparison between exp-mlp-tanh-64 and the nearest_centroid_baseline baseline from output/data/ml_paired_comparison.json; discordant cells support the paired test summary. Generation method: Matched accepted-versus-baseline correctness heatmap. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 12: Deterministic no-retrain robustness smoke test from output/data/ml_robustness_report.json ."><table id="tbl:robustness-scores" data-responsive-table="true">
-<caption>Table 12: Deterministic no-retrain robustness smoke test from
-<code>output/data/ml_robustness_report.json</code>.</caption>
+<caption>Table 12: Deterministic no-retrain robustness smoke test from <code>output/data/ml_robustness_report.json</code>.</caption>
 <thead>
 <tr>
 <th>Candidate</th>
@@ -1646,8 +1461,7 @@ source artifact, and claim boundary for validation.</figcaption>
 </tbody>
 </table></div>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 13: Accepted-candidate probability diagnostics from output/data/ml_probability_diagnostics.json ."><table id="tbl:probability-diagnostics" data-responsive-table="true">
-<caption>Table 13: Accepted-candidate probability diagnostics from
-<code>output/data/ml_probability_diagnostics.json</code>.</caption>
+<caption>Table 13: Accepted-candidate probability diagnostics from <code>output/data/ml_probability_diagnostics.json</code>.</caption>
 <thead>
 <tr>
 <th>Statistic</th>
@@ -1686,8 +1500,7 @@ source artifact, and claim boundary for validation.</figcaption>
 </tbody>
 </table></div>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 14: Deterministic percentile-bootstrap intervals from output/data/ml_bootstrap_intervals.json ."><table id="tbl:bootstrap-intervals" data-responsive-table="true">
-<caption>Table 14: Deterministic percentile-bootstrap intervals from
-<code>output/data/ml_bootstrap_intervals.json</code>.</caption>
+<caption>Table 14: Deterministic percentile-bootstrap intervals from <code>output/data/ml_bootstrap_intervals.json</code>.</caption>
 <thead>
 <tr>
 <th>Metric</th>
@@ -1715,8 +1528,7 @@ source artifact, and claim boundary for validation.</figcaption>
 </tbody>
 </table></div>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 15: Accepted-candidate versus baseline paired comparison from output/data/ml_paired_comparison.json ."><table id="tbl:paired-comparison" data-responsive-table="true">
-<caption>Table 15: Accepted-candidate versus baseline paired comparison
-from <code>output/data/ml_paired_comparison.json</code>.</caption>
+<caption>Table 15: Accepted-candidate versus baseline paired comparison from <code>output/data/ml_paired_comparison.json</code>.</caption>
 <thead>
 <tr>
 <th>Matched comparison statistic</th>
@@ -1754,50 +1566,19 @@ from <code>output/data/ml_paired_comparison.json</code>.</caption>
 </tr>
 </tbody>
 </table></div>
-<h3 data-number="4.4.3"
-id="sec:probability-quality-selective-prediction"><span
-class="header-section-number">4.4.3</span> Probability Quality And
-Selective Prediction</h3>
-<p>Probability-quality diagnostics report Brier score
-<code>0.161</code>, negative log likelihood <code>0.361</code>, top-2
-accuracy <code>95.6%</code>, and Cohen kappa <code>0.882</code> for the
-selected candidate. At the highest configured confidence threshold,
-retained coverage is <code>67.8%</code> and selective accuracy is
-<code>98.2%</code>.</p>
-<p>The selective-prediction view in fig. <a
-href="#fig:ml_selective_accuracy">21</a> reports the configured
-confidence-threshold trade-off: retaining fewer predictions can raise
-selective accuracy, but the coverage table keeps that trade-off
-explicit. The candidate probability-quality comparison in fig. <a
-href="#fig:ml_probability_quality">22</a> keeps accuracy separate from
-proper-score behavior, so the selected candidate is not treated as
-automatically best on every diagnostic axis.</p>
+<h3 data-number="4.4.3" id="sec:probability-quality-selective-prediction"><span class="header-section-number">4.4.3</span> Probability Quality And Selective Prediction</h3>
+<p>Probability-quality diagnostics report Brier score <code>0.161</code>, negative log likelihood <code>0.361</code>, top-2 accuracy <code>95.6%</code>, and Cohen kappa <code>0.882</code> for the selected candidate. At the highest configured confidence threshold, retained coverage is <code>67.8%</code> and selective accuracy is <code>98.2%</code>.</p>
+<p>The selective-prediction view in fig. <a href="#fig:ml_selective_accuracy">21</a> reports the configured confidence-threshold trade-off: retaining fewer predictions can raise selective accuracy, but the coverage table keeps that trade-off explicit. The candidate probability-quality comparison in fig. <a href="#fig:ml_probability_quality">22</a> keeps accuracy separate from proper-score behavior, so the selected candidate is not treated as automatically best on every diagnostic axis.</p>
 <figure id="fig:ml_selective_accuracy">
-<a class="figure-full-size-link" href="../figures/ml_selective_accuracy.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 21, Confidence-threshold trade-off for exp-mlp-tanh-64 from output/data/ml_statistical_summary.json"><img src="../figures/ml_selective_accuracy.png"
-alt="Line chart comparing coverage, selective accuracy, and overall accuracy by confidence threshold." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 21: Confidence-threshold trade-off
-for exp-mlp-tanh-64 from output/data/ml_statistical_summary.json; the
-plot compares retained coverage, selective accuracy, and the
-unthresholded accepted-candidate accuracy on the fixed local split.
-Generation method: Confidence-threshold coverage and selective-accuracy
-line chart. Registry metadata records the generation method, source
-artifact, and claim boundary for validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/ml_selective_accuracy.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 21, Confidence-threshold trade-off for exp-mlp-tanh-64 from output/data/ml_statistical_summary.json"><img src="../figures/ml_selective_accuracy.png" alt="Line chart comparing coverage, selective accuracy, and overall accuracy by confidence threshold." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 21: Confidence-threshold trade-off for exp-mlp-tanh-64 from output/data/ml_statistical_summary.json; the plot compares retained coverage, selective accuracy, and the unthresholded accepted-candidate accuracy on the fixed local split. Generation method: Confidence-threshold coverage and selective-accuracy line chart. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
 <figure id="fig:ml_probability_quality">
-<a class="figure-full-size-link" href="../figures/ml_probability_quality.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 22, Brier score and negative log likelihood"><img src="../figures/ml_probability_quality.png"
-alt="Paired horizontal bar charts of Brier score and negative log likelihood with the accepted candidate highlighted." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 22: Brier score and negative log
-likelihood for evaluated candidates from
-output/data/ml_statistical_summary.json; lower values indicate better
-probability quality within the configured local run, and the accepted
-candidate is highlighted. Generation method: Brier score and
-negative-log-likelihood bar comparison. Registry metadata records the
-generation method, source artifact, and claim boundary for
-validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/ml_probability_quality.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 22, Brier score and negative log likelihood"><img src="../figures/ml_probability_quality.png" alt="Paired horizontal bar charts of Brier score and negative log likelihood with the accepted candidate highlighted." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 22: Brier score and negative log likelihood for evaluated candidates from output/data/ml_statistical_summary.json; lower values indicate better probability quality within the configured local run, and the accepted candidate is highlighted. Generation method: Brier score and negative-log-likelihood bar comparison. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 16: Accepted-candidate statistical summary from output/data/ml_statistical_summary.json ."><table id="tbl:statistical-summary" data-responsive-table="true">
-<caption>Table 16: Accepted-candidate statistical summary from
-<code>output/data/ml_statistical_summary.json</code>.</caption>
+<caption>Table 16: Accepted-candidate statistical summary from <code>output/data/ml_statistical_summary.json</code>.</caption>
 <thead>
 <tr>
 <th>Statistic</th>
@@ -1840,8 +1621,7 @@ validation.</figcaption>
 </tbody>
 </table></div>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 17: Selective-accuracy threshold table from output/data/ml_statistical_summary.json ."><table id="tbl:selective-accuracy" data-responsive-table="true">
-<caption>Table 17: Selective-accuracy threshold table from
-<code>output/data/ml_statistical_summary.json</code>.</caption>
+<caption>Table 17: Selective-accuracy threshold table from <code>output/data/ml_statistical_summary.json</code>.</caption>
 <colgroup>
 <col style="width: 20%" />
 <col style="width: 20%" />
@@ -1897,8 +1677,7 @@ validation.</figcaption>
 </tbody>
 </table></div>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 18: Candidate probability-quality table from output/data/ml_statistical_summary.json ."><table id="tbl:probability-quality" style="width:100%;" data-responsive-table="true">
-<caption>Table 18: Candidate probability-quality table from
-<code>output/data/ml_statistical_summary.json</code>.</caption>
+<caption>Table 18: Candidate probability-quality table from <code>output/data/ml_statistical_summary.json</code>.</caption>
 <colgroup>
 <col style="width: 16%" />
 <col style="width: 16%" />
@@ -1952,11 +1731,9 @@ validation.</figcaption>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="4.5" id="sec:candidate-ledger"><span
-class="header-section-number">4.5</span> Candidate Ledger</h2>
+<h2 data-number="4.5" id="sec:candidate-ledger"><span class="header-section-number">4.5</span> Candidate Ledger</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 19: Candidate lifecycle ledger from output/data/ml_candidate_ledger.json ."><table id="tbl:ml-candidate-ledger" data-responsive-table="true">
-<caption>Table 19: Candidate lifecycle ledger from
-<code>output/data/ml_candidate_ledger.json</code>.</caption>
+<caption>Table 19: Candidate lifecycle ledger from <code>output/data/ml_candidate_ledger.json</code>.</caption>
 <colgroup>
 <col style="width: 20%" />
 <col style="width: 20%" />
@@ -2018,17 +1795,9 @@ class="header-section-number">4.5</span> Candidate Ledger</h2>
 </tr>
 </tbody>
 </table></div>
-<p>The candidate-selection audit separates the objective ranking from
-descriptive diagnostics. It records the configured metric, Wilson
-interval, probability quality, parameter count, and deterministic
-tie-break context for each evaluated candidate. The diagnostic-boundary
-table states what each generated surface supports and what it does not
-support.</p>
+<p>The candidate-selection audit separates the objective ranking from descriptive diagnostics. It records the configured metric, Wilson interval, probability quality, parameter count, and deterministic tie-break context for each evaluated candidate. The diagnostic-boundary table states what each generated surface supports and what it does not support.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 20: Candidate-selection audit from output/data/ml_candidate_selection_audit.json ; the objective metric ranks c…"><table id="tbl:candidate-selection-audit" data-responsive-table="true">
-<caption>Table 20: Candidate-selection audit from
-<code>output/data/ml_candidate_selection_audit.json</code>; the
-objective metric ranks candidates, while probability diagnostics and
-parameter counts audit the chosen tie-break context.</caption>
+<caption>Table 20: Candidate-selection audit from <code>output/data/ml_candidate_selection_audit.json</code>; the objective metric ranks candidates, while probability diagnostics and parameter counts audit the chosen tie-break context.</caption>
 <colgroup>
 <col style="width: 12%" />
 <col style="width: 12%" />
@@ -2095,8 +1864,7 @@ parameter counts audit the chosen tie-break context.</caption>
 </tbody>
 </table></div>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 21: Diagnostic claim-boundary table from output/data/ml_diagnostic_boundary.json ."><table id="tbl:diagnostic-boundary" data-responsive-table="true">
-<caption>Table 21: Diagnostic claim-boundary table from
-<code>output/data/ml_diagnostic_boundary.json</code>.</caption>
+<caption>Table 21: Diagnostic claim-boundary table from <code>output/data/ml_diagnostic_boundary.json</code>.</caption>
 <colgroup>
 <col style="width: 20%" />
 <col style="width: 20%" />
@@ -2117,39 +1885,30 @@ parameter counts audit the chosen tie-break context.</caption>
 <tr>
 <td>objective selection</td>
 <td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_task_results.json">task results</a></td>
-<td>rank evaluated candidates by configured held-out metric and
-deterministic tie…</td>
+<td>rank evaluated candidates by configured held-out metric and deterministic tie…</td>
 <td>accepted-candidate selection within this fixed local task</td>
-<td>full MNIST state-of-the-art, external benchmark leadership, or
-universal mode…</td>
+<td>full MNIST state-of-the-art, external benchmark leadership, or universal mode…</td>
 </tr>
 <tr>
 <td>descriptive diagnostics</td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_classification_diagnostics.json">class
-diagnostics</a></td>
-<td>per-class metrics, calibration, probability quality, and paired
-comparison</td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_classification_diagnostics.json">class diagnostics</a></td>
+<td>per-class metrics, calibration, probability quality, and paired comparison</td>
 <td>local error analysis and uncertainty description</td>
 <td>population-level certification or deployment readiness</td>
 </tr>
 <tr>
 <td>robustness smoke test</td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_robustness_report.json">robustness
-report</a></td>
-<td>deterministic no-retrain transforms applied to the fixed test
-split</td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_robustness_report.json">robustness report</a></td>
+<td>deterministic no-retrain transforms applied to the fixed test split</td>
 <td>small perturbation smoke-test evidence</td>
 <td>adversarial robustness or distribution-shift robustness</td>
 </tr>
 <tr>
 <td>artifact integrity</td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/autoresearch_integrity_attestation.json">integrity
-attestation</a></td>
-<td>local SHA-256 checks over declared inputs and generated
-artifacts</td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/autoresearch_integrity_attestation.json">integrity attestation</a></td>
+<td>local SHA-256 checks over declared inputs and generated artifacts</td>
 <td>local artifact integrity evidence for the run</td>
-<td>external signing, production SLSA compliance, or runtime intrusion
-detection</td>
+<td>external signing, production SLSA compliance, or runtime intrusion detection</td>
 </tr>
 <tr>
 <td>review governance</td>
@@ -2160,46 +1919,18 @@ detection</td>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="4.6" id="sec:readiness-review-artifacts"><span
-class="header-section-number">4.6</span> Readiness And Review
-Artifacts</h2>
-<p>The broader AutoResearch run writes the reproducibility, benchmark,
-review, and manuscript-hydration surfaces summarized below. The schema
-manifest records <code>34</code> schema catalog row(s), including
-explicitly declared downstream hydration shapes. The local
-research-object catalog records <code>120</code> unique declared
-artifact path(s), partitioned into frozen upstream checksum records and
-downstream references, with approval state <code>false</code>. The phase
-ledger records <code>2</code> bounded materialization pass(es), while
-the figure-quality report covers <code>25</code> registered figure(s)
-with validity <code>false</code>.</p>
+<h2 data-number="4.6" id="sec:readiness-review-artifacts"><span class="header-section-number">4.6</span> Readiness And Review Artifacts</h2>
+<p>The broader AutoResearch run writes the reproducibility, benchmark, review, and manuscript-hydration surfaces summarized below. The schema manifest records <code>34</code> schema catalog row(s), including explicitly declared downstream hydration shapes. The local research-object catalog records <code>120</code> unique declared artifact path(s), partitioned into frozen upstream checksum records and downstream references, with approval state <code>false</code>. The phase ledger records <code>2</code> bounded materialization pass(es), while the figure-quality report covers <code>25</code> registered figure(s) with validity <code>false</code>.</p>
 <figure id="fig:autoresearch_stage_matrix">
-<a class="figure-full-size-link" href="../figures/autoresearch_stage_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 23, Validated AutoResearch run with 7 stages, 6 supported claims"><img src="../figures/autoresearch_stage_matrix.png"
-alt="Horizontal bar chart showing configured stages, supported claims, and required artifacts." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 23: Validated AutoResearch run
-with 7 stages, 6 supported claims, and 78 required artifacts from
-output/data/autoresearch_loop.json; the count summarizes readiness
-artifacts, not human approval. Generation method: Horizontal count
-summary from final loop metrics. Registry metadata records the
-generation method, source artifact, and claim boundary for
-validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/autoresearch_stage_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 23, Validated AutoResearch run with 7 stages, 6 supported claims"><img src="../figures/autoresearch_stage_matrix.png" alt="Horizontal bar chart showing configured stages, supported claims, and required artifacts." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 23: Validated AutoResearch run with 7 stages, 6 supported claims, and 78 required artifacts from output/data/autoresearch_loop.json; the count summarizes readiness artifacts, not human approval. Generation method: Horizontal count summary from final loop metrics. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
 <figure id="fig:autoresearch_closure_flow">
-<a class="figure-full-size-link" href="../figures/autoresearch_closure_flow.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 24, File-backed AutoResearch closure from program through review, with 6 supported claims"><img src="../figures/autoresearch_closure_flow.png"
-alt="Flow diagram linking program, proposals, evaluation, ledgers, claims, manuscript, readiness, and review." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 24: File-backed AutoResearch
-closure from program through review, with 6 supported claims and
-readiness passed; review remains a deferred human decision and the
-provenance path remains inspectable. Generation method: File-backed
-process-flow diagram from final loop state. Registry metadata records
-the generation method, source artifact, and claim boundary for
-validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/autoresearch_closure_flow.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 24, File-backed AutoResearch closure from program through review, with 6 supported claims"><img src="../figures/autoresearch_closure_flow.png" alt="Flow diagram linking program, proposals, evaluation, ledgers, claims, manuscript, readiness, and review." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 24: File-backed AutoResearch closure from program through review, with 6 supported claims and readiness passed; review remains a deferred human decision and the provenance path remains inspectable. Generation method: File-backed process-flow diagram from final loop state. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 22: Reviewed upstream analysis and evidence paths from output/reports/artifact_manifest.json ; unreviewed paths…"><table id="tbl:autoresearch-loop" data-responsive-table="true">
-<caption>Table 22: Reviewed upstream analysis and evidence paths from
-<code>output/reports/artifact_manifest.json</code>; unreviewed paths are
-omitted, and that terminal manifest remains the complete byte
-authority.</caption>
+<caption>Table 22: Reviewed upstream analysis and evidence paths from <code>output/reports/artifact_manifest.json</code>; unreviewed paths are omitted, and that terminal manifest remains the complete byte authority.</caption>
 <colgroup>
 <col style="width: 50%" />
 <col style="width: 50%" />
@@ -2534,8 +2265,7 @@ authority.</caption>
 </tbody>
 </table></div>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 23: Review-gate decisions from output/data/review_decisions.json ."><table id="tbl:review-gates" data-responsive-table="true">
-<caption>Table 23: Review-gate decisions from
-<code>output/data/review_decisions.json</code>.</caption>
+<caption>Table 23: Review-gate decisions from <code>output/data/review_decisions.json</code>.</caption>
 <colgroup>
 <col style="width: 25%" />
 <col style="width: 25%" />
@@ -2555,21 +2285,18 @@ authority.</caption>
 <td>proposal_review</td>
 <td>True</td>
 <td>deferred</td>
-<td>Decision is read from human_review.yaml when present; generated
-readiness is not approval.</td>
+<td>Decision is read from human_review.yaml when present; generated readiness is not approval.</td>
 </tr>
 <tr>
 <td>evidence_review</td>
 <td>True</td>
 <td>deferred</td>
-<td>Decision is read from human_review.yaml when present; generated
-readiness is not approval.</td>
+<td>Decision is read from human_review.yaml when present; generated readiness is not approval.</td>
 </tr>
 </tbody>
 </table></div>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 24: Benchmark grading table from output/data/benchmark_scores.json ."><table id="tbl:benchmark-scores" data-responsive-table="true">
-<caption>Table 24: Benchmark grading table from
-<code>output/data/benchmark_scores.json</code>.</caption>
+<caption>Table 24: Benchmark grading table from <code>output/data/benchmark_scores.json</code>.</caption>
 <thead>
 <tr>
 <th>Benchmark task</th>
@@ -2592,15 +2319,11 @@ readiness is not approval.</td>
 </table></div>
 <p>Grading report paths</p>
 <ul>
-<li><code>readiness-smoke</code> —
-<code>output/reports/benchmark_readiness_smoke.json</code></li>
-<li><code>ml-loop-score</code> —
-<code>output/reports/ml_benchmark_score.json</code></li>
+<li><code>readiness-smoke</code> — <code>output/reports/benchmark_readiness_smoke.json</code></li>
+<li><code>ml-loop-score</code> — <code>output/reports/ml_benchmark_score.json</code></li>
 </ul>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 25: Deterministic phase ledger from output/data/autoresearch_phase_ledger.json ; settlement order is not an aut…"><table id="tbl:phase-ledger" data-responsive-table="true">
-<caption>Table 25: Deterministic phase ledger from
-<code>output/data/autoresearch_phase_ledger.json</code>; settlement
-order is not an autonomy claim.</caption>
+<caption>Table 25: Deterministic phase ledger from <code>output/data/autoresearch_phase_ledger.json</code>; settlement order is not an autonomy claim.</caption>
 <colgroup>
 <col style="width: 20%" />
 <col style="width: 20%" />
@@ -2728,15 +2451,12 @@ order is not an autonomy claim.</caption>
 <td>16</td>
 <td>readiness</td>
 <td>1</td>
-<td>read-only extrinsic and exact primary validation decides
-success</td>
+<td>read-only extrinsic and exact primary validation decides success</td>
 </tr>
 </tbody>
 </table></div>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 26: Figure-quality checks from output/data/figure_quality_report.json ; 25 registered figure(s) were checked."><table id="tbl:figure-quality" data-responsive-table="true">
-<caption>Table 26: Figure-quality checks from
-<code>output/data/figure_quality_report.json</code>; 25 registered
-figure(s) were checked.</caption>
+<caption>Table 26: Figure-quality checks from <code>output/data/figure_quality_report.json</code>; 25 registered figure(s) were checked.</caption>
 <colgroup>
 <col style="width: 20%" />
 <col style="width: 20%" />
@@ -2931,31 +2651,14 @@ figure(s) were checked.</caption>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="4.7" id="sec:security-readiness-integrity"><span
-class="header-section-number">4.7</span> Security Readiness And
-Integrity Evidence</h2>
-<p>The local security profile reports attestation status
-<code>passed</code> after checking <code>43</code> file record(s), with
-<code>0</code> missing record(s) and <code>0</code> checksum
-mismatch(es). The inventory contains <code>14</code> input record(s) and
-<code>32</code> frozen upstream generated-artifact record(s). The
-integrity-chain figure is fig. <a
-href="#fig:autoresearch_integrity_chain">25</a>. These values support
-local artifact-integrity claims only; they do not claim external
-signing, production SLSA compliance, or runtime security monitoring.</p>
+<h2 data-number="4.7" id="sec:security-readiness-integrity"><span class="header-section-number">4.7</span> Security Readiness And Integrity Evidence</h2>
+<p>The local security profile reports attestation status <code>passed</code> after checking <code>43</code> file record(s), with <code>0</code> missing record(s) and <code>0</code> checksum mismatch(es). The inventory contains <code>14</code> input record(s) and <code>32</code> frozen upstream generated-artifact record(s). The integrity-chain figure is fig. <a href="#fig:autoresearch_integrity_chain">25</a>. These values support local artifact-integrity claims only; they do not claim external signing, production SLSA compliance, or runtime security monitoring.</p>
 <figure id="fig:autoresearch_integrity_chain">
-<a class="figure-full-size-link" href="../figures/autoresearch_integrity_chain.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 25, Local integrity chain from output/data/autoresearch_integrity_attestation.json"><img src="../figures/autoresearch_integrity_chain.png"
-alt="Process-chain diagram and bar chart summarizing checked, missing, and mismatched local artifact records." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 25: Local integrity chain from
-output/data/autoresearch_integrity_attestation.json; checksums summarize
-the observed run artifacts and remain unsigned local evidence.
-Generation method: Local checksum attestation chain with checked,
-missing, and mismatch counts. Registry metadata records the generation
-method, source artifact, and claim boundary for validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/autoresearch_integrity_chain.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 25, Local integrity chain from output/data/autoresearch_integrity_attestation.json"><img src="../figures/autoresearch_integrity_chain.png" alt="Process-chain diagram and bar chart summarizing checked, missing, and mismatched local artifact records." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 25: Local integrity chain from output/data/autoresearch_integrity_attestation.json; checksums summarize the observed run artifacts and remain unsigned local evidence. Generation method: Local checksum attestation chain with checked, missing, and mismatch counts. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 27: Integrity-attestation summary from output/data/autoresearch_integrity_attestation.json ."><table id="tbl:security-integrity" data-responsive-table="true">
-<caption>Table 27: Integrity-attestation summary from
-<code>output/data/autoresearch_integrity_attestation.json</code>.</caption>
+<caption>Table 27: Integrity-attestation summary from <code>output/data/autoresearch_integrity_attestation.json</code>.</caption>
 <thead>
 <tr>
 <th>Integrity field</th>
@@ -2989,19 +2692,10 @@ method, source artifact, and claim boundary for validation.</figcaption>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="4.8" id="sec:manuscript-hydration-provenance"><span
-class="header-section-number">4.8</span> Manuscript Hydration
-Provenance</h2>
-<p>The final run supports <code>6</code> manuscript-facing claim(s) and
-checks <code>78</code> required artifact(s). The rendered manuscript
-uses injected variables from generated data payloads, so the abstract
-and results track the latest analysis run rather than hard-coded counts.
-The final readiness status is <code>passed</code>; generated review
-decisions are recorded as deferred for human review rather than as
-self-approval.</p>
+<h2 data-number="4.8" id="sec:manuscript-hydration-provenance"><span class="header-section-number">4.8</span> Manuscript Hydration Provenance</h2>
+<p>The final run supports <code>6</code> manuscript-facing claim(s) and checks <code>78</code> required artifact(s). The rendered manuscript uses injected variables from generated data payloads, so the abstract and results track the latest analysis run rather than hard-coded counts. The final readiness status is <code>passed</code>; generated review decisions are recorded as deferred for human review rather than as self-approval.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 28: Variable provenance summary from output/data/manuscript_variable_provenance.json ."><table id="tbl:variable-provenance" data-responsive-table="true">
-<caption>Table 28: Variable provenance summary from
-<code>output/data/manuscript_variable_provenance.json</code>.</caption>
+<caption>Table 28: Variable provenance summary from <code>output/data/manuscript_variable_provenance.json</code>.</caption>
 <thead>
 <tr>
 <th>Source artifact</th>

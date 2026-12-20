@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,86 +844,34 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="12" id="sec:results_invariants"><span
-class="header-section-number">12</span> Validation invariants</h1>
+<h1 data-number="12" id="sec:results_invariants"><span class="header-section-number">12</span> Validation invariants</h1>
 <!-- sheaf-track:prose -->
-<p>The analytical invariant registry runs before PDF rendering (sec. <a
-href="manuscript__05_methods_analytical.html#sec:methods_analytical">5</a>). On a clean checkout <strong>12 /
-12</strong> checks pass in the merged validation report, which records
-simulation invariants when the pymdp harness ran (sec. <a
-href="manuscript__12_results_si_tmaze.html#sec:results_si_tmaze">11</a>).</p>
-<p>fig. <a href="#fig:invariant_dashboard">21</a> lists each analytical
-and simulation gate; failures block publication artifacts. See sec. <a
-href="manuscript__08_methods_sheaf.html#sec:methods_sheaf">8</a> for how invariant counts hydrate
-manuscript tokens.</p>
+<p>The analytical invariant registry runs before PDF rendering (sec. <a href="manuscript__05_methods_analytical.html#sec:methods_analytical">5</a>). On a clean checkout <strong>12 / 12</strong> checks pass in the merged validation report, which records simulation invariants when the pymdp harness ran (sec. <a href="manuscript__12_results_si_tmaze.html#sec:results_si_tmaze">11</a>).</p>
+<p>fig. <a href="#fig:invariant_dashboard">21</a> lists each analytical and simulation gate; failures block publication artifacts. See sec. <a href="manuscript__08_methods_sheaf.html#sec:methods_sheaf">8</a> for how invariant counts hydrate manuscript tokens.</p>
 <!-- sheaf-track:simulation -->
-<p>Simulation invariants merge into the analytical report after the
-pymdp harness runs (sec. <a href="manuscript__12_results_si_tmaze.html#sec:results_si_tmaze">11</a>).
-fig. <a href="#fig:invariant_dashboard">21</a> summarizes pass/fail
-status for both domains on the clean tree.</p>
+<p>Simulation invariants merge into the analytical report after the pymdp harness runs (sec. <a href="manuscript__12_results_si_tmaze.html#sec:results_si_tmaze">11</a>). fig. <a href="#fig:invariant_dashboard">21</a> summarizes pass/fail status for both domains on the clean tree.</p>
 <!-- sheaf-track:replay_matrix -->
-<p>The replay matrix exposes deterministic rerun comparison as table
-data rather than prose. It contains 13 producer rows, uses explicit
-replay-or-fingerprint methods, and every row must match its saved
-artifact hash (<code>true</code>).</p>
+<p>The replay matrix exposes deterministic rerun comparison as table data rather than prose. It contains 13 producer rows, uses explicit replay-or-fingerprint methods, and every row must match its saved artifact hash (<code>true</code>).</p>
 <!-- sheaf-track:sensitivity -->
-<p>The <code>sensitivity</code> fragment binds the deterministic toy
-sweep to the canonical sheaf track.
-<code>output/data/sensitivity_sweep.json</code> contains 96 cells across
-toy parameters, policy modes, seeds, horizons, and graph topologies; the
-hydrated flag <code>true</code> is the only manuscript claim about
-coverage.</p>
-<p>The companion <code>output/data/si_policy_grid.json</code> records
-measured policy-mode rows derived from
-<code>si_policy_comparison.json</code>, not a synthetic grid. Missing
-cells fail the artifact schema before they can become prose; the
-topology trace artifact contributes 4 deterministic topology traces.</p>
+<p>The <code>sensitivity</code> fragment binds the deterministic toy sweep to the canonical sheaf track. <code>output/data/sensitivity_sweep.json</code> contains 96 cells across toy parameters, policy modes, seeds, horizons, and graph topologies; the hydrated flag <code>true</code> is the only manuscript claim about coverage.</p>
+<p>The companion <code>output/data/si_policy_grid.json</code> records measured policy-mode rows derived from <code>si_policy_comparison.json</code>, not a synthetic grid. Missing cells fail the artifact schema before they can become prose; the topology trace artifact contributes 4 deterministic topology traces.</p>
 <!-- sheaf-track:uncertainty -->
-<p>The <code>uncertainty</code> fragment reports only normalized toy
-summaries. <code>output/data/uncertainty_summary.json</code> contains 12
-belief and policy-posterior rows plus 3 finite entropy bins, and
-<code>true</code> is false if any posterior row fails to sum to one
-within the deterministic tolerance.</p>
-<p>Policy uncertainty is recorded in generated policy artifacts rather
-than hand-entered into the manuscript. The posterior grid contributes 5
-available posterior rows; the EFE values artifact reports
-availability-or-measured-fallback flag 1. The fragment is therefore a
-validation surface, not an empirical uncertainty claim.</p>
+<p>The <code>uncertainty</code> fragment reports only normalized toy summaries. <code>output/data/uncertainty_summary.json</code> contains 12 belief and policy-posterior rows plus 3 finite entropy bins, and <code>true</code> is false if any posterior row fails to sum to one within the deterministic tolerance.</p>
+<p>Policy uncertainty is recorded in generated policy artifacts rather than hand-entered into the manuscript. The posterior grid contributes 5 available posterior rows; the EFE values artifact reports availability-or-measured-fallback flag 1. The fragment is therefore a validation surface, not an empirical uncertainty claim.</p>
 <!-- sheaf-track:benchmark -->
-<p>The <code>benchmark</code> fragment adds a compact toy matrix over
-the Bernoulli, T-maze, and graph-world artifacts.
-<code>output/data/toy_benchmark_matrix.json</code> reports 3 model rows
-and <code>true</code> only when each row names an artifact, metric, and
-passing gate.</p>
-<p>The matrix is scoped to deterministic exemplar models. It is useful
-as a cross-track smoke test, not as a performance benchmark for
-biological or deployed systems.</p>
+<p>The <code>benchmark</code> fragment adds a compact toy matrix over the Bernoulli, T-maze, and graph-world artifacts. <code>output/data/toy_benchmark_matrix.json</code> reports 3 model rows and <code>true</code> only when each row names an artifact, metric, and passing gate.</p>
+<p>The matrix is scoped to deterministic exemplar models. It is useful as a cross-track smoke test, not as a performance benchmark for biological or deployed systems.</p>
 <!-- sheaf-track:visualization -->
 <figure id="fig:invariant_dashboard">
-<a class="figure-full-size-link" href="../figures/invariant_dashboard.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 21, Invariant dashboard: 12 / 12 merged analytical"><img src="../figures/invariant_dashboard.png" style="width:90.0%"
-data-fig-alt="Horizontal bar checklist of analytical and simulation invariant names with pass or fail status. 12 of 12 checks pass on the merged report."
-alt="Horizontal bar checklist of analytical and simulation invariant names with pass or fail status. 12 of 12 checks pass on the merged report." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 21: Invariant dashboard: 12 / 12
-merged analytical and simulation checks from the validation
-registry.</figcaption>
+<a class="figure-full-size-link" href="../figures/invariant_dashboard.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 21, Invariant dashboard: 12 / 12 merged analytical"><img src="../figures/invariant_dashboard.png" style="width:90.0%" data-fig-alt="Horizontal bar checklist of analytical and simulation invariant names with pass or fail status. 12 of 12 checks pass on the merged report." alt="Horizontal bar checklist of analytical and simulation invariant names with pass or fail status. 12 of 12 checks pass on the merged report." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 21: Invariant dashboard: 12 / 12 merged analytical and simulation checks from the validation registry.</figcaption>
 </figure>
 <!-- sheaf-track:state_space_catalog -->
-<h3 data-number="12.0.1" id="state-space-catalog-track"><span
-class="header-section-number">12.0.1</span> State-space catalog
-track</h3>
-<p>The <code>state_space_catalog</code> track enumerates finite state
-spaces, action spaces, and policy counts for the deterministic toy
-models. The catalog artifact is
-<code>output/data/state_space_catalog.json</code>: it currently records
-6 rows, with finite-space status <code>true</code>.</p>
+<h3 data-number="12.0.1" id="state-space-catalog-track"><span class="header-section-number">12.0.1</span> State-space catalog track</h3>
+<p>The <code>state_space_catalog</code> track enumerates finite state spaces, action spaces, and policy counts for the deterministic toy models. The catalog artifact is <code>output/data/state_space_catalog.json</code>: it currently records 6 rows, with finite-space status <code>true</code>.</p>
 <!-- sheaf-track:causal_ablation -->
-<h3 data-number="12.0.2" id="causal-ablation-track"><span
-class="header-section-number">12.0.2</span> Causal ablation track</h3>
-<p>The <code>causal_ablation</code> track records deterministic toy
-ablations over finite preferences, likelihood-noise settings, and
-graph-topology perturbations. The matrix artifact is
-<code>output/data/causal_ablation_matrix.json</code>: it currently
-records 36 cells, with complete-grid status <code>true</code>.</p>
+<h3 data-number="12.0.2" id="causal-ablation-track"><span class="header-section-number">12.0.2</span> Causal ablation track</h3>
+<p>The <code>causal_ablation</code> track records deterministic toy ablations over finite preferences, likelihood-noise settings, and graph-topology perturbations. The matrix artifact is <code>output/data/causal_ablation_matrix.json</code>: it currently records 36 cells, with complete-grid status <code>true</code>.</p>
 </main>
 </body>
 </html>

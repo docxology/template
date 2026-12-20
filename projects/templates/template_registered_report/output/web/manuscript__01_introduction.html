@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A reproducible exemplar for registered analysis plans" />
-  <title>Registered Report Template: Preregistration, Deviations, and
-Claim Boundaries</title>
+  <title>Registered Report Template: Preregistration, Deviations, and Claim Boundaries</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,50 +844,11 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="2" id="sec:introduction"><span
-class="header-section-number">2</span> Introduction</h1>
-<p>A registered report separates <em>what a study commits to</em> from
-<em>what the data later show</em>. Hypotheses, outcomes, exclusion
-rules, and the analysis plan are locked and time-stamped before results
-are observed; only then is the analysis run and interpreted. This
-ordering is the structural defence against the degrees-of-freedom
-problems that inflate false-positive rates in flexible analyses <span
-class="citation" data-cites="simmons2011false">(<a
-href="index.html#ref-simmons2011false" role="doc-biblioref">Simmons et al.
-2011</a>)</span> and motivates the broader preregistration and
-research-transparency movement <span class="citation"
-data-cites="nosek2018preregistration munafo2017manifesto chambers2013registered">(<a
-href="index.html#ref-nosek2018preregistration" role="doc-biblioref">Nosek et al.
-2018</a>; <a href="index.html#ref-munafo2017manifesto" role="doc-biblioref">Munafò
-et al. 2017</a>; <a href="index.html#ref-chambers2013registered"
-role="doc-biblioref">Chambers 2013</a>)</span>.</p>
-<p>This template operationalises that discipline as tested code rather
-than prose convention. The <code>registered_report</code> package
-freezes a registration payload under a content hash, validates that the
-required preregistration sections are present and well formed, and —
-after execution — compares the analysis that was actually run against
-the plan that was locked. Any departure must appear in a
-<strong>deviation ledger</strong> with a rationale before it can be
-reported, and confirmatory claims are kept mechanically distinct from
-exploratory ones.</p>
-<p>To make the workflow concrete and reproducible, the template ships a
-<strong>deterministic demonstration study</strong>. It contains no real
-empirical data: a seeded generator synthesises a two-group dataset, and
-the registered label-permutation test is executed against it. Because
-both the data and the permutation schedule are seeded, every figure and
-every number in this document is byte-stable and is regenerated on
-demand from <code>scripts/generate_figures.py</code>. Readers forking
-this template should replace the demonstration fixture in
-<code>data/example_registration.json</code> and the synthetic data
-generator with their own registration and real data collection, keeping
-the same lock-validate-execute-compare structure.</p>
-<p>The remainder of this report states the preregistered hypotheses
-(Section <a href="manuscript__02_hypotheses.html#sec:hypotheses">3</a>), describes the frozen methods
-and analysis plan (Section <a href="manuscript__03_methods.html#sec:methods">4</a>), reports the
-confirmatory outcome bound to the executed analysis (Section <a
-href="manuscript__04_results.html#sec:results">5</a>), records deviations (Section <a
-href="manuscript__05_deviations.html#sec:deviations">6</a>), and discusses scope and boundaries
-(Section <a href="manuscript__06_discussion.html#sec:discussion">7</a>).</p>
+<h1 data-number="2" id="sec:introduction"><span class="header-section-number">2</span> Introduction</h1>
+<p>A registered report separates <em>what a study commits to</em> from <em>what the data later show</em>. Hypotheses, outcomes, exclusion rules, and the analysis plan are locked and time-stamped before results are observed; only then is the analysis run and interpreted. This ordering is the structural defence against the degrees-of-freedom problems that inflate false-positive rates in flexible analyses <span class="citation" data-cites="simmons2011false">(<a href="index.html#ref-simmons2011false" role="doc-biblioref">Simmons et al. 2011</a>)</span> and motivates the broader preregistration and research-transparency movement <span class="citation" data-cites="nosek2018preregistration munafo2017manifesto chambers2013registered">(<a href="index.html#ref-nosek2018preregistration" role="doc-biblioref">Nosek et al. 2018</a>; <a href="index.html#ref-munafo2017manifesto" role="doc-biblioref">Munafò et al. 2017</a>; <a href="index.html#ref-chambers2013registered" role="doc-biblioref">Chambers 2013</a>)</span>.</p>
+<p>This template operationalises that discipline as tested code rather than prose convention. The <code>registered_report</code> package freezes a registration payload under a content hash, validates that the required preregistration sections are present and well formed, and — after execution — compares the analysis that was actually run against the plan that was locked. Any departure must appear in a <strong>deviation ledger</strong> with a rationale before it can be reported, and confirmatory claims are kept mechanically distinct from exploratory ones.</p>
+<p>To make the workflow concrete and reproducible, the template ships a <strong>deterministic demonstration study</strong>. It contains no real empirical data: a seeded generator synthesises a two-group dataset, and the registered label-permutation test is executed against it. Because both the data and the permutation schedule are seeded, every figure and every number in this document is byte-stable and is regenerated on demand from <code>scripts/generate_figures.py</code>. Readers forking this template should replace the demonstration fixture in <code>data/example_registration.json</code> and the synthetic data generator with their own registration and real data collection, keeping the same lock-validate-execute-compare structure.</p>
+<p>The remainder of this report states the preregistered hypotheses (Section <a href="manuscript__02_hypotheses.html#sec:hypotheses">3</a>), describes the frozen methods and analysis plan (Section <a href="manuscript__03_methods.html#sec:methods">4</a>), reports the confirmatory outcome bound to the executed analysis (Section <a href="manuscript__04_results.html#sec:results">5</a>), records deviations (Section <a href="manuscript__05_deviations.html#sec:deviations">6</a>), and discusses scope and boundaries (Section <a href="manuscript__06_discussion.html#sec:discussion">7</a>).</p>
 </main>
 </body>
 </html>

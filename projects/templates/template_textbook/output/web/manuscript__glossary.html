@@ -258,7 +258,6 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
-  
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
 window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,94 +844,38 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="48" id="sec:glossary"><span
-class="header-section-number">48</span> Master Glossary</h1>
-<p>Definitions follow the conventions used in this book. They specify
-roles in a model and do not claim that one representation captures every
-application.</p>
-<h2 data-number="48.1" id="gl:boundary"><span
-class="header-section-number">48.1</span> Boundary</h2>
-<p>The declared separation between processes modeled explicitly and
-influences represented as external inputs or omitted conditions. A
-boundary is chosen for a question; it is not evidence that external
-influences do not exist.</p>
-<h2 data-number="48.2" id="gl:dynamics"><span
-class="header-section-number">48.2</span> Dynamics</h2>
-<p>A rule describing how state changes with time or a sequence of
-updates. A static input-output curve is not a dynamic law unless a
-separate temporal rule supplies state and timing.</p>
-<h2 data-number="48.3" id="gl:emergence"><span
-class="header-section-number">48.3</span> Emergence</h2>
-<p>A system-level pattern arising from interactions among components
-under a stated observation and scale. Naming a pattern emergent does not
-by itself explain its mechanism or establish that a component model
-predicts it.</p>
-<h2 data-number="48.4" id="gl:equilibrium"><span
-class="header-section-number">48.4</span> Equilibrium</h2>
-<p>A state whose net change is zero under a specified update law and
-fixed conditions. A flat recorded observable can have other causes, such
-as a measurement limit, so the law and observation rule matter.</p>
-<h2 data-number="48.5" id="gl:feedback"><span
-class="header-section-number">48.5</span> Feedback</h2>
-<p>A connection through which an output or measured state influences a
-subsequent input or action. The connection must have a sign, timing rule
-and mathematical relationship before a stability claim can be
-evaluated.</p>
-<h2 data-number="48.6" id="gl:gradient"><span
-class="header-section-number">48.6</span> Gradient</h2>
-<p>A rate of change with respect to a coordinate or variable, or the
-vector of such rates for a scalar function. Its units depend on both the
-quantity and coordinate; a plotted slope is one particular
-representation.</p>
-<h2 data-number="48.7" id="gl:model"><span
-class="header-section-number">48.7</span> Model</h2>
-<p>An explicit representation connecting assumptions, quantities and
-predictions for a declared question. A model can be internally
-consistent yet empirically inadequate; its use depends on checks
-appropriate to its scope.</p>
-<h2 data-number="48.8" id="gl:network"><span
-class="header-section-number">48.8</span> Network</h2>
-<p>A set of identified elements and relationships, often represented as
-nodes and edges. Node values, edge weights and display positions have
-separate meanings that must not be inferred from the picture alone.</p>
-<h2 data-number="48.9" id="gl:observable"><span
-class="header-section-number">48.9</span> Observable</h2>
-<p>A quantity recorded through a specified measurement or counting
-procedure. It need not equal the model state: aggregation, noise,
-duplicate records and instrument limits can intervene.</p>
-<h2 data-number="48.10" id="gl:parameter"><span
-class="header-section-number">48.10</span> Parameter</h2>
-<p>A quantity held fixed within a specified model calculation that
-configures its behavior. A parameter may be estimated or revised between
-calculations; that does not make it a time-varying state inside the
-original model.</p>
-<h2 data-number="48.11" id="gl:regulation"><span
-class="header-section-number">48.11</span> Regulation</h2>
-<p>Action intended to keep a declared quantity near a target or within a
-range. Evaluating regulation requires a plant law, action law,
-observation rule and assumptions about timing and disturbances.</p>
-<h2 data-number="48.12" id="gl:state"><span
-class="header-section-number">48.12</span> State</h2>
-<p>The modeled information at a time or update that the rule uses to
-determine subsequent change. The chosen state depends on the question
-and need not include every recorded attribute of a real system.</p>
-<h2 data-number="48.13" id="gl:system"><span
-class="header-section-number">48.13</span> System</h2>
-<p>A declared collection of interacting components considered together
-for a question. Its definition includes a boundary and relevant
-quantities; the label alone does not supply a model or measurement
-protocol.</p>
-<h2 data-number="48.14" id="gl:threshold"><span
-class="header-section-number">48.14</span> Threshold</h2>
-<p>A stated value at which a decision rule changes or a model exhibits a
-specified qualitative transition. A visually steep response can suggest
-a threshold but does not establish a discontinuity or a causal
-mechanism.</p>
-<h2 data-number="48.15" id="gl:variable"><span
-class="header-section-number">48.15</span> Variable</h2>
-<p>A quantity that can take different values across observations, states
-or inputs. Its role and units must be declared; storage as a numeric
-array does not make unlike variables scientifically interchangeable.</p>
+<h1 data-number="48" id="sec:glossary"><span class="header-section-number">48</span> Master Glossary</h1>
+<p>Definitions follow the conventions used in this book. They specify roles in a model and do not claim that one representation captures every application.</p>
+<h2 data-number="48.1" id="gl:boundary"><span class="header-section-number">48.1</span> Boundary</h2>
+<p>The declared separation between processes modeled explicitly and influences represented as external inputs or omitted conditions. A boundary is chosen for a question; it is not evidence that external influences do not exist.</p>
+<h2 data-number="48.2" id="gl:dynamics"><span class="header-section-number">48.2</span> Dynamics</h2>
+<p>A rule describing how state changes with time or a sequence of updates. A static input-output curve is not a dynamic law unless a separate temporal rule supplies state and timing.</p>
+<h2 data-number="48.3" id="gl:emergence"><span class="header-section-number">48.3</span> Emergence</h2>
+<p>A system-level pattern arising from interactions among components under a stated observation and scale. Naming a pattern emergent does not by itself explain its mechanism or establish that a component model predicts it.</p>
+<h2 data-number="48.4" id="gl:equilibrium"><span class="header-section-number">48.4</span> Equilibrium</h2>
+<p>A state whose net change is zero under a specified update law and fixed conditions. A flat recorded observable can have other causes, such as a measurement limit, so the law and observation rule matter.</p>
+<h2 data-number="48.5" id="gl:feedback"><span class="header-section-number">48.5</span> Feedback</h2>
+<p>A connection through which an output or measured state influences a subsequent input or action. The connection must have a sign, timing rule and mathematical relationship before a stability claim can be evaluated.</p>
+<h2 data-number="48.6" id="gl:gradient"><span class="header-section-number">48.6</span> Gradient</h2>
+<p>A rate of change with respect to a coordinate or variable, or the vector of such rates for a scalar function. Its units depend on both the quantity and coordinate; a plotted slope is one particular representation.</p>
+<h2 data-number="48.7" id="gl:model"><span class="header-section-number">48.7</span> Model</h2>
+<p>An explicit representation connecting assumptions, quantities and predictions for a declared question. A model can be internally consistent yet empirically inadequate; its use depends on checks appropriate to its scope.</p>
+<h2 data-number="48.8" id="gl:network"><span class="header-section-number">48.8</span> Network</h2>
+<p>A set of identified elements and relationships, often represented as nodes and edges. Node values, edge weights and display positions have separate meanings that must not be inferred from the picture alone.</p>
+<h2 data-number="48.9" id="gl:observable"><span class="header-section-number">48.9</span> Observable</h2>
+<p>A quantity recorded through a specified measurement or counting procedure. It need not equal the model state: aggregation, noise, duplicate records and instrument limits can intervene.</p>
+<h2 data-number="48.10" id="gl:parameter"><span class="header-section-number">48.10</span> Parameter</h2>
+<p>A quantity held fixed within a specified model calculation that configures its behavior. A parameter may be estimated or revised between calculations; that does not make it a time-varying state inside the original model.</p>
+<h2 data-number="48.11" id="gl:regulation"><span class="header-section-number">48.11</span> Regulation</h2>
+<p>Action intended to keep a declared quantity near a target or within a range. Evaluating regulation requires a plant law, action law, observation rule and assumptions about timing and disturbances.</p>
+<h2 data-number="48.12" id="gl:state"><span class="header-section-number">48.12</span> State</h2>
+<p>The modeled information at a time or update that the rule uses to determine subsequent change. The chosen state depends on the question and need not include every recorded attribute of a real system.</p>
+<h2 data-number="48.13" id="gl:system"><span class="header-section-number">48.13</span> System</h2>
+<p>A declared collection of interacting components considered together for a question. Its definition includes a boundary and relevant quantities; the label alone does not supply a model or measurement protocol.</p>
+<h2 data-number="48.14" id="gl:threshold"><span class="header-section-number">48.14</span> Threshold</h2>
+<p>A stated value at which a decision rule changes or a model exhibits a specified qualitative transition. A visually steep response can suggest a threshold but does not establish a discontinuity or a causal mechanism.</p>
+<h2 data-number="48.15" id="gl:variable"><span class="header-section-number">48.15</span> Variable</h2>
+<p>A quantity that can take different values across observations, states or inputs. Its role and units must be declared; storage as a numeric array does not make unlike variables scientifically interchangeable.</p>
 </main>
 </body>
 </html>

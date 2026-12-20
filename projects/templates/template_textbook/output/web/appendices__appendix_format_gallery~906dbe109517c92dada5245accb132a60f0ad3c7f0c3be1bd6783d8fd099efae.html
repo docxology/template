@@ -258,7 +258,6 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
-  
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
 window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,37 +844,18 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="47" id="sec:appendix_format_gallery"><span
-class="header-section-number">47</span> Appendix — Format Gallery</h1>
-<p>This appendix is a <strong>kitchen-sink demonstration</strong>: a
-working example of every content primitive this template supports. Copy
-any block into a chapter and adapt it. Each example is real and renders
-through the standard pipeline; figures are produced deterministically by
-<code>src/visualization/</code> and embedded from
-<code>../figures/</code>. Each example demonstrates a rendering
-convention, not a new measurement.</p>
+<h1 data-number="47" id="sec:appendix_format_gallery"><span class="header-section-number">47</span> Appendix — Format Gallery</h1>
+<p>This appendix is a <strong>kitchen-sink demonstration</strong>: a working example of every content primitive this template supports. Copy any block into a chapter and adapt it. Each example is real and renders through the standard pipeline; figures are produced deterministically by <code>src/visualization/</code> and embedded from <code>../figures/</code>. Each example demonstrates a rendering convention, not a new measurement.</p>
 <blockquote>
-<p><strong>How to read this appendix.</strong> Headings group primitives
-by kind: text, lists, callouts, tables, math, figures, diagrams, code,
-cross-references, media, and pedagogy blocks. The Markdown source is the
-example — view it next to the rendered output.</p>
+<p><strong>How to read this appendix.</strong> Headings group primitives by kind: text, lists, callouts, tables, math, figures, diagrams, code, cross-references, media, and pedagogy blocks. The Markdown source is the example — view it next to the rendered output.</p>
 </blockquote>
 <hr />
-<h2 data-number="47.1" id="text-and-inline-formatting"><span
-class="header-section-number">47.1</span> 1. Text and inline
-formatting</h2>
-<p>Plain paragraph text wraps and flows normally. Inline styles:
-<strong>bold</strong>, <em>italic</em>, <strong><em>bold
-italic</em></strong>, <code>inline code</code>,
-<del>strikethrough</del>, H<sub>2</sub>O with a subscript, E =
-mc<sup>2</sup> with a superscript, and a footnote.<a href="index.html#fn1"
-class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<h2 data-number="47.1" id="text-and-inline-formatting"><span class="header-section-number">47.1</span> 1. Text and inline formatting</h2>
+<p>Plain paragraph text wraps and flows normally. Inline styles: <strong>bold</strong>, <em>italic</em>, <strong><em>bold italic</em></strong>, <code>inline code</code>, <del>strikethrough</del>, H<sub>2</sub>O with a subscript, E = mc<sup>2</sup> with a superscript, and a footnote.<sup><a href="index.html#fn1" class="footnote-ref" id="fnref1" role="doc-noteref">1</a></sup></p>
 <p>You can hard-break a line with a backslash at the line end.<br />
-The next line begins after that break; separate paragraphs with a blank
-line. Escape literal Markdown with a backslash: *not italic*.</p>
+The next line begins after that break; separate paragraphs with a blank line. Escape literal Markdown with a backslash: *not italic*.</p>
 <hr />
-<h2 data-number="47.2" id="lists"><span
-class="header-section-number">47.2</span> 2. Lists</h2>
+<h2 data-number="47.2" id="lists"><span class="header-section-number">47.2</span> 2. Lists</h2>
 <p>Unordered, with nesting:</p>
 <ul>
 <li>First item</li>
@@ -882,69 +881,51 @@ class="header-section-number">47.2</span> 2. Lists</h2>
 </ol>
 <p>Task list (renders as checkboxes in many targets):</p>
 <ul class="task-list">
-<li><label><input type="checkbox" checked="" />Scaffold the
-chapter</label></li>
-<li><label><input type="checkbox" checked="" />Generate
-figures</label></li>
+<li><label><input type="checkbox" checked="" />Scaffold the chapter</label></li>
+<li><label><input type="checkbox" checked="" />Generate figures</label></li>
 <li><label><input type="checkbox" />Fill the prose</label></li>
-<li><label><input type="checkbox" />Write the assessment
-answers</label></li>
+<li><label><input type="checkbox" />Write the assessment answers</label></li>
 </ul>
 <p>Definition list:</p>
 <dl>
 <dt>Parameter</dt>
 <dd>
-A fixed quantity that configures a model (see <a
-href="manuscript__glossary.html#gl:parameter"><strong>parameter</strong></a>).
+A fixed quantity that configures a model (see <a href="manuscript__glossary.html#gl:parameter"><strong>parameter</strong></a>).
 </dd>
 <dt>Variable</dt>
 <dd>
-A quantity that changes across states (see <a
-href="manuscript__glossary.html#gl:variable"><strong>variable</strong></a>).
+A quantity that changes across states (see <a href="manuscript__glossary.html#gl:variable"><strong>variable</strong></a>).
 </dd>
 </dl>
 <hr />
-<h2 data-number="47.3" id="block-quotes-and-callouts"><span
-class="header-section-number">47.3</span> 3. Block quotes and
-callouts</h2>
+<h2 data-number="47.3" id="block-quotes-and-callouts"><span class="header-section-number">47.3</span> 3. Block quotes and callouts</h2>
 <p>A plain block quote:</p>
 <blockquote>
-<p>“Form follows function.” Use quotes for epigraphs and primary-source
-extracts.</p>
+<p>“Form follows function.” Use quotes for epigraphs and primary-source extracts.</p>
 </blockquote>
-<p>Portable callouts (a bold label inside a block quote — renders in
-every target):</p>
+<p>Portable callouts (a bold label inside a block quote — renders in every target):</p>
 <blockquote>
 <p><strong>Note.</strong> A neutral aside that adds context.</p>
 </blockquote>
 <blockquote>
-<p><strong>Tip.</strong> A practical suggestion the reader can act
-on.</p>
+<p><strong>Tip.</strong> A practical suggestion the reader can act on.</p>
 </blockquote>
 <blockquote>
 <p><strong>Warning.</strong> A caveat, common error, or safety note.</p>
 </blockquote>
 <blockquote>
-<p><strong>Example.</strong> A short worked illustration inline in the
-text.</p>
+<p><strong>Example.</strong> A short worked illustration inline in the text.</p>
 </blockquote>
 <blockquote>
-<p><strong>Definition.</strong> A precise statement of a term, often
-paired with a glossary entry such as <a
-href="manuscript__glossary.html#gl:equilibrium"><strong>equilibrium</strong></a>.</p>
+<p><strong>Definition.</strong> A precise statement of a term, often paired with a glossary entry such as <a href="manuscript__glossary.html#gl:equilibrium"><strong>equilibrium</strong></a>.</p>
 </blockquote>
-<p>Pandoc fenced-div callout (richer styling where supported; falls back
-gracefully):</p>
+<p>Pandoc fenced-div callout (richer styling where supported; falls back gracefully):</p>
 <div class="callout-note">
-<p>This is a Pandoc fenced <code>div</code>. If your render profile
-styles <code>.callout-note</code>, it appears as a boxed admonition;
-otherwise it renders as a normal block.</p>
+<p>This is a Pandoc fenced <code>div</code>. If your render profile styles <code>.callout-note</code>, it appears as a boxed admonition; otherwise it renders as a normal block.</p>
 </div>
 <hr />
-<h2 data-number="47.4" id="tables"><span
-class="header-section-number">47.4</span> 4. Tables</h2>
-<p>A simple table with column alignment and a cross-referencable caption
-(tbl. <a href="#tbl:gallery_alignment">14</a>):</p>
+<h2 data-number="47.4" id="tables"><span class="header-section-number">47.4</span> 4. Tables</h2>
+<p>A simple table with column alignment and a cross-referencable caption (tbl. <a href="#tbl:gallery_alignment">14</a>):</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 14: Column alignment — left, centre, right."><table id="tbl:gallery_alignment" data-responsive-table="true">
 <caption>Table 14: Column alignment — left, centre, right.</caption>
 <thead>
@@ -972,12 +953,8 @@ class="header-section-number">47.4</span> 4. Tables</h2>
 </tr>
 </tbody>
 </table></div>
-<p>The values above are mirrored in
-<code>manuscript/assets/data/format_gallery.csv</code> so rendering
-examples remain evidence-addressable fixtures rather than anonymous
-literals.</p>
-<p>A multi-line / grid table (cells may contain longer wrapped
-text):</p>
+<p>The values above are mirrored in <code>manuscript/assets/data/format_gallery.csv</code> so rendering examples remain evidence-addressable fixtures rather than anonymous literals.</p>
+<p>A multi-line / grid table (cells may contain longer wrapped text):</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table style="width:93%;" data-responsive-table="true">
 <colgroup>
 <col style="width: 23%" />
@@ -1005,15 +982,10 @@ text):</p>
 </tbody>
 </table></div>
 <hr />
-<h2 data-number="47.5" id="mathematics-and-units"><span
-class="header-section-number">47.5</span> 5. Mathematics and units</h2>
-<p>Inline math: the half-life is <span class="math inline">\(t_{1/2} =
-\ln 2 / \lambda\)</span>.</p>
-<p>A numbered display equation, cross-referenced as eq. <a
-href="#eq:gallery_logistic">17</a>:</p>
-<p><span id="eq:gallery_logistic"><span class="math display">\[ N(t) =
-\frac{K}{1 + \left(\dfrac{K - N_0}{N_0}\right) e^{-rt}}
-\qquad{(17)}\]</span></span></p>
+<h2 data-number="47.5" id="mathematics-and-units"><span class="header-section-number">47.5</span> 5. Mathematics and units</h2>
+<p>Inline math: the half-life is <span class="math inline">\(t_{1/2} = \ln 2 / \lambda\)</span>.</p>
+<p>A numbered display equation, cross-referenced as eq. <a href="#eq:gallery_logistic">17</a>:</p>
+<p><span id="eq:gallery_logistic"><span class="math display">\[ N(t) = \frac{K}{1 + \left(\dfrac{K - N_0}{N_0}\right) e^{-rt}} \qquad{(17)}\]</span></span></p>
 <p>Multi-line aligned derivation:</p>
 <p><span class="math display">\[
 \begin{aligned}
@@ -1023,124 +995,72 @@ href="#eq:gallery_logistic">17</a>:</p>
 \]</span></p>
 <p>A matrix and a piecewise definition:</p>
 <p><span class="math display">\[
-\mathbf{A} = \begin{bmatrix} a_{11} &amp; a_{12} \\ a_{21} &amp; a_{22}
-\end{bmatrix},
+\mathbf{A} = \begin{bmatrix} a_{11} &amp; a_{12} \\ a_{21} &amp; a_{22} \end{bmatrix},
 \qquad
 f(x) = \begin{cases} 0 &amp; x &lt; 0 \\ 1 &amp; x \ge 0 . \end{cases}
 \]</span></p>
-<p>Physical quantities with units, written in math mode so they render
-in <strong>every</strong> target (PDF, HTML, slides): a rate of <span
-class="math inline">\(0.5\ \mathrm{s^{-1}}\)</span>, a length of <span
-class="math inline">\(2.0\ \mathrm{m}\)</span>, and a concentration of
-<span class="math inline">\(1.5\ \mathrm{mol\,L^{-1}}\)</span>. (For
-PDF-only builds you may instead use <code>siunitx</code> macros such as
-<code>\SI{0.5}{\per\second}</code>, which the preamble loads — but
-math-mode units are the portable choice.)</p>
+<p>Physical quantities with units, written in math mode so they render in <strong>every</strong> target (PDF, HTML, slides): a rate of <span class="math inline">\(0.5\ \mathrm{s^{-1}}\)</span>, a length of <span class="math inline">\(2.0\ \mathrm{m}\)</span>, and a concentration of <span class="math inline">\(1.5\ \mathrm{mol\,L^{-1}}\)</span>. (For PDF-only builds you may instead use <code>siunitx</code> macros such as <code>\SI{0.5}{\per\second}</code>, which the preamble loads — but math-mode units are the portable choice.)</p>
 <hr />
-<h2 data-number="47.6" id="figures"><span
-class="header-section-number">47.6</span> 6. Figures</h2>
-<p>A single figure with caption, label, and alt text, cross-referenced
-as fig. <a href="#fig:gallery_line">13</a>:</p>
+<h2 data-number="47.6" id="figures"><span class="header-section-number">47.6</span> 6. Figures</h2>
+<p>A single figure with caption, label, and alt text, cross-referenced as fig. <a href="#fig:gallery_line">13</a>:</p>
 <figure id="fig:gallery_line">
-<a class="figure-full-size-link" href="../figures/gallery/gallery_line.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 13, A multi-series line plot of three sine waves, produced by visualization.gallery.line_plot ."><img src="../figures/gallery/gallery_line.png"
-style="width:80.0%"
-alt="Three sinusoidal curves share one time axis, with progressively higher oscillation frequency." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 13: A multi-series line plot of
-three sine waves, produced by
-<code>visualization.gallery.line_plot</code>.</figcaption>
+<a class="figure-full-size-link" href="../figures/gallery/gallery_line.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 13, A multi-series line plot of three sine waves, produced by visualization.gallery.line_plot ."><img src="../figures/gallery/gallery_line.png" style="width:80.0%" alt="Three sinusoidal curves share one time axis, with progressively higher oscillation frequency." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 13: A multi-series line plot of three sine waves, produced by <code>visualization.gallery.line_plot</code>.</figcaption>
 </figure>
 <!-- alt: Line plot with three sinusoidal curves of increasing frequency. -->
-<p>Two figures side by side (Pandoc fenced div; falls back to
-stacked):</p>
+<p>Two figures side by side (Pandoc fenced div; falls back to stacked):</p>
 <div data-layout-ncol="2">
 <figure id="fig:gallery_bar">
-<a class="figure-full-size-link" href="../figures/gallery/gallery_bar.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 14, Bar chart."><img src="../figures/gallery/gallery_bar.png"
-style="width:48.0%" alt="A vertical bar chart compares several labeled categories, with bar height encoding each category&#x27;s value." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<a class="figure-full-size-link" href="../figures/gallery/gallery_bar.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 14, Bar chart."><img src="../figures/gallery/gallery_bar.png" style="width:48.0%" alt="A vertical bar chart compares several labeled categories, with bar height encoding each category&#x27;s value." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Figure 14: Bar chart.</figcaption>
 </figure>
 <figure id="fig:gallery_pie">
-<a class="figure-full-size-link" href="../figures/gallery/gallery_pie.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 15, Pie chart."><img src="../figures/gallery/gallery_pie.png"
-style="width:48.0%" alt="A circular chart is divided into labeled slices whose angles encode category proportions." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<a class="figure-full-size-link" href="../figures/gallery/gallery_pie.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 15, Pie chart."><img src="../figures/gallery/gallery_pie.png" style="width:48.0%" alt="A circular chart is divided into labeled slices whose angles encode category proportions." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Figure 15: Pie chart.</figcaption>
 </figure>
 </div>
-<p>A multi-panel composite (fig. <a
-href="#fig:gallery_multipanel">16</a>):</p>
+<p>A multi-panel composite (fig. <a href="#fig:gallery_multipanel">16</a>):</p>
 <figure id="fig:gallery_multipanel">
-<a class="figure-full-size-link" href="../figures/gallery/gallery_multipanel.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 16, A 2×2 composite: line, scatter, bar, and histogram panels."><img src="../figures/gallery/gallery_multipanel.png"
-style="width:85.0%"
-alt="A two-by-two composite contains a line chart, scatter plot, bar chart, and histogram." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 16: A 2×2 composite: line,
-scatter, bar, and histogram panels.</figcaption>
+<a class="figure-full-size-link" href="../figures/gallery/gallery_multipanel.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 16, A 2×2 composite: line, scatter, bar, and histogram panels."><img src="../figures/gallery/gallery_multipanel.png" style="width:85.0%" alt="A two-by-two composite contains a line chart, scatter plot, bar chart, and histogram." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 16: A 2×2 composite: line, scatter, bar, and histogram panels.</figcaption>
 </figure>
-<p>The full plot-type gallery lives in
-<code>output/figures/gallery/</code> and includes: line,
-scatter-with-fit, bar, grouped bar, horizontal bar, histogram, box,
-violin, heatmap, contour, quiver field, step, stacked area, error bars,
-log-log, pie, annotated, and multi-panel. The chapters use the model
-curves and instructional error bars; the remaining plots demonstrate
-alternative presentations.</p>
+<p>The full plot-type gallery lives in <code>output/figures/gallery/</code> and includes: line, scatter-with-fit, bar, grouped bar, horizontal bar, histogram, box, violin, heatmap, contour, quiver field, step, stacked area, error bars, log-log, pie, annotated, and multi-panel. The chapters use the model curves and instructional error bars; the remaining plots demonstrate alternative presentations.</p>
 <hr />
-<h2 data-number="47.7" id="diagrams-mermaid"><span
-class="header-section-number">47.7</span> 7. Diagrams (Mermaid)</h2>
-<p>The pipeline renders fenced <code>mermaid</code> blocks to figures
-(and falls back to the <code>.mmd</code> source if the Mermaid CLI is
-absent). One worked example of each kind the builders in
-<code>src/mermaid/diagrams.py</code> support:</p>
+<h2 data-number="47.7" id="diagrams-mermaid"><span class="header-section-number">47.7</span> 7. Diagrams (Mermaid)</h2>
+<p>The pipeline renders fenced <code>mermaid</code> blocks to figures (and falls back to the <code>.mmd</code> source if the Mermaid CLI is absent). One worked example of each kind the builders in <code>src/mermaid/diagrams.py</code> support:</p>
 <p>Flowchart:</p>
 <figure>
-<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0013_0c47d0ecfd54.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
-src="../figures/mermaid_inline/web/inline_mermaid_0013_0c47d0ecfd54.png"
-style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
-data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0013_0c47d0ecfd54.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img src="../figures/mermaid_inline/web/inline_mermaid_0013_0c47d0ecfd54.png" style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%" data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Mermaid diagram</figcaption>
 </figure>
 <p>Sequence:</p>
 <figure>
-<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0014_292217dd39b3.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
-src="../figures/mermaid_inline/web/inline_mermaid_0014_292217dd39b3.png"
-style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
-data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0014_292217dd39b3.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img src="../figures/mermaid_inline/web/inline_mermaid_0014_292217dd39b3.png" style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%" data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Mermaid diagram</figcaption>
 </figure>
 <p>State:</p>
 <figure>
-<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0015_988c820acb70.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
-src="../figures/mermaid_inline/web/inline_mermaid_0015_988c820acb70.png"
-style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
-data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0015_988c820acb70.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img src="../figures/mermaid_inline/web/inline_mermaid_0015_988c820acb70.png" style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%" data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Mermaid diagram</figcaption>
 </figure>
 <p>Class:</p>
 <figure>
-<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0016_cfcd765b5afa.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
-src="../figures/mermaid_inline/web/inline_mermaid_0016_cfcd765b5afa.png"
-style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
-data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0016_cfcd765b5afa.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img src="../figures/mermaid_inline/web/inline_mermaid_0016_cfcd765b5afa.png" style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%" data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Mermaid diagram</figcaption>
 </figure>
 <p>Entity-relationship:</p>
 <figure>
-<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0017_7df2b5706613.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
-src="../figures/mermaid_inline/web/inline_mermaid_0017_7df2b5706613.png"
-style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
-data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0017_7df2b5706613.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img src="../figures/mermaid_inline/web/inline_mermaid_0017_7df2b5706613.png" style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%" data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Mermaid diagram</figcaption>
 </figure>
-<p>Pie, Gantt, mindmap, timeline, quadrant, and user-journey diagrams
-are also supported — see <code>src/mermaid/diagram_specs.yaml</code> for
-a worked spec of each.</p>
+<p>Pie, Gantt, mindmap, timeline, quadrant, and user-journey diagrams are also supported — see <code>src/mermaid/diagram_specs.yaml</code> for a worked spec of each.</p>
 <hr />
-<h2 data-number="47.8" id="code"><span
-class="header-section-number">47.8</span> 8. Code</h2>
-<p>Inline code: call
-<code>textbook.models.logistic_growth(t, r=..., ...)</code>.</p>
-<p>A fenced code block with a language (syntax-highlighted) and a
-caption (lst. <a href="#lst:gallery_code">1</a>):</p>
+<h2 data-number="47.8" id="code"><span class="header-section-number">47.8</span> 8. Code</h2>
+<p>Inline code: call <code>textbook.models.logistic_growth(t, r=..., ...)</code>.</p>
+<p>A fenced code block with a language (syntax-highlighted) and a caption (lst. <a href="#lst:gallery_code">1</a>):</p>
 <div id="lst:gallery_code" class="listing python">
 <p>Listing 1: Calling the tested computational backbone.</p>
-<div class="sourceCode" id="cb34"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
+<div class="sourceCode" id="cb34"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
 <span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>t <span class="op">=</span> np.linspace(<span class="dv">0</span>, <span class="dv">10</span>, <span class="dv">100</span>)</span>
@@ -1148,56 +1068,25 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb34-1"><a h
 <span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(n[<span class="op">-</span><span class="dv">1</span>])  <span class="co"># -&gt; approaches the carrying capacity</span></span></code></pre></div>
 </div>
 <p>A shell example:</p>
-<div class="sourceCode" id="cb35"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/generate_figures.py</span>
+<div class="sourceCode" id="cb35"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/generate_figures.py</span>
 <span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run <span class="at">--extra</span> dev python <span class="at">-m</span> pytest tests/ <span class="at">--cov</span><span class="op">=</span>src</span></code></pre></div>
 <hr />
-<h2 data-number="47.9" id="cross-references-and-citations"><span
-class="header-section-number">47.9</span> 9. Cross-references and
-citations</h2>
-<p>Cross-references resolve by label: figure fig. <a
-href="#fig:gallery_line">13</a>, table tbl. <a
-href="#tbl:gallery_alignment">14</a>, equation eq. <a
-href="#eq:gallery_logistic">17</a>, and section sec. <a
-href="appendices__appendix_formalisms~8462c6813caa796a8d6c9f05a62985c9070910c5efb94c56146873b8477147b8.html#sec:appendix_formalisms">46</a>. Never hand-number — Pandoc fills
-these in.</p>
-<p>Citations resolve against <code>references.bib</code>: a single
-source <span class="citation" data-cites="box1976science">(<a
-href="index.html#ref-box1976science" role="doc-biblioref">Box 1976</a>)</span>,
-multiple sources <span class="citation"
-data-cites="sandve2013ten nyquist1932regeneration">(<a
-href="index.html#ref-sandve2013ten" role="doc-biblioref">Sandve et al. 2013</a>;
-<a href="index.html#ref-nyquist1932regeneration" role="doc-biblioref">Nyquist
-1932</a>)</span>, and an in-text form — <span class="citation"
-data-cites="lorenz1963deterministic">Lorenz (<a
-href="index.html#ref-lorenz1963deterministic"
-role="doc-biblioref">1963</a>)</span> showed the effect first. A locator
-narrows the reference <span class="citation"
-data-cites="may1976simple">(<a href="index.html#ref-may1976simple"
-role="doc-biblioref">May 1976, 12–14</a>)</span>.</p>
+<h2 data-number="47.9" id="cross-references-and-citations"><span class="header-section-number">47.9</span> 9. Cross-references and citations</h2>
+<p>Cross-references resolve by label: figure fig. <a href="#fig:gallery_line">13</a>, table tbl. <a href="#tbl:gallery_alignment">14</a>, equation eq. <a href="#eq:gallery_logistic">17</a>, and section sec. <a href="appendices__appendix_formalisms~8462c6813caa796a8d6c9f05a62985c9070910c5efb94c56146873b8477147b8.html#sec:appendix_formalisms">46</a>. Never hand-number — Pandoc fills these in.</p>
+<p>Citations resolve against <code>references.bib</code>: a single source <span class="citation" data-cites="box1976science">(<a href="index.html#ref-box1976science" role="doc-biblioref">Box 1976</a>)</span>, multiple sources <span class="citation" data-cites="sandve2013ten nyquist1932regeneration">(<a href="index.html#ref-sandve2013ten" role="doc-biblioref">Sandve et al. 2013</a>; <a href="index.html#ref-nyquist1932regeneration" role="doc-biblioref">Nyquist 1932</a>)</span>, and an in-text form — <span class="citation" data-cites="lorenz1963deterministic">Lorenz (<a href="index.html#ref-lorenz1963deterministic" role="doc-biblioref">1963</a>)</span> showed the effect first. A locator narrows the reference <span class="citation" data-cites="may1976simple">(<a href="index.html#ref-may1976simple" role="doc-biblioref">May 1976, 12–14</a>)</span>.</p>
 <hr />
-<h2 data-number="47.10" id="media-and-data"><span
-class="header-section-number">47.10</span> 10. Media and data</h2>
-<p>Embedded raster image (any PNG/JPG works the same way as a
-figure):</p>
+<h2 data-number="47.10" id="media-and-data"><span class="header-section-number">47.10</span> 10. Media and data</h2>
+<p>Embedded raster image (any PNG/JPG works the same way as a figure):</p>
 <figure id="fig:gallery_media">
-<a class="figure-full-size-link" href="../figures/gallery/gallery_heatmap.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 17, A generated heatmap embedded as a raster image."><img src="../figures/gallery/gallery_heatmap.png"
-style="width:60.0%"
-alt="A rectangular heatmap uses a light-to-dark color scale to encode values across rows and columns." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 17: A generated heatmap embedded
-as a raster image.</figcaption>
+<a class="figure-full-size-link" href="../figures/gallery/gallery_heatmap.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 17, A generated heatmap embedded as a raster image."><img src="../figures/gallery/gallery_heatmap.png" style="width:60.0%" alt="A rectangular heatmap uses a light-to-dark color scale to encode values across rows and columns." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 17: A generated heatmap embedded as a raster image.</figcaption>
 </figure>
-<p>Audio and video embed in HTML targets (PDF shows the caption + link).
-Syntax:</p>
-<div class="sourceCode" id="cb36"><pre
-class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="al">![Caption for an audio clip.](../assets/media/clip.mp3)</span></span>
+<p>Audio and video embed in HTML targets (PDF shows the caption + link). Syntax:</p>
+<div class="sourceCode" id="cb36"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="al">![Caption for an audio clip.](../assets/media/clip.mp3)</span></span>
 <span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a><span class="al">![Caption for a video.](../assets/media/demo.mp4)</span>{width=70%}</span></code></pre></div>
-<p>A downloadable data file lives at
-<code>manuscript/assets/data/sample_dataset.csv</code>; a four-row
-excerpt appears below:</p>
+<p>A downloadable data file lives at <code>manuscript/assets/data/sample_dataset.csv</code>; a four-row excerpt appears below:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 15: Four-row excerpt from assets/data/sample_dataset.csv ."><table id="tbl:gallery_data" data-responsive-table="true">
-<caption>Table 15: Four-row excerpt from
-<code>assets/data/sample_dataset.csv</code>.</caption>
+<caption>Table 15: Four-row excerpt from <code>assets/data/sample_dataset.csv</code>.</caption>
 <thead>
 <tr>
 <th>condition</th>
@@ -1233,69 +1122,34 @@ excerpt appears below:</p>
 </tr>
 </tbody>
 </table></div>
-<p>The error-bar figure fig. <a href="#fig:gallery_errorbar">18</a>
-visualises this kind of data:</p>
+<p>The error-bar figure fig. <a href="#fig:gallery_errorbar">18</a> visualises this kind of data:</p>
 <figure id="fig:gallery_errorbar">
-<a class="figure-full-size-link" href="../figures/gallery/gallery_errorbar.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 18, Means with standard-error bars."><img src="../figures/gallery/gallery_errorbar.png"
-style="width:70.0%" alt="Six condition means rise from left to right; every point has a vertical standard-error interval." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 18: Means with standard-error
-bars.</figcaption>
+<a class="figure-full-size-link" href="../figures/gallery/gallery_errorbar.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 18, Means with standard-error bars."><img src="../figures/gallery/gallery_errorbar.png" style="width:70.0%" alt="Six condition means rise from left to right; every point has a vertical standard-error interval." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 18: Means with standard-error bars.</figcaption>
 </figure>
 <hr />
-<h2 data-number="47.11" id="pedagogical-blocks"><span
-class="header-section-number">47.11</span> 11. Pedagogical blocks</h2>
+<h2 data-number="47.11" id="pedagogical-blocks"><span class="header-section-number">47.11</span> 11. Pedagogical blocks</h2>
 <p>These are the reusable teaching elements chapters draw on.</p>
 <blockquote>
-<p><strong>Learning objective.</strong> After this section a reader can
-identify which Markdown primitive to use for a given purpose. Explain a
-selected primitive, identify its label, and justify its use in a worked
-example.</p>
+<p><strong>Learning objective.</strong> After this section a reader can identify which Markdown primitive to use for a given purpose. Explain a selected primitive, identify its label, and justify its use in a worked example.</p>
 </blockquote>
 <blockquote>
-<p><strong>Worked example.</strong> Given <span class="math inline">\(r
-= 0.8\)</span>, <span class="math inline">\(K = 100\)</span>, <span
-class="math inline">\(N_0 = 5\)</span>, evaluate <span
-class="math inline">\(N(10)\)</span> via eq. <a
-href="#eq:gallery_logistic">17</a> using
-<code>textbook.models.logistic_growth</code>. The result approaches
-<span class="math inline">\(K\)</span>. At <span
-class="math inline">\(t=10\)</span>, the denominator is <span
-class="math inline">\(1+19e^{-8}=1.0063738\)</span>, so <span
-class="math inline">\(N(10)=99.3667\)</span>.</p>
+<p><strong>Worked example.</strong> Given <span class="math inline">\(r = 0.8\)</span>, <span class="math inline">\(K = 100\)</span>, <span class="math inline">\(N_0 = 5\)</span>, evaluate <span class="math inline">\(N(10)\)</span> via eq. <a href="#eq:gallery_logistic">17</a> using <code>textbook.models.logistic_growth</code>. The result approaches <span class="math inline">\(K\)</span>. At <span class="math inline">\(t=10\)</span>, the denominator is <span class="math inline">\(1+19e^{-8}=1.0063738\)</span>, so <span class="math inline">\(N(10)=99.3667\)</span>.</p>
 </blockquote>
 <blockquote>
-<p><strong>Try it.</strong> Change <span
-class="math inline">\(r\)</span> to <span
-class="math inline">\(1.5\)</span> and predict, then check, how the
-curve shifts. Expected answer: a larger positive rate advances the rise
-at positive time while preserving the initial value and the limiting
-capacity.</p>
+<p><strong>Try it.</strong> Change <span class="math inline">\(r\)</span> to <span class="math inline">\(1.5\)</span> and predict, then check, how the curve shifts. Expected answer: a larger positive rate advances the rise at positive time while preserving the initial value and the limiting capacity.</p>
 </blockquote>
 <blockquote>
-<p><strong>Key terms.</strong> <a
-href="manuscript__glossary.html#gl:model"><strong>model</strong></a>, <a
-href="manuscript__glossary.html#gl:parameter"><strong>parameter</strong></a>, <a
-href="manuscript__glossary.html#gl:state"><strong>state</strong></a>.</p>
+<p><strong>Key terms.</strong> <a href="manuscript__glossary.html#gl:model"><strong>model</strong></a>, <a href="manuscript__glossary.html#gl:parameter"><strong>parameter</strong></a>, <a href="manuscript__glossary.html#gl:state"><strong>state</strong></a>.</p>
 </blockquote>
 <blockquote>
-<p><strong>Summary.</strong> This appendix demonstrated text, lists,
-callouts, tables, math and units, figures, diagrams, code,
-cross-references, media, and pedagogy blocks — the complete primitive
-set. Check these examples in each selected output format when changing
-the rendering toolchain.</p>
+<p><strong>Summary.</strong> This appendix demonstrated text, lists, callouts, tables, math and units, figures, diagrams, code, cross-references, media, and pedagogy blocks — the complete primitive set. Check these examples in each selected output format when changing the rendering toolchain.</p>
 </blockquote>
 <hr />
-<h2 data-number="47.12" id="miscellany"><span
-class="header-section-number">47.12</span> 12. Miscellany</h2>
-<p>A horizontal rule separates major shifts in topic (three or more
-dashes):</p>
+<h2 data-number="47.12" id="miscellany"><span class="header-section-number">47.12</span> 12. Miscellany</h2>
+<p>A horizontal rule separates major shifts in topic (three or more dashes):</p>
 <hr />
-<p>Raw inline HTML is supported only inside
-<code>&lt;details&gt;</code>, <code>&lt;aside&gt;</code>, or
-<code>&lt;callout&gt;</code> per project style; everything else uses
-Markdown. Unicode renders directly: α, β, γ, Δ, ∑, ∞, ≈, →. For PDF
-math, prefer LaTeX (<code>$\alpha$</code>) over raw Unicode in
-equations.</p>
+<p>Raw inline HTML is supported only inside <code>&lt;details&gt;</code>, <code>&lt;aside&gt;</code>, or <code>&lt;callout&gt;</code> per project style; everything else uses Markdown. Unicode renders directly: α, β, γ, Δ, ∑, ∞, ≈, →. For PDF math, prefer LaTeX (<code>$\alpha$</code>) over raw Unicode in equations.</p>
 </main>
 </body>
 </html>

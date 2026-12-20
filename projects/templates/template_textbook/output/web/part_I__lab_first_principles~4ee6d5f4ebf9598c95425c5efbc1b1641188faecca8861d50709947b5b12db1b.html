@@ -258,7 +258,6 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
-  
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
 window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,59 +844,26 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="22" id="sec:lab_part_I_first_principles"><span
-class="header-section-number">22</span> Lab — First Principles</h1>
+<h1 data-number="22" id="sec:lab_part_I_first_principles"><span class="header-section-number">22</span> Lab — First Principles</h1>
 <!-- chapter-metadata-badge -->
 <blockquote>
-<p>Lab · 60 min · Materials: a computer with the project installed
-(<code>uv sync</code>), or graph paper and a calculator</p>
+<p>Lab · 60 min · Materials: a computer with the project installed (<code>uv sync</code>), or graph paper and a calculator</p>
 </blockquote>
-<h2 data-number="22.1" id="objectives-3"><span
-class="header-section-number">22.1</span> Objectives</h2>
-<p>After this lab you will be able to (1) generate a logistic trajectory
-for chosen parameters, (2) read its carrying capacity and half-rise time
-from a plot, and (3) recover the growth rate from data with a simple
-fit.</p>
-<h2 data-number="22.2" id="background-3"><span
-class="header-section-number">22.2</span> Background</h2>
-<p>This lab makes the chapter concrete: see sec. <a
-href="part_I__first_principles~597ef8705efec3b9d6b2d54b0e20cf8562399732d55f121e46d5039e90e073f8.html#sec:part_I_first_principles">8</a> for the logistic law and the
-meaning of <span class="math inline">\(r\)</span>, <span
-class="math inline">\(K\)</span>, and <span
-class="math inline">\(N_0\)</span>. You will produce the same S-curve
-shown in fig. <a href="part_I__first_principles~597ef8705efec3b9d6b2d54b0e20cf8562399732d55f121e46d5039e90e073f8.html#fig:part_I_first_principles">4</a> and then work
-backwards from numbers to parameters.</p>
-<h2 data-number="22.3" id="procedure-3"><span
-class="header-section-number">22.3</span> Procedure</h2>
+<h2 data-number="22.1" id="objectives-3"><span class="header-section-number">22.1</span> Objectives</h2>
+<p>After this lab you will be able to (1) generate a logistic trajectory for chosen parameters, (2) read its carrying capacity and half-rise time from a plot, and (3) recover the growth rate from data with a simple fit.</p>
+<h2 data-number="22.2" id="background-3"><span class="header-section-number">22.2</span> Background</h2>
+<p>This lab makes the chapter concrete: see sec. <a href="part_I__first_principles~597ef8705efec3b9d6b2d54b0e20cf8562399732d55f121e46d5039e90e073f8.html#sec:part_I_first_principles">8</a> for the logistic law and the meaning of <span class="math inline">\(r\)</span>, <span class="math inline">\(K\)</span>, and <span class="math inline">\(N_0\)</span>. You will produce the same S-curve shown in fig. <a href="part_I__first_principles~597ef8705efec3b9d6b2d54b0e20cf8562399732d55f121e46d5039e90e073f8.html#fig:part_I_first_principles">4</a> and then work backwards from numbers to parameters.</p>
+<h2 data-number="22.3" id="procedure-3"><span class="header-section-number">22.3</span> Procedure</h2>
 <ol type="1">
-<li>Install the project: <code>uv sync</code>. Confirm the tests pass:
-<code>uv run --extra dev python -m pytest tests/test_models.py -q</code>.</li>
-<li>Generate a trajectory for <span class="math inline">\(r =
-0.8\)</span>, <span class="math inline">\(K = 100\)</span>, <span
-class="math inline">\(N_0 = 5\)</span> at <span class="math inline">\(t
-= 0, 1, 2, \dots, 12\)</span> using the computational workflow
-below.</li>
-<li>Plot <span class="math inline">\(N\)</span> against <span
-class="math inline">\(t\)</span>. Mark the value the curve approaches
-and the time at which <span class="math inline">\(N\)</span> first
-exceeds <span class="math inline">\(K/2 = 50\)</span>.</li>
-<li>Repeat for <span class="math inline">\(r = 0.4\)</span> and <span
-class="math inline">\(r = 1.2\)</span>, keeping <span
-class="math inline">\(K\)</span> and <span
-class="math inline">\(N_0\)</span> fixed. Overlay the three curves.</li>
+<li>Install the project: <code>uv sync</code>. Confirm the tests pass: <code>uv run --extra dev python -m pytest tests/test_models.py -q</code>.</li>
+<li>Generate a trajectory for <span class="math inline">\(r = 0.8\)</span>, <span class="math inline">\(K = 100\)</span>, <span class="math inline">\(N_0 = 5\)</span> at <span class="math inline">\(t = 0, 1, 2, \dots, 12\)</span> using the computational workflow below.</li>
+<li>Plot <span class="math inline">\(N\)</span> against <span class="math inline">\(t\)</span>. Mark the value the curve approaches and the time at which <span class="math inline">\(N\)</span> first exceeds <span class="math inline">\(K/2 = 50\)</span>.</li>
+<li>Repeat for <span class="math inline">\(r = 0.4\)</span> and <span class="math inline">\(r = 1.2\)</span>, keeping <span class="math inline">\(K\)</span> and <span class="math inline">\(N_0\)</span> fixed. Overlay the three curves.</li>
 </ol>
-<h2 data-number="22.4" id="analysis-3"><span
-class="header-section-number">22.4</span> Analysis</h2>
-<p>Summarise each trajectory with
-<code>textbook.models.descriptive_statistics(N)</code> and tabulate the
-maximum value and the time-to-half-capacity for each <span
-class="math inline">\(r\)</span>. Describe, in one sentence, how
-increasing <span class="math inline">\(r\)</span> changes the curve
-without changing where it ends.</p>
-<h2 data-number="22.5" id="computational-workflow-3"><span
-class="header-section-number">22.5</span> Computational Workflow</h2>
-<div class="sourceCode" id="cb16"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<h2 data-number="22.4" id="analysis-3"><span class="header-section-number">22.4</span> Analysis</h2>
+<p>Summarise each trajectory with <code>textbook.models.descriptive_statistics(N)</code> and tabulate the maximum value and the time-to-half-capacity for each <span class="math inline">\(r\)</span>. Describe, in one sentence, how increasing <span class="math inline">\(r\)</span> changes the curve without changing where it ends.</p>
+<h2 data-number="22.5" id="computational-workflow-3"><span class="header-section-number">22.5</span> Computational Workflow</h2>
+<div class="sourceCode" id="cb16"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
 <span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>t <span class="op">=</span> np.arange(<span class="dv">0</span>, <span class="dv">13</span>, <span class="fl">1.0</span>)</span>
@@ -887,49 +872,16 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb16-1"><a h
 <span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    t_half <span class="op">=</span> t[np.argmax(N <span class="op">&gt;</span> <span class="dv">50</span>)]</span>
 <span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&quot;r=</span><span class="sc">{</span>r<span class="sc">}</span><span class="ss">: N(12)=</span><span class="sc">{</span>N[<span class="op">-</span><span class="dv">1</span>]<span class="sc">:.1f}</span><span class="ss">, first t with N&gt;50 is t=</span><span class="sc">{</span>t_half<span class="sc">:.0f}</span><span class="ss">&quot;</span>)</span>
 <span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">&quot;  stats:&quot;</span>, models.descriptive_statistics(N))</span></code></pre></div>
-<h2 data-number="22.6" id="reflection-3"><span
-class="header-section-number">22.6</span> Reflection</h2>
+<h2 data-number="22.6" id="reflection-3"><span class="header-section-number">22.6</span> Reflection</h2>
 <ol type="1">
-<li>Two of your three curves end at almost the same value. Which
-parameter sets that value, and why is it independent of <span
-class="math inline">\(r\)</span>?</li>
-<li>A colleague claims the population “will keep growing forever.” Using
-eq. <a href="part_I__first_principles~597ef8705efec3b9d6b2d54b0e20cf8562399732d55f121e46d5039e90e073f8.html#eq:part_I_first_principles_model">5</a>, explain in one
-sentence why it will not.</li>
-<li>If your measured data rose past <span
-class="math inline">\(K\)</span> and then fell back, what would that
-tell you about the adequacy of the logistic model for that system?</li>
+<li>Two of your three curves end at almost the same value. Which parameter sets that value, and why is it independent of <span class="math inline">\(r\)</span>?</li>
+<li>A colleague claims the population “will keep growing forever.” Using eq. <a href="part_I__first_principles~597ef8705efec3b9d6b2d54b0e20cf8562399732d55f121e46d5039e90e073f8.html#eq:part_I_first_principles_model">5</a>, explain in one sentence why it will not.</li>
+<li>If your measured data rose past <span class="math inline">\(K\)</span> and then fell back, what would that tell you about the adequacy of the logistic model for that system?</li>
 </ol>
-<h2 data-number="22.7" id="worked-solution-3"><span
-class="header-section-number">22.7</span> Worked Solution</h2>
-<p>With <span class="math inline">\(N_0=5\)</span> and <span
-class="math inline">\(K=100\)</span>, the continuous half-capacity time
-solves <span class="math inline">\(1+19e^{-rt}=2\)</span>, so <span
-class="math inline">\(t=\ln(19)/r\)</span>. At rates <span
-class="math inline">\(0.4\)</span>, <span
-class="math inline">\(0.8\)</span>, and <span
-class="math inline">\(1.2\)</span>, these times are approximately <span
-class="math inline">\(7.361\)</span>, <span
-class="math inline">\(3.681\)</span>, and <span
-class="math inline">\(2.454\)</span>. Sampling only integer times
-therefore first exceeds half-capacity at <span
-class="math inline">\(8\)</span>, <span
-class="math inline">\(4\)</span>, and <span
-class="math inline">\(3\)</span>. The final sample at twelve is
-approximately <span class="math inline">\(86.478\)</span>, <span
-class="math inline">\(99.871\)</span>, and <span
-class="math inline">\(99.999\)</span> respectively. A higher rate
-advances the transition without changing the limiting value.</p>
-<p>Recovering a rate requires more than reading a final point. For
-values strictly between zero and <span class="math inline">\(K\)</span>,
-the transformed quantity <span
-class="math inline">\(\ln[N/(K-N)]\)</span> equals <span
-class="math inline">\(rt+\ln[N_0/(K-N_0)]\)</span>. Fit this transform
-against time for the generated trajectory; its slope recovers the known
-rate. This exact instructional case has no measurement error, so it does
-not establish the reliability of fitting noisy observations.</p>
-<div class="sourceCode" id="cb17"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<h2 data-number="22.7" id="worked-solution-3"><span class="header-section-number">22.7</span> Worked Solution</h2>
+<p>With <span class="math inline">\(N_0=5\)</span> and <span class="math inline">\(K=100\)</span>, the continuous half-capacity time solves <span class="math inline">\(1+19e^{-rt}=2\)</span>, so <span class="math inline">\(t=\ln(19)/r\)</span>. At rates <span class="math inline">\(0.4\)</span>, <span class="math inline">\(0.8\)</span>, and <span class="math inline">\(1.2\)</span>, these times are approximately <span class="math inline">\(7.361\)</span>, <span class="math inline">\(3.681\)</span>, and <span class="math inline">\(2.454\)</span>. Sampling only integer times therefore first exceeds half-capacity at <span class="math inline">\(8\)</span>, <span class="math inline">\(4\)</span>, and <span class="math inline">\(3\)</span>. The final sample at twelve is approximately <span class="math inline">\(86.478\)</span>, <span class="math inline">\(99.871\)</span>, and <span class="math inline">\(99.999\)</span> respectively. A higher rate advances the transition without changing the limiting value.</p>
+<p>Recovering a rate requires more than reading a final point. For values strictly between zero and <span class="math inline">\(K\)</span>, the transformed quantity <span class="math inline">\(\ln[N/(K-N)]\)</span> equals <span class="math inline">\(rt+\ln[N_0/(K-N_0)]\)</span>. Fit this transform against time for the generated trajectory; its slope recovers the known rate. This exact instructional case has no measurement error, so it does not establish the reliability of fitting noisy observations.</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
 <span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>t <span class="op">=</span> np.arange(<span class="fl">0.</span>, <span class="fl">13.</span>)</span>
@@ -938,12 +890,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb17-1"><a h
 <span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>recovered <span class="op">=</span> models.linear_fit(t, transformed)</span>
 <span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(recovered.slope <span class="op">-</span> <span class="fl">.8</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span>
 <span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(recovered.intercept <span class="op">+</span> np.log(<span class="fl">19.</span>)) <span class="op">&lt;</span> <span class="fl">1e-12</span></span></code></pre></div>
-<p>The carrying capacity sets the asymptote under the model assumptions.
-The trajectory remains below that value because its denominator is
-greater than one. Overshoot followed by decline would contradict this
-particular monotone trajectory; possible revisions include a
-time-varying environment or another state variable, which would need
-separate assumptions and tests.</p>
+<p>The carrying capacity sets the asymptote under the model assumptions. The trajectory remains below that value because its denominator is greater than one. Overshoot followed by decline would contradict this particular monotone trajectory; possible revisions include a time-varying environment or another state variable, which would need separate assumptions and tests.</p>
 </main>
 </body>
 </html>
