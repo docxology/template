@@ -102,6 +102,7 @@ addEventListener('load', async () => {
  }
  /*STRUCTURE*/
  const data={tables,footnotes,footnote_refs,config_metadata,math_leaf_census,
+  task_controls:taskControls,
   width:innerWidth,height:document.documentElement.scrollHeight,
   scroll_width:document.documentElement.scrollWidth,ready:document.readyState,
   source_font_buffers:window.templateSourceFontBuffers||null,
@@ -193,6 +194,12 @@ def _browser_tokens(rows: list[dict[str, Any]]) -> tuple[list[str], list[list[in
         current = text_tokens(row["text"])
         if not current:
             continue
+        if "task_marker" in row:
+            marker = row["task_marker"]
+            if marker not in {"☐", "☒"}:
+                raise ValueError("Unknown Pandoc task-marker state")
+            tokens.append(marker)
+            owners.append([index])
         if (
             row.get("joined") is True
             and previous == index - 1

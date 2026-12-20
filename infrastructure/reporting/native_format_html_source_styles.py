@@ -16,6 +16,45 @@ STYLE_SCHEMA = "template-original-source-html-styles-v1"
 SOURCE_UA_CALIBRATION_BLOCKER = "actual independent Source writer/Chromium UA font-size calibration is required"
 SOURCE_PAINT_RUNTIME_BLOCKER = "independent Chromium font buffers and loaded paint runtime require calibration"
 
+INLINE_PRESENTATION = """
+ const inlinePresentation=e=>{
+  const script=e.closest('sub,sup'),strike=e.closest('del'),term=e.closest('dt,dd');
+  const link=e.closest('a:not(.figure-full-size-link)');
+  const roles={};
+  if(script)roles.script=[script.localName,getComputedStyle(script).verticalAlign];
+  if(strike)roles.strike=getComputedStyle(strike).textDecorationLine;
+  if(term)roles.definition=term.localName;
+  if(link)roles.link=getComputedStyle(link).textDecorationLine;
+  return roles;
+ };
+"""
+
+
+def _inline_roles(ancestry: list[str]) -> dict[str, Any]:
+    roles: dict[str, Any] = {}
+    for tag in ancestry:
+        if tag == "Superscript":
+            roles["script"] = ["sup", "super"]
+        elif tag == "Subscript":
+            roles["script"] = ["sub", "sub"]
+        elif tag == "Strikeout":
+            roles["strike"] = "line-through"
+        elif tag == "Link":
+            roles["link"] = "none" if "Contents" in ancestry else "underline"
+        elif tag in {"Term", "Definition"}:
+            roles["definition"] = "dt" if tag == "Term" else "dd"
+    return roles
+
+
+def text_decoration_css(style: dict[str, Any]) -> str:
+    """Paint only decorations required by the source, including linked emphasis."""
+    if style.get("font_role") == "figure-control":
+        return "text-decoration:underline;text-underline-offset:0.14em;"
+    roles = style.get("inline_roles", {})
+    if roles.get("link") == "underline":
+        return "text-decoration:underline;text-decoration-thickness:0.08em;text-underline-offset:0.14em;"
+    return "text-decoration:line-through;" if roles.get("strike") else ""
+
 
 def compile_source_html_styles(stylesheet: bytes, config: bytes) -> dict[str, Any]:
     """Read the Source renderer's finite authored rules, not candidate HTML CSS."""
@@ -92,6 +131,13 @@ def expected_source_text_style(profile: dict[str, Any], ancestry: list[str]) -> 
         color = rules["pre"].get("color", color)
     if "Link" in ancestry:
         color = rules["a"].get("color", color)
+        anchor = rules["a"]
+        if (
+            anchor.get("text-decoration") != "underline"
+            or anchor.get("text-decoration-thickness") != "0.08em"
+            or anchor.get("text-underline-offset") != "0.14em"
+        ):
+            raise ValueError("HTML link needs its exact authored underline")
     if table_head and "Link" not in ancestry:
         color = rules["th"].get("color", color)
     background = rules["body"].get("background-color")
@@ -102,15 +148,15 @@ def expected_source_text_style(profile: dict[str, Any], ancestry: list[str]) -> 
     blockers = []
     unsupported = {
         "SmallCaps",
-        "Superscript",
-        "Subscript",
         "Underline",
-        "Strikeout",
     }.intersection(ancestry)
     if unsupported:
         blockers.append(
             "original Source inline presentation requires its exact projection: " + ",".join(sorted(unsupported))
         )
+    roles = _inline_roles(ancestry)
+    if "strike" in roles and roles.get("link") == "underline":
+        blockers.append("A struck link needs two independently placed decorations")
     role = "code" if code else "body"
     if ancestry == ["FigureControl"]:
         role = "figure-control"
@@ -141,6 +187,7 @@ def expected_source_text_style(profile: dict[str, Any], ancestry: list[str]) -> 
     return {
         "source_style_digest": profile["digest"],
         "original_ancestry": ancestry,
+        "inline_roles": roles,
         "font_role": role,
         "family": family,
         "expected_postscript_name": physical,

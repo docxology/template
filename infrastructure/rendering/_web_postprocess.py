@@ -382,6 +382,42 @@ def replace_figure_alts(content: str, *, registry_path: Path | None = None) -> s
     return _IMAGE_RE.sub(_explicit_image_alt, content)
 
 
+def _readable_note_links(content: str) -> str:
+    """Give Pandoc's footnote links a readable label and a single text size.
+
+    The pinned body face lacks Pandoc's return-arrow glyph. Change only real
+    writer anchors with the paired numeric role, never examples inside code,
+    templates, or scripts. Keep the original destinations and keyboard order.
+    """
+    if "footnote-back" not in content and "footnote-ref" not in content:
+        return content
+    pieces: list[str] = []
+    cursor = 0
+    for start, tag, href in _FragmentDocument(content).anchors:
+        match = re.fullmatch(r"(?:index\.html)?#fn(ref)?([1-9][0-9]*)", href)
+        if not match:
+            continue
+        number = match[2]
+        if match[1]:
+            if not re.fullmatch(r'<a\s+href="#fnref\d+"\s+class="footnote-back"\s+role="doc-backlink">', tag):
+                continue
+            old = "\u21a9\ufe0e</a>"
+            new = f" {tag}Back to reference {number}</a>"
+        else:
+            if not re.fullmatch(
+                rf'<a\s+href="(?:index\.html)?#fn{number}"\s+class="footnote-ref"\s+'
+                rf'id="fnref{number}"\s+role="doc-noteref">',
+                tag,
+            ):
+                continue
+            old = f"<sup>{number}</sup></a>"
+            new = f"<sup>{tag}{number}</a></sup>"
+        if content.startswith(old, start + len(tag)):
+            pieces.extend((content[cursor:start], new))
+            cursor = start + len(tag) + len(old)
+    return "".join((*pieces, content[cursor:]))
+
+
 def enhance_accessibility(
     html_file: Path,
     *,
@@ -426,6 +462,7 @@ def enhance_accessibility(
         content,
         flags=re.IGNORECASE,
     )
+    content = _readable_note_links(content)
     content = replace_figure_alts(content, registry_path=registry_path)
     content = wrap_responsive_tables(content)
     if not re.search(r"<main\b", content, flags=re.IGNORECASE):

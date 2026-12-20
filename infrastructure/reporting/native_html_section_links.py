@@ -134,6 +134,8 @@ class _EditionDocument(_FragmentDocument):
     def __init__(self, text: str) -> None:
         self.unavailable: set[str] = set()
         self.parents: list[tuple[str, bool]] = []
+        self.note_routes: dict[str, str | None] = {}
+        self.note_bodies: set[str] = set()
         super().__init__(text)
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -150,6 +152,10 @@ class _EditionDocument(_FragmentDocument):
         )
         if name and suppressed:
             self.unavailable.add(name)
+        if name and tag == "a" and fields.get("role") == "doc-noteref":
+            self.note_routes[name] = fields.get("href")
+        if name and tag == "li" and self.parents and self.parents[-1][0] == "ol":
+            self.note_bodies.add(name)
         if tag not in _VOID:
             if len(self.parents) >= 256:
                 raise ValueError("section anchor ancestry exceeds its finite budget")
@@ -179,6 +185,7 @@ def _verify_edition(
     expected: dict[str, NativeArtifact],
     wanted: set[str],
     deadline: float,
+    note_numbers: tuple[int, ...] = (),
 ) -> str:
     """Physical pages corroborate the AST. They never nominate a destination."""
     remaining = _MAX_EDITION_BYTES
@@ -194,6 +201,16 @@ def _verify_edition(
         document = _EditionDocument(held.content.decode("utf-8"))
         if page.id == contract.artifact_id and not _exact_routes(contract, [href for _, _, href in document.anchors]):
             raise ValueError("physical section routes differ from the admitted source")
+        for number in note_numbers:
+            if page.id == "manuscript:html":
+                if (
+                    f"fn{number}" not in document.note_bodies
+                    or document.note_routes.get(f"fnref{number}") != f"#fn{number}"
+                ):
+                    raise ValueError("Combined HTML footnote is missing or redirected")
+            elif page.id == contract.artifact_id:
+                if document.note_routes.get(f"fnref{number}") != f"index.html#fn{number}":
+                    raise ValueError("Split HTML footnote does not target its combined edition")
         for name in wanted:
             count = document.identifiers[name]
             required = name in expected and (page.id == "manuscript:html" or page == expected[name])
@@ -305,7 +322,8 @@ def bind_section_links(
 
     contract = replace(contract, repository_links=_repository_links(contract, artifact, sources, reader, deadline))
     wanted = _targets(full_ast, deadline)
-    if not wanted:
+    split_notes = section and bool(contract.footnote_sources)
+    if not wanted and not split_notes:
         if section and any(target.startswith("#") for _, target in contract.link_sources):
             raise ValueError("section fragment has no complete source context")
         return contract
@@ -342,7 +360,7 @@ def bind_section_links(
         if tag.startswith("h") and not label
     )
     contract = replace(contract, section_destinations=destinations, blockers=contract.blockers + unresolved)
-    if not fragments:
+    if not fragments and not split_notes:
         return contract
     deployed = {}
     for target, keys in fragments.items():
@@ -354,7 +372,30 @@ def bind_section_links(
         deployed[target] = prefix + target
     links = tuple((identity, deployed[target]) for identity, target in contract.link_sources if target in deployed)
     bound = replace(contract, section_links=links)
-    edition = _verify_edition(bound, roster, reader, owners, wanted, deadline)
+    note_numbers: tuple[int, ...] = ()
+    if split_notes:
+        from infrastructure.reporting.native_format_html_text_edition import resolve_text_edition
+
+        if Path(index.path).name != "index.html":
+            raise ValueError("Split footnotes require the canonical combined edition")
+        note_numbers = resolve_text_edition(
+            full_ast, tuple(body for _, body in sources), pages.index(artifact), owned
+        ).note_numbers
+        if len(note_numbers) != len(bound.footnote_sources):
+            raise ValueError("Section lost one or more original footnotes")
+        for number in note_numbers:
+            for name, owner in ((f"fn{number}", index), (f"fnref{number}", artifact)):
+                if name in owners:
+                    raise ValueError("Authored fragment collides with a generated note")
+                wanted.add(name)
+                owners[name] = owner
+    edition = _verify_edition(bound, roster, reader, owners, wanted, deadline, note_numbers)
+    if split_notes:
+        notes = tuple(
+            {**note, "edition_ordinal": number, "index_edition_sha256": edition}
+            for note, number in zip(bound.footnote_sources, note_numbers, strict=True)
+        )
+        bound = replace(bound, footnote_sources=notes)
     return replace(bound, section_edition_sha256=edition)
 
 
