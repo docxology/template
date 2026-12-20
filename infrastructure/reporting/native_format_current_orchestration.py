@@ -37,6 +37,7 @@ from infrastructure.reporting.native_format_joint_source import (
     admit_native_source_operation,
     source_environment,
 )
+from infrastructure.reporting.native_hosted_handoff import NativeHostedHandoff
 from infrastructure.reporting.native_hosted_original_producer import NativeHostedTransportRequest
 from infrastructure.reporting.native_installed_invocation import NativeInstalledInvocationFailure
 from infrastructure.reporting.native_mermaid_runtime_selection import (
@@ -254,6 +255,7 @@ def finish_native_format_acceptance(
     provider_wheels: Mapping[str, Path],
     state: dict[str, Any],
     *,
+    hosted_handoff: NativeHostedHandoff | None,
     epubcheck_jar: Path | None,
     java_executable: Path | None,
 ) -> dict[str, Any]:
@@ -264,7 +266,8 @@ def finish_native_format_acceptance(
     requirements, admitted, directory = state["original_requirements"], state["admitted"], state["directory"]
     office_reader_selection = state["office_reader_selection"]
     prepared_reader_runtimes = state["prepared_reader_runtimes"]
-    _state = state
+    request = state.get("hosted_transport")
+    held_bindings: dict[str, dict[str, tuple[str, int]]] = {}
     current_source: NativeSourceContext | None = None
     current_wheels: dict[str, Path] = {}
     current_pdfium: dict[str, NativePDFiumProvider] = {}
@@ -502,6 +505,10 @@ def finish_native_format_acceptance(
                             }
                         )
                     raise
+                if request is not None and raw["status"] == "pass":
+                    from infrastructure.reporting.native_hosted_bindings import held_native_bindings
+
+                    held_bindings[scope] = held_native_bindings(reader, deadline=deadline)
                 details["conformance_validated"] = True
                 if raw["status"] == "pass":
                     status = "pass"
@@ -572,20 +579,21 @@ def finish_native_format_acceptance(
         "exit_code": exit_code,
         "current_analysis_attempts": completion["current_analysis_attempts"],
     }
-    request = _state.get("hosted_transport")
     if request is not None:
         if not isinstance(request, NativeHostedTransportRequest):
             raise ValueError("native hosted transport requires its explicit Source-owned request")
         if exit_code == 0:
             from infrastructure.reporting.native_hosted_original_producer import pack_native_hosted_originals
 
+            if not isinstance(hosted_handoff, NativeHostedHandoff):
+                raise ValueError("native hosted transport lacks successful live Original supervision")
             result["transport"] = pack_native_hosted_originals(
                 source_context,
                 {item["scope"]: item["original_launch"] for item in admitted},
-                request.directory,
-                repository=request.repository,
-                run_id=request.run_id,
+                request,
                 deadline=deadline,
-                native_receipt=SnapshotReader(root).read(binding["path"]),
+                receipt_binding=binding,
+                handoff=hosted_handoff,
+                held_bindings=held_bindings,
             )
     return result

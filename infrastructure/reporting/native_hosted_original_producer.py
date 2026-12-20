@@ -1,7 +1,7 @@
 """Deterministic bounded transport of genuinely supervised native originals.
 
-Only a live Source producer with completed held original launches can pack this
-target. Shards contain exact retained bytes; transport DATA grants no runtime,
+A live Source producer hands off its completed originals before Current
+readback. Shards contain exact retained bytes; transport DATA grants no runtime,
 native, Code, original-process or publication acceptance on its own.
 """
 
@@ -43,8 +43,8 @@ from infrastructure.reporting.native_hosted_transport_archive import (
     is_transport_output as _mutable_output,
 )
 from infrastructure.reporting.native_source_external_admission import NativeSourceContext
-from infrastructure.reporting.native_tool_producer import current_native_producer_operation
-from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader, json_object_from_bytes
+from infrastructure.reporting.native_hosted_handoff import NativeHostedHandoff, _require_launch_clocks
+from infrastructure.reporting.release_readiness_snapshot import SnapshotReader, json_object_from_bytes
 
 
 @dataclass(frozen=True)
@@ -59,14 +59,14 @@ class NativeHostedTransportRequest:
 def pack_native_hosted_originals(
     source: NativeSourceContext,
     originals: Mapping[str, NativeOriginalLaunch],
-    directory: Path,
+    request: NativeHostedTransportRequest,
     *,
-    repository: str,
-    run_id: int,
     deadline: float,
-    native_receipt: ArtifactSnapshot,
+    receipt_binding: Mapping[str, str],
+    handoff: NativeHostedHandoff,
+    held_bindings: Mapping[str, Mapping[str, tuple[str, int]]],
 ) -> dict[str, Any]:
-    """Freeze the actual selected originals before the same Source owner closes.
+    """Freeze the supervised originals after Current closed and the receipt passed.
 
     The supplied originals must have completed genuine supervision and exact
     Source/Code closure. No receipt-decoding or arbitrary path census can mint
@@ -74,16 +74,20 @@ def pack_native_hosted_originals(
     separate Source-owned whole-target bounds govern exact sharding/census.
     """
     remaining(deadline)
-    producer = current_native_producer_operation()
-    if producer is None or producer.source is not source or producer.deadline != deadline:
-        raise ValueError("native transport requires the genuine live Source producer and its original clock")
+    if not isinstance(handoff, NativeHostedHandoff) or not isinstance(request, NativeHostedTransportRequest):
+        raise ValueError("native transport requires the genuine Original handoff and its request")
+    root = source.bindings.current_root
+    root_reader = SnapshotReader(root)
+    # Use the very same objects throughout the pack, even for a mutable caller map.
+    originals = dict(originals)
+    native_receipt = handoff.claim(source, originals, request, deadline, root_reader, receipt_binding)
+    repository, run_id = request.repository, request.run_id
     _context(repository, run_id, source.reference.commit)
     selected = native_transport_scopes(tuple(originals))
-    root = source.bindings.current_root
-    directory = evidence_directory(root, directory, fresh=True)
+    if tuple(held_bindings) != selected:
+        raise ValueError("native transport requires the complete validated reader selection")
+    directory = evidence_directory(root, request.directory, fresh=True)
     directory.mkdir(parents=True, mode=0o700)
-    root_reader = SnapshotReader(root)
-    producer.verify(root_reader, run_id=source.bindings.run_id, deadline=deadline)
     bindings: dict[str, str | None] = {}
     wheel_rows: dict[str, dict[str, Any]] = {}
     original_rows: dict[str, dict[str, Any]] = {}
@@ -100,6 +104,8 @@ def pack_native_hosted_originals(
     if held_receipt.content != native_receipt.content or held_receipt.sha256 != native_receipt.sha256:
         raise ValueError("native transport requires its unchanged genuinely held native receipt")
     validate_native_transport_receipt(selected, receipt_data)
+    if receipt_data["native_formats"].get("run_id") != source.bindings.run_id:
+        raise ValueError("native transport Original receipt belongs to a different supervised run")
 
     def admit(label: str, digest: str | None = None) -> None:
         label = _path(label)
@@ -147,11 +153,13 @@ def pack_native_hosted_originals(
         if (
             not isinstance(original, NativeOriginalLaunch)
             or original.scope != scope
-            or original.original_deadline != deadline
             or not isinstance(original.pdfium_provider, NativePDFiumProvider)
             or original.pdfium_provider.source is not source
         ):
             raise ValueError("native target cannot be packed from decoded or unrelated original launch data")
+        _require_launch_clocks(
+            deadline, original.original_deadline, original.pdfium_provider.deadline, original.observed_completion
+        )
         reader = SnapshotReader(root)
         specification = reader.read(original.specification_relative)
         process = reader.read(original.process_relative)
@@ -293,7 +301,7 @@ def pack_native_hosted_originals(
             or not reader.unchanged()
         ):
             raise ValueError("native original graph changed before final Source-owned transport closure")
-    producer.verify(SnapshotReader(root), run_id=source.bindings.run_id, deadline=deadline)
+    handoff.verify_closed(root_reader)
     destination = directory / "index" / "native-index.json"
     atomic_write_bytes_confined(root, destination, encoded, mode=0o600)
     binding = {"path": destination.relative_to(root).as_posix(), "sha256": hashlib.sha256(encoded).hexdigest()}
