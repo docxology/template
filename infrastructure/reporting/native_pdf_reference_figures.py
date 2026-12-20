@@ -13,7 +13,13 @@ from infrastructure.reporting.native_format_acceptance_contracts import create_p
 from infrastructure.reporting.native_format_pdf_semantic_plan import compile_pdf_semantic_plan
 from infrastructure.reporting.native_format_pdf_source import PDFSourceInputs
 from infrastructure.reporting.native_format_scientific_pdf_observer import compile_scientific_pdf_assets
-from infrastructure.reporting.native_pdf_reference_cover import cover_commands, select_pdf_cover, verify_staged_cover
+from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime
+from infrastructure.reporting.native_pdf_reference_cover import (
+    _COVER,
+    cover_commands,
+    select_pdf_cover,
+    verify_staged_cover,
+)
 from infrastructure.reporting.native_projection_contracts import ProjectionSourceUnsupported
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 from PIL import Image
@@ -145,6 +151,79 @@ def freeze_pdf_reference_figures(
     return rows
 
 
+def _private_images(rows: list[dict[str, str]], cover: dict[str, str] | None) -> dict[str, tuple[str, str]]:
+    """Assign one flat compiler name per distinct projected file, preserving repeated uses."""
+    images: dict[str, tuple[str, str]] = {}
+    for row in rows:
+        path = "figures/" + row["name"]
+        if not _GRAPHIC.fullmatch(r"\includegraphics{../" + path + "}"):
+            raise ValueError("whole PDF private graphics require exact admitted figure names")
+        _, digest = images.setdefault(path, (f"figure-{len(images):06d}.png", row["sha256"]))
+        if digest != row["sha256"]:
+            raise ValueError("whole PDF repeated figure has inconsistent Source bytes")
+    if cover is not None:
+        if not _COVER.fullmatch(cover["name"]):
+            raise ValueError("whole PDF private cover has no admitted name")
+        images["projection/source/" + cover["name"]] = ("cover.png", cover["sha256"])
+    return images
+
+
+def stage_pdf_reference_figures(
+    runtime: CitationRuntime,
+    inputs: PDFSourceInputs,
+    tex: bytes,
+    rows: list[dict[str, str]],
+    guard: SnapshotReader,
+    *,
+    cover: dict[str, str] | None,
+) -> bytes:
+    """Keep the independent projection and its math offsets. Relocate only validated operands for this TeX job."""
+    remaining(runtime.deadline)
+    reference = runtime.directory.parent
+    images = _private_images(rows, cover)
+    text = tex.decode()
+    calls = list(re.finditer(r"\\includegraphics\b", text))
+    if len(calls) != len(rows) + int(cover is not None) or len(calls) > 20_000 or guard.root != runtime.root:
+        raise ValueError("whole PDF compiler graphics differ from the projected cohort")
+    spans: list[tuple[int, int, str]] = []
+    if cover is not None:
+        _, command = cover_commands(inputs, cover, reference / "projection/source")
+        first = calls[0].start()
+        path = "projection/source/" + cover["name"]
+        if not text.startswith(command, first) or text.count(command) != 1:
+            raise ValueError("whole PDF compiler changed the projected cover command")
+        start = first + command.rindex("../" + path)
+        spans.append((start, start + len("../" + path), images[path][0]))
+        calls = calls[1:]
+    for call, row in zip(calls, rows, strict=True):
+        remaining(runtime.deadline)
+        match = _operand(text, call.start())
+        path = "figures/" + row["name"]
+        if match["target"] != "../" + path:
+            raise ValueError("whole PDF compiler changed an ordered projected figure")
+        spans.append((*match.span("target"), images[path][0]))
+
+    # Use the runtime's own input inventory for every pass. Older kpathsea
+    # releases reject even confined parent references with openin_any=p.
+    for source, (name, digest) in images.items():
+        remaining(runtime.deadline)
+        body = guard.read((reference / source).relative_to(runtime.root).as_posix())
+        if body.sha256 != digest:
+            raise ValueError("whole PDF projected graphic changed before private compilation")
+        private = runtime.freeze(name, body.content)
+        if guard.read(private.relative_to(runtime.root).as_posix()).content != body.content:
+            raise ValueError("whole PDF private compiler graphic differs from its projection")
+    if not guard.unchanged():
+        raise ValueError("whole PDF graphics changed across private compiler staging")
+
+    pieces: list[str] = []
+    cursor = 0
+    for start, end, replacement in spans:
+        pieces.extend((text[cursor:start], replacement))
+        cursor = end
+    return "".join((*pieces, text[cursor:])).encode()
+
+
 def verify_pdf_reference_figures(
     rows: list[dict[str, str]],
     custody: dict[str, Any],
@@ -154,32 +233,36 @@ def verify_pdf_reference_figures(
     *,
     deadline: float,
     cover: dict[str, str] | None = None,
-) -> None:
-    """Require the exact private dependency during discovery and fresh compilation.
+) -> list[dict[str, dict[str, str]]]:
+    """Join a single compiler's exact recorder/backend inventory to both retained copies.
 
-    Producer paths identify original tool observations only. Reopen just the
-    portable members inside the actual admitted attempt.
+    The producer's absolute directory only labels native observations. Reopen
+    the projected and compiler-local files under the admitted portable root.
     """
     remaining(deadline)
-    folder = directory / "figures"
+    images = _private_images(rows, cover)
     actual = [
         row
         for row in custody["before"]
-        if Path(row["path"]).is_relative_to(folder) or Path(row["path"]).suffix.lower() == ".png"
+        if Path(row["path"]).is_relative_to(directory.parent / "figures") or Path(row["path"]).suffix.lower() == ".png"
     ]
-    names = {"figures/" + row["name"]: row["sha256"] for row in rows}
-    if cover is not None:
-        names["projection/source/" + cover["name"]] = cover["sha256"]
-    if custody["before"] != custody["after"] or len(actual) != len(names):
+    if custody["before"] != custody["after"] or len(actual) != len(images):
         raise ValueError("whole PDF recorded figure cohort changed or is incomplete")
     expected = []
-    for name, digest in sorted(names.items()):
+    artifacts = []
+    for path, (name, digest) in sorted(images.items(), key=lambda pair: pair[1][0]):
         remaining(deadline)
-        body = reader.read((relative / name).as_posix())
-        if body.sha256 != digest:
+        projected = reader.read((relative.parent / path).as_posix())
+        private = reader.read((relative / name).as_posix())
+        if projected.sha256 != digest or private.content != projected.content:
             raise ValueError("whole PDF retained private image differs from the Source selection")
-        expected.append(
-            {"name": Path(name).name, "path": str(directory / name), "sha256": digest, "bytes": len(body.content)}
+        expected.append({"name": name, "path": str(directory / name), "sha256": digest, "bytes": len(private.content)})
+        artifacts.append(
+            {
+                "projected": {"path": projected.relative, "sha256": digest},
+                "compiled": {"path": private.relative, "sha256": digest},
+            }
         )
     if actual != expected:
         raise ValueError("whole PDF tool did not read the exact frozen Source figures")
+    return artifacts

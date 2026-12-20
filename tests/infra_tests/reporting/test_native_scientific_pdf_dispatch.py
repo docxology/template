@@ -82,9 +82,10 @@ def test_whole_reference_freezes_each_direct_operand_and_requires_actual_depende
     from infrastructure.reporting.native_pdf_reference_figures import (
         project_pdf_figure_paths,
         freeze_pdf_reference_figures,
+        stage_pdf_reference_figures,
         verify_pdf_reference_figures,
     )
-    from infrastructure.reporting.native_pdf_citation_runtime import file_observation
+    from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime, file_observation
 
     deadline = time.monotonic() + 60
     original = inputs(b"![First](figures/a.png)\n\n![Second](../figures/a.png)\n")
@@ -131,20 +132,30 @@ def test_whole_reference_freezes_each_direct_operand_and_requires_actual_depende
     assert len(rows) == len({row["identity"] for row in rows}) == 2
     staged = directory / "figures/a.png"
     assert staged.read_bytes() == asset.read_bytes()
-    before = [file_observation(staged)]
+    runtime = CitationRuntime(tmp_path, directory / "uninstrumented", env={}, deadline=deadline, run_id="source")
+    guard = SnapshotReader(tmp_path)
+    with pytest.raises(ValueError, match="ordered projected figure"):
+        stage_pdf_reference_figures(
+            runtime, original, tex.replace("a.png", "b.png", 1).encode(), rows, guard, cover=None
+        )
+    source = tex + "\n% ../figures/a.png"
+    local = stage_pdf_reference_figures(runtime, original, source.encode(), rows, guard, cover=None)
+    assert local == source.replace("../figures/a.png", "figure-000000.png", 2).encode()
+    assert len(runtime.inputs) == 1 and guard.unchanged()
+    before = [file_observation(runtime.directory / "figure-000000.png")]
 
     def verify(observed: list[dict[str, Any]], after: list[dict[str, Any]]) -> None:
         verify_pdf_reference_figures(
             rows,
             {"before": observed, "after": after},
-            directory,
-            directory.relative_to(tmp_path),
+            runtime.directory,
+            runtime.directory.relative_to(tmp_path),
             SnapshotReader(tmp_path),
             deadline=deadline,
         )
 
     verify(before, before)
-    for wrong in ([], [file_observation(asset)], [*before, file_observation(asset)]):
+    for wrong in ([], [file_observation(staged)], [file_observation(asset)], [*before, file_observation(asset)]):
         with pytest.raises(ValueError):
             verify(wrong, wrong)
     with pytest.raises(ValueError):
@@ -158,10 +169,11 @@ def test_whole_reference_freezes_each_direct_operand_and_requires_actual_depende
 
 def _check_configured_cover(root: Path, original: PDFSourceInputs, ast: bytes, tex: str, deadline: float) -> None:
     from infrastructure.reporting.native_format_pdf_projection import project_pdf_preamble
-    from infrastructure.reporting.native_pdf_citation_runtime import file_observation
+    from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime, file_observation
     from infrastructure.reporting.native_pdf_reference_cover import select_pdf_cover
     from infrastructure.reporting.native_pdf_reference_figures import (
         freeze_pdf_reference_figures,
+        stage_pdf_reference_figures,
         verify_pdf_reference_figures,
     )
 
@@ -212,23 +224,48 @@ def _check_configured_cover(root: Path, original: PDFSourceInputs, ast: bytes, t
     staged.write_bytes(cover_source.read_bytes())
     rows = freeze(projected)
     assert len(rows) == 2 and all(root / item["path"] == image for item in rows)
-    held = [file_observation(attempt / "figures/a.png"), file_observation(staged)]
+    runtime = CitationRuntime(root, attempt / "instrumented", env={}, deadline=deadline, run_id="title")
+    guard = SnapshotReader(root)
+    with pytest.raises(ValueError, match="projected cover"):
+        changed_tex = projected.replace(operand, "../figures/a.png").encode()
+        stage_pdf_reference_figures(runtime, manuscript, changed_tex, rows, guard, cover=cover)
+    local = stage_pdf_reference_figures(runtime, manuscript, projected.encode(), rows, guard, cover=cover)
+    assert (
+        local
+        == projected.replace(operand, r"\detokenize{cover.png}")
+        .replace("../figures/a.png", "figure-000000.png")
+        .encode()
+    )
+    assert len(runtime.inputs) == 2 and guard.unchanged()
+    compiled = runtime.directory / "cover.png"
+    private_image = runtime.directory / "figure-000000.png"
+    assert compiled.read_bytes() == staged.read_bytes() and private_image.read_bytes() == image.read_bytes()
+    held = [file_observation(compiled), file_observation(private_image)]
 
-    def verify(files: list[dict[str, Any]]) -> None:
+    def verify(files: list[dict[str, Any]], retained: Path = root) -> None:
         verify_pdf_reference_figures(
             rows,
             {"before": files, "after": files},
-            attempt,
-            attempt.relative_to(root),
-            SnapshotReader(root),
+            runtime.directory,
+            runtime.directory.relative_to(root),
+            SnapshotReader(retained),
             deadline=deadline,
             cover=cover,
         )
 
     verify(held)
-    for wrong_files in (held[:1], held[1:], [held[0], file_observation(cover_source)]):
+    for wrong_files in (held[:1], held[1:], [file_observation(cover_source), held[1]]):
         with pytest.raises(ValueError):
             verify(wrong_files)
+    # An authenticated original's absolute path is a label during relocated replay.
+    portable = root / "relocated"
+    shutil.copytree(attempt, portable / attempt.relative_to(root))
+    compiled.write_bytes(image.read_bytes())
+    assert not guard.unchanged()
+    with pytest.raises(ValueError, match="retained private image"):
+        verify(held)
+    verify(held, portable)
+    compiled.write_bytes(staged.read_bytes())
     staged.write_bytes(image.read_bytes())
     with pytest.raises(ValueError, match="retained private image"):
         verify(held)
