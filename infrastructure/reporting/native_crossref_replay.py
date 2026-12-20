@@ -659,20 +659,57 @@ class CrossrefFilterReaderOperation:
         ):
             raise ValueError("crossref actual original tool/input/output cohort differs")
 
-        # The Current renderer owns the parent clock. Check each command against the filter PID.
-        def child_tool(index: int, purpose: str, arguments: list[str]) -> dict[str, Any]:
+        qualifications = payload["loader_qualifications"]
+        if stage is not None and reader.native_operation is None:
+            from infrastructure.reporting.native_stage_loader_replay import require_current_stage_reader
+            import platform
+
+            require_current_stage_reader(reader, stage)
+            host = {"system": platform.system(), "machine": platform.machine()}
+            if authority["renderer_stage_specification"]["parent_platform"] != host["system"]:
+                raise ValueError("Crossref actual Current host differs from its genuine fixed Stage parent")
+        else:
+            original = require_native_operation(reader).originals[self.scope]
+            host = reader.read(original.process_relative).json_object()["host_before"]
+        linux = host["system"] == "Linux"
+        if linux:
+            if not isinstance(qualifications, list) or len(qualifications) != 2 or payload["blockers"]:
+                raise ValueError("Source Linux Crossref lacks its two real loader/archive obligations")
+        elif (
+            qualifications is not None or spec["provider_archive"] is not None or payload["blockers"] != list(BLOCKERS)
+        ):
+            raise ValueError("unsupported consuming host cannot claim Linux loader/archive qualification")
+
+        def child_tool(slot: int, purpose: str, arguments: list[str]) -> dict[str, Any]:
+            index = 3 + slot * 2 if linux else slot
             binding, data = _tool_data(
                 payload["tool_artifacts"][index], reader, self.run_id, "pandoc-crossref", purpose, arguments, 0
             )
             event = self._child_event(
                 authority, binding, reader, run_id=self.run_id, required_sdk_modules=_TOOL_MODULES
             )
-            _validate_original_event(event, data, reader)
+            if not linux:
+                _validate_original_event(event, data, reader)
+                return data
+            # The pair authenticates both original events and reconstructs the
+            # observed loader once under this same child PID, clock and reader.
+            qualification = qualifications[slot]
+            if stage is not None:
+                from infrastructure.reporting.native_stage_loader_replay import _stage_loader_pair
+
+                pair, _ = _stage_loader_pair(qualification, reader, stage_owner=stage, child_authority=authority)
+            else:
+                from infrastructure.reporting.native_loader_qualification import _original_loader_pair
+
+                pair, _ = _original_loader_pair(qualification, reader, run_id=self.run_id, child_authority=authority)
+            if pair["observed_tool"] != binding:
+                raise ValueError("Crossref loader pair differs from the actually consumed binary invocation")
+            if pair["baseline_tool"] != payload["tool_artifacts"][index - 1]:
+                raise ValueError("Crossref loader pair differs from its exact actual baseline invocation")
             return data
 
-        qualified = payload["loader_qualifications"] is not None
-        version = child_tool(3 if qualified else 0, "crossref-filter-version", ["--version"])
-        process = child_tool(5 if qualified else 1, "crossref-filter-json", [spec["output_format"]])
+        version = child_tool(0, "crossref-filter-version", ["--version"])
+        process = child_tool(1, "crossref-filter-json", [spec["output_format"]])
         if any(
             row["executable"] != spec["crossref"]["path"] or row["executable_sha256"] != spec["crossref"]["sha256"]
             for row in (version, process)
@@ -699,37 +736,7 @@ class CrossrefFilterReaderOperation:
             or payload["version"] != version["stdout"]
         ):
             raise ValueError("crossref original complete JSON API/version interpretation differs")
-        qualifications = payload["loader_qualifications"]
-        if stage is not None and reader.native_operation is None:
-            from infrastructure.reporting.native_stage_loader_replay import require_current_stage_reader
-            import platform
-
-            require_current_stage_reader(reader, stage)
-            host = {"system": platform.system(), "machine": platform.machine()}
-            if authority["renderer_stage_specification"]["parent_platform"] != host["system"]:
-                raise ValueError("Crossref actual Current host differs from its genuine fixed Stage parent")
-        else:
-            original = require_native_operation(reader).originals[self.scope]
-            host = reader.read(original.process_relative).json_object()["host_before"]
-        if host["system"] == "Linux":
-            from infrastructure.reporting.native_loader_qualification import _original_loader_pair
-            from infrastructure.reporting.native_crossref_archive import _original_crossref_archive
-
-            if not isinstance(qualifications, list) or len(qualifications) != 2 or payload["blockers"]:
-                raise ValueError("Source Linux Crossref lacks its two real loader/archive obligations")
-            for index, qualification in enumerate(qualifications):
-                if stage is not None:
-                    from infrastructure.reporting.native_stage_loader_replay import _stage_loader_pair
-
-                    pair, _ = _stage_loader_pair(qualification, reader, stage_owner=stage, child_authority=authority)
-                else:
-                    pair, _ = _original_loader_pair(
-                        qualification, reader, run_id=self.run_id, child_authority=authority
-                    )
-                if pair["observed_tool"] != payload["tool_artifacts"][3 + index * 2]:
-                    raise ValueError("Crossref loader pair differs from the actually consumed binary invocation")
-                if pair["baseline_tool"] != payload["tool_artifacts"][2 + index * 2]:
-                    raise ValueError("Crossref loader pair differs from its exact actual baseline invocation")
+        if linux:
             if stage is not None:
                 from infrastructure.reporting.native_stage_crossref_archive_replay import (
                     _stage_crossref_archive,
@@ -739,6 +746,8 @@ class CrossrefFilterReaderOperation:
                     self, spec["provider_archive"], payload["tool_artifacts"][5], reader, child=authority
                 )
             else:
+                from infrastructure.reporting.native_crossref_archive import _original_crossref_archive
+
                 _original_crossref_archive(
                     self.source,
                     spec["provider_archive"],
@@ -750,8 +759,4 @@ class CrossrefFilterReaderOperation:
                     deadline=self.deadline,
                     child=authority,
                 )
-        elif (
-            qualifications is not None or spec["provider_archive"] is not None or payload["blockers"] != list(BLOCKERS)
-        ):
-            raise ValueError("unsupported consuming host cannot claim Linux loader/archive qualification")
         return payload

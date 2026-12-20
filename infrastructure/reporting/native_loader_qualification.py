@@ -290,7 +290,7 @@ def _pair_tools(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Check both events and the loader against the same held parent or filter child."""
     from infrastructure.reporting.native_crossref_replay import CrossrefFilterReaderOperation
-    from infrastructure.reporting.native_loader_replay import MODULES, _bound, _original_loader_data
+    from infrastructure.reporting.native_loader_replay import MODULES, _bound, _verify_original_loader_source
     from infrastructure.reporting.native_tool_replay import (
         _authenticate_execution_artifacts,
         _validate_original_event,
@@ -319,8 +319,13 @@ def _pair_tools(
         )
     else:
         baseline_event, observed_event = (tool_event(link) for link in links)
+    lifecycle = None
     for key, tool, event in (("baseline_tool", baseline, baseline_event), ("observed_tool", observed, observed_event)):
-        _validate_original_event(event, tool, reader)
+        record = _validate_original_event(event, tool, reader)
+        if key == "observed_tool":
+            lifecycle = record
+        elif record is not None:
+            raise ValueError("loader baseline unexpectedly used an instrumented process")
         if reader.native_control_operation is not control:
             raise ValueError("loader pair changed its original control owner")
         if (
@@ -328,12 +333,16 @@ def _pair_tools(
             or tool["purpose"] != ("baseline-" if key == "baseline_tool" else "") + raw["purpose"]
         ):
             raise ValueError("loader pair substituted an actual original Source-selected tool role")
+    if lifecycle is None:
+        raise ValueError("loader pair lacks actual observed callbacks")
+    if lifecycle["run_id"] != run_id or lifecycle["purpose"] != observed["purpose"]:
+        raise ValueError("loader callbacks belong to another original run or tool role")
     if operation is not None:
-        lifecycle = _original_loader_data(observed_event, reader, operation, run_id=run_id)
+        _verify_original_loader_source(observed_event, lifecycle, reader, operation, run_id=run_id)
     elif stage_owner is not None:
-        from infrastructure.reporting.native_stage_loader_replay import _current_loader_data
+        from infrastructure.reporting.native_stage_loader_replay import _verify_current_loader_source
 
-        lifecycle = _current_loader_data(observed_event, reader, stage_owner)
+        _verify_current_loader_source(observed_event, lifecycle, reader, stage_owner)
     else:
         raise ValueError("loader pair lacks an authenticated Original or live Current Stage")
     if stage_owner is not None or child_authority is not None:

@@ -79,21 +79,14 @@ def require_current_stage_reader(
     return owner
 
 
-def _current_loader_data(
-    authority: dict[str, Any], reader: SnapshotReader, stage_owner: NativeStageChildReaderOperation
-) -> dict[str, Any]:
+def _verify_current_loader_source(
+    authority: dict[str, Any], raw: dict[str, Any], reader: SnapshotReader, stage_owner: NativeStageChildReaderOperation
+) -> None:
+    """Compare the reconstructed lifecycle with the live Current Stage and its selected Source."""
     from infrastructure.reporting.native_loader_build import SOURCE
-    from infrastructure.reporting.native_loader_replay import _bound, validate_native_loader_data
+    from infrastructure.reporting.native_loader_replay import _bound
 
     owner = require_current_stage_reader(reader, stage_owner)
-    tool = authority["event"].json_object()
-    native = _bound(tool["native_process_artifact"], reader).json_object()
-    raw = validate_native_loader_data(
-        native,
-        reader,
-        original_deadline=authority["original"].original_deadline,
-        original_completion=authority["original"].observed_completion,
-    )
     compiler = _bound(raw["compiler"], reader).json_object()
     spec = authority.get("renderer_stage_specification", authority["specification"])
     # The Current owner is still live on this host. The fixed stage's actual
@@ -112,7 +105,6 @@ def _current_loader_data(
     if host != {"system": platform.system(), "machine": platform.machine()}:
         raise ValueError("Current loader actual host changed during complete readback")
     require_current_stage_reader(reader, stage_owner)
-    return raw
 
 
 def replay_stage_loader_qualification(
