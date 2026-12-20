@@ -108,10 +108,28 @@ class _VerifyObservation:
             source_module.NativeSourceContext._verify_current_source.__code__: "current",
         }
 
+        self.observed_code_ids = {
+            id(code)
+            for code in (
+                *self.direct_guard_codes,
+                self.guard_code,
+                installed_module._file.__code__,
+                installed_module._installed.__code__,
+                wheel_module.inspect_pdfium_locked_wheel.__code__,
+                type(provider.source.current_source_reader).read.__code__,
+            )
+        }
+
     def __call__(self, frame: FrameType, event: str, argument: Any) -> None:
+        # Walking every parent frame during the full Source census is expensive.
+        # Keep the call and mutation triggers below tied to their actual callers.
+        if event != "call" and (event != "return" or argument is None):
+            return
+        code = frame.f_code
+        if id(code) not in self.observed_code_ids:
+            return
         parent = frame.f_back
         parent_code = None if parent is None else parent.f_code
-        code = frame.f_code
         label = None
         if event == "call":
             if code is self.guard_code:
