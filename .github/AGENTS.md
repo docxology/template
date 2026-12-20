@@ -201,12 +201,14 @@ and uploads only a passed complete exact-source bundle. Ordinary CI artifacts
 cannot authorize publication. Release metadata and notes must be frozen before
 that acceptance run; preparing those files does not establish publication.
 
-The workflow refuses existing releases, including drafts, and uses
-`gh release create --verify-tag` with authored `docs/releases/<tag>.md` notes,
-not automatic notes or asset replacement. It adds accepted-commit,
-hosted-run, artifact, and receipt-hash bindings, publishes the admitted wheel,
-source distribution, overview PNG, and byte manifest, then verifies downloaded
-asset hashes. Publication and downloaded-byte verification have separate outcomes.
+The workflow binds the accepted source to the remote annotated tag and
+refuses existing releases before preparing assets and again before draft
+creation. It retains an attempt-bound artifact with the four admitted files,
+authored notes and exact source and handoff digests. It uploads by the new
+draft's numeric ID, verifies the four retrieved draft assets by asset ID
+and verifies the public downloads without credentials. The run summary
+records publication, recovery artifact ID and digest, and public verification.
+See the [release procedure](../docs/maintenance/release-boundary.md).
 
 ### Dependabot Automerge Workflow (`workflows/dependabot-automerge.yml`)
 
