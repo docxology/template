@@ -29,7 +29,7 @@ export async function loadSourceDefaultFonts(profile) {
 }
 // END_SOURCE_BROWSER_CONSTRUCTOR
 
-export function sourceDefaultBrowser(browser, profile, observations) {
+export function sourceDefaultBrowser(browser, profile, observations, observePaint) {
   return new Proxy(browser, {
     get(target, key) {
       if (key !== "newPage") {
@@ -55,6 +55,7 @@ export function sourceDefaultBrowser(browser, profile, observations) {
               if (!buffers || buffers.status !== "loaded-before-layout") throw Error("Source font layout race");
               observation = {buffers, platform_fonts: [], used_default_faces: []};
               observations.push(observation);
+              if (observePaint) await observePaint("before");
               return result;
             };
             if (property === "close") return async (...args) => {
@@ -84,6 +85,7 @@ export function sourceDefaultBrowser(browser, profile, observations) {
                       .filter(face => face.isCustomFont && profile.faces.some(original => original.postscript_name === face.postScriptName))
                       .map(face => face.postScriptName))].sort();
                   } finally { await client.detach(); }
+                  if (observePaint) await observePaint("after");
                 }
               } finally { await owner.close(...args); }
             };

@@ -27,8 +27,13 @@ from PIL import Image
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.reporting.native_format_browser_driver import DevTools, _browser_endpoint
-from infrastructure.reporting.native_format_browser_runtime import observe_runtime, validate_runtime
+from infrastructure.reporting.native_format_browser_runtime import (
+    observe_paint_images,
+    observe_runtime,
+    validate_runtime,
+)
 from infrastructure.reporting.native_format_pdf_source_decode_bounds import SourceImageDecodeBudget
+from infrastructure.reporting.native_mermaid_paint_runtime import checked_mermaid_images
 from infrastructure.reporting.native_mermaid_runtime_custody import (
     observe_platform_font_files,
     validate_platform_font_files,
@@ -227,6 +232,31 @@ def _platform_fonts(client: DevTools, session: str) -> tuple[list[dict[str, Any]
     return owners, usage
 
 
+def _capture_with_images(
+    client: DevTools,
+    session: str,
+    clip: dict[str, Any],
+    browser_pid: int,
+    runtime: dict[str, Any],
+    deadline: float,
+) -> tuple[bytes, dict[str, Any]]:
+    """Observe the same owned browser and renderers immediately around the screenshot."""
+
+    def mapped_images() -> dict[str, Any]:
+        processes = client.call("SystemInfo.getProcessInfo")["processInfo"]
+        return observe_paint_images(browser_pid, processes, runtime, deadline)
+
+    images = {"before": mapped_images()}
+    capture = client.call(
+        "Page.captureScreenshot",
+        {"format": "png", "captureBeyondViewport": True, "clip": clip},
+        session=session,
+    )
+    images["after"] = mapped_images()
+    checked_mermaid_images(images, runtime)
+    return base64.b64decode(capture["data"], validate=True), images
+
+
 def observe_original_svg_paint(
     chrome: Path,
     svg: bytes,
@@ -357,12 +387,7 @@ def observe_original_svg_paint(
             owners, usage = _platform_fonts(client, session)
             fonts = observe_platform_font_files(usage, font_files, deadline=deadline)
             decoded_pixel_budget.admit_header(clip["width"], clip["height"])
-            capture = client.call(
-                "Page.captureScreenshot",
-                {"format": "png", "captureBeyondViewport": True, "clip": clip},
-                session=session,
-            )
-            pixels = base64.b64decode(capture["data"], validate=True)
+            pixels, images = _capture_with_images(client, session, clip, browser.pid, runtime_before, deadline)
             paint = png_pixels(pixels, decoded_pixel_budget=decoded_pixel_budget)
             if (paint["width"], paint["height"]) != (clip["width"], clip["height"]):
                 raise ValueError("actual SVG native pixels do not cover the complete exact original clip")
@@ -397,6 +422,7 @@ def observe_original_svg_paint(
                 "paint": paint,
                 "browser_command": command,
                 "browser_version": version,
+                "browser_images": images,
                 "browser_original_exit": exit_code,
                 "browser_pid": browser.pid,
                 "stdout_sha256": hashlib.sha256((directory / "chrome.stdout").read_bytes()).hexdigest(),
@@ -464,6 +490,8 @@ def validate_original_svg_paint(
         ),
     )
     validate_platform_font_files(raw["fonts"])
+    if "browser_images" in raw:
+        checked_mermaid_images(raw["browser_images"], before)
     if (
         type(raw["browser_original_exit"]) is not int
         or raw["browser_original_exit"] != 0

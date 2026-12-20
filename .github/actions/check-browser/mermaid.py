@@ -1,11 +1,23 @@
 """Renderer diagnostics only. No admission or promotion of native evidence."""
 
+import copy
 import hashlib
 import json
 import os
 import shutil
 import time
 from pathlib import Path
+
+import pytest
+
+from infrastructure.reporting.native_format_browser_runtime import observe_runtime
+from infrastructure.reporting.native_mermaid_paint_runtime import (
+    APPLICATION_FLAG,
+    checked_mermaid_images,
+    checked_node_images,
+)
+from infrastructure.reporting.native_mermaid_source_reference import _source11_live_node_reports
+from infrastructure.reporting.native_mermaid_svg_paint import observe_original_svg_paint, validate_original_svg_paint
 from infrastructure.rendering import _mermaid_v122 as sdk
 from infrastructure.rendering._pdf_mermaid import _MERMAID_BLOCK_RE, _normalise_mermaid_source
 from infrastructure.rendering._mermaid_source_font_default import (
@@ -19,6 +31,57 @@ from infrastructure.reporting.native_mermaid_production_roles import _declared_d
 from infrastructure.reporting.native_format_pdf_source_decode_bounds import SourceImageDecodeBudget
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 from infrastructure.core.subprocess_policy import SubprocessPolicy, run_with_policy
+
+
+def _check_source_images(tool, chrome):
+    reports = _source11_live_node_reports(tool, version="12.2.0")
+    observed = checked_node_images(reports, chrome)
+    assert "image_digest" in observed, observed
+    print("Mermaid browser", observed, flush=True)
+    changed = copy.deepcopy(reports)
+    changed[1]["browser_images"]["after"]["modules"][chrome["executable"]]["sha256"] = "0" * 64
+    assert "unavailable" in checked_node_images(changed, chrome)
+    missing = copy.deepcopy(reports)
+    for phase in ("before", "after"):
+        del missing[1]["browser_images"][phase]["roles"]["renderer"]
+    with pytest.raises(ValueError, match="paint runtime"):
+        checked_node_images(missing, chrome)
+    unsupported = copy.deepcopy(reports)
+    for report in unsupported:
+        body = next(body for body in report["loaded_library_bodies"] if body["status"] == "observed-regular-body")
+        body.update(status="unsupported-loaded-provider")
+    assert "unavailable" in checked_node_images(unsupported, chrome)
+    changed = copy.deepcopy(reports)
+    changed[1]["kernel_mapping"]["inode"] = "1"
+    assert "unavailable" in checked_node_images(changed, chrome)
+
+
+def test_live_independent_svg_paint_libraries(tmp_path: Path) -> None:
+    svg = (
+        b'<svg xmlns="http://www.w3.org/2000/svg" width="240" height="60">'
+        b'<text x="20" y="38" font-family="DejaVu Sans">Source glyphs</text></svg>'
+    )
+    directory = tmp_path / "paint"
+    # Reserve the screenshot, its decoded PNG and the separate reader decode.
+    budget = SourceImageDecodeBudget(3)
+    observed = observe_original_svg_paint(
+        Path(os.environ["CHROME_EXECUTABLE_PATH"]),
+        svg,
+        directory,
+        font_files=(Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),),
+        decoded_pixel_budget=budget,
+        deadline=time.monotonic() + 60,
+    )
+    chrome = observed["runtime_before"]
+    validate_original_svg_paint(
+        observed, svg, (directory / "paint.png").read_bytes(), {"chrome": chrome}, decoded_pixel_budget=budget
+    )
+    assert budget.admitted_occurrences == 3
+    images = observed["browser_images"]
+    checked = checked_mermaid_images(images, chrome)
+    assert "image_digest" in checked, checked
+    with pytest.raises(ValueError, match="both observations"):
+        checked_mermaid_images({"before": images["before"]}, chrome)
 
 
 def test_live_mermaid_roles_and_altered_outputs(tmp_path: Path) -> None:
@@ -42,10 +105,12 @@ def test_live_mermaid_roles_and_altered_outputs(tmp_path: Path) -> None:
     def bind(file):
         return {"path": file.relative_to(root).as_posix(), "sha256": hashlib.sha256(file.read_bytes()).hexdigest()}
 
-    for role in ("standalone", "pdf", "web", "portable"):
+    chrome = observe_runtime(Path(browser), deadline=time.monotonic() + 30)
+    for role in ("standalone", "pdf", "web", "portable", "source-svg", "source-png"):
         work = root / "output/readiness/testing" / role
         work.mkdir(parents=True)
-        output = work / (name if role == "standalone" else stem + ".png")
+        kind = "svg" if role == "source-svg" else "png"
+        output = work / (name if role == "standalone" else stem + "." + kind)
         source = output.with_suffix(".mmd")
         config = output.with_suffix(".puppeteer.json")
         request = output.with_suffix(".mermaid-v122-request.json")
@@ -68,12 +133,15 @@ def test_live_mermaid_roles_and_altered_outputs(tmp_path: Path) -> None:
             )
         )
         adapter.write_bytes(sdk.adapter_bytes())
-        request.write_bytes(sdk.request_bytes(package, source, output, "png", config))
+        request.write_bytes(sdk.request_bytes(package, source, output, kind, config))
         (work / SCRIPT_NAME).write_bytes(default_font_script_bytes())
         (work / PROFILE_NAME).write_bytes(default_font_profile_bytes())
         operands = [source, config, request, adapter, work / SCRIPT_NAME, work / PROFILE_NAME]
         inputs = [dict(observation=dict(path=str(p)), artifact=bind(p)) for p in operands]
-        cmd = [node, str(adapter), str(request), sdk.PRODUCTION_PNG + "=" + role]
+        argument = (
+            APPLICATION_FLAG + chrome["digest"] if role.startswith("source-") else sdk.PRODUCTION_PNG + "=" + role
+        )
+        cmd = [node, str(adapter), str(request), argument]
         before = time.monotonic()
         result = run_with_policy(
             cmd,
@@ -89,6 +157,10 @@ def test_live_mermaid_roles_and_altered_outputs(tmp_path: Path) -> None:
         if result.returncode or result.timed_out or result.custody_refused:
             raise RuntimeError(result.stderr[-740:] or result.command_error or "adapter failed")
         assert all(b["artifact"] == bind(p) for b, p in zip(inputs, operands, strict=True))
+        if role.startswith("source-"):
+            assert result.original_returncode == 0 and output.stat().st_size > 0
+            _check_source_images(dict(command=cmd, pid=result.pid, owner_pid=os.getpid(), stdout=result.stdout), chrome)
+            continue
         tool = work / "child-output-observation.json"
         tool.write_text(
             json.dumps(
@@ -126,3 +198,4 @@ def test_live_mermaid_roles_and_altered_outputs(tmp_path: Path) -> None:
         else:
             raise AssertionError("Modified file admitted")
     assert budget.admitted_occurrences == 4
+    assert observe_runtime(Path(browser), deadline=time.monotonic() + 30) == chrome

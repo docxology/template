@@ -7,7 +7,6 @@ no transported JSON or synthetic per-image PID constructs a browser owner.
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import json
 import shutil
@@ -38,6 +37,7 @@ from infrastructure.reporting.native_mermaid_svg_paint import (
     PAINT_BROWSER_FLAGS,
     REMAINING_ADMISSION,
     SCHEMA as PAINT_SCHEMA,
+    _capture_with_images,
     _evaluate,
     _platform_fonts,
     png_pixels,
@@ -303,12 +303,9 @@ def observe_original_svg_batch_paint(
                         for owner in owners
                     ]
                     decoded_pixel_budget.admit_header(clip["width"], clip["height"])
-                    capture = client.call(
-                        "Page.captureScreenshot",
-                        {"format": "png", "captureBeyondViewport": True, "clip": clip},
-                        session=session,
-                    )
-                    pixels = base64.b64decode(capture["data"], validate=True)
+                    live.verify_live()
+                    pixels, images = _capture_with_images(client, session, clip, live.pid, before, deadline)
+                    live.verify_live()
                     observed_pixels = png_pixels(pixels, decoded_pixel_budget=decoded_pixel_budget)
                     if (observed_pixels["width"], observed_pixels["height"]) != (
                         clip["width"],
@@ -339,6 +336,7 @@ def observe_original_svg_batch_paint(
                             "paint": observed_pixels,
                             "paint_path": pixel_path,
                             "browser_version": version,
+                            "browser_images": images,
                             "font_body_glyphs": glyph_bodies,
                             "source_glyph_layout": source_layout,
                             "font_shaped_bodies": shaped_bodies,

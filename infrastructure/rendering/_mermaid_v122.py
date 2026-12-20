@@ -11,7 +11,7 @@ from infrastructure.rendering._mermaid_source_font_default import PROFILE_NAME, 
 
 SCHEMA = "template-mermaid-v122-source-pinned-default-theme-viewport-licensed-font-request-v1"
 POLICY = "template-mermaid-v122-source-pinned-official-render-default-theme-liberation-sans-before-layout-1400x900-v1"
-ADAPTER_SHA256 = "617f8f32d00676385487b458a5b1407d42bf1501cf197a98df86fd1eb5565dc4"
+ADAPTER_SHA256 = "140f1639e0ae25a5fc12699ef8e7a1e89b445e4c4af6cf9533453c57414baa64"
 PRODUCTION_PNG = "--native-production-png"
 
 
