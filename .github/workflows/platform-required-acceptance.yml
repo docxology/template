@@ -196,7 +196,7 @@ jobs:
         uses: ./.github/actions/setup-native-loader-fixture
       - uses: ./.github/actions/setup-acceptance-model
         if: inputs.diagnostic != 'root-regressions'
-      - name: Populate the locked Root collection fixture cache
+      - name: Populate the locked Root fixture cache
         if: inputs.diagnostic != 'root-regressions'
         timeout-minutes: 10
         shell: bash
@@ -208,8 +208,10 @@ jobs:
           unset UV_FROZEN UV_OFFLINE UV_NO_SYNC VIRTUAL_ENV
           UV_CACHE_DIR=$(uv cache dir)
           export UV_CACHE_DIR
+          # A restored .venv can hide missing wheels. Warm the default project
+          # and build dependencies once for the relocated, dev-only and base installs.
           UV_PROJECT_ENVIRONMENT="$fixture/prepare" uv sync --project "$PWD" --locked --no-python-downloads \
-            --only-group dev --no-install-project --no-install-package desloppify --python "$interpreter"
+            --group dev --group installed-build --no-editable --python "$interpreter"
           echo "UV_CACHE_DIR=$UV_CACHE_DIR" >> "$GITHUB_ENV"
       - name: Prepare the pinned Lean toolchain for the Root build contract
         if: inputs.diagnostic != 'root-regressions'
@@ -257,7 +259,7 @@ jobs:
             test "$(elan which lake)" = "$compiler/bin/lake"
           )
           SELECT_LEAN_DEFAULT
-      - name: Verify the locked Root collection fixture offline
+      - name: Verify locked Root collection and base installs offline
         if: inputs.diagnostic != 'root-regressions'
         timeout-minutes: 10
         shell: bash
@@ -272,10 +274,15 @@ jobs:
           set -euo pipefail
           fixture=$(mktemp -d "$RUNNER_TEMP/template-root-collection-cache.XXXXXX")
           trap 'rm -r -- "$fixture"' EXIT
-          unset UV_FROZEN VIRTUAL_ENV
+          unset UV_FROZEN UV_NO_SYNC UV_PROJECT_ENVIRONMENT VIRTUAL_ENV
           .venv/bin/python -m venv --without-pip --symlinks "$fixture/verify"
           UV_PROJECT_ENVIRONMENT="$fixture/verify" uv sync --project "$PWD" --locked --offline --no-python-downloads \
             --only-group dev --no-install-project --no-install-package desloppify --python "$fixture/verify/bin/python"
+          # Replay the slide capability test's isolated base install in the
+          # execution account before starting any long-running Root chunks.
+          uv run --project "$PWD" --isolated --locked --offline --no-default-groups --no-editable \
+            --no-python-downloads --python "$PWD/.venv/bin/python" \
+            python -I -c 'from infrastructure.rendering.slides_renderer import SlidesRenderer'
           VERIFY_ROOT_CACHE
       - name: Repeat isolated Root regressions
         if: inputs.diagnostic == 'root-regressions'
