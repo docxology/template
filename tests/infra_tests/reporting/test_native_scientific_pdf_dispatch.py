@@ -6,10 +6,12 @@ import os
 import shutil
 import subprocess
 import time
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
+from PIL import Image
 
 from infrastructure.reporting.native_format_pdf_semantic_plan import (
     compile_pdf_semantic_plan,
@@ -78,13 +80,14 @@ def test_actual_scientific_source_asset_and_native_witness_stay_scoped(
 
 def test_whole_reference_freezes_each_direct_operand_and_requires_actual_dependencies(tmp_path: Path) -> None:
     from infrastructure.reporting.native_pdf_reference_figures import (
+        project_pdf_figure_paths,
         freeze_pdf_reference_figures,
         verify_pdf_reference_figures,
     )
     from infrastructure.reporting.native_pdf_citation_runtime import file_observation
 
     deadline = time.monotonic() + 60
-    original = inputs(b"![First](../figures/a.png)\n\n![Second](../figures/a.png)\n")
+    original = inputs(b"![First](figures/a.png)\n\n![Second](../figures/a.png)\n")
     ast = parsed(original.content)
     asset = tmp_path / "projects" / SCOPE / "output/figures/a.png"
     asset.parent.mkdir(parents=True)
@@ -95,10 +98,31 @@ def test_whole_reference_freezes_each_direct_operand_and_requires_actual_depende
         ["pandoc", "-f", "json", "-t", "latex"], input=ast, capture_output=True, check=True, timeout=15
     ).stdout.decode()
 
+    project = tmp_path / "projects" / SCOPE
+    manuscript = project / "manuscript"
+    shadow = manuscript / "figures/a.png"
+    shadow.parent.mkdir(parents=True)
+    Image.new("RGB", (19, 11), "purple").save(shadow)
+    assert shadow.read_bytes() != asset.read_bytes()
+
     def freeze(value: str) -> list[dict[str, str]]:
         return freeze_pdf_reference_figures(tmp_path, directory, SCOPE, original, ast, value, deadline=deadline)
 
+    assert tex.count("../figures/a.png") == 1
+    with pytest.raises(ProjectionSourceUnsupported):
+        freeze(tex)
+    for prefix in ("./figures/", "../output/figures/", "other/", "figures/nested/", "figures/../"):
+        with pytest.raises(ProjectionSourceUnsupported):
+            project_pdf_figure_paths(
+                tex.replace("figures/", prefix, 1), manuscript, project / "output/pdf", deadline=deadline
+            )
+    tex = project_pdf_figure_paths(tex, manuscript, project / "output/pdf", deadline=deadline)
     assert tex.count("../figures/a.png") == 2
+    bad_inputs = inputs(original.content.replace(b"(figures/", b"(other/"))
+    with pytest.raises(ProjectionSourceUnsupported):
+        freeze_pdf_reference_figures(
+            tmp_path, directory, SCOPE, bad_inputs, parsed(bad_inputs.content), tex, deadline=deadline
+        )
     for bad in (tex + tex, tex.replace("a.png", "b.png", 1), tex.replace("../figures/", "/", 1)):
         with pytest.raises(ProjectionSourceUnsupported):
             freeze(bad)
@@ -128,6 +152,95 @@ def test_whole_reference_freezes_each_direct_operand_and_requires_actual_depende
     staged.write_bytes(b"changed")
     with pytest.raises(ValueError):
         verify(before, before)
+
+    _check_configured_cover(tmp_path, original, ast, tex, deadline)
+
+
+def _check_configured_cover(root: Path, original: PDFSourceInputs, ast: bytes, tex: str, deadline: float) -> None:
+    from infrastructure.reporting.native_format_pdf_projection import project_pdf_preamble
+    from infrastructure.reporting.native_pdf_citation_runtime import file_observation
+    from infrastructure.reporting.native_pdf_reference_cover import select_pdf_cover
+    from infrastructure.reporting.native_pdf_reference_figures import (
+        freeze_pdf_reference_figures,
+        verify_pdf_reference_figures,
+    )
+
+    project = root / "projects" / SCOPE
+    source = project / "manuscript"
+    cover_source = source / "figures/a.png"
+    image = project / "output/figures/a.png"
+    config = source / "config.yaml"
+    config.write_text("paper:\n  title: Test\n  cover:\n    image: figures/a.png\n    alt: The cover\n")
+    manuscript = replace(original, config=(config.relative_to(root).as_posix(), config.read_bytes()))
+    for target in ("../figures/a.png", "/figures/a.png", "other/a.png", "figures/absent.png"):
+        changed = manuscript.config[1].replace(b"figures/a.png", target.encode())
+        config.write_bytes(changed)
+        with pytest.raises(ProjectionSourceUnsupported):
+            select_pdf_cover(SCOPE, replace(manuscript, config=(manuscript.config[0], changed)), SnapshotReader(root))
+
+    config.write_bytes(manuscript.config[1])
+    attempt = root / "output/readiness/title"
+    private = attempt / "projection/source"
+    private.mkdir(parents=True)
+    body = "\\documentclass{article}\n\\begin{document}\n" + tex + "\n\\end{document}\n"
+    (private / "config.yaml").write_bytes(b"{}")
+    with pytest.raises(ValueError, match="private title configuration"):
+        project_pdf_preamble(
+            body, private, manuscript, SnapshotReader(root), source_scope=SCOPE, link_color=None, deadline=deadline
+        )
+    shutil.copyfile(config, private / "config.yaml")
+    projected, cover, _ = project_pdf_preamble(
+        body, private, manuscript, SnapshotReader(root), source_scope=SCOPE, link_color=None, deadline=deadline
+    )
+    assert cover and root / cover["path"] == cover_source
+    operand = r"\detokenize{../projection/source/figures/a.png}"
+    assert projected.count(operand) == 1 and projected.count("../figures/a.png") == 2
+    staged = private / "figures/a.png"
+    assert staged.read_bytes() == cover_source.read_bytes() != image.read_bytes()
+
+    def freeze(value: str) -> list[dict[str, str]]:
+        return freeze_pdf_reference_figures(
+            root, attempt, SCOPE, manuscript, ast, value, deadline=deadline, cover=cover
+        )
+
+    for wrong in (tex, projected.replace(operand, "../figures/a.png"), projected.replace("The cover", "Another")):
+        with pytest.raises(ProjectionSourceUnsupported):
+            freeze(wrong)
+    staged.write_bytes(image.read_bytes())
+    with pytest.raises(ValueError, match="private cover"):
+        freeze(projected)
+    staged.write_bytes(cover_source.read_bytes())
+    rows = freeze(projected)
+    assert len(rows) == 2 and all(root / item["path"] == image for item in rows)
+    held = [file_observation(attempt / "figures/a.png"), file_observation(staged)]
+
+    def verify(files: list[dict[str, Any]]) -> None:
+        verify_pdf_reference_figures(
+            rows,
+            {"before": files, "after": files},
+            attempt,
+            attempt.relative_to(root),
+            SnapshotReader(root),
+            deadline=deadline,
+            cover=cover,
+        )
+
+    verify(held)
+    for wrong_files in (held[:1], held[1:], [held[0], file_observation(cover_source)]):
+        with pytest.raises(ValueError):
+            verify(wrong_files)
+    staged.write_bytes(image.read_bytes())
+    with pytest.raises(ValueError, match="retained private image"):
+        verify(held)
+
+    # With hydrated Markdown the renderer prefers output/figures to the source manuscript.
+    hydrated = project / "output/manuscript"
+    hydrated.mkdir(parents=True)
+    (hydrated / "source.md").write_bytes(original.content)
+    shutil.copyfile(config, hydrated / "config.yaml")
+    injected = replace(original, config=(original.config[0], config.read_bytes()))
+    selected = select_pdf_cover(SCOPE, injected, SnapshotReader(root))
+    assert selected and root / selected["path"] == image
 
 
 def test_source_repeated_images_keep_each_occurrence(tmp_path: Path) -> None:

@@ -117,6 +117,7 @@ def observe_pdf_whole_reference(
             "infrastructure.reporting.native_scientific_reference_replay",
             "infrastructure.reporting.native_scientific_reference_reproduction",
             freeze_pdf_reference_figures.__module__,
+            "infrastructure.reporting.native_pdf_reference_cover",
             "infrastructure.reporting.native_format_scientific_pdf_observer",
         )
     ):
@@ -169,15 +170,25 @@ def observe_pdf_whole_reference(
     # independently checks every image, raw occurrence and paint obligation.
     compile_gaps = projection["blockers"]
     figures: list[dict[str, str]] = []
+    cover = projection["cover_input"]
+    figure_guard = SnapshotReader(root)
     blockers = [*compile_gaps, *projection["custody_blockers"], *position_blockers]
     if source_scope is not None and compile_gaps == [FIGURE_INPUT_REQUIRED]:
         try:
             figures = freeze_pdf_reference_figures(
-                root, directory, source_scope, inputs, ast_bytes, original_tex.decode(), deadline=phase
+                root,
+                directory,
+                source_scope,
+                inputs,
+                ast_bytes,
+                original_tex.decode(),
+                deadline=phase,
+                cover=cover,
+                guard=figure_guard,
             )
         except ProjectionSourceUnsupported as error:
             blockers.append(str(error))
-        if figures:
+        else:
             compile_gaps = []
             blockers.remove(FIGURE_INPUT_REQUIRED)
     raw = _raw_obligations(ast_bytes)
@@ -260,7 +271,15 @@ def observe_pdf_whole_reference(
             runtime.freeze(Path(bibliography_path).name, content)
         pdf, custody = compile_reference(runtime, tex, source_ast=ast_bytes)
         reader = SnapshotReader(root)
-        verify_pdf_reference_figures(figures, custody, directory, directory.relative_to(root), reader, deadline=phase)
+        verify_pdf_reference_figures(
+            figures, custody, directory, directory.relative_to(root), reader, deadline=phase, cover=cover
+        )
+        if not figure_guard.unchanged():
+            raise ValueError("whole PDF original or staged images changed across compilation")
+        if figures or cover is not None:
+            staged = reader.read((runtime.directory / "oracle.tex").relative_to(root).as_posix())
+            if staged.content != tex:
+                raise ValueError("whole PDF compiled TeX changed its private image operands")
         pdf_snapshot = reader.read((runtime.directory / "oracle.pdf").relative_to(root).as_posix())
         if pdf_snapshot.content != pdf:
             raise ValueError("complete-source compiled PDF changed before bounded raster admission")
