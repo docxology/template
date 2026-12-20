@@ -340,34 +340,37 @@ def _publication(requirement: Requirement, details: dict[str, Any], reader: Snap
         raise ValueError("publication monorepo source commit differs from the validated canonical export origin")
 
 
-def validate_acceptance(requirement: Requirement, payload: dict[str, Any], reader: SnapshotReader) -> None:
-    """Validate positively reported execution, while leaving provenance with its producer."""
+def _checked_gate_details(requirement: Requirement, payload: dict[str, Any], reader: SnapshotReader) -> dict[str, Any]:
+    """Check the reported exit, source contract and applicable runtime measurements."""
     details = payload.get("details")
     if not isinstance(details, dict) or _integer(details.get("execution_exit_code")) != 0:
         raise ValueError("successful acceptance requires a real zero-exit execution record")
     kind = requirement.kind
     if re.fullmatch(r"(?:4|5)\.\d+\.\d+", requirement.platform_version) is None:
         raise ValueError("acceptance requires a current platform 4 source contract")
-    if kind in {"root-policy", "root-case"}:
+    if kind == "coverage":
+        if requirement.scope == "root" and not isinstance(details.get("root_case_bundle_artifact"), dict):
+            raise ValueError("Root coverage requires its complete case-policy runtime bundle")
+        _coverage(requirement, details, reader)
+    if kind in {"root-policy", "root-case", "coverage"}:
+        _runtime_probe(requirement, details, reader)
+    return details
+
+
+def validate_acceptance(requirement: Requirement, payload: dict[str, Any], reader: SnapshotReader) -> None:
+    """Validate positively reported execution, while leaving provenance with its producer."""
+    details = _checked_gate_details(requirement, payload, reader)
+    kind = requirement.kind
+    if kind in {"root-policy", "root-case"} or (kind == "coverage" and requirement.scope == "root"):
         from infrastructure.reporting.release_readiness_root_cases import validate_root_cases
 
-        _runtime_probe(requirement, details, reader)
         validate_root_cases(requirement, details, reader)
     elif kind == "runtime":
         _runtime(requirement, details)
         _runtime_probe(requirement, details, reader)
         validate_runtime_dependencies(requirement, details, reader)
     elif kind == "coverage":
-        if requirement.scope == "root" and not isinstance(details.get("root_case_bundle_artifact"), dict):
-            raise ValueError("Root coverage requires its complete case-policy runtime bundle")
-        _coverage(requirement, details, reader)
-        _runtime_probe(requirement, details, reader)
-        if requirement.scope == "root":
-            from infrastructure.reporting.release_readiness_root_cases import validate_root_cases
-
-            validate_root_cases(requirement, details, reader)
-        else:
-            validate_runtime_dependencies(requirement, details, reader)
+        validate_runtime_dependencies(requirement, details, reader)
     elif kind == "roster":
         if details.get("projects") != list(PUBLIC_PROJECT_NAMES):
             raise ValueError("acceptance roster is incomplete")
