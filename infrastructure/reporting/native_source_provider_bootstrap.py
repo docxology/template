@@ -63,6 +63,18 @@ STAGE_CHILD_WORKER_MODULE = "infrastructure.reporting.native_stage_child_worker"
 PITCH_CONTROL_WORKER_MODULE = "infrastructure.reporting.native_pitch_control_worker"
 
 
+_CONTROL_WORKERS = (
+    PRINT_CONTROL_WORKER_MODULE,
+    SLIDE_CONTROL_WORKER_MODULE,
+    BROWSER_CONTROL_WORKER_MODULE,
+    SEMANTIC_BROWSER_CONTROL_WORKER_MODULE,
+    OFFICE_SCIENTIFIC_CONTROL_WORKER_MODULE,
+    WHOLE_PDF_CONTROL_WORKER_MODULE,
+    CROSSREF_FILTER_WORKER_MODULE,
+    PITCH_CONTROL_WORKER_MODULE,
+)
+
+
 def _worker_module(value: str) -> str:
     if value not in (
         NATIVE_WORKER_MODULE,
@@ -72,15 +84,8 @@ def _worker_module(value: str) -> str:
         NATIVE_READER_MODULE,
         NATIVE_PREFLIGHT_MODULE,
         NATIVE_CAPTURE_MODULE,
-        PRINT_CONTROL_WORKER_MODULE,
-        SLIDE_CONTROL_WORKER_MODULE,
-        BROWSER_CONTROL_WORKER_MODULE,
-        SEMANTIC_BROWSER_CONTROL_WORKER_MODULE,
-        OFFICE_SCIENTIFIC_CONTROL_WORKER_MODULE,
-        WHOLE_PDF_CONTROL_WORKER_MODULE,
-        CROSSREF_FILTER_WORKER_MODULE,
         STAGE_CHILD_WORKER_MODULE,
-        PITCH_CONTROL_WORKER_MODULE,
+        *_CONTROL_WORKERS,
     ):
         raise ValueError("selected SDK bootstrap requires an exact Source-owned worker role")
     return value
@@ -188,10 +193,14 @@ def retain_selected_sdk_execution_closure(
 
     try:
         remaining(deadline)
-        if required_worker_module == STAGE_CHILD_WORKER_MODULE:
+        if required_worker_module == STAGE_CHILD_WORKER_MODULE or required_worker_module in _CONTROL_WORKERS:
             from infrastructure.reporting import native_stage_payloads
 
-            value["schema_version"] = native_stage_payloads.STAGE_CLOSURE_SCHEMA
+            value["schema_version"] = (
+                native_stage_payloads.STAGE_CLOSURE_SCHEMA
+                if required_worker_module == STAGE_CHILD_WORKER_MODULE
+                else native_stage_payloads.CONTROL_CLOSURE_SCHEMA
+            )
             stage_payloads = native_stage_payloads.StagePayloadWriter(deadline=deadline)
         if sys.pycache_prefix is None:
             raise ValueError("selected SDK closure lost the original fresh bytecode prefix")

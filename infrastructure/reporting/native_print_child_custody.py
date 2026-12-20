@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from infrastructure.core.bytecode_audit import MAX_CACHE_BYTES, MAX_EXECUTIONS, canonical_code
+from infrastructure.core.bytecode_audit import MAX_EXECUTIONS, canonical_code
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_office_cache_structure import verify_office_execution_cache
 from infrastructure.reporting.native_source_external_admission import NativeSourceContext
@@ -177,6 +177,7 @@ def _closure(
     """Recheck exact admitted source/executed-code/cache bytes, never pyc imports."""
     from infrastructure.reporting.native_format_acceptance_evidence import _file
     from infrastructure.reporting.native_code_runtime import validate_native_code_runtime
+    from infrastructure.reporting.native_stage_payloads import CONTROL_CLOSURE_SCHEMA, open_child_payloads
 
     selected = _file(binding, reader)
     raw = selected.json_object()
@@ -194,38 +195,22 @@ def _closure(
         if kind == "file" and name.startswith(relative_source) and name.endswith(".py"):
             code[str(mirror / name)] = hashlib.sha256(source.current_source_reader.read(name).content).hexdigest()
     if (
-        raw.get("schema_version") != "template-native-selected-sdk-execution-closure-v3"
-        or raw.get("status") != "pass"
-        or raw.get("errors") != []
-        or raw.get("original_operation_deadline") != spec["deadline_monotonic"]
+        raw.get("original_operation_deadline") != spec["deadline_monotonic"]
         or raw.get("source_roots") != [str(sdk), *([str(project_source)] if role.project_code else [])]
         or raw.get("selected_sdk_package_root") != str(sdk)
         or selected.path != reader.root / spec["directory"] / "closure/receipt.json"
     ):
         raise ValueError("native source control child lacks its exact complete Source/Code closure")
     validate_native_code_runtime(raw.get("runtime"))
-    total = count = 0
+    count = 0
     seen: set[str] = set()
-
-    def payload(value: dict[str, Any]) -> bytes:
-        nonlocal total
-        remaining(deadline)
-        if set(value) != {"path", "sha256", "bytes"} or Path(value["path"]).name != value["path"]:
-            raise ValueError("native source control child Code payload label is unsafe")
-        snapshot = reader.read((selected.path.parent / value["path"]).relative_to(reader.root).as_posix())
-        total += len(snapshot.content)
-        if (
-            snapshot.sha256 != value["sha256"]
-            or len(snapshot.content) != value["bytes"]
-            or total + len(selected.content) > MAX_CACHE_BYTES
-        ):
-            raise ValueError("native source control child Code payload bytes/bounds differ")
-        return snapshot.content
-
+    bundle, body = open_child_payloads(selected, raw, reader, deadline=deadline, expected_schema=CONTROL_CLOSURE_SCHEMA)
+    payload = bundle.read
     hook = payload(raw["raw_hook"])
     implementation = payload(raw["implementation_bytes"])
     if (
-        hashlib.sha256(hook).hexdigest() != code[str(sdk / "core/bytecode_audit.py")]
+        raw["hook_sha256"] != hashlib.sha256(hook).hexdigest()
+        or raw["hook_sha256"] != code[str(sdk / "core/bytecode_audit.py")]
         or hashlib.sha256(implementation).hexdigest() != spec["implementation"]["sha256"]
         or raw["implementation_input"]
         != {"path": str(mirror / spec["implementation"]["path"]), "sha256": spec["implementation"]["sha256"]}
@@ -262,7 +247,9 @@ def _closure(
         role.project_code and not any(name.startswith(str(project_source) + "/") for name in seen)
     ):
         raise ValueError("native source control child lacks actual selected worker/Source/project executions")
-    if total != raw["retained_payload_bytes"] or raw["worker_outcome"] != {
+    bundle.finish()
+    reader.hold_exact_directory(selected, body)
+    if raw["worker_outcome"] != {
         "kind": "raised",
         "class": "SystemExit",
         "module": "builtins",

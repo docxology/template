@@ -14,7 +14,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 from infrastructure.core.files.secure_write import read_bytes_confined
-from infrastructure.core.pipeline.fingerprint_files import anchored_parent, digest_file, verify_directory
+from infrastructure.core.pipeline.fingerprint_files import anchored_parent, digest_file, observation, verify_directory
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
 
 if TYPE_CHECKING:
@@ -200,6 +200,27 @@ def _snapshot_directory_unchanged(descriptor: int, node: _SnapshotDirectory | _S
             os.close(frame.descriptor)
 
 
+def _directory_membership(directory: Path, names: frozenset[str]) -> tuple[int, ...]:
+    """Observe one bounded flat directory through a fresh no-follow handle."""
+    with anchored_parent(directory / ".membership") as parent:
+        if parent is None:
+            raise ValueError("held artifact directory is absent")
+        descriptor = os.open(".", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
+        try:
+            before = observation(os.fstat(descriptor))
+            missing = set(names)
+            with os.scandir(descriptor) as entries:
+                for entry in entries:
+                    if entry.name not in missing or not entry.is_file(follow_symlinks=False):
+                        raise ValueError("held directory contains an unexpected or nonregular artifact")
+                    missing.remove(entry.name)
+            if missing or observation(os.fstat(descriptor)) != before:
+                raise ValueError("held directory changed or lacks a required artifact")
+            return before
+        finally:
+            os.close(descriptor)
+
+
 class SnapshotReader:
     """Read each public path once; detect mutation before the report completes."""
 
@@ -228,6 +249,7 @@ class SnapshotReader:
         # A genuinely completed distinct original control; never receipt DATA.
         self.native_control_operation = native_control_operation
         self.snapshots: dict[Path, ArtifactSnapshot] = {}
+        self._closed_directories: dict[Path, tuple[frozenset[str], tuple[int, ...]]] = {}
         # These caches contain only immutable lexical/expected structure. Every
         # read and unchanged call still performs its original physical checks.
         self._lexical_paths: dict[str, Path] = {}
@@ -370,6 +392,19 @@ class SnapshotReader:
             raise ValueError("held snapshot exceeds the admitted byte ceiling")
         return self.snapshots[path]
 
+    def hold_exact_directory(self, first: ArtifactSnapshot, *others: ArtifactSnapshot) -> None:
+        """Require exactly these already held siblings at every subsequent closing check."""
+        items = (first, *others)
+        directory = first.path.parent
+        names = frozenset(item.path.name for item in items)
+        if len(names) != len(items) or any(
+            item.path.parent != directory or self.snapshots.get(item.path) is not item for item in items
+        ):
+            raise ValueError("exact directory membership requires distinct held sibling artifacts")
+        current = names, _directory_membership(directory, names)
+        if self._closed_directories.setdefault(directory, current) != current:
+            raise ValueError("held artifact directory changed after admission")
+
     def unchanged(self) -> bool:
         """Check every held identity and digest through fresh, closing-checked directories.
 
@@ -382,6 +417,7 @@ class SnapshotReader:
             if type(snapshots) is not dict:
                 return False
             held = tuple(snapshots.items())
+            closed = tuple(self._closed_directories.items())
             for path, item in held:
                 if path != item.path or self._public_lexical_path(item.relative) != path:
                     return False
@@ -427,6 +463,12 @@ class SnapshotReader:
                         valid = _snapshot_directory_unchanged(descriptor, tree)
             return (
                 valid
+                and all(
+                    _directory_membership(directory, names) == identity
+                    and all(directory / name in snapshots for name in names)
+                    for directory, (names, identity) in closed
+                )
+                and tuple(self._closed_directories.items()) == closed
                 and self.root == root
                 and self.snapshots is snapshots
                 and len(snapshots) == len(held)
