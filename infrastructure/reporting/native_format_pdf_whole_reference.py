@@ -258,7 +258,7 @@ def observe_pdf_whole_reference(
         runtime = CitationRuntime(root, directory / label, env=environment, deadline=phase, run_id=run_id)
         for bibliography_path, content in inputs.bibliographies:
             runtime.freeze(Path(bibliography_path).name, content)
-        pdf, custody = compile_reference(runtime, tex)
+        pdf, custody = compile_reference(runtime, tex, source_ast=ast_bytes)
         reader = SnapshotReader(root)
         verify_pdf_reference_figures(figures, custody, directory, directory.relative_to(root), reader, deadline=phase)
         pdf_snapshot = reader.read((runtime.directory / "oracle.pdf").relative_to(root).as_posix())
