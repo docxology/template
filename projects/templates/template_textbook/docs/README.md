@@ -18,6 +18,7 @@ If you are new here, read these in order.
 | [`authoring_guide.md`](authoring_guide.md) | The end-to-end fill-the-stubs workflow, and how to grow the book to hundreds or thousands of pages while keeping the contract green. |
 | [`visualization_guide.md`](visualization_guide.md) | How figures and Mermaid diagrams are generated deterministically, the `<part_id>_<stem>.png` filename contract, and how to add a real figure for a chapter. |
 | [`testing_guide.md`](testing_guide.md) | The test suite, the no-mocks policy, the 90% coverage gate, the manuscript-integrity tests, and the `audit_textbook_quality.py` gate — with exact commands. |
+| [API reference](api/README.md) | Draft scaffold commands, Python interfaces, and internal build entry points. |
 
 ## Source-of-truth files
 
