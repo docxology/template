@@ -153,42 +153,50 @@ def test_foreign_numbers_need_an_exact_independent_source_pair(tmp_path: Path) -
     original = compile_slide_source_contract("section:x.md:slides", (("x.md", body),), ast, profile="archive")
     assert len(original.blockers) == 2
 
-    def bound(name: str, data: bytes) -> dict[str, str]:
-        name = f"output/readiness/{name}"
-        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
-        (tmp_path / name).write_bytes(data)
-        return {"path": name, "sha256": hashlib.sha256(data).hexdigest()}
+    directory = tmp_path / "output/readiness"
 
-    def compile_source(name: str, labels: tuple[str, ...]) -> tuple[bytes, Path]:
+    def bound(path: Path) -> dict[str, str]:
+        return {"path": path.relative_to(tmp_path).as_posix(), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+
+    def compile_source(file: Path, labels: tuple[str, ...]) -> bytes:
         equations = "\n".join(
             rf"\begin{{equation}}\label{{eq:{label}}}x={i}\end{{equation}}" for i, label in enumerate(labels)
         )
         tex = (r"\documentclass{article}\usepackage{hyperref}\begin{document}" + equations + r"\end{document}").encode()
-        file = tmp_path / f"{name}.tex"
+        file.parent.mkdir(parents=True, exist_ok=True)
         file.write_bytes(tex)
-        _run(tmp_path, ["xelatex", "-no-pdf", "-no-shell-escape", "-halt-on-error", file.name])
-        return tex, file.with_suffix(".aux")
+        _run(file.parent, ["xelatex", "-no-pdf", "-no-shell-escape", "-halt-on-error", file.name])
+        return tex
 
-    tex, whole = compile_source("manuscript", ("first", "there", "here"))
+    oracle = directory / "uninstrumented/oracle.tex"
+    tex = compile_source(oracle, ("first", "there", "here"))
+    projection = directory / "projection/source-reference.tex"
+    projection.parent.mkdir()
+    projection.write_bytes(tex)
+    whole = oracle.with_suffix(".aux")
     body_aux = whole.read_bytes()
     first = next(row for row in body_aux.splitlines() if row.startswith(rb"\newlabel{eq:here}"))
-    record = {
+    record: dict[str, Any] = {
         "schema_version": "template-native-whole-source-pdf-reference-v3",
         "source_scope": "chapter",
         "run_id": "run",
         "component_status": "pass",
-        "projection": {"source_tex": bound("projection.tex", tex)},
-        "references": {"uninstrumented": {"tex": bound("source.tex", tex), "aux": bound("source.aux", body_aux)}},
+        "projection": {"source_tex": bound(projection), "source_scope": "chapter", "cover_input": None},
+        "figure_inputs": [],
+        "references": {"uninstrumented": {"tex": bound(oracle), "aux": bound(whole), "graphic_artifacts": []}},
     }
-    binding = bound("reference.json", json.dumps(record).encode())
+    reference = directory / "reference.json"
+    reference.write_bytes(json.dumps(record).encode())
+    binding = bound(reference)
 
     def numbers(run: str = "run") -> dict[str, str]:
         return reference_slide_numbers(
             binding, SnapshotReader(tmp_path), scope="chapter", run_id=run, deadline=time.monotonic() + 30
         )
 
-    section_tex, local = compile_source("local", ("here",))
-    args = (section_tex.decode(), local, original)
+    local = tmp_path / "local.tex"
+    section_tex = compile_source(local, ("here",))
+    args = (section_tex.decode(), local.with_suffix(".aux"), original)
     displays = source_slide_reference_displays(
         *args, numbers(), None, archive_section_labels=archive_source_section_labels(ast)
     )
@@ -211,8 +219,18 @@ def test_foreign_numbers_need_an_exact_independent_source_pair(tmp_path: Path) -
     ):
         with pytest.raises(ValueError):
             _declared_numbers(tex.decode(), invalid, local=False)
-    (tmp_path / "output/readiness/source.aux").write_bytes(body_aux.replace(b"{{2}", b"{{8}"))
+    whole.write_bytes(body_aux.replace(b"{{2}", b"{{8}"))
     with pytest.raises(ValueError, match="binding"):
+        numbers()
+
+    # Even a fresh digest for identical AUX bytes cannot move them to another job.
+    whole.write_bytes(body_aux)
+    misplaced = directory / "source.aux"
+    misplaced.write_bytes(body_aux)
+    record["references"]["uninstrumented"]["aux"] = bound(misplaced)
+    reference.write_bytes(json.dumps(record).encode())
+    binding = bound(reference)
+    with pytest.raises(ValueError, match="one complete uninstrumented manuscript job"):
         numbers()
 
 

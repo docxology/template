@@ -215,8 +215,7 @@ def observe_current_whole_pdf_predicates(
         blockers.extend(reference["blockers"])
         # Authenticate real Current registrations before any byte interpreter.
         # The builder itself closes dependency/FLS and instrumentation custody.
-        for binding in owner.retained_tool_bindings:
-            owner.validate_tool(binding, _file(binding, reader).json_object(), reader, run_id=owner.run_id)
+        owner.validate_retained_tools(reader, run_id=owner.run_id, deadline=deadline)
         native = checked_current_pdf_reference(reference)
         if native is None:
             blockers.append("fresh Current Source reference has no complete native every-page observations")

@@ -25,7 +25,6 @@ from infrastructure.reporting.native_format_acceptance_contracts import (
     validate_native_specification,
 )
 from infrastructure.reporting.native_format_acceptance_validation import native_environment_for_replay
-from infrastructure.reporting.native_format_acceptance_evidence import _file
 from infrastructure.reporting.native_format_joint_source import require_native_operation
 from infrastructure.reporting.native_format_observer_dispatch import observe_native_artifact
 from infrastructure.reporting.native_format_observer_outcome import native_observer_outcome
@@ -349,10 +348,7 @@ def observe_current_native_artifact_join(
         if pdfium.completed_binding is None:
             raise ValueError("Current PDFium actual Code/image closing did not complete")
         attempt["pdfium_runtime"] = pdfium.completed_binding
-        tool_bindings = list(owner.retained_tool_bindings)
-        for tool_binding in tool_bindings:
-            event = _file(tool_binding, current_reader).json_object()
-            owner.validate_tool(tool_binding, event, current_reader, run_id=owner.run_id)
+        tool_bindings = list(owner.validate_retained_tools(current_reader, run_id=owner.run_id, deadline=deadline))
         audit = build_current_publication_audit(current_source, scope, current_reader, deadline=deadline)
         if validate_publication_audit(audit, strict=True):
             raise ValueError("fresh Current complete rendered publication audit failed")

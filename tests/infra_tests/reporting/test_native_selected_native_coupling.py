@@ -124,16 +124,25 @@ def test_exact_figure_domain_alias_needs_actual_native_qualification() -> None:
     }
     pdf = {
         "source_predicates": {
+            "cover": None,
             "assets": {"blocks/0/c/0": asset},
             "source_plan": plan,
             "witness": {"source_plan_digest": canonical_digest(plan)},
         }
     }
-    assert selected_asset_lineage_residuals(facts, "manuscript:pdf", {}, pdf=pdf)
+    incomplete = copy.deepcopy(pdf)
+    del incomplete["source_predicates"]["cover"]
+    assert selected_asset_lineage_residuals(facts, "manuscript:pdf", {}, pdf=incomplete, native_qualified=True) == (
+        "actual-generated-asset-consumer-roster-unavailable:manuscript:pdf:" + body["path"],
+    )
+    unqualified = ("consumed-figure-domain-and-native-lineage:manuscript:pdf:blocks/0/c/0:" + body["path"],)
+    assert selected_asset_lineage_residuals(facts, "manuscript:pdf", {}, pdf=pdf) == unqualified
     assert selected_asset_lineage_residuals(facts, "manuscript:pdf", {}, pdf=pdf, native_qualified=True) == ()
     changed = copy.deepcopy(facts)
     changed["code_figure_domains"]["figures"][0]["selected_occurrences"][0]["identity"] = "different:blocks/0/c/0"
-    assert selected_asset_lineage_residuals(changed, "manuscript:pdf", {}, pdf=pdf, native_qualified=True)
+    assert (
+        selected_asset_lineage_residuals(changed, "manuscript:pdf", {}, pdf=pdf, native_qualified=True) == unqualified
+    )
 
 
 def test_figure_model_unknown_selected_domain_residual_stays_in_scope_facts() -> None:
