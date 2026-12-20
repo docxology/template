@@ -15,7 +15,14 @@ from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.prose.report import analyze_files
 from infrastructure.rendering import _mermaid_v122
 from infrastructure.reporting.native_execution_lineage import _prose_inputs, standalone_figure_origins
-from infrastructure.reporting.native_figure_production import _rule, figure_inputs, figure_programs, verified_figure
+from infrastructure.reporting.native_figure_production import (
+    _rule,
+    _story_pages,
+    figure_inputs,
+    figure_programs,
+    verified_contact_projection,
+    verified_figure,
+)
 from infrastructure.reporting.native_mermaid_production_roles import _declared_diagrams
 from infrastructure.reporting.native_oracle_selected_lineage import selected_asset_lineage_residuals
 from infrastructure.reporting.native_selected_manuscript_transforms import binding
@@ -37,7 +44,7 @@ def test_actual_deliverables_have_their_named_source_writer() -> None:
         if project.name == "template_code_project":
             continue
         for image in sorted((project / "output/figures").rglob("*.png")):
-            if image.stem.startswith(("inline_mermaid_", "transmission_")) or image.stem == "storybook_contact_sheet":
+            if image.stem.startswith(("inline_mermaid_", "transmission_")):
                 continue
             if project.name == "template_pitch_deck" and image.name in _declared_diagrams(
                 (project / "scripts/15_generate_diagrams.py").read_bytes()
@@ -54,6 +61,75 @@ def test_actual_deliverables_have_their_named_source_writer() -> None:
             assert role.function in definitions[module], (image, role)
             seen.add(project.name)
     assert len(seen) == 23
+    _check_storybook_dependencies()
+
+
+def _check_storybook_dependencies() -> None:
+    """Check ordered input joins independently of the complete print pixel tests."""
+    scope = "templates/template_storybook"
+    project = ROOT / "projects" / scope
+    name = "output/figures/storybook_contact_sheet.png"
+    config = "content/story.yaml"
+    pages = _story_pages((project / config).read_bytes())
+    assert pages == sorted(
+        p.relative_to(project).as_posix() for p in (project / "output/figures/storybook_pages").glob("*.png")
+    )
+
+    def frame(filename: str, function: str) -> dict[str, Any]:
+        module = project / "src/storybook" / (filename + ".py")
+        return {"source": module.relative_to(ROOT).as_posix(), "source_sha256": _sha(module), "function": function}
+
+    def body(path: str) -> dict[str, Any]:
+        image = SnapshotReader(ROOT).read(f"projects/{scope}/{path}")
+        return {
+            "path": path,
+            "sha256": image.sha256,
+            "bytes": len(image.content),
+            "native_identity": list(image.identity),
+            "retained_path": "held/" + image.sha256,
+        }
+
+    builder = frame("rendering", "build_contact_sheet")
+    illustrator = frame("illustration", "render_page_image")
+    reads = [
+        {**body(config), "ordinal": 1, "consumer": frame("story", "load_storybook"), "origin": "original-incoming-body"}
+    ]
+    writes = []
+    selected = []
+    for index, page in enumerate(pages):
+        image = body(page)
+        writes.append({**image, "producer": illustrator, "ordinal": index + 1, "prior_registered_read_count": 1})
+        reads.append(
+            {**image, "consumer": builder, "ordinal": index + 2, "origin": f"actual-completed-Source-write:{index + 1}"}
+        )
+        selected.append((str(index), {"path": f"projects/{scope}/{page}", "sha256": image["sha256"]}))
+    stage = {
+        "stage_key": "analysis:scripts/90_build_storybook_pdf.py",
+        "script": {},
+        "registered_returned_reads": {"records": reads, "completed_writes": {"records": writes}},
+    }
+    event = {"producer": builder, "prior_registered_read_count": len(reads), "ordinal": len(writes) + 1}
+    inputs = figure_inputs(scope, name, stage, event, {})
+    assert inputs and [row["path"] for row in inputs["contact_pages"]] == pages
+    contact = {"path": f"projects/{scope}/{name}", "sha256": _sha(project / name)}
+    selected.append(("contact", contact))
+    observed = [{"body": contact, "completed_write": {"figure_inputs": inputs}}]
+    assert verified_contact_projection(observed, selected)
+    assert not verified_contact_projection(observed, selected[:-1])
+    assert not verified_contact_projection(observed, [selected[1], selected[0], *selected[2:]])
+    assert not figure_inputs(scope, name, stage, {**event, "prior_registered_read_count": len(reads) - 1}, {})
+    for key in ("native_identity", "path", "sha256", "retained_path", "origin", "bytes", "consumer"):
+        wrong = copy.deepcopy(stage)
+        wrong["registered_returned_reads"]["records"][1][key] = reads[0][key]
+        assert not figure_inputs(scope, name, wrong, event, {})
+    reads[1], reads[2] = reads[2], reads[1]
+    assert not figure_inputs(scope, name, stage, event, {})
+    reads[1], reads[2] = reads[2], reads[1]
+    writes[0]["producer"] = builder
+    assert not figure_inputs(scope, name, stage, event, {})
+    writes[0]["producer"] = illustrator
+    reads[0]["consumer"] = builder
+    assert not figure_inputs(scope, name, stage, event, {})
 
 
 def _origin(key: str, stem: str) -> tuple[str, dict[str, Any], dict[str, Any], dict[str, Any]]:

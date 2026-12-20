@@ -18,6 +18,11 @@ from infrastructure.core.pipeline.fingerprints import canonical_digest
 
 _CONFIG = "manuscript/config.yaml"
 _FIGURE = "output/figures/"
+_STORY = "templates/template_storybook"
+_STORY_SCRIPT = "90_build_storybook_pdf"
+_STORY_CONFIG = "content/story.yaml"
+_PAGES = _FIGURE + "storybook_pages/"
+_CONTACT = _FIGURE + "storybook_contact_sheet.png"
 _DATA = "output/data/"
 _REPORT = "output/manuscript_report.json"
 _SIA_RUN = "output/runs/run_1/run_summary.json"
@@ -173,11 +178,11 @@ def _rule(scope: str, path: str) -> _Rule | None:
             stem, "generate_all"
         )
         return _Rule("10_generate_figures", "src/newspaper/figures", function, ("content/edition.yaml",))
-    if key == "storybook" and path.startswith(_FIGURE + "storybook_pages/") and stem[:2].isdecimal():
-        page = int(stem[:2])
-        if page <= 13:
-            script = f"{19 + page}_render_page_{page:02}" if page else "10_render_cover"
-            return _Rule(script, "src/storybook/illustration", "render_page_image", ("content/story.yaml",))
+    if scope == _STORY:
+        if path == _CONTACT:
+            return _Rule(_STORY_SCRIPT, "src/storybook/rendering", "build_contact_sheet", (_STORY_CONFIG,))
+        if path.startswith(_PAGES) and path == _PAGES + stem + ".png":
+            return _Rule(_STORY_SCRIPT, "src/storybook/illustration", "render_page_image", (_STORY_CONFIG,))
     if key == "textbook":
         if stem in _CHAPTERS:
             return _Rule("generate_figures", "src/visualization/plots", "generate_chapter_figures", (_CONFIG,))
@@ -243,6 +248,44 @@ def _input_stage(scope: str, path: str) -> str | None:
     return f"analysis:scripts/{script}.py"
 
 
+def _contact_inputs(
+    graph: dict[str, Any],
+    event: dict[str, Any],
+    before: list[dict[str, Any]],
+    config_ordinal: int,
+) -> list[dict[str, Any]] | None:
+    """Bind every thumbnail to the exact same-worker page it was read from."""
+    writes = [row for row in graph["completed_writes"]["records"] if row["path"].startswith(_PAGES)]
+    reads = [row for row in before if row["consumer"]["function"] == "build_contact_sheet"]
+    if not writes or len(writes) != len(reads) or len({row["path"] for row in writes}) != len(writes):
+        return None
+    result = []
+    for read, written in zip(reads, writes, strict=True):
+        page = _rule(_STORY, written["path"])
+        if (
+            page is None
+            or not _matches(page, _STORY, "analysis:scripts/" + _STORY_SCRIPT + ".py", written["producer"])
+            or written["ordinal"] >= event["ordinal"]
+            or not config_ordinal <= written["prior_registered_read_count"] < reads[0]["ordinal"]
+            or read["origin"] != f"actual-completed-Source-write:{written['ordinal']}"
+            or any(read["consumer"][k] != event["producer"][k] for k in ("source", "source_sha256"))
+            or any(read[k] != written[k] for k in ("path", "sha256", "bytes", "native_identity", "retained_path"))
+        ):
+            return None
+        result.append({k: read[k] for k in ("path", "sha256", "bytes", "ordinal", "consumer", "origin")})
+    return result
+
+
+def _story_pages(source: bytes) -> list[str]:
+    """Recover the ordered image names from the same admitted YAML as print."""
+    import yaml
+
+    pages = yaml.safe_load(source)["pages"]
+    if not pages or [page["number"] for page in pages] != list(range(len(pages))):
+        raise ValueError("Storybook contact sheet requires the declared page order")
+    return [_PAGES + ("00_cover.png" if i == 0 else f"{i:02d}_{page['slug']}.png") for i, page in enumerate(pages)]
+
+
 def figure_inputs(
     scope: str,
     path: str,
@@ -306,7 +349,20 @@ def figure_inputs(
             or any(earlier[-1][k] != event[k] for k in ("sha256", "bytes"))
         ):
             return None
-    return {"script": stage["script"], "inputs": sorted(inputs, key=lambda row: row["ordinal"])}
+    evidence = {"script": stage["script"], "inputs": sorted(inputs, key=lambda row: row["ordinal"])}
+    if scope == _STORY:
+        config = inputs[0]
+        if (
+            config["consumer"]["source"] != f"projects/{scope}/src/storybook/story.py"
+            or config["consumer"]["function"] != "load_storybook"
+        ):
+            return None
+        if path == _CONTACT:
+            pages = _contact_inputs(graph, event, before, config["ordinal"])
+            if not pages:
+                return None
+            evidence["contact_pages"] = pages
+    return evidence
 
 
 def _calls(program: ast.Module, function: str, line: int) -> list[ast.Call]:
@@ -350,6 +406,7 @@ def figure_programs(
     modules = {name: digest for name, digest in source.items() if name.endswith(".py")}
     program = canonical_digest(modules)
     cache: dict[str, ast.Module] = {}
+    pages = _story_pages(read(prefix + _STORY_CONFIG)) if scope == _STORY else []
 
     def parsed(path: str) -> ast.Module:
         if path not in cache:
@@ -376,6 +433,12 @@ def figure_programs(
             )
         ):
             continue
+        if scope == _STORY:
+            if name == prefix + _CONTACT:
+                if [row["path"] for row in evidence["contact_pages"]] != pages:
+                    continue
+            elif name.removeprefix(prefix) not in pages:
+                continue
         calls = _calls(parsed(frame["source"]), frame["function"], frame["line"])
         if len(calls) != 1:
             continue
@@ -430,6 +493,26 @@ def figure_programs(
             "origin": canonical_digest([item["producer_stage"], item["body"], event, program_binding]),
         }
     return result
+
+
+def verified_contact_projection(
+    observed: list[dict[str, Any]],
+    selected: list[tuple[str, dict[str, str]]],
+) -> bool:
+    """Match the ordered real thumbnail reads to the already checked print roster."""
+    prefix = f"projects/{_STORY}/"
+    sheets = [row for row in observed if row["body"]["path"] == prefix + _CONTACT]
+    if len(sheets) != 1 or not selected:
+        return False
+    sheet = sheets[0]
+    reads = sheet["completed_write"].get("figure_inputs", {}).get("contact_pages")
+    if not reads:
+        return False
+    expected = [
+        (str(index), {"path": prefix + read["path"], "sha256": read["sha256"]}) for index, read in enumerate(reads)
+    ]
+    expected.append(("contact", {"path": prefix + _CONTACT, "sha256": sheet["body"]["sha256"]}))
+    return selected == expected
 
 
 def verified_figure(origin: dict[str, Any], scope: str, programs: dict[str, dict[str, str]]) -> bool:

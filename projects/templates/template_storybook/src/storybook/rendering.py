@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from io import BytesIO
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -72,7 +73,9 @@ def build_contact_sheet(
     opened: list[Image.Image] = []
     try:
         for path in image_paths:
-            with Image.open(path) as source:
+            # Keep one complete page read visible to the supervised worker
+            # before Pillow seeks through the encoded image.
+            with Image.open(BytesIO(path.read_bytes())) as source:
                 image = source.convert("RGB")
             image.thumbnail((thumbnail_width, 460), Image.Resampling.LANCZOS)
             opened.append(image)
