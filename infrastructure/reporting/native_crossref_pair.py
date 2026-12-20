@@ -37,12 +37,16 @@ def crossref_pair_ceiling_seconds(purpose: str, output_format: str) -> float:
     """Select the finite Linux paired execution budget for this Source role."""
     from infrastructure.reporting.native_pdf_citation_runtime import NATIVE_OBSERVATION_CEILING_SECONDS
 
-    if purpose == "source-renderer" and output_format in {"latex", PANDOC_HTML_WRITER}:
-        return _COMBINED_RENDER_PAIR_CEILING_SECONDS
-    if purpose in {"semantic-pandoc", "semantic-config-metadata-pandoc"} and output_format == "json":
-        # Every semantic observation pair runs the same two-leg Pandoc
-        # machinery as the source-renderer pair; the measured two-leg cost
-        # exceeds the single-leg observation ceiling on the hosted runners.
+    # Both Pandoc invocations and their independent filter observations
+    # share a single deadline. In run 50647276255 the baseline projection
+    # alone used 385 seconds, leaving only 141 for the observed invocation.
+    if (purpose, output_format) in {
+        ("source-renderer", "latex"),
+        ("source-renderer", PANDOC_HTML_WRITER),
+        ("source-only-pdf-projection", "latex"),
+        ("semantic-pandoc", "json"),
+        ("semantic-config-metadata-pandoc", "json"),
+    }:
         return _COMBINED_RENDER_PAIR_CEILING_SECONDS
     return NATIVE_OBSERVATION_CEILING_SECONDS
 

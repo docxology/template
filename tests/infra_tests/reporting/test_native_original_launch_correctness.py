@@ -208,7 +208,8 @@ def test_native_observation_budget_has_one_finite_ceiling_and_refuses_expired_ti
         ("baseline-source-renderer", "latex", 600.0),
         ("semantic-pandoc", "json", 1800.0),
         ("semantic-config-metadata-pandoc", "json", 1800.0),
-        ("source-only-pdf-projection", "latex", 600.0),
+        ("source-only-pdf-projection", "latex", 1800.0),
+        ("source-only-pdf-projection", "html5", 600.0),
     ],
 )
 def test_crossref_pair_ceiling_is_scoped_to_the_combined_renderer(purpose: str, writer: str, expected: float) -> None:
@@ -334,7 +335,7 @@ def test_source_crossref_pandoc_defers_pair_deadline_until_after_archive_observa
     "refusal", ["unclosed-file", "missing-close", "duplicate-close", "non-kernel", "aliased-kernel"]
 )
 def test_terminal_roster_refuses_unclosed_or_aliased_images(refusal: str) -> None:
-    opened = {
+    opened: dict[int, dict[str, object]] = {
         1: {"body": {"sha256": "a" * 64}, "path_label": "/proc/self/exe"},
         2: {"body": None, "path_label": "linux-vdso.so.1"},
     }
