@@ -759,9 +759,9 @@ Total documented definitions: 901
 | line | kind | name | documentation source | summary |
 | ---: | --- | --- | --- | --- |
 | 95 | `function` | `write_manuscript_staleness_report` | docstring | Write the hydrated-manuscript staleness report. |
-| 119 | `function` | `write_integration_audit_artifacts` | docstring | Write integration audit artifacts to the output path. |
-| 211 | `function` | `validate_integration_audit_artifacts` | docstring | Validate integration audit artifacts. |
-| 399 | `function` | `validate_integration_audit_artifacts._row_equal` | docstring | Recompute a row's verdict from its own hashes. |
+| 117 | `function` | `write_integration_audit_artifacts` | docstring | Write integration audit artifacts to the output path. |
+| 209 | `function` | `validate_integration_audit_artifacts` | docstring | Validate integration audit artifacts. |
+| 397 | `function` | `validate_integration_audit_artifacts._row_equal` | docstring | Recompute a row's verdict from its own hashes. |
 
 ## `src/roadmap_tracks/integration_audit_artifacts.py`
 
@@ -788,12 +788,12 @@ Total documented definitions: 901
 | 100 | `function` | `build_stale_artifact_report` | docstring | Build stale artifact report. |
 | 127 | `function` | `build_cross_track_symbol_table` | docstring | Build cross track symbol table. |
 | 267 | `function` | `build_manuscript_token_provenance` | docstring | Build manuscript token provenance. |
-| 337 | `function` | `_expected_token_value` | inventory fallback | Inventory fallback for function `_expected_token_value` defined at `src/roadmap_tracks/integration_audit_builders.py:337`. |
+| 340 | `function` | `_expected_token_value` | inventory fallback | Inventory fallback for function `_expected_token_value` defined at `src/roadmap_tracks/integration_audit_builders.py:340`. |
 | 350 | `function` | `build_manuscript_staleness_report` | docstring | Compare hydrated manuscript tokens against the current generated variables. |
 | 358 | `function` | `_scan_manuscript_staleness` | docstring | Read the current source and resolved chapters against a single set of inputs. |
-| 430 | `function` | `build_claim_evidence_audit` | docstring | Build claim evidence audit. |
-| 457 | `function` | `build_validation_gate_index` | docstring | Build validation gate index. |
-| 461 | `function` | `build_validation_gate_index.gate` | docstring | Process gate. |
+| 431 | `function` | `build_claim_evidence_audit` | docstring | Build claim evidence audit. |
+| 458 | `function` | `build_validation_gate_index` | docstring | Build validation gate index. |
+| 462 | `function` | `build_validation_gate_index.gate` | docstring | Process gate. |
 
 ## `src/roadmap_tracks/integration_audit_figures.py`
 
@@ -1273,10 +1273,10 @@ Total documented definitions: 901
 | ---: | --- | --- | --- | --- |
 | 19 | `function` | `_source_inputs` | inventory fallback | Inventory fallback for function `_source_inputs` defined at `src/template_active_inference/yaml_io.py:19`. |
 | 31 | `function` | `hold_yaml_inputs` | docstring | Share exact authored inputs only during one manuscript generation pass. |
-| 44 | `function` | `held_yaml_bytes` | inventory fallback | Inventory fallback for function `held_yaml_bytes` defined at `src/template_active_inference/yaml_io.py:44`. |
-| 50 | `function` | `_parse_yaml_cached` | docstring | Parse exact YAML bytes, memoized on (path, content). |
-| 62 | `function` | `load_yaml` | docstring | Load a YAML mapping from ``path``; return ``{}`` when missing or invalid. |
-| 78 | `function` | `read_yaml` | docstring | Alias for :func:`load_yaml`. |
+| 46 | `function` | `held_yaml_bytes` | inventory fallback | Inventory fallback for function `held_yaml_bytes` defined at `src/template_active_inference/yaml_io.py:46`. |
+| 52 | `function` | `_parse_yaml_cached` | docstring | Parse exact YAML bytes, memoized on (path, content). |
+| 64 | `function` | `load_yaml` | docstring | Load a YAML mapping from ``path``; return ``{}`` when missing or invalid. |
+| 80 | `function` | `read_yaml` | docstring | Alias for :func:`load_yaml`. |
 
 ## `src/validation_spine/artifacts.py`
 
