@@ -449,6 +449,7 @@ def inspect_pdf_source_witness(
     from infrastructure.reporting.native_pdf_script_roles import inline_positions
 
     scripts = requested_scripts(plan.occurrences)
+    folios = frozenset(row["glossary"]["folio"] for row in plan.occurrences if "glossary" in row)
     note_contract = plan.text_contract(notes=True) if plan.notes else None
     figures = inspect_pdf_source_figures(pdf, rasters, plan, assets, deadline=deadline)
     literal = inspect_pdf_content(
@@ -457,6 +458,7 @@ def inspect_pdf_source_witness(
         plan.text_contract(),
         deadline=deadline,
         caption_pages=_caption_pages(plan, figures),
+        glossary_folios=folios,
         scripts=scripts,
         note_contract=note_contract,
     )
@@ -481,6 +483,7 @@ def inspect_pdf_source_witness(
             plan.text_contract(),
             deadline=deadline,
             caption_pages=_caption_pages(plan, reference_figures),
+            glossary_folios=folios,
             scripts=scripts,
             note_contract=note_contract,
         )

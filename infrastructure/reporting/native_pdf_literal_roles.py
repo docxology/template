@@ -7,6 +7,7 @@ from typing import Any
 
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_format_pdf_semantic_plan import PDFSemanticPlan
+from infrastructure.reporting.native_pdf_glossary_links import exact_link_boxes, observed_heading
 
 
 def _box(row: dict[str, Any]) -> list[float]:
@@ -34,6 +35,8 @@ def _words(
     indexed: tuple[dict[str, dict[str, Any]], dict[int, dict[str, Any]]],
     member: dict[str, Any],
     span: dict[str, Any],
+    *,
+    glossary: bool = False,
 ) -> list[dict[str, Any]]:
     matches, words = indexed
     match = matches.get(member["block_id"])
@@ -49,6 +52,8 @@ def _words(
     ):
         raise ValueError("PDF literal role escaped its exact complete Source token partition")
     indices = sorted(set(token_words[first:last]))
+    if glossary and last - first != 1:
+        return []
     if any(index not in words for index in indices):
         return []
     selected_words = []
@@ -71,6 +76,15 @@ def _words(
                     ]
                     word = {**word, "box_pt": box}
         selected_words.append(word)
+        if glossary and "continued_word_index" in word:
+            # Only the first owner names the dehyphenated token. Verify
+            # both real link annotations, excluding trailing punctuation.
+            continuation = words.get(index + 1)
+            if word["continued_word_index"] != index + 1 or continuation is None:
+                return []
+            if boxes := continuation.get("token_boxes_pt"):
+                continuation = {**continuation, "box_pt": boxes[0]}
+            selected_words.append(continuation)
     return selected_words
 
 
@@ -133,6 +147,7 @@ def inspect_pdf_literal_roles(
                 spans_by_identity.setdefault(span["identity"], []).append((member, span))
     native_index = _index(literal)
     source_index = _index(reference_literal) if reference_literal is not None else None
+    text_by_id = {block.id: block.tokens for block in plan.text}
     qualified = bool(
         reference_literal is not None
         and whole_page_parity is not None
@@ -151,6 +166,8 @@ def inspect_pdf_literal_roles(
         remaining(deadline)
         kind, identity = occurrence["kind"], occurrence["identity"]
         crossref = occurrence.get("crossref") if kind == "Cite" else None
+        glossary = occurrence.get("glossary") if kind == "Link" else None
+        destination = crossref or glossary
         if kind not in {"Code", "CodeBlock", "Link"} and crossref is None:
             continue
         spans = [(member, span) for member, span in spans_by_identity.get(identity, []) if span["kind"] == kind]
@@ -158,8 +175,13 @@ def inspect_pdf_literal_roles(
             blockers.append(f"{identity}: Source {kind} lacks one exact separable literal token interval")
             continue
         member, span = spans[0]
-        actual = _words(native_index, member, span)
-        expected = _words(source_index, member, span) if source_index is not None else []
+        if glossary is not None:
+            first, last = span["token_span"]
+            if text_by_id.get(member["block_id"], ())[first:last] != (glossary["word"],):
+                blockers.append(f"{identity}: Source glossary label differs from the selected literal")
+                continue
+        actual = _words(native_index, member, span, glossary=glossary is not None)
+        expected = _words(source_index, member, span, glossary=glossary is not None) if source_index is not None else []
         if not actual or not expected or reference_literal is None:
             blockers.append(f"{identity}: Source {kind} lacks complete actual/reference native words")
             continue
@@ -174,9 +196,10 @@ def inspect_pdf_literal_roles(
         if not same:
             findings.append({"code": "pdf.literal.role.position", "identity": identity})
         annotations, source_annotations = [], []
+        target = None
         if kind == "Link" or crossref is not None:
-            uri = "#" + crossref["destination"] if crossref is not None else occurrence["content"][2][0]
-            if not isinstance(uri, str) or not uri or (uri.startswith("#") and crossref is None):
+            uri = "#" + destination["destination"] if destination is not None else occurrence["content"][2][0]
+            if not isinstance(uri, str) or not uri or (uri.startswith("#") and destination is None):
                 blockers.append(f"{identity}: Source Link destination requires an explicit native destination witness")
                 continue
             annotations = _annotations(actual, literal["links"], uri, deadline=deadline)
@@ -187,7 +210,7 @@ def inspect_pdf_literal_roles(
                 or any(
                     left["uri"] != right["uri"]
                     or not _same_position(left, right)
-                    or crossref is not None
+                    or destination is not None
                     and (
                         not left.get("target_page")
                         or left["target_page"] != right.get("target_page")
@@ -199,6 +222,19 @@ def inspect_pdf_literal_roles(
             ):
                 findings.append({"code": "pdf.link.target", "identity": identity})
                 continue
+            if glossary is not None and source_index is not None:
+                target = observed_heading(glossary, literal["pages"], native_index, annotations[0])
+                expected_target = observed_heading(
+                    glossary, reference_literal["pages"], source_index, source_annotations[0]
+                )
+                if (
+                    not target
+                    or target != expected_target
+                    or not exact_link_boxes(actual, annotations)
+                    or not exact_link_boxes(expected, source_annotations)
+                ):
+                    findings.append({"code": "pdf.link.target", "identity": identity})
+                    continue
         if not qualified:
             blockers.append(
                 f"{identity}: Source {kind} requires complete original native glyph/font/vector/pixel parity"
@@ -214,6 +250,7 @@ def inspect_pdf_literal_roles(
                     "source_words": expected,
                     "annotations": annotations,
                     "source_annotations": source_annotations,
+                    **({"glossary_target": target} if target else {}),
                 }
             )
     remaining(deadline)

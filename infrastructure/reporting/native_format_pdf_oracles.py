@@ -286,6 +286,7 @@ def inspect_pdf_content(
     *,
     deadline: float,
     caption_pages: dict[str, int] | None = None,
+    glossary_folios: frozenset[str] = frozenset(),
     scripts: frozenset[Script] = frozenset(),
     note_contract: NativeContentContract | None = None,
 ) -> dict[str, Any]:
@@ -306,7 +307,7 @@ def inspect_pdf_content(
     links: list[dict[str, Any]] = []
     blockers = list(contract.blockers)
     chars_total = 0
-    from infrastructure.reporting.native_pdf_crossref_roles import destination_observation
+    from infrastructure.reporting.native_pdf_crossref_roles import destination_observation, named_destination
 
     destination_cache: dict[bytes, dict[str, Any] | None] = {}
     with pdfplumber.open(BytesIO(pdf_bytes)) as document:
@@ -406,6 +407,11 @@ def inspect_pdf_content(
                     "glyphs": len(page.chars),
                 }
             )
+        for folio in sorted(glossary_folios):
+            _budget(deadline)
+            page_anchor = named_destination(document, b"page." + folio.encode("ascii"), page_ids, destination_cache)
+            if page_anchor:
+                page_rows[page_anchor["target_page"] - 1].setdefault("glossary_folios", []).append(folio)
     # Body and notes retain separate ordered cursors. Share the actual native
     # extraction and raster measurements so the glyph and page identities agree.
     matches, findings, token_count, required_words, body_required_words, table_required_words = _match_words(
@@ -439,6 +445,8 @@ def inspect_pdf_content(
                 }
                 if word["token_boxes"]:
                     row["token_boxes_pt"] = word["token_boxes"]
+                if glossary_folios and "continued_word_index" in word:
+                    row["continued_word_index"] = word["continued_word_index"]
                 if index in body_required_words:
                     floor: float | None = PDF_POLICY["min_supported_font_pt"]
                 elif index in table_required_words:
@@ -563,6 +571,7 @@ def _match_words(
             right_toks = nxt["tokens"]
             if left_toks and right_toks and (left_toks[-1], "-", right_toks[0]) not in hyphen_pairs:
                 merged = text_tokens(wtxt[:-1] + nxt["text"])
+                word["continued_word_index"] = word_index + 1
                 flat.extend(merged)
                 owners.extend([word_index] + [word_index + 1] * max(0, len(merged) - 1))
                 word_index += 2
@@ -722,6 +731,14 @@ def _match_words(
                 "token_word_indices": token_words,
             }
         )
+        if block.kind == "heading:2" and len(selected) == 1 and selected[0] > 0:
+            number, title = words[selected[0] - 1], words[selected[0]]
+            if number["page"] == title["page"] and number["text"].replace(".", "", 1).isdecimal():
+                matches[-1]["numbered_heading"] = {
+                    "number": number["text"],
+                    "title": title["text"],
+                    "number_index": selected[0] - 1,
+                }
         cursor = next_cursor
     return matches, findings, len(tokens), required_words, body_required_words, table_required_words
 

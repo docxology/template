@@ -117,10 +117,6 @@ def destination_observation(
     document: Any, data: dict[str, Any], pages: dict[int, int], cache: dict[bytes, dict[str, Any] | None]
 ) -> dict[str, Any] | None:
     """Resolve a genuine named GoTo to its actual page and location, independent of object ids."""
-    from pdfminer.pdfdocument import PDFDestinationNotFound
-    from pdfminer.pdfparser import PDFParser
-    from pdfminer.pdftypes import resolve1
-
     action = data.get("A", {})
     if getattr(data.get("Subtype"), "name", None) != "Link" or not isinstance(action, dict):
         return None
@@ -133,6 +129,17 @@ def destination_observation(
     )
     if not isinstance(raw, bytes) or not raw or not raw.isascii():
         return None
+    return named_destination(document, raw, pages, cache)
+
+
+def named_destination(
+    document: Any, raw: bytes, pages: dict[int, int], cache: dict[bytes, dict[str, Any] | None]
+) -> dict[str, Any] | None:
+    """Resolve one admitted GoTo name or auxiliary page label to a physical PDF page."""
+    from pdfminer.pdfdocument import PDFDestinationNotFound
+    from pdfminer.pdfparser import PDFParser
+    from pdfminer.pdftypes import resolve1
+
     if raw in cache:
         return cache[raw]
     cache[raw] = None
