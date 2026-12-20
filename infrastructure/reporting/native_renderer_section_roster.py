@@ -86,7 +86,7 @@ def _sections(
                 or tool["timed_out"] is not False
                 or tool["custody_refused"] is not False
                 or tool["diagnostic"] != ""
-                or tool["caller_deadline_monotonic"] != stage.deadline
+                or tool["caller_deadline_monotonic"] != authority["original"].original_deadline
             ):
                 raise ValueError("section compiler ToolAPI changed its exact actual Source/run/OS/command/clock")
         artifact, tex = validate_tex_section_inputs(

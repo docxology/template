@@ -66,6 +66,7 @@ def _stage_bundle(
         raise ValueError("native stage child lacks its exact complete Source/Code/preimport closure")
     remaining(deadline)
     body = reader.read((selected.path.parent / STAGE_PAYLOAD_FILE).relative_to(reader.root).as_posix())
+    reader.hold_exact_directory(selected, body)
     bundle = StagePayloadReader(
         body.content,
         raw.get("payload_bundle"),
@@ -88,7 +89,6 @@ def _stage_closure(
     """Reconstruct every retained actual Code/cache body under all four roots."""
     from infrastructure.reporting.native_code_runtime import validate_native_code_runtime
     from infrastructure.reporting.native_format_acceptance_evidence import _file
-    from infrastructure.reporting.native_stage_payloads import STAGE_PAYLOAD_FILE
 
     selected = _file(selected_binding, reader)
     raw = selected.json_object()
@@ -117,7 +117,7 @@ def _stage_closure(
     ):
         raise ValueError("native stage child lacks its exact complete Source/Code/preimport closure")
     validate_native_code_runtime(raw.get("runtime"))
-    bundle, _ = _stage_bundle(selected, raw, reader, deadline=deadline)
+    bundle, body = _stage_bundle(selected, raw, reader, deadline=deadline)
     count = 0
     seen: set[str] = set()
     hook, implementation = bundle.read(raw["raw_hook"]), bundle.read(raw["implementation_bytes"])
@@ -183,8 +183,7 @@ def _stage_closure(
         "system_exit_code": worker_code,
     }:
         raise ValueError("native stage child lacks actual fixed role/script executions and unchanged worker intent")
-    if {path.name for path in selected.path.parent.iterdir()} != {"receipt.json", STAGE_PAYLOAD_FILE}:
-        raise ValueError("native stage actual closure has missing, duplicate or unbound payload files")
+    reader.hold_exact_directory(selected, body)
     remaining(deadline)
     return raw
 
