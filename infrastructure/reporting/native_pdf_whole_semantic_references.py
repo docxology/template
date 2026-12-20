@@ -384,7 +384,7 @@ def whole_pdf_semantic_inputs(
         mathematics = {
             "ast_bytes": ast,
             "source_tex": source_tex,
-            "instrumented_pdf": _file(references["instrumented"]["pdf"], reader).content,
+            "instrumented_pdf": _file(references["instrumented"]["math_trace_pdf"], reader).content,
             "interpreted_pdf": _file(interpreted["pdf"], reader).content,
             "interpreted_rasters": tuple(
                 _file({"path": row["path"], "sha256": row["sha256"]}, reader).content

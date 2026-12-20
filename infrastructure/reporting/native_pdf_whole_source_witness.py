@@ -246,7 +246,7 @@ def observe_current_whole_pdf_predicates(
                 interpreted = reference["semantic_references"]["mathematics"]
                 portable_math = {
                     "source_tex": reference["projection"]["source_tex"],
-                    "instrumented_pdf": reference["references"]["instrumented"]["pdf"],
+                    "instrumented_pdf": reference["references"]["instrumented"]["math_trace_pdf"],
                     "interpreted_pdf": interpreted["reference"]["pdf"],
                     "interpreted_rasters": [
                         {"path": row["path"], "sha256": row["sha256"]} for row in interpreted["raster"]["rasters"]

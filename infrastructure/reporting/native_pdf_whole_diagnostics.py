@@ -142,7 +142,7 @@ def projection_digest(predicates: dict[str, Any], reference: dict[str, Any]) -> 
     if witness["citations"] is not None:
         bind("citations", "reference_digest", canonical_digest(semantic["citations"]))
     if witness["equations"] is not None:
-        bind("equations", "instrumented_pdf_sha256", refs["instrumented"]["pdf"]["sha256"])
+        bind("equations", "instrumented_pdf_sha256", refs["instrumented"]["math_trace_pdf"]["sha256"])
         bind("equations", "interpreted_pdf_sha256", semantic["mathematics"]["reference"]["pdf"]["sha256"])
     return canonical_digest({**predicates, "witness": witness})
 

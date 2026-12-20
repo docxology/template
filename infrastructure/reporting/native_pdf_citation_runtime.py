@@ -444,14 +444,18 @@ def require_uncited_aux(aux: bytes, databases: tuple[str, ...]) -> None:
 
 
 def compile_reference(
-    runtime: CitationRuntime, tex: bytes, *, source_ast: bytes | None = None
+    runtime: CitationRuntime,
+    tex: bytes,
+    *,
+    source_ast: bytes | None = None,
+    math_bindings: tuple[dict[str, Any], ...] = (),
 ) -> tuple[bytes, dict[str, Any]]:
     """Discover, then freshly compile under observed unchanged dependencies."""
     runtime.freeze("oracle.tex", tex)
     databases = tuple(path.stem for path in runtime.inputs if path.suffix == ".bib")
     first_pass: dict[str, dict[str, str]] = {}
 
-    def compile_chain(phase: str) -> str:
+    def compile_chain(phase: str) -> tuple[dict[str, Any], ...]:
         def xelatex(number: int) -> None:
             runtime.tool(
                 "xelatex",
@@ -498,19 +502,46 @@ def compile_reference(
                 raise ValueError("citation-free reference contains unexpected BibTeX outputs")
         elif "The style file: plainnat.bst" not in runtime.read(runtime.directory / "oracle.blg").decode("utf-8"):
             raise ValueError("actual BibTeX did not consume the admitted plainnat style")
+        backend_input = "oracle.xdv"
+        if math_bindings:
+            from infrastructure.reporting.native_format_pdf_positions import source_math_positions_from_aux
+            from infrastructure.reporting.native_pdf_math_trace import math_position_xdv
+
+            positions = source_math_positions_from_aux(runtime.read(auxiliary), math_bindings)
+            raw = runtime.directory / backend_input
+            shipout = runtime.read(raw)
+            visual = math_position_xdv(shipout, tuple(p["mcid"] for p in positions), deadline=runtime.deadline)
+            trace = runtime.tool(
+                "xdvipdfmx",
+                ["--kpathsea-debug=4", "-vv", "-o", "oracle.trace.pdf", backend_input],
+                f"{phase}-math-trace",
+                input_paths=(raw,),
+            )
+            if runtime.read(raw) != shipout:
+                raise ValueError("math trace XDV changed while producing marked paint")
+            backend_input = "oracle.position.xdv"
+            atomic_write_bytes_confined(runtime.root, runtime.directory / backend_input, visual, mode=0o600)
         backend = runtime.tool(
             "xdvipdfmx",
-            ["--kpathsea-debug=4", "-vv", "-o", "oracle.pdf", "oracle.xdv"],
+            ["--kpathsea-debug=4", "-vv", "-o", "oracle.pdf", backend_input],
             f"{phase}-native-backend",
-            input_paths=(runtime.directory / "oracle.xdv",),
+            input_paths=(runtime.directory / backend_input,),
         )
-        return str(backend["stdout"]) + "\n" + str(backend["stderr"])
+        transcript = str(backend["stdout"]) + "\n" + str(backend["stderr"])
+        dependencies = _backend_dependencies(runtime, transcript, phase, local_pngs=source_ast is not None)
+        if math_bindings:
+            tagged = str(trace["stdout"]) + "\n" + str(trace["stderr"])
+            if (
+                runtime.read(runtime.directory / backend_input) != visual
+                or _backend_dependencies(runtime, tagged, phase, local_pngs=True) != dependencies
+            ):
+                raise ValueError("math trace and position backend inputs diverged")
+        return dependencies
 
     def observed(phase: str) -> tuple[dict[str, Any], ...]:
-        transcript = compile_chain(phase)
+        backend = compile_chain(phase)
         local_pngs = source_ast is not None
         recorder = tex_dependencies(runtime, runtime.directory / "oracle.fls", local_pngs=local_pngs)
-        backend = _backend_dependencies(runtime, transcript, phase, local_pngs=local_pngs)
         if local_pngs:
             expected = {str(path): row for path, row in runtime.inputs.items() if path.suffix == ".png"}
             for observations in (recorder, backend):
@@ -543,7 +574,7 @@ def compile_reference(
             }
         )
     # This stem is entirely observer-owned. Remove only generated discovery outputs.
-    for suffix in ("aux", "bbl", "blg", "log", "out", "fls", "pdf", "xdv", "toc"):
+    for suffix in ("aux", "bbl", "blg", "log", "out", "fls", "pdf", "xdv", "toc", "trace.pdf", "position.xdv"):
         (runtime.directory / f"oracle.{suffix}").unlink(missing_ok=True)
     after = observed("reference")
     if before != after or style_before != file_observation(Path(style)):
