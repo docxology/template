@@ -1,4 +1,4 @@
-"""Isolated reproductions of the four incomplete Root modules from run 91."""
+"""Repeat the four interrupted Root modules from run 91 and the portable coverage replay."""
 
 from __future__ import annotations
 
@@ -10,26 +10,58 @@ from pathlib import Path
 from defusedxml import ElementTree
 
 from infrastructure.core.subprocess_policy import SubprocessPolicy, run_with_policy
+from infrastructure.project.public_acceptance_case_policy import RootCasePolicy
+from infrastructure.project.public_root_case_admission import load_policy
 from infrastructure.project.public_root_lane_contract import arguments
+from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
+PORTABLE = "project/test_root_portable.py"
 MODULES = (
     "documentation/test_counts_coverage_support.py",
     "publishing/test_standalone_export.py",
     "publishing/test_standalone_mirror.py",
     "project/test_scientific_reference_replay.py",
+    PORTABLE,
 )
 
 
-def passed_cases(report: Path) -> tuple[tuple[str, str], ...]:
-    """Record the actual selected tests. Refuse skips, duplicates and empty reports."""
+def pytest_deselected(items: list[object]) -> None:
+    """Opt-in child hook. Even deselection of a new, unreviewed case is evidence of filtering."""
+    if items:
+        import pytest
+
+        raise pytest.UsageError("Root regression modules forbid deselection")
+
+
+def expected_cases(policy: RootCasePolicy, module: str) -> frozenset[tuple[str, str]]:
+    """Project the reviewed node IDs to pytest JUnit identities without splitting parameter text."""
+    cases = set()
+    for family in policy.families:
+        path, *classes, function = family.id.split("::")
+        if path != f"tests/infra_tests/{module}":
+            continue
+        classname = ".".join([path.removesuffix(".py").replace("/", "."), *classes])
+        for member in family.members:
+            suffix = "" if member.parameter_id is None else f"[{member.parameter_id}]"
+            cases.add((classname, function + suffix))
+    if not cases:
+        raise ValueError(f"No reviewed Root cases for {module}")
+    return frozenset(cases)
+
+
+def passed_cases(report: Path, expected: frozenset[tuple[str, str]]) -> tuple[tuple[str, str], ...]:
+    """Require all and only the reviewed tests on each attempt, including the first."""
     cases: set[tuple[str, str]] = set()
     for node in ElementTree.parse(report).iter("testcase"):
         identity = node.attrib["classname"], node.attrib["name"]
         if identity in cases or any(node.find(tag) is not None for tag in ("error", "skipped", "failure")):
             raise ValueError(f"Incomplete or duplicate regression case {identity}")
         cases.add(identity)
-    if not cases:
-        raise ValueError("Root regression report has no tests")
+    if not cases or cases != expected:
+        raise ValueError(
+            f"Root regression selection differs from policy: missing={sorted(expected - cases)}, "
+            f"unexpected={sorted(cases - expected)}"
+        )
     return tuple(sorted(cases))
 
 
@@ -38,10 +70,15 @@ def main() -> int:
     root = Path.cwd()
     destination = root / "output/readiness/root-regressions"
     destination.mkdir(parents=True, exist_ok=False)
-    policy = SubprocessPolicy("root-regressions", "infrastructure/core/testing/root_regressions.py", 600)
+    reader = SnapshotReader(root)
+    reviewed, _, _, _ = load_policy(reader)
     failed = False
     for module in MODULES:
-        expected = None
+        # Portable replay has a 720 s nested producer and a 1200 s fixture deadline.
+        policy = SubprocessPolicy(
+            "root-regressions", "infrastructure/core/testing/root_regressions.py", 1260 if module == PORTABLE else 600
+        )
+        expected = expected_cases(reviewed, module)
         for attempt in (1, 2):
             prefix = destination / f"{Path(module).stem}-{attempt}"
             xml = prefix.with_suffix(".xml")
@@ -55,6 +92,8 @@ def main() -> int:
                     "-B",
                     "-m",
                     "pytest",
+                    "-p",
+                    "infrastructure.core.testing.root_regressions",
                     "--junitxml",
                     str(xml),
                     *arguments(root, destination, selection, 120),
@@ -68,6 +107,8 @@ def main() -> int:
             row = {
                 "module": module,
                 "attempt": attempt,
+                "policy_sha256": reviewed.sha256,
+                "expected_count": len(expected),
                 "elapsed_seconds": time.monotonic() - started,
                 "original_exit": result.original_returncode,
                 "exit": result.returncode,
@@ -76,14 +117,8 @@ def main() -> int:
                 "custody_refused": result.custody_refused,
             }
             try:
-                cases = passed_cases(xml)
-                if attempt == 1:
-                    expected = cases
-                elif expected is not None and cases != expected:
-                    raise ValueError("The repeated selection differs from the first run")
-                row["count"] = len(cases)
-                if attempt == 2:
-                    row["selection_compared"] = expected is not None
+                row["count"] = len(passed_cases(xml, expected))
+                row["selection_compared"] = True
             except (KeyError, OSError, ValueError, ElementTree.ParseError) as exc:
                 row["report_error"] = str(exc)
                 failed = True
@@ -96,6 +131,8 @@ def main() -> int:
             summary = json.dumps(row, sort_keys=True)
             prefix.with_suffix(".json").write_text(summary + "\n", encoding="utf-8")
             print(summary, flush=True)
+    if not reader.unchanged():
+        raise ValueError("Root regression policy changed during execution")
     return int(failed)
 
 

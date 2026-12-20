@@ -3,6 +3,7 @@
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 import yaml
@@ -226,9 +227,10 @@ def test_root_diagnostics_reject_incomplete_or_duplicate_reports(tmp_path: Path)
     from infrastructure.core.testing.root_regressions import passed_cases
 
     report = tmp_path / "result.xml"
+    expected = frozenset({("template.test", "regression")})
     case = '<testcase classname="template.test" name="regression">{}</testcase>'
     report.write_text("<testsuite>" + case.format("") + "</testsuite>")
-    assert passed_cases(report) == (("template.test", "regression"),)
+    assert passed_cases(report, expected) == (("template.test", "regression"),)
     for body in (
         "",
         case.format("") * 2,
@@ -238,7 +240,56 @@ def test_root_diagnostics_reject_incomplete_or_duplicate_reports(tmp_path: Path)
     ):
         report.write_text("<testsuite>" + body + "</testsuite>")
         with pytest.raises(ValueError):
-            passed_cases(report)
+            passed_cases(report, expected)
+
+
+@pytest.mark.timeout(60)
+def test_root_regressions_reject_consistent_partial_selection(tmp_path: Path) -> None:
+    from infrastructure.core.testing.root_regressions import MODULES, expected_cases, passed_cases
+    from infrastructure.project.public_root_case_admission import load_policy
+    from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+
+    module = "publishing/test_standalone_export.py"
+    policy, _, _, _ = load_policy(SnapshotReader(ROOT))
+    assert "project/test_root_portable.py" in MODULES
+    assert all(expected_cases(policy, name) for name in MODULES)
+    expected = expected_cases(policy, module)
+    classname = "tests.infra_tests.publishing.test_standalone_export"
+    kept = "test_actual_stale_adjacent_exporter_cache_cannot_execute_in_canonical_child"
+    omitted = "test_actual_selected_prefix_exporter_cache_is_refused_before_payload"
+    assert {(classname, kept), (classname, omitted)} <= expected
+    for attempt in (1, 2):
+        report = tmp_path / f"result-{attempt}.xml"
+        report.write_text(f'<testsuite><testcase classname="{classname}" name="{kept}"/></testsuite>')
+        with pytest.raises(ValueError, match=omitted):
+            passed_cases(report, expected)
+
+    # Exercise an actual collection filter without running the heavy export bodies.
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-B",
+            "-m",
+            "pytest",
+            "-p",
+            "infrastructure.core.testing.root_regressions",
+            "-p",
+            "no:cacheprovider",
+            "-o",
+            "addopts=",
+            "--collect-only",
+            "-k",
+            kept,
+            f"tests/infra_tests/{module}",
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=40,
+        check=False,
+    )
+    assert result.returncode == pytest.ExitCode.USAGE_ERROR, result.stdout + result.stderr
+    assert "Root regression modules forbid deselection" in result.stderr
 
 
 def test_root_regressions_cannot_upload_as_an_original() -> None:
@@ -255,6 +306,10 @@ def test_root_regressions_cannot_upload_as_an_original() -> None:
     assert jobs["browser-diagnostic"]["if"] == "inputs.profile == 'full' && inputs.diagnostic == 'browser'"
     for name in ("native-plan", "native-linux-documents"):
         assert "inputs.diagnostic != 'browser'" in jobs[name]["if"]
+    assert jobs["native-linux-documents"]["if"] == (
+        "inputs.profile == 'sdk-v1' || (inputs.diagnostic != 'browser' && "
+        "(inputs.diagnostic != '' || vars.NATIVE_SHARDING_CELLS == 'true'))"
+    )
     assert "browser-diagnostic" not in jobs["complete"]["needs"]
 
 
