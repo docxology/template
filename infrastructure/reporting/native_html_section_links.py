@@ -214,6 +214,7 @@ def _verify_edition(
 
 def _repository_links(
     contract: SemanticContentContract,
+    page: NativeArtifact,
     sources: tuple[tuple[str, bytes], ...],
     reader: SnapshotReader,
     deadline: float,
@@ -223,13 +224,21 @@ def _repository_links(
 
     bindings: list[tuple[str, str, str, str]] = []
     repository = None
-    parents = {posixpath.dirname(path) for path, _ in sources}
-    # A hydrated manuscript may carry a second copy of a bibliography.
-    # The renderer names its authored counterpart in public file URLs.
-    parents = {
-        parent.removesuffix("/output/manuscript") + "/manuscript" if parent.endswith("/output/manuscript") else parent
-        for parent in parents
-    }
+    documents = {name for name, _ in sources if name.endswith(".md")}
+    for name in tuple(documents):
+        parent, filename = posixpath.split(name)
+        if parent.endswith("/output/manuscript"):
+            authored = parent.removesuffix("/output/manuscript") + "/manuscript/" + filename
+            if (reader.root / authored).is_file():
+                documents.add(authored)
+    parents = {posixpath.dirname(name) for name in documents}
+
+    def candidate(parent: str, path: str) -> str | None:
+        relative = posixpath.normpath(posixpath.join(parent, path))
+        if relative == ".." or relative.startswith("../") or relative.startswith("/"):
+            return None
+        return relative if (reader.root / relative).is_file() else None
+
     for identity, href in contract.link_sources:
         remaining_seconds(deadline)
         parsed = urlsplit(href)
@@ -240,22 +249,24 @@ def _repository_links(
             raise ValueError("unsafe local manuscript link")
         if path.endswith(".html") or path.startswith("../figures/"):
             continue
-        targets = set()
-        for parent in parents:
-            relative = posixpath.normpath(posixpath.join(parent, path))
-            if relative == ".." or relative.startswith("../"):
-                continue
-            if (reader.root / relative).is_file():
-                targets.add(relative)
-        if not targets:
-            candidate = posixpath.normpath(path)
-            if not candidate.startswith("../") and (reader.root / candidate).is_file():
-                targets.add(candidate)
-        if len(targets) != 1:
-            raise ValueError("local manuscript file link lacks one unambiguous Source target")
-        relative = targets.pop()
+        # The deployed page owns sibling assets, including generated results.
+        # Prefer an authored counterpart only for a duplicate manuscript file.
+        relative = candidate(posixpath.dirname(page.path), path)
+        if relative is None:
+            targets = {match for parent in parents if (match := candidate(parent, path)) is not None}
+            for target_path in tuple(targets):
+                directory, basename = posixpath.split(target_path)
+                if directory.endswith("/output/manuscript"):
+                    sibling = directory.removesuffix("/output/manuscript") + "/manuscript/" + basename
+                    if sibling in targets:
+                        targets.remove(target_path)
+            if len(targets) > 1:
+                raise ValueError("local manuscript file link lacks one unambiguous Source target")
+            relative = targets.pop() if targets else candidate("", path)
+            if relative is None:
+                raise ValueError("local manuscript file link lacks one unambiguous Source target")
         target = reader.read(relative)
-        if any(relative == name for name, _ in sources):
+        if relative in documents:
             # Rendered manuscript-to-manuscript links have page destinations.
             continue
         if repository is None:
@@ -292,7 +303,7 @@ def bind_section_links(
         raise ValueError("invalid section source roster")
     from infrastructure.reporting.native_format_semantic_source import semantic_contract_ast
 
-    contract = replace(contract, repository_links=_repository_links(contract, sources, reader, deadline))
+    contract = replace(contract, repository_links=_repository_links(contract, artifact, sources, reader, deadline))
     wanted = _targets(full_ast, deadline)
     if not wanted:
         if section and any(target.startswith("#") for _, target in contract.link_sources):

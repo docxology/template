@@ -377,6 +377,33 @@ def test_repository_routes_bind_held_files_and_each_painted_occurrence(tmp_path:
         _bind(SnapshotReader(tmp_path), _ast(links=raw))
 
 
+def test_hydrated_page_owns_generated_data_and_retains_authored_bibliography(tmp_path: Path) -> None:
+    _inputs(tmp_path)
+    root = tmp_path / PROJECT
+    (tmp_path / "CITATION.cff").write_text("repository-code: https://github.com/example/public\n")
+    sources = tuple((name.replace("/manuscript/", "/output/manuscript/"), body) for name, body in SOURCES)
+    for folder in ("output/manuscript", "manuscript", "output/data", "data"):
+        directory = root / folder
+        directory.mkdir(parents=True, exist_ok=True)
+        filename = "references.bib" if folder.endswith("manuscript") else "ml_task_results.json"
+        (directory / filename).write_text(folder)
+    for name, body in (*sources, *SOURCES):
+        (tmp_path / name).write_bytes(body)
+    links = ("../data/ml_task_results.json", "references.bib")
+    ast = _ast(links=links)
+    projected = semantic_contract_ast(tmp_path, SCOPE, PAGE, sources, ast)
+    contract = semantic_content_contract_from_ast(PAGE.id, sources, projected)
+    bound = bind_section_links(
+        contract, PAGE, SCOPE, sources, ast, SnapshotReader(tmp_path), deadline=time.monotonic() + 10
+    )
+    routes = bound.repository_links
+    assert [row[2] for row in routes] == [
+        PROJECT + "/output/data/ml_task_results.json",
+        PROJECT + "/manuscript/references.bib",
+    ]
+    assert routes[0][1] == "https://github.com/example/public/blob/main/" + routes[0][2]
+
+
 def test_fragment_placement_belongs_to_visible_interactive_text(tmp_path: Path) -> None:
     from infrastructure.reporting.native_html_section_links import link_placements
 
