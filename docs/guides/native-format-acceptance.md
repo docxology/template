@@ -300,6 +300,14 @@ and the index-only table of contents. The reader verifies local file links
 against the original file bytes and the repository in `CITATION.cff`.
 The off-screen skip link has its own keyboard and destination checks.
 
+For PDF artwork, compare each manuscript image with the file selected by the
+PDF writer. A project can store different images with the same name under
+`manuscript/figures` and `output/figures`. Check the configured cover
+separately. The independent TeX compilations must consume those exact files.
+For manuscripts with a bibliography, inspect the parsed citation requests
+and the auxiliary files from the first TeX pass. A document containing only
+section and figure references can legitimately have no BibTeX invocation.
+
 For an analysis figure, start with the
 [project writer and its inputs](../../infrastructure/reporting/native_figure_production.py).
 The [execution reader](../../infrastructure/reporting/native_execution_lineage.py)
@@ -310,6 +318,11 @@ use the committed corpus and the offline knowledge files. A run using those
 files cannot claim to have performed a fresh knowledge extraction.
 The [selection check](../../infrastructure/reporting/native_oracle_selected_lineage.py)
 then joins the exact output to each occurrence in the selected native format.
+
+Code records the clock readings immediately before and after producing the
+build timestamp. The reader verifies both readings in each run. When comparing
+the two runs it sets aside only those clock readings, keeping the build epoch,
+returned timestamp, runtime, read order and consumed manuscript bytes exact.
 
 When adding a new writer, follow these steps.
 
