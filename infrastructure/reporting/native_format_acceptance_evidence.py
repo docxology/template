@@ -35,7 +35,7 @@ from infrastructure.reporting.native_format_portable_custody import (
 from infrastructure.reporting.native_format_portable_source import native_source_content_identity
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
-__all__ = ["_file", "_pipeline", "_process", "_raster", "_reference_rasters", "_tool"]
+__all__ = ["_file", "_pipeline", "_process", "_raster", "_reference_rasters", "_tool", "_tools"]
 
 
 def _file(binding: object, reader: SnapshotReader) -> ArtifactSnapshot:
@@ -71,7 +71,62 @@ def _tool(
     arguments: list[str],
     code: int = 0,
 ) -> dict[str, Any]:
-    raw = _file(binding, reader).json_object()
+    return _tools(reader, nonce, (binding, name, purpose, arguments), code=code)[0]
+
+
+def _tools(
+    reader: SnapshotReader,
+    nonce: str,
+    *requests: tuple[object, str, str, list[str]],
+    code: int = 0,
+) -> tuple[dict[str, Any], ...]:
+    """Authenticate one tool, one raster pair or one version roster before returning any data."""
+    if len(requests) not in (1, 2, 4):
+        raise ValueError("native tool replay requires a fixed nonempty roster")
+    producer = reader.native_producer_operation
+    control = reader.native_control_operation
+    original = reader.native_operation
+
+    def check_owners() -> None:
+        if (
+            reader.native_producer_operation is not producer
+            or reader.native_control_operation is not control
+            or reader.native_operation is not original
+        ):
+            raise ValueError("native tool reader owner changed during replay")
+
+    # Finish all artifact reads before opening either owner's Source checks.
+    # A control still authenticates every event against its own original.
+    events = tuple(
+        _tool_data(binding, reader, nonce, name, purpose, arguments, code)
+        for binding, name, purpose, arguments in requests
+    )
+    check_owners()
+    if producer is not None:
+        from infrastructure.reporting.native_tool_producer import validate_live_native_tools
+
+        validate_live_native_tools(events, reader, run_id=nonce)
+    else:
+        from infrastructure.reporting.native_tool_replay import validate_original_native_tools
+
+        validate_original_native_tools(events, reader, run_id=nonce)
+    check_owners()
+    return tuple(raw for _, raw in events)
+
+
+def _tool_data(
+    binding: object,
+    reader: SnapshotReader,
+    nonce: str,
+    name: str,
+    purpose: str,
+    arguments: list[str],
+    code: int,
+) -> tuple[dict[str, str], dict[str, Any]]:
+    if not isinstance(binding, dict):
+        raise ValueError("native evidence requires an exact artifact binding")
+    selected = dict(binding)
+    raw = _file(selected, reader).json_object()
     executable = raw.get("executable")
     if not isinstance(executable, str) or not Path(executable).is_absolute():
         raise ValueError("native tool identity is not an actual absolute executable")
@@ -111,19 +166,7 @@ def _tool(
         raise ValueError("actual Source-nominated launcher differs from original Popen custody")
     for key in ("executable_observation_before", "executable_observation_after"):
         validate_executable_observation(raw.get(key), executable, raw.get("executable_sha256"))
-    from infrastructure.reporting.native_tool_replay import (
-        validate_original_native_tool,
-    )
-
-    if reader.native_producer_operation is not None:
-        from infrastructure.reporting.native_tool_producer import (
-            validate_live_native_tool,
-        )
-
-        validate_live_native_tool(binding, raw, reader, run_id=nonce)
-    else:
-        validate_original_native_tool(binding, raw, reader, run_id=nonce)
-    return raw
+    return selected, raw
 
 
 def _pipeline(raw: dict[str, Any], scope: str, reader: SnapshotReader, custody: dict[str, Any]) -> RunResult:
@@ -243,32 +286,22 @@ def _raster(
     if consumed.path != directory / f"input-{ordinal:04d}.pdf" or consumed.content != snapshot.content:
         raise ValueError("native tools consumed different input bytes from the admitted PDF")
     tools = _raster_bindings(raw)
-    checked = []
     prefix = directory / f"raster-{ordinal:04d}"
-    for index, (name, arguments, purpose) in enumerate(
+    input_path = str(producer_path(custody, reader.root, consumed.path))
+    checked = _tools(
+        reader,
+        nonce,
         (
-            (
-                "pdftoppm",
-                [
-                    "-r",
-                    "150",
-                    "-png",
-                    str(producer_path(custody, reader.root, consumed.path)),
-                    str(producer_path(custody, reader.root, prefix)),
-                ],
-                f"raster-{ordinal:04d}",
-            ),
-            (
-                "pdffonts",
-                [str(producer_path(custody, reader.root, consumed.path))],
-                f"fonts-{ordinal:04d}",
-            ),
-        )
-    ):
-        tool = _tool(tools[index], reader, nonce, name, purpose, arguments)
+            tools[0],
+            "pdftoppm",
+            f"raster-{ordinal:04d}",
+            ["-r", "150", "-png", input_path, str(producer_path(custody, reader.root, prefix))],
+        ),
+        (tools[1], "pdffonts", f"fonts-{ordinal:04d}", [input_path]),
+    )
+    for name, tool in zip(("pdftoppm", "pdffonts"), checked, strict=True):
         if any(tool[key] != versions[name][key] for key in ("executable", "executable_sha256")):
             raise ValueError("native raster used a different tool from its actual version probe")
-        checked.append(tool)
     rows = raw.get("rasters")
     # Replay every observer schema against geometry parsed from admitted PDF bytes.
     boxes = parse_native_bytes("pdf", snapshot.content)["page_boxes_pt"]
@@ -305,4 +338,4 @@ def _raster(
             expected = ((box[2] - box[0]) * 150 / 72, (box[3] - box[1]) * 150 / 72)
             if abs(image.width - expected[0]) > 2 or abs(image.height - expected[1]) > 2:
                 raise ValueError("native raster geometry differs from the actual PDF page")
-    return tuple(checked)
+    return checked
