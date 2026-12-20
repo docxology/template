@@ -18,6 +18,7 @@ from infrastructure.project.public_reference_git import inventory
 from infrastructure.project.public_source_body_admission import (
     FixtureAdmission,
     admit_source_bodies,
+    admit_source_fixture_subset,
     admit_source_fixtures,
 )
 from infrastructure.reporting.native_installed_preparation import admitted_source_files
@@ -148,6 +149,10 @@ def test_complete_ignored_fixture_data_is_bound_without_force_committing(tmp_pat
     assert set(dict(fixtures.files)) == set(bodies)
     assert all(admitted[name] == hashlib.sha256(content).hexdigest() for name, content in bodies.items())
     assert admitted_source_files(root, SnapshotReader(root), reference, deadline) == admitted
+    subset = fixtures.reader.snapshots
+    assert root / MANIFEST_PATH in subset and {root / name for name in bodies} <= subset.keys()
+    assert subset.keys() < reader.snapshots.keys()
+    assert all(reader.snapshots[path] == held for path, held in subset.items())
     fixtures.verify(deadline)
     rogue = "tests/fixtures/undeclared-body.txt"
     (root / rogue).write_bytes(b"Untrusted DATA\n")
@@ -165,6 +170,18 @@ def test_complete_ignored_fixture_data_is_bound_without_force_committing(tmp_pat
         admit_source_bodies(root, reader, reference, records, deadline, fixtures=forged)  # type: ignore[call-arg]
     with pytest.raises(ValueError, match="untracked"):
         admit_source_bodies(root, reader, reference, records, deadline)
+    # A fresh fixture census alone would accept the same bytes. The parent
+    # reader must still bind them to the original physical file.
+    declaration = root / MANIFEST_PATH
+    copy = tmp_path / "replacement"
+    copy.write_bytes(declaration.read_bytes())
+    copy.chmod(declaration.stat().st_mode & 0o777)
+    copy.replace(declaration)
+    with pytest.raises(ValueError, match="physical source snapshot"):
+        admit_source_fixture_subset(root, reader, reference, deadline)
+    with pytest.raises(ValueError, match="held bodies changed"):
+        fixtures.verify(deadline)
+    assert not reader.unchanged()
 
 
 def test_absent_fixture_groups_still_authenticate_the_committed_declaration(tmp_path: Path) -> None:

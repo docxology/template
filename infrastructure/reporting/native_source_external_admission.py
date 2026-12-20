@@ -39,7 +39,7 @@ from infrastructure.project.public_reference_git import (
     inventory,
     remaining,
 )
-from infrastructure.project.public_source_body_admission import FixtureAdmission, admit_source_fixtures
+from infrastructure.project.public_source_body_admission import FixtureAdmission, admit_source_fixture_subset
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
 from infrastructure.reporting.native_projection_contracts import (
     ProjectionSourceUnsupported,
@@ -260,7 +260,7 @@ def _verify_current_source_modes(
     root: Path, reader: SnapshotReader, git: GitReference, records: SourceRecords, deadline: float
 ) -> FixtureAdmission:
     """Census current fixture DATA before checking raw-Git or declared modes."""
-    fixtures = admit_source_fixtures(root, reader, git, deadline)
+    fixtures = admit_source_fixture_subset(root, reader, git, deadline)
     fixture_files = dict(fixtures.files)
     blobs = committed_blobs(git)
     for relative, kind, _ in records:
