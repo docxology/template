@@ -5,12 +5,8 @@ from __future__ import annotations
 import copy
 import json
 import os
-import signal
 import shutil
-import subprocess
-import threading
 import time
-import uuid
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +21,7 @@ from infrastructure.project.public_root_lane_producer import coordinator_command
 from infrastructure.project.public_root_lane_readback import read_lane
 from infrastructure.project.public_root_lane_diagnostics import read_output, read_reports
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+from tests.infra_tests.project._root_descendant import detached_case
 
 pytestmark = pytest.mark.timeout(1200)
 
@@ -554,62 +551,7 @@ def test_actual_lane_deadline_or_interruption_cleans_launched_detached_child(
 ) -> None:
     root, census, _ = genuine_lane
     whole_seconds = 90
-    token = uuid.uuid4().hex
-    action = root / "output/readiness/action.json"
-    startup = root / "output/readiness/descendant-startup.json"
-    reached = root / "output/readiness/actual-case-reached"
-    escaped = root / "output/readiness/descendant-escaped"
-    acknowledgement = root / "output/readiness/descendant-live-ack"
-    live: list[int] = []
-    errors: list[str] = []
-    stop = threading.Event()
-    monitor_deadline = time.monotonic() + whole_seconds + 2
-
-    def native_state(pid: int) -> str | None:
-        observed = subprocess.run(
-            ["ps", "-ww", "-p", str(pid), "-o", "pid=", "-o", "stat=", "-o", "args="],
-            capture_output=True,
-            text=True,
-            timeout=5,
-            check=False,
-        )
-        if observed.returncode == 1 and observed.stdout == observed.stderr == "":
-            return None
-        fields = observed.stdout.strip().split(maxsplit=2)
-        if observed.returncode != 0 or observed.stderr or len(fields) < 2 or fields[0] != str(pid):
-            raise ValueError("native observation did not establish exact owned descendant identity")
-        if not fields[1].startswith("Z") and (len(fields) != 3 or token not in fields[2]):
-            raise ValueError("native executable descendant differs from the actual owned token")
-        return fields[1]
-
-    def monitor_startup() -> None:
-        while not stop.is_set() and time.monotonic() < monitor_deadline:
-            try:
-                actual = json.loads(startup.read_bytes())
-                pid = actual["pid"]
-                if (
-                    type(pid) is not int
-                    or pid <= 1
-                    or type(actual["started_ns"]) is not int
-                    or actual["token"] != token
-                ):
-                    raise ValueError("actual descendant startup differs from its owned invocation")
-                state = native_state(pid)
-                if state is not None and not state.startswith("Z"):
-                    live.append(pid)
-                    acknowledgement.write_text(token, encoding="utf-8")
-                    return
-            except (FileNotFoundError, json.JSONDecodeError):
-                pass
-            except (OSError, ValueError, subprocess.TimeoutExpired) as error:
-                errors.append(type(error).__name__)
-                return
-            stop.wait(0.02)
-
-    monitor = threading.Thread(target=monitor_startup)
-    try:
-        action.write_text(json.dumps({"case": action_name, "token": token}), encoding="utf-8")
-        monitor.start()
+    with detached_case(root, action_name, whole_seconds):
         started = time.monotonic()
         bundle = _epoch_call(
             produce_root_lane,
@@ -620,39 +562,16 @@ def test_actual_lane_deadline_or_interruption_cleans_launched_detached_child(
             timeout_seconds=whole_seconds,
             test_timeout_seconds=600,
         )
-        stop.set()
-        monitor.join(timeout=7)
-        assert not monitor.is_alive() and not errors
-        assert bundle["exit_code"] == expected_code, bundle
-        assert time.monotonic() - started < whole_seconds + 15
-        assert reached.read_text() == token, "deadline before actual case call cannot prove descendant cleanup"
-        assert live, "native observation must prove the actual detached descendant was executable"
-        state = native_state(live[0])
-        assert state is None or state.startswith("Z")
-        assert not escaped.exists()
-        outer = json.loads((root / bundle["coordinator_artifact"]["path"]).read_bytes())
-        if expected_code == 124:
-            assert outer["timed_out"] is True or outer["returncode"] == 124
-        else:
-            assert outer["original_returncode"] == outer["returncode"] == 130
-            assert outer["timed_out"] is False
-        with pytest.raises(ValueError):
-            read_lane(SnapshotReader(root), bundle)
-    finally:
-        stop.set()
-        if monitor.ident is not None:
-            monitor.join(timeout=7)
-        if startup.exists():
-            actual = json.loads(startup.read_bytes())
-            if actual.get("token") == token and type(actual.get("pid")) is int:
-                state = native_state(actual["pid"])
-                if state is not None and not state.startswith("Z"):
-                    try:
-                        os.kill(actual["pid"], signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
-        for path in (action, startup, reached, escaped, acknowledgement):
-            path.unlink(missing_ok=True)
+    assert bundle["exit_code"] == expected_code, bundle
+    assert time.monotonic() - started < whole_seconds + 15
+    outer = json.loads((root / bundle["coordinator_artifact"]["path"]).read_bytes())
+    if expected_code == 124:
+        assert outer["timed_out"] is True or outer["returncode"] == 124
+    else:
+        assert outer["original_returncode"] == outer["returncode"] == 130
+        assert outer["timed_out"] is False
+    with pytest.raises(ValueError):
+        read_lane(SnapshotReader(root), bundle)
 
 
 @pytest.mark.parametrize(
