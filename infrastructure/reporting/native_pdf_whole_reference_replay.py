@@ -28,8 +28,10 @@ from infrastructure.reporting.native_tool_replay import authenticate_original_na
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
 
-def _dependencies(original: dict[str, Any], current: dict[str, Any], reader: SnapshotReader) -> None:
-    for raw in (original, current):
+def _dependencies(
+    original: dict[str, Any], current: dict[str, Any], reader: SnapshotReader, current_reader: SnapshotReader
+) -> None:
+    for raw, owner in ((original, reader), (current, current_reader)):
         if (
             raw["schema_version"] != "template-native-citation-dependency-observation-v1"
             or raw["phase"] != "fresh-reference-after-discovery"
@@ -42,13 +44,35 @@ def _dependencies(original: dict[str, Any], current: dict[str, Any], reader: Sna
         for retained, observed in zip(raw["retained"], [*raw["before"], raw["style_before"]], strict=True):
             if {key: retained[key] for key in ("path", "name", "sha256", "bytes")} != observed:
                 raise ValueError("whole PDF retained dependency census differs from actual observation")
-            content = _file(retained["artifact"], reader)
+            content = _file(retained["artifact"], owner)
             if content.sha256 != observed["sha256"] or len(content.content) != observed["bytes"]:
                 raise ValueError("whole PDF retained package/font bytes changed")
     if original["dependency_identity"] != current["dependency_identity"] or dependency_identity(
         [original["style_before"]]
     ) != dependency_identity([current["style_before"]]):
         raise ValueError("whole PDF independently current package/font/style bytes differ from original")
+
+
+def _verify_graphic_inputs(reference: dict[str, Any], cwd: Path, reader: SnapshotReader, *, deadline: float) -> None:
+    """Bind every private image and its relocated TeX to all original job processes."""
+    expected: list[dict[str, Any]] = []
+    for binding in [reference["tex"], *(entry["compiled"] for entry in reference["graphic_artifacts"])]:
+        remaining(deadline)
+        body = _file(binding, reader)
+        name = body.path.name
+        expected.append({"name": name, "path": str(cwd / name), "sha256": body.sha256, "bytes": len(body.content)})
+    expected.sort(key=lambda row: row["name"])
+    for process in reference["tool_artifacts"]:
+        remaining(deadline)
+        tool = _file(process, reader).json_object()
+        before = tool["input_observations_before"]
+        graphics = [row for row in before if row["name"] == "oracle.tex" or row["name"].lower().endswith(".png")]
+        if (
+            tool["cwd"] != str(cwd)
+            or before != tool["input_observations_after"]
+            or sorted(graphics, key=lambda row: row["name"]) != expected
+        ):
+            raise ValueError("whole PDF compiler graphic observations differ from authenticated inputs")
 
 
 def _uncited_auxiliaries(
@@ -439,16 +463,24 @@ def replay_whole_pdf_reference(
         if label not in old_refs:
             continue
         old, fresh = old_refs[label], new_refs[label]
-        _dependencies(old["dependency_custody"], fresh["dependency_custody"], reader)
-        verify_pdf_reference_figures(
-            current["figure_inputs"],
-            old["dependency_custody"],
-            original_directory,
-            Path(original_binding["path"]).parent,
-            reader,
-            deadline=deadline,
-            cover=new_projection["cover_input"],
-        )
+        _dependencies(old["dependency_custody"], fresh["dependency_custody"], reader, current_reader)
+        for job, cwd, relative, held in (
+            (old, original_directory / label, Path(original_binding["path"]).parent / label, reader),
+            (fresh, directory / label, directory.relative_to(root) / label, current_reader),
+        ):
+            artifacts = verify_pdf_reference_figures(
+                current["figure_inputs"],
+                job["dependency_custody"],
+                cwd,
+                relative,
+                held,
+                deadline=deadline,
+                cover=new_projection["cover_input"],
+            )
+            if job["graphic_artifacts"] != artifacts:
+                raise ValueError("whole PDF projected and job-local graphic bindings differ")
+            if artifacts:
+                _verify_graphic_inputs(job, cwd, held, deadline=deadline)
         _compile_tools(
             old,
             fresh,

@@ -37,6 +37,7 @@ from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 from infrastructure.reporting.native_pdf_stream_bounds import preflight_pdf_streams
 from infrastructure.reporting.native_pdf_reference_figures import (
     freeze_pdf_reference_figures,
+    stage_pdf_reference_figures,
     verify_pdf_reference_figures,
 )
 from infrastructure.reporting.native_projection_contracts import ProjectionSourceUnsupported
@@ -269,16 +270,23 @@ def observe_pdf_whole_reference(
         runtime = CitationRuntime(root, directory / label, env=environment, deadline=phase, run_id=run_id)
         for bibliography_path, content in inputs.bibliographies:
             runtime.freeze(Path(bibliography_path).name, content)
-        pdf, custody = compile_reference(runtime, tex, source_ast=ast_bytes)
+        compiled_tex = stage_pdf_reference_figures(runtime, inputs, tex, figures, figure_guard, cover=cover)
+        pdf, custody = compile_reference(runtime, compiled_tex, source_ast=ast_bytes)
         reader = SnapshotReader(root)
-        verify_pdf_reference_figures(
-            figures, custody, directory, directory.relative_to(root), reader, deadline=phase, cover=cover
+        graphic_artifacts = verify_pdf_reference_figures(
+            figures,
+            custody,
+            runtime.directory,
+            runtime.directory.relative_to(root),
+            reader,
+            deadline=phase,
+            cover=cover,
         )
         if not figure_guard.unchanged():
             raise ValueError("whole PDF original or staged images changed across compilation")
         if figures or cover is not None:
             staged = reader.read((runtime.directory / "oracle.tex").relative_to(root).as_posix())
-            if staged.content != tex:
+            if staged.content != compiled_tex:
                 raise ValueError("whole PDF compiled TeX changed its private image operands")
         pdf_snapshot = reader.read((runtime.directory / "oracle.pdf").relative_to(root).as_posix())
         if pdf_snapshot.content != pdf:
@@ -289,6 +297,7 @@ def observe_pdf_whole_reference(
             references[label] = {
                 "pdf": {"path": pdf_snapshot.relative, "sha256": pdf_snapshot.sha256},
                 "dependency_custody": custody,
+                "graphic_artifacts": graphic_artifacts,
                 "tool_artifacts": runtime.tools,
             }
             return {
@@ -325,6 +334,7 @@ def observe_pdf_whole_reference(
             "tex": _binding(root, runtime.directory / "oracle.tex"),
             "aux": _binding(root, runtime.directory / "oracle.aux"),
             "dependency_custody": custody,
+            "graphic_artifacts": graphic_artifacts,
             "tool_artifacts": runtime.tools,
             "raster_tool_artifact": raster["tool_artifacts"][0],
             "raster_tool_artifacts": raster["tool_artifacts"],

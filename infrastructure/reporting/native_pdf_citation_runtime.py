@@ -362,8 +362,13 @@ class CitationRuntime:
         return snapshot.content
 
 
-def tex_dependencies(runtime: CitationRuntime, fls: Path) -> tuple[dict[str, Any], ...]:
-    """Every external INPUT from XeTeX's actual recorder, including fonts/styles."""
+def _dependency(runtime: CitationRuntime, path: Path, *, local_pngs: bool) -> bool:
+    """Include private whole-reference graphics while excluding generated local diagnostics."""
+    return not path.is_relative_to(runtime.directory) or (local_pngs and path.suffix.lower() == ".png")
+
+
+def tex_dependencies(runtime: CitationRuntime, fls: Path, *, local_pngs: bool = False) -> tuple[dict[str, Any], ...]:
+    """Every external INPUT from XeTeX's actual recorder, plus selected local graphics."""
     external: dict[str, dict[str, Any]] = {}
     total = 0
     for line in runtime.read(fls).decode("utf-8").splitlines():
@@ -374,8 +379,8 @@ def tex_dependencies(runtime: CitationRuntime, fls: Path) -> tuple[dict[str, Any
         if not path.is_absolute():
             path = runtime.directory / path
         path = path.resolve(strict=True)
-        if path.is_relative_to(runtime.directory):
-            continue  # Generated aux/bbl are retained diagnostics, never reference inputs.
+        if not _dependency(runtime, path, local_pngs=local_pngs):
+            continue
         if str(path) in external:
             continue
         row = file_observation(path)
@@ -395,7 +400,9 @@ def dependency_identity(
     return sorted([[row["name"], row["sha256"], row["bytes"]] for row in rows])
 
 
-def _backend_dependencies(runtime: CitationRuntime, transcript: str, phase: str) -> tuple[dict[str, Any], ...]:
+def _backend_dependencies(
+    runtime: CitationRuntime, transcript: str, phase: str, *, local_pngs: bool = False
+) -> tuple[dict[str, Any], ...]:
     selected: set[Path] = set()
     opened = re.findall(r"kdebug:fopen\(([^,\n]+), r(?:b)?\) => (0x[0-9a-fA-F]+)", transcript)
     if not opened:
@@ -405,7 +412,7 @@ def _backend_dependencies(runtime: CitationRuntime, transcript: str, phase: str)
             continue
         path = Path(name)
         path = (path if path.is_absolute() else runtime.directory / path).resolve(strict=True)
-        if not path.is_relative_to(runtime.directory):
+        if _dependency(runtime, path, local_pngs=local_pngs):
             selected.add(path)
     rows = tuple(file_observation(path) for path in sorted(selected, key=str))
     if not any(row["name"].endswith((".otf", ".ttf", ".pfb")) for row in rows):
@@ -499,15 +506,21 @@ def compile_reference(
         )
         return str(backend["stdout"]) + "\n" + str(backend["stderr"])
 
-    discovery_backend = compile_chain("discovery")
-    before_map = {
-        row["path"]: row
-        for row in (
-            *tex_dependencies(runtime, runtime.directory / "oracle.fls"),
-            *_backend_dependencies(runtime, discovery_backend, "discovery"),
-        )
-    }
-    before = tuple(before_map[key] for key in sorted(before_map))
+    def observed(phase: str) -> tuple[dict[str, Any], ...]:
+        transcript = compile_chain(phase)
+        local_pngs = source_ast is not None
+        recorder = tex_dependencies(runtime, runtime.directory / "oracle.fls", local_pngs=local_pngs)
+        backend = _backend_dependencies(runtime, transcript, phase, local_pngs=local_pngs)
+        if local_pngs:
+            expected = {str(path): row for path, row in runtime.inputs.items() if path.suffix == ".png"}
+            for observations in (recorder, backend):
+                images = {row["path"]: row for row in observations if Path(row["path"]).suffix.lower() == ".png"}
+                if images != expected:
+                    raise ValueError("whole PDF recorder or backend omitted or substituted a frozen image")
+        combined = {row["path"]: row for row in (*recorder, *backend)}
+        return tuple(combined[key] for key in sorted(combined))
+
+    before = observed("discovery")
     # Include BibTeX's actual resolved style, absent from XeTeX's .fls.
     style = runtime.tool("kpsewhich", ["plainnat.bst"], "style-resolution")["stdout"].strip()
     if not style or "\n" in style:
@@ -532,15 +545,7 @@ def compile_reference(
     # This stem is entirely observer-owned. Remove only generated discovery outputs.
     for suffix in ("aux", "bbl", "blg", "log", "out", "fls", "pdf", "xdv", "toc"):
         (runtime.directory / f"oracle.{suffix}").unlink(missing_ok=True)
-    final_backend = compile_chain("reference")
-    after_map = {
-        row["path"]: row
-        for row in (
-            *tex_dependencies(runtime, runtime.directory / "oracle.fls"),
-            *_backend_dependencies(runtime, final_backend, "reference"),
-        )
-    }
-    after = tuple(after_map[key] for key in sorted(after_map))
+    after = observed("reference")
     if before != after or style_before != file_observation(Path(style)):
         raise ValueError("citation dependency/font/style changed or final recorder inventory diverged")
     log = runtime.read(runtime.directory / "oracle.log").decode("utf-8")
