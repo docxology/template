@@ -199,7 +199,8 @@ def observe_scientific_math_reference(
     if not nodes:
         raise ValueError("scientific math reference contains no source equations")
     template_ast = directory / "template.ast.json"
-    atomic_write_bytes_confined(root, template_ast, _math_template_ast(json.loads(ast_bytes)), mode=0o600)
+    template_bytes = _math_template_ast(json.loads(ast_bytes))
+    atomic_write_bytes_confined(root, template_ast, template_bytes, mode=0o600)
     arguments = [str(template_ast), "--from=json", "--to=latex", "--standalone"]
     config = yaml.safe_load(inputs.config[1])
     metadata = config.get("metadata", {}) if isinstance(config, dict) else {}
@@ -245,6 +246,10 @@ def observe_scientific_math_reference(
                 "sha256": hashlib.sha256(ast_bytes).hexdigest(),
             },
             "nodes": [asdict(node) for node in nodes],
+            "template_input": {
+                "path": template_ast.relative_to(root).as_posix(),
+                "sha256": hashlib.sha256(template_bytes).hexdigest(),
+            },
             "template_tool_artifact": tool["artifact"],
             "source_inputs": [
                 {"path": path, "sha256": hashlib.sha256(content).hexdigest()}

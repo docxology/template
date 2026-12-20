@@ -124,6 +124,7 @@ def replay_scientific_math_reference(
         "source_ast_sha256",
         "source_ast",
         "nodes",
+        "template_input",
         "template_tool_artifact",
         "source_inputs",
         "blockers",
@@ -248,7 +249,7 @@ def replay_scientific_math_reference(
     metadata = config.get("metadata", {}) if isinstance(config, dict) else {}
     template_input = directory + "/template.ast.json"
     expected = _math_template_ast(source_ast)
-    if admitted({"path": template_input, "sha256": hashlib.sha256(expected).hexdigest()}) != expected:
+    if raw["template_input"]["path"] != template_input or admitted(raw["template_input"]) != expected:
         raise ValueError("retained equation template differs from the declared source header")
     arguments = [producer_path(template_input), "--from=json", "--to=latex", "--standalone"]
     for name in ("fontsize", "documentclass", "geometry"):
