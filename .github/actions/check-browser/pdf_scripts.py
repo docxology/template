@@ -29,6 +29,25 @@ GALLERY = "projects/templates/template_textbook/manuscript/appendices/appendix_f
 READER = "--from=markdown+tex_math_dollars+raw_tex+header_attributes"
 
 
+def test_textbook_reconstruction_preserves_each_part_introduction(tmp_path: Path) -> None:
+    from infrastructure.rendering._pdf_markdown_combine import combine_manuscript_markdown_sections
+    from infrastructure.rendering.manuscript_discovery import discover_manuscript_files
+    from infrastructure.reporting.native_format_pdf_source import _freeze_pdf_input
+    from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+
+    manuscript = (ROOT / GALLERY).parents[1]
+    reader = SnapshotReader(ROOT)
+    sources = discover_manuscript_files(manuscript)
+    assert len([path for path in sources if path.name == "unit_intro.md"]) == 4
+    held = [
+        _freeze_pdf_input(tmp_path, tmp_path / "frozen", manuscript, reader.read(path.relative_to(ROOT).as_posix()))
+        for path in sources
+    ]
+    assert len(set(held)) == len(sources)
+    assert combine_manuscript_markdown_sections(held) == combine_manuscript_markdown_sections(list(sources))
+    assert reader.unchanged()
+
+
 def _run(tmp_path: Path, command: str, content: bytes, *args: str) -> bytes:
     binary = shutil.which(command)
     assert binary, command

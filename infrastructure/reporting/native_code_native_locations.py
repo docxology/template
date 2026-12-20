@@ -225,7 +225,9 @@ def observe_code_native_locations(
                 ordinal = slide_ordinals(observer, selected, selectors, reader, owner.run_id, runtime=runtime)
             elif artifact.format == "pdf":
                 source_row = observer["scientific_pdf_source"]["source"]
-                plan = pdf_source_inputs(reader.root, runtime.directory / "own-pdf-inputs", scope, artifact, reader)
+                plan = pdf_source_inputs(
+                    reader.root, runtime.directory / "own-pdf-inputs", scope, artifact, reader, deadline=deadline
+                )
                 if [_binding(reader.read(path)) for path, _ in plan.sources] != inputs:
                     raise ValueError("selected PDF ordinals changed its actual own input factory")
                 ordinal = observe_pdf_hydration_ordinals(
