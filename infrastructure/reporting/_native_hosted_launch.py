@@ -77,7 +77,8 @@ class _ReaderLaunch:
         _validate_hosted_reader_environment(self._custody, self._environment)
 
 
-def _arguments(prepared: Any, arguments: tuple[str, ...], implementation: Path, raw: bytes) -> None:
+def _reader_values(arguments: tuple[str, ...]) -> dict[str, str]:
+    """Admit full-reader options only. A single matrix cell cannot represent the roster."""
     repeated = {"--provider-wheel", "--office-font-file", "--receipt", "--root-receipt", "--auxiliary-receipt"}
     allowed = repeated | {
         "--repo-root",
@@ -105,7 +106,7 @@ def _arguments(prepared: Any, arguments: tuple[str, ...], implementation: Path, 
     index = 0
     while index < len(arguments):
         flag = arguments[index]
-        if flag in {"--stage-bundle", "--help"}:
+        if flag in {"--native-cell-union", "--stage-bundle", "--help"}:
             if flag in values:
                 raise ValueError("fixed hosted reader refuses repeated flags")
             values[flag] = "present"
@@ -115,6 +116,11 @@ def _arguments(prepared: Any, arguments: tuple[str, ...], implementation: Path, 
             raise ValueError("fixed hosted reader arguments differ from its Source CLI")
         values[flag] = arguments[index + 1]
         index += 2
+    return values
+
+
+def _arguments(prepared: Any, arguments: tuple[str, ...], implementation: Path, raw: bytes) -> None:
+    values = _reader_values(arguments)
     expected = {
         "--repo-root": str(prepared.current_root),
         "--revision": prepared.source_commit,
