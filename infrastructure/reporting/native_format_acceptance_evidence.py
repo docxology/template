@@ -9,11 +9,12 @@ acceptance orchestration that consumes these observations lives in
 
 from __future__ import annotations
 
+import json
 import math
 import re
 from io import BytesIO
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from infrastructure.core.pipeline.outcomes import RunResult, StageOutcome, StageStatus
 from infrastructure.core.pipeline.plan import compile_execution_plan
@@ -34,7 +35,7 @@ from infrastructure.reporting.native_format_portable_custody import (
 from infrastructure.reporting.native_format_portable_source import native_source_content_identity
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
-__all__ = ["_file", "_pipeline", "_process", "_raster", "_tool"]
+__all__ = ["_file", "_pipeline", "_process", "_raster", "_reference_rasters", "_tool"]
 
 
 def _file(binding: object, reader: SnapshotReader) -> ArtifactSnapshot:
@@ -201,6 +202,27 @@ def _pipeline(raw: dict[str, Any], scope: str, reader: SnapshotReader, custody: 
     return result
 
 
+def _raster_bindings(raster: dict[str, Any]) -> list[dict[str, str]]:
+    tools = raster.get("tool_artifacts")
+    if not isinstance(tools, list) or len(tools) != 2:
+        raise ValueError("native raster/font tools were not both executed")
+    return tools
+
+
+def _reference_rasters(
+    raster: dict[str, Any],
+    read_artifact: Callable[[dict[str, str]], bytes],
+    validate_original_tool: Callable[[dict[str, Any]], None],
+) -> tuple[bytes, ...]:
+    """Reopen the flat raster bindings and match both records to the admitted original tools."""
+    for binding, name in zip(_raster_bindings(raster), ("pdftoppm", "pdffonts"), strict=True):
+        tool = json.loads(read_artifact(binding))
+        if not isinstance(tool, dict) or tool.get("tool") != name:
+            raise ValueError("native reference raster tool differs from its ordered role")
+        validate_original_tool(tool)
+    return tuple(read_artifact({"path": row["path"], "sha256": row["sha256"]}) for row in raster["rasters"])
+
+
 def _raster(
     row: dict[str, Any],
     snapshot: ArtifactSnapshot,
@@ -210,7 +232,8 @@ def _raster(
     nonce: str,
     versions: dict[str, dict[str, Any]],
     custody: dict[str, str],
-) -> None:
+) -> tuple[dict[str, Any], ...]:
+    """Check every raster page and return the two original tools admitted in this read."""
     from PIL import Image, ImageStat
 
     raw = row.get("raster")
@@ -219,9 +242,8 @@ def _raster(
     consumed = _file(raw.get("input_artifact"), reader)
     if consumed.path != directory / f"input-{ordinal:04d}.pdf" or consumed.content != snapshot.content:
         raise ValueError("native tools consumed different input bytes from the admitted PDF")
-    tools = raw.get("tool_artifacts")
-    if not isinstance(tools, list) or len(tools) != 2:
-        raise ValueError("native raster/font tools were not both executed")
+    tools = _raster_bindings(raw)
+    checked = []
     prefix = directory / f"raster-{ordinal:04d}"
     for index, (name, arguments, purpose) in enumerate(
         (
@@ -246,6 +268,7 @@ def _raster(
         tool = _tool(tools[index], reader, nonce, name, purpose, arguments)
         if any(tool[key] != versions[name][key] for key in ("executable", "executable_sha256")):
             raise ValueError("native raster used a different tool from its actual version probe")
+        checked.append(tool)
     rows = raw.get("rasters")
     # Replay every observer schema against geometry parsed from admitted PDF bytes.
     boxes = parse_native_bytes("pdf", snapshot.content)["page_boxes_pt"]
@@ -282,3 +305,4 @@ def _raster(
             expected = ((box[2] - box[0]) * 150 / 72, (box[3] - box[1]) * 150 / 72)
             if abs(image.width - expected[0]) > 2 or abs(image.height - expected[1]) > 2:
                 raise ValueError("native raster geometry differs from the actual PDF page")
+    return tuple(checked)

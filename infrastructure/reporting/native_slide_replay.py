@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from infrastructure.reporting.native_format_acceptance_contracts import NativeArtifact
+from infrastructure.reporting.native_format_acceptance_evidence import _reference_rasters
 from infrastructure.reporting.native_slide_checks import inspect_manuscript_slide_reference
 from infrastructure.reporting.native_slide_source import compile_slide_source_contract, instrument_slide_source
 from infrastructure.reporting.native_slide_reference import (
@@ -181,12 +182,7 @@ def replay_manuscript_slide_reference(
     def native(label: str) -> tuple[bytes, tuple[bytes, ...]]:
         recorded = reference["references"][label]
         pdf = read_artifact(recorded["pdf"])
-        for tool in recorded["raster"]["tool_artifacts"]:
-            validate_original_tool(json.loads(read_artifact(tool["artifact"])))
-        rasters = tuple(
-            read_artifact({"path": r["path"], "sha256": r["sha256"]}) for r in recorded["raster"]["rasters"]
-        )
-        return pdf, rasters
+        return pdf, _reference_rasters(recorded["raster"], read_artifact, validate_original_tool)
 
     pdf, pixels = native("source")
     marked_pdf, marked_pixels = native("marked")
