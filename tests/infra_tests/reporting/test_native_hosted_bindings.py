@@ -181,6 +181,172 @@ def test_original_and_candidate_share_exact_links_without_opening_current_or_bro
         _collect(reader, scope, receipt["path"], deadline=deadline)
 
 
+def _portable_inventory(tmp_path: Path, deadline: float) -> dict:
+    """Exercise real file observations on a small data-only npm tree. No runtime is executed."""
+    from infrastructure.reporting.native_mermaid_runtime_selection import (
+        CLI_NAME,
+        CLI_VERSION,
+        NativeMermaidSelection,
+        observe_selected_runtime_files,
+    )
+    from tests.infra_tests.reporting.test_native_mermaid_runtime_profile import _binding, _inputs
+
+    # Keep the actual locked CLI metadata and observe only this package's fixture files.
+    inputs = _inputs()
+    declarations = json.loads(inputs["package.json"]["utf8"])
+    lock = json.loads(inputs["package-lock.json"]["utf8"])
+    packages = lock["packages"]
+    key = "node_modules/" + CLI_NAME
+    declarations["devDependencies"] = packages[""]["devDependencies"] = {CLI_NAME: CLI_VERSION}
+    inputs["package.json"] = _binding(json.dumps(declarations).encode())
+    lock["packages"] = {"": packages[""], key: packages[key]}
+    inputs["package-lock.json"] = _binding(json.dumps(lock).encode())
+    modules = tmp_path / "node_modules"
+    cli = modules / CLI_NAME
+    (cli / "src").mkdir(parents=True)
+    (modules / ".package-lock.json").write_text(json.dumps({"lockfileVersion": 3, "packages": {key: packages[key]}}))
+    manifest = {
+        "name": CLI_NAME,
+        "version": CLI_VERSION,
+        "engines": packages[key]["engines"],
+        "bin": {"mmdc": "./src/cli.js"},
+        "exports": {".": {"default": "./src/index.js"}},
+    }
+    (cli / "package.json").write_text(json.dumps(manifest))
+    (cli / "src/cli.js").write_bytes(b"// inventoried source\n")
+    application = tmp_path / "browser"
+    application.mkdir()
+    binary, node = application / "renderer", tmp_path / "node"
+    (application / "resources.pak").write_bytes(b"inventoried resources")
+    binary.write_bytes(b"browser inventory")
+    node.write_bytes(b"node inventory")
+    return observe_selected_runtime_files(NativeMermaidSelection(cli, modules, node, binary), inputs, deadline)
+
+
+@pytest.mark.parametrize("batch", [False, True])
+def test_source_mermaid_installed_manifests_are_local_only_after_validation(tmp_path: Path, batch: bool) -> None:
+    from infrastructure.reporting.native_mermaid_batch_source_reference import SCHEMA as BATCH
+    from infrastructure.reporting.native_mermaid_source_reference import SCHEMA as SINGLE
+
+    root = tmp_path.resolve()
+    scope = "templates/template_textbook"
+    native = root / "output/readiness/native"
+    cell = native / scope
+    deadline = time.monotonic() + 30
+    runtime = _portable_inventory(root, deadline)
+    report = write_json(root, native / "report.json", {"paint": "original"})
+    binding = {**report, "bytes": (root / report["path"]).stat().st_size}
+    reference = {
+        "schema_version": BATCH if batch else SINGLE,
+        "runtime_before": runtime,
+        "runtime_after": runtime,
+        "occurrences": [{"native_report": binding}],
+    }
+    execution = write_json(root, cell / "native-execution.json", {"references": [reference]})
+    receipt = write_json(root, native / "receipt.json", {"original": execution})
+    reader = SnapshotReader(root)
+    reader.read(execution["path"])
+    census = _collect(reader, scope, receipt["path"], deadline=deadline)
+    assert set(census) == {execution["path"], report["path"], receipt["path"]}
+    assert census[report["path"]] == (report["sha256"], binding["bytes"])
+    manifest = runtime["installation"]["package_manifests"][0]
+    assert not (root / manifest["path"]).exists()
+    for strict in (False, True):
+        paths = artifact_graph_paths(
+            root, receipt["path"], SnapshotReader(root), deadline=deadline, strict_bindings=strict
+        )
+        assert paths == {name: digest for name, (digest, _) in census.items()}
+        # Copying the very same manifest into an ordinary observation confers no exception.
+        extra = write_json(root, native / "ordinary.json", {"reference": reference, "package_manifests": [manifest]})
+        with pytest.raises(ValueError, match="outside public evidence"):
+            artifact_graph_paths(root, extra["path"], SnapshotReader(root), deadline=deadline, strict_bindings=strict)
+    (root / report["path"]).write_bytes(b"substituted")
+    with pytest.raises(ValueError, match="differ"):
+        artifact_graph_paths(root, receipt["path"], SnapshotReader(root), deadline=deadline)
+    foreign = write_json(root, native / "foreign.json", {**reference, "schema_version": "untyped"})
+    with pytest.raises(ValueError, match="outside public evidence"):
+        artifact_graph_paths(root, foreign["path"], SnapshotReader(root), deadline=deadline)
+    manifest["bytes"] += 1
+    changed = write_json(root, native / "changed.json", reference)
+    with pytest.raises(ValueError, match="manifest bytes"):
+        artifact_graph_paths(root, changed["path"], SnapshotReader(root), deadline=deadline)
+    manifest["bytes"] -= 1
+    runtime["chrome"]["files"][0]["bytes"] = -1
+    chrome = write_json(root, native / "invalid-chrome.json", reference)
+    with pytest.raises(ValueError, match="browser runtime original file"):
+        artifact_graph_paths(root, chrome["path"], SnapshotReader(root), deadline=deadline)
+
+
+@pytest.mark.parametrize("directory", ["observer-0004", "browser-semantic-baseline/observation"])
+def test_native_cdn_coordinates_bind_the_retained_mirror_and_original_archives(tmp_path: Path, directory: str) -> None:
+    from infrastructure.reporting.native_format_browser_cdn import cdn_member_bytes, compile_cdn_assets
+    from tests.infra_tests.project.test_native_dependency_preparation import original_assets
+
+    root = tmp_path.resolve()
+    scope = "templates/template_code_project"
+    native = root / "output/readiness/native"
+    cell = native / scope
+    observer = cell / directory
+    deadline = time.monotonic() + 30
+    original_assets(root)
+    source = SnapshotReader(root)
+    assets = compile_cdn_assets(source)
+    mapping, consumed = {}, []
+    for ordinal, row in enumerate(assets):
+        slot = f"native-cdn/{ordinal:04d}"
+        member = observer / "mirror" / slot
+        member.parent.mkdir(parents=True, exist_ok=True)
+        member.write_bytes(cdn_member_bytes(row, source))
+        mapping[row["url"]] = {"path": slot, "sha256": row["sha256"]}
+        binding = {"path": member.relative_to(root).as_posix(), "sha256": row["sha256"]}
+        consumed.append({"url": row["url"], "consumed": binding})
+    path = observer / "cdn-map.json"
+    path.write_bytes(json.dumps(mapping, sort_keys=True).encode())
+    reader = SnapshotReader(root)
+    held = reader.read(path.relative_to(root).as_posix())
+    execution = write_json(
+        root,
+        cell / "native-execution.json",
+        {"map": {"path": held.relative, "sha256": held.sha256}, "cdn_assets": assets, "consumed_cdn": consumed},
+    )
+    receipt = write_json(root, native / "receipt.json", {"original": execution})
+    census = _collect(reader, scope, receipt["path"], deadline=deadline)
+    assert census[held.relative] == (held.sha256, len(held.content))
+    mirrors = {row["consumed"]["path"]: row["consumed"]["sha256"] for row in consumed}
+    archives = {row["archive"]["path"]: row["archive"]["sha256"] for row in assets}
+    assert len(mirrors) == len(archives) == 2
+
+    def graph(label: str, strict: bool = False) -> dict[str, str]:
+        return artifact_graph_paths(root, label, SnapshotReader(root), deadline=deadline, strict_bindings=strict)
+
+    expected = {
+        execution["path"]: execution["sha256"],
+        receipt["path"]: receipt["sha256"],
+        held.relative: held.sha256,
+        **mirrors,
+        **archives,
+    }
+    assert expected == {name: digest for name, (digest, _) in census.items()}
+    for strict in (False, True):
+        assert graph(held.relative, strict) == {held.relative: held.sha256, **mirrors}
+        assert graph(receipt["path"], strict) == expected
+    foreign = write_json(root, cell / "other/cdn-map.json", mapping)
+    with pytest.raises(ValueError, match="outside public evidence"):
+        graph(foreign["path"])
+    first = next(iter(mirrors))
+    (root / first).write_bytes(b"changed response")
+    with pytest.raises(ValueError, match="differ"):
+        graph(held.relative)
+    first_url = assets[0]["url"]
+    for wrong in ("native-cdn/0001", "native-cdn//0000", "../native-cdn/0000"):
+        mapping[first_url]["path"] = wrong
+        path.write_bytes(json.dumps(mapping).encode())
+        with pytest.raises(ValueError, match="coordinate"):
+            graph(held.relative)
+    with pytest.raises(ValueError, match="lost its held Original"):
+        _collect(reader, scope, receipt["path"], deadline=deadline)
+
+
 def test_graph_refuses_ambiguous_members_conflicts_and_out_of_scope_paths(tmp_path: Path) -> None:
     root = tmp_path.resolve()
     scope = "templates/template_code_project"
