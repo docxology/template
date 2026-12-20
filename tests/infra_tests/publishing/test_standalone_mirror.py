@@ -21,6 +21,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -513,8 +514,32 @@ def test_sync_admission_rejects_source_identity_before_clone(tmp_path: Path, fau
         sync_exemplar(root, "template_code_project", commit=True, source_revision=revision)
 
 
+_CopySeed = Callable[[Path, str, Path], None]
+
+
+@pytest.fixture(scope="module")
+def copy_seed(tmp_path_factory: pytest.TempPathFactory) -> _CopySeed:
+    """Reuse only the unbound initial export of an identical, clean fixture tree."""
+    exports: dict[tuple[str, str], Path] = {}
+
+    def copy(root: Path, project_rel: str, destination: Path) -> None:
+        revision = clean_source_revision(root)
+        tree = _mirror_git(["rev-parse", f"{revision}^{{tree}}"], root).stdout.strip()
+        # The resource-only case adds a manuscript and retired resource, so it
+        # gets its own export even though it uses the same pools exemplar.
+        key = project_rel, tree
+        if key not in exports:
+            initial = tmp_path_factory.mktemp("initial-export")
+            populate_mirror_tree(root, project_rel, initial)
+            exports[key] = initial
+        # Keep the seed private. No caller receives its path, links or Git refs.
+        shutil.copytree(exports[key], destination)
+
+    return copy
+
+
 def _owned_transport(
-    tmp_path: Path, root: Path, *, mutation: str = "", exemplar: str = "template_code_project"
+    tmp_path: Path, root: Path, copy_seed: _CopySeed, *, mutation: str = "", exemplar: str = "template_code_project"
 ) -> tuple[Path, dict[str, str], str]:
     """Only route an invented public URL to an owned bare repo; execute real Git."""
     bare = tmp_path / "remote.git"
@@ -525,10 +550,7 @@ def _owned_transport(
     project_rel = f"projects/templates/{exemplar}"
     repository = f"https://github.com/example/{exemplar}"
     exported = tmp_path / "seed-export"
-    exported.mkdir()
-    # One genuine export is sufficient to initialize the empty publication.
-    # Subsequent CLI executions still build and verify their own snapshots.
-    populate_mirror_tree(root, project_rel, exported)
+    copy_seed(root, project_rel, exported)
     target = PublicationTarget(repository, "main")
     update_publication_tree(exported, seed, target)
     _git(["init", "-b", "main"], seed)
@@ -728,10 +750,12 @@ def test_resource_refresh_receipt_is_stable_after_destination_advances(tmp_path:
 
 
 @pytest.mark.timeout(150)
-def test_actual_commit_cli_blocks_unreviewed_removal_with_plan_and_remote_unchanged(tmp_path: Path) -> None:
+def test_actual_commit_cli_blocks_unreviewed_removal_with_plan_and_remote_unchanged(
+    tmp_path: Path, copy_seed: _CopySeed
+) -> None:
     root = _monorepo(tmp_path)
     script = _install_actual_cli(root)
-    bare, env, original = _owned_transport(tmp_path, root)
+    bare, env, original = _owned_transport(tmp_path, root, copy_seed)
     _git(["rm", "projects/templates/template_code_project/src/core.py"], root)
     _git(["commit", "-qm", "retire prior managed source"], root)
     actual = subprocess.run(
@@ -766,10 +790,12 @@ def test_actual_commit_cli_blocks_unreviewed_removal_with_plan_and_remote_unchan
 
 @pytest.mark.timeout(150)
 @pytest.mark.parametrize("mutation", ["hidden-provider", "head", "destination", "pushurl"])
-def test_actual_post_commit_source_or_destination_change_refuses_push(tmp_path: Path, mutation: str) -> None:
+def test_actual_post_commit_source_or_destination_change_refuses_push(
+    tmp_path: Path, mutation: str, copy_seed: _CopySeed
+) -> None:
     root = _monorepo(tmp_path)
     script = _install_actual_cli(root)
-    bare, env, original = _owned_transport(tmp_path, root, mutation=mutation)
+    bare, env, original = _owned_transport(tmp_path, root, copy_seed, mutation=mutation)
     (root / "projects/templates/template_code_project/README.md").write_text("new committed public source\n")
     _git(["add", "-A"], root)
     _git(["commit", "-qm", "admit changed public source"], root)
@@ -806,10 +832,12 @@ def test_actual_post_commit_source_or_destination_change_refuses_push(tmp_path: 
 
 
 @pytest.mark.timeout(150)
-def test_actual_commit_cli_binds_retrieved_managed_bytes_to_full_source_head(tmp_path: Path) -> None:
+def test_actual_commit_cli_binds_retrieved_managed_bytes_to_full_source_head(
+    tmp_path: Path, copy_seed: _CopySeed
+) -> None:
     root = _monorepo(tmp_path)
     script = _install_actual_cli(root)
-    bare, env, original = _owned_transport(tmp_path, root)
+    bare, env, original = _owned_transport(tmp_path, root, copy_seed)
     (root / "projects/templates/template_code_project/README.md").write_text("new admitted source bytes\n")
     _git(["add", "-A"], root)
     _git(["commit", "-qm", "admitted source change"], root)
@@ -844,7 +872,7 @@ def test_actual_commit_cli_binds_retrieved_managed_bytes_to_full_source_head(tmp
 @pytest.mark.slow
 # One preview and one commit each have an independent 150 s deadline.
 @pytest.mark.timeout(360)
-def test_actual_resource_only_sync_preserves_project_and_original_export(tmp_path: Path) -> None:
+def test_actual_resource_only_sync_preserves_project_and_original_export(tmp_path: Path, copy_seed: _CopySeed) -> None:
     root = _pools_monorepo(tmp_path)
     script = _install_actual_cli(root)
     project = root / "projects/templates/template_pools_rules_tools"
@@ -856,7 +884,7 @@ def test_actual_resource_only_sync_preserves_project_and_original_export(tmp_pat
     (project / "manuscript/01_intro.md").write_text("Bundled manuscript\n", encoding="utf-8")
     _git(["add", "-A"], root)
     _git(["commit", "-qm", "bundled source manuscript"], root)
-    bare, env, _ = _owned_transport(tmp_path, root, exemplar="template_pools_rules_tools")
+    bare, env, _ = _owned_transport(tmp_path, root, copy_seed, exemplar="template_pools_rules_tools")
     seed = tmp_path / "seed"
     (seed / "docs/manuscript").mkdir(parents=True)
     _git(["mv", "manuscript/01_intro.md", "docs/manuscript/01_intro.md"], seed)
@@ -939,10 +967,12 @@ def test_actual_resource_only_sync_preserves_project_and_original_export(tmp_pat
 
 
 @pytest.mark.timeout(150)
-def test_actual_pools_mirror_transfers_and_retrieves_complete_canonical_export(tmp_path: Path) -> None:
+def test_actual_pools_mirror_transfers_and_retrieves_complete_canonical_export(
+    tmp_path: Path, copy_seed: _CopySeed
+) -> None:
     root = _pools_monorepo(tmp_path)
     script = _install_actual_cli(root)
-    bare, env, original = _owned_transport(tmp_path, root, exemplar="template_pools_rules_tools")
+    bare, env, original = _owned_transport(tmp_path, root, copy_seed, exemplar="template_pools_rules_tools")
     project = root / "projects/templates/template_pools_rules_tools"
     (project / "README.md").write_text("# Current public pools fixture\n")
     _git(["add", "-A"], root)
@@ -978,10 +1008,14 @@ def test_actual_pools_mirror_transfers_and_retrieves_complete_canonical_export(t
 
 @pytest.mark.timeout(150)
 @pytest.mark.parametrize("mutation", ["sibling-tampered", "sibling-omitted"])
-def test_actual_post_commit_sibling_change_refuses_pools_push(tmp_path: Path, mutation: str) -> None:
+def test_actual_post_commit_sibling_change_refuses_pools_push(
+    tmp_path: Path, mutation: str, copy_seed: _CopySeed
+) -> None:
     root = _pools_monorepo(tmp_path)
     script = _install_actual_cli(root)
-    bare, env, original = _owned_transport(tmp_path, root, exemplar="template_pools_rules_tools", mutation=mutation)
+    bare, env, original = _owned_transport(
+        tmp_path, root, copy_seed, exemplar="template_pools_rules_tools", mutation=mutation
+    )
     (root / "projects/templates/template_pools_rules_tools/README.md").write_text("# Current public pools\n")
     _git(["add", "-A"], root)
     _git(["commit", "-qm", "admit current public pools"], root)
