@@ -614,7 +614,18 @@ def compile_pdf_semantic_plan(
                     else:
                         children.extend((child, f"{item_path}/{child_index}") for child_index, child in enumerate(item))
             for child, child_path in children:
-                block(child, child_path, context, note=note)
+                task = (
+                    tag == "BulletList"
+                    and context == "body"
+                    and child_path.endswith("/0")
+                    and child.get("t") in {"Plain", "Para"}
+                    and child["c"][:2]
+                    in (
+                        [{"t": "Str", "c": "☒"}, {"t": "Space"}],
+                        [{"t": "Str", "c": "☐"}, {"t": "Space"}],
+                    )
+                )
+                block(child, child_path, "task-item" if task else context, note=note)
             if tag == "Figure":
                 figure_captions.pop()
         elif tag == "Table":

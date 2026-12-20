@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 from pypdf import PdfReader, PdfWriter
-from pypdf.generic import NameObject, NumberObject, TextStringObject
+from pypdf.generic import ArrayObject, DictionaryObject, FloatObject, NameObject, NumberObject, TextStringObject
 
 from infrastructure.core.execution_boundary import build_bounded_env
 from infrastructure.reporting.native_format_pdf_reference_parity import inspect_pdf_reference_parity
@@ -53,6 +53,25 @@ def _run(tmp_path: Path, command: str, content: bytes, *args: str) -> bytes:
 def _raster(tmp_path: Path, pdf: bytes, name: str) -> tuple[bytes, ...]:
     _run(tmp_path, "pdftoppm", pdf, "-r", "150", "-png", "-", name)
     return tuple(path.read_bytes() for path in sorted(tmp_path.glob(name + "-*.png")))
+
+
+def _obstruct_link(pdf: bytes, index: int, flags: int, other: str = "") -> bytes:
+    writer = PdfWriter(clone_from=PdfReader(BytesIO(pdf), strict=True))
+    annotations = writer.pages[0]["/Annots"]
+    original = annotations[index].get_object()
+    if other:
+        duplicate = DictionaryObject(original)
+        left, bottom, right, top = original["/Rect"]
+        duplicate[NameObject("/Rect")] = ArrayObject([left, bottom, FloatObject((left + right) / 2), top])
+        action = DictionaryObject(original["/A"])
+        action[NameObject("/D")] = TextStringObject(other)
+        duplicate[NameObject("/A")] = action
+        annotations.append(writer._add_object(duplicate))
+    else:
+        original[NameObject("/F")] = NumberObject(flags)
+    output = BytesIO()
+    writer.write(output)
+    return output.getvalue()
 
 
 @pytest.mark.timeout(60)
@@ -147,6 +166,12 @@ def test_textbook_scripts_and_both_footnote_markers(tmp_path: Path) -> None:
     invalid = inspect(output.getvalue(), _raster(tmp_path, output.getvalue(), "redirected"))
     assert invalid["status"] != "pass"
     assert all(row["role"] != "footnote-callout-and-label" for row in invalid["layout_positions"])
+    for flags in (2, 32):
+        changed = _obstruct_link(pdf, 0, flags)
+        invalid = inspect(changed, _raster(tmp_path, changed, f"note{flags}"))
+        assert invalid["status"] == "fail"
+        assert invalid["whole_page_parity"]["pages"][0]["pixels_match"]
+        assert all(row["role"] != "footnote-callout-and-label" for row in invalid["layout_positions"])
 
 
 @pytest.mark.timeout(60)
@@ -245,8 +270,16 @@ def test_textbook_glossary_internal_links(tmp_path: Path) -> None:
     writer.write(output)
     bad = output.getvalue()
     invalid = observe(bad, _raster(tmp_path, bad, "redirected"), plan)
-    assert invalid["whole_page_parity"]["status"] == "pass"
+    assert invalid["whole_page_parity"]["pages"][0]["pixels_match"]
+    assert not invalid["whole_page_parity"]["pages"][0]["links_match"]
     assert any(item["code"] == "pdf.link.target" for item in invalid["findings"])
+
+    for flags, competing in ((2, ""), (32, ""), (0, links[1]["destination"])):
+        bad = _obstruct_link(pdf, 0, flags, competing)
+        invalid = observe(bad, _raster(tmp_path, bad, f"link{flags}"), plan)
+        assert invalid["whole_page_parity"]["pages"][0]["pixels_match"]
+        assert any(item["code"] == "pdf.link.target" for item in invalid["findings"])
+        assert all(row["identity"] != roles[0]["identity"] for row in invalid["literal_roles"]["observations"])
 
     # Keep both documents' internal URIs and positions identical but move
     # the named destination itself off the printed heading in both catalogs.
@@ -286,3 +319,69 @@ def test_textbook_glossary_internal_links(tmp_path: Path) -> None:
     )
     assert invalid["whole_page_parity"]["status"] == "pass"
     assert any(item["code"] == "pdf.link.target" for item in invalid["findings"])
+
+
+@pytest.mark.timeout(60)
+def test_textbook_task_states_and_separator_after_table(tmp_path: Path) -> None:
+    deadline = time.monotonic() + 60
+    original = (ROOT / GALLERY).read_bytes()
+    tasks = original.split(b"Task list (", 1)[1].split(b"Definition list:", 1)[0]
+    source = (
+        b"# Checks\n\nTask list (" + tasks + b"\n\n---\n\n## Summary\n\n"
+        b"| Kind | Result |\n|---|---|\n| Tests | Green |\n| Release | Open |\n\n"
+        b"---\n\n## End\n\nRead the results.\n"
+    )
+    assert source.count(b"[x]") == source.count(b"[ ]") == 2
+    ast = _run(tmp_path, "pandoc", source, READER, "--to=json")
+    plan = compile_pdf_semantic_plan("manuscript:pdf", ((GALLERY, source),), ast)
+    assert sum(block.kind == "task-item" for block in plan.text) == 4
+
+    def render(name: str, text: bytes) -> tuple[bytes, tuple[bytes, ...]]:
+        target = tmp_path / (name + ".pdf")
+        _run(
+            tmp_path,
+            "pandoc",
+            text,
+            READER,
+            "--pdf-engine=xelatex",
+            "--variable=geometry:margin=0.75in",
+            "-o",
+            str(target),
+        )
+        pdf = target.read_bytes()
+        return pdf, _raster(tmp_path, pdf, name)
+
+    independent, rasters = render("expected", source)
+
+    def observe(name: str, content: bytes, *, missing: bool = False) -> dict[str, Any]:
+        pdf, pixels = render(name, content)
+        peer, peer_rasters = render(name + "peer", content) if missing else (independent, rasters)
+        return inspect_pdf_source_witness(
+            pdf,
+            pixels,
+            plan,
+            assets={},
+            deadline=deadline,
+            full_source_reference={"pdf": peer, "rasters": peer_rasters, "source_plan_digest": plan.digest},
+        )
+
+    observed = observe("actual", source)
+    assert observed["status"] == "pass", (observed["findings"], observed["blockers"])
+    rules = [row for row in observed["layout_positions"] if row["role"] == "horizontal-rule"]
+    assert len(rules) == 2 and rules[0]["targets"] != rules[1]["targets"]
+    for rule in rules:
+        target = rule["targets"][0]
+        left, _, right, _ = target["box_pt"]
+        page = observed["literal"]["pages"][target["page"] - 1]
+        assert abs((right - left) * 2 - (page["media_box_pt"][2] - 2 * 0.75 * 72)) < 0.1
+    assert not any(
+        row["unsupported"]
+        for row in compile_whole_pdf_control_requirements(plan, observed, deadline=deadline)["controls"]
+    )
+    for name, old, new in (("empty", b"[x]", b"[ ]"), ("full", b"[ ]", b"[x]")):
+        invalid = observe(name, source.replace(old, new, 1))
+        assert any(item["code"] == "pdf.content.missing" for item in invalid["literal"]["findings"])
+    no_rule = observe("missing", source.replace(b"---\n\n## End", b"\n## End"), missing=True)
+    assert no_rule["whole_page_parity"]["status"] == "pass"
+    assert no_rule["status"] != "pass"
+    assert all(row["identity"] != rules[1]["identity"] for row in no_rule["layout_positions"])

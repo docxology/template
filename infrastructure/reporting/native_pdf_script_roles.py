@@ -6,6 +6,7 @@ from typing import Any
 
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_format_pdf_semantic_plan import PDFSemanticPlan
+from infrastructure.reporting.native_pdf_annotations import intersects, visible
 from infrastructure.reporting.native_pdf_script_glyphs import Script
 
 _Row = dict[str, Any]
@@ -42,16 +43,26 @@ def _footnote(note: _Row, callout: _Row, words: list[_Row], native: _Row, refere
     if not mark or not label or any(w["page"] != callout["page"] or "roi_px" not in w for w in words):
         return None
     uri = "#Hfootnote." + note["number"]
-    links = [link for link in native["links"] if link["uri"] == uri]
-    if len(links) != 1 or links != [link for link in reference["links"] if link["uri"] == uri]:
+
+    def candidates(component: _Row) -> list[_Row]:
+        return [
+            link
+            for link in component["links"]
+            if link["uri"] == uri or link["page"] == callout["page"] and intersects(mark["box_pt"], link["box_pt"])
+        ]
+
+    links = candidates(native)
+    if len(links) != 1 or links != candidates(reference):
         return None
     link = links[0]
     page = callout["page"]
     x0, top, x1, bottom = link["box_pt"]
     left, upper, right, lower = mark["box_pt"]
     if (
-        link["page"] != page
-        or link["target_page"] != page
+        link["uri"] != uri
+        or not visible(link)
+        or link["page"] != page
+        or link.get("target_page") != page
         or not (x0 - 0.5 <= left < right <= x1 + 0.5 and top - 0.5 <= upper < lower <= bottom + 0.5)
     ):
         return None

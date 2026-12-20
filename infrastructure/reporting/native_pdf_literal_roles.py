@@ -7,6 +7,7 @@ from typing import Any
 
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_format_pdf_semantic_plan import PDFSemanticPlan
+from infrastructure.reporting.native_pdf_annotations import intersects, visible
 from infrastructure.reporting.native_pdf_glossary_links import exact_link_boxes, observed_heading
 
 
@@ -95,7 +96,12 @@ def _same_position(left: dict[str, Any], right: dict[str, Any]) -> bool:
 
 
 def _annotations(
-    words: list[dict[str, Any]], links: list[dict[str, Any]], uri: str, *, deadline: float
+    words: list[dict[str, Any]],
+    links: list[dict[str, Any]],
+    uri: str,
+    overhangs: set[tuple[int, int]],
+    *,
+    deadline: float,
 ) -> list[dict[str, Any]]:
     selected = []
     for word in words:
@@ -107,13 +113,24 @@ def _annotations(
             if link["page"] != word["page"]:
                 continue
             annotation = _box(link)
+            if not intersects(box, annotation):
+                continue
+            # Hyperref's top padding on the next line can touch the bottom
+            # of a descender. Require that exact annotation to be separately
+            # owned by another verified Source link below this one.
+            height = box[3] - box[1]
+            if annotation[1] >= box[3] - 0.15 * height and annotation[3] >= box[3] + height:
+                overhangs.add((link["page"], link["annotation_index"]))
+                continue
             if (
-                annotation[0] <= box[0] + 1
-                and annotation[1] <= box[1] + 1
-                and annotation[2] >= box[2] - 1
-                and annotation[3] >= box[3] - 1
+                not visible(link)
+                or annotation[0] > box[0] + 1
+                or annotation[1] > box[1] + 1
+                or annotation[2] < box[2] - 1
+                or annotation[3] < box[3] - 1
             ):
-                candidates.append(link)
+                return []
+            candidates.append(link)
         # Source identity + exact actual containing annotation chooses the
         # endpoint. A nearby annotation or repeated ambiguous box cannot.
         if len(candidates) != 1 or candidates[0]["uri"] != uri:
@@ -139,6 +156,7 @@ def inspect_pdf_literal_roles(
     """
     remaining(deadline)
     observations, findings, blockers = [], [], []
+    overhangs: dict[str, set[tuple[int, int]]] = {}
     spans_by_identity: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = {}
     for member in plan.literal_members:
         remaining(deadline)
@@ -202,13 +220,15 @@ def inspect_pdf_literal_roles(
             if not isinstance(uri, str) or not uri or (uri.startswith("#") and destination is None):
                 blockers.append(f"{identity}: Source Link destination requires an explicit native destination witness")
                 continue
-            annotations = _annotations(actual, literal["links"], uri, deadline=deadline)
-            source_annotations = _annotations(expected, reference_literal["links"], uri, deadline=deadline)
+            adjacent = overhangs.setdefault(identity, set())
+            annotations = _annotations(actual, literal["links"], uri, adjacent, deadline=deadline)
+            source_annotations = _annotations(expected, reference_literal["links"], uri, adjacent, deadline=deadline)
             if (
                 not annotations
                 or len(annotations) != len(source_annotations)
                 or any(
                     left["uri"] != right["uri"]
+                    or left.get("flags", 0) != right.get("flags", 0)
                     or not _same_position(left, right)
                     or destination is not None
                     and (
@@ -253,5 +273,10 @@ def inspect_pdf_literal_roles(
                     **({"glossary_target": target} if target else {}),
                 }
             )
+    owned = {(link["page"], link["annotation_index"]) for row in observations for link in row["annotations"]}
+    invalid = {identity for identity, pending in overhangs.items() if qualified and not pending <= owned}
+    if invalid:
+        findings.extend({"code": "pdf.link.target", "identity": identity} for identity in sorted(invalid))
+        observations = [row for row in observations if row["identity"] not in invalid]
     remaining(deadline)
     return {"observations": observations, "findings": findings, "blockers": blockers}

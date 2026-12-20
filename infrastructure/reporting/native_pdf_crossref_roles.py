@@ -118,7 +118,14 @@ def destination_observation(
 ) -> dict[str, Any] | None:
     """Resolve a genuine named GoTo to its actual page and location, independent of object ids."""
     action = data.get("A", {})
-    if getattr(data.get("Subtype"), "name", None) != "Link" or not isinstance(action, dict):
+    if (
+        getattr(data.get("Subtype"), "name", None) != "Link"
+        or not isinstance(action, dict)
+        or "Dest" in data
+        and "A" in data
+        or type(data.get("F", 0)) is not int
+        or data.get("F", 0) & (1 | 2 | 32 | 256)
+    ):
         return None
     raw = (
         data.get("Dest")
