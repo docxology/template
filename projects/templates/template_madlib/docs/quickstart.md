@@ -28,7 +28,8 @@ resolver does not supply a standalone SDK. From the prepared project root:
 .venv/bin/python scripts/02_validate_outputs.py
 ```
 
-The first command generates configured data/reports/figures, writes
+The first command calls the 01 producer if the configured data, reports or
+figures are missing or stale. It checks the injection trace, writes
 `output/data/manuscript_variables.json`, and hydrates `output/manuscript/`.
 The second validates those local outputs, writes
 `output/reports/output_validation.json`, and exits nonzero on failed bindings.
@@ -36,9 +37,9 @@ Running validation before hydration can consume missing or retained old
 manuscript artifacts. No successful execution, PDF layout, domain truth or
 publication acceptance is claimed here.
 
-For artifacts without hydration, the separate entrypoint remains
-`scripts/01_generate_madlib_artifacts.py`; do not run it redundantly before the
-hydration entrypoint merely to complete this walkthrough.
+Use `scripts/01_generate_madlib_artifacts.py` to refresh artifacts without
+hydration. Managed runs generate figures once in Stage 02. If a managed
+hydration reports a missing or stale artifact, rerun Stage 02 before rendering.
 
 ## Separate own-suite and SDK checks
 

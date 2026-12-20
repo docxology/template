@@ -276,12 +276,15 @@ def test_write_token_density_figure_handles_minimal_plan(tmp_path: Path) -> None
         assert _png_is_nonblank(path)
 
 
-def test_project_cover_config_points_to_generated_file() -> None:
-    config = yaml.safe_load((PROJECT_ROOT / "manuscript" / "config.yaml").read_text(encoding="utf-8"))
+def test_project_cover_config_points_to_generated_file(tmp_path: Path) -> None:
+    source = PROJECT_ROOT / "manuscript" / "config.yaml"
+    config = yaml.safe_load(source.read_text(encoding="utf-8"))
+    (tmp_path / "manuscript").mkdir()
+    (tmp_path / "manuscript" / "config.yaml").write_bytes(source.read_bytes())
 
     assert config["paper"]["cover"]["image"] == "figures/madlib_cover_overview.png"
-    artifacts = generate_artifacts(PROJECT_ROOT)
-    cover_path = PROJECT_ROOT / "output" / config["paper"]["cover"]["image"]
+    artifacts = generate_artifacts(tmp_path)
+    cover_path = tmp_path / "output" / config["paper"]["cover"]["image"]
 
     assert artifacts["cover_overview"] == cover_path
     assert _png_is_nonblank(cover_path)

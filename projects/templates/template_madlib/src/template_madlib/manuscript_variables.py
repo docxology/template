@@ -7,14 +7,17 @@ import platform
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .artifact_writers import require_current_artifacts
 from .composition import section_title_variables
 from .markdown_tables import artifact_markdown_tables_from_run
 from .run import build_run
 
 
-def generate_variables(project_root: Path | str) -> dict[str, str]:
-    """Generate variables."""
+def generate_variables(project_root: Path | str, *, verify_artifacts: bool = False) -> dict[str, str]:
+    """Build the variable map, optionally binding the same run to its artifacts."""
     run = build_run(project_root)
+    if verify_artifacts:
+        require_current_artifacts(run)
     config = run.config
     plan = run.plan
     tables = artifact_markdown_tables_from_run(run)

@@ -99,21 +99,55 @@ def test_z_generate_script_resolves_output_manuscript_without_touching_tracked_o
         shutil.copytree(PROJECT_ROOT / directory, isolated_project / directory)
     script = isolated_project / "scripts" / "z_generate_manuscript_variables.py"
     environment = dict(os.environ)
+    environment.pop("PIPELINE_RUN_ID", None)
+    environment["PROJECT_DIR"] = str(isolated_project)
     environment["PYTHONPATH"] = os.pathsep.join(
         [str(PROJECT_ROOT.parents[2]), environment.get("PYTHONPATH", "")]
     ).rstrip(os.pathsep)
     environment["SOURCE_DATE_EPOCH"] = "0"
-    result = subprocess.run(
-        [sys.executable, str(script)],
-        cwd=isolated_project,
-        capture_output=True,
-        text=True,
-        timeout=120,
-        check=False,
-        env=environment,
-    )
 
+    def hydrate() -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, str(script)],
+            cwd=isolated_project,
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+            env=environment,
+        )
+
+    result = hydrate()
     assert result.returncode == 0, result.stderr or result.stdout
     output_dir = isolated_project / "output" / "manuscript"
+    assert (output_dir / "01_introduction.md").is_file()
     unresolved = [path for path in output_dir.glob("*.md") if TOKEN_RE.search(path.read_text(encoding="utf-8"))]
     assert unresolved == []
+
+    # Stage 02 and render-time hydration must both leave the original producer's files untouched.
+    trace = isolated_project / "output/reports/injection_trace.json"
+    bindings = json.loads(trace.read_text(encoding="utf-8"))["artifact_sha256"]
+    generated = [trace, *(isolated_project / name for name in bindings)]
+    cover = isolated_project / "output/figures/madlib_cover_overview.png"
+    assert cover in generated
+    for path in generated:
+        os.utime(path, (1, 1))
+    environment["PIPELINE_RUN_ID"] = "managed"
+    for _ in range(2):
+        result = hydrate()
+        assert result.returncode == 0, result.stderr or result.stdout
+        assert all(path.stat().st_mtime == 1 for path in generated)
+
+    variables = isolated_project / "output/data/manuscript_variables.json"
+    variables.unlink()
+    config = isolated_project / "manuscript/config.yaml"
+    for path in (config, cover, isolated_project / "src/template_madlib/analysis.py", trace):
+        original = path.read_bytes()
+        path.write_bytes(original + b"\n")
+        result = hydrate()
+        assert result.returncode != 0 and "01_generate_madlib_artifacts.py" in result.stderr
+        assert not variables.exists() and path.read_bytes() == original + b"\n"
+        path.write_bytes(original)
+    cover.unlink()
+    assert hydrate().returncode != 0
+    assert not cover.exists() and not variables.exists()
