@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
-from io import BytesIO
 from typing import Any
 
 from infrastructure.project.public_reference_git import remaining
+from infrastructure.reporting.native_pdf_horizontal_rules import unique_rule
 from infrastructure.reporting.native_format_semantic_print import BOOKEND_OPENERS, LAYOUT_PAIRS, TRANSMISSION_END
 
 # These are the positive forms emitted by the transmission, Mermaid and
@@ -40,35 +41,6 @@ def raw_visible_content(form: str, raw: str) -> tuple[str, str, str | None] | No
     if diagram and diagram[1] == diagram[3]:
         return "caption", diagram[3], diagram[2]
     return None
-
-
-def _rule_positions(
-    pdf: bytes, before: dict[str, Any], after: dict[str, Any], *, deadline: float
-) -> list[dict[str, Any]]:
-    """Only a unique horizontal rule between the two matched blocks is eligible."""
-    import pdfplumber
-
-    hits = []
-    with pdfplumber.open(BytesIO(pdf)) as document:
-        for number in range(before["page"], after["page"] + 1):
-            remaining(deadline)
-            page = document.pages[number - 1]
-            top = before["box_pt"][3] if number == before["page"] else 0
-            bottom = after["box_pt"][1] if number == after["page"] else page.height
-            for stroke in (*page.lines, *page.rects):
-                if (
-                    stroke["width"] >= page.width * 0.15
-                    and stroke["height"] <= 2
-                    and top < stroke["top"] <= stroke["bottom"] < bottom
-                ):
-                    hits.append(
-                        {
-                            "page": number,
-                            "box_pt": [stroke["x0"], stroke["top"] - 1, stroke["x1"], stroke["bottom"] + 1],
-                        }
-                    )
-            page.close()
-    return hits if len(hits) == 1 else []
 
 
 def source_layout_positions(
@@ -110,6 +82,9 @@ def source_layout_positions(
         return [{"page": word["page"], "box_pt": word["box_pt"]}]
 
     rows = []
+    rules_bound = parity.get("input_sha256") == literal.get("pdf_sha256") == hashlib.sha256(
+        pdf
+    ).hexdigest() and parity.get("reference_sha256") == reference.get("pdf_sha256")
     groups: list[tuple[str, dict[str, Any]]] = []
     for i, row in enumerate(plan.occurrences):
         remaining(deadline)
@@ -126,8 +101,16 @@ def source_layout_positions(
                     positions = [{"page": equation["page"], "box_pt": equation["box_pt"]}]
                     role = "equation-label"
         elif kind == "HorizontalRule":
-            if before and after:
-                positions = _rule_positions(pdf, before[0], after[0], deadline=deadline)
+            # A floating caption may move across the separator. Use the
+            # adjacent fixed text blocks and preserve every caption's own proof.
+            left, right = cursor - 1, cursor
+            while left >= 0 and plan.text[left].kind == "caption":
+                left -= 1
+            while right < len(plan.text) and plan.text[right].kind == "caption":
+                right += 1
+            before, after = anchor(left, last=True), anchor(right)
+            if rules_bound and before and after:
+                positions = unique_rule(before[0], after[0], literal, reference, deadline=deadline)
                 role = "horizontal-rule"
         else:
             form, raw = row["content"]
@@ -170,4 +153,19 @@ def source_layout_positions(
                         role = "bibliography-citation-anchor"
         if positions:
             rows.append({"identity": identity, "role": role, "targets": positions})
-    return rows
+    # Two Source separators cannot borrow the same physical stroke.
+    seen = set()
+    repeated = set()
+    for entry in rows:
+        if entry["role"] == "horizontal-rule":
+            target = entry["targets"][0]
+            identity = (target["page"], *target["box_pt"])
+            if identity in seen:
+                repeated.add(identity)
+            seen.add(identity)
+    return [
+        entry
+        for entry in rows
+        if entry["role"] != "horizontal-rule"
+        or (entry["targets"][0]["page"], *entry["targets"][0]["box_pt"]) not in repeated
+    ]

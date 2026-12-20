@@ -79,6 +79,8 @@ _PDF_SOURCE_CHAR_TABLE = str.maketrans(
         "²": "2",
         "³": "3",
         "𝛼": "α",
+        "𝛽": "β",
+        "𝛾": "γ",
     }
 )
 
@@ -307,7 +309,9 @@ def inspect_pdf_content(
     links: list[dict[str, Any]] = []
     blockers = list(contract.blockers)
     chars_total = 0
-    from infrastructure.reporting.native_pdf_crossref_roles import destination_observation, named_destination
+    from infrastructure.reporting.native_pdf_annotations import page_identities, page_links
+    from infrastructure.reporting.native_pdf_crossref_roles import named_destination
+    from infrastructure.reporting.native_pdf_horizontal_rules import measured_rules, painted_rules
 
     destination_cache: dict[bytes, dict[str, Any] | None] = {}
     with pdfplumber.open(BytesIO(pdf_bytes)) as document:
@@ -317,12 +321,7 @@ def inspect_pdf_content(
             or len(raster_bytes) != len(document.pages)
         ):
             raise ValueError("PDF content observer requires a bounded complete page/raster set")
-        page_ids: dict[int, int] = {}
-        for number, page in enumerate(document.pages, 1):
-            page_id = page.page_obj.pageid
-            if type(page_id) is not int or page_id in page_ids:
-                raise ValueError("PDF page object identity is missing or ambiguous")
-            page_ids[page_id] = number
+        page_ids = page_identities(document)
         for page_number, page in enumerate(document.pages, 1):
             _budget(deadline)
             chars_total += len(page.chars)
@@ -335,25 +334,9 @@ def inspect_pdf_content(
             supported_geometry = page.rotation == 0 and media[:2] == (0.0, 0.0)
             if not supported_geometry:
                 blockers.append(f"page {page_number}: rotated/nonzero-origin geometry projection unsupported")
-            for annotation_index, link in enumerate(page.annots):
-                _budget(deadline)
-                target = (
-                    {"uri": link["uri"]}
-                    if link.get("uri") is not None
-                    else destination_observation(document, link["data"], page_ids, destination_cache)
-                )
-                if target is None:
-                    continue
-                links.append(
-                    {
-                        "page": page_number,
-                        "annotation_index": annotation_index,
-                        **target,
-                        "box_pt": list(_finite_box(link)),
-                    }
-                )
-                if len(links) > PDF_POLICY["max_words"]:
-                    raise ValueError("PDF native URI annotations exceed their finite complete budget")
+            links.extend(page_links(document, page, page_ids, destination_cache, deadline=deadline))
+            if len(links) > PDF_POLICY["max_words"]:
+                raise ValueError("PDF native link annotations exceed their finite complete budget")
             extracted = page.extract_words(
                 use_text_flow=True, expand_ligatures=False, return_chars=True, x_tolerance=1.4
             )
@@ -405,6 +388,7 @@ def inspect_pdf_content(
                     "crop_box_pt": list(crop),
                     "rotation": page.rotation,
                     "glyphs": len(page.chars),
+                    "horizontal_rules": measured_rules(page, words[first_word:]),
                 }
             )
         for folio in sorted(glossary_folios):
@@ -427,6 +411,7 @@ def inspect_pdf_content(
                 raise ValueError("PDF localized observer requires bounded actual PNG pixels")
             image.load()
             gray = image.convert("L")
+            page_row["horizontal_rules"] = painted_rules(gray, page_row["horizontal_rules"])
             media = page_row["media_box_pt"]
             if (
                 abs(image.width - (media[2] - media[0]) * 150 / 72) > 2
@@ -599,6 +584,11 @@ def _match_words(
     for position, block in enumerate(contract.blocks):
         _budget(deadline)
         expected_norm = _norm_match_tokens(block.tokens)
+        if block.kind == "task-item" and block.id.endswith("/text/0"):
+            # Pandoc emits a distinct TeX box for each original task state.
+            symbol = {"☒": "⊠", "☐": "□"}.get(expected_norm[0])
+            if symbol is not None:
+                expected_norm = (symbol, *expected_norm[1:])
         # Captions and bookends are floating/front-matter obligations: their
         # rendered position is unordered, so they match anywhere without moving
         # the ordered body cursor. Every body block keeps the strict cursor.
