@@ -415,6 +415,12 @@ def collect_profile(root: Path, receipt_path: Path | None, reader: SnapshotReade
             required_ids = {r.id for r in requirements}
             if set(entries) - required_ids:
                 raise ValueError("receipt contains unsupported acceptance gates")
+            matrix = getattr(reader.native_operation, "reader_matrix", None)
+            if matrix is not None or "native_reader_cells" in receipt:
+                from infrastructure.reporting.native_reader_collection import NativeReaderMatrix
+
+                if type(matrix) is not NativeReaderMatrix or receipt.get("native_reader_cells") != matrix.bindings():
+                    raise ValueError("receipt differs from the complete live reader matrix")
             if reader.hosted_origin is not None or "auxiliary_matrix_artifact" in receipt:
                 from infrastructure.project.auxiliary_matrix_validation import authenticate_matrix
 

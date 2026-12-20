@@ -332,6 +332,8 @@ def produce_aggregate(
         if type(hosted_origin) is not AuxiliaryMatrixHostedContext:
             raise ValueError("hosted aggregate requires freshly authenticated auxiliary project originals")
         payload["auxiliary_matrix_artifact"] = dict(hosted_origin.matrix_original.binding)
+    if native_operation is not None and native_operation.reader_matrix is not None:
+        payload["native_reader_cells"] = native_operation.reader_matrix.bindings()
     payload["original_receipts"] = [
         {"path": relative, "sha256": reader.read(relative).sha256} for relative in sorted(paths)
     ]

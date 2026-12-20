@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 
 from infrastructure.project.public_reference_git import GitFile, blob_identity, committed_blobs, inventory, remaining
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
+from infrastructure.reporting.native_cell_selection import native_transport_scopes
 from infrastructure.reporting.native_hosted_transport_archive import _file_identity
 from infrastructure.reporting.readiness_receipts import source_fingerprint
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
@@ -157,6 +158,23 @@ def _observed_outputs(
     return observed
 
 
+def hosted_original_scopes(custodian: NativeHostedArtifactCustodian) -> tuple[str, ...]:
+    """Read the exact selection from the original collector, never from a reader's request."""
+    from infrastructure.reporting.native_hosted_original_custody import (
+        NativeHostedArtifactCustodian,
+        NativeHostedCellUnion,
+    )
+
+    if type(custodian) is NativeHostedCellUnion:
+        if tuple(custodian._cells) == PUBLIC_PROJECT_NAMES:
+            return PUBLIC_PROJECT_NAMES
+    elif type(custodian) is NativeHostedArtifactCustodian:
+        scopes = native_transport_scopes(custodian._index["scopes"])
+        if scopes == tuple(custodian._scope_records):
+            return scopes
+    raise ValueError("native publication needs the exact authenticated Original selection")
+
+
 @dataclass(frozen=True, slots=True, eq=False)
 class NativeHostedPublication:
     """Live comparison of an unchanged publication with one specific collector's mirror."""
@@ -164,17 +182,17 @@ class NativeHostedPublication:
     source: NativeSourceContext
     custodian: NativeHostedArtifactCustodian
     deadline: float
+    scopes: tuple[str, ...] = field(init=False)
     _owner: int = field(default_factory=os.getpid, init=False)
     _retained: Mapping[str, tuple[str, int]] = field(init=False)
     _observed: Mapping[str, tuple[int, ...]] = field(init=False)
     _regenerated: str = field(init=False)
 
     def __post_init__(self) -> None:
-        from infrastructure.reporting.native_hosted_original_custody import NativeHostedArtifactCustodian
-
-        if not isinstance(self.custodian, NativeHostedArtifactCustodian) or self.custodian.deadline != self.deadline:
+        object.__setattr__(self, "scopes", hosted_original_scopes(self.custodian))
+        if self.custodian.deadline != self.deadline:
             raise ValueError("native publication requires the original live hosted collector")
-        self.custodian.verify_source(self.source, scope=PUBLIC_PROJECT_NAMES[0])
+        self.custodian.verify_source(self.source, scope=self.scopes[0])
         root = self.source.bindings.current_root
         bindings = self.custodian.retained_file_bindings()
         retained = {r["path"]: (r["sha256"], r["bytes"]) for r in bindings if _output(r["path"])}
@@ -191,7 +209,10 @@ class NativeHostedPublication:
             os.getpid() != self._owner
             or operation.source is not self.source
             or operation.deadline != self.deadline
+            or self.custodian.deadline != self.deadline
             or operation.publication is not self
+            or tuple(operation.originals) != self.scopes
+            or hosted_original_scopes(self.custodian) != self.scopes
             or root != self.source.bindings.current_root
         ):
             raise ValueError("native publication belongs to another owner, Source or deadline")
@@ -200,7 +221,7 @@ class NativeHostedPublication:
     def verify(self, root: Path, operation: NativeReaderOperation, revision: str) -> None:
         """Verify the clean reference and every admitted difference on the mirror."""
         original = self.reference(root, operation)
-        self.custodian.verify_source(self.source, scope=PUBLIC_PROJECT_NAMES[0])
+        self.custodian.verify_source(self.source, scope=self.scopes[0])
         if (
             original.commit != revision
             or not exact_source(original.root, revision)
@@ -232,5 +253,7 @@ def exact_aggregate_source(root: Path, revision: str, operation: NativeReaderOpe
         raise ValueError("aggregate publication needs the actual native reader")
     if operation is None or operation.publication is None:
         return exact_source(root, revision)
+    if operation.publication.scopes != PUBLIC_PROJECT_NAMES:
+        raise ValueError("aggregate requires the complete hosted Original roster")
     operation.publication.verify(root, operation, revision)
     return True
