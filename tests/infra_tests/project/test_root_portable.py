@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import shutil
 import json
 import uuid
@@ -18,6 +19,23 @@ from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 from tests.infra_tests.project import test_root_runtime_v2 as controls
 
 pytestmark = [pytest.mark.slow, pytest.mark.timeout(1200)]
+
+
+def test_repeated_providers_must_agree_and_are_observed_again_after_mutation(tmp_path: Path) -> None:
+    from infrastructure.project.public_root_portable import _providers
+
+    provider = tmp_path / "owned.py"
+    provider.write_bytes(b"def fixture(): return 1\n")
+    expected = hashlib.sha256(provider.read_bytes()).hexdigest()
+    locations = {"purelib": str(tmp_path), "platlib": str(tmp_path)}
+    item = {"scope": "runtime-site", "path": provider.name, "sha256": expected}
+    cases = [{"fixtures": [item, dict(item)]}, {"markers": [dict(item)]}]
+    assert _providers(cases, locations) == {"runtime-site:owned.py": expected}
+    with pytest.raises(ValueError, match="contradictory"):
+        _providers([item, {**item, "sha256": "0" * 64}], locations)
+    provider.write_bytes(b"def fixture(): return 2\n")
+    with pytest.raises(ValueError, match="provider changed"):
+        _providers(cases, locations)
 
 
 @pytest.fixture(scope="module")

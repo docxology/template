@@ -984,6 +984,49 @@ def test_core_chunks_keep_module_ownership_and_exact_case_order() -> None:
             assert parts == (nodes[:1000], nodes[1000:])
 
 
+def test_core_timing_hints_only_move_module_boundaries(tmp_path: Path) -> None:
+    from infrastructure.core.testing.ci_module_durations import MANIFEST_RELATIVE_PATH, SCHEMA_VERSION
+    from infrastructure.project.public_root_case_units import RootCaseUnit
+    from infrastructure.project.public_root_lane_contract import ROOT_DURATIONS, chunk_plan
+
+    names = [f"tests/test_{number}.py" for number in range(6)]
+    modules = tuple(tuple(f"{name}::test_item[{i}]" for i in range(200)) for name in names)
+    nodes = sum(modules, ())
+    unit = RootCaseUnit("core", "core", (), nodes, (), ("3.14", "3.15"), ("darwin", "linux"))
+    ci, root = tmp_path / MANIFEST_RELATIVE_PATH, tmp_path / ROOT_DURATIONS
+    ci.parent.mkdir(parents=True)
+
+    def record(path: Path, measurements: dict[str, float]) -> None:
+        payload = {
+            "schema_version": SCHEMA_VERSION,
+            "provenance": "fixture",
+            "unit": "seconds",
+            "modules": measurements,
+        }
+        path.write_text(json.dumps(payload), encoding="utf-8")
+
+    # With no observations the existing count and module caps apply.
+    assert chunk_plan(unit, root=tmp_path) == (2, (nodes[:1000], nodes[1000:]))
+    record(ci, {name: 600.0 for name in names})
+    assert chunk_plan(unit, root=tmp_path) == (4, modules)
+    # A single very expensive module stays intact. Unrelated weights cannot
+    # select a node. The Root timings take precedence over routine CI.
+    record(root, {names[0]: 10.0, names[2]: 3200.0, "tests/unselected.py": 4000.0})
+    workers, chunks = chunk_plan(unit, root=tmp_path)
+    assert workers == 4
+    assert chunks == (modules[0] + modules[1], *modules[2:])
+    assert sum(chunks, ()) == nodes
+    assert chunk_plan(unit, root=tmp_path) == (workers, chunks)
+    for limit in (1, 2, 3):
+        assert chunk_plan(unit, root=tmp_path, core_worker_limit=limit) == (limit, chunks)
+    for invalid in (True, 0, 5):
+        with pytest.raises(ValueError, match="worker limit"):
+            chunk_plan(unit, root=tmp_path, core_worker_limit=invalid)
+    record(root, {names[0]: -1.0})
+    with pytest.raises(ValueError, match="positive"):
+        chunk_plan(unit, root=tmp_path)
+
+
 def test_root_retained_leaf_encoding_is_lossless_and_rejects_changed_streams(tmp_path: Path) -> None:
     """Exercise confined storage and authenticated readback without granting acceptance."""
     import base64

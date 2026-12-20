@@ -89,8 +89,10 @@ def test_active_coverage_workspace_rejects_symlinked_support_without_touching_ta
     assert external.read_text(encoding="utf-8") == "EXTERNAL\n"
 
 
-# Consumes the canonical exemplar's prepared .venv; measurement never syncs or acquires.
+# Each prepared Active probe keeps its own 30-second subprocess deadline. Its
+# parent also provisions and removes a complete disposable checkout under load.
 @pytest.mark.slow
+@pytest.mark.timeout(60)
 def test_active_coverage_workspace_preserves_canonical_semantic_readiness(tmp_path: Path) -> None:
     from infrastructure.core.subprocess_policy import SubprocessPolicy, run_with_policy
 
@@ -137,6 +139,7 @@ def test_active_coverage_workspace_preserves_canonical_semantic_readiness(tmp_pa
 
 # Consumes the canonical exemplar's prepared .venv; measurement never syncs or acquires.
 @pytest.mark.slow
+@pytest.mark.timeout(60)
 def test_active_coverage_workspace_passes_documentation_and_inventory_nodes(tmp_path: Path) -> None:
     from infrastructure.core.subprocess_policy import SubprocessPolicy, run_with_policy
 

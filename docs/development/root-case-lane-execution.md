@@ -20,18 +20,38 @@ Network obligations additionally bind an actual reviewed public JSON record with
 A source-audited outer coordinator supervises source-owned admission, the lane coordinator, the output lock, source-owned chunks of at most 1000 core nodes or 100 nodes for other units, real pytest execution, coverage output, and independent readback under a finite whole budget. Each nested process receives only the remaining budget. Per-case timeouts remain explicit. Prelaunch invalid configuration yields `2`; executed arbitrary native `2` or `7` is failure `1`. Interruption `130` outranks timeout `124`, which outranks failure `1`, then block `75`, then success `0`. Original native and pytest return codes remain in the immutable run's retained evidence. On supported macOS/Linux workers, the canonical command explicitly selects the actual pytest-timeout signal method. A timeout outcome requires its actual armed handler and callback code, elapsed declared deadline, and original failing pytest result. Early direct calls to the genuine callback or failure text cannot authorize timeout classification. Every specification, receipt, native process record, raw coverage input, and aggregate write remains bound to the original admitted Root device/inode through the existing canonical confined atomic writer. Replacing the physical Root with identical source bytes refuses subsequent evidence writes. The API's caller-side source/spec setup and final artifact write are checked against the same elapsed budget; an enclosing supervised caller is required for a hard bound on those synchronous filesystem operations.
 
 The core lane packs consecutive complete modules in policy order, up to
-1,000 cases per chunk. When the full unit exceeds that limit and every module
-fits in one contiguous group, two independently supervised chunks may overlap.
-Repeated module groups or a single module above the limit retain serial
-execution with the original size cap. Each pytest process stays serial.
-The retained process output includes the 25 slowest phases to help diagnose
-time spent inside pytest.
+1,000 cases per chunk. For larger units, the scheduler also starts a new
+chunk when adding a module would exceed an estimated 15 minutes. A single
+expensive module stays together. This estimate affects grouping only.
+The coordinator and reader use the same [Root timings](../../infrastructure/config/root-module-durations.json)
+and fall back to [CI timings](../../infrastructure/config/ci-module-durations.json)
+when a Root measurement is missing. Each module has a minimum weight of
+0.3 seconds per case. No timing file can select, drop or repeat a case.
+
+Up to four independent core chunks may overlap. Lane launch schema 3
+records the limit from the available processors in `core_worker_limit`.
+A reader on another host checks this limit against the source cap and
+the timeline without consulting the reader's processor count. Repeated module
+groups or a single module above the size limit retain serial execution with
+the original size cap. Each pytest process stays serial.
+
+To diagnose a slow run, compare elapsed times in each chunk's `process.json`
+with the 25 slowest pytest phases in `process-output.json`. The Root
+timings record the largest sum of retained phase times for each module on
+any single host and Python version. They are partial measurements. Keep
+the run and archive IDs with new measurements so the sums can be checked.
 
 The `external-fixture` lane also allows two independently supervised chunks
 and targets four partitions of at most 100 nodes. Other lanes remain serial.
 The coordinator holds the original output lock; commands, prerequisite admission and artifact writes remain on its controller thread. Each child's pytest, actual collection observer, timer audit, fresh bytecode scope and in-memory coverage stay serial. This is not xdist: controller reports cannot substitute for metadata and custody observed in the executing child. A failed original stops further launches; every already launched sibling retains its own original result and cleanup.
 
-Lane-result and chunk-process schema 3 bind launch/finish offsets to the same coordinator clock. Every launch budget is exactly the remaining whole budget, not a per-partition reset. Independent readback checks each original interval, duration, enclosing boundary, launch causality and the source-owned concurrency limit; serial units remain serial. Neither the original 7200-second cohort ceiling nor the native operation or case clocks are increased.
+Lane-result and chunk-process schema 3 bind launch and finish offsets to
+the same coordinator clock. Each launch receives only the remaining
+whole budget. Independent readback checks each original interval,
+duration, enclosing boundary, launch order and concurrency limit.
+Serial units remain serial. The cohort retains its 7,200-second ceiling.
+The Active workspace probes keep their 30-second child deadlines and give
+the parent 60 seconds for setup, execution and cleanup.
 
 A successful chunk has the exact selected nodes and authenticated metadata from the original full census, all setup/call/teardown reports passed, zero collection errors/skips/deselection, original pytest and native exit zero, verified fresh bytecode, and unchanged source, deliverables, selected provider and runtime. Unexpected skipped or empty cases fail. `read_lane` independently reconstructs source-owned admission and the exact outer/coordinator/chunk commands, original codes, run/nonce/spec identity, full selected case set, raw artifacts, and finite process timelines. Rehashing a modified result does not waive these checks.
 

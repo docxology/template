@@ -32,6 +32,7 @@ SCHEMA = "template-root-portable-observation-v1"
 
 
 def _providers(cases: list[dict[str, Any]], locations: dict[str, str]) -> dict[str, str]:
+    """Check each distinct provider file afresh within this single observation."""
     origins: dict[str, str] = {}
 
     def walk(value: object) -> None:
@@ -44,17 +45,16 @@ def _providers(cases: list[dict[str, Any]], locations: dict[str, str]) -> dict[s
                     or any(p in {"", ".", ".."} for p in relative.split("/"))
                 ):
                     raise ValueError("portable provider path is not confined")
+                identity = scope + ":" + relative
+                if identity in origins:
+                    if origins[identity] != expected:
+                        raise ValueError("original provider has contradictory bytes")
+                    return
                 choices = ("purelib", "platlib") if scope == "runtime-site" else ("stdlib",)
-                observed = {
-                    source_file_digest(Path(locations[key]) / relative)
-                    for key in choices
-                    if (Path(locations[key]) / relative).is_file()
-                }
+                paths = {Path(locations[key]) / relative for key in choices}
+                observed = {source_file_digest(path) for path in paths if path.is_file()}
                 if expected not in observed:
                     raise ValueError("original selected provider changed")
-                identity = scope + ":" + relative
-                if identity in origins and origins[identity] != expected:
-                    raise ValueError("original provider has contradictory bytes")
                 origins[identity] = expected
             for item in value.values():
                 walk(item)

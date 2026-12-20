@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import math
+import os
 import re
 import sys
 import time
@@ -24,6 +25,7 @@ from infrastructure.project.public_root_lane_contract import (
     LAUNCH_SCHEMA,
     COORDINATOR_SCHEMA,
     COORDINATOR_PROCESS_SCHEMA,
+    CORE_WORKERS,
     admission,
     environment,
     lane_command,
@@ -198,6 +200,9 @@ def produce_root_lane(
             "nonce": nonce,
             "lane": lane,
             "mode": mode,
+            # Bind the effective core capacity to this launch. The collector
+            # may be on a different machine with a different CPU allocation.
+            "core_worker_limit": min(CORE_WORKERS, os.process_cpu_count() or 1),
             "timeout_seconds": timeout_seconds,
             "test_timeout_seconds": test_timeout_seconds,
             "census_bundle_artifact": census_binding,
@@ -212,7 +217,6 @@ def produce_root_lane(
     from infrastructure.project.public_root_case_admission import load_policy
     from infrastructure.core.execution_boundary import build_bounded_env
     from infrastructure.core.execution_policy import apply_execution_policy
-    import os
 
     env = build_bounded_env(cell_environment(Path(sys.executable), directory, repo_root=root))
     env = apply_execution_policy(env, root, mode=mode)

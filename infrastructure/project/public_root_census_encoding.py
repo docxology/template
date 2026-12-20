@@ -19,21 +19,32 @@ MAX_NODES = 250000
 def _encode_dag(value: dict[str, Any]) -> dict[str, Any]:
     """Intern repeated source/fixture/marker objects in the original producer."""
     nodes: list[Any] = []
-    known: dict[str, int] = {}
+    known: dict[tuple[Any, ...], int] = {}
 
-    def visit(item: Any, depth: int = 0) -> Any:
+    def visit(item: Any, depth: int = 0) -> int:
         if depth > 64:
             raise ValueError("census metadata nesting exceeds its finite bound")
-        if not isinstance(item, (dict, list)) and item is not None and type(item) not in (str, bool, int, float):
+        # Intern bottom-up by exact child indexes. This preserves the sorted
+        # postorder wire representation without serializing the entire subtree
+        # at every level. The complete value and envelope are still hashed.
+        identity: tuple[Any, ...]
+        if isinstance(item, dict):
+            if any(not isinstance(key, str) for key in item):
+                raise ValueError("census metadata keys must be strings")
+            fields = tuple((key, visit(item[key], depth + 1)) for key in sorted(item))
+            identity = ("object", fields)
+        elif isinstance(item, list):
+            identity = ("array", tuple(visit(child, depth + 1) for child in item))
+        elif item is None or type(item) in (str, bool, int, float):
+            # Python equates True, 1 and 1.0 as well as the two signed zeros.
+            identity = ("scalar", type(item), item.hex() if isinstance(item, float) else item)
+        else:
             raise ValueError("census metadata must be finite JSON")
-        identity = digest(item)
         if identity not in known:
             if isinstance(item, dict):
-                if any(not isinstance(key, str) for key in item):
-                    raise ValueError("census metadata keys must be strings")
-                node = ["object", [[key, visit(item[key], depth + 1)] for key in sorted(item)]]
+                node = ["object", [list(pair) for pair in identity[1]]]
             elif isinstance(item, list):
-                node = ["array", [visit(child, depth + 1) for child in item]]
+                node = ["array", list(identity[1])]
             else:
                 node = ["scalar", item]
             known[identity] = len(nodes)
@@ -98,7 +109,8 @@ def _decode_dag(value: dict[str, Any]) -> dict[str, Any]:
         expanded.append(result)
         sizes.append(size)
     result, _ = child(value["root"], len(nodes))
-    if not isinstance(result, dict) or digest(result) != value["value_sha256"] or _encode_dag(result) != value:
+    # Re-encoding checks the complete value digest as well as exact membership.
+    if not isinstance(result, dict) or _encode_dag(result) != value:
         raise ValueError("census encoding is altered, ambiguous or contains unused observations")
     return result
 
@@ -121,9 +133,7 @@ def _inflate(data: bytes, expected_size: int, *, limit: int = MAX_BYTES) -> byte
     return content
 
 
-def encode(value: dict[str, Any]) -> dict[str, Any]:
-    """Compress only original canonical DAG bytes, preserving every observation."""
-    dag = _canonical(_encode_dag(value))
+def _envelope(dag: bytes) -> dict[str, Any]:
     if len(dag) > MAX_BYTES:
         raise ValueError("canonical census exceeds the unchanged artifact byte ceiling")
     packed = zlib.compress(dag, level=9)
@@ -137,6 +147,11 @@ def encode(value: dict[str, Any]) -> dict[str, Any]:
     if len(_canonical(result)) > MAX_BYTES:
         raise ValueError("compressed census exceeds the unchanged artifact byte ceiling")
     return result
+
+
+def encode(value: dict[str, Any]) -> dict[str, Any]:
+    """Compress only original canonical DAG bytes, preserving every observation."""
+    return _envelope(_canonical(_encode_dag(value)))
 
 
 def decode(value: dict[str, Any]) -> dict[str, Any]:
@@ -156,7 +171,9 @@ def decode(value: dict[str, Any]) -> dict[str, Any]:
     dag = _inflate(packed, value["decoded_size"])
     if hashlib.sha256(dag).hexdigest() != value["decoded_sha256"]:
         raise ValueError("compressed census digest differs from original DAG")
-    result = _decode_dag(json.loads(dag))
-    if encode(result) != value:
+    # Check the canonical bytes and compressed representation once. The
+    # independent DAG decoder reconstructs and re-encodes all original values.
+    tree = json.loads(dag)
+    if not isinstance(tree, dict) or _canonical(tree) != dag or _envelope(dag) != value:
         raise ValueError("compressed census representation is ambiguous")
-    return result
+    return _decode_dag(tree)

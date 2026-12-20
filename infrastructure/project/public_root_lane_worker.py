@@ -190,12 +190,11 @@ def chunk(root: Path, snapshot_path: Path, expected: str, index: int) -> int:
         raise ValueError("Root lane original specification changed before actual case execution")
     spec, admitted = admission(reader, snapshot)
     selected = selection(admitted, spec["lane"])
-    pieces = groups(selected)
+    pieces = groups(selected, root=root)
     if not 0 <= index < len(pieces):
         raise ValueError("Root chunk is outside its exact resolved lane")
     directory = root / spec["directory"] / f"chunk-{index:04d}"
     original_bundle = _json(_artifact(reader, spec["census_bundle_artifact"]))
-    census_receipt = _json(_artifact(reader, original_bundle["receipt_artifact"]))
     census_spec = _json(_artifact(reader, original_bundle["spec_artifact"]))
     observer = LaneObserver(reader, census_spec["source_hashes"])
     source, deliverables = admitted.plan.source_identity, RuntimeScope(root, "root").deliverables_identity()
@@ -227,9 +226,7 @@ def chunk(root: Path, snapshot_path: Path, expected: str, index: int) -> int:
             code = 124 if observer.timed_out else 1
         else:
             expected_nodes = set(pieces[index])
-            expected_metadata = {
-                case["nodeid"]: case for case in census_receipt["cases"] if case["nodeid"] in expected_nodes
-            }
+            expected_metadata = {case["nodeid"]: case for case in admitted.cases if case["nodeid"] in expected_nodes}
             actual_metadata = {case["nodeid"]: case for case in observer.cases}
             if (
                 actual_metadata != expected_metadata

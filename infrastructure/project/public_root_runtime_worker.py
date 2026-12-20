@@ -86,8 +86,7 @@ def coordinate(root: Path, spec_path: Path, expected_hash: str) -> int:
         from infrastructure.project.public_root_portable import observe_origin
 
         original_census_spec = _json(_artifact(reader, census_bundle["spec_artifact"]))
-        original_census_receipt = _json(_artifact(reader, census_bundle["receipt_artifact"]))
-        portable_before = observe_origin(reader, original_census_spec, original_census_receipt["cases"])
+        portable_before = observe_origin(reader, original_census_spec, list(admitted.cases))
         if admitted.plan.runtime != spec["runtime"]["python_version"] or admitted.plan.platform != sys.platform:
             raise ValueError("original full census belongs to a different selected runtime/platform")
         census_sha256 = admitted.plan.census_sha256
@@ -168,7 +167,7 @@ def coordinate(root: Path, spec_path: Path, expected_hash: str) -> int:
         refused_operation = "runtime execution verification"
         verify_runtime_execution(root, root=root, scope="root")
         refused_operation = "portable custody verification"
-        portable_after = observe_origin(reader, original_census_spec, original_census_receipt["cases"])
+        portable_after = observe_origin(reader, original_census_spec, list(admitted.cases))
         if portable_before != portable_after:
             raise ValueError("original portable custody changed during actual Root cases")
         refused_operation = "final source, deliverables, runtime and root identity verification"

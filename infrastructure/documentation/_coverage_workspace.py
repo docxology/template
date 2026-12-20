@@ -300,12 +300,28 @@ def _provision_coverage_copy_git_context_with_policy_factory(
 ) -> None:
     """Give the disposable copy canonical commit identity without Git writes upstream."""
     canonical_root = repo_root.resolve(strict=True)
-    discovered_root_text = _run_coverage_git_with_policy_factory(
-        ["git", "-C", str(environment_project), "rev-parse", "--show-toplevel"],
+    # Observe the owning checkout, shared object store and verified commit in
+    # one bounded command. A linked worktree's common directory can be outside
+    # the checkout, so ask Git for its absolute path from the project itself.
+    source = _run_coverage_git_with_policy_factory(
+        [
+            "git",
+            "-C",
+            str(environment_project),
+            "rev-parse",
+            "--show-toplevel",
+            "--path-format=absolute",
+            "--git-common-dir",
+            "--verify",
+            "HEAD^{commit}",
+        ],
         cwd=canonical_root,
-        action="resolving the canonical repository root",
+        action="resolving the canonical repository, object store and source commit",
         process_policy_factory=process_policy_factory,
-    )
+    ).splitlines()
+    if len(source) != 3 or not all(source):
+        raise RuntimeError("coverage measurement canonical Git identity is ambiguous")
+    discovered_root_text, common_dir_text, source_commit = source
     try:
         discovered_root = Path(discovered_root_text).resolve(strict=True)
     except OSError as exc:
@@ -316,21 +332,9 @@ def _provision_coverage_copy_git_context_with_policy_factory(
             f"{discovered_root} != {canonical_root}"
         )
 
-    source_commit = _run_coverage_git_with_policy_factory(
-        ["git", "-C", str(canonical_root), "rev-parse", "--verify", "HEAD^{commit}"],
-        cwd=canonical_root,
-        action="resolving the canonical source commit",
-        process_policy_factory=process_policy_factory,
-    )
-    common_dir_text = _run_coverage_git_with_policy_factory(
-        ["git", "-C", str(canonical_root), "rev-parse", "--git-common-dir"],
-        cwd=canonical_root,
-        action="resolving the canonical object store",
-        process_policy_factory=process_policy_factory,
-    )
     common_dir = Path(common_dir_text)
     if not common_dir.is_absolute():
-        common_dir = canonical_root / common_dir
+        raise RuntimeError("coverage measurement canonical Git object store path is ambiguous")
     try:
         object_store = (common_dir.resolve(strict=True) / "objects").resolve(strict=True)
     except OSError as exc:
@@ -409,23 +413,20 @@ def _provision_coverage_copy_git_context_with_policy_factory(
         action="installing the disposable source commit",
         process_policy_factory=process_policy_factory,
     )
-    disposable_commit = _run_coverage_git_with_policy_factory(
-        ["git", "-C", str(measurement_project), "rev-parse", "--verify", "HEAD^{commit}"],
+    disposable = _run_coverage_git_with_policy_factory(
+        ["git", "-C", str(measurement_project), "rev-parse", "--show-toplevel", "--verify", "HEAD^{commit}"],
         cwd=measurement_project,
-        action="verifying the disposable source commit",
+        action="verifying the disposable repository root and source commit",
         process_policy_factory=process_policy_factory,
-    )
+    ).splitlines()
+    if len(disposable) != 2 or not all(disposable):
+        raise RuntimeError("coverage measurement disposable Git identity is ambiguous")
+    disposable_top_level, disposable_commit = disposable
     if disposable_commit != source_commit:
         raise RuntimeError(
             "coverage measurement disposable source commit does not match canonical HEAD: "
             f"{disposable_commit} != {source_commit}"
         )
-    disposable_top_level = _run_coverage_git_with_policy_factory(
-        ["git", "-C", str(measurement_project), "rev-parse", "--show-toplevel"],
-        cwd=measurement_project,
-        action="verifying the disposable repository root",
-        process_policy_factory=process_policy_factory,
-    )
     if Path(disposable_top_level).resolve(strict=True) != measurement_repository.resolve(strict=True):
         raise RuntimeError("coverage measurement disposable Git top-level is not repository-shaped")
 
