@@ -355,10 +355,10 @@ release workflow nor its acceptance checks.
 5. Reuses the installed matrix verified in step 3. Preparation, an import smoke test or a partial matrix cannot establish SDK acceptance
 6. Builds the final source distribution and admits its exact final bytes alongside the wheel already accepted by the installed matrix; the pristine published audit has already passed before derived execution
 7. Selects `docs/releases/<tag>.md` for the actual tag, with maintained notes listed in the [release-note index](../../docs/releases/README.md), and adds accepted-commit, hosted-run and receipt-hash bindings
-8. Refuses every existing matching release, including drafts, rechecks the exact tag commit, then creates one new owned draft through the GitHub API with authored notes; retains that returned release ID and never upserts, adopts a draft, replaces assets or creates a tag
-9. Uploads the four admitted assets only to that ID, independently retrieves all four and verifies their exact admitted bytes while the release is still a draft
-10. Rechecks the owned ID, tag/source and stable asset IDs, names, sizes and uploaded states before publishing only that draft ID; this transition may trigger public Zenodo archival and therefore requires the applicable publication consent
-11. Independently retrieves the same public release and all four public assets and verifies their exact admitted hashes again; tags containing `-rc`, `-beta` or `-alpha` are pre-releases. A failed owned draft remains evidence for explicit recovery, not permission to replay creation or overwrite assets
+8. Refuses existing releases before preparation and again before draft creation. Checks the remote annotated tag, seals an attempt-bound artifact of the four admitted assets and exact notes, then creates one draft and records its ID
+9. Uploads the four admitted assets to the new draft ID and independently downloads them by asset ID for byte verification before publication
+10. Rechecks the annotated ref, draft ID and uploaded asset inventory before publishing. This transition may trigger public Zenodo archival and requires the applicable publication consent
+11. Retrieves the public release and its four assets without credentials, and verifies the original admitted hashes again. Tags containing `-rc`, `-beta` or `-alpha` are pre-releases. Refer to the [release procedure](../../docs/maintenance/release-boundary.md) for an interrupted attempt
 
 The [acceptance workflow](platform-required-acceptance.yml) shares
 `common-original` between `sdk-v1` and `full`. The default `full` profile

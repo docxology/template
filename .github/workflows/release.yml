@@ -51,7 +51,14 @@ jobs:
           else
             test "$GITHUB_REF" = "refs/tags/$INPUT_TAG"
           fi
-          echo "name=$INPUT_TAG" >> "$GITHUB_OUTPUT"
+          prerelease=false
+          case "$INPUT_TAG" in
+            *-rc*|*-beta*|*-alpha*) prerelease=true ;;
+          esac
+          {
+            echo "name=$INPUT_TAG"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -85,6 +92,20 @@ jobs:
             test "$ACTUAL" = "$EXPECTED_TAG_COMMIT"
           fi
           echo "source_commit=$ACTUAL" >> "$GITHUB_OUTPUT"
+          echo "tag_object=$(git rev-parse "refs/tags/$TAG")" >> "$GITHUB_OUTPUT"
+
+      - name: Refuse an existing release or changed remote tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.name }}
+          TAG_OBJECT: ${{ steps.tag_checkout.outputs.tag_object }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            | jq -se 'all(.[][]; .tag_name != env.TAG)'
+          remote_tag=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" \
+            --jq 'select(.object.type == "tag") | .object.sha')
+          test "$remote_tag" = "$TAG_OBJECT"
 
       - uses: ./.github/actions/setup-python-env
         with:
@@ -231,136 +252,192 @@ jobs:
           } >> "$RUNNER_TEMP/template-release-notes.md"
           echo "file=$RUNNER_TEMP/template-release-notes.md" >> "$GITHUB_OUTPUT"
 
-      - name: Recheck admitted publication bytes
+      - name: Seal the release bundle before publication
         id: asset_recheck
         env:
           TAG: ${{ steps.tag.outputs.name }}
+          TAG_OBJECT: ${{ steps.tag_checkout.outputs.tag_object }}
+          SOURCE_COMMIT: ${{ steps.tag_checkout.outputs.source_commit }}
+          ACCEPTANCE_RUN_ID: ${{ inputs.acceptance_run_id }}
+          ACCEPTANCE_ARTIFACT_ID: ${{ inputs.acceptance_artifact_id }}
+          ACCEPTANCE_RECEIPT_SHA256: ${{ inputs.acceptance_receipt_sha256 }}
           MANIFEST_SHA256: ${{ steps.distributions.outputs.manifest_sha256 }}
+          RELEASE_NOTES: ${{ steps.changelog.outputs.file }}
           RELEASE_ROOT: ${{ steps.release_inputs.outputs.root }}
           INSTALLED_RECEIPT: ${{ steps.release_inputs.outputs.installed_receipt }}
         run: |
           set -euo pipefail
+          bundle="$RUNNER_TEMP/template-release-bundle"
+          mkdir -p "$bundle/assets"
+          cp -- "$RELEASE_ROOT"/dist/* "$RELEASE_ROOT/docs/releases/template-$TAG-overview.png" "$bundle/assets/"
+          cp -- "$RELEASE_NOTES" "$bundle/notes.md"
           uv run --no-sync --offline python -m infrastructure.publishing.root_release_artifacts \
             --verify --repo-root "$RELEASE_ROOT" --tag "$TAG" --manifest-sha256 "$MANIFEST_SHA256" \
-            --installed-receipt "$INSTALLED_RECEIPT"
+            --installed-receipt "$INSTALLED_RECEIPT" --retrieved "$bundle/assets"
+          notes_sha256=$(sha256sum < "$bundle/notes.md" | cut -d ' ' -f 1)
+          jq -n --arg notes "$notes_sha256" '{
+            schema_version: "template-release-bundle-v1",
+            repository: env.GITHUB_REPOSITORY,
+            workflow_sha: env.GITHUB_WORKFLOW_SHA,
+            run_id: env.GITHUB_RUN_ID,
+            run_attempt: env.GITHUB_RUN_ATTEMPT,
+            tag: env.TAG,
+            tag_object: env.TAG_OBJECT,
+            source_commit: env.SOURCE_COMMIT,
+            acceptance_run_id: env.ACCEPTANCE_RUN_ID,
+            acceptance_artifact_id: env.ACCEPTANCE_ARTIFACT_ID,
+            acceptance_receipt_sha256: env.ACCEPTANCE_RECEIPT_SHA256,
+            manifest_sha256: env.MANIFEST_SHA256,
+            notes_sha256: $notes
+          }' > "$bundle/custody.json"
+
+      - name: Retain the verified release bundle
+        id: release_bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-release-assets-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/template-release-bundle/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
 
       - name: Create a new owned release draft and upload admitted assets
         id: create_release
         env:
+          PRERELEASE: ${{ steps.tag.outputs.prerelease }}
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.tag.outputs.name }}
-          SOURCE_COMMIT: ${{ steps.tag_checkout.outputs.source_commit }}
-          RELEASE_NOTES: ${{ steps.changelog.outputs.file }}
-          RELEASE_ROOT: ${{ steps.release_inputs.outputs.root }}
+          TAG_OBJECT: ${{ steps.tag_checkout.outputs.tag_object }}
         run: |
           set -euo pipefail
-          # Refuse existing releases, including drafts, rather than updating them.
+          # Refuse any existing release again after the admission work.
           gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
             | jq -se 'all(.[][]; .tag_name != env.TAG)'
           remote_tag=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" \
             --jq 'select(.object.type == "tag") | .object.sha')
-          test -n "$remote_tag"
-          test "$remote_tag" = "$(git rev-parse "refs/tags/$TAG")"
-          prerelease=false
-          case "$TAG" in
-            *-rc*|*-beta*|*-alpha*) prerelease=true ;;
-          esac
-          # Capture the new ID from creation itself; never adopt an existing draft.
+          test "$remote_tag" = "$TAG_OBJECT"
+          bundle="$RUNNER_TEMP/template-release-bundle"
+          created="$RUNNER_TEMP/template-root-created-release.json"
+          # The existing annotated ref binds source. Leave target_commitish at
+          # its provider default so an older accepted commit does not require
+          # workflow-write permissions.
           gh api --method POST "repos/$GITHUB_REPOSITORY/releases" \
-            -f tag_name="$TAG" -f target_commitish="$SOURCE_COMMIT" \
-            -f name="Research Project Template $TAG" -F "body=@$RELEASE_NOTES" \
-            -F draft=true -F prerelease="$prerelease" \
-            > "$RUNNER_TEMP/template-root-created-release.json"
-          release_id=$(jq -er --arg tag "$TAG" --arg source "$SOURCE_COMMIT" \
-            'select(.draft == true and .tag_name == $tag and .target_commitish == $source)
-            | .id | select(type == "number" and . > 0)' \
-            "$RUNNER_TEMP/template-root-created-release.json")
+            -f tag_name="$TAG" -f name="Research Project Template $TAG" -F "body=@$bundle/notes.md" \
+            -F draft=true -F prerelease="$PRERELEASE" > "$created"
+          release_id=$(jq -er --arg tag "$TAG" --argjson prerelease "$PRERELEASE" --rawfile notes "$bundle/notes.md" \
+            'select(.draft == true and .tag_name == $tag and .prerelease == $prerelease
+            and .name == ("Research Project Template " + $tag) and .body == $notes)
+            | .id | select(type == "number" and . > 0 and floor == .)' "$created")
           echo "release_id=$release_id" >> "$GITHUB_OUTPUT"
-          # No --clobber: publication cannot replace any asset.
-          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" \
-            "$RELEASE_ROOT"/dist/* "$RELEASE_ROOT/docs/releases/template-$TAG-overview.png"
+          remote_tag=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" \
+            --jq 'select(.object.type == "tag") | .object.sha')
+          test "$remote_tag" = "$TAG_OBJECT"
+          upload="https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$release_id/assets"
+          test "$(jq -er .upload_url "$created")" = "$upload{?name,label}"
+          for asset in "$bundle"/assets/*; do
+            name=$(basename -- "$asset")
+            [[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]
+            size=$(stat -c %s -- "$asset")
+            curl --disable --proto '=https' --fail --silent --show-error --max-time 300 \
+              --header "Authorization: Bearer $GH_TOKEN" --header "Content-Type: application/octet-stream" \
+              --data-binary "@$asset" "$upload?name=$name" \
+              | jq -ce --arg name "$name" --argjson size "$size" \
+                  'select(.name == $name and .size == $size and .state == "uploaded")
+                  | select(.id | type == "number" and . > 0 and floor == .) | {id,name,size,state}'
+          done > "$RUNNER_TEMP/template-root-uploaded-asset-ids.jsonl"
 
       - name: Verify all retrieved draft assets before public archival
         id: draft_assets
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.tag.outputs.name }}
-          SOURCE_COMMIT: ${{ steps.tag_checkout.outputs.source_commit }}
           RELEASE_ID: ${{ steps.create_release.outputs.release_id }}
           MANIFEST_SHA256: ${{ steps.distributions.outputs.manifest_sha256 }}
           RELEASE_ROOT: ${{ steps.release_inputs.outputs.root }}
           INSTALLED_RECEIPT: ${{ steps.release_inputs.outputs.installed_receipt }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
-            > "$RUNNER_TEMP/template-root-draft-assets.json"
-          jq -e --argjson id "$RELEASE_ID" --arg tag "$TAG" --arg source "$SOURCE_COMMIT" \
-            '.id == $id and .draft == true and .tag_name == $tag and .target_commitish == $source
-            and all(.assets[]; .state == "uploaded")' "$RUNNER_TEMP/template-root-draft-assets.json"
-          destination="$RUNNER_TEMP/template-release-draft-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$destination"
+          draft="$RUNNER_TEMP/template-root-draft-assets.json"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" > "$draft"
+          jq -e --argjson id "$RELEASE_ID" --arg tag "$TAG" \
+            '.id == $id and .draft == true and .tag_name == $tag' "$draft"
+          verified="$RUNNER_TEMP/template-root-verified-asset-ids.json"
+          jq -csS 'sort_by(.id)' "$RUNNER_TEMP/template-root-uploaded-asset-ids.jsonl" > "$verified"
+          jq -e 'length == 4 and (map(.id) | unique | length == 4)' "$verified"
+          jq -cS '[.assets[] | {id,name,size,state}] | sort_by(.id)' "$draft" \
+            | cmp "$verified" -
+          destination="$RUNNER_TEMP/template-release-draft"
+          mkdir "$destination"
+          while IFS=$'\t' read -r id name; do
+            gh api -H 'Accept: application/octet-stream' \
+              "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "$destination/$name"
+          done < <(jq -r '.[] | [.id, .name] | @tsv' "$verified")
           unset GH_TOKEN
           uv run --no-sync --offline python -m infrastructure.publishing.root_release_artifacts \
-            --verify --repo-root "$RELEASE_ROOT" --tag "$TAG" --manifest-sha256 "$MANIFEST_SHA256" --retrieved "$destination" \
-            --installed-receipt "$INSTALLED_RECEIPT"
-          jq -cS '[.assets[] | {id, name, size, state}] | sort_by(.id)' \
-            "$RUNNER_TEMP/template-root-draft-assets.json" > "$RUNNER_TEMP/template-root-verified-asset-ids.json"
+            --verify --repo-root "$RELEASE_ROOT" --tag "$TAG" --manifest-sha256 "$MANIFEST_SHA256" \
+            --installed-receipt "$INSTALLED_RECEIPT" --retrieved "$destination"
 
       - name: Publish only this newly created verified draft
         id: publish
         env:
+          PRERELEASE: ${{ steps.tag.outputs.prerelease }}
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.tag.outputs.name }}
-          SOURCE_COMMIT: ${{ steps.tag_checkout.outputs.source_commit }}
+          TAG_OBJECT: ${{ steps.tag_checkout.outputs.tag_object }}
           RELEASE_ID: ${{ steps.create_release.outputs.release_id }}
         run: |
           set -euo pipefail
+          draft="$RUNNER_TEMP/template-root-before-publication.json"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" > "$draft"
+          notes="$RUNNER_TEMP/template-release-bundle/notes.md"
+          jq -e --argjson id "$RELEASE_ID" --arg tag "$TAG" --argjson prerelease "$PRERELEASE" --rawfile notes "$notes" \
+            '.id == $id and .draft == true and .tag_name == $tag and .prerelease == $prerelease
+            and .name == ("Research Project Template " + $tag) and .body == $notes' "$draft"
+          jq -cS '[.assets[] | {id,name,size,state}] | sort_by(.id)' "$draft" \
+            | cmp "$RUNNER_TEMP/template-root-verified-asset-ids.json" -
           remote_tag=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" \
             --jq 'select(.object.type == "tag") | .object.sha')
-          test -n "$remote_tag"
-          test "$remote_tag" = "$(git rev-parse "refs/tags/$TAG")"
-          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
-            > "$RUNNER_TEMP/template-root-before-publication.json"
-          jq -e --argjson id "$RELEASE_ID" --arg tag "$TAG" --arg source "$SOURCE_COMMIT" \
-            '.id == $id and .draft == true and .tag_name == $tag and .target_commitish == $source' \
-            "$RUNNER_TEMP/template-root-before-publication.json"
-          jq -cS '[.assets[] | {id, name, size, state}] | sort_by(.id)' \
-            "$RUNNER_TEMP/template-root-before-publication.json" > "$RUNNER_TEMP/template-root-before-publication-asset-ids.json"
-          cmp "$RUNNER_TEMP/template-root-verified-asset-ids.json" "$RUNNER_TEMP/template-root-before-publication-asset-ids.json"
-          # Only this POST's ID may be published, after independent byte verification.
-          # This transition can trigger Zenodo; never patch an earlier release.
+          test "$remote_tag" = "$TAG_OBJECT"
+          # This transition can trigger Zenodo. Patch only the ID from our POST.
           gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" -F draft=false \
-            > "$RUNNER_TEMP/template-root-published-release.json"
-          jq -e --argjson id "$RELEASE_ID" --arg tag "$TAG" --arg source "$SOURCE_COMMIT" \
-            '.id == $id and .draft == false and .tag_name == $tag and .target_commitish == $source' \
-            "$RUNNER_TEMP/template-root-published-release.json"
+            | jq -e --argjson id "$RELEASE_ID" --arg tag "$TAG" --argjson prerelease "$PRERELEASE" --rawfile notes "$notes" \
+                '.id == $id and .draft == false and .tag_name == $tag and .published_at != null
+                and .prerelease == $prerelease and .name == ("Research Project Template " + $tag) and .body == $notes'
+          remote_tag=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" \
+            --jq 'select(.object.type == "tag") | .object.sha')
+          test "$remote_tag" = "$TAG_OBJECT"
 
       - name: Verify all retrieved public release assets
         id: retrieved_assets
         env:
-          GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ steps.tag.outputs.prerelease }}
           TAG: ${{ steps.tag.outputs.name }}
-          SOURCE_COMMIT: ${{ steps.tag_checkout.outputs.source_commit }}
           RELEASE_ID: ${{ steps.create_release.outputs.release_id }}
           MANIFEST_SHA256: ${{ steps.distributions.outputs.manifest_sha256 }}
           RELEASE_ROOT: ${{ steps.release_inputs.outputs.root }}
           INSTALLED_RECEIPT: ${{ steps.release_inputs.outputs.installed_receipt }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
-            > "$RUNNER_TEMP/template-root-public-assets.json"
-          jq -e --argjson id "$RELEASE_ID" --arg tag "$TAG" --arg source "$SOURCE_COMMIT" \
-            '.id == $id and .draft == false and .tag_name == $tag and .target_commitish == $source' \
-            "$RUNNER_TEMP/template-root-public-assets.json"
-          jq -cS '[.assets[] | {id, name, size, state}] | sort_by(.id)' \
-            "$RUNNER_TEMP/template-root-public-assets.json" > "$RUNNER_TEMP/template-root-public-asset-ids.json"
-          cmp "$RUNNER_TEMP/template-root-verified-asset-ids.json" "$RUNNER_TEMP/template-root-public-asset-ids.json"
-          destination="$RUNNER_TEMP/template-release-retrieved-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$destination"
-          unset GH_TOKEN
+          public="$RUNNER_TEMP/template-root-public-assets.json"
+          curl --disable --proto '=https' --fail --silent --show-error --retry 2 --max-time 60 \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" > "$public"
+          jq -e --argjson id "$RELEASE_ID" --arg tag "$TAG" --argjson prerelease "$PRERELEASE" \
+            --rawfile notes "$RUNNER_TEMP/template-release-bundle/notes.md" \
+            '.id == $id and .draft == false and .tag_name == $tag and .published_at != null
+            and .prerelease == $prerelease and .name == ("Research Project Template " + $tag) and .body == $notes' "$public"
+          verified="$RUNNER_TEMP/template-root-verified-asset-ids.json"
+          jq -cS '[.assets[] | {id,name,size,state}] | sort_by(.id)' "$public" | cmp "$verified" -
+          destination="$RUNNER_TEMP/template-release-public"
+          mkdir "$destination"
+          while IFS=$'\t' read -r name size; do
+            curl --disable --proto '=https' --proto-redir '=https' --location --fail --silent --show-error \
+              --retry 2 --max-time 180 --max-filesize "$size" --output "$destination/$name" \
+              "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/$name"
+          done < <(jq -r '.[] | [.name, .size] | @tsv' "$verified")
           uv run --no-sync --offline python -m infrastructure.publishing.root_release_artifacts \
-            --verify --repo-root "$RELEASE_ROOT" --tag "$TAG" --manifest-sha256 "$MANIFEST_SHA256" --retrieved "$destination" \
-            --installed-receipt "$INSTALLED_RECEIPT"
+            --verify --repo-root "$RELEASE_ROOT" --tag "$TAG" --manifest-sha256 "$MANIFEST_SHA256" \
+            --installed-receipt "$INSTALLED_RECEIPT" --retrieved "$destination"
+
       - name: Summarize release and retrieved-asset outcomes
         if: always()
         shell: bash
@@ -371,6 +448,9 @@ jobs:
           WHEEL_ADMISSION: ${{ steps.distributions.outcome }}
           MANIFEST_SHA256: ${{ steps.distributions.outputs.manifest_sha256 }}
           ASSET_RECHECK: ${{ steps.asset_recheck.outcome }}
+          BUNDLE_OUTCOME: ${{ steps.release_bundle.outcome }}
+          BUNDLE_ID: ${{ steps.release_bundle.outputs.artifact-id }}
+          BUNDLE_DIGEST: ${{ steps.release_bundle.outputs.artifact-digest }}
           OWNED_DRAFT: ${{ steps.create_release.outcome }}
           RELEASE_ID: ${{ steps.create_release.outputs.release_id }}
           DRAFT_ASSETS: ${{ steps.draft_assets.outcome }}
@@ -385,7 +465,9 @@ jobs:
             printf '| Operation | Outcome | Detail |\n| --- | --- | --- |\n'
             printf '| Authenticated SDK handoff and original evidence verification | %s | |\n' "${CANDIDATE_READER:-not run}"
             printf '| Exact installed wheel/receipt and source distribution admission | %s | |\n' "${WHEEL_ADMISSION:-not run}"
-            printf '| Admitted publication byte recheck | %s | |\n' "${ASSET_RECHECK:-not run}"
+            printf '| Sealed publication bytes | %s | |\n' "${ASSET_RECHECK:-not run}"
+            printf '| Verified recovery bundle | %s | Artifact ID=%s · SHA-256=%s |\n' \
+              "${BUNDLE_OUTCOME:-not run}" "${BUNDLE_ID:-unavailable}" "${BUNDLE_DIGEST:-unavailable}"
             printf '| New owned release draft and asset upload | %s | ID=%s |\n' "${OWNED_DRAFT:-not run}" "${RELEASE_ID:-not created}"
             printf '| Retrieved draft bytes verified before public archival | %s | |\n' "${DRAFT_ASSETS:-not run}"
             printf '| GitHub release publication | %s | |\n' "${RELEASE_PUBLICATION:-not run}"

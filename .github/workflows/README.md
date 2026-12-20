@@ -11,8 +11,9 @@ Cheap `actionlint`, `lint` and `detect-projects` gates must succeed before the
 shared `prepare-linux-documents` producer starts. That producer uses the existing
 [document-preparation action](../actions/setup-acceptance-documents/action.yml)
 in converter mode and captures the verified replay closure of the pinned provider
-outputs, every declared output of their derivations and the producer's fetched
-sources together with the complete registration database. The **300-minute
+outputs, every declared output of their derivations, the realized compiler
+evaluation plan and the producer's fetched sources. It keeps the complete
+registration database. The **300-minute
 producer job includes setup, provider preparation, capture and upload**.
 The consumer jobs keep their separate execution limits.
 
@@ -246,22 +247,17 @@ The complete platform archive and SDK archive have distinct scopes.
 Publish only with the evidence required for the tagged version. An SDK
 handoff cannot certify full scientific fidelity or Root stress results.
 
-For root 4+, the release body uses `docs/releases/<tag>.md` for its actual tag
-(see the [release-note index](../../docs/releases/README.md)) and appends
-the accepted commit, hosted run and receipt SHA256. Assets are the admitted
-installed wheel, exact final source distribution, tag-selected overview PNG and
-byte manifest. The workflow refuses every existing matching release, including
-drafts, rechecks the tag commit, and creates one new owned draft through the
-GitHub API. It retains the returned release ID, uploads only those four assets,
-then independently retrieves and verifies their exact admitted bytes before
-publication. It rechecks the same draft ID, tag/source and stable uploaded asset
-inventory before publishing only that ID; this transition may trigger public
-Zenodo archival and requires the applicable publication consent. The public
-release and all four assets are independently retrieved and verified again.
-There is no automatic-notes release, upsert, existing-draft adoption, asset
-replacement or implicit tag creation. A failed owned draft is retained for
-explicit recovery; do not blindly replay publication.
-Tags containing `-rc`/`-beta`/`-alpha` are auto-marked as pre-release.
+The release body starts with the maintained notes for the tag and includes
+the accepted commit, hosted run and receipt SHA-256. The workflow retains the
+admitted installed wheel, final source distribution, overview PNG, byte
+manifest and exact notes in an attempt-bound Actions artifact before creating
+a draft. It checks the existing annotated ref and refuses duplicate releases.
+It uploads to the new draft ID, verifies each downloaded draft asset by
+numeric ID, then rechecks the tag, draft and asset IDs before publishing.
+It verifies the public release and its downloads without credentials.
+Tags containing `-rc`, `-beta` or `-alpha` are marked as pre-releases.
+Follow the [release procedure](../../docs/maintenance/release-boundary.md)
+for interrupted publication and authorized Zenodo archival.
 
 The pinned [checkout action](https://raw.githubusercontent.com/actions/checkout/3d3c42e5aac5ba805825da76410c181273ba90b1/action.yml) uses the Node 24 JavaScript action runtime.
 Release publication uses the GitHub CLI rather than a JavaScript release action.

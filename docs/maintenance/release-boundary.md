@@ -84,18 +84,38 @@ published GitHub Release and no GitHub Release at `v5.0.2`; that observation is
 separate from this candidate's unperformed acceptance.
 
 Publication is create-only. The workflow checks every release page, including
-drafts, and refuses a matching tag. It checks the remote annotated tag against
-the accepted checkout, creates a new draft and captures its ID directly from
-the creation response. Admitted assets are uploaded without replacement.
-All four downloaded draft assets must match the installed receipt and sealed
-manifest before that newly created ID may become public and trigger archival.
-The workflow rechecks the same asset IDs before publication and independently
-verifies the public downloads afterwards.
+drafts, and compares the remote annotated tag object with the accepted
+checkout before preparing assets. It repeats both checks before draft
+creation. The GitHub request omits `target_commitish` because GitHub uses the
+existing tag for source, and an explicit older workflow revision can require
+additional permissions. The workflow rechecks the annotated ref after
+creation and immediately before and after publication. Coordinate tag writes
+with the publisher because GitHub performs the ref read and release mutation
+as separate operations.
 
-A failed attempt leaves its draft and evidence for owner-managed recovery; it
-does not authorize adopting an earlier draft, overwriting assets, implicitly
-creating a tag or replaying publication. Acceptance and the separate explicit
-archival-consent requirement remain unchanged.
+The workflow retains `verified-release-assets-<run>-<attempt>` for 14 days
+before creating a draft. It contains the four admitted assets, the exact
+release notes, and `custody.json` with the tag object, accepted source commit,
+workflow commit, SDK handoff tuple, and notes and manifest digests. The run
+summary records the artifact ID, its separate archive digest, and the new
+release ID when draft creation succeeds. The workflow uploads only to that
+draft ID, then downloads its four assets by numeric asset ID. The installed
+receipt, sealed manifest and exact bytes must agree before publication.
+The same IDs are checked again before publication and the public downloads
+are verified without credentials.
+
+If publishing stops, first establish the current tag and release state.
+Retrieve the artifact from the exact workflow run and attempt that completed
+admission, sealing and upload. Check its reported ID and archive digest,
+the custody record against the original SDK acceptance, and the notes and
+four asset hashes. For a draft, use the ID captured from the original create response in the
+run summary. Under the authorized GitVault release lease, compare its
+existing uploaded assets with the admitted bytes. Upload only missing names
+from the verified bundle. A maintainer can publish that verified draft or
+create one if the provider confirms there is no release. Preserve a draft
+with ambiguous ownership, unfinished assets or byte mismatches for review. Revalidate the tag,
+owned draft and uploaded bytes before publishing and verify the public bytes
+and any authorized archive afterwards.
 
 ## Retrying a qualification profile
 

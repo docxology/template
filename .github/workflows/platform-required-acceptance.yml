@@ -189,6 +189,7 @@ jobs:
             --only-group dev --no-install-project --no-install-package desloppify --python "$fixture/verify/bin/python"
           VERIFY_ROOT_CACHE
       - name: Original complete Root observation
+        id: root_observation
         continue-on-error: true
         env:
           HOST: ${{ matrix.host }}
@@ -199,10 +200,13 @@ jobs:
             --python "$MINOR=$PWD/.venv/bin/python" --mode live
             --evidence-dir "output/readiness/root-$HOST-$MINOR")
           if [ "$RUNNER_OS" = Linux ]; then
-            exec .venv/bin/python -m infrastructure.core.testing.ci_execution_user run \
-              --state "$RUNNER_TEMP/template-ci-execution/state.json" -- "${root_command[@]}"
+            root_command=(.venv/bin/python -m infrastructure.core.testing.ci_execution_user run
+              --state "$RUNNER_TEMP/template-ci-execution/state.json" -- "${root_command[@]}")
           fi
-          exec "${root_command[@]}"
+          original_status=0
+          "${root_command[@]}" || original_status=$?
+          printf 'exit_code=%s\n' "$original_status" >> "$GITHUB_OUTPUT"
+          exit "$original_status"
       - name: Original macOS process and rendering obligations
         if: matrix.host == 'darwin' && matrix.python == '3.14'
         continue-on-error: true
@@ -279,6 +283,7 @@ jobs:
           }))
           PYTHON
       - name: Retain original source audit
+        id: root_artifact
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -289,7 +294,7 @@ jobs:
             !${{ env.TEMPLATE_CI_ARTIFACT_DIRECTORY || 'output/readiness' }}/**
             ${{ env.TEMPLATE_CI_ARTIFACT_DIRECTORY || 'output/readiness' }}/root-${{ matrix.host }}-${{ matrix.python }}/
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 14
       - name: Retain original designated macOS auxiliary audit
         if: always() && matrix.host == 'darwin' && matrix.python == '3.14'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -298,6 +303,55 @@ jobs:
           path: output/readiness/auxiliary-darwin/
           if-no-files-found: error
           retention-days: 1
+      - name: Summarize the original Root process and its transport
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 1
+        shell: bash
+        env:
+          HOST: ${{ matrix.host }}
+          MINOR: ${{ matrix.python }}
+          ORIGINAL_OUTCOME: ${{ steps.root_observation.outcome }}
+          ORIGINAL_EXIT: ${{ steps.root_observation.outputs.exit_code }}
+          ARTIFACT_OUTCOME: ${{ steps.root_artifact.outcome }}
+        run: |
+          python3 -B - <<'PYTHON'
+          import os
+          from pathlib import Path
+
+          host, minor = os.environ["HOST"], os.environ["MINOR"]
+          root = Path(os.environ.get("TEMPLATE_CI_ARTIFACT_DIRECTORY") or "output/readiness").absolute()
+          report = root / f"root-{host}-{minor}" / minor / "cohort/runtime-process.json"
+          process = {}
+          try:
+              from infrastructure.core.files.secure_write import read_bytes_confined
+              from infrastructure.reporting.release_readiness_snapshot import json_object_from_bytes
+
+              data = json_object_from_bytes(read_bytes_confined(root, report, max_bytes=128 * 1024))
+              if data.get("schema_version") == "template-root-runtime-native-v3":
+                  process = data
+          except (ImportError, OSError, ValueError, RecursionError):
+              pass
+
+          raw_exit = os.environ.get("ORIGINAL_EXIT", "")
+          rows = [
+              ("Observation step outcome", os.environ.get("ORIGINAL_OUTCOME") or "unavailable"),
+              ("Root command exit", raw_exit if raw_exit.isascii() and raw_exit.isdecimal() else "unavailable"),
+          ]
+          for label, field, value_type in (
+              ("Root subprocess normalized exit", "returncode", int),
+              ("Root subprocess original exit", "original_returncode", int),
+              ("Supervisor timed out", "timed_out", bool),
+          ):
+              value = process.get(field)
+              rows.append((label, str(value).lower() if type(value) is value_type else "unavailable"))
+          rows.append(("Evidence upload outcome", os.environ.get("ARTIFACT_OUTCOME") or "unavailable"))
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as summary:
+              print(f"### Original Root observation ({host}, Python {minor})\n", file=summary)
+              print("| Observation | Recorded value |\n| --- | --- |", file=summary)
+              for label, value in rows:
+                  print(f"| {label} | {value} |", file=summary)
+          PYTHON
 
   common-original:
     needs: native-linux-documents
@@ -1640,7 +1694,7 @@ jobs:
           {
             printf '### Required acceptance\n\nSource: `%s` · job: `%s`\n\n' "$GITHUB_SHA" "$JOB_STATUS"
             printf '| Operation | Outcome |\n| --- | --- |\n'
-            jq -r 'to_entries[] | "| Original observation job: " + .key + " | " + .value.result + " |"' <<< "$NEEDS_JSON"
+            jq -r 'to_entries[] | "| Dependency job result: " + .key + " | " + .value.result + " |"' <<< "$NEEDS_JSON"
             printf '| Fresh installed candidate readback | %s |\n' "${READER_OUTCOME:-not run}"
             printf '| Passed candidate transport | %s |\n' "${CANDIDATE_TRANSPORT:-not run}"
             printf '| Failed-reader diagnostic transport | %s |\n\n' "${DIAGNOSTIC_TRANSPORT:-not run}"

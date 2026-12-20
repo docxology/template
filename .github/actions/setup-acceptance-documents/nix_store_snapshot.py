@@ -293,12 +293,24 @@ def _derivation_outputs(database: Path, derivations: list[str]) -> list[str]:
 
 
 def _replay_roots(database: Path, pins: dict[str, str]) -> list[str]:
-    """Pinned pins, every declared derivation output and the fetched sources."""
+    """Pinned outputs, realized compiler plans and the producer's fetched sources."""
     seed = {pins[field] for field in ROOT_FIELDS}
     seed.update(_derivation_outputs(database, [pins[field] for field in DERIVATION_FIELDS]))
-    reached = set(_closure(database, sorted(seed)))
     with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True) as connection:
         connection.execute("PRAGMA trusted_schema=OFF")
+        # Compiler evaluation imports the realized Hadrian plan. It can sit
+        # outside the provider Refs closure despite being read during evaluation.
+        for derivation, output in connection.execute(
+            """
+            SELECT drv.path, output.path
+              FROM ValidPaths AS drv
+              JOIN DerivationOutputs AS declared ON declared.drv = drv.id
+              JOIN ValidPaths AS output ON output.path = declared.path
+             WHERE drv.path LIKE '%-hadrian-plan-to-nix-pkgs.drv'
+            """
+        ):
+            seed.update((derivation, output))
+        reached = set(_closure(database, sorted(seed)))
         sources = [
             path
             for (path,) in connection.execute(

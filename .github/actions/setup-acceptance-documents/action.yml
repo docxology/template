@@ -251,16 +251,29 @@ runs:
       if: runner.os == 'Linux' && inputs.nix-store-cache == 'true'
       shell: bash
       env:
+        PROVIDER_ROOT: ${{ steps.preparation-mode.outputs.provider-root }}
         PREPARATION_MODE: ${{ steps.preparation-mode.outputs.mode }}
         PROVIDER_CONFIG_SHA256: ${{ hashFiles('infrastructure/config/native-document-providers.json') }}
-        PREPARATION_SHA256: ${{ hashFiles('infrastructure/config/native-document-build.*', 'infrastructure/config/native-document-*.patch', 'infrastructure/reporting/native_document_*.py', '.github/actions/setup-acceptance-documents/action.yml', '.github/actions/setup-acceptance-documents/*.py', '.github/actions/setup-acceptance-documents/*.sh') }}
+        PREPARATION_SHA256: ${{ hashFiles('infrastructure/config/native-document-build.*', 'infrastructure/config/native-document-*.patch', 'infrastructure/reporting/native_document_*.py', '.github/actions/setup-acceptance-documents/action.yml', '.github/actions/setup-acceptance-documents/*.py', '.github/actions/setup-acceptance-documents/*.sh', '!.github/actions/setup-acceptance-documents/nix_store_snapshot.py') }}
       run: |
         set -euo pipefail
-        # Refuse missing identities. No prefix fallback to the old manifest-only store.
         [[ "$PREPARATION_MODE" == converter || "$PREPARATION_MODE" == native ]]
         [[ "$PROVIDER_CONFIG_SHA256" =~ ^[0-9a-f]{64}$ ]]
         [[ "$PREPARATION_SHA256" =~ ^[0-9a-f]{64}$ ]]
-        echo "key=nix-doc-runtime-v2-$RUNNER_OS-$RUNNER_ARCH-$PREPARATION_MODE-$PROVIDER_CONFIG_SHA256-$PREPARATION_SHA256" >> "$GITHUB_OUTPUT"
+        key="nix-doc-runtime-v3-$RUNNER_OS-$RUNNER_ARCH-$PREPARATION_MODE-$PROVIDER_CONFIG_SHA256-$PREPARATION_SHA256"
+        # A reviewed seed can warm only its exact compatible provider key.
+        seed=$(jq -er --arg key "$key" '.nix | if .key == $key then .seed else "" end' \
+          "$GITHUB_ACTION_PATH/cache-key-migration.json")
+        if [ "$PROVIDER_ROOT" != "$GITHUB_WORKSPACE" ]; then
+          seed=""
+        fi
+        if [ -n "$seed" ]; then
+          [[ "$seed" =~ ^nix-doc-runtime-v2-Linux-X64-converter-$PROVIDER_CONFIG_SHA256-[0-9a-f]{64}$ ]]
+        fi
+        {
+          echo "key=$key"
+          echo "seed=$seed"
+        } >> "$GITHUB_OUTPUT"
     - name: Admit the disposable Nix store to the cache transport
       if: runner.os == 'Linux' && inputs.nix-store-cache == 'true'
       shell: bash
@@ -281,11 +294,37 @@ runs:
           /nix/store
           /nix/var/nix/db
         key: ${{ steps.nix-store-key.outputs.key }}
+    - name: Find the exact compatible Nix store seed
+      id: nix-store-seed-lookup
+      if: runner.os == 'Linux' && inputs.nix-store-cache == 'true' && steps.nix-store.outputs.cache-matched-key == '' && steps.nix-store-key.outputs.seed != ''
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          /nix/store
+          /nix/var/nix/db
+        key: ${{ steps.nix-store-key.outputs.seed }}
+        lookup-only: true
+    - name: Restore the exact compatible Nix store seed
+      id: nix-store-seed
+      if: steps.nix-store-seed-lookup.outputs.cache-hit == 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          /nix/store
+          /nix/var/nix/db
+        key: ${{ steps.nix-store-key.outputs.seed }}
     - name: Return the restored Nix store to root custody
       if: runner.os == 'Linux' && inputs.nix-store-cache == 'true'
       shell: bash
+      env:
+        STORE_KEY: ${{ steps.nix-store-key.outputs.key }}
+        STORE_MATCH: ${{ steps.nix-store.outputs.cache-matched-key }}
+        SEED_KEY: ${{ steps.nix-store-key.outputs.seed }}
+        SEED_MATCH: ${{ steps.nix-store-seed.outputs.cache-matched-key }}
       run: |
         set -euo pipefail
+        test -z "$STORE_MATCH" || test "$STORE_MATCH" = "$STORE_KEY"
+        test -z "$SEED_MATCH" || test "$SEED_MATCH" = "$SEED_KEY"
         # The same-run snapshot transport admits only a root-owned store with
         # the signed package's root:nixbld 1775 top directory.
         sudo -n chown -R root:nixbld /nix/store /nix/var/nix/db
@@ -386,7 +425,11 @@ runs:
         # the cached tree to the exact distribution it can still produce.
         [ "$RUNNER_ARCH" = X64 ]
         [[ "$TEXLIVE_RECIPE_SHA256" =~ ^[0-9a-f]{64}$ ]]
-        echo "key=texlive-$RUNNER_OS-$TEXLIVE_RECIPE_SHA256" >> "$GITHUB_OUTPUT"
+        recipe=$(jq -er --arg current "$TEXLIVE_RECIPE_SHA256" \
+          '.texlive | if .recipe == $current then .unchanged_recipe else $current end' \
+          "$GITHUB_ACTION_PATH/cache-key-migration.json")
+        [[ "$recipe" =~ ^[0-9a-f]{64}$ ]]
+        echo "key=texlive-$RUNNER_OS-$recipe" >> "$GITHUB_OUTPUT"
     - name: Admit the frozen TeX distribution to the cache transport
       if: steps.preparation-mode.outputs.mode == 'native' && runner.os == 'Linux'
       shell: bash
