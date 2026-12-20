@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import math
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_loader_build import SOURCE, elf_segments
@@ -364,6 +364,10 @@ def validate_native_loader_data(
     return raw
 
 
+if TYPE_CHECKING:
+    from infrastructure.reporting.native_format_joint_source import NativeReaderOperation
+
+
 def replay_native_loader_original(
     tool_binding: dict[str, str], reader: SnapshotReader, *, run_id: str
 ) -> dict[str, Any]:
@@ -373,6 +377,15 @@ def replay_native_loader_original(
 
     operation = require_native_operation(reader)
     authority = authenticate_original_native_artifact(tool_binding, reader, run_id=run_id, required_sdk_modules=MODULES)
+    raw = _original_loader_data(authority, reader, operation, run_id=run_id)
+    operation.verify(reader)
+    return raw
+
+
+def _original_loader_data(
+    authority: dict[str, Any], reader: SnapshotReader, operation: NativeReaderOperation, *, run_id: str
+) -> dict[str, Any]:
+    """Reconstruct one authenticated observed leg under the caller's closing Source check."""
     tool = authority["event"].json_object()
     native = _bound(tool["native_process_artifact"], reader).json_object()
     raw = validate_native_loader_data(
@@ -396,5 +409,4 @@ def replay_native_loader_original(
         or raw["source_binding"] != [operation.source.reference.commit, operation.source.reference.source_identity]
     ):
         raise ValueError("loader original native helper was not compiled from independently held exact current Source")
-    operation.verify(reader)
     return raw
