@@ -21,7 +21,7 @@ if TYPE_CHECKING:
         AdmittedHTMLSource,
     )
 
-from infrastructure.reporting.native_html_registry import matches_image_context, registry_census
+from infrastructure.reporting.native_format_html_image_order import ordered_browser_images
 from infrastructure.core.files.secure_write import (
     atomic_write_bytes_confined,
     read_bytes_confined,
@@ -282,37 +282,7 @@ def inspect_browser_dom(
         findings.extend(inspect_section_links(contract, dom.get("links", [])))
         findings.extend(link_placements(contract, dom, required))
         findings.extend(inspect_destinations(contract, dom))
-        used_images: set[int] = set()
-        findings.extend(registry_census(contract.registered_images, dom["images"]))
-        registered = {item["source_id"]: item for item in contract.registered_images}
-        for identity, deployed, alt in contract.browser_images():
-            selected = next(
-                (
-                    index
-                    for index, image in enumerate(dom["images"])
-                    if index not in used_images and image["src"] == deployed
-                ),
-                None,
-            )
-            if selected is None:
-                findings.append({"code": "html.figure.source", "source_id": identity})
-                continue
-            used_images.add(selected)
-            image = dom["images"][selected]
-            if type(image.get("alt_present")) is not bool:
-                raise ValueError("actual native browser omitted image alt presence")
-            if identity in registered and not matches_image_context(registered[identity], image):
-                findings.append(
-                    {"code": "html.figure.registry-context", "source_id": identity, "image_index": selected}
-                )
-            if (alt or identity in registered) and (not image["alt_present"] or image.get("alt") != alt):
-                findings.append(
-                    {
-                        "code": "html.figure.alt",
-                        "source_id": identity,
-                        "image_index": selected,
-                    }
-                )
+        ordered_browser_images(contract, dom["images"], findings)
     if metadata_source is not None and metadata_source.get("artifact_id") != contract.artifact_id:
         raise ValueError("HTML browser metadata belongs to another page")
     metadata = inspect_html_metadata(dom, metadata_source) if metadata_source is not None else None

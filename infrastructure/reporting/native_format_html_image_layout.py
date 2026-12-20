@@ -19,6 +19,23 @@ _CSS_UNIT = 1 / 64
 _MAX_HEIGHT = 4.2 * 96
 
 
+def natural_aspect(
+    width: float, height: float, natural_width: int, natural_height: int, *, auto_limit: int | None
+) -> bool:
+    """Check the natural ratio, including Blink's constrained auto-size round trip."""
+    if auto_limit is None:
+        return abs(width * natural_height / natural_width - height) <= _CSS_UNIT
+    nominal = min(auto_limit, natural_width)
+    projected_height = nominal * natural_height / natural_width
+    if width == nominal:
+        return abs(projected_height - height) <= _CSS_UNIT
+    # A max-width constraint can size the height first and derive the final
+    # width from that height. Each conversion truncates to a CSS layout unit.
+    snapped_height = math.floor(projected_height / _CSS_UNIT) * _CSS_UNIT
+    snapped_width = math.floor(snapped_height * natural_width / natural_height / _CSS_UNIT) * _CSS_UNIT
+    return (width, height) == (snapped_width, snapped_height)
+
+
 def _declaration(source: dict[str, Any]) -> tuple[int | None, str | None] | None:
     styles = image_sizing_attributes(source)
     if not styles:
@@ -69,23 +86,23 @@ def responsive_layout(
         column = min(1080, viewport - 3 * 16)
     else:
         column = min(800, viewport) - (32 if viewport <= 600 else 40)
-    expected_width = min(natural_width, available) if percent is None else available * percent / 100
-    if viewport <= 600 and layout["figure"]:
-        expected_width = available
-    expected_height = width * natural_height / natural_width
-    if contained:
-        expected_height = min(_MAX_HEIGHT, expected_height)
     if (
         abs(available - column) > _CSS_UNIT
         or abs(left - (viewport - column) / 2) > _CSS_UNIT
         or abs(x - (left + (available - width) / 2)) > _CSS_UNIT
-        or abs(width - expected_width) > _CSS_UNIT
-        or abs(height - expected_height) > _CSS_UNIT
     ):
+        return None
+    effective_percent = 100 if viewport <= 600 and layout["figure"] else percent
+    auto_limit = column if effective_percent is None else None
+    if effective_percent is not None and abs(width - column * effective_percent / 100) > _CSS_UNIT:
         return None
     content = [x, y, width, height]
     if contained:
+        if abs(height - min(_MAX_HEIGHT, width * natural_height / natural_width)) > _CSS_UNIT:
+            return None
         scale = min(width / natural_width, height / natural_height)
         w, h = natural_width * scale, natural_height * scale
         content = [x + (width - w) / 2, y + (height - h) / 2, w, h]
-    return {"declared_percent": percent, "contained": contained, "content_box": content}
+    elif not natural_aspect(width, height, natural_width, natural_height, auto_limit=auto_limit):
+        return None
+    return {"declared_percent": percent, "auto_limit": auto_limit, "contained": contained, "content_box": content}

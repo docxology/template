@@ -1,5 +1,6 @@
 """Exercise the real Pandoc, CSS, large science assets and independent Chromium repaint."""
 
+from html.parser import HTMLParser
 from io import BytesIO
 from pathlib import Path
 import hashlib
@@ -20,6 +21,8 @@ from infrastructure.reporting.native_format_content_contracts import semantic_co
 from infrastructure.reporting.native_format_html_browser_extensions import extend_browser_observer_script
 from infrastructure.reporting.native_format_html_glyph_reference import GLYPH_REFERENCE_SCRIPT
 from infrastructure.reporting.native_format_html_image_alt import compile_original_image_alt, inspect_original_image_alt
+from infrastructure.reporting.native_format_html_image_layout import natural_aspect
+from infrastructure.reporting.native_format_html_image_order import ordered_browser_images
 from infrastructure.reporting.native_format_html_responsive import compare_paint, reference_image
 from infrastructure.reporting.native_format_semantic_source import semantic_lua_filters
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
@@ -107,6 +110,68 @@ def test_large_png_last_pixel_and_source_declarations(tmp_path: Path) -> None:
         assert not _decoded_pixels(rgba, changed)[-1]
 
 
+def test_module_inventory_constrained_auto_height() -> None:
+    path = Path("projects/templates/template_template/output/figures/module_inventory.png")
+    with Image.open(path) as source:
+        assert source.size == (2800, 4464)
+        # Chromium at the 1280px viewport lays this out from a 1080px cap,
+        # then rounds back from the constrained height to a fractional width.
+        width, height = 1079.984375, 1721.828125
+        assert natural_aspect(width, height, *source.size, auto_limit=1080)
+        assert natural_aspect(1080, height, *source.size, auto_limit=1080)
+        assert not natural_aspect(width, height, *source.size, auto_limit=None)
+        assert not natural_aspect(width, height, *source.size, auto_limit=1079)
+        assert not natural_aspect(width - 1 / 64, height, *source.size, auto_limit=1080)
+        assert not natural_aspect(width, height + 1 / 64, *source.size, auto_limit=1080)
+
+
+class _ImageTags(HTMLParser):
+    def __init__(self, page: str):
+        super().__init__()
+        self.tags = []
+        self.images = []
+        self.feed(page)
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "img":
+            self.tags.append(self.get_starttag_text())
+            fields = dict(attrs)
+            self.images.append({"src": fields["src"], "alt": fields.get("alt"), "alt_present": "alt" in fields})
+
+
+def test_ordered_images_including_unwrapped_mermaid_and_repeated_gallery(tmp_path: Path) -> None:
+    page, contract, alternatives = _documents(tmp_path)
+    markup = page.read_text()
+    actual = _ImageTags(markup)
+    assert inspect_original_image_alt(alternatives, {"images": actual.images})["status"] == "pass"
+    terms, gallery, narrow, modules, diagram = actual.tags
+    assert actual.images[1]["src"] == actual.images[2]["src"] and gallery != narrow
+    for changed in (
+        markup.replace("</body>", diagram + "</body>"),
+        markup.replace(diagram, ""),
+        markup.replace(terms, modules),
+        markup.replace(terms, "SWAP").replace(modules, terms).replace("SWAP", modules),
+        markup.replace(gallery, "SWAP").replace(narrow, gallery).replace("SWAP", narrow),
+    ):
+        images = _ImageTags(changed).images
+        assert inspect_original_image_alt(alternatives, {"images": images})["status"] == "fail"
+        findings = []
+        ordered_browser_images(contract, images, findings)
+        assert findings
+    # A page with no source images must still reject its first unclaimed copy.
+    pandoc = shutil.which("pandoc")
+    assert pandoc
+    empty = subprocess.run(
+        [pandoc, "-f", "markdown", "-t", "json"], input=b"Text", capture_output=True, check=True, timeout=35
+    ).stdout
+    plain = semantic_content_contract_from_ast("web:plain", (("plain.md", b"Text"),), empty)
+    extra = {"images": _ImageTags(diagram).images}
+    assert inspect_original_image_alt(compile_original_image_alt(empty, empty), extra)["status"] == "fail"
+    result = inspect_browser_figures(extra, b"", plain, None, SnapshotReader(tmp_path))
+    assert [row["code"] for row in result["findings"]] == ["html.figure.source-count"]
+
+
 def _capture(page, observer, viewport, deadline, profile):
     script = profile.with_suffix(".js")
     script.write_text(observer, encoding="utf-8")
@@ -171,6 +236,11 @@ def test_declared_and_contained_image_paint(tmp_path: Path, viewport: int) -> No
     )
     assert not figures["findings"] and not figures["blockers"], (figures["findings"], figures["blockers"])
     assert len(figures["figures"]) == len(placements) == 5
+    extra = {**dom, "images": [*dom["images"], dom["images"][-1]]}
+    assert inspect_original_image_alt(alternatives, extra)["status"] == "fail"
+    findings = []
+    ordered_browser_images(contract, extra["images"], findings)
+    assert any(row["code"] == "html.figure.source-count" for row in findings)
     with Image.open(BytesIO(pixels)) as altered:
         x, y, *_ = calibrated[4]["kernel"]["box_px"]
         altered.putpixel((x + 3, y + 3), (200, 0, 100))

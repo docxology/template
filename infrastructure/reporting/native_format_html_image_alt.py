@@ -7,7 +7,7 @@ import re
 from typing import Any
 
 from infrastructure.reporting.native_format_pdf_semantic_plan import exact_figure_caption_alias, is_pandoc_text_leaf
-from infrastructure.reporting.native_html_registry import matches_image_context, registry_census
+from infrastructure.reporting.native_format_html_image_order import ordered_source_images
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
@@ -323,34 +323,11 @@ def inspect_original_image_alt(source: dict[str, Any], dom: dict[str, Any]) -> d
         {key: value for key, value in source.items() if key != "digest"}
     ):
         raise ValueError("original image alternative source witness changed")
-    used: set[int] = set()
     findings = list(source["findings"])
-    findings.extend(registry_census((row["registry"] for row in source["images"] if "registry" in row), dom["images"]))
     observations = []
-    for row in source["images"]:
-        selected = next(
-            (
-                index
-                for index, image in enumerate(dom["images"])
-                if index not in used and image["src"] == row["native_target"]
-            ),
-            None,
-        )
-        if selected is None:
-            findings.append({"code": "html.figure.alt-source", "source_id": row["source_id"]})
+    for selected, (row, image) in enumerate(ordered_source_images(source["images"], dom["images"], findings)):
+        if image is None:
             continue
-        used.add(selected)
-        image = dom["images"][selected]
-        if type(image.get("alt_present")) is not bool or not (
-            image.get("alt") is None or isinstance(image.get("alt"), str)
-        ):
-            raise ValueError("actual browser omitted image alt attribute observation")
-        if "registry" in row and not matches_image_context(row["registry"], image):
-            findings.append(
-                {"code": "html.figure.registry-context", "source_id": row["source_id"], "image_index": selected}
-            )
-        if row["expected_alt"] is not None and (not image["alt_present"] or image["alt"] != row["expected_alt"]):
-            findings.append({"code": "html.figure.alt", "source_id": row["source_id"], "image_index": selected})
         observations.append(
             {
                 "source_id": row["source_id"],
