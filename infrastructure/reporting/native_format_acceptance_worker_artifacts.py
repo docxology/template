@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from infrastructure.reporting.native_format_acceptance_checks import audit_pdf_raster, parse_native_bytes
+from infrastructure.reporting.native_format_acceptance_contracts import original_observer_paths
 from infrastructure.reporting.native_format_content_contracts import compile_pdf_content_contract
 from infrastructure.reporting.native_format_observer_dispatch import observe_native_artifact
 from infrastructure.reporting.native_format_observer_outcome import native_observer_outcome
@@ -22,7 +23,7 @@ from infrastructure.reporting.native_oracle_axis_facts import native_observer_co
 from infrastructure.reporting.native_print_artifact_observer import selected_print_artifact
 
 if TYPE_CHECKING:
-    from infrastructure.reporting.native_format_acceptance_contracts import NativeArtifact, original_observer_paths
+    from infrastructure.reporting.native_format_acceptance_contracts import NativeArtifact
     from infrastructure.reporting.native_format_pdf_source_decode_bounds import SourceImageDecodeBudget
     from infrastructure.reporting.native_mermaid_runtime_selection import NativeMermaidRuntimeAdmission
     from infrastructure.reporting.native_office_diagram_runtime import PDFiumRuntimeAdmission
@@ -114,6 +115,9 @@ def observe_native_deliverables(
     from infrastructure.reporting.native_slide_tex_source import cohort_slide_numbers
 
     numbers = cohort_slide_numbers(whole_pdf, native_reader, scope=scope, run_id=run_id, deadline=deadline)
+    from infrastructure.reporting.native_html_parse_cohort import HTMLParseCohort
+
+    html_parses = HTMLParseCohort(contract, directory)
     artifact_blockers: list[dict[str, str]] = []
     for index, (artifact, row) in enumerate(zip(contract, raw["artifacts"], strict=True)):
         snapshot = native_reader.read(artifact.path)
@@ -154,6 +158,7 @@ def observe_native_deliverables(
             deadline=deadline,
             run_id=run_id,
             ordinal=index,
+            html_parses=html_parses,
             source_reference=source_context.reference,
             verify_source_correspondence=source_context.verify_correspondence,
             office_mermaid_admission=office_admission,
@@ -176,6 +181,7 @@ def observe_native_deliverables(
                 "observations": native_observer_components(observer),
             }
         )
+    html_parses.finish()
     raw["blockers"][original_count:original_count] = artifact_blockers
     if scope == "templates/template_pitch_deck":
         from infrastructure.reporting.native_projection_source_dispatch import inspect_admitted_pitch_pairs

@@ -363,6 +363,7 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_html_math_ordinals.py` | Reconcile equation occurrences before and after cross-reference resolution. |
 | `native_html_mermaid_ordinals.py` | Carry exact ordinal markers through a verified Web Mermaid substitution. |
 | `native_html_metadata_ownership.py` | Assign projected metadata to the exact config, command and typed Crossref defaults. |
+| `native_html_parse_cohort.py` | Bind the global body and config parses to one ordered set of manuscript and section observations. |
 | `native_html_registry.py` | Compare labeled and decorative image occurrences with the held figure registry and native page. |
 | `native_html_section_links.py` | Resolve split HTML fragments from typed source anchors and check the held edition. |
 | `native_hydration_lineage.py` | Trace generated manuscript values to the original inputs and their locations. |

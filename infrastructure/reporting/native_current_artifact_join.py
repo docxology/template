@@ -238,6 +238,9 @@ def observe_current_native_artifact_join(
                 != [asdict(artifact) for artifact in contract]
             ):
                 raise ValueError("Current complete Source artifact roster differs from the held Original")
+            from infrastructure.reporting.native_html_parse_cohort import HTMLParseCohort
+
+            html_parses = HTMLParseCohort(contract, directory)
             slide_numbers: dict[str, str] = {}
             for ordinal, (artifact, old) in enumerate(zip(contract, old_rows, strict=True)):
                 remaining(deadline)
@@ -283,6 +286,7 @@ def observe_current_native_artifact_join(
                     deadline=deadline,
                     run_id=owner.run_id,
                     ordinal=ordinal,
+                    html_parses=html_parses,
                     source_reference=current_source.reference,
                     verify_source_correspondence=current_source.verify_correspondence,
                     office_mermaid_admission=admission,
@@ -343,6 +347,7 @@ def observe_current_native_artifact_join(
                         )
                 if result["findings"] or result["status"] == "fail":
                     raise ValueError(f"fresh Current native observer failed for {artifact.id}: {result['findings']}")
+            html_parses.finish()
             if not current_reader.unchanged() or not original_reader.unchanged():
                 raise ValueError("Original/Current native artifact bytes changed during the complete observer loop")
         if pdfium.completed_binding is None:

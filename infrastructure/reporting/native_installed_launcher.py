@@ -28,6 +28,7 @@ from infrastructure.reporting.native_installed_preparation import (
     prepare_native_installed_runtime,
 )
 from infrastructure.reporting.native_preflight_budget import (
+    LAUNCH_RETENTION_RESERVE_SECONDS,
     PREFLIGHT_MAX_OPERATION_SECONDS,
     preflight_inner_timeout_seconds,
 )
@@ -252,6 +253,10 @@ def main(argv: list[str] | None = None) -> int:
     # watcher's clock; an identical nested deadline lets the outer watcher kill
     # it before worker process/cleanup/guardian evidence is written.
     inner_timeout = preflight_inner_timeout_seconds(args.timeout) if args.mode == "preflight" else args.timeout
+    if args.mode == "original":
+        # The installed owner and worker still derive both stops from started.
+        # Leave the existing preflight tail for launcher closure and receipts.
+        inner_timeout -= min(LAUNCH_RETENTION_RESERVE_SECONDS, args.timeout // 10)
     launch_retention_reserve = args.timeout - inner_timeout
     source = args.source_root.resolve(strict=True)
     mirror = args.current_root.absolute()

@@ -333,13 +333,14 @@ class NativeSourceContext:
     ) -> None:
         """Take a fresh point observation when there is no intervening work to bracket.
 
-        Keep both current Git observations around the complete independent
-        reference and SDK checks. The final physical census runs after Git.
-        A caller doing DATA work inside an interval uses the two-sided guard.
+        Bracket a complete reference check with both current Git observations.
+        The reference checks its physical files before and after its own Git,
+        inventory and SDK checks. No DATA work or caller runs between them.
+        The final physical mirror census follows the last Git command. Use
+        the separate two-sided guard for an interval of work.
         """
         bindings = self._check_coordinates(reference, current_root, current_reader, deadline)
         _verify_selected_sdk(bindings, self.fresh_pycache_prefix)
-        reference.verify_unchanged(deadline=deadline)
         before_git = inventory(current_root, bindings.expected_commit, deadline)
         if before_git != reference.git:
             raise ValueError("native current mirror Root/index/pin membership differs from admitted original source")

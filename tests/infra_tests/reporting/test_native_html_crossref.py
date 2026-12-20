@@ -241,3 +241,122 @@ def test_html_crossref_requires_completed_matching_roles(tmp_path: Path) -> None
         replay.require(reader, scope="scope", run_id="run", deadline=deadline, claims={"semantic-pandoc": "a" * 64})
     with pytest.raises(ProjectionSourceUnsupported):
         replay.authenticate("semantic-pandoc", {})
+
+
+def test_html_split_pages_bind_one_immutable_parse_per_reader_and_require_every_page(tmp_path: Path) -> None:
+    """Exercise the in-memory data boundary. No parser claim is admitted by this fixture."""
+    from infrastructure.reporting.native_format_acceptance_contracts import NativeArtifact
+    from infrastructure.reporting.native_format_semantic_source import _parser_snapshot
+    from infrastructure.reporting.native_html_parse_cohort import HTMLParseCohort
+
+    index = NativeArtifact("manuscript:html", "html", "web/index.html")
+    section = NativeArtifact("section:intro.md:html", "html", "web/intro.html")
+    reveal = NativeArtifact("section:intro.md:reveal", "html", "slides/intro.html")
+    roster = (index, section, reveal)
+    with pytest.raises(ValueError, match="one manuscript"):
+        HTMLParseCohort((section, index), tmp_path)
+    with pytest.raises(ValueError, match="distinct sections"):
+        HTMLParseCohort((index, section, section), tmp_path)
+    reader = SnapshotReader(tmp_path)
+    deadline = time.monotonic() + 60
+    first_directory = tmp_path / "observer-0000"
+    first_directory.mkdir()
+    source = first_directory / "semantic-source.md"
+    snapshot = _parser_snapshot(reader, source, b"# Intro\n\n-2", shared=False)
+    binding = {"path": snapshot.relative, "sha256": snapshot.sha256}
+    semantic: dict[str, Any] = {
+        "body": {
+            "schema_version": "data",
+            "source": binding,
+            "ast": {"sha256": "a" * 64},
+            "tool": {"purpose": "semantic-pandoc"},
+            "filters": [],
+            "bibliographies": [],
+            "crossref_filter": None,
+            "contract": {"id": index.id},
+        },
+        "source_metadata": {"config_custody": binding, "contract": {"id": index.id}},
+    }
+
+    def begin(group: HTMLParseCohort, ordinal: int, **overrides: Any) -> Any:
+        args: dict[str, Any] = dict(run_id="run", deadline=deadline, env={"PATH": "/bin"}, custody={"root": "original"})
+        return group.begin(
+            tmp_path,
+            tmp_path / f"observer-{ordinal:04d}",
+            "templates/template_code",
+            roster[ordinal],
+            reader,
+            **{**args, **overrides},
+        )
+
+    group = HTMLParseCohort(roster, tmp_path)
+    with pytest.raises(ValueError, match="ordered"):
+        begin(group, 1)
+    with pytest.raises(TimeoutError):
+        begin(group, 0, deadline=time.monotonic() - 1)
+    first = begin(group, 0)
+    assert not first.shared and first.directory == first_directory
+    with pytest.raises(ValueError, match="independently"):
+        _ = first.current_body
+    with pytest.raises(ValueError, match="ordered"):
+        begin(group, 1)
+    data = _ast("references.bib", "reader value -2")
+    first.retain_current_body(data)
+    with pytest.raises(ValueError, match="only the first"):
+        first.retain_current_body(_ast("references.bib", "+2"))
+    group.complete(first, semantic)
+    with pytest.raises(ValueError, match="roster"):
+        group.finish()
+    for override in (
+        {"run_id": "other"},
+        {"env": {"PATH": "/other"}},
+        {"deadline": deadline + 1},
+        {"custody": None},
+        {"custody": {"root": "substituted"}},
+    ):
+        with pytest.raises(ValueError, match="operation"):
+            begin(group, 1, **override)
+    later = begin(group, 1)
+    assert later.shared and later.directory == first.directory
+    assert later.current_body == data and later.replay is first.replay
+    later.body["source"]["sha256"] = "b" * 64
+    assert later.body["source"] == binding and later.metadata["config_custody"] == binding
+    assert _parser_snapshot(reader, source, snapshot.content, shared=True).sha256 == snapshot.sha256
+    with pytest.raises(ValueError, match="parser bytes"):
+        _parser_snapshot(reader, source, b"# Intro\n\n+2", shared=True)
+    group.complete(
+        later,
+        {
+            "body": {**semantic["body"], "contract": {"id": section.id}},
+            "source_metadata": {**semantic["source_metadata"], "contract": {"id": section.id}},
+        },
+    )
+    assert begin(group, 2) is None
+    group.finish()
+    with pytest.raises(ValueError, match="ordered"):
+        begin(group, 0)
+    for role, field in (("body", "ast"), ("body", "tool"), ("body", "filters"), ("source_metadata", "config_custody")):
+        other = HTMLParseCohort(roster, tmp_path)
+        start = begin(other, 0)
+        assert start.replay is not first.replay
+        start.retain_current_body(data)
+        other.complete(start, semantic)
+        next_page = begin(other, 1)
+        with pytest.raises(ValueError, match="substituted"):
+            other.complete(next_page, {**semantic, role: {**semantic[role], field: {"changed": True}}})
+        with pytest.raises(ValueError, match="roster"):
+            other.finish()
+    source.write_bytes(b"# Intro\n\n+2")
+    with pytest.raises(ValueError, match="changed"):
+        other.complete(next_page, semantic)
+
+
+def test_native_worker_can_resolve_observer_paths_at_runtime(tmp_path: Path) -> None:
+    from infrastructure.reporting.native_format_acceptance_worker_artifacts import observe_native_deliverables
+
+    paths = observe_native_deliverables.__globals__["original_observer_paths"]
+    assert paths(tmp_path, {"observer_tools": {"frozen_epub_engine": "engine"}}) == {
+        "epubcheck_jar": None,
+        "java_executable": None,
+        "frozen_epub_engine": tmp_path / "engine",
+    }

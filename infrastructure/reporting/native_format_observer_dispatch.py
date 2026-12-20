@@ -6,7 +6,10 @@ import os
 import shutil
 import sys
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from infrastructure.reporting.native_html_parse_cohort import HTMLParseCohort
 
 from infrastructure.project.public_reference import PublicReference
 from infrastructure.reporting.native_format_acceptance_checks import (
@@ -83,6 +86,7 @@ def observe_native_artifact(
     verify_source_correspondence: SourceCorrespondence | None = None,
     office_mermaid_admission: OfficeMermaidAdmission | None = None,
     source_reference_numbers: dict[str, str] | None = None,
+    html_parses: HTMLParseCohort | None = None,
 ) -> dict[str, Any]:
     """Observe exact current artifacts with native tools and source contracts.
 
@@ -265,6 +269,7 @@ def observe_native_artifact(
                 run_id=run_id,
                 source_reference=source_reference,
                 verify_source_correspondence=verify_source_correspondence,
+                html_parses=html_parses,
             )
         except ProjectionSourceUnsupported as error:
             observed["observation"] = {"status": "blocked", "findings": [], "blockers": [str(error)]}

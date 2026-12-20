@@ -42,8 +42,11 @@ the Experiment Tree LaTeX and HTML5 baselines took 630.1 and 627.8 seconds.
 Both audited legs reached the shared 1,200-second deadline, with more than
 3,500 seconds left on the enclosing stage clock. The pair allowance covers
 both genuine runs, loader and filter
-observations, and closing custody. The pre-Crossref parser, individual tool
-roles, and other pairs keep the standard 600-second ceiling.
+observations, and closing custody. This allowance also covers the source PDF
+projection and the paired JSON body, metadata and hydration ordinal checks
+that use the same two filter runs. The pre-Crossref parser and individual
+tool calls keep the standard 600-second ceiling. The installed Original
+reserves the last 30 seconds of its four-hour budget for closure and receipts.
 
 The manual `platform-native-preflight.yml` diagnostic is bounded at 12000
 seconds, still below the unchanged 14,400-second whole-operation budget. Two
@@ -360,6 +363,13 @@ the unmarked output with an instrumented copy of the source. Position
 markers can change the spacing between letters. Use that copy to identify
 the source of each object. Measure positions and pixels on the original
 pages and require every candidate page to match them.
+
+Each HTML manuscript and its split sections use one complete Pandoc body
+parse and one metadata parse per observer. Original, fresh Current and the
+independent reader run separate pairs. A section must match the manuscript's
+inputs, argv, filter executions and AST bytes. Each section still has its own
+original source, projection, links and browser observations. A missing,
+reordered or changed page invalidates the sequence.
 
 The HTML reader compares original obligations to the independently resolved
 Pandoc edition before attributing painted letters. This preserves the source

@@ -20,6 +20,7 @@ from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
 if TYPE_CHECKING:
     from infrastructure.reporting.native_format_current_pandoc import CurrentPandocReader
+    from infrastructure.reporting.native_html_parse_cohort import HTMLParsePage
 
 _Bibliographies = tuple[tuple[str, bytes], ...]
 
@@ -172,6 +173,7 @@ class HTMLFilterReplay:
         self.deadline = deadline
         self._pending: dict[str, tuple[str, dict[str, Any]]] = {}
         self._completed: dict[str, str] = {}
+        self._next_page = 0
 
     def authenticate(self, purpose: str, role: dict[str, Any]) -> None:
         from infrastructure.reporting.native_crossref_replay import CrossrefFilterReaderOperation
@@ -220,7 +222,7 @@ class HTMLFilterReplay:
         self._completed[purpose] = claim
 
     def require(
-        self, reader: SnapshotReader, *, scope: str, run_id: str, deadline: float, claims: dict[str, str]
+        self, reader: SnapshotReader, *, scope: str, run_id: str, deadline: float, claims: dict[str, str], page: HTMLParsePage | None = None
     ) -> None:
         remaining(deadline)
         if (
@@ -230,9 +232,16 @@ class HTMLFilterReplay:
             or not claims
             or self._pending
             or self._completed != claims
+            or (page is not None and (page.replay is not self or page.index != self._next_page))
+            or (page is None and self._next_page != 0)
         ):
             raise ValueError("HTML Crossref lacks the completed comparisons for these parser roles")
-        self._completed.clear()
+        if page is None:
+            self._completed.clear()
+        else:
+            # The same live reader parsed exactly these two global inputs.
+            # Re-derive and match both original children on each ordered page.
+            self._next_page += 1
 
 
 def _compare_current_html_filter(
@@ -292,6 +301,7 @@ def _html_crossref_records(
     run_id: str,
     deadline: float,
     replay: HTMLFilterReplay | None,
+    page: HTMLParsePage | None = None,
 ) -> list[dict[str, Any]]:
     """Bind the original parser roles immediately after live observation or independent replay.
 
@@ -317,14 +327,17 @@ def _html_crossref_records(
     roles = [("semantic-pandoc", semantic["body"])]
     if semantic["source_metadata"] is not None:
         roles.append((METADATA_PURPOSE, semantic["source_metadata"]))
+    if producer is not None:
+        from infrastructure.reporting.native_tool_producer import validate_live_native_tools
+
+        parents = tuple(role["tool"]["artifact"] for _, role in roles)
+        validate_live_native_tools(tuple((p, _file(p, reader).json_object()) for p in parents), reader, run_id=run_id)
     evidence = []
     claims = {}
     for purpose, role in roles:
         remaining(deadline)
         parser = role["tool"]["artifact"]
         binding = role["crossref_filter"]
-        if producer is not None:
-            producer.validate_tool(parser, _file(parser, reader).json_object(), reader, run_id=run_id)
         child = _parser_child(
             reader,
             binding,
@@ -348,7 +361,7 @@ def _html_crossref_records(
                 }
             )
     if replay is not None:
-        replay.require(reader, scope=scope, run_id=run_id, deadline=deadline, claims=claims)
+        replay.require(reader, scope=scope, run_id=run_id, deadline=deadline, claims=claims, page=page)
     if evidence and len(evidence) != len(roles):
         raise ValueError("HTML body and metadata Crossref custody disagree")
     remaining(deadline)

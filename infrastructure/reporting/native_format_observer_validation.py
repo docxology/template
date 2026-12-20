@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from infrastructure.reporting.native_html_parse_cohort import HTMLParseCohort
 
 from infrastructure.project.public_reference import PublicReference
 from infrastructure.reporting.native_format_acceptance_contracts import NativeArtifact
@@ -40,6 +43,7 @@ def replay_native_observer(
     verify_source_correspondence: SourceCorrespondence | None = None,
     office_mermaid_runtime: OfficeMermaidReaderRuntime | None = None,
     source_reference_numbers: dict[str, str] | None = None,
+    html_parses: HTMLParseCohort | None = None,
     original_worker_pid: int | None = None,
     original_worker_platform: str | None = None,
 ) -> dict[str, Any]:
@@ -178,6 +182,7 @@ def replay_native_observer(
             env=env,
             source_reference=source_reference,
             verify_source_correspondence=verify_source_correspondence,
+            html_parses=html_parses,
         )
         if raw.get("content_contract") != contract.to_dict():
             raise ValueError("HTML source contract changed")

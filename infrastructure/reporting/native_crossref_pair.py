@@ -46,6 +46,9 @@ def crossref_pair_ceiling_seconds(purpose: str, output_format: str) -> float:
         ("source-only-pdf-projection", "latex"),
         ("semantic-pandoc", "json"),
         ("semantic-config-metadata-pandoc", "json"),
+        ("current-html-projected-ast", "json"),
+        ("current-html-metadata-ast", "json"),
+        ("source-html-hydration-ordinal-ast", "json"),
     }:
         return _COMBINED_RENDER_PAIR_CEILING_SECONDS
     return NATIVE_OBSERVATION_CEILING_SECONDS
