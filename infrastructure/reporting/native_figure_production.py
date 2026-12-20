@@ -55,7 +55,19 @@ _LITERATURE_PLOTS.update(
         **{name: ("advanced/embeddings", "tfidf_data") for name in ("pca_embeddings", "term_heatmap", "dendrogram")},
     }
 )
+_ACTIVE_RENDER_INPUTS = {
+    "sheaf_layers_overview": (_DATA + "sheaf_coverage_matrix.json",),
+    "sheaf_coverage_heatmap": (_DATA + "sheaf_coverage_matrix.json",),
+    "track_lane_promotion_map": (_DATA + "track_lane_matrix.json",),
+    "artifact_contract_map": (_DATA + "artifact_contract_index.json",),
+    "theorem_traceability_graph": (_DATA + "theorem_traceability_matrix.json", _DATA + "proof_dependency_graph.json"),
+    "causal_ablation_heatmap": ("output/reports/ablation_sensitivity_report.json",),
+    "scholarship_source_map": (_DATA + "scholarship_source_matrix.json",),
+    "security_posture_map": ("output/reports/security_posture_audit.json",),
+}
 _GENERATORS = {
+    **{name: "generate_figures" for inputs in _ACTIVE_RENDER_INPUTS.values() for name in inputs},
+    "output/reports/invariants.json": "simulate_si_tmaze",
     _REPORT: "run_prose_pipeline",
     _DATA + "si_tmaze_trace.json": "simulate_si_tmaze",
     _DATA + "si_tmaze_summary.json": "simulate_si_tmaze",
@@ -65,6 +77,8 @@ _GENERATORS = {
     _SIA_RUN: "run_sia_loop",
 }
 _ACTIVE_INPUTS = {
+    **_ACTIVE_RENDER_INPUTS,
+    "invariant_dashboard": ("output/reports/invariants.json",),
     "ising_mi_curve": (_DATA + "parameter_sweep.csv",),
     "si_belief_entropy_curve": (_DATA + "si_tmaze_trace.json",),
     "si_obs_action_trace": (_DATA + "si_tmaze_summary.json",),
@@ -325,6 +339,27 @@ def figure_inputs(
             number = int(row["origin"].removeprefix(prefix))
             if not 0 < number < event["ordinal"]:
                 return None
+            if scope == "templates/template_active_inference":
+                writes = graph["completed_writes"]["records"]
+                previous_writes = [w for w in writes[: event["ordinal"] - 1] if w["path"] == name]
+                if not previous_writes:
+                    return None
+                original = previous_writes[-1]
+                coverage = name == _DATA + "sheaf_coverage_matrix.json"
+                consumer = "manuscript/sheaf/coverage" if coverage else "visualizations/figure_helpers"
+                producer = "manuscript/sheaf/coverage" if coverage else "template_active_inference/json_io"
+                if (
+                    original["ordinal"] != number
+                    or original["prior_registered_read_count"] >= row["ordinal"]
+                    or any(
+                        original[k] != row[k] for k in ("path", "sha256", "bytes", "native_identity", "retained_path")
+                    )
+                    or row["consumer"]["source"] != f"projects/{scope}/src/{consumer}.py"
+                    or row["consumer"]["function"] != ("load_coverage_json" if coverage else "load_json_artifact")
+                    or original["producer"]["source"] != f"projects/{scope}/src/{producer}.py"
+                    or original["producer"]["function"] != ("write_coverage_json" if coverage else "write_json")
+                ):
+                    return None
         elif row["origin"] != "original-incoming-body":
             return None
         elif scope == _OFFLINE_LITERATURE and name in _KNOWLEDGE_INPUTS:

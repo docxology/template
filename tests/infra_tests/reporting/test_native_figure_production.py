@@ -62,6 +62,71 @@ def test_actual_deliverables_have_their_named_source_writer() -> None:
             seen.add(project.name)
     assert len(seen) == 23
     _check_storybook_dependencies()
+    _check_active_dependencies()
+
+
+def _check_active_dependencies() -> None:
+    """Reject a tracked chart input unless its current producer preceded the actual reader."""
+    scope = "templates/template_active_inference"
+    base = f"projects/{scope}/src/"
+    coverage = "data/sheaf_coverage_matrix"
+    expected = {
+        "sheaf_layers_overview": [coverage],
+        "sheaf_coverage_heatmap": [coverage],
+        "track_lane_promotion_map": ["data/track_lane_matrix"],
+        "artifact_contract_map": ["data/artifact_contract_index"],
+        "theorem_traceability_graph": ["data/theorem_traceability_matrix", "data/proof_dependency_graph"],
+        "causal_ablation_heatmap": ["reports/ablation_sensitivity_report"],
+        "scholarship_source_map": ["data/scholarship_source_matrix"],
+        "security_posture_map": ["reports/security_posture_audit"],
+    }
+    producer = {"source": base + "visualizations/figure_io.py", "function": "save_figure_png"}
+    reader = SnapshotReader(ROOT)
+    for stem, deps in expected.items():
+        path = f"output/figures/{stem}.png"
+        reads = []
+        writes = []
+        for i, name in enumerate(["figures.yaml", *deps]):
+            filename = f"output/{name}.json" if i else name
+            body = reader.read(f"projects/{scope}/{filename}")
+            identity = {
+                "path": filename,
+                "sha256": body.sha256,
+                "bytes": len(body.content),
+                "native_identity": list(body.identity),
+                "retained_path": "held/" + body.sha256,
+            }
+            writer = {"source": base + "template_active_inference/json_io.py", "function": "write_json"}
+            consumer = {"source": base + "visualizations/figure_helpers.py", "function": "load_json_artifact"}
+            if name == coverage:
+                writer = {"source": base + "manuscript/sheaf/coverage.py", "function": "write_coverage_json"}
+                consumer = {"source": writer["source"], "function": "load_coverage_json"}
+            if i:
+                writes.append({**identity, "producer": writer, "ordinal": i, "prior_registered_read_count": 0})
+            origin = f"actual-completed-Source-write:{i}" if i else "original-incoming-body"
+            reads.append({**identity, "ordinal": i + 1, "consumer": consumer, "origin": origin})
+        graph = {"records": reads, "completed_writes": {"records": writes}}
+        stage = {"stage_key": "analysis:scripts/generate_figures.py", "script": {}, "registered_returned_reads": graph}
+        event = {"producer": producer, "prior_registered_read_count": len(reads), "ordinal": len(writes) + 1}
+        actual = figure_inputs(scope, path, stage, event, {})
+        assert actual and [x["path"] for x in actual["inputs"]] == [r["path"] for r in reads]
+        assert not figure_inputs(scope, path, stage, {**event, "prior_registered_read_count": len(reads) - 1}, {})
+        for i in range(len(writes)):
+            for field, value in (
+                ("sha256", "0" * 64),
+                ("native_identity", []),
+                ("origin", "original-incoming-body"),
+                ("consumer", producer),
+            ):
+                changed = copy.deepcopy(stage)
+                changed["registered_returned_reads"]["records"][i + 1][field] = value
+                assert not figure_inputs(scope, path, changed, event, {})
+            for field, value in (("producer", producer), ("prior_registered_read_count", len(reads))):
+                changed = copy.deepcopy(stage)
+                changed["registered_returned_reads"]["completed_writes"]["records"][i][field] = value
+                assert not figure_inputs(scope, path, changed, event, {})
+        writes.clear()
+        assert not figure_inputs(scope, path, stage, event, {})
 
 
 def _check_storybook_dependencies() -> None:

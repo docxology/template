@@ -53,7 +53,19 @@ _LITERATURE_FIGURES = (
     "output/data/topics.json",
 )
 _PROJECT_OUTPUTS = {
-    "template_active_inference": ("output/data/parameter_sweep.csv", "output/data/si_tmaze_summary.json"),
+    "template_active_inference": (
+        "output/data/parameter_sweep.csv",
+        "output/data/si_tmaze_summary.json",
+        "output/data/sheaf_coverage_matrix.json",
+        "output/data/track_lane_matrix.json",
+        "output/data/artifact_contract_index.json",
+        "output/data/theorem_traceability_matrix.json",
+        "output/data/proof_dependency_graph.json",
+        "output/data/scholarship_source_matrix.json",
+        "output/reports/ablation_sensitivity_report.json",
+        "output/reports/invariants.json",
+        "output/reports/security_posture_audit.json",
+    ),
     "template_advanced_literature_review": _LITERATURE_FIGURES,
     "template_autopoiesis": ("output/data/coverage_full.json",),
     "template_code_project": ("output/data/optimization_results.csv",),
