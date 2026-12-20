@@ -8,13 +8,17 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
 from infrastructure.project.public_hosted_origin import MAX_ARCHIVE, _context
+from infrastructure.project.public_reference_git import committed_blobs, inventory, remaining
 from infrastructure.project.public_scope import public_cell_scope
 from infrastructure.reporting.native_cell_selection import cell_artifact_names
+from infrastructure.reporting.native_hosted_publication import _observed_outputs, exact_source
 from infrastructure.reporting.native_hosted_transport_archive import (
     MAX_CHUNK,
     MAX_MEMBERS,
@@ -26,8 +30,9 @@ from infrastructure.reporting.native_hosted_transport_archive import (
     _file_identity,
     _hash,
     _path,
+    is_transport_output,
 )
-from infrastructure.reporting.readiness_receipts import source_fingerprint
+from infrastructure.reporting.readiness_receipts import _public_source_trees, source_fingerprint
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 from infrastructure.reporting.required_candidate_transport import (
     INDEX_PATH as CANDIDATE_INDEX,
@@ -70,6 +75,39 @@ def transport_artifact_names(kind: str, cell: str | None = None) -> tuple[str, s
     return filename, primary, prefix
 
 
+def _verify_publication(
+    root: Path,
+    published: Path,
+    revision: str,
+    identity: str,
+    verified: dict[str, tuple[str, int]],
+    cell: str | None,
+) -> None:
+    """Check the pristine checkout and every difference in the disposable mirror."""
+    published = published.absolute()
+    if root.is_relative_to(published) or published.is_relative_to(root) or published != published.resolve(strict=True):
+        raise ValueError("transport needs an independent pristine checkout")
+    # One finite upload-side Git inspection. No producer clock or authority is reopened.
+    deadline = time.monotonic() + 300
+    reference = inventory(published, revision, deadline)
+    if not exact_source(published, revision) or inventory(root, revision, deadline) != reference:
+        raise ValueError("transport checkouts differ from the exact published revision")
+    if source_fingerprint(published) != identity:
+        raise ValueError("transport index differs from the pristine publication identity")
+    # Compare the same pure Source trees as the fingerprint, separately from
+    # deliverables that Original legitimately regenerated after checkout.
+    if tuple(_public_source_trees(published)) != tuple(_public_source_trees(root)):
+        raise ValueError("transport mirror differs from the public Source trees")
+    changes = _observed_outputs(root, committed_blobs(reference), verified, deadline)
+    if cell is not None:
+        prefix = f"projects/{public_cell_scope(cell)}/output/"
+        if any(not label.startswith(prefix) for label in changes):
+            raise ValueError("transport changes outputs outside its declared native cell")
+    if not exact_source(published, revision):
+        raise ValueError("transport publication changed while checking the mirror")
+    remaining(deadline)
+
+
 def prepare_transport_upload(
     root: Path,
     directory: Path,
@@ -79,12 +117,16 @@ def prepare_transport_upload(
     run_id: int,
     revision: str,
     cell: str | None = None,
+    published_root: Path | None = None,
 ) -> dict[str, Any]:
     """Return a checked upload plan; no gate acceptance is inferred from DATA."""
     _context(repository, run_id, revision)
+    failed = kind in {"failed-native", "failed-reader", "failed-handoff"}
+    publication = None if failed else published_root
+    if publication is not None and root.absolute() != root.resolve(strict=True):
+        raise ValueError("transport refuses an aliased mirror")
     root = root.resolve(strict=True)
     directory = directory.absolute()
-    failed = kind in {"failed-native", "failed-reader", "failed-handoff"}
     if kind not in {
         "native",
         "candidate",
@@ -105,7 +147,7 @@ def prepare_transport_upload(
         or data.get("repository") != repository
         or data.get("hosted_run_id") != run_id
         or data.get("source_commit") != revision
-        or data.get("source_identity") != source_fingerprint(root)
+        or (publication is None and data.get("source_identity") != source_fingerprint(root))
     ):
         raise ValueError("transport index differs from the selected Source/run/repository target")
     shards, files = data.get("shards"), data.get("files")
@@ -149,14 +191,14 @@ def prepare_transport_upload(
                 raise ValueError("transport whole chunk target exceeds its declared8GiB bound")
         if not shard_reader.unchanged():
             raise ValueError("transport shard changed during upload planning")
-    paths: set[str] = set()
+    verified: dict[str, tuple[str, int]] = {}
     used: set[str] = set()
     for row in files:
         if not isinstance(row, dict) or set(row) != {"path", "sha256", "bytes", "chunks"}:
             raise ValueError("transport logical member fields differ")
         label, digest = _path(row["path"]), _hash(row["sha256"])
         if (
-            label in paths
+            label in verified
             or type(row["bytes"]) is not int
             or not 0 <= row["bytes"] <= MAX_ARCHIVE
             or not isinstance(row["chunks"], list)
@@ -164,6 +206,8 @@ def prepare_transport_upload(
         ):
             raise ValueError("transport logical file census exceeds unchanged64MiB member bounds")
         reader.public_path(label)
+        if publication is not None and not is_transport_output(label):
+            raise ValueError("transport cannot replace published Source")
         sizes = []
         for block in row["chunks"]:
             key = _hash(block)
@@ -187,10 +231,19 @@ def prepare_transport_upload(
         if not file_reader.unchanged():
             raise ValueError("transport logical body changed during upload planning")
         retained[held.path] = _file_identity(held.path)
-        paths.add(label)
+        verified[label] = held.sha256, len(held.content)
         logical_total += row["bytes"]
         if logical_total > MAX_TOTAL:
             raise ValueError("transport whole logical target exceeds its declared8GiB bound")
+    if publication is not None:
+        _verify_publication(
+            root,
+            publication,
+            revision,
+            _hash(data.get("source_identity")),
+            verified,
+            cell if kind == "native" else None,
+        )
     if (
         used != set(chunks)
         or not reader.unchanged()
@@ -211,6 +264,7 @@ def prepare_transport_upload(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo-root", required=True, type=Path)
+    parser.add_argument("--published-root", type=Path, help="Independent pristine checkout for hosted uploads")
     parser.add_argument("--directory", required=True, type=Path)
     parser.add_argument(
         "--kind", required=True, choices=("native", "candidate", "failed-native", "failed-reader", "failed-handoff")
@@ -229,8 +283,9 @@ def main(argv: list[str] | None = None) -> int:
             run_id=args.run_id,
             revision=args.revision,
             cell=args.cell or None,
+            published_root=args.published_root,
         )
-    except (OSError, ValueError, KeyError, TypeError) as error:
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
         # stdout is a GitHub Actions output file. Only a complete, validated
         # plan may write to it, even if a path in the diagnostic spans lines.
         sys.stderr.write("transport upload refused: " + str(error) + "\n")

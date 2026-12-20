@@ -78,6 +78,16 @@ def changed_native_outputs(
         raise ValueError("native transport cannot omit a deleted published deliverable")
     if canonical_digest(observed) != expected_identity:
         raise ValueError("native transport stable outputs differ from the completed original")
+    # Publication excludes these regenerable reports from the stable digest.
+    # They can still be tracked files and must accompany the regenerated tree.
+    reports = ["evidence_registry.json"]
+    if scope == "templates/template_autoresearch_project":
+        reports.extend(("autoresearch_readiness.json", "autoresearch_readiness.md"))
+    for name in reports:
+        label = f"projects/{scope}/output/reports/{name}"
+        if reader.public_path(label).exists():
+            report = reader.read(label)
+            changes[label] = report.sha256, len(report.content)
     remaining(deadline)
     return changes
 
