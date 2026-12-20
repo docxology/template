@@ -13,6 +13,7 @@ from infrastructure.core.execution_boundary import build_bounded_env, run_bounde
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.rendering._web_assets import MATHJAX_URL, harden_mathjax_script, local_mathjax_urls
 from infrastructure.rendering._web_font_assets import FONT_BODIES
+from infrastructure.rendering._web_postprocess import enhance_accessibility
 from infrastructure.rendering._web_source_context import compose_web_source_context, project_source_context_ast
 from infrastructure.reporting import native_format_browser_driver as driver
 from infrastructure.reporting import native_format_html_style_calibration as styles
@@ -59,6 +60,8 @@ def test_signed_native_paint(tmp_path: Path, equation: bool) -> None:
         folder.mkdir()
         html = folder / "index.html"
         html.write_bytes(page)
+        if name in {"candidate", "altered"}:
+            enhance_accessibility(html)
         if equation and name != "calibration":
             if name != "reference":
                 harden_mathjax_script(html)
