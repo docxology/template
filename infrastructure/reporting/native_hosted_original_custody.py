@@ -493,6 +493,7 @@ def _validate_native_producer(
     if not isinstance(steps, list) or any(not isinstance(step, dict) for step in steps):
         raise ValueError("native hosted producer step census is invalid")
     suffix = "" if cell is None else " (one project)"
+    verified = []
     for label in (
         "Original authenticated installed native format inventory",
         "Retain exact independently admitted native shards",
@@ -500,9 +501,18 @@ def _validate_native_producer(
         required = [step for step in steps if step.get("name") == label + suffix]
         if len(required) != 1 or required[0].get("status") != "completed" or required[0].get("conclusion") != "success":
             raise ValueError(f"native hosted producer step did not pass: {label}{suffix}")
+        verified.append(required[0])
     # Artifact listings span attempts. The digest alone cannot distinguish an
     # older successful upload from the current producer's bytes.
     started, completed = _api_utc(job.get("started_at")), _api_utc(job.get("completed_at"))
+    producer, upload = verified
+    if any(key in upload for key in ("started_at", "completed_at")):
+        begin, end = _api_utc(upload.get("started_at")), _api_utc(upload.get("completed_at"))
+        if not started <= begin <= end <= completed:
+            raise ValueError("native upload step falls outside the successful job")
+        if "completed_at" in producer and not started <= _api_utc(producer["completed_at"]) <= begin:
+            raise ValueError("native upload preceded the successful original")
+        started, completed = begin, end
     for artifact in selected.values():
         if not started <= _api_utc(artifact.get("created_at")) <= completed:
             raise ValueError("native hosted artifact was created outside its producer attempt")
