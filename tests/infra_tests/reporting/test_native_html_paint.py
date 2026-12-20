@@ -134,7 +134,7 @@ def _png(rgb: tuple[int, int, int]) -> bytes:
 def test_outline_regions_count_each_channel_and_reject_changed_or_duplicate_faces() -> None:
     font = "TestFace"
     outlines = [{"glyph_id": 1, "bounds_units": [0, 0, 4, 4]}]
-    glyph = {"glyph_id": 1, "x_offset_units": 0, "y_offset_units": 0, "x_advance_units": 1, "y_advance_units": 0}
+    glyph = {"glyph_id": 1, "x_offset_units": 0, "y_offset_units": 0, "x_advance_units": 4, "y_advance_units": 0}
     box = [6, 6, 4, 4]
     run = {
         "source_id": "word",
@@ -147,7 +147,9 @@ def test_outline_regions_count_each_channel_and_reject_changed_or_duplicate_face
         "source_background": "#ffffff",
     }
     face = {"postscript_name": font, "glyphs": outlines}
+    runtime = {"browser": "a" * 64, "application": "b" * 64, "image_digest": "c" * 64}
     scene: dict[str, Any] = {
+        "paint_runtime": runtime,
         "width": 24,
         "height": 16,
         "glyphs": [run],
@@ -159,11 +161,17 @@ def test_outline_regions_count_each_channel_and_reject_changed_or_duplicate_face
     row = {
         "source_id": "word",
         "text": "x",
-        "platform_fonts": [{"postScriptName": font}],
+        "platform_fonts": [{"postScriptName": font, "glyphCount": 1, "isCustomFont": True}],
         "box": box,
         "baseline": [6, 10],
     }
-    dom = {"source_font_buffers": [], "ready": "complete", "width": 24, "text": [row]}
+    dom: dict[str, Any] = {
+        "source_font_buffers": [],
+        "ready": "complete",
+        "width": 24,
+        "text": [row],
+        "paint_runtime": runtime,
+    }
     deadline = time.monotonic() + 5
 
     def inspect(image: bytes) -> dict[str, Any]:
@@ -176,6 +184,15 @@ def test_outline_regions_count_each_channel_and_reject_changed_or_duplicate_face
     assert observation["complete_shaped_outlines_digest"] == canonical_digest(outlines)
     assert observation["pixels_compared"] == 64
     assert observation["source_reference_ink_pixels"] == 1
+    dom["paint_runtime"] = {**runtime, "image_digest": "d" * 64}
+    assert inspect(_png((20, 0, 42)))["status"] == "blocked"
+    dom["paint_runtime"] = runtime
+    row["platform_fonts"][0]["glyphCount"] = 2
+    assert inspect(_png((20, 0, 42)))["status"] == "fail"
+    row["platform_fonts"][0]["glyphCount"] = 1
+    glyph["x_advance_units"] = 3
+    assert inspect(_png((20, 0, 42)))["status"] == "fail"
+    glyph["x_advance_units"] = 4
     for color in ((17, 0, 42), (20, 3, 42), (20, 0, 45)):
         failed = inspect(_png(color))
         assert failed["status"] == "fail"

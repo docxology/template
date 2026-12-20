@@ -55,6 +55,13 @@ def _result(
         *(glyph["blockers"] if glyph else []),
         *platform_blockers,
     ]
+    scene = components.get("glyph_scene")
+    if (
+        scene
+        and scene.get("projection") == "source-contextual-lines-v1"
+        and (not glyph or not scene["glyphs"] or len(glyph["glyphs"]) != len(scene["glyphs"]))
+    ):
+        blockers.append("complete native paint for every independently shaped Source run is required")
     result = {
         "components": components,
         "font": font,

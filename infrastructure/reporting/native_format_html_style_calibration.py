@@ -27,7 +27,10 @@ from infrastructure.reporting.native_format_html_reference_runtime import (
     replay_glyph_reference,
 )
 from infrastructure.reporting.native_format_html_source_metadata import binding, remaining_seconds
-from infrastructure.reporting.native_format_html_source_styles import SOURCE_UA_CALIBRATION_BLOCKER
+from infrastructure.reporting.native_format_html_source_styles import (
+    SOURCE_PAINT_RUNTIME_BLOCKER,
+    SOURCE_UA_CALIBRATION_BLOCKER,
+)
 from infrastructure.reporting.native_format_portable_custody import producer_path
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 from infrastructure.reporting.native_tool_process import run_native_tool_process
@@ -198,6 +201,24 @@ def apply_source_style_calibration(
     if SOURCE_UA_CALIBRATION_BLOCKER not in characters["blockers"]:
         raise ValueError("independent Source style calibration omitted its original explicit UA obligation")
     characters["blockers"].remove(SOURCE_UA_CALIBRATION_BLOCKER)
+    runtime = observed.get("paint_runtime")
+    # The native reference runtime checks the raw pre/post image inventories.
+    # Only a complete projection can nominate a renderer for the two paints.
+    if (
+        SOURCE_PAINT_RUNTIME_BLOCKER in characters["blockers"]
+        and profile.get("font_provider") == "source-web-font-assets-v1"
+        and expected_buffers
+        and rows
+        and all(row["platform_fonts"][0].get("isCustomFont") is True for row in rows)
+        and isinstance(runtime, dict)
+        and set(runtime) == {"application", "browser", "image_digest"}
+        and all(
+            isinstance(value, str) and len(value) == 64 and set(value) <= set("0123456789abcdef")
+            for value in runtime.values()
+        )
+    ):
+        characters["calibrated_runtime"] = dict(runtime)
+        characters["blockers"].remove(SOURCE_PAINT_RUNTIME_BLOCKER)
     for run in characters["runs"]:
         run["source_style"]["independent_font_px"] = values[_key(run["source_style"])]
     characters["digest"] = canonical_digest(characters)

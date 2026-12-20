@@ -365,10 +365,10 @@ class SourceHTMLShaper:
                 "physical_provider": self.physical_before,
                 "actual_provider_symbols": self.symbols_before,
                 "provider_version": library.hb_version_string().decode("ascii"),
-                "blockers": [
-                    "Chromium consumed shaper equivalence and loaded dependencies "
-                    "remain outside this physical provider witness"
-                ],
+                # This provider predicts glyphs. The independent native paint
+                # must check its counts, advances, outlines and actual pixels.
+                "requires_native_paint": True,
+                "blockers": [],
             }
             return {**base, "digest": canonical_digest(base)}
         finally:

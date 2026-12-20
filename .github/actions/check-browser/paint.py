@@ -95,13 +95,15 @@ def test_signed_native_paint(tmp_path: Path) -> None:
     provider = select_html_font_provider(request, deadline=deadline)
     assert provider is not None
     native = provider.probe(request, deadline=deadline)
-    contours = derive_probed_font_contours(request, native, deadline=deadline)["contours"]
+    witness = derive_probed_font_contours(request, native, deadline=deadline)
+    contours = witness["contours"]
     scene, page = build_source_glyph_scene(characters, dom, contours, deadline=deadline)
     reference, expected = capture("reference", page, GLYPH_REFERENCE_SCRIPT)
     for glyph, row in zip(scene["glyphs"], reference["text"], strict=True):
         shape = glyph["shaped_run"]
         advance = sum(g["x_advance_units"] for g in shape["glyphs"]) * glyph["font_px"] / shape["units_per_em"]
-        print(row["text"], len(shape["glyphs"]), row["platform_fonts"][0]["glyphCount"], advance, row["box"][2])
+        print(row["text"], len(shape["glyphs"]), row["platform_fonts"], advance, row["box"], glyph["box"])
+    print("witness", witness["blockers"][:3], scene["blockers"][:3])
     ink = inspect_source_glyph_ink(scene, contours, reference, expected, pixels, deadline=deadline)
     print("ink", ink["status"], ink["findings"][:4], ink["blockers"][:3])
     source.write_text("Score **+2** for AV and office.\n", encoding="utf-8")
@@ -109,5 +111,6 @@ def test_signed_native_paint(tmp_path: Path) -> None:
     _, altered = capture("altered", styles._page(contract, changed, deadline=deadline), observer)
     negative = inspect_source_glyph_ink(scene, contours, reference, expected, altered, deadline=deadline)
     assert any(row["code"] == "html.glyph.source-contextual-ink" for row in negative["findings"])
-    assert not request["findings"] and not ink["findings"]
+    assert not request["findings"] and not request["blockers"] and not witness["blockers"]
+    assert ink["status"] == "pass", ink["findings"][:3]
     assert "unavailable" not in dom["paint_runtime"]

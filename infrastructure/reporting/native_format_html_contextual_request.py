@@ -25,6 +25,9 @@ def compile_contextual_font_request(
     fonts: dict[str, dict[str, Any]] = {}
     findings: list[dict[str, Any]] = []
     blockers: list[str] = []
+    calibrated = source.get("calibrated_runtime")
+    if calibrated is not None and dom.get("paint_runtime") != calibrated:
+        blockers.append("candidate paint runtime differs from the independently calibrated browser")
     mapped_by_run: dict[str, list[dict[str, Any]]] = {}
     for row in mapping["characters"]:
         mapped_by_run.setdefault(row["source_run_id"], []).append(row)
@@ -70,6 +73,8 @@ def compile_contextual_font_request(
                 blockers.append(
                     row["source_id"] + ": aggregate CDP font usage does not attribute each physical text run"
                 )
+            elif calibrated is not None and actual_fonts[0].get("isCustomFont") is not True:
+                findings.append({"code": "html.glyph.source-buffer-font", "source_id": row["source_id"]})
             if len(row["boxes"]) != 1:
                 blockers.append(row["source_id"] + ": contextual source placement lacks a unique native line box")
                 continue

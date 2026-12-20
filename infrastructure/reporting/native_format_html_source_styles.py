@@ -14,6 +14,7 @@ from infrastructure.core.pipeline.fingerprints import canonical_digest
 
 STYLE_SCHEMA = "template-original-source-html-styles-v1"
 SOURCE_UA_CALIBRATION_BLOCKER = "actual independent Source writer/Chromium UA font-size calibration is required"
+SOURCE_PAINT_RUNTIME_BLOCKER = "independent Chromium font buffers and loaded paint runtime require calibration"
 
 
 def compile_source_html_styles(stylesheet: bytes, config: bytes) -> dict[str, Any]:
@@ -65,7 +66,7 @@ def compile_source_html_styles(stylesheet: bytes, config: bytes) -> dict[str, An
         "config_typography_applied_by_current_web_renderer": False,
         "blockers": [
             SOURCE_UA_CALIBRATION_BLOCKER,
-            "actual Chromium consumed shaping/hinting and loaded runtime require their independent observations",
+            SOURCE_PAINT_RUNTIME_BLOCKER,
         ],
     }
     return {**base, "digest": canonical_digest(base)}

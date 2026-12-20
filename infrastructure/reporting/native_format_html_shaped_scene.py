@@ -56,6 +56,10 @@ def build_source_shaped_scene(
     faces = []
     complete_outlines = []
     blockers = list(mapping["blockers"])
+    calibrated_runtime = source.get("calibrated_runtime")
+    if not calibrated_runtime or dom.get("paint_runtime") != calibrated_runtime:
+        blockers.append("candidate paint lacks the independently calibrated renderer and loaded dependencies")
+    placed: set[str] = set()
     for font_index, font in enumerate(contours):
         remaining_seconds(deadline)
         if font.get("digest") != canonical_digest({key: value for key, value in font.items() if key != "digest"}):
@@ -108,6 +112,10 @@ def build_source_shaped_scene(
                 blockers.append(shaped["source_id"] + ": Source contextual line lacks complete unique placement")
                 continue
             boxes = [row["boxes"][0] for row in rows]
+            for row in rows:
+                if row["source_id"] in placed:
+                    raise ValueError("Source shaped lines repeat a character placement")
+                placed.add(row["source_id"])
             left, top = min(box[0] for box in boxes), min(box[1] for box in boxes)
             right, bottom = (
                 max(box[0] + box[2] for box in boxes),
@@ -160,15 +168,12 @@ def build_source_shaped_scene(
         f"</style><script>globalThis.__native_source_font_buffers={json.dumps(faces, separators=(',', ':'))};"
         f"</script></head><body>{''.join(spans)}</body></html>"
     ).encode()
-    blockers.extend(
-        [
-            "actual Chromium UA-default size and contextual shaper/hinting equivalence need genuine calibration",
-            "complete consumed browser/font decoder and dyld dependency custody remains unclosed",
-        ]
-    )
+    if len(placed) != len(mapping["characters"]) or not glyphs:
+        blockers.append("complete contextual placements for every mapped Source character are required")
     base = {
         "schema_version": scene_schema,
         "projection": "source-contextual-lines-v1",
+        "paint_runtime": calibrated_runtime,
         "source_digest": source["digest"],
         "width": width,
         "height": height,
@@ -216,6 +221,8 @@ def inspect_source_shaped_ink(
         raise ValueError("Source contextual raster exceeds its original finite byte bound")
     findings = list(scene["findings"])
     blockers = list(scene["blockers"])
+    if not scene.get("paint_runtime") or reference_dom.get("paint_runtime") != scene["paint_runtime"]:
+        blockers.append("Source glyph reference and calibrated browser have different loaded paint dependencies")
     observations = []
     # Keep the full digest on every run while hashing each physical face once
     # per inspection. Never share this index with another artifact or replay.
@@ -251,18 +258,37 @@ def inspect_source_shaped_ink(
             native_fonts = actual.get("platform_fonts", [])
             if len(native_fonts) != 1 or native_fonts[0]["postScriptName"] != source["postscript_name"]:
                 raise ValueError("actual Source contextual reference selected a different physical font")
-            if any(abs(a - b) > 1 / 64 for a, b in zip(actual["box"], source["box"], strict=True)):
+            shaped = source["shaped_run"]
+            count = len(shaped["glyphs"])
+            if (
+                not count
+                or native_fonts[0].get("isCustomFont") is not True
+                or type(native_fonts[0].get("glyphCount")) is not int
+                or native_fonts[0]["glyphCount"] != count
+            ):
+                findings.append({"code": "html.glyph.source-contextual-face", "source_id": source["source_id"]})
+            # The browser accumulates quantized glyph positions. Bound each
+            # independent advance by one layout unit, in addition to checking
+            # both observed ranges and every resulting outline below.
+            scale = source["font_px"] / shaped["units_per_em"]
+            predicted = sum(g["x_advance_units"] for g in shaped["glyphs"]) * scale
+            if (
+                any(not math.isfinite(v) for v in (*actual["box"], *actual["baseline"]))
+                or any(abs(a - b) > 1 / 64 for a, b in zip(actual["box"], source["box"], strict=True))
+                or abs(actual["box"][2] - predicted) > count / 64
+            ):
                 findings.append(
                     {
                         "code": "html.glyph.source-contextual-advance",
                         "source_id": source["source_id"],
+                        "candidate": source["box"],
+                        "reference": actual["box"],
+                        "predicted_width": predicted,
                     }
                 )
-            shaped = source["shaped_run"]
             outlines, outlines_digest = faces[source["postscript_name"]]
             pen_x = pen_y = 0
             regions = []
-            scale = source["font_px"] / shaped["units_per_em"]
             for glyph in shaped["glyphs"]:
                 outline = outlines[glyph["glyph_id"]]
                 bounds = outline["bounds_units"]
@@ -321,6 +347,9 @@ def inspect_source_shaped_ink(
                     "source_id": source["source_id"],
                     "font_sha256": source["font_sha256"],
                     "complete_shaped_outlines_digest": outlines_digest,
+                    "source_advance_px": predicted,
+                    "native_advance_px": actual["box"][2],
+                    "native_glyphs": native_fonts[0].get("glyphCount"),
                     "pixels_compared": compared,
                     "source_reference_ink_pixels": ink,
                     "pixels_over_error_2": changed,
