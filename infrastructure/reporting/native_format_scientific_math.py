@@ -15,10 +15,15 @@ from typing import Any, cast
 from infrastructure.core.files.secure_write import atomic_write_bytes_confined
 from infrastructure.reporting.native_format_acceptance_checks import native_tool_record
 from infrastructure.reporting.native_format_pdf_source import PDFSourceInputs
+from infrastructure.reporting.native_format_semantic_print import SETSPACE
 from infrastructure.reporting.native_format_tex_reference import observe_tex_reference
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
 SCHEMA = "template-native-source-scientific-math-v1"
+
+# Exact Pandoc header declarations only. A declared \setstretch in the
+# preamble needs setspace loaded before Pandoc adds bookmark and hyperref.
+_MATH_HEADERS = (SETSPACE,)
 
 
 @dataclass(frozen=True)
@@ -108,6 +113,12 @@ def scientific_math_from_ast(ast_bytes: bytes) -> tuple[ScientificMath, ...]:
 
 
 def _math_body(nodes: tuple[ScientificMath, ...]) -> str:
+    """Keep each formula and both labels in one full-width TeX box.
+
+    A page break between the labels destroys the independent occurrence.
+    The vertical gaps also keep superscripts and descenders clear of the
+    labels without changing the formula's font, style or natural width.
+    """
     pieces = []
     for ordinal, node in enumerate(nodes):
         if re.search(r"\\(?:input|include|openin|openout|read|write|catcode|special)\b", node.source):
@@ -122,10 +133,31 @@ def _math_body(nodes: tuple[ScientificMath, ...]) -> str:
             if command is None:
                 raise ValueError("source heading mathematical typography is unsupported")
             equation = "\\" + command + "*{" + equation + "}"
+            if level >= 4:
+                # Run-in headings only materialize at the next paragraph.
+                equation += r"\leavevmode"
         pieces.append(
-            r"\par\noindent " + begin + "\\par\n{" + equation + "}\\par\n\\noindent " + end + "\\par\n\\medskip\n"
+            "\\par\\noindent\\begin{minipage}{\\linewidth}\n"
+            f"\\noindent {begin}\\par\\vspace{{9pt}}\n"
+            f"{{{equation}}}\\par\\vspace{{9pt}}\n"
+            f"\\noindent {end}\\par\n"
+            "\\end{minipage}\\par\\medskip\n"
         )
     return "".join(pieces)
+
+
+def _math_template_ast(document: dict[str, Any]) -> bytes:
+    """Select only the declared, admitted typography for the body-free template."""
+    metadata = document.get("meta", {})
+    if not isinstance(metadata, dict):
+        raise ValueError("source math template metadata is invalid")
+    selected = {}
+    if "header-includes" in metadata:
+        header = metadata["header-includes"]
+        if header not in _MATH_HEADERS:
+            raise ValueError("source math template has unsupported header-includes")
+        selected["header-includes"] = header
+    return json.dumps({"pandoc-api-version": document["pandoc-api-version"], "meta": selected, "blocks": []}).encode()
 
 
 def observe_scientific_math_reference(
@@ -166,10 +198,8 @@ def observe_scientific_math_reference(
     nodes = scientific_math_from_ast(ast_bytes)
     if not nodes:
         raise ValueError("scientific math reference contains no source equations")
-    blank = json.loads(ast_bytes)
-    blank["blocks"], blank["meta"] = [], {}
     template_ast = directory / "template.ast.json"
-    atomic_write_bytes_confined(root, template_ast, json.dumps(blank).encode(), mode=0o600)
+    atomic_write_bytes_confined(root, template_ast, _math_template_ast(json.loads(ast_bytes)), mode=0o600)
     arguments = [str(template_ast), "--from=json", "--to=latex", "--standalone"]
     config = yaml.safe_load(inputs.config[1])
     metadata = config.get("metadata", {}) if isinstance(config, dict) else {}
@@ -231,51 +261,74 @@ def _font(glyph: dict[str, Any]) -> str:
 
 
 def reference_math_glyphs(pdf_bytes: bytes, nodes: tuple[ScientificMath, ...]) -> tuple[dict[str, Any], ...]:
-    """Read exact interpreted math glyphs between source-owned native markers."""
+    """Read each page once, requiring the exact ordered Source marker stream.
+
+    Retain each word's original characters in painting order. Comparing their
+    bounds with the labels rejects a clipped equation instead of silently
+    losing an overhanging glyph from the interpretation.
+    """
     import pdfplumber
 
-    rows = []
+    rows: list[dict[str, Any]] = []
+    total = 0
     with pdfplumber.open(BytesIO(pdf_bytes)) as document:
         if not document.pages or len(document.pages) > 500:
             raise ValueError("mathematical reference exceeds its native page budget")
-        for ordinal, node in enumerate(nodes):
-            begin, end = f"NATIVEBEGIN{ordinal:06d}", f"NATIVEEND{ordinal:06d}"
-            candidates = []
-            for number, page in enumerate(document.pages, 1):
-                words = page.extract_words(use_text_flow=True)
-                starts = [word for word in words if word["text"] == begin]
-                stops = [word for word in words if word["text"] == end]
-                if len(starts) == len(stops) == 1 and starts[0]["bottom"] < stops[0]["top"]:
-                    glyphs = [
-                        glyph
-                        for glyph in page.chars
-                        if glyph["top"] >= starts[0]["bottom"] - 0.5
-                        and glyph["bottom"] <= stops[0]["top"] + 0.5
-                        and glyph["text"].strip()
-                    ]
-                    candidates.append((number, glyphs))
-            if len(candidates) != 1 or not candidates[0][1]:
-                raise ValueError("source math reference lost an occurrence or crossed marker page boundaries")
-            page_number, glyphs = candidates[0]
-            if any(str(glyph["text"]).startswith("(cid:") for glyph in glyphs):
-                raise ValueError("source mathematical glyph identity is unresolved")
-            box = [
-                min(g["x0"] for g in glyphs),
-                min(g["top"] for g in glyphs),
-                max(g["x1"] for g in glyphs),
-                max(g["bottom"] for g in glyphs),
+        for number, page in enumerate(document.pages, 1):
+            total += len(page.chars)
+            if total > 2_000_000:
+                raise ValueError("mathematical reference exceeds its native glyph budget")
+            words = page.extract_words(use_text_flow=True, expand_ligatures=False, return_chars=True)
+            markers = [
+                i for i, word in enumerate(words) if "NATIVEBEGIN" in word["text"] or "NATIVEEND" in word["text"]
             ]
-            rows.append(
-                {
-                    "identity": node.identity,
-                    "page": page_number,
-                    "box": box,
-                    "glyphs": [
-                        {key: glyph[key] for key in ("text", "fontname", "x0", "x1", "top", "bottom", "size")}
-                        for glyph in glyphs
-                    ],
-                }
-            )
+            if len(markers) % 2:
+                raise ValueError("source math reference lost an occurrence or crossed marker page boundaries")
+            previous = -math.inf
+            cursor = 0
+            for first, last in zip(markers[::2], markers[1::2], strict=True):
+                begin, end = words[first], words[last]
+                ordinal = len(rows)
+                if (
+                    ordinal >= len(nodes)
+                    or begin["text"] != f"NATIVEBEGIN{ordinal:06d}"
+                    or end["text"] != f"NATIVEEND{ordinal:06d}"
+                    or not previous < begin["top"] < begin["bottom"] < end["top"] < end["bottom"]
+                ):
+                    raise ValueError("source math reference has ambiguous or unordered markers")
+                # Outside labels such as a page number may not paint back
+                # into a formula, even if they precede it in the PDF stream.
+                if any(w["top"] < previous or w["bottom"] > begin["top"] for w in words[cursor:first]):
+                    raise ValueError("source math reference has unowned paint across a marker")
+                previous = end["bottom"]
+                cursor = last + 1
+                glyphs = [g for word in words[first + 1 : last] for g in word["chars"] if g["text"].strip()]
+                if not glyphs or any(
+                    not begin["bottom"] - 0.5 <= g["top"] <= g["bottom"] <= end["top"] + 0.5 for g in glyphs
+                ):
+                    raise ValueError("source math reference has missing glyphs or overlaps its markers")
+                if any(str(glyph["text"]).startswith("(cid:") for glyph in glyphs):
+                    raise ValueError("source mathematical glyph identity is unresolved")
+                rows.append(
+                    {
+                        "identity": nodes[ordinal].identity,
+                        "page": number,
+                        "box": [
+                            min(g["x0"] for g in glyphs),
+                            min(g["top"] for g in glyphs),
+                            max(g["x1"] for g in glyphs),
+                            max(g["bottom"] for g in glyphs),
+                        ],
+                        "glyphs": [
+                            {key: glyph[key] for key in ("text", "fontname", "x0", "x1", "top", "bottom", "size")}
+                            for glyph in glyphs
+                        ],
+                    }
+                )
+            if any(w["top"] < previous for w in words[cursor:]):
+                raise ValueError("source math reference has unowned paint across a marker")
+    if len(rows) != len(nodes):
+        raise ValueError("source math reference lost a declared occurrence")
     return tuple(rows)
 
 

@@ -27,6 +27,7 @@ from infrastructure.reporting.native_format_tex_reference import (
 from infrastructure.reporting.native_format_portable_custody import validate_executable_observation
 from infrastructure.reporting.native_format_scientific_math import (
     _math_body,
+    _math_template_ast,
     reference_math_glyphs,
     scientific_math_from_ast,
 )
@@ -160,7 +161,7 @@ def replay_scientific_math_reference(
             or PurePosixPath(row["artifact"]["path"]).name != f"{ordinal:02d}-{Path(str(module.__file__)).name}.bin"
         ):
             raise ValueError("source reference differs from current loaded implementation bytes")
-    strict_json_object(ast_bytes)
+    source_ast = strict_json_object(ast_bytes)
     nodes = scientific_math_from_ast(ast_bytes)
     expected_sources = [
         {"path": path, "sha256": hashlib.sha256(content).hexdigest()}
@@ -245,7 +246,11 @@ def replay_scientific_math_reference(
 
     config = yaml.safe_load(inputs.config[1])
     metadata = config.get("metadata", {}) if isinstance(config, dict) else {}
-    arguments = [producer_path(directory + "/template.ast.json"), "--from=json", "--to=latex", "--standalone"]
+    template_input = directory + "/template.ast.json"
+    expected = _math_template_ast(source_ast)
+    if admitted({"path": template_input, "sha256": hashlib.sha256(expected).hexdigest()}) != expected:
+        raise ValueError("retained equation template differs from the declared source header")
+    arguments = [producer_path(template_input), "--from=json", "--to=latex", "--standalone"]
     for name in ("fontsize", "documentclass", "geometry"):
         if metadata.get(name):
             arguments.extend(["-V", f"{name}:{metadata[name]}"])
