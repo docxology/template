@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -16,6 +18,7 @@ from infrastructure.project.public_acceptance_evidence import write_json
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_format_acceptance_contracts import (
+    NativeArtifact,
     create_private_native_directory,
     native_artifact_contract,
 )
@@ -23,7 +26,7 @@ from infrastructure.reporting.native_format_acceptance_evidence import _file
 from infrastructure.reporting.native_pdf_candidate_raster import candidate_pdf_raster
 from infrastructure.reporting.native_format_current_pandoc import current_pandoc_reader
 from infrastructure.reporting.native_format_joint_source import require_native_operation
-from infrastructure.reporting.native_format_pdf_source import observe_pdf_source, pdf_source_inputs
+from infrastructure.reporting.native_format_pdf_source import PDFSourceInputs, observe_pdf_source, pdf_source_inputs
 from infrastructure.reporting.native_format_pdf_whole_reference import observe_pdf_whole_reference
 from infrastructure.reporting.native_hydration_reconstruction import (
     observe_native_pdf_recomposition,
@@ -37,11 +40,215 @@ from infrastructure.reporting.native_pdf_whole_diagnostics import (
 )
 from infrastructure.reporting.native_pdf_whole_reference_replay import replay_whole_pdf_reference
 from infrastructure.reporting.native_pdf_whole_source_witness import observe_whole_pdf_source_predicates
-from infrastructure.reporting.native_tool_producer import current_native_producer_operation
+from infrastructure.reporting.native_tool_producer import NativeProducerOperation, current_native_producer_operation
 from infrastructure.reporting.native_tool_replay import authenticate_original_native_artifact
-from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
 SCHEMA = "template-native-whole-pdf-cohort-v3"
+_ISSUER = object()
+
+
+@dataclass(frozen=True, slots=True)
+class _Manuscript:
+    ordinal: int
+    inputs: PDFSourceInputs
+    ast: bytes
+    reference: ArtifactSnapshot
+    current_reader: SnapshotReader | None = None
+    current_directory: Path | None = None
+    current_body: bytes | None = None
+
+
+def _control_reference(
+    directory: Path,
+    ordinal: int,
+    cohort: ArtifactSnapshot,
+    reference: ArtifactSnapshot,
+    reader: SnapshotReader,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Check the exact sibling paths and bytes before reading any baseline DATA."""
+    attempt = cohort.path.parent.parent
+    leaf = f"artifact-{ordinal:04d}"
+    if (
+        cohort.path != attempt / "whole-pdf-cohort/cohort.json"
+        or directory != attempt / "whole-pdf-source-controls" / leaf / "baseline"
+        or reference.path != cohort.path.parent / leaf / "whole-reference/reference.json"
+        or reader.read(cohort.relative) != cohort
+        or reader.read(reference.relative) != reference
+    ):
+        raise ValueError("whole PDF control reference belongs to another attempt or artifact")
+    body = cohort.json_object()
+    row = body["artifacts"][ordinal]
+    if (
+        row["id"] != "manuscript:pdf"
+        or row["role"] != "complete-manuscript-source-reference"
+        or _file(row["whole_reference"], reader) != reference
+        or not reader.unchanged()
+    ):
+        raise ValueError("whole PDF control reference differs from the held cohort")
+    return body, row
+
+
+def _check_reference_inputs(
+    reference: dict[str, Any],
+    directory: Path,
+    reader: SnapshotReader,
+    manuscript: _Manuscript,
+    *,
+    scope: str,
+    run_id: str,
+) -> None:
+    ast = _file(reference["source_ast"], reader)
+    markdown = _file(reference["projection"]["markdown"], reader)
+    if (
+        reference["schema_version"] != "template-native-whole-source-pdf-reference-v3"
+        or reference["run_id"] != run_id
+        or reference["source_scope"] != scope
+        or reference["projection"]["source_scope"] != scope
+        or reference["sdk_context"]["scope"] != scope
+        or reference["sdk_context"]["run_id"] != run_id
+        or reference.get("component_status") != "pass"
+        or ast.path != directory / "admitted-original.ast.json"
+        or ast.content != manuscript.ast
+        or markdown.path != directory / "projection/source/source-only.md"
+        or markdown.content != manuscript.inputs.content
+        or set(reference["references"]) != {"uninstrumented", "instrumented"}
+    ):
+        raise ValueError("whole PDF control baseline lost its exact complete Source reference")
+    for label, record in reference["references"].items():
+        if _file(record["pdf"], reader).path != directory / label / "oracle.pdf":
+            raise ValueError("whole PDF control baseline substituted a compiled reference")
+
+
+class WholePDFReference:
+    """One live handoff from a completed cohort to its own control suite.
+
+    The producer and independent replay own different instances. Only replay
+    carries a second reference, frozen from that reader's fresh execution.
+    """
+
+    def __init__(
+        self,
+        issuer: object,
+        owner: NativeProducerOperation,
+        reader: SnapshotReader,
+        cohort: ArtifactSnapshot,
+        manuscript: _Manuscript | None,
+        env: dict[str, str],
+    ) -> None:
+        if issuer is not _ISSUER:
+            raise ValueError("whole PDF controls require the live cohort")
+        self._owner = owner
+        self._source = owner.source
+        self._reader = reader
+        self._operation = reader.native_operation
+        self._clock = owner.deadline
+        self._run_id = owner.run_id
+        self._environment = canonical_digest(env)
+        self._cohort = cohort
+        self._manuscript = manuscript
+        self._next: str | None = "consume" if manuscript is not None else "close"
+
+    def _check(self, step: str, reader: SnapshotReader, deadline: float) -> None:
+        if self._next != step:
+            raise ValueError("whole PDF control handoff was repeated or incomplete")
+        self._next = None
+        remaining(deadline)
+        owner = self._owner
+        current = self._manuscript.current_reader if self._manuscript is not None else None
+        if (
+            reader is not self._reader
+            or reader.native_operation is not self._operation
+            or reader.native_control_operation is not None
+            or reader.native_producer_operation is not (owner if self._operation is None else None)
+            or current_native_producer_operation() is not owner
+            or owner.owner_pid != os.getpid()
+            or owner.source is not self._source
+            or reader.root != self._source.bindings.current_root
+            or owner.run_id != self._run_id
+            or owner.deadline != self._clock
+            or deadline != self._clock
+            or (
+                self._operation is not None
+                and (self._operation.deadline != deadline or self._operation.source is not self._source)
+            )
+            or (self._manuscript is not None and (current is None) != (self._operation is None))
+            or (
+                current is not None
+                and (
+                    current.native_producer_operation is not owner
+                    or current.native_operation is not self._operation
+                    or current.root != reader.root
+                    or not current.unchanged()
+                )
+            )
+            or (step == "close" and not reader.unchanged())
+        ):
+            raise ValueError("whole PDF control reference lost its live reader, Source owner, inputs or clock")
+
+    def consume(
+        self,
+        directory: Path,
+        scope: str,
+        formats: tuple[str, ...],
+        artifact: NativeArtifact,
+        inputs: PDFSourceInputs,
+        ast: bytes,
+        hydration: dict[str, Any],
+        reader: SnapshotReader,
+        *,
+        run_id: str,
+        env: dict[str, str],
+        deadline: float,
+    ) -> tuple[dict[str, str], dict[str, Any], dict[str, Any] | None]:
+        self._check("consume", reader, deadline)
+        manuscript = self._manuscript
+        if manuscript is None:
+            raise ValueError("whole PDF controls require a supported manuscript")
+        cohort, row = _control_reference(directory, manuscript.ordinal, self._cohort, manuscript.reference, reader)
+        if (
+            cohort["scope"] != scope
+            or cohort["run_id"] != run_id
+            or cohort["declared_formats"] != list(formats)
+            or cohort["source_binding"] != [self._source.reference.commit, self._source.reference.source_identity]
+            or canonical_digest(cohort["hydration_reconstruction"]) != canonical_digest(hydration)
+            or self._environment != canonical_digest(env)
+            or manuscript.inputs != inputs
+            or manuscript.ast != ast
+        ):
+            raise ValueError("whole PDF controls changed complete cohort inputs, hydration or parser output")
+        if (
+            (row["id"], row["format"], row["path"]) != (artifact.id, artifact.format, artifact.path)
+            or _file(row["input"], reader) != reader.read(artifact.path)
+            or _file(row["source"]["ast"], reader).content != ast
+            or _file(row["source"]["markdown"], reader).content != inputs.content
+        ):
+            raise ValueError("whole PDF control baseline changed cohort manuscript or Source")
+        original = manuscript.reference.json_object()
+        _check_reference_inputs(
+            original, manuscript.reference.path.parent, reader, manuscript, scope=scope, run_id=run_id
+        )
+        current = None
+        if manuscript.current_reader is not None:
+            if manuscript.current_directory is None or manuscript.current_body is None:
+                raise ValueError("whole PDF control replay lost its independently compiled reference")
+            current = json.loads(manuscript.current_body)
+            _check_reference_inputs(
+                current,
+                manuscript.current_directory,
+                manuscript.current_reader,
+                manuscript,
+                scope=scope,
+                run_id=self._run_id,
+            )
+        remaining(deadline)
+        self._next = "close"
+        return row["whole_reference"], original, current
+
+    def close(self, reader: SnapshotReader, *, deadline: float) -> None:
+        """Require exactly one consumption for the manuscript and stable evidence through all controls."""
+        self._check("close", reader, deadline)
+        remaining(deadline)
 
 
 def _role(scope: str, artifact_id: str) -> str:
@@ -70,7 +277,7 @@ def observe_whole_pdf_cohort(
     candidate_rows: list[dict[str, Any]],
     candidate_tools: list[dict[str, str]],
     candidate_directory: Path,
-) -> dict[str, str]:
+) -> tuple[dict[str, str], WholePDFReference]:
     """Execute actual whole-reference pieces under the genuine original owner.
 
     TeX sections and other writers remain explicit records. Delegation records
@@ -93,6 +300,7 @@ def observe_whole_pdf_cohort(
     hydration, combined = observe_native_pdf_recomposition(
         owner.source, scope, pipeline_run_id, plan_digest, reader, deadline=deadline
     )
+    manuscript = None
     rows = []
     for ordinal, artifact in enumerate(artifacts):
         remaining(deadline)
@@ -141,6 +349,7 @@ def observe_whole_pdf_cohort(
                     source_scope=scope,
                 )
                 row["whole_reference"] = write_json(root, reference_directory / "reference.json", reference)
+                manuscript = _Manuscript(ordinal, inputs, ast, _file(row["whole_reference"], reader))
                 row["blockers"].extend(reference["blockers"])
                 if (
                     "uninstrumented" in reference.get("references", {})
@@ -202,7 +411,7 @@ def observe_whole_pdf_cohort(
     binding = write_json(root, directory / "cohort.json", body)
     owner.verify(reader, run_id=run_id, deadline=deadline)
     remaining(deadline)
-    return binding
+    return binding, WholePDFReference(_ISSUER, owner, reader, _file(binding, reader), manuscript, env)
 
 
 def replay_whole_pdf_cohort(
@@ -214,7 +423,7 @@ def replay_whole_pdf_cohort(
     *,
     env: dict[str, str],
     deadline: float,
-) -> dict[str, Any]:
+) -> tuple[dict[str, Any], WholePDFReference]:
     """Authenticate the original and recompile each supported full reference.
 
     The external original operation and separately held current Source owner
@@ -261,13 +470,18 @@ def replay_whole_pdf_cohort(
     ):
         raise ValueError("whole PDF cohort omits/reorders Source artifacts or changes its genuine run/source")
     native = reader.read(original.native_execution_relative)
-    if native.sha256 != original.native_execution_sha256:
+    if (
+        native.sha256 != original.native_execution_sha256
+        or native.json_object()["whole_pdf_cohort"] != binding
+        or authority["event"].path != native.path.parent / "whole-pdf-cohort/cohort.json"
+    ):
         raise ValueError("whole PDF hydration differs from its externally held original execution")
     hydration, combined = replay_native_pdf_recomposition(scope, native, reader)
     if raw["hydration_reconstruction"] != hydration or raw["remaining"] != hydration_residuals(hydration):
         raise ValueError("whole PDF cohort changes the exact independently reconstructed Source/data gaps")
     current_directory = root / "output/readiness/current-native-readers" / owner.run_id / ("whole-pdf-" + uuid4().hex)
     create_private_native_directory(root, current_directory)
+    manuscript = None
     results = []
     for ordinal, (artifact, row) in enumerate(zip(artifacts, raw["artifacts"], strict=True)):
         remaining(deadline)
@@ -320,7 +534,7 @@ def replay_whole_pdf_cohort(
                     ast = parsed["stdout"].encode()
                 if hashlib.sha256(ast).hexdigest() != row["source"]["ast"]["sha256"]:
                     raise ValueError("whole PDF fresh current Source parse differs from original source")
-                reproduced = replay_whole_pdf_reference(
+                reproduced, current_reader = replay_whole_pdf_reference(
                     root,
                     leaf / "reference",
                     scope,
@@ -333,7 +547,17 @@ def replay_whole_pdf_cohort(
                     deadline=deadline,
                 )
                 expected_blockers.extend(reproduced["original_blockers"])
-                original_reference = _file(row["whole_reference"], reader).json_object()
+                frozen = _file(row["whole_reference"], reader)
+                manuscript = _Manuscript(
+                    ordinal,
+                    inputs,
+                    ast,
+                    frozen,
+                    current_reader,
+                    leaf / "reference",
+                    json.dumps(reproduced["current_reference"], allow_nan=False).encode(),
+                )
+                original_reference = frozen.json_object()
                 if (
                     "uninstrumented" in original_reference.get("references", {})
                     and "rasters" in original_reference["references"]["uninstrumented"]
@@ -447,7 +671,7 @@ def replay_whole_pdf_cohort(
     owner.verify(reader, run_id=owner.run_id, deadline=deadline)
     operation.verify(reader)
     remaining(deadline)
-    return {
+    result = {
         "schema_version": "template-native-whole-pdf-cohort-current-v3",
         "scope": scope,
         "original_run_id": original.run_id,
@@ -456,3 +680,4 @@ def replay_whole_pdf_cohort(
         "remaining": raw["remaining"],
         "status": pdf_status(results, raw["remaining"]),
     }
+    return result, WholePDFReference(_ISSUER, owner, reader, authority["event"], manuscript, env)

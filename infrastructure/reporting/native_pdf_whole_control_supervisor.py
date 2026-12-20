@@ -23,6 +23,7 @@ from infrastructure.reporting.native_format_acceptance_contracts import (
     native_artifact_contract,
 )
 from infrastructure.reporting.native_pdf_whole_batches import batch_members, batch_outcomes
+from infrastructure.reporting.native_pdf_whole_cohort import WholePDFReference
 from infrastructure.reporting.native_pdf_whole_control_run import observe_whole_pdf_control_baseline
 from infrastructure.reporting.native_pdf_whole_diagnostics import pdf_status, writer_controls
 from infrastructure.reporting.native_print_child_custody import (
@@ -188,6 +189,7 @@ def supervise_whole_pdf_source_controls(
     scope: str,
     formats: tuple[str, ...],
     *,
+    cohort: WholePDFReference,
     pipeline_run_id: str,
     plan_digest: str,
     interpreter: Path,
@@ -201,6 +203,8 @@ def supervise_whole_pdf_source_controls(
     No caller subset or decoded receipt supplies the selected controls. Each
     independently rebuilt child must reach its native expected diagnostic.
     """
+    if type(cohort) is not WholePDFReference:
+        raise ValueError("whole PDF supervisor requires a live cohort")
     owner = current_native_producer_operation()
     if owner is None or owner.run_id != run_id or owner.deadline != deadline or reader.root != root:
         raise ValueError("whole PDF supervisor lacks its actual enclosing Source/run/clock")
@@ -225,6 +229,7 @@ def supervise_whole_pdf_source_controls(
                 leaf / "baseline",
                 scope,
                 formats,
+                cohort=cohort,
                 artifact_id=artifact.id,
                 pipeline_run_id=pipeline_run_id,
                 plan_digest=plan_digest,
@@ -279,7 +284,6 @@ def supervise_whole_pdf_source_controls(
     }
     result = write_json(root, directory / "control-suite.json", suite)
     owner.verify(reader, run_id=run_id, deadline=deadline)
-    if not reader.unchanged():
-        raise ValueError("whole PDF original control Source/input custody changed before suite retention")
+    cohort.close(reader, deadline=deadline)
     remaining(deadline)
     return result

@@ -26,6 +26,7 @@ from infrastructure.reporting.native_format_current_pandoc import current_pandoc
 from infrastructure.reporting.native_format_joint_source import require_native_operation
 from infrastructure.reporting.native_format_pdf_source import PDFSourceInputs, pdf_source_inputs
 from infrastructure.reporting.native_hydration_reconstruction import replay_native_pdf_recomposition
+from infrastructure.reporting.native_pdf_whole_cohort import WholePDFReference
 from infrastructure.reporting.native_pdf_whole_control_effect import inspect_whole_pdf_native_effect
 from infrastructure.reporting.native_pdf_whole_control_run import SCHEMA as OBSERVATION_SCHEMA
 from infrastructure.reporting.native_pdf_whole_control_run import raster_bytes
@@ -33,7 +34,6 @@ from infrastructure.reporting.native_pdf_whole_batches import batch_members, bat
 from infrastructure.reporting.native_pdf_whole_control_supervisor import SUITE_SCHEMA
 from infrastructure.reporting.native_pdf_whole_diagnostics import pdf_status, projection_digest, writer_controls
 from infrastructure.reporting.native_pdf_whole_controls import mutate_whole_pdf_native
-from infrastructure.reporting.native_pdf_whole_reference_replay import replay_whole_pdf_reference
 from infrastructure.reporting.native_pdf_whole_source_witness import observe_whole_pdf_source_predicates
 from infrastructure.reporting.native_print_child_custody import WholePDFControlReaderOperation
 from infrastructure.reporting.native_tool_producer import current_native_producer_operation
@@ -236,6 +236,7 @@ def _baseline(
     hydration: dict[str, Any],
     pdf_body: bytes,
     *,
+    cohort: WholePDFReference,
     run_id: str,
     env: dict[str, str],
     deadline: float,
@@ -257,8 +258,7 @@ def _baseline(
     if baseline["pdf"] != {"path": original_pdf.relative, "sha256": original_pdf.sha256}:
         raise ValueError("whole PDF original child baseline consumed another pipeline PDF")
     if (
-        _file(baseline["reference"], reader).path != original_directory / "baseline/reference/reference.json"
-        or _file(baseline["source"]["markdown"], reader).path != original_directory / "baseline/source/source-only.md"
+        _file(baseline["source"]["markdown"], reader).path != original_directory / "baseline/source/source-only.md"
         or _file(baseline["source"]["ast"], reader).path != original_directory / "baseline/source/source-only.ast.json"
     ):
         raise ValueError("whole PDF original child baseline grafted another child's Source/reference graph")
@@ -268,22 +268,21 @@ def _baseline(
     ast = _replay_source(
         root, scope, baseline["source"], inputs, reader, authority, run_id=run_id, env=env, deadline=deadline
     )
-    replayed = replay_whole_pdf_reference(
-        root,
-        current_directory / "reference",
+    expected_reference, original_reference, current_reference = cohort.consume(
+        original_directory / "baseline",
         scope,
-        baseline["reference"],
+        formats,
+        artifact,
         inputs,
         ast,
+        hydration,
         reader,
         run_id=run_id,
         env=env,
         deadline=deadline,
     )
-    original_reference = _file(baseline["reference"], reader).json_object()
-    current_reference = replayed["current_reference"]
-    if any(ref.get("component_status") != "pass" for ref in (original_reference, current_reference)):
-        raise ValueError("whole PDF controls require actual complete noninterfering original/current references")
+    if baseline["reference"] != expected_reference or current_reference is None:
+        raise ValueError("whole PDF controls require the exact independently reproduced cohort reference")
     old = original_reference["references"]["uninstrumented"]
     pixels = _native_raster(
         baseline["native_raster"],
@@ -452,10 +451,13 @@ def replay_whole_pdf_source_controls(
     binding: dict[str, str],
     reader: SnapshotReader,
     *,
+    cohort: WholePDFReference,
     env: dict[str, str],
     deadline: float,
 ) -> dict[str, Any]:
     """Reproduce every actual supported original child; preserve all unresolved rows."""
+    if type(cohort) is not WholePDFReference:
+        raise ValueError("whole PDF control replay requires a live cohort")
     operation = require_native_operation(reader)
     original = operation.originals.get(scope)
     owner = current_native_producer_operation()
@@ -487,7 +489,11 @@ def replay_whole_pdf_source_controls(
         raise ValueError("whole PDF control replay requires the complete nonempty Source PDF contract")
     contract = [{"id": row.id, "format": row.format, "path": row.path} for row in artifacts]
     native_execution = reader.read(original.native_execution_relative)
-    if native_execution.sha256 != original.native_execution_sha256:
+    if (
+        native_execution.sha256 != original.native_execution_sha256
+        or native_execution.json_object()["whole_pdf_source_controls"] != binding
+        or authority["event"].path != native_execution.path.parent / "whole-pdf-source-controls/control-suite.json"
+    ):
         raise ValueError("whole PDF control suite enclosing execution changed from externally held original")
     hydration, pdf_body = replay_native_pdf_recomposition(scope, native_execution, reader)
     if (
@@ -571,6 +577,7 @@ def replay_whole_pdf_source_controls(
             contract,
             hydration,
             pdf_body,
+            cohort=cohort,
             run_id=original.run_id,
             env=env,
             deadline=deadline,
@@ -611,8 +618,7 @@ def replay_whole_pdf_source_controls(
         results.append({**row, "children": reproduced})
     owner.verify(reader, run_id=owner.run_id, deadline=deadline)
     operation.verify(reader)
-    if not reader.unchanged():
-        raise ValueError("whole PDF suite Source/native/original custody changed during independent replay")
+    cohort.close(reader, deadline=deadline)
     remaining(deadline)
     return {
         "schema_version": "template-source-owned-whole-pdf-control-suite-current-v2",
