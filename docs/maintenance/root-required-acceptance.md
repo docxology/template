@@ -39,8 +39,14 @@ JUnit case times to locate slow fixtures. Adding worker times measures the
 total work across runners. For elapsed workflow time, use the start and
 finish timestamps instead. A timeout gives a lower bound. Keep the
 [module scheduling estimates](../development/root-case-lane-execution.md)
-separate from the original deadlines. A slow module runs intact so its
-fixtures and teardown still share the same process.
+separate from the original deadlines. A slow core module runs intact so its
+fixtures and teardown still share the same process. The external fixture
+lane can split an expensive module across processes.
+
+When diagnosing coverage, compare the raw file roster with the combined
+report. A measured file with no executed branches still counts toward
+the 60% threshold. The reader reconstructs the report from the original
+per-file branch records, including those with no hits.
 
 The hosted full Root observation gives each platform and Python combination
 up to four hours for the whole cohort. The Python 3.15 workers in

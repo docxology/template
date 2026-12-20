@@ -39,7 +39,7 @@ from infrastructure.project.public_reference_git import (
     inventory,
     remaining,
 )
-from infrastructure.project.public_source_body_admission import FixtureAdmission, admit_source_fixtures
+from infrastructure.project.public_source_body_admission import FixtureAdmission, admit_source_fixture_subset
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
 from infrastructure.reporting.native_projection_contracts import (
     ProjectionSourceUnsupported,
@@ -260,7 +260,7 @@ def _verify_current_source_modes(
     root: Path, reader: SnapshotReader, git: GitReference, records: SourceRecords, deadline: float
 ) -> FixtureAdmission:
     """Census current fixture DATA before checking raw-Git or declared modes."""
-    fixtures = admit_source_fixtures(root, reader, git, deadline)
+    fixtures = admit_source_fixture_subset(root, reader, git, deadline)
     fixture_files = dict(fixtures.files)
     blobs = committed_blobs(git)
     for relative, kind, _ in records:
@@ -314,12 +314,14 @@ class NativeSourceContext:
             actual = self.current_source_reader.snapshots.get(root / relative)
             if actual is None or actual.content != self.reference.read(relative):
                 raise ValueError("native current mirror source bytes differ from admitted original source")
+        # Close the fixture census before the full source and artifact guards.
+        # The fixture reader holds only its own manifests, seeds and groups.
+        fixtures.verify(deadline)
         if not self.current_source_reader.unchanged() or not current_reader.unchanged():
             raise ValueError("native current source/artifact snapshots changed during correspondence")
         if _physical_directory(root) != self.bindings.current_root_identity:
             raise ValueError("native current mirror was replaced during correspondence")
         _verify_source_directory_identities(self.current_source_directories, deadline)
-        fixtures.verify(deadline)
         remaining(deadline)
 
     def verify_correspondence(

@@ -59,14 +59,45 @@ def selection(admitted: RootCaseAdmission, unit_id: str) -> RootCaseUnit:
     return selected
 
 
+def _external_chunks(nodes: tuple[str, ...], root: Path | None) -> tuple[tuple[str, ...], ...]:
+    """Balance two waves of external fixtures without reordering the census."""
+    size = min(100, (len(nodes) + 3) // 4)
+    durations = load_module_durations(root, ROOT_DURATIONS) if root is not None else {}
+    modules = [(path, tuple(cases)) for path, cases in groupby(nodes, key=lambda node: node.partition("::")[0])]
+    names = {path for path, _ in modules}
+    if len(names) != len(modules) or not names <= durations.keys():
+        return tuple(nodes[i : i + size] for i in range(0, len(nodes), size))
+
+    target = sum(durations[path] / 4 for path, _ in modules)
+    if not 0 < target < float("inf"):
+        raise ValueError("Root external fixture scheduling requires a finite positive duration")
+    chunks: list[tuple[str, ...]] = []
+    current: tuple[str, ...] = ()
+    cost = 0.0
+    for path, module in modules:
+        # Split a dominant module into similarly sized pieces. Pack light
+        # neighboring modules together to avoid extra full pytest startups.
+        count = min(len(module), max(1, round(durations[path] / target)))
+        width = min(100, (len(module) + count - 1) // count)
+        for offset in range(0, len(module), width):
+            piece = module[offset : offset + width]
+            weight = durations[path] * len(piece) / len(module)
+            if current and (cost + weight > target or len(current) + len(piece) > 100):
+                chunks.append(current)
+                current, cost = (), 0.0
+            current += piece
+            cost += weight
+    return (*chunks, current)
+
+
 def chunk_plan(
     unit: RootCaseUnit, *, root: Path | None = None, core_worker_limit: int = CORE_WORKERS
 ) -> tuple[int, tuple[tuple[str, ...], ...]]:
     """Resolve the same ordered, source-bound chunks on the worker and reader.
 
     Root observations take precedence. Use existing CI estimates for modules
-    that the interrupted Root runs never reached. Each estimate can only
-    change a cut between modules, never select a case or set a deadline.
+    that the interrupted Root runs never reached. Estimates affect only
+    chunk boundaries. They never select a case or set a deadline.
     """
     if type(core_worker_limit) is not int or not 1 <= core_worker_limit <= CORE_WORKERS:
         raise ValueError("Root core worker limit is outside its source-owned bound")
@@ -103,8 +134,7 @@ def chunk_plan(
                 chunks.append(tuple(current))
                 return min(core_worker_limit, len(chunks)), tuple(chunks)
     elif unit.lane == "external-fixture" and len(nodes) > 1:
-        size = min(100, (len(nodes) + 3) // 4)
-        return 2, tuple(nodes[i : i + size] for i in range(0, len(nodes), size))
+        return 2, _external_chunks(nodes, root)
     else:
         size = 100
     return 1, tuple(nodes[i : i + size] for i in range(0, len(nodes), size))

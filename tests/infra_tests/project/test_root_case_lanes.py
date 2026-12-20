@@ -958,6 +958,56 @@ def test_actual_source_owned_policy_and_prerequisites_cannot_be_replaced(
             path.write_bytes(original)
 
 
+def test_coverage_merge_keeps_only_measured_files_even_with_zero_hits(tmp_path: Path) -> None:
+    import infrastructure.core.implementation_custody as custody
+    from infrastructure.project.public_root_lane_coverage import SCHEMA, measurement, merge, report
+
+    (tmp_path / "pyproject.toml").write_text("[tool.coverage.run]\nbranch = true\n")
+    measured = measurement(tmp_path)
+    path = Path(custody.__file__).resolve().parent.parent / "_version.py"
+    digest = custody.source_file_digest(path)
+    key = "infrastructure/_version.py"
+    implementation = {"files": {key: digest}}
+    row = {"path": path.name, "source_sha256": digest, "arcs": []}
+    raw = {"schema_version": SCHEMA, "files": [row]}
+    merge(measured, raw, implementation)
+    assert measured.get_data().has_arcs()
+    assert measured.get_data().measured_files() == {str(path)}
+    coverage = report(measured)
+    assert set(coverage["files"]) == {key}
+    assert coverage["files"][key]["executed_lines"] == []
+    assert coverage["totals"]["missing_lines"] > 0
+    assert coverage["totals"]["percent_covered"] == 0
+    with pytest.raises(ValueError, match="unbound"):
+        merge(measured, {**raw, "files": [{**row, "source_sha256": "0" * 64}]}, implementation)
+
+
+def test_external_fixture_timings_keep_every_case_in_policy_order(tmp_path: Path) -> None:
+    from infrastructure.core.testing.ci_module_durations import SCHEMA_VERSION
+    from infrastructure.project.public_root_case_units import RootCaseUnit
+    from infrastructure.project.public_root_lane_contract import ROOT_DURATIONS, chunk_plan
+
+    sizes = (14, 13, 5, 7, 5)
+    modules = {f"tests/test_{i}.py": cost for i, cost in enumerate((2679, 1236, 1112, 1, 14))}
+    nodes = tuple(f"{name}::test_case[{n}]" for name, size in zip(modules, sizes, strict=True) for n in range(size))
+    lane = "external-fixture"
+    unit = RootCaseUnit(lane, lane, (), nodes, (), ("3.14", "3.15"), ("darwin", "linux"))
+    timing = tmp_path / ROOT_DURATIONS
+    timing.parent.mkdir(parents=True)
+    for hints, expected in (({}, [11] * 4), (dict(list(modules.items())[:3]), [11] * 4), (modules, [7, 7, 13, 17])):
+        record = {
+            "schema_version": SCHEMA_VERSION,
+            "provenance": "owned estimates",
+            "unit": "seconds",
+            "modules": hints,
+        }
+        timing.write_text(json.dumps(record))
+        workers, pieces = chunk_plan(unit, root=tmp_path)
+        assert workers == 2
+        assert [len(piece) for piece in pieces] == expected
+        assert sum(pieces, ()) == nodes
+
+
 def test_core_chunks_keep_module_ownership_and_exact_case_order() -> None:
     from infrastructure.project.public_root_case_units import RootCaseUnit
     from infrastructure.project.public_root_lane_contract import chunk_workers, groups
