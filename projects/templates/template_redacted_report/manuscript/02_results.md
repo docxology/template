@@ -98,7 +98,7 @@ In the verified run, all sixteen variants produced both sidecars, yielding thirt
 The residual-risk detector scans sanitized text for common public-release leaks:
 
 | Pattern | Regex |
-|---------|-------|
+|-------------------------|-----------------------------------------------------------|
 | Email address | `\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b` |
 | IPv4 address | `\b(?:\d{1,3}\.){3}\d{1,3}\b` |
 | Coordinate pair | `\b-?\d{1,2}\.\d{3,},\s*-?\d{1,3}\.\d{3,}\b` |
