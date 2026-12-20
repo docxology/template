@@ -118,8 +118,8 @@ uv run python scripts/pipeline/stage_02_analysis.py --project templates/template
 open projects/templates/template_storybook/output/pdf/the-shape-between.pdf
 ```
 
-Stage 02 runs the project's configured page-script list. Stage 03 separately
-renders the descriptive manuscript PDF, not the primary illustrated storybook:
+Stage 02 runs `90_build_storybook_pdf.py` once to render every page and assemble
+the illustrated book. Stage 03 separately renders the descriptive manuscript PDF.
 
 ```bash
 uv run python scripts/pipeline/stage_03_render.py --project templates/template_storybook

@@ -13,7 +13,7 @@ from typing import Any
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_analysis_boundary_replay import REMAINING as ANALYSIS_LIMITS
-from infrastructure.reporting.native_figure_production import verified_figure
+from infrastructure.reporting.native_figure_production import verified_contact_projection, verified_figure
 from infrastructure.reporting.native_hydration_reconstruction import (
     REMAINING as HYDRATION_LIMITS,
     _HYDRATED_CALLERS,
@@ -823,6 +823,10 @@ def selected_asset_lineage_residuals(
             raise ValueError("direct Code figure domain repeated a selected native occurrence")
         if not qualified:
             residuals.append("consumed-figure-domain-and-native-lineage:" + artifact_id + ":" + identity + ":" + path)
+    if artifact_id == "storybook:contact-sheet":
+        checked = (facts.get("execution_lineage") or {}).get("observed_figures", [])
+        if not native_qualified or not verified_contact_projection(checked, selected):
+            residuals.append("consumed-figure-domain-and-native-lineage:" + artifact_id + ":ordered-pages")
     return tuple(dict.fromkeys(residuals))
 
 

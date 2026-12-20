@@ -78,6 +78,13 @@ class _StageFiles:
             return relative.suffix.lower() in _DATA_EXTENSIONS
         if writing:
             return relative.is_relative_to("output/figures") and relative.suffix.lower() in _FIGURE_EXTENSIONS
+        if (
+            project.name == "template_storybook"
+            and self.reads.stage_key == "analysis:scripts/90_build_storybook_pdf.py"
+            and relative.parent == Path("output/figures/storybook_pages")
+            and relative.suffix == ".png"
+        ):
+            return True
         # Register actual prose measurement, excluding composition and
         # validation scans. The independent boundary retains the whole tree.
         for manuscript in ("manuscript", "docs/manuscript"):
