@@ -273,6 +273,12 @@ def finish_native_format_acceptance(
     preparation_refusal: Exception | None = None
     try:
         current, fingerprint, final_requirements = _finalize_profile(root, before)
+        if state.get("hosted_transport") is not None:
+            # Independently regenerated cells must all name the same frozen input
+            # publication. Each format gate still binds its actual final outputs.
+            if initial_fingerprint != source_context.reference.source_identity:
+                raise ValueError("native cell started from a different publication")
+            fingerprint = initial_fingerprint
     except (OSError, ValueError, TypeError, KeyError) as error:
         # After launch, failed source custody/finalization is executed failure.
         # Preserve original interruption/timeout precedence and private attempts;

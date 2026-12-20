@@ -65,6 +65,7 @@ if TYPE_CHECKING:
     from infrastructure.reporting.native_office_full_worker_context import NativeOfficeReaderSelection
     from infrastructure.reporting.native_format_pdf_source_decode_bounds import SourceImageDecodeBudget
     from infrastructure.reporting.native_current_reader_inputs import NativeCurrentAnalysisInputs
+    from infrastructure.reporting.native_hosted_publication import NativeHostedPublication
 
 JOINT_SCHEMA = "template-native-source-launch-inputs-v4"
 
@@ -116,6 +117,7 @@ class NativeReaderOperation:
     pdfium_runtime_admissions: Mapping[str, PDFiumRuntimeAdmission] = field(default_factory=dict)
     office_decoded_pixel_budget: SourceImageDecodeBudget | None = None
     current_analysis: NativeCurrentAnalysisInputs | None = field(default=None, kw_only=True)
+    publication: NativeHostedPublication | None = field(default=None, kw_only=True)
 
     def __post_init__(self) -> None:
         remaining(self.deadline)
@@ -126,6 +128,21 @@ class NativeReaderOperation:
         object.__setattr__(
             self, "pdfium_runtime_admissions", types.MappingProxyType(dict(self.pdfium_runtime_admissions))
         )
+        if self.publication is not None:
+            from infrastructure.reporting.native_authenticated_original_pdfium import NativeAuthenticatedOriginalPDFium
+            from infrastructure.reporting.native_hosted_publication import NativeHostedPublication
+
+            if not isinstance(self.publication, NativeHostedPublication) or not self.originals:
+                raise ValueError("native publication requires live Original custody")
+            self.publication.reference(self.source.bindings.current_root, self)
+            for scope, launch in self.originals.items():
+                original = launch.pdfium_provider
+                if (
+                    not isinstance(original, NativeAuthenticatedOriginalPDFium)
+                    or original.scope != scope
+                    or original.custodian is not self.publication.custodian
+                ):
+                    raise ValueError("native publication and launch have different Original collectors")
         if self.current_analysis is not None:
             from infrastructure.reporting.native_current_reader_inputs import NativeCurrentAnalysisInputs
 

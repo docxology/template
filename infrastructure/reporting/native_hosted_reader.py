@@ -153,6 +153,9 @@ def _main(argv: list[str] | None = None) -> int:
             args.mermaid_chrome_executable,
         )
         fonts = NativeOfficeReaderSelection(mermaid, tuple(args.office_font_file))
+        from infrastructure.reporting.native_hosted_publication import NativeHostedPublication, require_pristine_mirror
+
+        require_pristine_mirror(source, deadline)
         if args.native_cell_union:
             custodian = collect_native_hosted_cell_union(
                 source,
@@ -261,6 +264,7 @@ def _main(argv: list[str] | None = None) -> int:
             runtimes,
             SourceImageDecodeBudget(MAX_SOURCE_IMAGE_OCCURRENCES),
             current_analysis=current_inputs,
+            publication=NativeHostedPublication(source, custodian, deadline),
         )
         operation.verify(SnapshotReader(root))
         handoff = args.acceptance_artifact_id is not None or args.acceptance_receipt_sha256 is not None
@@ -308,7 +312,9 @@ def _main(argv: list[str] | None = None) -> int:
         from infrastructure.reporting.readiness_receipts import source_fingerprint
         from infrastructure.project.auxiliary_matrix_plan import matrix_plan, receipt_path
 
-        profile, faults = required_profile(root, SnapshotReader(root), source_fingerprint(root))
+        profile, faults = required_profile(
+            root, SnapshotReader(root, native_operation=operation), source.reference.source_identity
+        )
         if faults:
             raise ValueError("hosted auxiliary reader requires the complete current Source profile")
         original_matrix = collect_auxiliary_matrix(

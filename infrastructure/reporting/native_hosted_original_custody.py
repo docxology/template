@@ -26,7 +26,7 @@ from infrastructure.project._hosted_protocol import (
     _context,
     collect_artifact_pages,
 )
-from infrastructure.project.public_reference_git import remaining
+from infrastructure.project.public_reference_git import committed_blobs, remaining
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES, public_cell_scope
 from infrastructure.reporting.native_cell_selection import (
     cell_artifact_names,
@@ -37,6 +37,7 @@ from infrastructure.reporting.native_cell_selection import (
 from infrastructure.reporting.native_source_external_admission import NativeSourceContext
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader, json_object_from_bytes
 
+from infrastructure.reporting.native_hosted_publication import committed_output
 from infrastructure.reporting.native_hosted_transport_archive import (
     SCHEMA,
     MAX_SHARDS,
@@ -570,6 +571,7 @@ def collect_native_hosted_originals(
     members: dict[str, dict[str, Any]] = {}
     total = 0
     used_chunks: set[str] = set()
+    committed = committed_blobs(source.reference.git)
     for row in files:
         remaining(deadline)
         if not isinstance(row, dict) or set(row) != {"path", "sha256", "bytes", "chunks"}:
@@ -598,6 +600,8 @@ def collect_native_hosted_originals(
         published: bytes | None = None
         if source.reference.root / label in source.reference.reader.snapshots:
             published = source.reference.read(label)
+        elif (root / label).exists():
+            published = committed_output(source.reference.root, label, committed.get(label))
         _receive_native_original_file(root, label, body, published_snapshot=published)
         target = root / label
         members[label] = {"sha256": digest, "bytes": len(body), "identity": _file_identity(target)}
