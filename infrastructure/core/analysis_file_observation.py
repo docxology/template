@@ -18,13 +18,27 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Iterator
 
-from infrastructure.core.analysis_data_custody import DATA_ROOTS, MAX_FILE_BYTES, data_files, scientific_outputs
+from infrastructure.core.analysis_data_custody import (
+    ACTIVE_FIGURE_FILES,
+    DATA_ROOTS,
+    MAX_FILE_BYTES,
+    data_files,
+    scientific_outputs,
+)
 from infrastructure.core.analysis_read_custody import _CHAPTER_INPUTS, _identity, _project_frame, _record_read
 from infrastructure.core.analysis_stream import _ObservedStream
 from infrastructure.core.analysis_write_custody import _WriteCapture, _prior_body, _record_write
 from infrastructure.core.files.secure_write import _FILE_OBSERVER, _without_observation, read_bytes_confined
 
 _FIGURE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".svg", ".pdf", ".webp", ".gif"}
+_ACTIVE_FIGURE_INPUTS = {
+    *ACTIVE_FIGURE_FILES,
+    "manuscript/sheaf/manifest.yaml",
+    "manuscript/sheaf/tracks.yaml",
+    "manuscript/sheaf/coverage.yaml",
+    "manuscript/sections/imrad/methods_analytical/ontology.yaml",
+    "manuscript/references.bib",
+}
 _DATA_EXTENSIONS = {".csv", ".tsv", ".yaml", ".yml"}
 _CONFIG_INPUTS = {
     "manuscript/config.yaml",
@@ -78,6 +92,8 @@ class _StageFiles:
             return relative.suffix.lower() in _DATA_EXTENSIONS
         if writing:
             return relative.is_relative_to("output/figures") and relative.suffix.lower() in _FIGURE_EXTENSIONS
+        if project.name == "template_active_inference" and relative.as_posix() in _ACTIVE_FIGURE_INPUTS:
+            return self.reads.stage_key == "analysis:scripts/generate_figures.py"
         if (
             project.name == "template_storybook"
             and self.reads.stage_key == "analysis:scripts/90_build_storybook_pdf.py"

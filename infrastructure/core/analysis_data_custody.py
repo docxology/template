@@ -26,6 +26,13 @@ SCHEMA = "template-analysis-boundary-data-v2"
 DATA_ROOTS = ("content", "data", "manuscript", "docs/manuscript")
 DATA_FILES = ("figures.yaml", "tracks.yaml", "pyproject.toml")
 _AUTORESEARCH_FILES = ("autoresearch.yaml", "human_review.yaml", "mnist_task.yaml")
+ACTIVE_FIGURE_FILES = (
+    "gnn/bernoulli_toy.gnn.md",
+    "lean/TemplateActiveInference/BernoulliToy.lean",
+    "lean/TemplateActiveInference/EFEDecomposition.lean",
+    "lean/TemplateActiveInference/PromotionProof.lean",
+    "lean/TemplateActiveInference/SophisticatedInference.lean",
+)
 # The publication inventory deliberately omits some generated inputs. Retain
 # these exact scientific paths locally, without admitting unrelated ignored
 # files, validator indexes or anything from the internal .pipeline directory.
@@ -104,9 +111,11 @@ class AnalysisDataFile:
 
 
 def data_files(project: Path) -> tuple[str, ...]:
-    """Keep the AutoResearch review and training inputs local to their consumer."""
+    """Retain project-specific scientific inputs only in their own scopes."""
     if project.parts[-3:] == ("projects", "templates", "template_autoresearch_project"):
         return DATA_FILES + _AUTORESEARCH_FILES
+    if project.parts[-3:] == ("projects", "templates", "template_active_inference"):
+        return DATA_FILES + ACTIVE_FIGURE_FILES
     return DATA_FILES
 
 

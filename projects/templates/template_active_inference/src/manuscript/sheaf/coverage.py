@@ -133,12 +133,12 @@ def coverage_matrix_to_dict(matrix: CoverageMatrix) -> dict[str, Any]:
     }
 
 
-def write_coverage_json(matrix: CoverageMatrix, path: Path) -> Path:
+def write_coverage_json(matrix: CoverageMatrix, path: Path, *, force: bool = False) -> Path:
     """Write coverage json to the output path."""
     path = path.resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     content = json.dumps(coverage_matrix_to_dict(matrix), indent=2) + "\n"
-    if path.is_file() and path.read_text(encoding="utf-8") == content:
+    if not force and path.is_file() and path.read_text(encoding="utf-8") == content:
         return path
     path.write_text(content, encoding="utf-8")
     return path

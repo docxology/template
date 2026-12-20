@@ -2,7 +2,7 @@
 
 Generated documentation coverage for every Python `def` and `class` under `src/` and `scripts/`. Entries marked `inventory fallback` have no inline docstring yet, but remain documented here by path, line, kind, and qualified name.
 
-Total documented definitions: 896
+Total documented definitions: 897
 
 ## `src/analytical/bernoulli_toy.py`
 
@@ -977,6 +977,7 @@ Total documented definitions: 896
 | 177 | `function` | `_write_supplemental_phase` | inventory fallback | Inventory fallback for function `_write_supplemental_phase` defined at `src/roadmap_tracks/sheaf_tracks_write.py:177`. |
 | 183 | `function` | `_write_final_canonical_pass` | inventory fallback | Inventory fallback for function `_write_final_canonical_pass` defined at `src/roadmap_tracks/sheaf_tracks_write.py:183`. |
 | 221 | `function` | `write_sheaf_track_artifacts` | docstring | Write the canonical promoted sheaf artifacts in deterministic phases. |
+| 255 | `function` | `write_figure_inputs` | docstring | Rebuild chart inputs before the sheaf audit hashes the rendered figures. |
 
 ## `src/roadmap_tracks/supplemental.py`
 
@@ -1415,10 +1416,10 @@ Total documented definitions: 896
 | line | kind | name | documentation source | summary |
 | ---: | --- | --- | --- | --- |
 | 32 | `function` | `_figure_inputs` | inventory fallback | Inventory fallback for function `_figure_inputs` defined at `src/visualizations/figures_sheaf.py:32`. |
-| 41 | `function` | `_has_explicit_panel_tracks` | inventory fallback | Inventory fallback for function `_has_explicit_panel_tracks` defined at `src/visualizations/figures_sheaf.py:41`. |
-| 53 | `function` | `_layers_output_is_fresh` | inventory fallback | Inventory fallback for function `_layers_output_is_fresh` defined at `src/visualizations/figures_sheaf.py:53`. |
-| 74 | `function` | `figure_sheaf_layers_overview` | docstring | Process figure sheaf layers overview. |
-| 118 | `function` | `figure_sheaf_coverage_heatmap` | docstring | Render B/W/G sheaf coverage matrix with IMRAD row grouping. |
+| 42 | `function` | `_has_explicit_panel_tracks` | inventory fallback | Inventory fallback for function `_has_explicit_panel_tracks` defined at `src/visualizations/figures_sheaf.py:42`. |
+| 54 | `function` | `_layers_output_is_fresh` | inventory fallback | Inventory fallback for function `_layers_output_is_fresh` defined at `src/visualizations/figures_sheaf.py:54`. |
+| 75 | `function` | `figure_sheaf_layers_overview` | docstring | Process figure sheaf layers overview. |
+| 119 | `function` | `figure_sheaf_coverage_heatmap` | docstring | Render B/W/G sheaf coverage matrix with IMRAD row grouping. |
 
 ## `src/visualizations/figures_sheaf_draw.py`
 

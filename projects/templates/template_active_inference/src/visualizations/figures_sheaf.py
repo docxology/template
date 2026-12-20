@@ -33,6 +33,7 @@ def _figure_inputs() -> list[str]:
     return [
         "manuscript/sheaf/manifest.yaml",
         "manuscript/sheaf/tracks.yaml",
+        "manuscript/sheaf/coverage.yaml",
         "output/data/sheaf_coverage_matrix.json",
         "figures.yaml",
     ]
@@ -71,11 +72,11 @@ def _layers_output_is_fresh(root: Path, out: Path) -> bool:
     return True
 
 
-def figure_sheaf_layers_overview(project_root: Path) -> Path | None:
+def figure_sheaf_layers_overview(project_root: Path, *, force: bool = False) -> Path | None:
     """Process figure sheaf layers overview."""
     root = project_root.resolve()
     out = root / "output" / "figures" / "sheaf_layers_overview.png"
-    if _layers_output_is_fresh(root, out):
+    if not force and _layers_output_is_fresh(root, out):
         return out
     if not _has_explicit_panel_tracks(root):
         return None
