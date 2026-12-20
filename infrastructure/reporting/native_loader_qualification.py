@@ -254,7 +254,7 @@ def replay_native_loader_qualification(
     """Authenticate originals before reconstructing bodies, maps and parity."""
     from infrastructure.reporting.native_format_joint_source import require_native_operation
     from infrastructure.reporting.native_loader_replay import MODULES, _bound, replay_native_loader_original
-    from infrastructure.reporting.native_tool_replay import validate_original_native_tool
+    from infrastructure.reporting.native_tool_replay import validate_original_native_tools
 
     operation = require_native_operation(reader)
     raw = _bound(binding, reader).json_object()
@@ -271,8 +271,13 @@ def replay_native_loader_qualification(
     ):
         raise ValueError("loader pair differs from its exact Source/original run/schema/cohort")
     baseline, observed = (_bound(raw[key], reader).json_object() for key in ("baseline_tool", "observed_tool"))
+    validate_original_native_tools(
+        ((raw["baseline_tool"], baseline), (raw["observed_tool"], observed)),
+        reader,
+        run_id=run_id,
+        required_sdk_modules=MODULES,
+    )
     for key, tool in (("baseline_tool", baseline), ("observed_tool", observed)):
-        validate_original_native_tool(raw[key], tool, reader, run_id=run_id, required_sdk_modules=MODULES)
         if (
             tool["tool"] != raw["tool"]
             or tool["purpose"] != ("baseline-" if key == "baseline_tool" else "") + raw["purpose"]
