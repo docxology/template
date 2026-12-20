@@ -305,7 +305,7 @@ line break and the baseline on each side. To exercise this path locally
 with Pandoc, XeLaTeX and Poppler installed, run
 
 ```bash
-uv run pytest --no-cov -q tests/infra_tests/reporting/test_native_math_*.py
+uv run pytest --no-cov -q --timeout=120 tests/infra_tests/reporting/test_native_math_*.py
 ```
 
 For a [glossary link](../../infrastructure/reporting/native_pdf_glossary_links.py),
