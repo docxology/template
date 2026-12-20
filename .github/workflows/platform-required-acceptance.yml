@@ -1669,8 +1669,137 @@ jobs:
           # primary per-cell indexes and shards also explicitly request thirty days.
           retention-days: 30
 
+  native-reader-cell:
+    needs: [native-plan, native-linux-documents, native-original-cell]
+    name: native-reader-cell (${{ matrix.cell }})
+    if: inputs.profile == 'full' && inputs.diagnostic == '' && needs.native-original-cell.result == 'success'
+    # Each project has its own installed process and the original finite clock.
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix: ${{ fromJSON(needs.native-plan.outputs.matrix) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 320
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          submodules: true
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-acceptance-fixtures
+      - uses: ./.github/actions/setup-python-env
+        with:
+          python-version: "3.14.4"
+      - &check_linux_snapshot
+        name: Verify the exact same-attempt Linux preparation artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SNAPSHOT_ID: ${{ needs.native-linux-documents.outputs.snapshot-id }}
+          SNAPSHOT_SHA256: ${{ needs.native-linux-documents.outputs.snapshot-sha256 }}
+          SNAPSHOT_MANIFEST_SHA256: ${{ needs.native-linux-documents.outputs.manifest-sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SNAPSHOT_ID" =~ ^[1-9][0-9]{0,18}$ ]]
+          [[ "$SNAPSHOT_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$SNAPSHOT_MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          test ! -e "$RUNNER_TEMP/template-native-linux-store"
+          test ! -L "$RUNNER_TEMP/template-native-linux-store"
+          gh api --hostname github.com "repos/$GITHUB_REPOSITORY/actions/artifacts/$SNAPSHOT_ID" |
+            jq -e '
+              (.id | tostring) == env.SNAPSHOT_ID
+              and .name == ("required-native-linux-store-" + env.GITHUB_SHA + "-" + env.GITHUB_RUN_ID + "-" + env.GITHUB_RUN_ATTEMPT)
+              and .digest == ("sha256:" + env.SNAPSHOT_SHA256)
+              and .expired == false
+              and (.workflow_run.id | tostring) == env.GITHUB_RUN_ID
+              and (.workflow_run.repository_id | tostring) == env.GITHUB_REPOSITORY_ID
+              and .workflow_run.head_sha == env.GITHUB_SHA'
+      - &read_linux_snapshot
+        name: Retrieve only the admitted same-attempt Linux preparation
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.native-linux-documents.outputs.snapshot-id }}
+          path: ${{ runner.temp }}/template-native-linux-store
+          digest-mismatch: error
+      - &install_reader
+        uses: ./.github/actions/setup-native-installed-readiness
+        with:
+          nix-store-snapshot: ${{ format('{0}/template-native-linux-store', runner.temp) }}
+          nix-store-manifest-sha256: ${{ needs.native-linux-documents.outputs.manifest-sha256 }}
+      - &discard_linux_download
+        name: Release the downloaded preparation copy before native allocation
+        shell: bash
+        run: |
+          set -euo pipefail
+          snapshot="$RUNNER_TEMP/template-native-linux-store"
+          test -d "$snapshot"
+          test ! -L "$snapshot"
+          rm -r -- "$snapshot"
+      - name: Prepare the exact immutable SIA sandbox image
+        if: matrix.cell == 'template_sia'
+        timeout-minutes: 10
+        shell: bash
+        env:
+          SIA_SANDBOX_IMAGE: python@sha256:51dafde81dbdb6ebde285137a295cf18a47ca95234fe388a343719cb97305b3d
+        run: |
+          set -euo pipefail
+          docker pull "$SIA_SANDBOX_IMAGE"
+          image=$(docker image inspect --format '{{.Id}}' "$SIA_SANDBOX_IMAGE")
+          echo "TEMPLATE_SIA_TEST_IMAGE=$image" >> "$GITHUB_ENV"
+      - name: Keep the declared capacity before native allocation
+        uses: ./.github/actions/reclaim-native-runner-capacity
+      - name: Prepare the pinned local model for the AutoScientists native suite
+        if: matrix.cell == 'template_autoscientists'
+        uses: ./.github/actions/setup-acceptance-model
+      - name: Read one authenticated native Original with the installed SDK
+        id: reader
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          .venv/bin/python -m infrastructure.reporting.native_installed_launcher --mode reader --reader-cell "${{ matrix.cell }}"
+          --source-root "$GITHUB_WORKSPACE" --source-commit "$GITHUB_SHA"
+          --source-identity "$(.venv/bin/python -c 'from pathlib import Path;from infrastructure.reporting.readiness_receipts import source_fingerprint;print(source_fingerprint(Path.cwd()))')"
+          --python "$GITHUB_WORKSPACE/.venv/bin/python" --uv "$(command -v uv)"
+          --expected-platform Linux --timeout 14400
+          --mermaid-package-root "$GITHUB_WORKSPACE/node_modules/@mermaid-js/mermaid-cli"
+          --mermaid-dependency-root "$GITHUB_WORKSPACE/node_modules"
+          --mermaid-node-executable "$(command -v node)"
+          --mermaid-chrome-executable "$CHROME_EXECUTABLE_PATH"
+          --office-font-directory /usr/share/fonts/truetype
+          --office-font-directory "/usr/local/share/fonts/template-acceptance-juliamono"
+          --repository "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID"
+          --current-root "$RUNNER_TEMP/template-native-reader-root"
+          --scratch "$RUNNER_TEMP/template-native-reader-scratch"
+          --epubcheck-jar "$TEMPLATE_NATIVE_EPUBCHECK" --java-executable "$TEMPLATE_NATIVE_JAVA"
+      - name: Stop only the owned AutoScientists model daemon and descendants
+        if: always() && matrix.cell == 'template_autoscientists'
+        shell: bash
+        run: *stop_owned_acceptance_model
+      - name: Upload verified reader proof
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: required-source-reader-cell-${{ matrix.cell }}
+          path: ${{ runner.temp }}/template-native-reader-root/output/readiness/reader-cell-transport/reader.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Preserve failed reader raw and Code evidence
+        if: always() && steps.reader.outcome == 'failure'
+        run: >-
+          .venv/bin/python -m infrastructure.reporting.native_failed_transport
+          --repo-root "$GITHUB_WORKSPACE" --mirror "$RUNNER_TEMP/template-native-reader-root"
+          --scratch "$RUNNER_TEMP/template-native-reader-scratch" --kind failed-reader
+          --repository "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID" --revision "$GITHUB_SHA"
+      - name: Keep reader diagnostics separate from proof
+        if: always() && steps.reader.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: failed-reader-cell-${{ matrix.cell }}
+          path: output/readiness/failed-reader-transport
+          if-no-files-found: error
+          retention-days: 30
+
   complete:
-    needs: [root-original, common-original, auxiliary-original, native-plan, native-original-cell, native-linux-documents]
+    needs: [root-original, common-original, auxiliary-original, native-plan, native-original-cell, native-reader-cell, native-linux-documents]
     if: always() && !cancelled() && inputs.profile == 'full' && inputs.diagnostic == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 320
@@ -1679,10 +1808,15 @@ jobs:
         env:
           ROOT_JOB_RESULT: ${{ needs.root-original.result }}
           NATIVE_JOB_RESULT: ${{ needs.native-original-cell.result }}
+          READER_JOB_RESULT: ${{ needs.native-reader-cell.result }}
         run: |
           set -euo pipefail
           if [ "$ROOT_JOB_RESULT" != "success" ]; then
             echo "::error::Root original job result is '$ROOT_JOB_RESULT'"
+            exit 1
+          fi
+          if [ "$READER_JOB_RESULT" != "success" ]; then
+            echo "::error::native reader jobs ended with '$READER_JOB_RESULT'"
             exit 1
           fi
           if [ "$NATIVE_JOB_RESULT" != "success" ]; then
@@ -1708,47 +1842,10 @@ jobs:
         with:
           name: required-source-auxiliary-darwin
           path: output/readiness/auxiliary-darwin
-      - name: Verify the exact same-attempt Linux preparation artifact
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SNAPSHOT_ID: ${{ needs.native-linux-documents.outputs.snapshot-id }}
-          SNAPSHOT_SHA256: ${{ needs.native-linux-documents.outputs.snapshot-sha256 }}
-          SNAPSHOT_MANIFEST_SHA256: ${{ needs.native-linux-documents.outputs.manifest-sha256 }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          [[ "$SNAPSHOT_ID" =~ ^[1-9][0-9]{0,18}$ ]]
-          [[ "$SNAPSHOT_SHA256" =~ ^[0-9a-f]{64}$ ]]
-          [[ "$SNAPSHOT_MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ ]]
-          test ! -e "$RUNNER_TEMP/template-native-linux-store"
-          test ! -L "$RUNNER_TEMP/template-native-linux-store"
-          gh api --hostname github.com "repos/$GITHUB_REPOSITORY/actions/artifacts/$SNAPSHOT_ID" |
-            jq -e '
-              (.id | tostring) == env.SNAPSHOT_ID
-              and .name == ("required-native-linux-store-" + env.GITHUB_SHA + "-" + env.GITHUB_RUN_ID + "-" + env.GITHUB_RUN_ATTEMPT)
-              and .digest == ("sha256:" + env.SNAPSHOT_SHA256)
-              and .expired == false
-              and (.workflow_run.id | tostring) == env.GITHUB_RUN_ID
-              and (.workflow_run.repository_id | tostring) == env.GITHUB_REPOSITORY_ID
-              and .workflow_run.head_sha == env.GITHUB_SHA'
-      - name: Retrieve only the admitted same-attempt Linux preparation
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          artifact-ids: ${{ needs.native-linux-documents.outputs.snapshot-id }}
-          path: ${{ runner.temp }}/template-native-linux-store
-          digest-mismatch: error
-      - uses: ./.github/actions/setup-native-installed-readiness
-        with:
-          nix-store-snapshot: ${{ format('{0}/template-native-linux-store', runner.temp) }}
-          nix-store-manifest-sha256: ${{ needs.native-linux-documents.outputs.manifest-sha256 }}
-      - name: Release the downloaded preparation copy before native allocation
-        shell: bash
-        run: |
-          set -euo pipefail
-          snapshot="$RUNNER_TEMP/template-native-linux-store"
-          test -d "$snapshot"
-          test ! -L "$snapshot"
-          rm -r -- "$snapshot"
+      - *check_linux_snapshot
+      - *read_linux_snapshot
+      - *install_reader
+      - *discard_linux_download
       - name: Require the complete native cell union before any admission
         # This names-only precheck precedes independent authenticated admission.
         env:
