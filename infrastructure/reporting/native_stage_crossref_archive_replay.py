@@ -7,7 +7,6 @@ selected from a free binding or a direct Stage tool-roster shortcut.
 
 from __future__ import annotations
 
-import hashlib
 import platform
 from typing import TYPE_CHECKING, Any
 
@@ -36,18 +35,8 @@ def _stage_crossref_archive(
     child: dict[str, Any] | None,
 ) -> dict[str, Any]:
     """Compare the pinned archive with this leg's authenticated child executable."""
-    from infrastructure.reporting.native_crossref_archive import (
-        SCHEMA,
-        _observation,
-        _source_pin,
-        _validate_record,
-    )
+    from infrastructure.reporting.native_crossref_archive import _archive_data
     from infrastructure.reporting.native_crossref_replay import CrossrefFilterReaderOperation
-    from infrastructure.reporting.native_document_provider_archives import (
-        MAX_ARCHIVE_BYTES,
-        MAX_EXECUTABLE_BYTES,
-        provider_archive_member,
-    )
     from infrastructure.reporting.native_format_acceptance_evidence import _file
     from infrastructure.reporting.native_format_joint_source import require_native_operation
     from infrastructure.reporting.native_stage_child_custody import NativeStageChildReaderOperation
@@ -106,57 +95,9 @@ def _stage_crossref_archive(
         host = {"system": platform.system(), "machine": platform.machine()}
         if renderer["specification"]["parent_platform"] != host["system"]:
             raise ValueError("provider archive actual Current host differs from its genuine Stage parent")
-    pin_source, pin = _source_pin(source, reader, host, deadline=deadline)
-    _validate_record(
-        raw,
-        run_id=control.run_id,
-        host=host,
-        pin=pin,
-        source_binding=[source.reference.commit, source.reference.source_identity],
+    result = _archive_data(
+        source, raw, tool_binding, tool_authority, reader, host, run_id=control.run_id, deadline=deadline
     )
-    if _file(raw["bindings"]["pin_source"], reader).content != pin_source:
-        raise ValueError("provider archive original Source pin body differs from independently current Source")
-    archive = _file(raw["bindings"]["archive"], reader)
-    member, body = provider_archive_member(archive.content, pin, deadline=deadline)
-    member_sha256 = hashlib.sha256(body).hexdigest()
-    tool = tool_authority["event"].json_object()
-    if (
-        member != raw["member"]
-        or tool.get("tool") != "pandoc-crossref"
-        or tool.get("run_id") != control.run_id
-        or tool.get("executable_sha256") != member_sha256
-    ):
-        raise ValueError("provider archive member differs from the genuine nested executed Crossref body")
-    native = _file(tool["native_process_artifact"], reader).json_object()
-    observed = _observation(raw["executable_observation"], max_bytes=MAX_EXECUTABLE_BYTES)
-    archive_observation = _observation(raw["archive_observation"], max_bytes=MAX_ARCHIVE_BYTES)
-    original_body = native["executable_observation_before"]
-    identity = observed["identity"]
-    if (
-        native["executable_observation_after"] != original_body
-        or original_body["sha256"] != member_sha256
-        or native["executable_identity_before"]["size"] != len(body)
-        or observed["path"] != native["nomination"]["resolved_path"]
-        or observed["sha256"] != member_sha256
-        or observed["bytes"] != len(body)
-        or native["executable_identity_before"] != native["executable_identity_after"]
-    ):
-        raise ValueError("provider archive actual process nomination/body differs from its held complete member")
-    expected_identity = {
-        "device": identity["st_dev"],
-        "inode": identity["st_ino"],
-        "mode": identity["st_mode"],
-        "size": identity["st_size"],
-        "mtime_ns": identity["st_mtime_ns"],
-        "ctime_ns": identity["st_ctime_ns"],
-        "links": identity["st_nlink"],
-    }
-    if (
-        native["executable_identity_before"] != expected_identity
-        or archive_observation["sha256"] != archive.sha256
-        or archive_observation["bytes"] != len(archive.content)
-    ):
-        raise ValueError("provider archive actual physical identity differs from its real prelaunch member/archive")
     if operation is not None:
         operation.verify(reader)
     else:
@@ -165,11 +106,4 @@ def _stage_crossref_archive(
         require_current_stage_reader(reader, stage)
     control.verify()
     remaining(deadline)
-    return {
-        "schema_version": SCHEMA,
-        "source_pin": pin,
-        "original_host": host,
-        "archive_sha256": archive.sha256,
-        "member_sha256": member_sha256,
-        "original_tool": tool_binding,
-    }
+    return result
