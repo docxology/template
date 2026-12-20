@@ -12,6 +12,8 @@ import pytest
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.reporting.native_format_browser_figures import _premultiplied
+from infrastructure.reporting.native_format_browser_runtime import validate_capture_layout
+from infrastructure.reporting.native_format_browser_oracles import _browser_tokens
 from infrastructure.reporting.native_format_html_column_allocation import (
     compile_column_allocation,
     inspect_column_allocation,
@@ -33,6 +35,50 @@ def _source(text: list[str]) -> dict[str, Any]:
 def _dom(text: str) -> dict[str, Any]:
     characters = [{"character": ch, "boxes": [[i, 2, 1, 3]]} for i, ch in enumerate(text)]
     return {"text": [{"text": text, "characters": characters}]}
+
+
+def test_numbered_edition_separates_navigation_and_retains_global_section_ordinals() -> None:
+    from infrastructure.rendering._web_source_context import project_source_context_ast, source_context_tokens
+    from infrastructure.reporting.native_format_html_text_edition import resolve_text_edition
+
+    bodies = (b"# First", b"# Second")
+    blocks: list[dict[str, Any]] = []
+    for label, (start, end) in zip(("First", "Second"), source_context_tokens(bodies), strict=True):
+        blocks.extend(
+            [
+                {"t": "RawBlock", "c": ["html", f"<!--{start}-->"]},
+                {"t": "Header", "c": [1, [label.lower(), [], []], [{"t": "Str", "c": label}]]},
+                {"t": "RawBlock", "c": ["html", f"<!--{end}-->"]},
+            ]
+        )
+    raw = json.dumps({"blocks": blocks, "meta": {}}).encode()
+    index = project_source_context_ast(raw, bodies)
+    section = project_source_context_ast(raw, bodies, 1)
+    edition = resolve_text_edition(raw, bodies, None, index)
+    source = compile_source_character_runs(index, edition=edition)
+    other = compile_source_character_runs(section, edition=resolve_text_edition(raw, bodies, 1, section))
+    assert [row["text"] for row in other["runs"]] == ["2", "Second"]
+    with pytest.raises(ValueError, match="different source page"):
+        resolve_text_edition(raw, bodies, 1, index)
+    with pytest.raises(ValueError, match="selected semantic edition"):
+        compile_source_character_runs(section, edition=edition)
+    skip = dict(
+        _dom("Skip to main content")["text"][0], glyph_flow="skip-link", hidden=False, boxes=[[2, -40, 120, 16]]
+    )
+    contents = dict(_dom("1 First 2 Second")["text"][0], glyph_flow="contents")
+    body = _dom("1 First 2 Second")["text"][0]
+    dom = {
+        "text": [skip, contents, body],
+        "skip_link": {"target": "main-content", "keyboard": True, "unique": True},
+    }
+    result = map_source_character_runs(source, dom)
+    assert not result["findings"] and not result["blockers"]
+    assert result["navigation"]["index"] == 0
+    body.update(_dom("1 First 3 Second")["text"][0])
+    assert map_source_character_runs(source, dom)["findings"]
+    skip.update(_dom("Unrelated title")["text"][0])
+    with pytest.raises(ValueError, match="skip link"):
+        map_source_character_runs(source, dom)
 
 
 def test_character_offsets_are_exact_across_repeated_mixed_unicode_runs() -> None:
@@ -187,3 +233,36 @@ def test_responsive_reference_requires_every_placement_and_detects_one_changed_s
     rows[1]["natural"] = [12, 16]
     with pytest.raises(ValueError, match="decode"):
         compare_paint(placements, {"responsive_images": rows}, ref, ref, deadline=deadline)
+
+
+def test_inline_suffix_retains_both_native_owners_and_signs() -> None:
+    rows: list[dict[str, Any]] = [
+        {"text": "Step"},
+        {"text": "s: −", "joined": True},
+        {"text": "2", "joined": True},
+        {"text": "mV", "joined": False},
+        {"text": "3", "math_owner": True},
+        {"text": "x", "joined": True},
+    ]
+    assert _browser_tokens(rows) == (["Steps", ":", "−", "2", "mV", "x"], [[0, 1], [1], [1], [2], [3], [5]])
+    for field, value in (("joined", False), ("text", " s: −"), ("footnote_id", "fn1")):
+        split = [rows[0], {**rows[1], field: value}]
+        assert _browser_tokens(split)[0][0] == "Step"
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+def test_layout_matches_full_width_pixels_before_and_after_capture(width: int) -> None:
+    def metrics(w: int, h: int) -> dict[str, Any]:
+        return {
+            "cssLayoutViewport": {"pageX": 0, "pageY": 0, "clientWidth": w, "clientHeight": 900},
+            "cssContentSize": {"width": w, "height": h},
+        }
+
+    current = metrics(width, 2357)
+    validate_capture_layout({"before": current, "after": current}, width, 2357)
+    for wrong in (metrics(width - 15, 2357), metrics(width, 2356), metrics(width, 2305), {}):
+        for original, final in ((wrong, current), (current, wrong)):
+            with pytest.raises(ValueError, match="layout"):
+                validate_capture_layout({"before": original, "after": final}, width, 2357)
+    with pytest.raises(ValueError, match="layout"):
+        validate_capture_layout({"before": current}, width, 2357)

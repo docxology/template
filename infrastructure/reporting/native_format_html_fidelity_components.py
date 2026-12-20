@@ -36,6 +36,7 @@ from infrastructure.reporting.native_format_html_source_metadata import (
 )
 from infrastructure.reporting.native_format_semantic_ast import compile_semantic_ast
 from infrastructure.reporting.native_html_metadata_ownership import remaining_blockers
+from infrastructure.reporting.native_format_html_text_edition import HTMLTextEdition
 
 FIDELITY_SCHEMA = "template-native-html-original-fidelity-components-v1"
 WEB_FIDELITY_SCHEMA = "template-native-html-original-fidelity-components-web-v2"
@@ -49,6 +50,7 @@ def compile_html_fidelity_source(
     metadata_source: dict[str, Any] | None,
     source_styles: dict[str, Any] | None = None,
     web_image_alt_ast: bytes | None = None,
+    edition: HTMLTextEdition | None = None,
     html_registry: ArtifactSnapshot | None = None,
     deadline: float,
 ) -> dict[str, Any]:
@@ -83,7 +85,15 @@ def compile_html_fidelity_source(
         "source_bytes": [{"path": path, "sha256": hashlib.sha256(data).hexdigest()} for path, data in sources],
         "image_alt": compile_original_image_alt(alt_source, projected_ast, html_registry=html_registry),
         "column_allocation": tables,
-        "characters": compile_source_character_runs(original_ast, metadata_source, source_styles=source_styles),
+        # The enclosing reader has already checked original survival, including
+        # citation identities. The independent writer AST owns the visible
+        # citation expansions, section numbers, and bibliography text.
+        "characters": compile_source_character_runs(
+            projected_ast if edition is not None else original_ast,
+            metadata_source,
+            source_styles=source_styles,
+            edition=edition,
+        ),
         "findings": findings,
         "blockers": blockers,
         **(

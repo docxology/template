@@ -114,6 +114,8 @@ def source_style_markup(source: dict[str, Any], *, deadline: float) -> bytes:
             text = "<table><thead><tr><th>" + text + "</th></tr></thead></table>"
         elif "TableRowHead" in ancestry:
             text = "<table><tbody><tr><th>" + text + "</th></tr></tbody></table>"
+        elif "TableCell" in ancestry:
+            text = "<table><tbody><tr><td>" + text + "</td></tr></tbody></table>"
         elif "CodeBlock" not in ancestry:
             text = "<p>" + text + "</p>"
         blocks.append(text)

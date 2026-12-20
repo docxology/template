@@ -163,13 +163,26 @@ def _compile(
         web_image_alt_ast = semantic_contract_ast(root, scope, artifact, sources, comparison.content)
     from infrastructure.reporting.native_html_registry import held_registry
 
+    from infrastructure.reporting.native_format_html_text_edition import resolve_text_edition
+    from infrastructure.reporting.native_format_semantic_source import semantic_source_index
+
+    page = semantic_contract_ast(root, scope, artifact, sources, projected.content)
+    if body["original_source"]["survival"]["findings"]:
+        raise ValueError("HTML glyph projection requires verified original semantic survival")
+    edition = resolve_text_edition(
+        projected.content,
+        tuple(content for _, content in sources),
+        semantic_source_index(root, scope, artifact, sources),
+        page,
+    )
     fidelity = compile_html_fidelity_source(
         (*sources, *bibliographies),
         original.content,
-        semantic_contract_ast(root, scope, artifact, sources, projected.content),
+        page,
         metadata_source=metadata,
         source_styles=source_styles,
         web_image_alt_ast=web_image_alt_ast,
+        edition=edition,
         html_registry=held_registry(reader, scope),
         deadline=deadline,
     )

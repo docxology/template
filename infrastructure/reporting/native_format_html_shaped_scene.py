@@ -176,6 +176,7 @@ def build_source_shaped_scene(
         "observer_sha256": hashlib.sha256(observer_script.encode()).hexdigest(),
         "glyphs": glyphs,
         "source_occurrences": len(mapping["characters"]),
+        **({"navigation": mapping["navigation"]} if "navigation" in mapping else {}),
         "font_buffers": [{key: value for key, value in face.items() if key != "data"} for face in faces],
         "complete_outlines": complete_outlines,
         "findings": mapping["findings"],

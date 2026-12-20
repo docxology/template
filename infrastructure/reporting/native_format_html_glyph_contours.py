@@ -14,6 +14,7 @@ from infrastructure.reporting.native_format_acceptance_contracts import (
     native_deadline_guard,
 )
 from infrastructure.reporting.release_readiness_snapshot import json_object_from_bytes
+from infrastructure.reporting.native_format_html_text_edition import HTMLTextEdition, skip_link_witness
 from infrastructure.reporting.native_format_html_metadata import INDEX_BODY_FIELDS, is_split_html_page
 from infrastructure.reporting.native_format_html_source_metadata import (
     remaining_seconds,
@@ -40,7 +41,8 @@ GLYPH_STYLE_SCRIPT = r"""
     background_image:z.backgroundImage,background_color:z.backgroundColor};})};
   const title=p.closest('header#title-block-header .title'),
    subtitle=p.closest('header#title-block-header .subtitle'),author=p.closest('header#title-block-header .author');
-  rows[i].glyph_flow=title?'meta:title':subtitle?'meta:subtitle':author?'meta:author:'+
+  rows[i].glyph_flow=p.closest('nav#TOC')?'contents':p.matches('body > a.skip-link')?'skip-link':
+   title?'meta:title':subtitle?'meta:subtitle':author?'meta:author:'+
    ([...document.querySelectorAll('header#title-block-header .author')].indexOf(author)+1):null;
  }
 """
@@ -51,6 +53,7 @@ def compile_source_character_runs(
     metadata_source: dict[str, Any] | None = None,
     *,
     source_styles: dict[str, Any] | None = None,
+    edition: HTMLTextEdition | None = None,
 ) -> dict[str, Any]:
     """Keep exact visible source codepoints; unknown projections stay obligated.
 
@@ -60,6 +63,8 @@ def compile_source_character_runs(
     """
     from infrastructure.reporting.native_format_html_image_alt import figure_caption_image_aliases
 
+    if edition is not None and hashlib.sha256(ast_bytes).hexdigest() != edition.page_sha256:
+        raise ValueError("Source glyph projection was not the selected semantic edition")
     aliases = figure_caption_image_aliases(ast_bytes)
     document = json_object_from_bytes(ast_bytes)
     runs: list[dict[str, Any]] = []
@@ -158,12 +163,23 @@ def compile_source_character_runs(
                     list(inherited),
                 )
             elif tag in {"Link", "Span", "Cite"}:
-                if tag == "Cite":
+                if tag == "Cite" and edition is None:
                     blockers.append(
                         f"{path}: citation glyph expansion needs original-to-projected source occurrence proof"
                     )
                 walk(content[1], path + "/c/1", flow, depth + 1, inherited)
             elif tag == "Header":
+                if edition is not None:
+                    if path not in edition.headings:
+                        blockers.append(path + ": nested header needs a corresponding global numbering witness")
+                    else:
+                        number, toc = edition.headings[path]
+                        if number:
+                            add(number, path + "/number", flow, list(inherited))
+                        if toc:
+                            if number:
+                                add(number, path + "/toc-number", "contents", ["Link"])
+                            walk(content[2], path + "/toc", "contents", depth + 1, ("Link",))
                 walk(content[2], path + "/c/2", flow, depth + 1, inherited)
             elif tag in {
                 "Para",
@@ -205,7 +221,7 @@ def compile_source_character_runs(
                                 if all_headers
                                 else (*inherited, "TableRowHead")
                                 if column < row_head_columns
-                                else inherited,
+                                else (*inherited, "TableCell"),
                             )
 
                 table_rows(content[3][1], path + "/c/3/1", all_headers=True)
@@ -264,6 +280,8 @@ def compile_source_character_runs(
         "runs": runs,
         "blockers": blockers,
     }
+    if edition is not None:
+        result["edition"] = edition.describe()
     if source_styles is not None:
         result["source_style_profile"] = source_styles
         result["blockers"].extend(source_styles["blockers"])
@@ -276,6 +294,7 @@ def map_source_character_runs(source: dict[str, Any], dom: dict[str, Any]) -> di
         {key: value for key, value in source.items() if key != "digest"}
     ):
         raise ValueError("source glyph character occurrence contract changed")
+    navigation = skip_link_witness(dom) if "edition" in source else None
     streams: dict[str, list[dict[str, Any]]] = {}
     note_ids = {note["id"]: "note:" + str(index + 1) for index, note in enumerate(dom.get("footnotes", []))}
     for index, row in enumerate(dom["text"]):
@@ -284,6 +303,8 @@ def map_source_character_runs(source: dict[str, Any], dom: dict[str, Any]) -> di
         characters = row.get("characters")
         if not isinstance(characters, list) or "".join(item["character"] for item in characters) != row["text"]:
             raise ValueError("native glyph census omits source text characters")
+        if navigation is not None and index == navigation["index"]:
+            continue
         flow = row.get("glyph_flow") or note_ids.get(row.get("footnote_id"), "body")
         stream = streams.setdefault(flow, [])
         for offset, item in enumerate(characters):
@@ -345,6 +366,7 @@ def map_source_character_runs(source: dict[str, Any], dom: dict[str, Any]) -> di
             )
     return {
         "source_digest": source["digest"],
+        **({"navigation": navigation} if navigation is not None else {}),
         "characters": mapped,
         "findings": findings,
         "blockers": blockers,

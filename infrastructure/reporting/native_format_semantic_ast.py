@@ -153,8 +153,7 @@ def compile_semantic_ast(
                     from infrastructure.reporting.native_html_section_links import link_label
 
                     result["links"].append((ident(current), content[2][0]))
-                    if content[2][0].startswith("#"):
-                        result["link_labels"].append((ident(current), link_label(children)))
+                    result["link_labels"].append((ident(current), link_label(children)))
                 elif tag == "Cite":
                     result["citations"].append((ident(current), tuple(item["citationId"] for item in content[0])))
                 elif tag == "Quoted":

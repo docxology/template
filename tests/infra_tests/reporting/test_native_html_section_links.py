@@ -344,6 +344,39 @@ def _placement_dom(hrefs: list[str], labels: list[str]) -> dict[str, Any]:
     }
 
 
+def test_repository_routes_bind_held_files_and_each_painted_occurrence(tmp_path: Path) -> None:
+    import hashlib
+
+    from infrastructure.reporting.native_html_section_links import link_placements
+
+    _inputs(tmp_path)
+    code = "https://github.com/example/public"
+    (tmp_path / "CITATION.cff").write_text(f"repository-code: {code}\n")
+    path = "docs/_generated/COUNTS.md"
+    (tmp_path / path).parent.mkdir(parents=True)
+    (tmp_path / path).write_bytes(b"published counts")
+    bib = PROJECT + "/manuscript/references.bib"
+    (tmp_path / bib).write_bytes(b"bibliography")
+    raw = ("../../../../" + path + "?view=1#counts", "references.bib", "references.bib")
+    expected = [code + "/blob/main/" + item for item in (path + "?view=1#counts", bib, bib)]
+    contract = _bind(SnapshotReader(tmp_path), _ast(links=raw))
+    assert [url for _, url in contract.link_sources] == list(raw)
+    assert [row[1] for row in contract.repository_links] == expected
+    assert contract.to_dict()["repository_links"][0][2:] == [path, hashlib.sha256(b"published counts").hexdigest()]
+    assert not inspect_section_links(contract, expected)
+    required: set[int] = set()
+    assert not link_placements(contract, _placement_dom(expected, ["link"] * 3), required)
+    assert required == {0, 1, 2}
+    for altered in (expected[:-1], expected[::-1], list(raw), [expected[0].replace("main", "other"), *expected[1:]]):
+        assert inspect_section_links(contract, altered)
+    assert link_placements(contract, _placement_dom(expected, ["link", "wrong", "link"]), set())
+    (tmp_path / bib).write_bytes(b"new bibliography")
+    assert _bind(SnapshotReader(tmp_path), _ast(links=raw)).repository_links != contract.repository_links
+    (tmp_path / bib).unlink()
+    with pytest.raises(ValueError, match="unambiguous"):
+        _bind(SnapshotReader(tmp_path), _ast(links=raw))
+
+
 def test_fragment_placement_belongs_to_visible_interactive_text(tmp_path: Path) -> None:
     from infrastructure.reporting.native_html_section_links import link_placements
 

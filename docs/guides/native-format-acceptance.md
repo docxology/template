@@ -184,6 +184,19 @@ is rewritten or promoted by this guidance.
 
 ## Extending a native check
 
+For a quick check of Chrome on a long page, dispatch the full profile with
+`diagnostic` set to `browser`. It checks both CSS viewport widths, per-node
+font use, inline word boundaries and signed text in the screenshot. The job
+does not publish acceptance artifacts. A single-example diagnostic still
+requires a current, strictly validated publication.
+
+The HTML reader compares original obligations to the independently resolved
+Pandoc edition before attributing painted letters. This preserves the source
+citation keys alongside the expanded citation, the global section numbers
+and the index-only table of contents. The reader verifies local file links
+against the original file bytes and the repository in `CITATION.cff`.
+The off-screen skip link has its own keyboard and destination checks.
+
 1. Derive each expected artifact, occurrence and negative control from admitted
    source inputs in the oracle specification. Keep ordering and multiplicity.
 2. Capture the original command result, source identity and output bytes. Keep

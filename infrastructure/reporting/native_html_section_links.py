@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import hashlib
+import posixpath
 import re
 import stat
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote, unquote
+from urllib.parse import quote, unquote, urlsplit
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.rendering._web_postprocess import _FRAGMENT_URL_SAFE, _FragmentDocument
@@ -211,6 +212,67 @@ def _verify_edition(
     return canonical_digest(bindings)
 
 
+def _repository_links(
+    contract: SemanticContentContract,
+    sources: tuple[tuple[str, bytes], ...],
+    reader: SnapshotReader,
+    deadline: float,
+) -> tuple[tuple[str, str, str, str], ...]:
+    """Resolve authored file references independently of the rendered anchor."""
+    from yaml import safe_load
+
+    bindings: list[tuple[str, str, str, str]] = []
+    repository = None
+    parents = {posixpath.dirname(path) for path, _ in sources}
+    # A hydrated manuscript may carry a second copy of a bibliography.
+    # The renderer names its authored counterpart in public file URLs.
+    parents = {
+        parent.removesuffix("/output/manuscript") + "/manuscript" if parent.endswith("/output/manuscript") else parent
+        for parent in parents
+    }
+    for identity, href in contract.link_sources:
+        remaining_seconds(deadline)
+        parsed = urlsplit(href)
+        if parsed.scheme or parsed.netloc or not parsed.path or parsed.path.startswith("/"):
+            continue
+        path = unquote(parsed.path, errors="strict")
+        if path.startswith("/") or "\\" in path or "\x00" in path:
+            raise ValueError("unsafe local manuscript link")
+        if path.endswith(".html") or path.startswith("../figures/"):
+            continue
+        targets = set()
+        for parent in parents:
+            relative = posixpath.normpath(posixpath.join(parent, path))
+            if relative == ".." or relative.startswith("../"):
+                continue
+            if (reader.root / relative).is_file():
+                targets.add(relative)
+        if not targets:
+            candidate = posixpath.normpath(path)
+            if not candidate.startswith("../") and (reader.root / candidate).is_file():
+                targets.add(candidate)
+        if len(targets) != 1:
+            raise ValueError("local manuscript file link lacks one unambiguous Source target")
+        relative = targets.pop()
+        target = reader.read(relative)
+        if any(relative == name for name, _ in sources):
+            # Rendered manuscript-to-manuscript links have page destinations.
+            continue
+        if repository is None:
+            citation = safe_load(reader.read("CITATION.cff", max_bytes=1024 * 1024).content)
+            url = citation.get("repository-code") if isinstance(citation, dict) else None
+            if not isinstance(url, str) or not re.fullmatch(r"https://github[.]com/[\w.-]+/[\w.-]+/?", url):
+                raise ValueError("local manuscript file link lacks a canonical repository")
+            repository = url.rstrip("/")
+        deployed = repository + "/blob/main/" + quote(relative, safe="/-._~")
+        if parsed.query:
+            deployed += "?" + parsed.query
+        if parsed.fragment:
+            deployed += "#" + parsed.fragment
+        bindings.append((identity, deployed, target.relative, target.sha256))
+    return tuple(bindings)
+
+
 def bind_section_links(
     contract: SemanticContentContract,
     artifact: NativeArtifact,
@@ -230,6 +292,7 @@ def bind_section_links(
         raise ValueError("invalid section source roster")
     from infrastructure.reporting.native_format_semantic_source import semantic_contract_ast
 
+    contract = replace(contract, repository_links=_repository_links(contract, sources, reader, deadline))
     wanted = _targets(full_ast, deadline)
     if not wanted:
         if section and any(target.startswith("#") for _, target in contract.link_sources):
@@ -284,18 +347,35 @@ def bind_section_links(
     return replace(bound, section_edition_sha256=edition)
 
 
-def _exact_routes(contract: SemanticContentContract, observed: list[str]) -> bool:
+def _routes(contract: SemanticContentContract) -> dict[str, str]:
     routes = dict(contract.section_links)
-    fragments = {target[1:] for key, target in contract.link_sources if key in routes}
-    selected = [
-        routes.get(key, target) for key, target in contract.link_sources if target.partition("#")[2] in fragments
+    routes.update((key, target) for key, target, _, _ in contract.repository_links)
+    return routes
+
+
+def _selected_links(contract: SemanticContentContract, observed: list[str]) -> tuple[list[tuple[str, str]], list[int]]:
+    routes = _routes(contract)
+    sections = dict(contract.section_links)
+    fragments = {target[1:] for key, target in contract.link_sources if key in sections}
+    files = {target for _, target, _, _ in contract.repository_links}
+
+    def selected(href: str) -> bool:
+        return href in files or href.partition("#")[2] in fragments
+
+    expected = [
+        (key, routes.get(key, target)) for key, target in contract.link_sources if selected(routes.get(key, target))
     ]
-    return selected == [href for href in observed if href.partition("#")[2] in fragments]
+    return expected, [index for index, href in enumerate(observed) if selected(href)]
+
+
+def _exact_routes(contract: SemanticContentContract, observed: list[str]) -> bool:
+    ordered, indices = _selected_links(contract, observed)
+    return [target for _, target in ordered] == [observed[i] for i in indices]
 
 
 def inspect_section_links(contract: SemanticContentContract, observed: list[str]) -> list[dict[str, str]]:
     """Check the exact ordered split destinations, including repeated occurrences."""
-    routes = dict(contract.section_links)
+    routes = _routes(contract)
     expected = [(key, routes.get(key, target)) for key, target in contract.link_sources]
     seen = set(observed)
     findings = [{"code": "html.link.source", "source_id": key} for key, href in expected if href not in seen]
@@ -378,20 +458,17 @@ def link_placements(contract: SemanticContentContract, dom: dict[str, Any], requ
     """Check the native link's actual text, visible area and interactive state."""
     from infrastructure.reporting.native_format_browser_structure import _box_findings
 
-    if not contract.section_links:
+    if not contract.section_links and not contract.repository_links:
         return []
     findings = []
     links = dom["links"]
     placements = dom.get("link_placements")
     if not isinstance(placements, list) or len(placements) != len(links):
         raise ValueError("browser omitted the native link geometry census")
-    routes = dict(contract.section_links)
+    routes = _routes(contract)
     labels = dict(contract.link_labels)
-    selected = {target[1:] for key, target in contract.link_sources if key in routes}
-    expected = [
-        (key, routes.get(key, target)) for key, target in contract.link_sources if target.partition("#")[2] in selected
-    ]
-    actual = [(href, row) for href, row in zip(links, placements, strict=True) if href.partition("#")[2] in selected]
+    expected, positions = _selected_links(contract, links)
+    actual = [(links[i], placements[i]) for i in positions]
     if [item[1] for item in expected] != [item[0] for item in actual]:
         return [{"code": "html.link.placement-order"}]
     for (identity, target), (href, observed) in zip(expected, actual, strict=True):
