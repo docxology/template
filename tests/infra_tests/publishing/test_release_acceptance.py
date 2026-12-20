@@ -488,7 +488,12 @@ def test_sdk_qualification_keeps_full_and_scoped_evidence_separate() -> None:
     ):
         assert "inputs.profile == 'full'" in jobs[name]["if"]
     common = jobs["common-original"]
-    assert common["needs"] == "native-linux-documents" and "if" not in common
+    assert common["needs"] == "native-linux-documents" and common["if"] == "inputs.diagnostic == ''"
+    for name in ("auxiliary-plan", "auxiliary-original", "complete"):
+        assert "inputs.diagnostic == ''" in jobs[name]["if"]
+    assert jobs["root-readback"]["needs"] == "root-original"
+    assert "inputs.diagnostic == 'root'" in jobs["root-readback"]["if"]
+    assert "inputs.diagnostic == 'root-regressions'" in jobs["root-original"]["if"]
     assert "inputs.profile == 'sdk-v1'" in jobs["native-linux-documents"]["if"]
     commands = "\n".join(
         s.get("run", "")

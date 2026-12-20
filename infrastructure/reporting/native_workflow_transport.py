@@ -231,7 +231,9 @@ def main(argv: list[str] | None = None) -> int:
             cell=args.cell or None,
         )
     except (OSError, ValueError, KeyError, TypeError) as error:
-        sys.stdout.write("transport upload refused: " + str(error) + "\n")
+        # stdout is a GitHub Actions output file. Only a complete, validated
+        # plan may write to it, even if a path in the diagnostic spans lines.
+        sys.stderr.write("transport upload refused: " + str(error) + "\n")
         return 2
     for key, value in plan.items():
         sys.stdout.write(f"{key}={value}" + "\n")

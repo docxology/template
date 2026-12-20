@@ -213,6 +213,38 @@ READINESS_ACTION = ROOT / ".github/actions/setup-native-installed-readiness/acti
 ACCEPTANCE_WORKFLOW = ROOT / ".github/workflows/platform-required-acceptance.yml"
 
 
+def test_root_diagnostics_reject_incomplete_or_duplicate_reports(tmp_path: Path) -> None:
+    from infrastructure.core.testing.root_regressions import passed_cases
+
+    report = tmp_path / "result.xml"
+    case = '<testcase classname="template.test" name="regression">{}</testcase>'
+    report.write_text("<testsuite>" + case.format("") + "</testsuite>")
+    assert passed_cases(report) == (("template.test", "regression"),)
+    for body in (
+        "",
+        case.format("") * 2,
+        case.format("<skipped/>"),
+        case.format("<error/>"),
+        case.format("<failure/>"),
+    ):
+        report.write_text("<testsuite>" + body + "</testsuite>")
+        with pytest.raises(ValueError):
+            passed_cases(report)
+
+
+def test_root_regressions_cannot_upload_as_an_original() -> None:
+    jobs = yaml.safe_load(ACCEPTANCE_WORKFLOW.read_bytes())["jobs"]
+    root = jobs["root-original"]["steps"]
+    for step in root:
+        if step.get("id") in ("root_artifact", "root_observation"):
+            assert "inputs.diagnostic != 'root-regressions'" in step["if"]
+    regression = next(step for step in root if "testing.root_regressions" in step.get("run", ""))
+    assert regression["if"] == "inputs.diagnostic == 'root-regressions'"
+    assert not regression.get("continue-on-error")
+    assert "inputs.diagnostic == ''" in jobs["complete"]["if"]
+    assert "native-original-cell" not in jobs["root-readback"]["needs"]
+
+
 def test_readiness_action_creates_its_interpreter_before_deriving_cache_scopes() -> None:
     """A scope report must not outrun the `uv sync` that creates `.venv`.
 

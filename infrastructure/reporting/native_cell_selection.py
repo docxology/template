@@ -47,9 +47,10 @@ def cell_artifact_names(cell: str | None) -> tuple[str, str]:
     return primary, primary + "-shard-"
 
 
-def native_cell_matrix_json() -> str:
-    """Name every current hosted native cell in canonical Source order."""
-    matrix = {"include": [{"cell": scope.removeprefix("templates/")} for scope in PUBLIC_PROJECT_NAMES]}
+def native_cell_matrix_json(diagnostic: str = "") -> str:
+    """Select one declared example for diagnosis or the complete public roster."""
+    scopes = (public_cell_scope(diagnostic),) if diagnostic else PUBLIC_PROJECT_NAMES
+    matrix = {"include": [{"cell": scope.removeprefix("templates/")} for scope in scopes]}
     return json.dumps(matrix, separators=(",", ":"))
 
 

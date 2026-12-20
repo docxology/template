@@ -9,7 +9,34 @@ import pytest
 import yaml
 
 from infrastructure.reporting.native_hosted_transport_archive import INDEX_ARTIFACT, MAX_SHARDS, SHARD_PREFIX
-from infrastructure.reporting.native_workflow_transport import transport_artifact_names
+from infrastructure.reporting.native_workflow_transport import main, transport_artifact_names
+
+
+def test_upload_refusal_keeps_the_output_file_empty(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert (
+        main(
+            [
+                "--repo-root",
+                str(tmp_path),
+                "--directory",
+                str(tmp_path / "missing"),
+                "--kind",
+                "failed-native",
+                "--repository",
+                "docxology/template",
+                "--run-id",
+                "1",
+                "--revision",
+                "f" * 40,
+                "--cell",
+                "invalid\nshard_count=1",
+            ]
+        )
+        == 2
+    )
+    streams = capsys.readouterr()
+    assert streams.out == ""
+    assert "transport upload refused" in streams.err
 
 
 def test_transport_names_are_unchanged_without_a_cell() -> None:
