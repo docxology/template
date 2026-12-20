@@ -152,6 +152,18 @@ def _boundary(
     return rows, {"content_digest": raw["content_digest"], "records": list(rows.values()), "total_bytes": total}
 
 
+def _completed_output_paths(reads: dict[str, Any], outputs: dict[str, dict[str, Any]]) -> frozenset[str]:
+    """Admit even identical rewrites only on the last verified, complete operation."""
+    last = {row["path"]: row for row in reads["completed_writes"]["records"]}
+    for name, written in last.items():
+        final = outputs.get(name)
+        if final is None or any(
+            final[key] != written[key] for key in ("path", "sha256", "bytes", "native_identity", "retained_path")
+        ):
+            raise ValueError("final analysis output differs from its last actual completed Source write")
+    return frozenset(last)
+
+
 def _leaf(
     scope: str,
     run_id: str,
@@ -162,7 +174,7 @@ def _leaf(
     original_root: Path,
     deadline: float,
     item: ArtifactSnapshot,
-) -> tuple[dict[str, Any], dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+) -> tuple[dict[str, Any], dict[str, dict[str, Any]], dict[str, dict[str, Any]], frozenset[str]]:
     project = reader.root / "projects" / scope
     path = analysis_receipt_path(project, run_id, stage).relative_to(reader.root).as_posix()
     if reader.read(path, max_bytes=64 * 1024 * 1024) is not item:
@@ -252,14 +264,7 @@ def _leaf(
     reads = reconstruct_returned_reads(
         completion.get("analysis_reads"), scope, request, process, inputs, source, reader, deadline
     )
-    last_writes = {row["path"]: row for row in reads["completed_writes"]["records"]}
-    for name, written in last_writes.items():
-        final = outputs.get(name)
-        if final is None or (final["sha256"], final["native_identity"]) != (
-            written["sha256"],
-            written["native_identity"],
-        ):
-            raise ValueError("final analysis output differs from its last actual completed Source write")
+    completed_paths = _completed_output_paths(reads, outputs)
     return (
         {
             "stage_key": stage,
@@ -273,6 +278,7 @@ def _leaf(
         },
         inputs,
         outputs,
+        completed_paths,
     )
 
 
@@ -338,7 +344,9 @@ def _reconstruct(
         script = reader.read(f"projects/{scope}/{relative}", max_bytes=8 * 1024 * 1024)
         if source.reference.read(script.relative) != script.content:
             raise ValueError("native analysis producer differs from independent held Source")
-        graph, inputs, outputs = _leaf(scope, run_id, plan, stage, reader, source, original_root, deadline, item)
+        graph, inputs, outputs, completed = _leaf(
+            scope, run_id, plan, stage, reader, source, original_root, deadline, item
+        )
         graph["native_stage_original"] = native_stage
         graph["script"] = _binding(script)
         if stage in keys and run["leaf_sha256"][stage] != graph["leaf"]["sha256"]:
@@ -348,9 +356,14 @@ def _reconstruct(
         if last_outputs is not None and not stage.startswith("hydration:") and inputs != last_outputs:
             raise ValueError("successive original analysis boundaries lost their full byte/OS identity chain")
         for name, row in outputs.items():
-            if name not in inputs or (row["sha256"], row["native_identity"]) != (
-                inputs[name]["sha256"],
-                inputs[name]["native_identity"],
+            if (
+                name in completed
+                or name not in inputs
+                or (row["sha256"], row["native_identity"])
+                != (
+                    inputs[name]["sha256"],
+                    inputs[name]["native_identity"],
+                )
             ):
                 latest[name] = (stage, row)
         last_outputs = outputs

@@ -8,6 +8,7 @@ occurrence and visual checks are deliberately separate requirements.
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -32,7 +33,7 @@ _RENDER_METADATA = frozenset(
         "output/data/manuscript_metadata.json",
     }
 )
-Origin = tuple[str, dict[str, Any]]
+Origin = tuple[str, dict[str, Any], dict[str, Any]]
 
 
 def _index(boundary: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -41,6 +42,101 @@ def _index(boundary: dict[str, Any]) -> dict[str, dict[str, Any]]:
     if len(result) != len(rows):
         raise ValueError("analysis boundary repeated an actual input or output path")
     return result
+
+
+_TRANSFER = ("path", "sha256", "bytes", "native_identity", "retained_path")
+
+
+def _same_body(left: dict[str, Any], right: dict[str, Any]) -> bool:
+    return all(left[field] == right[field] for field in _TRANSFER)
+
+
+def _observed_writes(
+    stage: dict[str, Any],
+    scope: str,
+    inputs: dict[str, dict[str, Any]],
+    outputs: dict[str, dict[str, Any]],
+) -> dict[str, dict[str, Any]]:
+    """Use authenticated completed operations, never an inventory delta.
+
+    The upstream worker replayer has opened each event's blob and Source
+    frame. Check the exact final write and temporal read prefix here. A
+    prior read is an observed input, not by itself a scientific dependency.
+    """
+    graph = stage.get("registered_returned_reads")
+    if graph is None:
+        return {}
+    reads = graph["records"]
+    writes = graph["completed_writes"]["records"]
+    if not writes:
+        return {}
+    raw_reads = [{k: v for k, v in row.items() if k not in {"retained", "consumer_source"}} for row in reads]
+    # Auxiliary reads (for example probing a prior output) are temporal
+    # observations only. Selected dependencies need a distinct same-run
+    # origin and a matching earlier read, checked in _check_variable_domain.
+    for index, read in enumerate(reads, 1):
+        name = read["path"]
+        if read["ordinal"] != index:
+            raise ValueError("selected writer changed the order of its actual returned reads")
+        if read["origin"] == "original-incoming-body":
+            previous = inputs.get(name)
+            if previous is None or not _same_body(previous, read):
+                raise ValueError("selected incoming read differs from its original held body")
+        elif read["origin"].startswith("actual-completed-Source-write:"):
+            number = int(read["origin"].split(":")[1])
+            if not 1 <= number <= len(writes):
+                raise ValueError("selected input has no matching earlier completed write")
+            previous = writes[number - 1]
+            if (
+                previous["ordinal"] != number
+                or previous["prior_registered_read_count"] >= index
+                or not _same_body(previous, read)
+            ):
+                raise ValueError("selected read differs from its earlier completed write")
+        elif read["origin"] != "not-unchanged-selected-incoming-body; original-write-causality-unqualified":
+            raise ValueError("selected read changed its actual origin classification")
+    final = {row["path"]: row for row in writes}
+    selected: dict[str, dict[str, Any]] = {}
+    prefixes: dict[int, tuple[str, str]] = {}
+    for name, event in final.items():
+        row = outputs.get(name)
+        if row is None or not _same_body(event, row):
+            raise ValueError("selected completed write differs from the actual final stage body")
+        if not name.startswith("output/"):
+            raise ValueError("selected completed write escaped the output tree")
+        producer = event["producer"]
+        count = event["prior_registered_read_count"]
+        if (
+            not 1 <= event["ordinal"] <= len(writes)
+            or writes[event["ordinal"] - 1] != event
+            or not 0 <= count <= len(reads)
+            or event["retained"] != {"path": row["retained"]["path"], "sha256": row["sha256"]}
+            or event["producer_source"] != {"path": producer["source"], "sha256": producer["source_sha256"]}
+            or not producer["source"].startswith(f"projects/{scope}/")
+            or not producer["function"]
+            or producer["line"] < 1
+        ):
+            raise ValueError("selected output lacks its own completed project Source write")
+        if count not in prefixes:
+            prefixes[count] = (
+                canonical_digest(raw_reads[:count]),
+                canonical_digest(
+                    [
+                        {key: read[key] for key in ("ordinal", "path", "sha256", "bytes", "consumer", "origin")}
+                        for read in reads[:count]
+                    ]
+                ),
+            )
+        expected, semantic = prefixes[count]
+        if event["prior_registered_read_prefix_digest"] != expected:
+            raise ValueError("selected output changed its ordered registered read prefix")
+        selected[name] = {
+            "ordinal": event["ordinal"],
+            "producer": producer,
+            "prior_read_count": count,
+            "read_semantics": semantic,
+        }
+    return selected
 
 
 def completed_origins(
@@ -100,10 +196,11 @@ def completed_origins(
                 ):
                     raise ValueError("supervised analysis lost custody of a hydration input or resource")
                 latest.pop(name, None)
+        witnessed = _observed_writes(stage, scope, inputs, outputs)
         for name in inputs.keys() - outputs.keys():
             latest.pop(name, None)
         for name, row in outputs.items():
-            if not name.startswith("output/") or inputs.get(name) == row:
+            if not name.startswith("output/") or inputs.get(name) == row and name not in witnessed:
                 continue
             retained = row["retained"]
             if (
@@ -113,7 +210,12 @@ def completed_origins(
                 or not row["native_identity"]
             ):
                 raise ValueError("completed producer lost its exact retained output body")
-            latest[name] = (key, row)
+            if name in witnessed:
+                latest[name] = (key, row, witnessed[name])
+            else:
+                # A touch, unobserved rewrite or an unrelated process cannot
+                # inherit the last registered output merely by retaining bytes.
+                latest.pop(name, None)
         previous = outputs
     return latest, hydration
 
@@ -124,12 +226,43 @@ def _origin(
     name = PurePosixPath(body["path"]).relative_to(project).as_posix()
     if name not in latest:
         raise ValueError("selected generated input has no successful same-run producer: " + name)
-    stage, row = latest[name]
+    stage, row, write = latest[name]
     actual = reader.read(body["path"], max_bytes=MAX_FILE_BYTES)
     held = reader.read(row["retained"]["path"], max_bytes=MAX_FILE_BYTES)
     if binding(actual) != body or binding(held) != row["retained"] or actual.content != held.content:
         raise ValueError("selected generated body differs from its original retained output: " + name)
-    return {"producer_stage": stage, "body": body, "original_retained": row["retained"]}
+    return {"producer_stage": stage, "body": body, "original_retained": row["retained"], "completed_write": write}
+
+
+def require_completed_selection(
+    analysis: dict[str, Any], execution: dict[str, Any], variables: dict[str, Any] | None
+) -> None:
+    """Rejoin every asserted witness to the independently replayed stage graph."""
+    scope = analysis["scope"]
+    latest, bridge = completed_origins(analysis["ordered_stages"], scope, transmission=execution["transmission"])
+    project = PurePosixPath("projects") / scope
+
+    def witnessed(body: dict[str, Any]) -> dict[str, Any]:
+        name = PurePosixPath(body["path"]).relative_to(project).as_posix()
+        if name not in latest:
+            raise ValueError("selected input lacks its actual completed write: " + name)
+        key, row, write = latest[name]
+        if body["sha256"] != row["sha256"] or body["bytes"] != row["bytes"]:
+            raise ValueError("selected input changed its actual completed body: " + name)
+        return {"producer_stage": key, "body": body, "original_retained": row["retained"], "completed_write": write}
+
+    expected = [
+        witnessed(row["body"])
+        for row in analysis["produced_current_bodies"]
+        if PurePosixPath(row["body"]["path"]).is_relative_to(project / "output/figures")
+        and PurePosixPath(row["body"]["path"]).relative_to(project).as_posix() in latest
+    ]
+    if (
+        execution["hydration_bridge"] is not bridge
+        or execution.get("variables") != (witnessed(variables) if variables is not None else None)
+        or execution.get("observed_figures") != expected
+    ):
+        raise ValueError("selected inputs changed their registered write, read prefix or producer correspondence")
 
 
 def inline_figure_origins(
@@ -180,6 +313,194 @@ def inline_figure_origins(
     return result
 
 
+def web_figure_origins(
+    hydration: dict[str, Any],
+    commands: list[dict[str, Any]],
+    renderers: list[dict[str, Any]],
+    reader: SnapshotReader,
+) -> list[dict[str, Any]]:
+    """Join the authenticated web writer's own lexical ordinals, never PDF positions."""
+    from infrastructure.rendering._pdf_mermaid import _MERMAID_BLOCK_RE, _normalise_mermaid_source, _source_hash
+    from infrastructure.rendering._web_mermaid_source import WEB_MERMAID_RASTER_SUBDIR
+
+    projected = [row for row in renderers if "web_projection" in row]
+    web = [row for row in commands if row.get("consumer") == "web"]
+    if not projected and not web:
+        return []
+    if len(projected) != 1 or projected[0]["writer"] != "html" or not projected[0]["stage_key"]:
+        raise ValueError("Web Mermaid lacks its unique same-stage HTML writer")
+    stage = projected[0]
+    projection = stage["web_projection"]
+    occurrences = projection["occurrences"]
+    if len(occurrences) != len(web):
+        raise ValueError("Web Mermaid lost its actual ordered writer command roster")
+    content = _file(projection["canonical"], reader).content.decode()
+    fences = list(_MERMAID_BLOCK_RE.finditer(content))
+    previous = 0
+    results = []
+    for item, command in zip(occurrences, web, strict=True):
+        ordinal = item["ordinal"]
+        if type(ordinal) is not int or not previous < ordinal <= len(fences):
+            raise ValueError("Web Mermaid changed its exact lexical writer ordinal")
+        previous = ordinal
+        fence = fences[ordinal - 1]
+        raw = fence.group("source")
+        literal = content[content.index("\n", fence.start()) + 1 : fence.end("source")].removesuffix("\n")
+        normalized = _normalise_mermaid_source(raw.strip())
+        name = f"inline_mermaid_{ordinal:04d}_{_source_hash(normalized)}.png"
+        figure = f"figures/mermaid_inline/{WEB_MERMAID_RASTER_SUBDIR}/{name}"
+        path = f"projects/{hydration['scope']}/output/{figure}"
+        if (
+            command["role"] != "inline"
+            or command["scope"] != hydration["scope"]
+            or command["source_binding"] != hydration["source_binding"]
+            or command["output_before"] is not None
+            or not command["output_label"].endswith("/" + path)
+            or item["png"]["path"] != path
+            or item["raster_uri"] != "../" + figure
+            or item["range"] != list(fence.span())
+            or item["source_sha256"] != hashlib.sha256(fence.group().encode()).hexdigest()
+            or item["raw_dsl_sha256"] != hashlib.sha256(literal.encode()).hexdigest()
+            or item["normalized_dsl_sha256"] != hashlib.sha256(normalized.encode()).hexdigest()
+            or _file(command["raw_source"], reader).content != raw.encode()
+            or _file(command["normalized_source"], reader).content != (normalized + "\n").encode()
+            or len(command["tool_artifacts"]) != 1
+        ):
+            raise ValueError("Web Mermaid command differs from its exact DSL, path or ordinal")
+        tool = _file(command["tool_artifacts"][0], reader).json_object()
+        png = _file(item["png"], reader)
+        if (
+            tool["run_id"] != command["run_id"]
+            or tool["command"] != command["command"]
+            or tool["original_exit_code"] != 0
+            or tool["exit_code"] != 0
+            or tool["timed_out"] is not False
+            or tool["custody_refused"] is not False
+            or not png.content.startswith(b"\x89PNG\r\n\x1a\n")
+            or _file(command["output"], reader).content != png.content
+        ):
+            raise ValueError("Web Mermaid raster lacks its own successful observed production")
+        results.append({"body": binding(png), "producer_stage": stage["stage_key"], "web_occurrence": item})
+    return results
+
+
+def _entropy_check(trace: dict[str, Any], stats: dict[str, Any], values: dict[str, Any]) -> None:
+    """Derive the signed T-maze change independently of both published summaries."""
+    import math
+
+    steps = trace["steps"]
+    if not isinstance(steps, list) or not steps:
+        raise ValueError("selected Active entropy needs the original nonempty ordered trace")
+    sequence = [step["belief_entropy"] for step in steps]
+    if any(type(value) not in (int, float) or not math.isfinite(value) or value < 0 for value in sequence):
+        raise ValueError("selected Active trace has an invalid belief entropy")
+    initial, terminal = float(sequence[0]), float(sequence[-1])
+    drop = initial - terminal
+    expected = {
+        "entropy_initial": initial,
+        "entropy_terminal": terminal,
+        "entropy_drop": drop,
+        "entropy_min": float(min(sequence)),
+        "entropy_max": float(max(sequence)),
+    }
+    if (
+        any(
+            type(stats.get(key)) is not float
+            or type(values.get("si_" + key)) is not float
+            or stats[key] != value
+            or values["si_" + key] != value
+            for key, value in expected.items()
+        )
+        or values.get("si_entropy_drop_formatted") != f"{drop:.4f}"
+    ):
+        raise ValueError("selected Active entropy sign, units or formatting differ from the actual trace")
+
+
+def _prose_check(report: dict[str, Any], title: str, values: dict[str, Any]) -> None:
+    """Recompute the manuscript's counts and signed scores from the observed report."""
+    counts = [file["metrics"]["word_count"] for file in report["files"]]
+    if any(type(value) is not int or value < 0 for value in counts):
+        raise ValueError("selected Prose report contains an invalid section count")
+    expected = {
+        "config_title": title,
+        "total_words": report["total_words"],
+        "total_sentences": report["total_sentences"],
+        "total_paragraphs": report["total_paragraphs"],
+        "avg_grade_level": float(report["avg_flesch_kincaid_grade"]),
+        "avg_reading_ease": float(report["avg_flesch_reading_ease"]),
+        "avg_gunning_fog": float(report["avg_gunning_fog"]),
+        "citation_count": len(report["citation_keys"]),
+        "files_analysed": len(counts),
+        "longest_section_words": max(counts, default=0),
+        "shortest_section_words": min(counts, default=0),
+    }
+    if canonical_digest(values) != canonical_digest(expected) or sum(counts) != values["total_words"]:
+        raise ValueError("selected Prose metrics differ from the original analysis report")
+
+
+def _template_check(values: dict[str, Any]) -> None:
+    """Check count signs and accounting identities from the Source inventory."""
+    counts = {k: v for k, v in values.items() if k.endswith("_count")}
+    if any(type(v) not in (int, str) or not str(v).isascii() or not str(v).isdecimal() for v in counts.values()):
+        raise ValueError("selected Template count must be a nonnegative integer")
+    projects = [int(v) for k, v in counts.items() if k.startswith("project_") and k.endswith("_test_count")]
+    modules = [int(v) for k, v in counts.items() if k.startswith("module_") and k.endswith("_python_file_count")]
+    if (
+        len(projects) != values["project_count"]
+        or len(modules) != values["module_count"]
+        or sum(projects) != values["all_projects_test_count"]
+        or sum(projects) + values["infra_test_count"] != values["total_test_count"]
+        or f"{values['total_test_count']:,}" != values["total_test_count_approx"]
+        or f"{values['infra_test_count']:,}" != values["infra_test_count_approx"]
+    ):
+        raise ValueError("selected Template counts differ from the complete project and module inventory")
+
+
+def _check_variable_domain(
+    scope: str,
+    variable: dict[str, Any],
+    stages: list[dict[str, Any]],
+    latest: dict[str, Origin],
+    reader: SnapshotReader,
+) -> None:
+    """Require the appropriate selected producer/read role for independent signed checks."""
+    project = PurePosixPath("projects") / scope
+    selected = {stage["stage_key"]: stage for stage in stages}
+    positions = {key: position for position, key in enumerate(selected)}
+    values = reader.read(variable["body"]["path"]).json_object()
+
+    def input_json(name: str, consumer: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+        data = reader.read((project / name).as_posix(), max_bytes=MAX_FILE_BYTES)
+        observed = _origin(binding(data), project, latest, reader)
+        records = selected[consumer["producer_stage"]]["registered_returned_reads"]["records"]
+        before = records[: consumer["completed_write"]["prior_read_count"]]
+        writer = observed["producer_stage"]
+        target = consumer["producer_stage"]
+        if positions[writer] > positions[target]:
+            raise ValueError("selected variable input was produced after its consumer: " + name)
+        origin = (
+            f"actual-completed-Source-write:{observed['completed_write']['ordinal']}"
+            if writer == target
+            else "original-incoming-body"
+        )
+        if not any(read["origin"] == origin and _same_body(read, latest[name][1]) for read in before):
+            raise ValueError("selected variable input lacks a matching actual earlier read: " + name)
+        return data.json_object(), observed
+
+    if scope == "templates/template_active_inference":
+        stats, writer = input_json("output/data/analysis_statistics.json", variable)
+        trace, _ = input_json("output/data/si_tmaze_trace.json", writer)
+        _entropy_check(trace, stats["si_tmaze"], values)
+    elif scope == "templates/template_prose_project":
+        import yaml
+
+        config = reader.read((project / "manuscript/config.yaml").as_posix())
+        report, _ = input_json("output/manuscript_report.json", variable)
+        _prose_check(report, yaml.safe_load(config.content)["paper"]["title"], values)
+    elif scope == "templates/template_template":
+        _template_check(values)
+
+
 def executed_manuscript_inputs(
     source: NativeSourceContext,
     reader: SnapshotReader,
@@ -188,6 +509,7 @@ def executed_manuscript_inputs(
     *,
     deadline: float,
     mermaid_commands: list[dict[str, Any]] | None = None,
+    renderers: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Recompute writer output and retained byte provenance under the calling role."""
     remaining(deadline)
@@ -212,17 +534,24 @@ def executed_manuscript_inputs(
     variable = hydration["variables"]
     if occurrences and variable is None:
         raise ValueError("selected generated values lack their original variable payload")
-    original = None if variable is None else _origin(variable, project, latest, reader)
+    original = _origin(variable, project, latest, reader) if occurrences else None
     if original is not None and bridge and original["producer_stage"] != HYDRATION_STAGE:
         raise ValueError("selected variables were not produced by the supervised hydration stage")
-    generated = []
+    if original is not None:
+        _check_variable_domain(scope, original, stages, latest, reader)
+    observed_figures = []
+    # The inventory includes metadata-only changes and auxiliary manuscript
+    # files. Preserve the checked DATA roster separately from actual writes.
     for row in analysis["produced_current_bodies"]:
         remaining(deadline)
-        checked = _origin(row["body"], project, latest, reader)
-        if checked != row:
-            raise ValueError("selected role does not match its latest completed original producer")
-        generated.append(checked)
+        name = PurePosixPath(row["body"]["path"]).relative_to(project).as_posix()
+        if name.startswith("output/figures/") and name in latest:
+            checked = _origin(row["body"], project, latest, reader)
+            if {k: v for k, v in checked.items() if k != "completed_write"} != row:
+                raise ValueError("selected figure differs from its latest actual completed producer")
+            observed_figures.append(checked)
     inline = inline_figure_origins(hydration, mermaid_commands or [], reader)
+    web = web_figure_origins(hydration, mermaid_commands or [], renderers or [], reader)
     if not reader.unchanged():
         raise ValueError("selected manuscript execution inputs changed before closing custody")
     remaining(deadline)
@@ -236,9 +565,11 @@ def executed_manuscript_inputs(
         "source_inputs": inputs,
         "variables": original,
         "occurrences_digest": canonical_digest(occurrences),
-        "generated": generated,
+        "generated": analysis["produced_current_bodies"],
+        "observed_figures": observed_figures,
         "hydration_bridge": bridge,
         "transmission": transmission,
         "inline_figures": inline,
+        "web_figures": web,
     }
     return {**body, "content_digest": canonical_digest(body)}

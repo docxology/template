@@ -231,20 +231,18 @@ def reconstruct_project_authored_hydration(
         for match in template_matches:
             groups = match.groupdict()
             key = groups.get("named") or groups.get("braced")
-            replacement = (
-                "$"
-                if groups.get("escaped") is not None
-                else flat.get(key, match.group())
-                if key is not None
-                else match.group()
-            )
+            # safe_substitute leaves a missing named field unaltered. Resolve
+            # each authored field before substitution, keeping $$ literal.
+            if key is not None and key not in flat:
+                raise ValueError("custom authored hydration is unresolved: " + key)
+            replacement = "$" if groups.get("escaped") is not None else flat[key] if key is not None else match.group()
             size += len(replacement.encode()) - len(match.group().encode())
             template_edits.append((match.start(), match.end(), replacement))
         if size > 64 * 1024 * 1024:
             raise ValueError("custom hydration exceeds its complete expanded byte ceiling")
         resolved = Template(text).safe_substitute(flat)
         replacement_passes.append(template_edits)
-        unresolved = re.findall(r"\$\{([_a-zA-Z][_a-zA-Z0-9]*)\}", resolved)
+        unresolved = []
         algorithm = "Source-template-numbered-chapter-dollar-metrics-v1"
         tokens = [match.groupdict() for match in template_matches]
     else:
@@ -321,6 +319,10 @@ def reconstruct_project_authored_hydration(
                 "precision": match.group(2) if scope == "templates/template_active_inference" else None,
             }
         )
+        if scope == "templates/template_template":
+            field = match.group("named") or match.group("braced")
+            if field is not None:
+                details["metric_sha256"] = hashlib.sha256(flat[field].encode()).hexdigest()
         tokens.append(
             {
                 "ordinal": ordinal,

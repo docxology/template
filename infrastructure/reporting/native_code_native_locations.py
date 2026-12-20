@@ -147,6 +147,12 @@ def _endpoints(
     reader: SnapshotReader,
 ) -> list[dict[str, Any]]:
     ast = _held(ordinal["actual_parser_ast"], reader)
+    if artifact.format == "html":
+        from infrastructure.reporting._native_html_endpoints import html_endpoint_rows
+
+        original_ast = _held(ordinal["actual_original_ast"], reader)
+        rows = html_endpoint_rows(original_ast.content, ordinal["occurrences"], observer, reader)
+        return [{**occurrence, **row} for occurrence, row in zip(ordinal["occurrences"], rows, strict=True)]
     result = []
     for occurrence in ordinal["occurrences"]:
         if artifact.id.endswith(":slides"):
@@ -162,16 +168,7 @@ def _endpoints(
                 ast.content, occurrence["ast"], observer["observation"]["source_survival"]
             )
         else:
-            from infrastructure.reporting.native_html_hydration_ordinals import html_native_endpoints
-
-            original_ast = _held(ordinal["actual_original_ast"], reader)
-            endpoints = html_native_endpoints(
-                original_ast.content,
-                occurrence["original_ast"],
-                observer,
-                reader,
-                ordinal_occurrence=occurrence,
-            )
+            raise ValueError("selected native endpoints require a supported format")
         result.append({**occurrence, **endpoints})
     return result
 

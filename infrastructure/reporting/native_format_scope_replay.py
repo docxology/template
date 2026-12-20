@@ -449,6 +449,7 @@ def replay_native_scope_evidence(
                         raw["hydration_reconstruction"],
                         deadline=operation.deadline,
                         mermaid_commands=renderer[0]["mermaid_commands"]["original"],
+                        renderers=renderer[0]["original"],
                     ),
                 ),
                 classify_selected_native_lineage(
@@ -464,6 +465,7 @@ def replay_native_scope_evidence(
                         current_hydration,
                         deadline=operation.deadline,
                         mermaid_commands=renderer[0]["mermaid_commands"]["current"],
+                        renderers=renderer[0]["current"],
                     ),
                     graph_artifacts={
                         "analysis": comparison_body["current_graph"],

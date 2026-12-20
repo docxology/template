@@ -17,7 +17,12 @@ from infrastructure.reporting.native_hydration_reconstruction import (
     REMAINING as HYDRATION_LIMITS,
     _HYDRATED_CALLERS,
 )
-from infrastructure.reporting.native_execution_lineage import BOUNDARY_EDGE, INLINE_EDGE, executed_manuscript_inputs
+from infrastructure.reporting.native_execution_lineage import (
+    BOUNDARY_EDGE,
+    INLINE_EDGE,
+    executed_manuscript_inputs,
+    require_completed_selection,
+)
 from infrastructure.reporting.native_hydration_lineage import project_tokens
 from infrastructure.reporting.native_projection_lineage import has_projection_assets
 from infrastructure.reporting.native_selected_manuscript_transforms import PROJECT_WRITERS
@@ -336,8 +341,9 @@ def classify_selected_native_lineage(
             != canonical_digest({key: value for key, value in execution.items() if key != "content_digest"})
         ):
             raise ValueError("executed inputs changed their Source, run, occurrence or producer correspondence")
-        if occurrences and (not execution.get("variables") or execution["variables"]["body"] != hydration["variables"]):
+        if occurrences and hydration["variables"] is None:
             raise ValueError("executed occurrences lost their independently reconstructed input values")
+        require_completed_selection(analysis, execution, hydration["variables"] if occurrences else None)
         if execution["hydration_bridge"] and BOUNDARY_EDGE in residuals:
             residuals.remove(BOUNDARY_EDGE)
         if INLINE_EDGE in residuals and execution["inline_figures"]:
@@ -397,7 +403,7 @@ def classify_selected_native_lineage(
         if PurePosixPath(body["path"]).is_relative_to(project / "output/figures"):
             figures.append({"producer_stage": row["producer_stage"], "body": body})
     if execution is not None:
-        for diagram in execution["inline_figures"]:
+        for diagram in (*execution["inline_figures"], *execution.get("web_figures", ())):
             if not any(role["body"] == diagram["body"] for role in figures):
                 figures.append({"producer_stage": diagram["producer_stage"], "body": diagram["body"]})
     if transmission is not None:
@@ -456,6 +462,7 @@ def observe_selected_native_lineage(
     figure_domains: dict[str, Any] | None = None,
     native_locations: dict[str, Any] | None = None,
     mermaid_commands: list[dict[str, Any]] | None = None,
+    renderers: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Collect under the existing live producer or genuine Original reader."""
     from infrastructure.reporting.native_format_joint_source import require_native_operation
@@ -499,7 +506,13 @@ def observe_selected_native_lineage(
         figure_domains=figure_domains,
         native_locations=native_locations,
         execution=executed_manuscript_inputs(
-            source, reader, analysis, hydration, deadline=deadline, mermaid_commands=mermaid_commands
+            source,
+            reader,
+            analysis,
+            hydration,
+            deadline=deadline,
+            mermaid_commands=mermaid_commands,
+            renderers=renderers,
         ),
     )
     if not reader.unchanged():
@@ -521,10 +534,17 @@ def _comparable_lineage(facts: dict[str, Any]) -> dict[str, Any]:
         "inputs": execution["source_inputs"],
         "hydration_bridge": execution["hydration_bridge"],
         "values": facts["selected_occurrences"],
-        "variables": None if variables is None else (variables["producer_stage"], variables["body"]),
+        "variables": None
+        if variables is None
+        else (variables["producer_stage"], variables["body"], variables.get("completed_write")),
+        "observed_figures": [
+            (item["producer_stage"], item["body"], item["completed_write"])
+            for item in execution.get("observed_figures", ())
+        ],
         "generated": [(item["producer_stage"], item["body"]) for item in execution["generated"]],
         "figures": facts["generated_figure_roles"],
         "inline": execution["inline_figures"],
+        "web": execution.get("web_figures", []),
         "transmission": execution["transmission"],
     }
 
@@ -644,6 +664,36 @@ def _assets(observer: dict[str, Any], pdf: dict[str, Any] | None) -> list[tuple[
     return None
 
 
+def _observed_figure(origin: dict[str, Any], scope: str) -> bool:
+    """Require a full checked witness even at the per-asset DATA projection."""
+    event = origin.get("completed_write")
+    retained = origin.get("original_retained")
+    if not isinstance(event, dict) or not isinstance(retained, dict):
+        return False
+    frame = event.get("producer")
+    body = origin["body"]
+    if not isinstance(frame, dict):
+        return False
+    return (
+        type(event.get("ordinal")) is int
+        and event["ordinal"] > 0
+        and type(event.get("prior_read_count")) is int
+        and event["prior_read_count"] >= 0
+        and _digest(event.get("read_semantics"))
+        and _digest(frame.get("source_sha256"))
+        and type(frame.get("line")) is int
+        and frame["line"] > 0
+        and isinstance(frame.get("function"), str)
+        and bool(frame["function"])
+        and isinstance(frame.get("source"), str)
+        and frame["source"].startswith(f"projects/{scope}/")
+        and _binding(retained)["sha256"] == body["sha256"]
+        and retained["bytes"] == body["bytes"]
+        and retained["path"].startswith(f"projects/{scope}/output/.pipeline/analysis-data/")
+        and retained["path"].endswith("/blobs/" + body["sha256"])
+    )
+
+
 def selected_asset_lineage_residuals(
     facts: dict[str, Any],
     artifact_id: str,
@@ -718,10 +768,26 @@ def selected_asset_lineage_residuals(
             pair = execution["transmission"]
             if pair is not None and body in pair["figures"]:
                 qualified.append(body)
-            elif any(item["body"] == body for item in execution["inline_figures"]):
+            elif artifact_id.endswith(":html") and any(
+                item["body"] == body for item in execution.get("web_figures", ())
+            ):
+                writer = observer["semantic_source"]["body"]["web_projection"]["writer"]
+                if writer["occurrences"] != [item["web_occurrence"] for item in execution["web_figures"]]:
+                    raise ValueError("HTML selected a different Web Mermaid occurrence roster")
+                qualified.append(body)
+            elif not artifact_id.endswith(":html") and any(
+                item["body"] == body for item in execution["inline_figures"]
+            ):
                 qualified.append(body)
             elif facts["scope"] != CODE_SCOPE:
-                qualified.extend(origin for origin in execution["generated"] if origin["body"] == body)
+                qualified.extend(
+                    origin
+                    for origin in execution.get("observed_figures", ())
+                    if origin["body"] == body
+                    and _observed_figure(origin, facts["scope"])
+                    and {key: item for key, item in origin.items() if key != "completed_write"}
+                    in execution["generated"]
+                )
         if len(qualified) > 1:
             raise ValueError("direct Code figure domain repeated a selected native occurrence")
         if not qualified:
