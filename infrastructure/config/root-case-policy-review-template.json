@@ -3174,7 +3174,7 @@
     },
     {
       "path": "tests/infra_tests/core/test_ci_contracts.py",
-      "source_sha256": "077008f709b493a37f5fe507b92ac5d3dea5ee3ea9d8a33f7103d6969393ee89",
+      "source_sha256": "1a43af3083e5e688fcf1ecf618bf022551011a6adccdaecf507796b85c3fe22d",
       "families": [
         "tests/infra_tests/core/test_ci_contracts.py::test_acceptance_workflow_never_calls_python_before_the_readiness_action",
         "tests/infra_tests/core/test_ci_contracts.py::test_actual_deep_owner_cannot_be_moved_back_into_smoke_or_omitted",
@@ -3192,7 +3192,7 @@
         "tests/infra_tests/core/test_ci_contracts.py::test_root_regressions_cannot_upload_as_an_original",
         "tests/infra_tests/core/test_ci_contracts.py::test_root_regressions_reject_consistent_partial_selection"
       ],
-      "family_observations_sha256": "ed81299fe6b989a1c96d5314e00bea4a414fbbac58d94f042fcfe550bcda80bd",
+      "family_observations_sha256": "e6c144c9a239287929e3add78a0b16ba35c877629267b53852a1065fe8631fca",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -3231,32 +3231,32 @@
         {
           "line": 1,
           "path": "tests/infra_tests/core/test_ci_contracts.py",
-          "source_sha256": "077008f709b493a37f5fe507b92ac5d3dea5ee3ea9d8a33f7103d6969393ee89"
+          "source_sha256": "1a43af3083e5e688fcf1ecf618bf022551011a6adccdaecf507796b85c3fe22d"
         },
         {
-          "line": 398,
+          "line": 404,
           "path": "tests/infra_tests/core/test_ci_contracts.py",
-          "source_sha256": "077008f709b493a37f5fe507b92ac5d3dea5ee3ea9d8a33f7103d6969393ee89"
+          "source_sha256": "1a43af3083e5e688fcf1ecf618bf022551011a6adccdaecf507796b85c3fe22d"
         },
         {
           "line": 23,
           "path": "tests/infra_tests/core/test_ci_contracts.py",
-          "source_sha256": "077008f709b493a37f5fe507b92ac5d3dea5ee3ea9d8a33f7103d6969393ee89"
+          "source_sha256": "1a43af3083e5e688fcf1ecf618bf022551011a6adccdaecf507796b85c3fe22d"
         },
         {
-          "line": 227,
+          "line": 233,
           "path": "tests/infra_tests/core/test_ci_contracts.py",
-          "source_sha256": "077008f709b493a37f5fe507b92ac5d3dea5ee3ea9d8a33f7103d6969393ee89"
+          "source_sha256": "1a43af3083e5e688fcf1ecf618bf022551011a6adccdaecf507796b85c3fe22d"
         },
         {
-          "line": 296,
+          "line": 302,
           "path": "tests/infra_tests/core/test_ci_contracts.py",
-          "source_sha256": "077008f709b493a37f5fe507b92ac5d3dea5ee3ea9d8a33f7103d6969393ee89"
+          "source_sha256": "1a43af3083e5e688fcf1ecf618bf022551011a6adccdaecf507796b85c3fe22d"
         },
         {
-          "line": 248,
+          "line": 254,
           "path": "tests/infra_tests/core/test_ci_contracts.py",
-          "source_sha256": "077008f709b493a37f5fe507b92ac5d3dea5ee3ea9d8a33f7103d6969393ee89"
+          "source_sha256": "1a43af3083e5e688fcf1ecf618bf022551011a6adccdaecf507796b85c3fe22d"
         }
       ]
     },
@@ -16108,7 +16108,7 @@
     },
     {
       "path": "tests/infra_tests/project/test_scientific_reference_replay.py",
-      "source_sha256": "0c4fe07cdfc31259959751d66a8829eaed2136cf8a0d49bfd3bfa5b01c4e448b",
+      "source_sha256": "5f0606ca839187dce71aa8c253958703581890a927b158a337f2361e5ff69438",
       "families": [
         "tests/infra_tests/project/test_scientific_reference_replay.py::test_deleted_owner_runtime_archive_and_producer_replay_requires_launch_custody",
         "tests/infra_tests/project/test_scientific_reference_replay.py::test_fresh_reader_source_compilation_requires_original_launch_custody",
@@ -16123,7 +16123,7 @@
         "tests/infra_tests/project/test_scientific_reference_replay.py::test_rehashed_original_artifact_tamper_refused",
         "tests/infra_tests/project/test_scientific_reference_replay.py::test_unsupported_original_source_nodes_remain_visible_blockers"
       ],
-      "family_observations_sha256": "5e54804121f033ccc6ffd3030f52d88c5d7d99899c3ceae994eeef04b64c2cee",
+      "family_observations_sha256": "3d4f13f321460dd600be8ba18aa148ba3e4bae231b9a3cefabca7a02c88a36a0",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -16174,7 +16174,42 @@
         {
           "line": 1,
           "path": "tests/infra_tests/project/test_scientific_reference_replay.py",
-          "source_sha256": "0c4fe07cdfc31259959751d66a8829eaed2136cf8a0d49bfd3bfa5b01c4e448b"
+          "source_sha256": "5f0606ca839187dce71aa8c253958703581890a927b158a337f2361e5ff69438"
+        },
+        {
+          "line": 58,
+          "path": "tests/infra_tests/project/test_scientific_reference_replay.py",
+          "source_sha256": "5f0606ca839187dce71aa8c253958703581890a927b158a337f2361e5ff69438"
+        },
+        {
+          "line": 73,
+          "path": "tests/infra_tests/project/test_scientific_reference_replay.py",
+          "source_sha256": "5f0606ca839187dce71aa8c253958703581890a927b158a337f2361e5ff69438"
+        },
+        {
+          "line": 89,
+          "path": "tests/infra_tests/project/test_scientific_reference_replay.py",
+          "source_sha256": "5f0606ca839187dce71aa8c253958703581890a927b158a337f2361e5ff69438"
+        },
+        {
+          "line": 298,
+          "path": "tests/infra_tests/project/test_scientific_reference_replay.py",
+          "source_sha256": "5f0606ca839187dce71aa8c253958703581890a927b158a337f2361e5ff69438"
+        },
+        {
+          "line": 336,
+          "path": "tests/infra_tests/project/test_scientific_reference_replay.py",
+          "source_sha256": "5f0606ca839187dce71aa8c253958703581890a927b158a337f2361e5ff69438"
+        },
+        {
+          "line": 337,
+          "path": "tests/infra_tests/project/test_scientific_reference_replay.py",
+          "source_sha256": "5f0606ca839187dce71aa8c253958703581890a927b158a337f2361e5ff69438"
+        },
+        {
+          "line": 352,
+          "path": "tests/infra_tests/project/test_scientific_reference_replay.py",
+          "source_sha256": "5f0606ca839187dce71aa8c253958703581890a927b158a337f2361e5ff69438"
         }
       ]
     },
@@ -30468,6 +30503,182 @@
           "line": 1,
           "path": "tests/infra_tests/reporting/test_native_loader_maps.py",
           "source_sha256": "53a4cc4b54f9e3e2dc55773d5713b95de37bc32052ee0f7233b4433fa72a1ba2"
+        }
+      ]
+    },
+    {
+      "path": "tests/infra_tests/reporting/test_native_math_ink.py",
+      "source_sha256": "49704619c99c6602b29ab1f9eca2d7fa151da2e62222b0953dc9f8d7233658f9",
+      "families": [
+        "tests/infra_tests/reporting/test_native_math_ink.py::test_equation_ink_rejects_a_changed_sign_in_both_directions",
+        "tests/infra_tests/reporting/test_native_math_ink.py::test_inline_return_requires_an_operator_and_preserves_the_next_baseline",
+        "tests/infra_tests/reporting/test_native_math_ink.py::test_inline_spacing_requires_a_source_space_or_an_operator_at_the_boundary",
+        "tests/infra_tests/reporting/test_native_math_ink.py::test_only_inline_operator_spacing_moves_rigid_runs"
+      ],
+      "family_observations_sha256": "edaf2867d029c5ae990fed57e675d9ea98f22064f6ca82a128b1cf9689933932",
+      "decision": {
+        "lane": "core",
+        "obligations": [
+          "native-format-python"
+        ]
+      },
+      "exceptions": [],
+      "evidence": [
+        {
+          "line": 7,
+          "path": "tests/infra_tests/reporting/test_native_math_ink.py",
+          "source_sha256": "49704619c99c6602b29ab1f9eca2d7fa151da2e62222b0953dc9f8d7233658f9"
+        },
+        {
+          "line": 16,
+          "path": "tests/infra_tests/reporting/test_native_math_ink.py",
+          "source_sha256": "49704619c99c6602b29ab1f9eca2d7fa151da2e62222b0953dc9f8d7233658f9"
+        },
+        {
+          "line": 27,
+          "path": "tests/infra_tests/reporting/test_native_math_ink.py",
+          "source_sha256": "49704619c99c6602b29ab1f9eca2d7fa151da2e62222b0953dc9f8d7233658f9"
+        },
+        {
+          "line": 39,
+          "path": "tests/infra_tests/reporting/test_native_math_ink.py",
+          "source_sha256": "49704619c99c6602b29ab1f9eca2d7fa151da2e62222b0953dc9f8d7233658f9"
+        },
+        {
+          "line": 53,
+          "path": "tests/infra_tests/reporting/test_native_math_ink.py",
+          "source_sha256": "49704619c99c6602b29ab1f9eca2d7fa151da2e62222b0953dc9f8d7233658f9"
+        }
+      ]
+    },
+    {
+      "path": "tests/infra_tests/reporting/test_native_math_interpreter.py",
+      "source_sha256": "1a36b489197ee561aab2b5d065b0b1ee7675e4baed4b370d264339daaccb208b",
+      "families": [
+        "tests/infra_tests/reporting/test_native_math_interpreter.py::test_ambiguous_or_incomplete_equation_markers_are_rejected",
+        "tests/infra_tests/reporting/test_native_math_interpreter.py::test_declared_template_keeps_context_and_equation_markers_on_short_pages",
+        "tests/infra_tests/reporting/test_native_math_interpreter.py::test_out_of_sequence_glyph_painted_in_the_equation_is_rejected",
+        "tests/infra_tests/reporting/test_native_math_interpreter.py::test_template_refuses_an_extra_command_in_an_otherwise_admitted_header"
+      ],
+      "family_observations_sha256": "16efed41221aa662c198a2840162da2cac62290d1c32908100c762b8a7eb76e7",
+      "decision": {
+        "lane": "core",
+        "obligations": [
+          "native-format-python"
+        ]
+      },
+      "exceptions": [
+        {
+          "id": "tests/infra_tests/reporting/test_native_math_interpreter.py::test_declared_template_keeps_context_and_equation_markers_on_short_pages",
+          "lane": "core",
+          "obligations": [
+            "pandoc",
+            "tex-native",
+            "native-format-python"
+          ]
+        },
+        {
+          "id": "tests/infra_tests/reporting/test_native_math_interpreter.py::test_template_refuses_an_extra_command_in_an_otherwise_admitted_header",
+          "lane": "core",
+          "obligations": []
+        }
+      ],
+      "evidence": [
+        {
+          "line": 12,
+          "path": "tests/infra_tests/reporting/test_native_math_interpreter.py",
+          "source_sha256": "1a36b489197ee561aab2b5d065b0b1ee7675e4baed4b370d264339daaccb208b"
+        },
+        {
+          "line": 25,
+          "path": "tests/infra_tests/reporting/test_native_math_interpreter.py",
+          "source_sha256": "1a36b489197ee561aab2b5d065b0b1ee7675e4baed4b370d264339daaccb208b"
+        },
+        {
+          "line": 48,
+          "path": "tests/infra_tests/reporting/test_native_math_interpreter.py",
+          "source_sha256": "1a36b489197ee561aab2b5d065b0b1ee7675e4baed4b370d264339daaccb208b"
+        },
+        {
+          "line": 61,
+          "path": "tests/infra_tests/reporting/test_native_math_interpreter.py",
+          "source_sha256": "1a36b489197ee561aab2b5d065b0b1ee7675e4baed4b370d264339daaccb208b"
+        },
+        {
+          "line": 76,
+          "path": "tests/infra_tests/reporting/test_native_math_interpreter.py",
+          "source_sha256": "1a36b489197ee561aab2b5d065b0b1ee7675e4baed4b370d264339daaccb208b"
+        },
+        {
+          "line": 93,
+          "path": "tests/infra_tests/reporting/test_native_math_interpreter.py",
+          "source_sha256": "1a36b489197ee561aab2b5d065b0b1ee7675e4baed4b370d264339daaccb208b"
+        },
+        {
+          "line": 142,
+          "path": "tests/infra_tests/reporting/test_native_math_interpreter.py",
+          "source_sha256": "1a36b489197ee561aab2b5d065b0b1ee7675e4baed4b370d264339daaccb208b"
+        },
+        {
+          "line": 148,
+          "path": "tests/infra_tests/reporting/test_native_math_interpreter.py",
+          "source_sha256": "1a36b489197ee561aab2b5d065b0b1ee7675e4baed4b370d264339daaccb208b"
+        }
+      ]
+    },
+    {
+      "path": "tests/infra_tests/reporting/test_native_math_trace.py",
+      "source_sha256": "470b49dfe7341349628a5fff2ab08ea23317ad6b20eb6f12c6e94b512591dcee",
+      "families": [
+        "tests/infra_tests/reporting/test_native_math_trace.py::test_native_math_trace_retains_identity_without_changing_the_visual_page",
+        "tests/infra_tests/reporting/test_native_math_trace.py::test_only_authorized_specials_are_neutralized_at_instruction_boundaries"
+      ],
+      "family_observations_sha256": "e7a526b1deca9a75fb525373957124c1dc99227e597f5d6a8da1b94e4c9a7346",
+      "decision": {
+        "lane": "core",
+        "obligations": []
+      },
+      "exceptions": [
+        {
+          "id": "tests/infra_tests/reporting/test_native_math_trace.py::test_native_math_trace_retains_identity_without_changing_the_visual_page",
+          "lane": "core",
+          "obligations": [
+            "tex-native",
+            "pdf-raster",
+            "native-format-python"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "line": 33,
+          "path": "tests/infra_tests/reporting/test_native_math_trace.py",
+          "source_sha256": "470b49dfe7341349628a5fff2ab08ea23317ad6b20eb6f12c6e94b512591dcee"
+        },
+        {
+          "line": 58,
+          "path": "tests/infra_tests/reporting/test_native_math_trace.py",
+          "source_sha256": "470b49dfe7341349628a5fff2ab08ea23317ad6b20eb6f12c6e94b512591dcee"
+        },
+        {
+          "line": 83,
+          "path": "tests/infra_tests/reporting/test_native_math_trace.py",
+          "source_sha256": "470b49dfe7341349628a5fff2ab08ea23317ad6b20eb6f12c6e94b512591dcee"
+        },
+        {
+          "line": 92,
+          "path": "tests/infra_tests/reporting/test_native_math_trace.py",
+          "source_sha256": "470b49dfe7341349628a5fff2ab08ea23317ad6b20eb6f12c6e94b512591dcee"
+        },
+        {
+          "line": 94,
+          "path": "tests/infra_tests/reporting/test_native_math_trace.py",
+          "source_sha256": "470b49dfe7341349628a5fff2ab08ea23317ad6b20eb6f12c6e94b512591dcee"
+        },
+        {
+          "line": 164,
+          "path": "tests/infra_tests/reporting/test_native_math_trace.py",
+          "source_sha256": "470b49dfe7341349628a5fff2ab08ea23317ad6b20eb6f12c6e94b512591dcee"
         }
       ]
     },
