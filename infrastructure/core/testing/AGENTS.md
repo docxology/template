@@ -32,6 +32,7 @@ See `README.md` for the module table. Key entry points:
 | Module | Role |
 | --- | --- |
 | `project_test_runtime.py` | Admission of an already prepared project test interpreter; never a resolver. |
+| `root_regressions.py` | Replay each isolated Root regression twice and verify the full set of JUnit identities against the reviewed policy. |
 | `local_gate.py` | One offline local entry point over the hosted commands, with `--changed`, `--list` and per-stage plans. |
 | `ci_module_durations.py` | Measured hosted module seconds from `infrastructure/config/ci-module-durations.json`, the shard load weights they drive, the byte-size fallback for unmeasured modules. Contract modules run serially in independent jobs, preserving original collection and outcome receipts. |
 

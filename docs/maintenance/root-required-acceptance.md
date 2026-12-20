@@ -33,6 +33,15 @@ missing test both fail. A fresh export may seed multiple mirror tests for the
 same project and Git tree. Every test still exercises its own copy, remote
 and command line.
 
+Compare timings only after both attempts have the same test identities.
+Use `elapsed_seconds` from each process record for its wall time and the
+JUnit case times to locate slow fixtures. Adding worker times measures the
+total work across runners. For elapsed workflow time, use the start and
+finish timestamps instead. A timeout gives a lower bound. Keep the
+[module scheduling estimates](../development/root-case-lane-execution.md)
+separate from the original deadlines. A slow module runs intact so its
+fixtures and teardown still share the same process.
+
 For portable Root evidence, a reader can reuse a successful reconstruction
 only for the same authorized origin, proof and bundle. On each read it checks
 the held files, implementation, policy, Source and deliverables again. A
@@ -117,7 +126,8 @@ cyclic, forward, ambiguous or unused observations are refused. The 64 MiB archiv
 and expanded observation ceilings remain unchanged.
 
 The [dedicated workflow](../../.github/workflows/platform-required-acceptance.yml)
-collects four supported Root host/minor audits, all 25 native formats, and all project, installed/export and remaining
+collects four supported Root host/minor audits, every selected native format
+for all public examples, and all project, installed/export and remaining
 source-owned obligations. Each literal Root cell has a fixed host/minor owner;
 Linux 3.14 owns policy and combined Root branch coverage. A blocked owner remains
 blocked even if another audit reports pass. No duplicate gate chooses a winner.
@@ -133,6 +143,13 @@ actual cases. No executable distribution is copied. The collector independently
 retrieves all four fixed Root artifact IDs through the official API, verifies exact
 repository/run/SHA/workflow/archive digests, and admits each confined member's
 actual bytes. The candidate header binds this original origin manifest.
+
+The [independent Root report](../../infrastructure/reporting/root_matrix_diagnostic.py)
+can run while other jobs are still uploading results. If the artifact count
+increases between pages, the report preserves the earlier API responses
+and starts the entire listing again under the original deadline. At most
+two restarts are allowed. A truncated listing, duplicate ID, failed process
+or changed archive remains a failure.
 
 An external exact-SHA handoff supplies a typed expected context. The portable
 reader refuses without it, authenticates the complete original evidence closure

@@ -34,14 +34,24 @@ Select `full` and the `browser` diagnostic in
 The action selects the installed Chrome executable. The diagnostic runs
 [paint.py](paint.py) for signed text, highlighted code, equations and figure
 links, [responsive.py](responsive.py) for declared image sizes and real raster
-pixels, and [mermaid.py](mermaid.py) for the diagram writers. Each retains
-its own positive checks and deliberately altered examples.
+pixels, [gallery.py](gallery.py) for the format gallery and [mermaid.py](mermaid.py)
+for the diagram writers. [placement.py](placement.py) checks that published
+diagrams stay with the correct consumer. The hosted checks require the
+repository's pinned Node runtime and the installed Linux Chrome application.
 
 [numbered.py](numbered.py) and [print.py](print.py) require the pinned
 Pandoc and pandoc-crossref pair. The changed browser structure contract in
 [CI](../../workflows/ci.yml) already installs both. For a local rerun with
 those tools on the path, use
-`python -B -m pytest --no-cov -q .github/actions/check-browser/{numbered,print}.py`.
+`python -B -m pytest --no-cov -q --timeout=120 --durations=6 .github/actions/check-browser/{numbered,print}.py`.
+One test can read a whole textbook and its individual sections. The TeX job
+also runs [pdf_scripts.py](pdf_scripts.py) with XeLaTeX, Latin Modern and
+Poppler to check the printed positions and destinations of note markers.
+Install the TeX Live plain generic collection for `soul.sty` and ReportLab
+for the slide fixtures. Run [slides.py](slides.py) in the same environment
+to check pagination, cross-references and the original text and image
+sequence. The printed glossary check includes wrapped links and altered
+destinations.
 These focused tests support debugging. The full acceptance reader separately
 verifies the archived render and original process evidence.
 

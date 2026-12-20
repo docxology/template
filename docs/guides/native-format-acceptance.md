@@ -193,8 +193,47 @@ The reader checks the ordered glyphs, their positions and the visible ink.
 The diagnostic changes a minus to a plus in both prose and math. It also
 exercises the pinned Mermaid adapter on a standalone diagram and the PDF,
 web and portable editions of an inline diagram. Each writer must reject an
-altered PNG. The job publishes no acceptance artifacts. A single-example diagnostic still
-requires a current, strictly validated publication.
+altered PNG. The job publishes no acceptance artifacts. A single-example
+diagnostic still requires a current, strictly validated publication.
+
+When Chrome reports a word offset, inspect the
+[reference line](../../infrastructure/reporting/native_format_html_reference_lines.py)
+first. Splitting every word into a separate text node changes kerning and
+rounding. The reader groups adjacent words with the same authored style
+on one physical line. It measures a separate range for each word, verifies
+the physical font and total glyph count for the node, and compares each
+outline against the actual screenshot. An image has a separate
+[occurrence check](../../infrastructure/reporting/native_format_html_image_order.py).
+Repeated files must occupy the right positions and retain their descriptions
+and roles, including decorative uses.
+
+For a diagram, start with the [writer roster](../../infrastructure/reporting/native_mermaid_production_roles.py).
+Match the raw diagram, normalized input, request and returned PNG to one
+successful child process. Inspect the Node and Chrome observations before
+checking [where the image appears](../../infrastructure/reporting/native_mermaid_placement.py).
+The web and print readers must find the image in their own editions. Office
+uses a separate reference directory, so compare its ordered diagram sources
+and decoded pixels. A pitch deck can use the same image on several pages.
+Each page must still agree with the configured figure.
+
+For a missing PDF superscript or note, run the
+[printed footnote check](../../.github/actions/check-browser/pdf_scripts.py).
+It measures glyph baselines, the link from the marker to the note and the
+actual note text. Inspect both generated PDFs and the affected raster crops
+when diagnosing a mismatch. A font subset prefix can change between two
+builds of the same document. The family, size, glyph positions and painted
+pixels must still match.
+
+For a [glossary link](../../infrastructure/reporting/native_pdf_glossary_links.py),
+check the Markdown term, the TeX link text, the numbered heading in the
+auxiliary file and the actual PDF destination. When the term spans two
+lines, both annotations must lead to the same heading.
+
+The [slide check](../../.github/actions/check-browser/slides.py) compares
+the unmarked output with an instrumented copy of the source. Position
+markers can change the spacing between letters. Use that copy to identify
+the source of each object. Measure positions and pixels on the original
+pages and require every candidate page to match them.
 
 The HTML reader compares original obligations to the independently resolved
 Pandoc edition before attributing painted letters. This preserves the source
