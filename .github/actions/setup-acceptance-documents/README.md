@@ -114,8 +114,10 @@ DATA, never an acceptance result.
 The Root policy census transports the complete same-run store. CI and required
 acceptance transport the verified replay closure. That closure includes the pinned
 provider outputs, every declared output of their derivations (preparation
-resolves and reads the plan's freeze output, which has no Refs edge) and the
-producer's fetched sources. It still carries the complete producer registration
+resolves and reads the plan's freeze output, which has no Refs edge), the
+registered Hadrian plan derivation and its realized outputs, and the producer's
+fetched sources. Reusing the Hadrian plan during compiler evaluation avoids
+building it again from the Hackage index on each replay consumer. It still carries the complete producer registration
 database, so every excluded build-only path stays attested by its genuine
 registered NAR hash. Restore recomputes `closure(roots)` from that complete
 database and fails closed unless the transported NARs and their registrations
