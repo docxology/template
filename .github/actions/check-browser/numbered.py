@@ -80,10 +80,15 @@ def _check(sources: Sources, bibs: Sources, original: bytes, raw: bytes, section
     return equations
 
 
-@pytest.mark.parametrize(("slug", "owners"), [("template_code_project", 4), ("template_active_inference", 3)])
-def test_real_hydrated_equations_and_section_ownership(tmp_path: Path, slug: str, owners: int) -> None:
+@pytest.mark.parametrize(
+    ("slug", "owners", "displays"),
+    [("template_code_project", 4, 8), ("template_active_inference", 3, 4), ("template_textbook", 14, 17)],
+)
+def test_real_hydrated_equations_and_section_ownership(tmp_path: Path, slug: str, owners: int, displays: int) -> None:
+    from infrastructure.validation.output.render_formats import render_config_manuscript_dir
+
     scope = "templates/" + slug
-    directory = Path.cwd() / "projects" / scope / "output/manuscript"
+    directory = render_config_manuscript_dir(Path.cwd() / "projects" / scope)
     layout = admit_paper_layout(directory, tuple(combined_source_files(discover_manuscript_files(directory))))
     sources = tuple((str(path), path.read_bytes()) for path in layout.complete)
     bibs = tuple((str(path), path.read_bytes()) for path in resolve_bibliography(directory))
@@ -97,17 +102,21 @@ def test_real_hydrated_equations_and_section_ownership(tmp_path: Path, slug: str
             local = _check(sources, bibs, parsed, raw, index)
             if local:
                 sections.append(local)
+    assert len(complete) == displays
     assert len(sections) == owners
     assert [(e["label"], e["tex"]) for e in complete.values()] == [
         (e["label"], e["tex"]) for section in sections for e in section.values()
     ]
 
 
-def test_equal_adjacent_displays_keep_their_owners_and_global_ordinals(tmp_path: Path) -> None:
+@pytest.mark.parametrize("on_one_line", [False, True])
+def test_equal_adjacent_displays_keep_their_owners_and_global_ordinals(tmp_path: Path, on_one_line: bool) -> None:
     sources = (
         ("a.md", b"Before $-7$ see [@eq:c].\n\n$$\nx=-7\n$$ {#eq:a}\n\n$$\nx=-7\n$$ {#eq:b}\n\nAfter.\n"),
         ("b.md", b"See [@eq:a].\n\n$$\nx=-7\n$$ {#eq:c}\n\nEnd $-7$.\n"),
     )
+    if on_one_line:
+        sources = tuple((name, body.replace(b"$$\nx=-7\n$$", b"$$ x=-7 $$")) for name, body in sources)
     bodies = tuple(body for _, body in sources)
     raw = _filtered(tmp_path, bodies, [*READER, "--metadata=linkReferences=true"])
     original = _parse(tmp_path, original_source_bytes(sources), READER)
