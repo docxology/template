@@ -38,6 +38,7 @@ from infrastructure.reporting.native_office_diagram_runtime import PDFiumRuntime
 from infrastructure.reporting.native_office_diagram_source import prepare_office_diagram_source
 from infrastructure.reporting.native_office_full_worker_context import (
     NativeOfficeReaderSelection,
+    observe_office_replay_fonts,
     verify_office_font_nominations,
 )
 from infrastructure.reporting.native_format_pdf_source_decode_bounds import SourceImageDecodeBudget
@@ -174,7 +175,7 @@ def observe_current_native_artifact_join(
     if specification["scope"] != scope or specification["run_id"] != original.run_id:
         raise ValueError("Current artifact join specification belongs to a different actual Original")
     tools = _observer_nominations(specification, root, observer_tools)
-    verify_office_font_nominations(specification["source_inputs"]["office_fonts"], office_font_files, deadline=deadline)
+    font_pins = observe_office_replay_fonts(operation, scope, spec_file, office_font_files)
     original_provider = operation.pdfium_providers.get(scope)
     selection = operation.office_reader_selection
     if (
@@ -359,6 +360,7 @@ def observe_current_native_artifact_join(
         current_source.verify_correspondence(current_source.reference, root, current_reader, deadline)
         current_stage.verify(current_reader)
         owner.verify(current_reader, run_id=owner.run_id, deadline=deadline)
+        verify_office_font_nominations(font_pins, office_font_files, deadline=deadline)
         operation.verify(original_reader)
         if not current_reader.unchanged() or not original_reader.unchanged():
             raise ValueError("Original/Current Source and native observer closing custody changed")
