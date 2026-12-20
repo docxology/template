@@ -480,6 +480,7 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_pdf_hydration_ordinals.py` | One annotated Source parser under the existing live Original/Current owner. |
 | `native_pdf_index_bounds.py` | Admit exact classic or compressed PDF indexes before native decoding. |
 | `native_pdf_literal_roles.py` | Exact Source Code/Link roles in existing complete PDF native observations. |
+| `native_pdf_math_trace.py` | Verify the XeTeX shipout marker sequence and derive the position-only backend input. |
 | `native_pdf_stream_bounds.py` | Bounded indexed-PDF admission before unbounded native stream parsing. |
 | `native_pdf_stream_decode.py` | Finite supported PDF stream decoders used before native page parsing. |
 | `native_pdf_whole_batches.py` | Group disjoint PDF mutations and retain the original process result for each batch. |
