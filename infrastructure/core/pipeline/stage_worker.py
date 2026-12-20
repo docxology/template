@@ -206,7 +206,11 @@ def main(*, native_stage: bool = False) -> int:
                     else None
                 )
                 if reads is not None:
-                    reads_stack.enter_context(observe_stage_analysis_writes(reads))
+                    writes = reads_stack.enter_context(observe_stage_analysis_writes(reads))
+                    if project.parent == repo / "projects/templates":
+                        from infrastructure.core.analysis_file_observation import observe_analysis_files
+
+                        reads_stack.enter_context(observe_analysis_files(writes))
                 try:
                     exec(compiled, module.__dict__)  # nosec B102 - actual frozen Source stage, not a callback
                     original = 0

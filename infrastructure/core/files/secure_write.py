@@ -9,8 +9,26 @@ import stat
 import time
 from contextlib import suppress, contextmanager
 from collections.abc import Iterator
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from infrastructure.core.analysis_file_observation import _StageFiles
+
+_FILE_OBSERVER: ContextVar[_StageFiles | None] = ContextVar("template_stage_files", default=None)
+
+
+@contextmanager
+def _without_observation() -> Iterator[None]:
+    """Exclude the observer's own validation and evidence storage operations."""
+    token = _FILE_OBSERVER.set(None)
+    try:
+        yield
+    finally:
+        _FILE_OBSERVER.reset(token)
+
 
 _DIRECTORY_FLAGS = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
 _ANCESTOR_FLAGS = getattr(os, "O_PATH", os.O_RDONLY) | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
@@ -245,9 +263,13 @@ def atomic_write_bytes_confined(
     sync: bool = True,
 ) -> None:
     """Atomically persist exact binary bytes with the text writer's confinement."""
-    _atomic_write_bytes_confined(
+    observer = _FILE_OBSERVER.get()
+    pending = observer.prepare_write(target) if observer is not None else None
+    identity = _atomic_write_bytes_confined(
         root, target, content, mode=mode, expected_root_identity=expected_root_identity, sync=sync
     )
+    if observer is not None and pending is not None:
+        observer.written(pending, content, identity)
 
 
 def atomic_write_bytes_confined_observed(
@@ -354,11 +376,15 @@ def read_bytes_confined(
             or not _directory_identity_matches(lexical_root, parts, parent, expected_root_identity)
         ):
             raise ValueError("Evidence path changed during confined read")
-        return b"".join(chunks)
+        content = b"".join(chunks)
     finally:
         if descriptor >= 0:
             os.close(descriptor)
         _close_all(opened)
+    observer = _FILE_OBSERVER.get()
+    if observer is not None:
+        observer.returned(target, content, actual)
+    return content
 
 
 def read_text_confined(
