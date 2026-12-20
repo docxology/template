@@ -136,8 +136,9 @@ def observe_html_source(
     web = admitted_web_semantic_input(scope, artifact, reader, content, run_id=run_id)
     web_record = None
     web_comparison_ast = None
+    web_context = None
     if web is not None:
-        full_comparison, web_record = observe_web_mermaid_comparison(
+        web_context, web_record = observe_web_mermaid_comparison(
             root,
             directory,
             authored_context(root, scope, sources, web, reader),
@@ -147,7 +148,7 @@ def observe_html_source(
             deadline=deadline,
             run_id=run_id,
         )
-        web_comparison_ast = semantic_contract_ast(root, scope, artifact, sources, full_comparison)
+        web_comparison_ast = semantic_contract_ast(root, scope, artifact, sources, web_context.comparison)
         content = web.writer.content
     source = directory / "semantic-source.md"
     atomic_write_bytes_confined(root, source, content, mode=0o600)
@@ -229,6 +230,7 @@ def observe_html_source(
         deadline=deadline,
         run_id=run_id,
         web_comparison_ast=web_comparison_ast,
+        web_context=web_context,
         crossref=(sources, ast) if crossref_filter is not None else None,
         html_registry=html_registry,
     )

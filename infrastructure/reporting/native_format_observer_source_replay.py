@@ -128,8 +128,9 @@ def replay_html_source(
     if set(raw) != fields or raw.get("schema_version") != expected_schema:
         raise ValueError("invalid semantic source observation")
     web_comparison_ast = None
+    web_context = None
     if web is not None:
-        full_comparison = replay_web_mermaid_comparison(
+        web_context = replay_web_mermaid_comparison(
             root,
             directory,
             authored_context(root, scope, sources, web, reader),
@@ -141,7 +142,7 @@ def replay_html_source(
             env=env,
             deadline=deadline,
         )
-        web_comparison_ast = semantic_contract_ast(root, scope, artifact, sources, full_comparison)
+        web_comparison_ast = semantic_contract_ast(root, scope, artifact, sources, web_context.comparison)
         content = web.writer.content
     consumed = _file(raw.get("source"), reader)
     ast = _file(raw.get("ast"), reader)
@@ -162,6 +163,7 @@ def replay_html_source(
     contract = bind_section_links(contract, artifact, scope, sources, ast.content, reader, deadline=deadline)
     from infrastructure.reporting.native_format_semantic_equations import owns_numbered_displays
     from infrastructure.reporting.native_format_semantic_original import replay_original_source
+    from infrastructure.reporting.native_format_semantic_statements import statement_texts
 
     owned = semantic_owned_sources(root, scope, artifact, sources)
     contract = replay_original_source(
@@ -176,6 +178,7 @@ def replay_html_source(
         env=env,
         deadline=deadline,
         web_comparison_ast=web_comparison_ast,
+        web_context=web_context,
         crossref=(sources, ast.content) if raw["crossref_filter"] is not None else None,
         html_registry=html_registry,
     )
@@ -263,15 +266,14 @@ def replay_html_source(
             )
         else:
             result = current.tool("pandoc", args, "current-html-projected-ast")
-        # The semantic contract alone does not identify Span attributes. Require
-        # the current post-citeproc body to retain every exact equation witness.
-        if (
-            has_filter
-            and web is None
-            and owns_numbered_displays(artifact.id, owned)
-            and json.loads(ast.content)["blocks"] != json.loads(result["stdout"])["blocks"]
-        ):
-            raise ValueError("independent numbered equation projection differs")
+        # A section contract alone cannot identify changes to a statement in
+        # another owner or to the Span attributes of numbered displays.
+        equations = has_filter and web is None and owns_numbered_displays(artifact.id, owned)
+        if equations or statement_texts(sources):
+            if json.loads(ast.content)["blocks"] != json.loads(result["stdout"])["blocks"]:
+                if equations:
+                    raise ValueError("independent numbered equation projection differs")
+                raise ValueError("independent statement projection differs")
         independent = semantic_content_contract_from_ast(
             artifact.id,
             (*sources, *bibliographies),

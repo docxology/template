@@ -19,6 +19,7 @@ from infrastructure.reporting.native_format_content_contracts import (
     NativeContentContract,
     text_tokens,
 )
+from infrastructure.reporting.native_format_semantic_print import BOOKEND_OPENERS, bookend_indices, raw_block
 
 SCHEMA = "template-native-pdf-semantic-source-plan-v1"
 MAX_BYTES = 4 * 1024 * 1024
@@ -623,21 +624,10 @@ def compile_pdf_semantic_plan(
         if len(text) + len(notes) > MAX_TEXT_BLOCKS:
             raise ValueError("PDF semantic text block budget exceeded")
 
-    in_scriptsize_bookend = False
+    bookends = bookend_indices(document["blocks"])
     for index, node in enumerate(document["blocks"]):
-        if isinstance(node, dict) and node.get("t") == "RawBlock":
-            raw_val = node.get("c")
-            if (
-                isinstance(raw_val, list)
-                and len(raw_val) == 2
-                and raw_val[0] == "latex"
-                and isinstance(raw_val[1], str)
-            ):
-                if r"\scriptsize" in raw_val[1]:
-                    in_scriptsize_bookend = True
-                if r"\end{samepage}" in raw_val[1]:
-                    in_scriptsize_bookend = False
-        block(node, f"blocks/{index}", context="bookend" if in_scriptsize_bookend else "body")
+        opens = index + 1 in bookends and raw_block(node, "latex") in BOOKEND_OPENERS
+        block(node, f"blocks/{index}", context="bookend" if opens or index in bookends else "body")
     if sum(len(item.tokens) for item in (*text, *notes)) > MAX_TOKENS:
         raise ValueError("PDF semantic literal token budget exceeded")
     if crossrefs:

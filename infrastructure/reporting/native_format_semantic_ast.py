@@ -10,15 +10,14 @@ from typing import Any
 from infrastructure.reporting.native_format_semantic_print import (
     BIBLIOGRAPHY,
     SETSPACE,
-    bookend_indices,
-    invisible_nodes,
     print_heading,
+    print_layout,
     raw_block,
 )
 from infrastructure.reporting.native_format_semantic_statements import (
     parse_statement,
     source_statements,
-    statement_survives,
+    statement_ordinal,
 )
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot
 
@@ -69,6 +68,8 @@ def compile_semantic_ast(
     result["link_labels"] = []
     result["metadata_placements"] = []
     note_queue: list[tuple[str, list[Any]]] = []
+    statements = source_statements(sources)
+    numbered: set[int] = set()
 
     def ident(path: str) -> str:
         return f"ast:{path}"
@@ -87,6 +88,13 @@ def compile_semantic_ast(
                         ).hexdigest(),
                     }
                 )
+                if value["t"] == "Div" and "theorem-box" in value["c"][0][1]:
+                    ordinal = statement_ordinal(value["c"], statements)
+                    if ordinal is None or ordinal in numbered:
+                        result["blockers"].append(f"{ident(path)}: theorem role, number, text or math changed")
+                    else:
+                        result["occurrences"][-1]["statement_ordinal"] = ordinal
+                        numbered.add(ordinal)
                 if len(result["occurrences"]) > 100000:
                     raise ValueError("semantic source node budget exceeded")
             for key, child in value.items():
@@ -97,8 +105,7 @@ def compile_semantic_ast(
                 census(child, f"{path}/{index}", depth + 1)
 
     census(document["blocks"], "blocks")
-    hidden = invisible_nodes(document["blocks"])
-    statements = source_statements(sources)
+    hidden, bookends = print_layout(document["blocks"])
     metadata = dict(document.get("meta", {}))
     # Pandoc serializes command-line bibliography filenames into metadata. The
     # producer AST and its exact argv retain those bytes, while portable source
@@ -297,8 +304,6 @@ def compile_semantic_ast(
         elif tag == "CodeBlock":
             destination.append(ContentBlock(f"{ident(path)}:code", "code", 0, text_tokens(content[1])))
         elif tag == "Div":
-            if "theorem-box" in content[0][1] and not statement_survives(content, statements):
-                blocker(path, "theorem role, position, text or math differs from original statement")
             descendants(content[1], f"{path}/c/1", destination)
         elif tag == "Table":
             table(content, path, destination)
@@ -326,28 +331,21 @@ def compile_semantic_ast(
             destination.append(ContentBlock(ident(path) + ":heading", f"heading:{level}", 0, text_tokens(text)))
         elif tag == "RawBlock" and (statement := parse_statement(raw_block(node, "tex"))):
             destination.append(ContentBlock(ident(path) + ":kind", "body", 0, (statement.kind.title(),)))
+            mathematics = statement.math
             for n, interval in enumerate(statement.intervals):
                 if tokens := text_tokens(interval):
                     destination.append(ContentBlock(f"{ident(path)}:text:{n}", "body", 0, tokens))
-                if n < len(statement.math):
-                    result["maths"].append((f"{ident(path)}/statement/{n}", statement.math[n][1]))
+                if n < len(mathematics):
+                    result["maths"].append((f"{ident(path)}/statement/{n}", mathematics[n][1]))
         else:
             blocker(path, f"unsupported block {tag}")
             descendants(content, f"{path}/c", destination)
 
-    bookends = bookend_indices(document["blocks"])
     for index, item in enumerate(document["blocks"]):
+        first = len(result["blocks"])
         block(item, f"blocks/{index}", result["blocks"])
-    if bookends:
-        result["blocks"] = [
-            replace(item, kind="bookend")
-            if any(
-                item.id.startswith(f"ast:blocks/{index}/") or item.id.startswith(f"ast:blocks/{index}:")
-                for index in bookends
-            )
-            else item
-            for item in result["blocks"]
-        ]
+        if index in bookends:
+            result["blocks"][first:] = [replace(row, kind="bookend") for row in result["blocks"][first:]]
     # Writer options supplied by the authenticated parse command are not page
     # content. Other metadata retains a typed source obligation until its title,
     # byline, date or domain-specific placement has an independent witness.
