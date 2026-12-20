@@ -41,10 +41,9 @@ def _solid_background(layers: Any) -> tuple[int, int, int, int] | None:
 
 def _premultiplied(image: Any) -> bytes:
     """Compare every observable alpha pixel despite canvas unpremultiply rounding."""
-    output = bytearray()
-    for red, green, blue, alpha in image.getdata():
-        output.extend((round(red * alpha / 255), round(green * alpha / 255), round(blue * alpha / 255), alpha))
-    return bytes(output)
+    # Pillow's RGBa mode is exactly rounded premultiplied RGBA. Keep all
+    # channels, including the alpha channel itself, in the comparison.
+    return bytes(image.convert("RGBa").tobytes())
 
 
 def inspect_browser_figures(
@@ -53,6 +52,8 @@ def inspect_browser_figures(
     contract: NativeContentContract,
     artifact: ArtifactSnapshot | None,
     reader: SnapshotReader,
+    *,
+    fidelity: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Compare all source figures' complete decoded pixels and viewport pixels."""
     from PIL import Image, ImageChops, ImageOps, ImageStat
@@ -64,6 +65,11 @@ def inspect_browser_figures(
         return {"figures": [], "findings": [], "blockers": []}
     if artifact is None:
         raise ValueError("source figure observations require original artifact identity")
+    calibrated = {
+        row["image_index"]: row
+        for row in (fidelity or {}).get("resampling", {}).get("figures", [])
+        if (row.get("kernel") or {}).get("method") == "source-browser-responsive-v1"
+    }
     with Image.open(BytesIO(pixels)) as page:
         page.load()
         used_images: set[int] = set()
@@ -126,8 +132,10 @@ def inspect_browser_figures(
             decoded_equal = actual.size == expected.size and actual_hash == expected_hash
             alpha_error = None
             if not opaque and actual.size == expected.size:
-                expected_pre, actual_pre = _premultiplied(expected), _premultiplied(actual)
-                alpha_error = max(abs(a - b) for a, b in zip(expected_pre, actual_pre, strict=True))
+                expected_pre = Image.frombytes("RGBA", expected.size, _premultiplied(expected))
+                actual_pre = Image.frombytes("RGBA", actual.size, _premultiplied(actual))
+                extrema = ImageChops.difference(expected_pre, actual_pre).getextrema()
+                alpha_error = max(high for _, high in cast(tuple[tuple[int, int], ...], extrema))
                 decoded_equal = (
                     alpha_error <= 1 and expected.getchannel("A").tobytes() == actual.getchannel("A").tobytes()
                 )
@@ -148,7 +156,7 @@ def inspect_browser_figures(
                 continue
             if abs(width / height - expected.width / expected.height) > 0.02:
                 findings.append({"code": "html.figure.distortion", "source_id": identity})
-            roi = page.convert("RGB").crop((math.floor(x), math.floor(y), math.ceil(x + width), math.ceil(y + height)))
+            roi = page.crop((math.floor(x), math.floor(y), math.ceil(x + width), math.ceil(y + height))).convert("RGB")
             presentation = image.get("presentation", {})
             if any(
                 presentation.get(key) != value
@@ -176,7 +184,17 @@ def inspect_browser_figures(
                 findings.append({"code": "html.figure.visual", "source_id": identity})
             from infrastructure.reporting.native_format_html_local_paint import inspect_unit_image_paint
 
-            local = inspect_unit_image_paint(page, expected, box, background, identity)
+            witness = calibrated.get(image_index)
+            if witness is not None and (width, height) != expected.size:
+                if (
+                    witness["source"] != {"path": source.relative, "sha256": source.sha256}
+                    or witness["box"] != box
+                    or witness["natural"] != list(expected.size)
+                ):
+                    raise ValueError("Responsive paint and decoded Source image differ")
+                local = witness["kernel"]
+            else:
+                local = inspect_unit_image_paint(page, expected, box, background, identity)
             findings.extend(local["findings"])
             blockers.extend(local["blockers"])
             observations.append(

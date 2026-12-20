@@ -16,6 +16,14 @@ execution, which remains offline core mode and performs no publication. The
 lower-level `--project templates/template_code_project` selection is diagnostic;
 `--timeout` retains the admission, execution and observer budget.
 
+For a hosted reproduction, choose the target branch and `full` profile in
+[Platform required acceptance](../../.github/workflows/platform-required-acceptance.yml).
+Set `diagnostic` to the public exemplar basename, for example
+`template_template`. The planner validates the name against the Source roster.
+The selected project still runs the installed producer with all its formats
+and variants. A single project cannot supply the complete union. For the
+other selections, see [Root diagnostics](../maintenance/root-required-acceptance.md#reproduce-a-failure).
+
 The producer executes the complete current core plan with cleanup and shared
 infrastructure tests explicitly omitted. Cleanup omission preserves frozen
 publication inputs; the root infrastructure acceptance gate owns shared tests.
@@ -173,6 +181,21 @@ This guide describes the contract, not the qualification of a particular run.
 Release acceptance remains pending until the exact Source has genuine complete
 workflow evidence and independently admitted reader custody. No existing receipt
 is rewritten or promoted by this guidance.
+
+## Extending a native check
+
+1. Derive each expected artifact, occurrence and negative control from admitted
+   source inputs in the oracle specification. Keep ordering and multiplicity.
+2. Capture the original command result, source identity and output bytes. Keep
+   the format-specific observations separate from the decision about coverage.
+3. Rebuild the expected observations in the installed reader. For a browser
+   figure, the independent page must use the original image bytes. Candidate
+   pixels can never serve as the reference. Bind the actual image and geometry
+   to the same occurrence before comparing local pixels.
+4. Exercise an intact original, a changed value or pixel, an omitted occurrence
+   and a substituted input. Verify that the complete reader rejects each change
+   even when a producer reports success. Repeat on both native viewports for
+   HTML, then run the unfiltered profile on the reviewed revision.
 
 ## Next steps
 

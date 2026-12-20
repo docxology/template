@@ -10,7 +10,6 @@ import hashlib
 import math
 import unicodedata
 from io import BytesIO
-from collections.abc import Iterable
 from typing import Any, cast
 
 LOCAL_PAINT_SCRIPT = r"""
@@ -188,12 +187,11 @@ def inspect_unit_image_paint(
         if background is not None
         else expected_rgba
     ).convert("RGB")
-    actual = page.convert("RGB").crop(roi)
+    actual = page.crop(roi).convert("RGB")
     difference = ImageChops.difference(expected, actual)
     maximum = max(high for low, high in cast(tuple[tuple[int, int], ...], difference.getextrema()))
-    changed = sum(
-        any(channel > 2 for channel in pixel) for pixel in cast(Iterable[tuple[int, int, int]], difference.getdata())
-    )
+    red, green, blue = difference.split()
+    changed = sum(ImageChops.lighter(red, ImageChops.lighter(green, blue)).histogram()[3:])
     if changed:
         findings.append({"code": "html.figure.localized-paint", "source_id": identity})
     return {

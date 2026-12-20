@@ -14,7 +14,7 @@ import json
 import math
 import re
 from io import BytesIO
-from typing import Any, cast
+from typing import Any
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.reporting.native_format_html_glyph_contours import (
@@ -193,7 +193,7 @@ def inspect_source_shaped_ink(
     deadline: float,
 ) -> dict[str, Any]:
     """Compare complete independently shaped outline regions, never bbox contrast."""
-    from PIL import Image
+    from PIL import Image, ImageChops
 
     remaining_seconds(deadline)
     if scene["digest"] != canonical_digest({key: value for key, value in scene.items() if key != "digest"}):
@@ -216,6 +216,20 @@ def inspect_source_shaped_ink(
     findings = list(scene["findings"])
     blockers = list(scene["blockers"])
     observations = []
+    # Keep the full digest on every run while hashing each physical face once
+    # per inspection. Never share this index with another artifact or replay.
+    faces = {}
+    for face in scene["complete_outlines"]:
+        outlines = {row["glyph_id"]: row for row in face["glyphs"]}
+        if face["postscript_name"] in faces or len(outlines) != len(face["glyphs"]):
+            raise ValueError("Source contextual outline identity is ambiguous")
+        faces[face["postscript_name"]] = outlines, canonical_digest(face["glyphs"])
+
+    def difference_count(first: Image.Image, second: Image.Image, tolerance: int) -> int:
+        red, green, blue = ImageChops.difference(first, second).split()
+        maximum = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+        return sum(maximum.histogram()[tolerance + 1 :])
+
     with (
         Image.open(BytesIO(reference_png)) as reference,
         Image.open(BytesIO(candidate_png)) as candidate,
@@ -244,12 +258,7 @@ def inspect_source_shaped_ink(
                     }
                 )
             shaped = source["shaped_run"]
-            source_outlines = next(
-                row["glyphs"]
-                for row in scene["complete_outlines"]
-                if row["postscript_name"] == source["postscript_name"]
-            )
-            outlines = {row["glyph_id"]: row for row in source_outlines}
+            outlines, outlines_digest = faces[source["postscript_name"]]
             pen_x = pen_y = 0
             regions = []
             scale = source["font_px"] / shaped["units_per_em"]
@@ -285,14 +294,13 @@ def inspect_source_shaped_ink(
                         }
                     )
                     continue
-                for y in range(top, bottom):
-                    remaining_seconds(deadline)
-                    for x in range(left, right):
-                        expected = cast(tuple[int, int, int], expected_pixels.getpixel((x, y)))
-                        observed = cast(tuple[int, int, int], actual_pixels.getpixel((x, y)))
-                        compared += 1
-                        ink += expected != background_rgb
-                        changed += max(abs(a - b) for a, b in zip(expected, observed, strict=True)) > 2
+                remaining_seconds(deadline)
+                box = left, top, right, bottom
+                expected = expected_pixels.crop(box)
+                observed = actual_pixels.crop(box)
+                compared += expected.width * expected.height
+                ink += difference_count(expected, Image.new("RGB", expected.size, background_rgb), 0)
+                changed += difference_count(expected, observed, 2)
             if not regions or not ink:
                 findings.append(
                     {
@@ -311,7 +319,7 @@ def inspect_source_shaped_ink(
                 {
                     "source_id": source["source_id"],
                     "font_sha256": source["font_sha256"],
-                    "complete_shaped_outlines_digest": canonical_digest(source_outlines),
+                    "complete_shaped_outlines_digest": outlines_digest,
                     "pixels_compared": compared,
                     "source_reference_ink_pixels": ink,
                     "pixels_over_error_2": changed,

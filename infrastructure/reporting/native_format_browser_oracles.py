@@ -544,10 +544,6 @@ def audit_browser_html(
             inspect_browser_figures,
         )
 
-        figures = inspect_browser_figures(dom, pixel_snapshot.content, contract, artifact, source_reader)
-        result["figures"] = figures
-        result["findings"].extend(figures["findings"])
-        result["blockers"].extend(figures["blockers"])
         result["pixels"] = pixel_observation
         result["findings"].extend(pixel_observation["findings"])
         result["blockers"].extend(pixel_observation["blockers"])
@@ -574,6 +570,12 @@ def audit_browser_html(
             result["fidelity"] = fidelity
             result["findings"].extend(fidelity["findings"])
             result["blockers"].extend(fidelity["blockers"])
+        figures = inspect_browser_figures(
+            dom, pixel_snapshot.content, contract, artifact, source_reader, fidelity=result.get("fidelity")
+        )
+        result["figures"] = figures
+        result["findings"].extend(figures["findings"])
+        result["blockers"].extend(figures["blockers"])
         result["status"] = "fail" if result["findings"] else "blocked" if result["blockers"] else result["status"]
         result["screenshot"] = {
             "path": pixel_snapshot.relative,

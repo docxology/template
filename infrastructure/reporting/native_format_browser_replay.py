@@ -262,13 +262,6 @@ def replay_browser_observation(
         localized = inspect_browser_pixels(result["dom"], pixels.content, observation["source_text_indices"])
         from infrastructure.reporting.native_format_browser_figures import inspect_browser_figures
 
-        figures = inspect_browser_figures(
-            result["dom"], pixels.content, contract, snapshot if control is None else None, reader
-        )
-        if viewport.get("figures") != figures:
-            raise ValueError("independent source/native/rendered figure pixels differ")
-        observation["findings"].extend(figures["findings"])
-        observation["blockers"].extend(figures["blockers"])
         observation["findings"].extend(localized["findings"])
         observation["blockers"].extend(localized["blockers"])
         fidelity = None
@@ -299,6 +292,13 @@ def replay_browser_observation(
             observation["blockers"].extend(fidelity["blockers"])
         elif "fidelity" in viewport:
             raise ValueError("browser fidelity observation has no admitted original source context")
+        figures = inspect_browser_figures(
+            result["dom"], pixels.content, contract, snapshot if control is None else None, reader, fidelity=fidelity
+        )
+        if viewport.get("figures") != figures:
+            raise ValueError("independent source/native/rendered figure pixels differ")
+        observation["findings"].extend(figures["findings"])
+        observation["blockers"].extend(figures["blockers"])
         observation["status"] = (
             "fail" if observation["findings"] else "blocked" if observation["blockers"] else observation["status"]
         )

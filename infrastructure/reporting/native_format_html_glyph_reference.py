@@ -54,8 +54,13 @@ addEventListener('load',async()=>{
     box:[q.x,q.y,q.width,q.height],baseline:[q.x,baseline.y]});nodes.push(n);
  }
  globalThis.__native_glyph_text_nodes=nodes;
+ const responsive_images=[...document.querySelectorAll('img[data-native-figure]')].map(e=>{
+  const b=e.getBoundingClientRect();
+  return {index:Number(e.dataset.nativeFigure),natural:[e.naturalWidth,e.naturalHeight],
+   box:[b.x,b.y,b.width,b.height],complete:e.complete};
+ });
  const data={ready:document.readyState,width:innerWidth,height:document.documentElement.scrollHeight,
-  text:rows,source_font_buffers:consumed};
+  text:rows,source_font_buffers:consumed,responsive_images};
  const out=document.createElement('pre');out.id='native-browser-observation';out.hidden=true;
  out.textContent=JSON.stringify(data);document.body.append(out);
 });

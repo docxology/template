@@ -65,6 +65,7 @@ def compile_source_character_runs(
     runs: list[dict[str, Any]] = []
     blockers: list[str] = []
     notes: list[tuple[Any, str]] = []
+    styles: dict[tuple[str, ...], dict[str, Any]] = {}
     count = 0
 
     def add(text: str, path: str, flow: str, ancestry: list[str] | None = None) -> None:
@@ -72,7 +73,13 @@ def compile_source_character_runs(
         count += len(text)
         if count > 400000:
             raise ValueError("complete source character occurrences exceed the existing finite bound")
-        style = expected_source_text_style(source_styles, ancestry or []) if source_styles is not None else None
+        style = None
+        if source_styles is not None:
+            key = tuple(ancestry or ())
+            if key not in styles:
+                styles[key] = expected_source_text_style(source_styles, list(key))
+            # Calibration later annotates each occurrence independently.
+            style = dict(styles[key])
         if style is not None:
             blockers.extend(style["blockers"])
         runs.append(
@@ -280,31 +287,30 @@ def map_source_character_runs(source: dict[str, Any], dom: dict[str, Any]) -> di
         flow = row.get("glyph_flow") or note_ids.get(row.get("footnote_id"), "body")
         stream = streams.setdefault(flow, [])
         for offset, item in enumerate(characters):
+            if len(item["character"]) != 1:
+                raise ValueError("native character positions must identify exactly one codepoint each")
             if not item["character"].isspace():
                 stream.append({"text_index": index, "character_index": offset, **item})
+    # Index each stream once. Codepoint offsets and native boxes remain aligned,
+    # including supplementary characters and combining marks.
+    text = {flow: "".join(item["character"] for item in stream) for flow, stream in streams.items()}
     positions: dict[str, int] = {}
-    consumed: dict[str, set[int]] = {}
+    consumed: dict[str, int] = {}
     mapped = []
     findings = []
     blockers = list(source["blockers"])
     for run in source["runs"]:
-        expected = [char for char in run["text"] if not char.isspace()]
         nonspace_positions = [index for index, char in enumerate(run["text"]) if not char.isspace()]
+        expected = "".join(run["text"][index] for index in nonspace_positions)
         stream = streams.get(run["flow"], [])
         cursor = positions.get(run["flow"], 0)
-        position = next(
-            (
-                i
-                for i in range(cursor, len(stream) - len(expected) + 1)
-                if [item["character"] for item in stream[i : i + len(expected)]] == expected
-            ),
-            None,
-        )
-        if position is None:
+        position = text.get(run["flow"], "").find(expected, cursor)
+        if position < 0:
             findings.append({"code": "html.glyph.source-character", "source_id": run["source_id"]})
             continue
         positions[run["flow"]] = position + len(expected)
-        consumed.setdefault(run["flow"], set()).update(range(position, position + len(expected)))
+        # Searches advance monotonically, so successful intervals are disjoint.
+        consumed[run["flow"]] = consumed.get(run["flow"], 0) + len(expected)
         for offset, observed in enumerate(stream[position : position + len(expected)]):
             character = observed["character"]
             identity = run["source_id"] + ":character:" + str(offset)
@@ -331,7 +337,7 @@ def map_source_character_runs(source: dict[str, Any], dom: dict[str, Any]) -> di
                 }
             )
     for flow, stream in streams.items():
-        extra = len(stream) - len(consumed.get(flow, set()))
+        extra = len(stream) - consumed.get(flow, 0)
         if extra:
             blockers.append(
                 f"{flow}: {extra} native codepoints lack original source glyph attribution; "

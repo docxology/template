@@ -41,8 +41,9 @@ def compile_column_allocation(
     """Preserve original AST fractions; permit no writer-selected replacement.
 
     Caller authenticates both ASTs through original-source parsing and survival
-    replay. Only all-explicit, integral percentages summing exactly to 100 are
-    modeled; unspecified, rounded, spanning and other layouts remain blocked.
+    replay. Equal automatic columns share the fixed width. For explicit
+    columns Pandoc emits integer percentages truncated toward zero. Native
+    layout distributes the remaining width proportionally among those columns.
     """
     remaining_seconds(deadline)
     identity = original["source_id"]
@@ -52,16 +53,20 @@ def compile_column_allocation(
     fractions = [row["width"] for row in specifications]
     if projected["column_specs"] != specifications:
         findings.append({"code": "html.table.original-column-specs", "source_id": identity})
-    if (
+    implicit = 1 <= len(fractions) <= 128 and all(value is None for value in fractions)
+    if implicit:
+        fractions = [1 / len(fractions)] * len(fractions)
+    elif (
         not fractions
         or len(fractions) > 128
         or any(type(v) not in {int, float} or not math.isfinite(v) or not 0 < v <= 1 for v in fractions)
     ):
         blockers.append(f"{identity}: mixed/default/unknown original column fractions need a separate allocation model")
-    elif abs(sum(fractions) - 1) > 1e-12 or any(abs(v * 100 - round(v * 100)) > 1e-10 for v in fractions):
-        blockers.append(
-            f"{identity}: nonintegral percentage/remaining-space allocation requires exact writer and native model"
-        )
+    elif abs(sum(fractions) - 1) > 1e-12 or any(math.floor(v * 100) == 0 for v in fractions):
+        blockers.append(f"{identity}: incomplete or zero-width original allocation")
+    else:
+        written = [math.floor(v * 100) for v in fractions]
+        fractions = [v / sum(written) for v in written]
     if any(cell["col_span"] != 1 or cell["row_span"] != 1 for row in original["rows"] for cell in row["cells"]):
         blockers.append(f"{identity}: original column/row spans require a separate fixed allocation model")
     result = {
@@ -70,6 +75,7 @@ def compile_column_allocation(
         "original_column_specs": specifications,
         "projected_column_specs": projected["column_specs"],
         "fractions": fractions,
+        "implicit": implicit,
         "findings": findings,
         "blockers": blockers,
     }
@@ -81,7 +87,12 @@ def compile_column_allocation(
 def _edges_supported(style: dict[str, Any], display: str) -> bool:
     return (
         style.get("borders") == [0, 0, 0, 0]
-        and style.get("padding") == [0, 0, 0, 0]
+        and (
+            style.get("padding") == [0, 0, 0, 0]
+            or display == "table-cell"
+            and style.get("box_sizing") == "border-box"
+            and style.get("padding") in ([8, 8, 8, 8], [5, 5, 4, 4])
+        )
         and style.get("transform") == "none"
         and style.get("writing_mode") == "horizontal-tb"
         and style.get("direction") == "ltr"
@@ -95,7 +106,7 @@ def inspect_column_allocation(source: dict[str, Any], actual: dict[str, Any], *,
     """Predict each column/cell boundary from original fractions and table extent.
 
     A matching style declaration or bbox contrast is never this proof. Native
-    auto/intrinsic sizing, borders, padding, spanning or transforms remain
+    auto/intrinsic sizing, borders, unmodeled padding, spans or transforms remain
     unsupported even when aggregate ratios happen to match.
     """
     remaining_seconds(deadline)
@@ -124,21 +135,26 @@ def inspect_column_allocation(source: dict[str, Any], actual: dict[str, Any], *,
     expected = []
     if not blockers:
         x, _, width, _ = _box(actual["box"])
-        if width <= 0 or len(columns) != len(source["fractions"]):
+        if width <= 0 or len(columns) != (0 if source["implicit"] else len(source["fractions"])):
             findings.append({"code": "html.table.column-allocation-count", "source_id": identity})
         else:
             cursor = x
-            for index, (fraction, column) in enumerate(zip(source["fractions"], columns, strict=True)):
+            for index, fraction in enumerate(source["fractions"]):
                 allocated = width * fraction
-                left, _, measured, _ = _box(column["box"])
                 # Browser layout quantization is the sole finite tolerance, not
                 # an image error mean or adjustable percentage acceptance band.
-                if abs(left - cursor) > 1 / 64 or abs(measured - allocated) > 1 / 64:
-                    findings.append({"code": "html.table.column-allocation", "source_id": identity, "column": index})
+                if not source["implicit"]:
+                    left, _, measured, _ = _box(columns[index]["box"])
+                    if abs(left - cursor) > 1 / 64 or abs(measured - allocated) > 1 / 64:
+                        findings.append(
+                            {"code": "html.table.column-allocation", "source_id": identity, "column": index}
+                        )
                 expected.append(
                     {"column": index, "left_px": cursor, "width_px": allocated, "source_fraction": fraction}
                 )
                 cursor += allocated
+            if not actual["rows"]:
+                findings.append({"code": "html.table.missing-rows", "source_id": identity})
             for row_index, row in enumerate(actual["rows"]):
                 remaining_seconds(deadline)
                 if len(row["cells"]) != len(expected):

@@ -23,8 +23,9 @@ def inspect_admitted_resampling(
     reader: SnapshotReader,
     *,
     deadline: float,
+    responsive: dict[int, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Only explicit original width/height/pixelated/solid-background is modeled.
+    """Check independent responsive paint or the explicit integer kernel.
 
     All other occurrences remain in the ledger with their exact source ID and
     blocker. Source background and geometry never come from observed pixels.
@@ -45,6 +46,14 @@ def inspect_admitted_resampling(
             findings.append({"code": "html.figure.resampling-source", "source_id": identity})
             continue
         used.add(index)
+        calibrated = (responsive or {}).get(index)
+        if calibrated is not None:
+            if calibrated["source_id"] != identity or calibrated["box"] != dom["images"][index]["box"]:
+                raise ValueError("Responsive figure belongs to a different Source occurrence")
+            rows.append(calibrated)
+            findings.extend(calibrated["kernel"]["findings"])
+            blockers.extend(calibrated["kernel"]["blockers"])
+            continue
         attr = source["attributes"]
         declarations: dict[str, str] = {}
         reasons = []
