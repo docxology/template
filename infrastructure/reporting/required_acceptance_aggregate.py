@@ -18,6 +18,7 @@ from infrastructure.publishing.release_acceptance import RECEIPT_PATH
 from infrastructure.reporting.readiness_artifact_graph import artifact_graph_paths
 from infrastructure.reporting.readiness_receipts import SCHEMA_VERSION, source_fingerprint
 from infrastructure.reporting.original_job_outcome import validate_auxiliary_receipt_closure
+from infrastructure.reporting.root_job_outcome import validate_root_closure
 from infrastructure.reporting.release_readiness_profile import collect_profile, required_profile
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 from infrastructure.reporting.native_cell_selection import union_selection
@@ -54,7 +55,8 @@ def root_owned_projection(
     observed: set[str] = set()
     for target in sorted(targets):
         value = values[target]
-        if not isinstance(value.get("gates"), dict) or set(value["gates"]) != full:
+        validate_root_closure(value)
+        if set(value["gates"]) != full:
             raise ValueError("Root original receipt omitted or invented required cells")
         owned = {item.id for item in root_requirements if (item.case_platform, item.python_version) == target}
         if target == ("linux", "3.14"):

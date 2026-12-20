@@ -145,6 +145,14 @@ common auxiliary gates; Darwin 3.14 owns both actual macOS gates. The actual
 transfer receipt has its own fixed producer. Full original blocked audits remain
 bound to the aggregate; ownership never chooses outcomes by status.
 
+Each single-host command in live mode returns 75 when the targets assigned
+to other runners remain blocked. The [job check](../../infrastructure/reporting/root_job_outcome.py)
+requires that exact command result, zero original and normalized cohort exits,
+a current source tree, and a pass for every owned gate. A timeout, interrupted
+command, missing receipt, or upload failure fails the job. The independent reader
+still examines the available archives. The full workflow requires all four jobs
+to succeed before it can publish a candidate.
+
 Hosted Root readback uses a separate versioned portable observation contract.
 Original workers observe physical Root identity, exact interpreter and packages,
 loaded SDK custody, and every selected runtime provider file before and after

@@ -304,6 +304,17 @@ def test_root_regressions_cannot_upload_as_an_original() -> None:
     assert not regression.get("continue-on-error")
     assert "inputs.diagnostic == ''" in jobs["complete"]["if"]
     assert "native-original-cell" not in jobs["root-readback"]["needs"]
+    outcome = next(step for step in root if "reporting.root_job_outcome" in step.get("run", ""))
+    assert outcome["if"] == "always() && inputs.diagnostic != 'root-regressions'"
+    assert not outcome.get("continue-on-error")
+    assert outcome["env"]["ORIGINAL_EXIT"] == "${{ steps.root_observation.outputs.exit_code }}"
+    assert outcome["env"]["ARTIFACT_OUTCOME"] == "${{ steps.root_artifact.outcome }}"
+    assert root.index(outcome) > next(i for i, step in enumerate(root) if step.get("id") == "root_artifact")
+    for job in ("root-readback", "complete"):
+        gate = next(step for step in jobs[job]["steps"] if "ROOT_JOB_RESULT" in step.get("env", {}))
+        assert gate["env"]["ROOT_JOB_RESULT"] == "${{ needs.root-original.result }}"
+        assert not gate.get("continue-on-error")
+        assert "$ROOT_JOB_RESULT" in gate["run"]
     assert jobs["browser-diagnostic"]["if"] == "inputs.profile == 'full' && inputs.diagnostic == 'browser'"
     for name in ("native-plan", "native-linux-documents"):
         assert "inputs.diagnostic != 'browser'" in jobs[name]["if"]

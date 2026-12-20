@@ -51,6 +51,61 @@ def test_ordinary_ci_gate_is_not_release_gate():
         _merge([_receipt({"ordinary-infra": {"status": "pass"}})])
 
 
+def _live_root_receipt(gates):
+    rows = [{"gate": key, "status": gate["status"]} for key, gate in gates.items()]
+    states = [row["status"] for row in rows]
+    return {
+        **_receipt(gates),
+        "root_matrix": {
+            "source_current": True,
+            "mode": "live",
+            "selection": "source-declared-root-v2-case-units",
+            "expected_cells": len(rows),
+            "observed_cells": len(rows),
+            "results": rows,
+            "counts": {key: states.count(key) for key in ("pass", "fail", "blocked", "unknown")},
+        },
+    }
+
+
+def test_original_root_rejects_failed_commands_and_failed_cohorts():
+    from infrastructure.reporting.root_job_outcome import require_original
+
+    owner = "root:cases:core:linux:3.14"
+    gates = {
+        owner: {"status": "pass"},
+        "root:cases:core:darwin:3.14": {"status": "blocked"},
+        "root:case-policy": {"status": "pass"},
+        "root:coverage": {"status": "pass"},
+    }
+    process = {
+        "schema_version": "template-root-runtime-native-v3",
+        "returncode": 0,
+        "original_returncode": 0,
+        "timed_out": False,
+        "custody_refused": False,
+        "command_error": "",
+    }
+    receipt = _live_root_receipt(gates)
+    require_original(receipt, process, "linux", "3.14", "75")
+    for status in ("", "0", "1", "124", "130", "137"):
+        with pytest.raises(ValueError, match="command failed"):
+            require_original(receipt, process, "linux", "3.14", status)
+    for change in (
+        {"returncode": False},
+        {"original_returncode": -9},
+        {"timed_out": True},
+        {"custody_refused": True},
+        {"command_error": "interrupted"},
+    ):
+        with pytest.raises(ValueError, match="cohort"):
+            require_original(receipt, {**process, **change}, "linux", "3.14", "75")
+    for key in (owner, "root:case-policy", "root:coverage"):
+        blocked = _live_root_receipt({**gates, key: {"status": "blocked"}})
+        with pytest.raises(ValueError, match="command failed"):
+            require_original(blocked, process, "linux", "3.14", "75")
+
+
 def test_root_owned_projection_retains_blocked_owner_and_all_six_targets():
     """Historical node ID; require every current host/minor target."""
     from types import SimpleNamespace
@@ -68,12 +123,25 @@ def test_root_owned_projection_retains_blocked_owner_and_all_six_targets():
         for minor in ("3.14", "3.15"):
             gates = {key: {"status": "pass"} for key in ids}
             gates[f"root:{host}:{minor}"] = {"status": "blocked"}
-            values[host, minor] = _receipt(gates)
+            values[host, minor] = _live_root_receipt(gates)
     result = root_owned_projection(values, requirements)
     flat = {key: gate for value in result for key, gate in value["gates"].items()}
     assert set(flat) == ids
     assert all(flat[item.id]["status"] == "blocked" for item in requirements)
     assert sum(len(value["gates"]) for value in result) == len(ids)
+    value = values["linux", "3.14"]
+    matrix = value["root_matrix"]
+    for change in (
+        {"source_current": False},
+        {"source_current": 1},
+        {"mode": "core"},
+        {"observed_cells": len(ids) - 1},
+        {"results": matrix["results"][:-1] + [matrix["results"][0]]},
+        {"counts": {**matrix["counts"], "pass": len(ids)}},
+    ):
+        stale = {**value, "root_matrix": {**matrix, **change}}
+        with pytest.raises(ValueError, match="Root original"):
+            root_owned_projection({**values, ("linux", "3.14"): stale}, requirements)
     values.pop(("darwin", "3.15"))
     with pytest.raises(ValueError, match="all exact supported"):
         root_owned_projection(values, requirements)

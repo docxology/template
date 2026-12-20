@@ -430,9 +430,8 @@ jobs:
           path: ${{ env.TEMPLATE_CI_ARTIFACT_DIRECTORY || 'output/readiness' }}/root-regressions/
           if-no-files-found: error
           retention-days: 14
-      - name: Summarize the original Root process and its transport
+      - name: Require the original Root process after retaining its evidence
         if: always() && inputs.diagnostic != 'root-regressions'
-        continue-on-error: true
         timeout-minutes: 1
         shell: bash
         env:
@@ -441,44 +440,7 @@ jobs:
           ORIGINAL_OUTCOME: ${{ steps.root_observation.outcome }}
           ORIGINAL_EXIT: ${{ steps.root_observation.outputs.exit_code }}
           ARTIFACT_OUTCOME: ${{ steps.root_artifact.outcome }}
-        run: |
-          python3 -B - <<'PYTHON'
-          import os
-          from pathlib import Path
-
-          host, minor = os.environ["HOST"], os.environ["MINOR"]
-          root = Path(os.environ.get("TEMPLATE_CI_ARTIFACT_DIRECTORY") or "output/readiness").absolute()
-          report = root / f"root-{host}-{minor}" / minor / "cohort/runtime-process.json"
-          process = {}
-          try:
-              from infrastructure.core.files.secure_write import read_bytes_confined
-              from infrastructure.reporting.release_readiness_snapshot import json_object_from_bytes
-
-              data = json_object_from_bytes(read_bytes_confined(root, report, max_bytes=128 * 1024))
-              if data.get("schema_version") == "template-root-runtime-native-v3":
-                  process = data
-          except (ImportError, OSError, ValueError, RecursionError):
-              pass
-
-          raw_exit = os.environ.get("ORIGINAL_EXIT", "")
-          rows = [
-              ("Observation step outcome", os.environ.get("ORIGINAL_OUTCOME") or "unavailable"),
-              ("Root command exit", raw_exit if raw_exit.isascii() and raw_exit.isdecimal() else "unavailable"),
-          ]
-          for label, field, value_type in (
-              ("Root subprocess normalized exit", "returncode", int),
-              ("Root subprocess original exit", "original_returncode", int),
-              ("Supervisor timed out", "timed_out", bool),
-          ):
-              value = process.get(field)
-              rows.append((label, str(value).lower() if type(value) is value_type else "unavailable"))
-          rows.append(("Evidence upload outcome", os.environ.get("ARTIFACT_OUTCOME") or "unavailable"))
-          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as summary:
-              print(f"### Original Root observation ({host}, Python {minor})\n", file=summary)
-              print("| Observation | Recorded value |\n| --- | --- |", file=summary)
-              for label, value in rows:
-                  print(f"| {label} | {value} |", file=summary)
-          PYTHON
+        run: .venv/bin/python -B -m infrastructure.reporting.root_job_outcome
 
   root-readback:
     name: Independent Root results
@@ -500,10 +462,12 @@ jobs:
       - run: uv sync --locked --group dev --group installed-build
       - name: Read the four original Root archives independently
         env:
+          ROOT_JOB_RESULT: ${{ needs.root-original.result }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eo pipefail
           .venv/bin/python -B -m infrastructure.reporting.root_matrix_diagnostic | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$ROOT_JOB_RESULT" = success
 
   common-original:
     if: inputs.diagnostic == ''
@@ -1711,11 +1675,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 320
     steps:
-      - name: Require successful native cell production
+      - name: Require successful Root and native cell production
         env:
+          ROOT_JOB_RESULT: ${{ needs.root-original.result }}
           NATIVE_JOB_RESULT: ${{ needs.native-original-cell.result }}
         run: |
           set -euo pipefail
+          if [ "$ROOT_JOB_RESULT" != "success" ]; then
+            echo "::error::Root original job result is '$ROOT_JOB_RESULT'"
+            exit 1
+          fi
           if [ "$NATIVE_JOB_RESULT" != "success" ]; then
             echo "::error::native cell lane result is '$NATIVE_JOB_RESULT', not success"
             exit 1
