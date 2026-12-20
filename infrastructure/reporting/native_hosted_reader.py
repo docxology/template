@@ -24,10 +24,7 @@ from infrastructure.reporting.native_format_current_orchestration import (
     validate_current_destination,
 )
 from infrastructure.reporting.native_current_reader_inputs import NativeCurrentAnalysisInputs
-from infrastructure.reporting.native_format_acceptance_contracts import (
-    create_private_native_directory,
-    validate_native_specification,
-)
+from infrastructure.reporting.native_format_acceptance_contracts import create_private_native_directory
 from infrastructure.reporting.native_format_joint_source import (
     NativeReaderOperation,
     NativeSDKSelection,
@@ -189,47 +186,18 @@ def _main(argv: list[str] | None = None) -> int:
         original_reader = SnapshotReader(root, native_operation=original_operation)
         from infrastructure.reporting.release_readiness_profile import required_profile
         from infrastructure.reporting.readiness_receipts import source_fingerprint
-        from infrastructure.reporting.native_current_epub_engine_data import prepare_current_epub_observer_tools
+        from infrastructure.reporting.native_current_epub_engine_data import prepare_hosted_observer_tools
 
         profile, faults = required_profile(root, original_reader, source_fingerprint(root))
         if faults:
             raise ValueError("Current observer preparation lacks the complete admitted Source profile")
-        epub_scopes = [row.scope for row in profile if row.kind == "formats" and "epub" in row.formats]
-        if epub_scopes:
-            completed_epub = [scope for scope in epub_scopes if scope in originals]
-            if not completed_epub:
-                raise ValueError("Current shared EPUB input preparation lacks a genuinely completed selected Original")
-            current_tools = prepare_current_epub_observer_tools(
-                completed_epub[0],
-                original_reader,
-                current_source,
-                epubcheck_jar=args.epubcheck_jar,
-                java_executable=args.java_executable,
-            )
-        else:
-            # This is whole Source-selection absence, never a missing receipt
-            # promoted to an engine or native completion.
-            original = next(iter(originals.values()))
-            specification_file = original_reader.read(original.specification_relative)
-            if specification_file.sha256 != original.specification_sha256:
-                raise ValueError("unused Current observer selection changed its held Original specification")
-            specification = specification_file.json_object()
-            validate_native_specification(specification)
-            tools = specification.get(
-                "observer_tools", dict.fromkeys(("epubcheck_jar", "java_executable", "frozen_epub_engine"))
-            )
-            if (
-                specification["run_id"] != original.run_id
-                or tools["epubcheck_jar"] != (None if args.epubcheck_jar is None else str(args.epubcheck_jar))
-                or tools["java_executable"] != (None if args.java_executable is None else str(args.java_executable))
-            ):
-                raise ValueError("unused Current observer nominees differ from the caller's actual Source selection")
-            label = tools["frozen_epub_engine"]
-            current_tools = {
-                "epubcheck_jar": args.epubcheck_jar,
-                "java_executable": args.java_executable,
-                "frozen_epub_engine": None if label is None else current_source.bindings.current_root / label,
-            }
+        current_tools = prepare_hosted_observer_tools(
+            original_reader,
+            current_source,
+            {row.scope: row.formats for row in profile if row.kind == "formats"},
+            epubcheck_jar=args.epubcheck_jar,
+            java_executable=args.java_executable,
+        )
         current_directories = {}
         for scope in originals:
             directory = (
