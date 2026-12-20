@@ -46,6 +46,7 @@ def browser_fixture(tmp_path_factory: pytest.TempPathFactory) -> Path:
     [
         ("baseline", None),
         ("changed-math", "html.math.source"),
+        ("erased-fraction", "html.math.leaf-invisible"),
         ("changed-citation", "html.link.source"),
         ("distorted-figure", "html.figure.distortion"),
         ("hidden-math", "html.math.invisible"),
@@ -88,6 +89,10 @@ def test_actual_native_semantics(browser_fixture: Path, mutation: str, expected:
         content = html.read_text()
         if mutation == "changed-math":
             content = content.replace("x^2", "x^3")
+        elif mutation == "erased-fraction":
+            content = content.replace(
+                "</head>", "<style>mjx-line{border-top-color:transparent!important}</style></head>"
+            )
         elif mutation == "changed-citation":
             content = content.replace('href="https://example.org/reference"', 'href="https://example.org/wrong"')
         elif mutation == "distorted-figure":
@@ -116,7 +121,9 @@ def test_actual_native_semantics(browser_fixture: Path, mutation: str, expected:
             deadline=deadline,
             run_id="b" * 32,
         )
-        assert not observed["blockers"]
+        assert not observed["blockers"], {
+            view["dom"]["width"]: view["dom"]["math_leaf_census"] for view in observed["viewports"]
+        }
         assert [v["dom"]["width"] for v in observed["viewports"]] == [390, 1280]
         status = "pass" if expected is None else "fail"
         assert observed["status"] == status
@@ -138,6 +145,10 @@ def test_actual_native_semantics(browser_fixture: Path, mutation: str, expected:
             if mutation == "distorted-figure":
                 assert figures["figures"] == []
                 assert any(item["code"] == "html.figure.distortion" for item in figures["findings"])
+            if mutation == "erased-fraction":
+                assert any(
+                    item["code"] == expected and item.get("native_tag") == "mjx-line" for item in pixels["findings"]
+                )
             codes = {item["code"] for item in viewport["findings"]}
             assert (not codes) if expected is None else expected in codes, {
                 "codes": codes,

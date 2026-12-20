@@ -55,6 +55,26 @@ def _outside(box: list[float], page: Any) -> bool:
     return x >= page.width or y >= page.height or x + width <= 0 or y + height <= 0
 
 
+def _fraction_rule(gray: Any, box: list[float]) -> tuple[list[int], int] | None:
+    """Measure a one-pixel CHTML border against both neighboring scanlines."""
+    x, y, width, _ = box
+    # The pinned CHTML writer uses a solid top border. Chrome snaps the
+    # border to device pixels at the admitted 1:1 capture scale. Its own
+    # row can be uniformly dark and have no internal luminance range.
+    left, top, right = (math.floor(v + 0.5) for v in (x, y, x + width))
+    if not (0 <= left < right - 1 < gray.width and 0 < top < gray.height - 1):
+        return None
+    rows = gray.crop((left, top - 1, right, top + 2)).tobytes()
+    size = right - left
+    # Every column must have the same polarity against both neighbors.
+    # Taking the weakest contrast also detects a partly erased rule.
+    dark = light = 255
+    for above, ink, below in zip(rows[:size], rows[size : 2 * size], rows[2 * size :], strict=True):
+        dark = min(dark, min(above, below) - ink)
+        light = min(light, ink - max(above, below))
+    return [left, top, right, top + 1], max(0, dark, light)
+
+
 def _return_marker(dom: dict[str, Any], index: int, row: dict[str, Any]) -> bool:
     # Pandoc emits U+21A9 + VS15 in a standalone footnote return link.
     # VS15 selects text presentation and has no outline of its own. Check
@@ -75,7 +95,8 @@ def inspect_local_paint(dom: dict[str, Any], pixels: bytes, indices: list[int]) 
 
     Missing/zero-width/combined geometry remains explicit. Geometry wholly
     beyond the captured page is an unpainted finding; in-page geometry too
-    small for an integral pixel region remains a blocker. All character text
+    small for an integral pixel region remains a blocker except for a
+    pixel-snapped CHTML fraction rule with its own stroke test. All character text
     is reconstructed, so a producer cannot omit the covered minus or exponent
     while leaving the whole paragraph's contrast intact.
     """
@@ -157,6 +178,16 @@ def inspect_local_paint(dom: dict[str, Any], pixels: bytes, indices: list[int]) 
                 if leaf.get("hidden") or leaf.get("clipped"):
                     findings.append({"code": "html.math.leaf-hidden", **owner})
                 roi = _region(leaf.get("box"), page)
+                if leaf["tag"] == "mjx-line" and 1 <= leaf["box"][3] < 2 and not _outside(leaf["box"], page):
+                    rule = _fraction_rule(gray, leaf["box"])
+                    if rule is None:
+                        blockers.append(f"math:{math_index}:{leaf_index}: fraction rule lacks adjacent pixels")
+                    else:
+                        bounds, contrast = rule
+                        regions.append({**owner, "box_px": bounds, "minimum_rule_contrast": contrast})
+                        if contrast < 32:
+                            findings.append({"code": "html.math.leaf-invisible", **owner})
+                    continue
                 if roi[0] >= roi[2] or roi[1] >= roi[3]:
                     if _outside(leaf["box"], page):
                         findings.append({"code": "html.math.leaf-outside", **owner})
