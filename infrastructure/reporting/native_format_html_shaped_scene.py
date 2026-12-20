@@ -150,14 +150,21 @@ def build_source_shaped_scene(
             background = _color(style["authored_background"])
             # Paint the shared paper once. Opaque boxes around each Text
             # node would clip adjacent subscript and superscript outlines.
-            block = "CodeBlock" in style["original_ancestry"]
-            backing = "transparent" if block or background == body_color else background
+            padded = any(tag in {"CodeBlock", "TableHead", "TableRowHead"} for tag in style["original_ancestry"])
+            backing = "transparent" if padded or background == body_color else background
             decoration = text_decoration_css(style)
             css = (
                 f"font-family:{alias};font-size:{px}px;font-weight:{style['font_weight']};"
                 f"font-style:{style['font_style']};color:{_color(style['authored_color'])};"
                 f"background:{backing};{decoration}"
             )
+            if "Code" in style["original_ancestry"] and not padded:
+                # Inline code has a separate rounded paper edge. Recreate
+                # it from the admitted rule before locating its text range.
+                code = profile["authored_rules"]["code"]
+                if code.get("padding") != "2px 4px" or code.get("border-radius") != "3px":
+                    raise ValueError("Source inline code needs its exact padding and corner radius")
+                css += ";padding:2px 4px;border-radius:3px"
             # Chrome rounds at Text boundaries. Preserve the actual boundary
             # while deriving all words and styling from Source independently.
             first, last = rows[0], rows[-1]
@@ -168,13 +175,13 @@ def build_source_shaped_scene(
                 if shaped.get("trailing_context") == " "
                 else None
             )
-            if block:
-                # The source pre has a padded opaque background, including
-                # the margin of the outline comparison. Paint behind all
-                # words so a neighboring box cannot cover existing ink.
+            if padded:
+                # Both pre and th paint the padding beyond their Text
+                # ranges. Cover the three-pixel outline margin before any
+                # text is drawn, including the narrower mobile header.
                 backgrounds.append(
                     f'<div style="position:absolute;left:{left - 3}px;top:{top - 3}px;'
-                    f'width:{box[2] + 6}px;height:{box[3] + 6}px;background:{_color(background)}"></div>'
+                    f'width:{box[2] + 6}px;height:{box[3] + 6}px;background:{background}"></div>'
                 )
             glyphs.append(
                 {

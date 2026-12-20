@@ -38,7 +38,7 @@ are not already setting them in config.yaml. -->
 
 % --- Captions (figures, tables) ---
 \usepackage{caption}
-\captionsetup{font=small,labelfont=bf,labelsep=period}
+\captionsetup{font=normalsize,labelfont=bf,labelsep=period}
 
 % --- Code blocks (verbatim / listings fallback) ---
 \usepackage{fancyvrb}

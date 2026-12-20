@@ -464,6 +464,7 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_oracle_phase_residuals.py` | Typed phase residual DATA after genuine Original/Current native checks. |
 | `native_oracle_selected_lineage.py` | Classify actual selected lineage; universal coverage limits remain advisory. |
 | `native_original_supervisor.py` | Actual Source-owned original native worker supervision and terminal custody. |
+| `native_pdf_annotations.py` | Locate visible PDF links and compare the actual page actions and destinations. |
 | `native_pdf_candidate_raster.py` | Reuse the actual complete candidate raster from the enclosing native run. |
 | `native_pdf_citation_replay.py` | Current-reader citation regeneration and exact native glyph/ink observations. |
 | `native_pdf_citation_runtime.py` | Finite real citation tools and observed TeX dependency custody. |
@@ -471,6 +472,7 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_pdf_cmap_bounds.py` | Bound actual CMap range expansion before native font-map construction. |
 | `native_pdf_crossref_roles.py` | Match resolved PDF cross-references to their printed labels and destinations. |
 | `native_pdf_glossary_links.py` | Match glossary links to their printed headings, numbering, destinations and any wrapped link text. |
+| `native_pdf_horizontal_rules.py` | Match each authored separator to a continuous printed line between adjacent content blocks. |
 | `native_pdf_hydration_ordinals.py` | One annotated Source parser under the existing live Original/Current owner. |
 | `native_pdf_index_bounds.py` | Admit exact classic or compressed PDF indexes before native decoding. |
 | `native_pdf_literal_roles.py` | Exact Source Code/Link roles in existing complete PDF native observations. |

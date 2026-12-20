@@ -157,7 +157,7 @@ def test_signed_native_paint(tmp_path: Path, subject: str) -> None:
     if gallery:
         text += "\n# Glossary {#entries}\n\n~~Removed~~ H~2~O, E = mc^2^ and a note.[^one]\n"
         text += "\n[^one]: Signed offset −2.\n\n- [x] Prepare\n- [ ] Review\n"
-        text += "\nParameter\n:   Check the [**glossary**](#entries).\n"
+        text += "\nParameter\n:   Check the [**glossary**](#entries) and `value = -2`.\n"
         text += "\n+----------------+----------------+\n| A              | B              |\n"
         text += "+================+================+\n| a              | b              |\n"
         text += "+----------------+----------------+\n"
@@ -308,6 +308,20 @@ def test_signed_native_paint(tmp_path: Path, subject: str) -> None:
     assert any(row["code"] == "html.glyph.source-contextual-ink" for row in negative["findings"])
     if gallery:
         assert [task["checked"] for task in scene["tasks"]] == [True, False]
+        # Keep the surrounding ink check independent of any glyph changes.
+        # A body-colored gutter through either heading must still be caught.
+        header = next(g for g in scene["glyphs"] if g["character"] == "A")
+        x, y, _, height = header["box"]
+        with Image.open(BytesIO(pixels)) as source_pixels:
+            altered_header = source_pixels.convert("RGB")
+        altered_header.paste("#f8f8f8", (int(x) - 2, int(y), int(x), int(y + height)))
+        gutter = BytesIO()
+        altered_header.save(gutter, "PNG")
+        gap = inspect_source_glyph_ink(scene, contours, reference, expected, gutter.getvalue(), deadline=deadline)
+        assert any(
+            row["code"] == "html.glyph.source-contextual-ink" and row["source_id"] == header["source_id"]
+            for row in gap["findings"]
+        )
         with pytest.raises(ValueError, match="task control"):
             platform_font_request(characters, altered_dom, deadline=deadline)
         assert any(row["code"] == "html.task.source-ink" for row in negative["findings"])
