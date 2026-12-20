@@ -11,6 +11,7 @@ from typing import Any
 
 from infrastructure.reporting.native_format_semantic_equations import (
     CrossrefContext,
+    NumberedDisplay,
     owns_numbered_displays,
     prove_numbered_displays,
 )
@@ -64,7 +65,7 @@ def inspect_original_source(
     document = copy.deepcopy(json.loads(original_ast if web_comparison_ast is None else web_comparison_ast))
 
     findings: list[dict[str, Any]] = []
-    equations: dict[str, str] = {}
+    equations: dict[str, NumberedDisplay] = {}
     if crossref is not None and owns_numbered_displays(artifact_id, sources):
         if artifact_id != projected.artifact_id:
             raise ValueError("numbered display belongs to a different semantic artifact")
@@ -117,11 +118,22 @@ def inspect_original_source(
             findings.append({"code": "html.original.content", "block_index": index})
         else:
             cursor = position + len(tokens)
-    projected_math = [tex for _, tex in projected.mathematical_sources]
+    projected_math = list(projected.mathematical_sources)
     cursor = 0
     for source_id, tex in original.mathematical_sources:
-        tex = equations.get(source_id, tex)
-        position = next((i for i in range(cursor, len(projected_math)) if projected_math[i] == tex), None)
+        display = equations.get(source_id)
+        position = next(
+            (
+                i
+                for i in range(cursor, len(projected_math))
+                if (
+                    projected_math[i] == (display["projected_id"], display["tex"])
+                    if display is not None
+                    else projected_math[i][1] == tex
+                )
+            ),
+            None,
+        )
         if position is None:
             findings.append({"code": "html.original.math", "source_id": source_id})
         else:
@@ -235,6 +247,7 @@ def inspect_original_source(
             if web_comparison_ast is not None
             else {}
         ),
+        **({"numbered_displays": equations} if equations else {}),
         "contract": original.to_dict(),
         "findings": findings,
         "blockers": blockers,
