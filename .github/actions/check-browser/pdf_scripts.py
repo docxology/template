@@ -472,3 +472,72 @@ def test_whole_pdf_tool_membership_uses_only_original_artifact_edges(tmp_path: P
         duplicate = (link(fonts), fonts.json_object())
         with pytest.raises(ValueError, match="repeats"):
             validate((duplicate, duplicate), reader, run_id="original")
+
+
+def test_control_payloads_require_their_own_schema_and_exact_siblings(tmp_path: Path) -> None:
+    """Exercise real packed records, graph resolution and closing directory checks."""
+    import hashlib
+    import json
+
+    from infrastructure.reporting.native_stage_payloads import (
+        CONTROL_CLOSURE_SCHEMA,
+        STAGE_CLOSURE_SCHEMA,
+        STAGE_PAYLOAD_FILE,
+        StagePayloadWriter,
+        open_child_payloads,
+    )
+    from infrastructure.reporting.readiness_artifact_graph import artifact_graph_paths
+    from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+
+    root = tmp_path / "output/readiness/native/cell/closure"
+    root.mkdir(parents=True)
+    info = root.stat()
+    deadline = time.monotonic() + 30
+    writer = StagePayloadWriter(deadline=deadline)
+    hook, implementation = b"def check(): pass\n", b'{"files":{}}'
+    receipt = {
+        "schema_version": CONTROL_CLOSURE_SCHEMA,
+        "status": "pass",
+        "errors": [],
+        "worker_outcome": {},
+        "native_os_exit_authority": "original external process guardian only",
+        "selected_sdk_package_root": str(tmp_path),
+        "source_roots": [str(tmp_path)],
+        "original_operation_deadline": deadline,
+        "prefix": str(tmp_path / "prefix"),
+        "runtime": {},
+        "hook_sha256": hashlib.sha256(hook).hexdigest(),
+        "implementation_input": {},
+        "raw_hook": writer.retain(hook),
+        "implementation_bytes": writer.retain(implementation),
+        "executions": [],
+        "payload_bundle": writer.publish(root, (info.st_dev, info.st_ino)),
+        "retained_payload_bytes": len(hook) + len(implementation),
+    }
+    target = root / "receipt.json"
+    target.write_text(json.dumps(receipt), encoding="utf-8")
+    reader = SnapshotReader(tmp_path)
+    selected = reader.read(target.relative_to(tmp_path).as_posix())
+    raw = selected.json_object()
+    with pytest.raises(ValueError, match="closure"):
+        open_child_payloads(selected, raw, reader, deadline=deadline, expected_schema=STAGE_CLOSURE_SCHEMA)
+    bundle, body = open_child_payloads(selected, raw, reader, deadline=deadline, expected_schema=CONTROL_CLOSURE_SCHEMA)
+    assert body.path == root / STAGE_PAYLOAD_FILE
+    assert artifact_graph_paths(tmp_path, selected.relative, reader, deadline=deadline) == {
+        selected.relative: selected.sha256,
+        body.relative: body.sha256,
+    }
+    assert bundle.read(raw["raw_hook"]) == hook
+    with pytest.raises(ValueError, match="census"):
+        bundle.finish()
+    assert bundle.read(raw["implementation_bytes"]) == implementation
+    bundle.finish()
+    assert reader.unchanged()
+    (root / "payload-000001.bin").write_bytes(hook)
+    assert not reader.unchanged()
+    fresh = SnapshotReader(tmp_path)
+    selected = fresh.read(selected.relative)
+    with pytest.raises(ValueError):
+        open_child_payloads(
+            selected, selected.json_object(), fresh, deadline=deadline, expected_schema=CONTROL_CLOSURE_SCHEMA
+        )

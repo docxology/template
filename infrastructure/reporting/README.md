@@ -538,12 +538,14 @@ resource dictionaries remain unsupported. Incremental,
 encrypted, hybrid, Form, Type3 and pattern programs remain unsupported and blocked.
 These controls retain original PDF bytes and do not grant publication acceptance.
 
-Each native stage child seals a single `payload-stage.bin` beside its receipt.
-The stage reader checks the complete file binding and consumes the hook,
-implementation, Source, Code and cache records in order. Every record has
-an exact compressed range, decoded length and SHA-256 digest. Both stored
-and decoded totals include the receipt under the existing 64 MiB limit.
-Other worker roles retain their own closure format.
+Stage children and the eight print, slide, browser, semantic browser, office
+science, whole PDF, Crossref and Pitch controls each seal a single
+`payload-stage.bin` beside `receipt.json`. The caller selects the stage or
+control schema. The reader checks both files, consumes the hook, implementation,
+Source, Code and cache records in order, and checks the directory again at
+close. Each record has an exact compressed range, decoded length and SHA-256
+digest. Both stored and decoded totals include the receipt under the existing
+64 MiB limit. The enclosing worker and prepared SDK keep their separate formats.
 
 `native_stage_child_completion.py` closes one actual fixed child after ToolAPI
 return under a fresh synchronous Source boundary. Private DATA validators keep

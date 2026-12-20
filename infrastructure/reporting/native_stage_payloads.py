@@ -1,16 +1,20 @@
-"""Ordered, bounded Source, Code and cache records for one native stage child."""
+"""Ordered, bounded Source, Code and cache records for native stages and their controls."""
 
 from __future__ import annotations
 
 import hashlib
 import zlib
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from infrastructure.core.bytecode_audit import MAX_CACHE_BYTES, MAX_EXECUTIONS
 from infrastructure.core.files.secure_write import atomic_write_bytes_confined, read_bytes_confined
 from infrastructure.project.public_reference_git import remaining
 
+if TYPE_CHECKING:
+    from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
+
+CONTROL_CLOSURE_SCHEMA = "template-native-control-execution-closure-zlib-v1"
 STAGE_CLOSURE_SCHEMA = "template-native-stage-execution-closure-zlib-v1"
 STAGE_PAYLOAD_FILE = "payload-stage.bin"
 # Hook and implementation, then at most one Source, Code and cache per execution.
@@ -132,3 +136,56 @@ class StagePayloadWriter:
             reader.read(record)
         reader.finish()
         return binding
+
+
+def open_child_payloads(
+    selected: ArtifactSnapshot, raw: dict[str, Any], reader: SnapshotReader, *, deadline: float, expected_schema: str
+) -> tuple[StagePayloadReader, ArtifactSnapshot]:
+    """The trusted caller fixes the receipt schema. Retain exactly the receipt and its single sibling."""
+    if expected_schema not in (STAGE_CLOSURE_SCHEMA, CONTROL_CLOSURE_SCHEMA):
+        raise ValueError("native child payloads require a fixed stage or control schema")
+    if (
+        set(raw)
+        != {
+            "schema_version",
+            "status",
+            "worker_outcome",
+            "native_os_exit_authority",
+            "selected_sdk_package_root",
+            "original_operation_deadline",
+            "hook_sha256",
+            "implementation_input",
+            "executions",
+            "errors",
+            "prefix",
+            "source_roots",
+            "runtime",
+            "raw_hook",
+            "implementation_bytes",
+            "payload_bundle",
+            "retained_payload_bytes",
+        }
+        or raw.get("schema_version") != expected_schema
+        or raw.get("status") != "pass"
+        or raw.get("errors") != []
+        or not isinstance(raw.get("source_roots"), list)
+        or not raw["source_roots"]
+        or not isinstance(raw["source_roots"][0], str)
+        or raw["source_roots"][0] != raw.get("selected_sdk_package_root")
+        or raw.get("native_os_exit_authority") != "original external process guardian only"
+        or selected.path.name != "receipt.json"
+        or not isinstance(raw.get("executions"), list)
+        or len(raw["executions"]) > MAX_EXECUTIONS
+    ):
+        raise ValueError("native child lacks its exact complete Source/Code/preimport closure")
+    remaining(deadline)
+    body = reader.read((selected.path.parent / STAGE_PAYLOAD_FILE).relative_to(reader.root).as_posix())
+    reader.hold_exact_directory(selected, body)
+    bundle = StagePayloadReader(
+        body.content,
+        raw.get("payload_bundle"),
+        raw.get("retained_payload_bytes"),
+        len(selected.content),
+        deadline=deadline,
+    )
+    return bundle, body

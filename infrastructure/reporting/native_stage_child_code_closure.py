@@ -24,57 +24,9 @@ def _stage_bundle(
     selected: ArtifactSnapshot, raw: dict[str, Any], reader: SnapshotReader, *, deadline: float
 ) -> tuple[StagePayloadReader, ArtifactSnapshot]:
     """Open only the fixed sibling of the bound stage receipt, under the original clock."""
-    from infrastructure.reporting.native_stage_payloads import (
-        STAGE_CLOSURE_SCHEMA,
-        STAGE_PAYLOAD_FILE,
-        StagePayloadReader,
-    )
+    from infrastructure.reporting.native_stage_payloads import STAGE_CLOSURE_SCHEMA, open_child_payloads
 
-    if (
-        set(raw)
-        != {
-            "schema_version",
-            "status",
-            "worker_outcome",
-            "native_os_exit_authority",
-            "selected_sdk_package_root",
-            "original_operation_deadline",
-            "hook_sha256",
-            "implementation_input",
-            "executions",
-            "errors",
-            "prefix",
-            "source_roots",
-            "runtime",
-            "raw_hook",
-            "implementation_bytes",
-            "payload_bundle",
-            "retained_payload_bytes",
-        }
-        or raw.get("schema_version") != STAGE_CLOSURE_SCHEMA
-        or raw.get("status") != "pass"
-        or raw.get("errors") != []
-        or not isinstance(raw.get("source_roots"), list)
-        or not raw["source_roots"]
-        or not isinstance(raw["source_roots"][0], str)
-        or raw["source_roots"][0] != raw.get("selected_sdk_package_root")
-        or raw.get("native_os_exit_authority") != "original external process guardian only"
-        or selected.path.name != "receipt.json"
-        or not isinstance(raw.get("executions"), list)
-        or len(raw["executions"]) > MAX_EXECUTIONS
-    ):
-        raise ValueError("native stage child lacks its exact complete Source/Code/preimport closure")
-    remaining(deadline)
-    body = reader.read((selected.path.parent / STAGE_PAYLOAD_FILE).relative_to(reader.root).as_posix())
-    reader.hold_exact_directory(selected, body)
-    bundle = StagePayloadReader(
-        body.content,
-        raw.get("payload_bundle"),
-        raw.get("retained_payload_bytes"),
-        len(selected.content),
-        deadline=deadline,
-    )
-    return bundle, body
+    return open_child_payloads(selected, raw, reader, deadline=deadline, expected_schema=STAGE_CLOSURE_SCHEMA)
 
 
 def _stage_closure(

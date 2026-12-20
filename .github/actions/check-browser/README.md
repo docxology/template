@@ -70,6 +70,11 @@ The full check compares PNG bytes from separate plotting processes.
 [Variable input checks](literature_inputs.py) verify the data the manuscript
 generator reads before writing its results.
 
+The [PDF probes](pdf_scripts.py) exercise the control payload reader with real
+compressed frames and a fresh directory. Run `python -B -m pytest --no-cov -q
+.github/actions/check-browser/pdf_scripts.py -k control_payloads` to check
+role binding, exact file membership and record order locally.
+
 These focused tests support debugging. The full acceptance reader separately
 verifies the archived render and original process evidence.
 
