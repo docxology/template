@@ -16,8 +16,15 @@ if TYPE_CHECKING:
 
 
 def _explicit_spaces(tex: str, glyphs: list[dict[str, Any]]) -> set[int]:
-    """Locate unambiguous TeX control spaces with literal neighbours on both sides."""
-    pairs = set(re.findall(r"([^\s\\{}])\\ (?:\\(?:mathrm|text)\{)?([^\s\\{}])", tex))
+    r"""Locate TeX control spaces, including those that share a neighbour.
+
+    >>> digits = [{"text": digit} for digit in "123"]
+    >>> sorted(_explicit_spaces(r"1\ 2\ 3", digits))
+    [1, 2]
+    >>> sorted(_explicit_spaces(r"1\ 2\,3", digits))
+    [1]
+    """
+    pairs = set(re.findall(r"([^\s\\{}])\\ (?:\\(?:mathrm|text)\{)?(?=([^\s\\{}]))", tex))
     if not pairs:
         return set()
     locations: dict[tuple[str, str], list[int]] = {}
