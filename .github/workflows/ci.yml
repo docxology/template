@@ -340,6 +340,14 @@ jobs:
             --state "$RUNNER_TEMP/template-ci-execution/state.json" -- \
             .venv/bin/python -B -m pytest --no-cov -q --tb=short --timeout=120 --durations=6 \
             .github/actions/check-browser/numbered.py .github/actions/check-browser/print.py
+      - name: Verify script baselines and both ends of printed footnotes
+        if: matrix.module == 'tests/infra_tests/project/test_scientific_reference_replay.py'
+        timeout-minutes: 3
+        run: |
+          .venv/bin/python -m infrastructure.core.testing.ci_execution_user run \
+            --state "$RUNNER_TEMP/template-ci-execution/state.json" -- \
+            .venv/bin/python -B -m pytest --no-cov -q --tb=short --durations=3 \
+            .github/actions/check-browser/pdf_scripts.py
       - name: Export original readiness bytes for the artifact reader
         if: always() && matrix.shard != -1
         run: >-
