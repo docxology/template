@@ -327,7 +327,7 @@ jobs:
               from infrastructure.core.files.secure_write import read_bytes_confined
               from infrastructure.reporting.release_readiness_snapshot import json_object_from_bytes
 
-              data = json_object_from_bytes(read_bytes_confined(root, report, max_bytes=16 * 1024))
+              data = json_object_from_bytes(read_bytes_confined(root, report, max_bytes=128 * 1024))
               if data.get("schema_version") == "template-root-runtime-native-v3":
                   process = data
           except (ImportError, OSError, ValueError, RecursionError):
