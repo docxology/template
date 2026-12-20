@@ -366,7 +366,7 @@ def replay_native_scope_evidence(
             ):
                 raise ValueError("Current selected lineage differs from the actual Source/Core artifact join")
             original_pdf = {}
-            if requirement.scope == "templates/template_code_project":
+            if raw.get("whole_pdf_cohort") is not None:
                 from infrastructure.reporting.native_tool_replay import authenticate_original_native_artifact
 
                 authority = authenticate_original_native_artifact(
@@ -433,6 +433,8 @@ def replay_native_scope_evidence(
                 env=native_environment_for_replay(current_source.bindings.current_root),
                 deadline=operation.deadline,
             )
+            from infrastructure.reporting.native_execution_lineage import executed_manuscript_inputs
+
             selected_lineage = (
                 classify_selected_native_lineage(
                     raw["analysis_data_graph"],
@@ -440,6 +442,14 @@ def replay_native_scope_evidence(
                     code_values=None if code is None else code["original"],
                     figure_domains=original_figures,
                     native_locations=original_locations,
+                    execution=executed_manuscript_inputs(
+                        operation.source,
+                        reader,
+                        raw["analysis_data_graph"],
+                        raw["hydration_reconstruction"],
+                        deadline=operation.deadline,
+                        mermaid_commands=renderer[0]["mermaid_commands"]["original"],
+                    ),
                 ),
                 classify_selected_native_lineage(
                     current_graph,
@@ -447,6 +457,14 @@ def replay_native_scope_evidence(
                     code_values=None if code is None else code["current"],
                     figure_domains=current_figures,
                     native_locations=current_locations,
+                    execution=executed_manuscript_inputs(
+                        current_source,
+                        current_stage_reader,
+                        current_graph,
+                        current_hydration,
+                        deadline=operation.deadline,
+                        mermaid_commands=renderer[0]["mermaid_commands"]["current"],
+                    ),
                     graph_artifacts={
                         "analysis": comparison_body["current_graph"],
                         "hydration": comparison_body["current_hydration"],

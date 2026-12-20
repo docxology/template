@@ -49,6 +49,7 @@ from infrastructure.reporting.native_selected_manuscript_transforms import (
     reconstruct_transmission_bookend,
 )
 from infrastructure.reporting.native_source_external_admission import NativeSourceContext
+from infrastructure.reporting.native_transmission_lineage import TRANSMISSION_EDGE
 from infrastructure.reporting.native_tool_producer import current_native_producer_operation
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 from infrastructure.transmission.transmission_bookends import is_transmission_bookend
@@ -412,9 +413,9 @@ def _reconstruct(
                     absent = ([ledger_path] if ledger is None else []) + list(receipts)
                     bookend_absences.extend(absent)
                     row["absence_inputs"] = [candidate.relative_to(reader.root).as_posix() for candidate in absent]
-                gaps.append(
-                    "generated-transmission-figure-integrity-strip-and-publication-history-authority:" + item.relative
-                )
+                # Close only in the selected phase, under authenticated
+                # analysis history and exact figure/manifest regeneration.
+                gaps.append(TRANSMISSION_EDGE + item.relative)
         elif not authored.is_file():
             gaps.append("custom-generated-manuscript-source-adapter:" + item.relative)
         else:

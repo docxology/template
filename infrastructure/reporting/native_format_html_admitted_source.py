@@ -33,7 +33,11 @@ from infrastructure.reporting.native_format_html_source_styles import (
 from infrastructure.reporting.native_format_content_contracts import (
     NativeContentContract,
 )
-from infrastructure.reporting.native_format_semantic_source import semantic_source_plan, semantic_contract_ast
+from infrastructure.reporting.native_format_semantic_source import (
+    semantic_source_plan,
+    semantic_contract_ast,
+    semantic_owned_sources,
+)
 from infrastructure.reporting.native_pitch_source_admission import SourceCorrespondence
 from infrastructure.reporting.native_projection_contracts import (
     ProjectionSourceUnsupported,
@@ -187,16 +191,23 @@ def _compile(
         deadline=deadline,
     )
     fidelity.pop("digest")
+    # Selection happens before Core closes. Bind the exact chapter(s) here.
+    # The phase collector joins these bytes with successful supervised Core,
+    # executed writers and native endpoints after the run has completed.
+    owned = semantic_owned_sources(root, scope, artifact, sources)
+    inputs = []
+    for path, content in owned:
+        snapshot = reader.read(path)
+        if snapshot.content != content:
+            raise ValueError("HTML owned manuscript bytes changed during Source admission")
+        inputs.append({"path": path, "sha256": snapshot.sha256, "bytes": len(content)})
     fidelity["source_admission"] = {
+        "consumption": {"scope": scope, "run_id": run_id, "artifact_id": artifact.id, "source_inputs": inputs},
         "commit": reference.commit,
         "source_identity": reference.source_identity,
         "originals": originals,
         "source_config": {"path": config.relative, "sha256": config.sha256},
     }
-    fidelity["blockers"].append(
-        "HTML consumed hydration/data/figure values require independently admitted "
-        "original complete-source execution provenance"
-    )
     parser = _file(body["tool"]["artifact"], reader).json_object()
     if "--filter" in parser.get("command", []):
         from infrastructure.reporting.native_format_current_pandoc import CROSSREF_CUSTODY_BLOCKER

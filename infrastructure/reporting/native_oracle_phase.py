@@ -55,6 +55,38 @@ def _edges(value: dict[str, Any]) -> tuple[str, ...]:
     return tuple(edges)
 
 
+def _html_execution_edges(
+    facts: dict[str, Any], artifact_id: str, observer: dict[str, Any], run_id: str
+) -> tuple[str, ...]:
+    """Require the admitted browser inputs from this exact supervised run."""
+    if artifact_id != "manuscript:html" and not (artifact_id.startswith("section:") and artifact_id.endswith(":html")):
+        return ()
+    missing = (artifact_id + ": HTML consumed hydration/data/figure execution provenance unavailable",)
+    observed = observer.get("observation")
+    if isinstance(observed, dict) and "observation" in observed:
+        observed = observed["observation"]
+    fidelity = observed.get("source_fidelity") if isinstance(observed, dict) else None
+    admission = fidelity.get("source_admission") if isinstance(fidelity, dict) else None
+    execution = facts.get("execution_lineage")
+    if not isinstance(admission, dict) or not isinstance(execution, dict) or not admission.get("consumption"):
+        return missing
+    inputs = execution["source_inputs"]
+    if artifact_id.startswith("section:"):
+        suffix = "/" + artifact_id.removeprefix("section:").removesuffix(":html")
+        inputs = [row for row in inputs if row["path"].endswith(suffix)]
+        if len(inputs) != 1:
+            raise ValueError("HTML consumed section has no unique executed manuscript input")
+    if (
+        not inputs
+        or [admission.get("commit"), admission.get("source_identity")] != facts["source_binding"]
+        or execution["pipeline_run_id"] != facts["pipeline_run_id"]
+        or admission["consumption"]
+        != {"scope": facts["scope"], "run_id": run_id, "artifact_id": artifact_id, "source_inputs": inputs}
+    ):
+        raise ValueError("HTML consumed manuscript differs from its executed Source/phase input roster")
+    return ()
+
+
 def collect_native_axis_results(
     phase: NativeOraclePhase,
     original_run_id: str,
@@ -99,6 +131,16 @@ def collect_native_axis_results(
         reader_phase=current_artifacts is not None,
         current_artifacts=current_artifacts,
     )
+    for index, facts in enumerate(phase.selected_lineage):
+        execution = facts.get("execution_lineage")
+        if not isinstance(execution, dict) or execution.get("pipeline_run_id") != facts["pipeline_run_id"]:
+            raise ValueError("native phase lacks the real executed Source and hydration correspondence")
+        locations = facts.get("code_native_locations")
+        expected_run = (
+            original_run_id if index == 0 or current_artifacts is None else current_artifacts["current_run_id"]
+        )
+        if locations is not None and locations.get("run_id") != expected_run:
+            raise ValueError("selected native locations belong to another execution")
     renderer_edges = _edges(phase.renderer)
     axis_results: dict[str, dict[str, tuple[str, ...]]] = {}
     for ordinal, (artifact, report) in enumerate(zip(specification.artifacts, phase.observers, strict=True)):
@@ -138,7 +180,16 @@ def collect_native_axis_results(
             pdf=pdf,
             native_qualified=native_qualified,
         )
+        asset_edges += _html_execution_edges(
+            phase.selected_lineage[0], artifact.id, report["source_observer"], original_run_id
+        )
         if current_artifacts is not None:
+            asset_edges += _html_execution_edges(
+                phase.selected_lineage[1],
+                artifact.id,
+                current_artifacts["artifacts"][ordinal]["native_observer"],
+                current_artifacts["current_run_id"],
+            )
             asset_edges += selected_asset_lineage_residuals(
                 phase.selected_lineage[1],
                 artifact.id,

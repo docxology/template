@@ -7,7 +7,9 @@ import json
 from pathlib import Path
 from typing import Any
 
+from infrastructure.core.determinism import is_deterministic_requested, resolve_build_timestamp
 from infrastructure.core.logging.utils import get_logger
+from infrastructure.steganography.config import resolve_build_timestamp as resolve_legacy_timestamp
 from infrastructure.steganography.barcode_generators import generate_qr_code
 from infrastructure.steganography.barcode_payload import (
     build_barcode_payload,
@@ -75,7 +77,7 @@ def _load_font(size: int) -> Any:
     return ImageFont.load_default()
 
 
-def _metadata_qr_text(context: TransmissionContext, authors: list[str], document_id: str) -> str:
+def _metadata_qr_text(context: TransmissionContext, authors: list[str], document_id: str, *, timestamp: str) -> str:
     parts: list[str] = []
     if context.title:
         parts.append(context.title[:40])
@@ -92,17 +94,18 @@ def _metadata_qr_text(context: TransmissionContext, authors: list[str], document
             title=context.title,
             authors=authors,
             document_id=document_id,
+            timestamp=timestamp,
         )
     )
     return base[:100]
 
 
-def _citation_qr_text(context: TransmissionContext, authors: list[str]) -> str:
+def _citation_qr_text(context: TransmissionContext, authors: list[str], *, timestamp: str) -> str:
     if context.doi:
         return f"doi:{context.doi}"[:100]
     if context.github_release_url:
         return context.github_release_url[:100]
-    return build_citation_qr_text(title=context.title, authors=authors)
+    return build_citation_qr_text(title=context.title, authors=authors, timestamp=timestamp)
 
 
 def _integrity_qr_text(context: TransmissionContext, document_id: str, hashes: dict[str, str]) -> str:
@@ -232,8 +235,12 @@ def write_transmission_barcode_strip(
     if context.pdf_sha512:
         hashes["sha512"] = context.pdf_sha512
 
+    # All symbols on one strip must describe the same instant. Core builds
+    # transport their nominated epoch even in an exported tree without Git.
+    timestamp = resolve_build_timestamp() if is_deterministic_requested() else resolve_legacy_timestamp()
     code128_data = build_barcode_payload(
         title=context.title,
+        timestamp=timestamp,
         hashes=hashes,
         document_id=document_id,
         extra={
@@ -243,8 +250,8 @@ def write_transmission_barcode_strip(
     )
 
     row1 = [
-        ("Metadata", _metadata_qr_text(context, author_names, document_id)),
-        ("Citation", _citation_qr_text(context, author_names)),
+        ("Metadata", _metadata_qr_text(context, author_names, document_id, timestamp=timestamp)),
+        ("Citation", _citation_qr_text(context, author_names, timestamp=timestamp)),
         ("Contact", build_mailto_qr_text(title=context.title, authors=author_names, author_emails=author_emails)),
         ("Integrity", _integrity_qr_text(context, document_id, hashes)),
     ]
