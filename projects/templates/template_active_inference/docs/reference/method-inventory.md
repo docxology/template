@@ -2,7 +2,7 @@
 
 Generated documentation coverage for every Python `def` and `class` under `src/` and `scripts/`. Entries marked `inventory fallback` have no inline docstring yet, but remain documented here by path, line, kind, and qualified name.
 
-Total documented definitions: 897
+Total documented definitions: 901
 
 ## `src/analytical/bernoulli_toy.py`
 
@@ -697,27 +697,27 @@ Total documented definitions: 897
 
 | line | kind | name | documentation source | summary |
 | ---: | --- | --- | --- | --- |
-| 36 | `function` | `_fingerprint_cache_path` | docstring | Return the confined cache path, rejecting symlinked path components. |
-| 51 | `function` | `_write_fingerprint_cache` | docstring | Atomically write the confined cache without following a cache symlink. |
-| 75 | `function` | `_normalized_rel` | inventory fallback | Inventory fallback for function `_normalized_rel` defined at `src/roadmap_tracks/fixed_point.py:75`. |
-| 82 | `function` | `_confined_path_state` | docstring | Return a race-checked state token without following any symlink. |
-| 135 | `function` | `_walk_generation_inputs` | docstring | Walk one declared input tree without following directory symlinks. |
-| 179 | `function` | `_generation_input_rels` | docstring | Return deterministic source/config inputs that can change generated evidence. |
-| 187 | `function` | `_source_input_sha256` | docstring | Bind the exact confined generation-input file inventory and bytes. |
-| 207 | `function` | `_observed_output_rels` | docstring | Derive the complete positive, negative, and hydrated output inventory from SSOTs. |
-| 250 | `function` | `_cached_fingerprint_matches` | docstring | Return whether the disposable cache exactly binds the current state. |
-| 259 | `function` | `_refresh_animation_outputs` | inventory fallback | Inventory fallback for function `_refresh_animation_outputs` defined at `src/roadmap_tracks/fixed_point.py:259`. |
-| 271 | `function` | `_refresh_hydrated_manuscript` | inventory fallback | Inventory fallback for function `_refresh_hydrated_manuscript` defined at `src/roadmap_tracks/fixed_point.py:271`. |
-| 278 | `function` | `_write_sheaf_owned_artifacts` | inventory fallback | Inventory fallback for function `_write_sheaf_owned_artifacts` defined at `src/roadmap_tracks/fixed_point.py:278`. |
-| 285 | `function` | `_write_semantic_core` | inventory fallback | Inventory fallback for function `_write_semantic_core` defined at `src/roadmap_tracks/fixed_point.py:285`. |
-| 292 | `function` | `_write_contract_artifacts` | inventory fallback | Inventory fallback for function `_write_contract_artifacts` defined at `src/roadmap_tracks/fixed_point.py:292`. |
-| 328 | `function` | `_fingerprint` | inventory fallback | Inventory fallback for function `_fingerprint` defined at `src/roadmap_tracks/fixed_point.py:328`. |
-| 347 | `function` | `_validate_fixed_point` | inventory fallback | Inventory fallback for function `_validate_fixed_point` defined at `src/roadmap_tracks/fixed_point.py:347`. |
-| 375 | `function` | `_source_contract_issues` | docstring | Return source defects that generated-artifact settlement cannot repair. |
-| 390 | `function` | `_existing_fixed_point_paths` | inventory fallback | Inventory fallback for function `_existing_fixed_point_paths` defined at `src/roadmap_tracks/fixed_point.py:390`. |
-| 412 | `function` | `_write_fixed_point_pass` | inventory fallback | Inventory fallback for function `_write_fixed_point_pass` defined at `src/roadmap_tracks/fixed_point.py:412`. |
-| 432 | `function` | `_write_final_validation_pass` | docstring | Refresh self-referential reports and write the certificate from the final live state. |
-| 471 | `function` | `run_semantic_fixed_point` | docstring | Settle manuscript, semantic, and contract artifacts to a validated fixed point. |
+| 35 | `function` | `_fingerprint_cache_path` | docstring | Return the confined cache path, rejecting symlinked path components. |
+| 50 | `function` | `_write_fingerprint_cache` | docstring | Atomically write the confined cache without following a cache symlink. |
+| 74 | `function` | `_normalized_rel` | inventory fallback | Inventory fallback for function `_normalized_rel` defined at `src/roadmap_tracks/fixed_point.py:74`. |
+| 81 | `function` | `_confined_path_state` | docstring | Return a race-checked state token without following any symlink. |
+| 134 | `function` | `_walk_generation_inputs` | docstring | Walk one declared input tree without following directory symlinks. |
+| 178 | `function` | `_generation_input_rels` | docstring | Return deterministic source/config inputs that can change generated evidence. |
+| 186 | `function` | `_source_input_sha256` | docstring | Bind the exact confined generation-input file inventory and bytes. |
+| 206 | `function` | `_observed_output_rels` | docstring | Derive the complete positive, negative, and hydrated output inventory from SSOTs. |
+| 249 | `function` | `_cached_fingerprint_matches` | docstring | Return whether the disposable cache exactly binds the current state. |
+| 258 | `function` | `_refresh_animation_outputs` | inventory fallback | Inventory fallback for function `_refresh_animation_outputs` defined at `src/roadmap_tracks/fixed_point.py:258`. |
+| 270 | `function` | `_refresh_hydrated_manuscript` | inventory fallback | Inventory fallback for function `_refresh_hydrated_manuscript` defined at `src/roadmap_tracks/fixed_point.py:270`. |
+| 277 | `function` | `_write_sheaf_owned_artifacts` | inventory fallback | Inventory fallback for function `_write_sheaf_owned_artifacts` defined at `src/roadmap_tracks/fixed_point.py:277`. |
+| 284 | `function` | `_write_semantic_core` | inventory fallback | Inventory fallback for function `_write_semantic_core` defined at `src/roadmap_tracks/fixed_point.py:284`. |
+| 291 | `function` | `_write_contract_artifacts` | inventory fallback | Inventory fallback for function `_write_contract_artifacts` defined at `src/roadmap_tracks/fixed_point.py:291`. |
+| 326 | `function` | `_fingerprint` | inventory fallback | Inventory fallback for function `_fingerprint` defined at `src/roadmap_tracks/fixed_point.py:326`. |
+| 345 | `function` | `_validate_fixed_point` | inventory fallback | Inventory fallback for function `_validate_fixed_point` defined at `src/roadmap_tracks/fixed_point.py:345`. |
+| 373 | `function` | `_source_contract_issues` | docstring | Return source defects that generated-artifact settlement cannot repair. |
+| 388 | `function` | `_existing_fixed_point_paths` | inventory fallback | Inventory fallback for function `_existing_fixed_point_paths` defined at `src/roadmap_tracks/fixed_point.py:388`. |
+| 410 | `function` | `_write_fixed_point_pass` | inventory fallback | Inventory fallback for function `_write_fixed_point_pass` defined at `src/roadmap_tracks/fixed_point.py:410`. |
+| 430 | `function` | `_write_final_validation_pass` | docstring | Refresh self-referential reports and write the certificate from the final live state. |
+| 464 | `function` | `run_semantic_fixed_point` | docstring | Settle manuscript, semantic, and contract artifacts to a validated fixed point. |
 
 ## `src/roadmap_tracks/formal_interop.py`
 
@@ -758,10 +758,10 @@ Total documented definitions: 897
 
 | line | kind | name | documentation source | summary |
 | ---: | --- | --- | --- | --- |
-| 94 | `function` | `write_manuscript_staleness_report` | docstring | Write the hydrated-manuscript staleness report. |
-| 114 | `function` | `write_integration_audit_artifacts` | docstring | Write integration audit artifacts to the output path. |
-| 206 | `function` | `validate_integration_audit_artifacts` | docstring | Validate integration audit artifacts. |
-| 394 | `function` | `validate_integration_audit_artifacts._row_equal` | docstring | Recompute a row's verdict from its own hashes. |
+| 95 | `function` | `write_manuscript_staleness_report` | docstring | Write the hydrated-manuscript staleness report. |
+| 119 | `function` | `write_integration_audit_artifacts` | docstring | Write integration audit artifacts to the output path. |
+| 211 | `function` | `validate_integration_audit_artifacts` | docstring | Validate integration audit artifacts. |
+| 399 | `function` | `validate_integration_audit_artifacts._row_equal` | docstring | Recompute a row's verdict from its own hashes. |
 
 ## `src/roadmap_tracks/integration_audit_artifacts.py`
 
@@ -790,9 +790,10 @@ Total documented definitions: 897
 | 267 | `function` | `build_manuscript_token_provenance` | docstring | Build manuscript token provenance. |
 | 337 | `function` | `_expected_token_value` | inventory fallback | Inventory fallback for function `_expected_token_value` defined at `src/roadmap_tracks/integration_audit_builders.py:337`. |
 | 350 | `function` | `build_manuscript_staleness_report` | docstring | Compare hydrated manuscript tokens against the current generated variables. |
-| 425 | `function` | `build_claim_evidence_audit` | docstring | Build claim evidence audit. |
-| 452 | `function` | `build_validation_gate_index` | docstring | Build validation gate index. |
-| 456 | `function` | `build_validation_gate_index.gate` | docstring | Process gate. |
+| 358 | `function` | `_scan_manuscript_staleness` | docstring | Read the current source and resolved chapters against a single set of inputs. |
+| 430 | `function` | `build_claim_evidence_audit` | docstring | Build claim evidence audit. |
+| 457 | `function` | `build_validation_gate_index` | docstring | Build validation gate index. |
+| 461 | `function` | `build_validation_gate_index.gate` | docstring | Process gate. |
 
 ## `src/roadmap_tracks/integration_audit_figures.py`
 
@@ -903,8 +904,8 @@ Total documented definitions: 897
 | ---: | --- | --- | --- | --- |
 | 66 | `function` | `_field_value` | inventory fallback | Inventory fallback for function `_field_value` defined at `src/roadmap_tracks/sheaf_tracks_builders_release.py:66`. |
 | 76 | `function` | `build_evidence_field_index` | docstring | Build evidence field index. |
-| 129 | `function` | `build_release_bundle_manifest` | docstring | Build the deterministic project-local pre-render release inventory. |
-| 170 | `function` | `build_theorem_traceability_matrix` | docstring | Build theorem traceability matrix. |
+| 135 | `function` | `build_release_bundle_manifest` | docstring | Build the deterministic project-local pre-render release inventory. |
+| 176 | `function` | `build_theorem_traceability_matrix` | docstring | Build theorem traceability matrix. |
 
 ## `src/roadmap_tracks/sheaf_tracks_builders_toy.py`
 
@@ -1270,9 +1271,12 @@ Total documented definitions: 897
 
 | line | kind | name | documentation source | summary |
 | ---: | --- | --- | --- | --- |
-| 14 | `function` | `_parse_yaml_cached` | docstring | Parse exact YAML bytes, memoized on (path, content). |
-| 26 | `function` | `load_yaml` | docstring | Load a YAML mapping from ``path``; return ``{}`` when missing or invalid. |
-| 39 | `function` | `read_yaml` | docstring | Alias for :func:`load_yaml`. |
+| 19 | `function` | `_source_inputs` | inventory fallback | Inventory fallback for function `_source_inputs` defined at `src/template_active_inference/yaml_io.py:19`. |
+| 31 | `function` | `hold_yaml_inputs` | docstring | Share exact authored inputs only during one manuscript generation pass. |
+| 44 | `function` | `held_yaml_bytes` | inventory fallback | Inventory fallback for function `held_yaml_bytes` defined at `src/template_active_inference/yaml_io.py:44`. |
+| 50 | `function` | `_parse_yaml_cached` | docstring | Parse exact YAML bytes, memoized on (path, content). |
+| 62 | `function` | `load_yaml` | docstring | Load a YAML mapping from ``path``; return ``{}`` when missing or invalid. |
+| 78 | `function` | `read_yaml` | docstring | Alias for :func:`load_yaml`. |
 
 ## `src/validation_spine/artifacts.py`
 
@@ -1337,22 +1341,22 @@ Total documented definitions: 897
 
 | line | kind | name | documentation source | summary |
 | ---: | --- | --- | --- | --- |
-| 24 | `class` | `FigureSpec` | docstring | Data container for FigureSpec. |
-| 38 | `class` | `SectionFigureRef` | docstring | Data container for SectionFigureRef. |
-| 45 | `function` | `_figures_yaml_path` | inventory fallback | Inventory fallback for function `_figures_yaml_path` defined at `src/visualizations/figure_registry.py:45`. |
-| 50 | `function` | `_parse_figures_yaml_cached` | docstring | Parse exact registry bytes once per path/content pair. |
-| 57 | `function` | `_load_figures_yaml` | inventory fallback | Inventory fallback for function `_load_figures_yaml` defined at `src/visualizations/figure_registry.py:57`. |
-| 66 | `function` | `_validate_figure_filename` | inventory fallback | Inventory fallback for function `_validate_figure_filename` defined at `src/visualizations/figure_registry.py:66`. |
-| 86 | `function` | `_confined_figure_output_path` | inventory fallback | Inventory fallback for function `_confined_figure_output_path` defined at `src/visualizations/figure_registry.py:86`. |
-| 101 | `function` | `load_figure_registry` | docstring | Load figure registry from a file. |
-| 128 | `function` | `load_section_figures` | docstring | Load section figures from a file. |
-| 153 | `function` | `figure_output_path` | docstring | Process figure output path. |
-| 159 | `function` | `_resolve_figure_field` | docstring | Resolve one registry field, rejecting malformed or unknown tokens. |
-| 181 | `function` | `render_figure_markdown` | docstring | Render figure markdown with numbering owned by pandoc-crossref. |
-| 210 | `function` | `render_section_figures` | docstring | Render section figures. |
-| 232 | `function` | `build_figure_registry_payload` | docstring | Build a fully hydrated registry keyed by ``fig:{id}`` labels. |
-| 264 | `function` | `write_figure_registry_json` | docstring | Atomically persist the hydrated registry from ``figures.yaml``. |
-| 301 | `function` | `validate_figure_registry_json` | docstring | Return drift issues for the persisted hydrated registry. |
+| 25 | `class` | `FigureSpec` | docstring | Data container for FigureSpec. |
+| 39 | `class` | `SectionFigureRef` | docstring | Data container for SectionFigureRef. |
+| 46 | `function` | `_figures_yaml_path` | inventory fallback | Inventory fallback for function `_figures_yaml_path` defined at `src/visualizations/figure_registry.py:46`. |
+| 51 | `function` | `_parse_figures_yaml_cached` | docstring | Parse exact registry bytes once per path/content pair. |
+| 58 | `function` | `_load_figures_yaml` | inventory fallback | Inventory fallback for function `_load_figures_yaml` defined at `src/visualizations/figure_registry.py:58`. |
+| 70 | `function` | `_validate_figure_filename` | inventory fallback | Inventory fallback for function `_validate_figure_filename` defined at `src/visualizations/figure_registry.py:70`. |
+| 90 | `function` | `_confined_figure_output_path` | inventory fallback | Inventory fallback for function `_confined_figure_output_path` defined at `src/visualizations/figure_registry.py:90`. |
+| 105 | `function` | `load_figure_registry` | docstring | Load figure registry from a file. |
+| 132 | `function` | `load_section_figures` | docstring | Load section figures from a file. |
+| 157 | `function` | `figure_output_path` | docstring | Process figure output path. |
+| 163 | `function` | `_resolve_figure_field` | docstring | Resolve one registry field, rejecting malformed or unknown tokens. |
+| 185 | `function` | `render_figure_markdown` | docstring | Render figure markdown with numbering owned by pandoc-crossref. |
+| 214 | `function` | `render_section_figures` | docstring | Render section figures. |
+| 236 | `function` | `build_figure_registry_payload` | docstring | Build a fully hydrated registry keyed by ``fig:{id}`` labels. |
+| 268 | `function` | `write_figure_registry_json` | docstring | Atomically persist the hydrated registry from ``figures.yaml``. |
+| 305 | `function` | `validate_figure_registry_json` | docstring | Return drift issues for the persisted hydrated registry. |
 
 ## `src/visualizations/figure_style.py`
 
