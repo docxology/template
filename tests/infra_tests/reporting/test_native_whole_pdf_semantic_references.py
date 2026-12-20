@@ -155,6 +155,54 @@ def test_complete_input_identity_changes_when_an_uncited_bibliography_or_layout_
     assert _manifest(replace(inputs, auxiliary=(("manuscript_vars.yaml", b"changed Source value"),)), ast) != original
 
 
+def test_control_reference_belongs_to_one_attempt_ordinal_and_held_manuscript(tmp_path):
+    import ast
+    import inspect
+
+    from infrastructure.project.public_acceptance_evidence import write_json
+    from infrastructure.reporting.native_pdf_whole_control_supervisor import _child
+    from infrastructure.reporting.native_pdf_whole_cohort import _control_reference
+    from infrastructure.reporting.native_pdf_whole_control_replay import replay_whole_pdf_source_controls
+
+    # The signed child has one finite phase. Omitting phase_deadline would
+    # silently apply the generic 120-second limit inside the child clock.
+    calls = [node for node in ast.walk(ast.parse(inspect.getsource(_child))) if isinstance(node, ast.Call)]
+    (launch,) = [node for node in calls if isinstance(node.func, ast.Name) and node.func.id == "native_tool_record"]
+    arguments = {arg.arg: ast.unparse(arg.value) for arg in launch.keywords}
+    assert arguments["phase_deadline"] == arguments["deadline"] == "child_deadline"
+
+    # Exercise physical DATA binding only. The bytes cannot admit a live replay.
+    attempt = tmp_path.resolve() / "output/readiness/attempt"
+    directory = attempt / "whole-pdf-cohort"
+    baseline = attempt / "whole-pdf-source-controls/artifact-0001/baseline"
+    reference = directory / "artifact-0001/whole-reference/reference.json"
+    binding = write_json(tmp_path, reference, {"input": "source"})
+    row = {"id": "manuscript:pdf", "role": "complete-manuscript-source-reference", "whole_reference": binding}
+    cohort = write_json(tmp_path, directory / "cohort.json", {"artifacts": [{"id": "section:a:slides"}, row]})
+    other = write_json(tmp_path, directory / "artifact-0000/whole-reference/reference.json", {"input": "source"})
+    reader = SnapshotReader(tmp_path)
+    held, selected = reader.read(cohort["path"]), reader.read(binding["path"])
+    assert _control_reference(baseline, 1, held, selected, reader)[1] == row
+    with pytest.raises(ValueError, match="attempt or artifact"):
+        _control_reference(tmp_path / "another" / baseline.relative_to(attempt), 1, held, selected, reader)
+    with pytest.raises(ValueError, match="attempt or artifact"):
+        _control_reference(baseline, 1, held, reader.read(other["path"]), reader)
+    with pytest.raises(ValueError, match="live cohort"):
+        replay_whole_pdf_source_controls(
+            tmp_path,
+            "example",
+            ("pdf",),
+            binding,
+            reader,
+            cohort=held.json_object()["artifacts"][1],
+            env={},
+            deadline=time.monotonic() + 5,
+        )
+    reference.write_bytes(reference.read_bytes().replace(b"source", b"edited"))
+    with pytest.raises(ValueError):
+        _control_reference(baseline, 1, held, selected, reader)
+
+
 def test_control_selector_requires_every_glyph_of_each_complete_source_occurrence():
     ast = _ast([{"t": "Para", "c": [_cite("one"), _cite("two")]}])
     plan = compile_pdf_semantic_plan("manuscript:pdf", (("source.md", b"two citations"),), ast)

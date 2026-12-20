@@ -413,8 +413,8 @@ def replay_whole_pdf_reference(
     run_id: str,
     env: dict[str, str],
     deadline: float,
-) -> dict[str, Any]:
-    """Recompile actual complete Source and compare every original native page."""
+) -> tuple[dict[str, Any], SnapshotReader]:
+    """Recompile every page and keep this distinct live reader through the controls."""
     operation = require_native_operation(reader)
     owner = current_native_producer_operation()
     if (
@@ -662,8 +662,10 @@ def replay_whole_pdf_reference(
     )
     owner.verify(current_reader, run_id=owner.run_id, deadline=deadline)
     operation.verify(reader)
+    if not current_reader.unchanged():
+        raise ValueError("whole PDF independently compiled reference changed before control selection")
     remaining(deadline)
-    return {
+    result = {
         "schema_version": "template-native-whole-pdf-current-reproduction-v1",
         "original_run_id": run_id,
         "current_run_id": owner.run_id,
@@ -683,3 +685,4 @@ def replay_whole_pdf_reference(
             else "blocked"
         ),
     }
+    return result, current_reader

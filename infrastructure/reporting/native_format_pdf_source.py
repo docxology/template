@@ -153,17 +153,7 @@ def observe_pdf_source(
     ast_path = directory / "source-only.ast.json"
     atomic_write_bytes_confined(root, ast_path, ast, mode=0o600)
     contract = semantic_content_contract_from_ast(artifact.id, inputs.sources, ast)
-    original_inputs = [
-        {"role": role, "path": path, "sha256": hashlib.sha256(content).hexdigest()}
-        for role, values in (
-            ("manuscript", inputs.sources),
-            ("config", (inputs.config,)),
-            ("preamble", (inputs.preamble,) if inputs.preamble else ()),
-            ("bibliography", inputs.bibliographies),
-            ("auxiliary", inputs.auxiliary),
-        )
-        for path, content in values
-    ]
+    original_inputs = _source_inputs(inputs)
     return contract, {
         "schema_version": "template-native-pdf-source-only-v1",
         "source_inputs": original_inputs,
@@ -174,3 +164,93 @@ def observe_pdf_source(
         "blockers": list(inputs.blockers),
         "contract": contract.to_dict(),
     }
+
+
+_SOURCE_FIELDS = {
+    "schema_version",
+    "source_inputs",
+    "markdown",
+    "ast",
+    "parser_artifact",
+    "citation_engine",
+    "blockers",
+    "contract",
+}
+
+
+def _source_inputs(inputs: PDFSourceInputs) -> list[dict[str, str]]:
+    return [
+        {"role": role, "path": path, "sha256": hashlib.sha256(content).hexdigest()}
+        for role, values in (
+            ("manuscript", inputs.sources),
+            ("config", (inputs.config,)),
+            ("preamble", (inputs.preamble,) if inputs.preamble else ()),
+            ("bibliography", inputs.bibliographies),
+            ("auxiliary", inputs.auxiliary),
+        )
+        for path, content in values
+    ]
+
+
+def replay_manuscript_pdf_source(
+    root: Path,
+    directory: Path,
+    source: dict[str, Any],
+    inputs: PDFSourceInputs,
+    reader: SnapshotReader,
+    authority: dict[str, Any],
+    *,
+    control: bool,
+    run_id: str,
+    env: dict[str, str],
+    deadline: float,
+) -> bytes:
+    """Authenticate the actual original parser and independently run current Source."""
+    from infrastructure.reporting.native_format_acceptance_evidence import _file, _tool
+    from infrastructure.reporting.native_format_current_pandoc import current_pandoc_reader
+
+    if (
+        set(source) != _SOURCE_FIELDS
+        or source["schema_version"] != "template-native-pdf-source-only-v1"
+        or source["source_inputs"] != _source_inputs(inputs)
+        or source["blockers"] != list(inputs.blockers)
+        or source["citation_engine"] != "natbib/plainnat (original AST has no citeproc)"
+        or _file(source["markdown"], reader).path != directory / "source-only.md"
+        or _file(source["ast"], reader).path != directory / "source-only.ast.json"
+        or _file(source["parser_artifact"], reader).path != directory / "pdf-source-original-ast.json"
+        or _file(source["markdown"], reader).content != inputs.content
+    ):
+        raise ValueError("whole PDF parser paths or Source input census differs from genuine complete current Source")
+    original_root = Path(authority["source"]["current_mirror"]["root"])
+    original_parser = _tool(
+        source["parser_artifact"],
+        reader,
+        run_id,
+        "pandoc",
+        "pdf-source-original-ast",
+        [
+            str(original_root / source["markdown"]["path"]),
+            "--from=markdown+tex_math_dollars+raw_tex+header_attributes",
+            "--to=json",
+        ],
+    )
+    purpose = "whole-pdf-control-ast" if control else "whole-pdf-ast"
+    with current_pandoc_reader(root, reader, env=env, deadline=deadline, purpose=purpose) as current:
+        frozen = current.runtime.freeze("source.md", inputs.content)
+        parsed = current.tool(
+            "pandoc",
+            [str(frozen), "--from=markdown+tex_math_dollars+raw_tex+header_attributes", "--to=json"],
+            "whole-control-current-source-ast" if control else "whole-current-source-ast",
+        )
+        stdout = parsed["stdout"]
+        if not isinstance(stdout, str):
+            raise ValueError("whole PDF current Source parser stdout is not text")
+        ast = stdout.encode()
+    if (
+        original_parser["stdout"].encode() != ast
+        or _file(source["ast"], reader).content != ast
+        or any(original_parser[key] != parsed[key] for key in ("executable", "executable_sha256"))
+        or source["contract"] != semantic_content_contract_from_ast("manuscript:pdf", inputs.sources, ast).to_dict()
+    ):
+        raise ValueError("whole PDF actual original parser differs from independently nominated current Source parse")
+    return ast
