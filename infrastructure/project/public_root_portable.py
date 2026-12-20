@@ -28,7 +28,7 @@ from infrastructure.project.public_root_case_contract import (
     _runtime_locations,
     _fresh_prefix,
 )
-from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
 SCHEMA = "template-root-portable-observation-v1"
 
@@ -143,20 +143,39 @@ def _parameter_string_pair(document: dict[str, Any], location: tuple[str | int, 
     return False
 
 
+@dataclass(frozen=True)
+class PortableClosure:
+    """Hold only the exact immutable graph members, never a hosted verdict."""
+
+    members: tuple[ArtifactSnapshot, ...]
+
+    def bindings(self, reader: SnapshotReader) -> list[dict[str, str]]:
+        result = []
+        for member in self.members:
+            if reader.snapshots.get(member.path) is not member:
+                raise ValueError("portable graph lost an original held snapshot")
+            if member.relative.startswith("output/readiness/"):
+                result.append({"path": member.relative, "sha256": member.sha256})
+        return result
+
+
 def evidence_bindings(reader: SnapshotReader, roots: list[dict[str, str]]) -> list[dict[str, str]]:
     """Retain complete original closure; every byte must share one fixed owner."""
-    found: dict[str, str] = {}
+    return portable_closure(reader, roots).bindings(reader)
+
+
+def portable_closure(reader: SnapshotReader, roots: list[dict[str, str]]) -> PortableClosure:
+    """Decode all bound documents once, including compressed census and lane evidence."""
+    found: dict[str, ArtifactSnapshot] = {}
 
     def visit(binding: dict[str, str]) -> None:
         held = _artifact(reader, binding)
-        if not held.relative.startswith("output/readiness/"):
-            return
         if held.relative in found:
-            if found[held.relative] != held.sha256:
+            if found[held.relative] is not held:
                 raise ValueError("portable closure has contradictory bytes")
             return
-        found[held.relative] = held.sha256
-        if held.relative.endswith(".json"):
+        found[held.relative] = held
+        if held.relative.startswith("output/readiness/") and held.relative.endswith(".json"):
             from infrastructure.project.public_root_case_contract import RECEIPT_SCHEMA
             from infrastructure.project.public_root_lane_contract import CHUNK_SCHEMA
 
@@ -183,7 +202,7 @@ def evidence_bindings(reader: SnapshotReader, roots: list[dict[str, str]]) -> li
 
     for binding in roots:
         visit(binding)
-    return [{"path": path, "sha256": digest} for path, digest in sorted(found.items())]
+    return PortableClosure(tuple(found[path] for path in sorted(found)))
 
 
 def _verify_portable_implementation(reader: SnapshotReader, original_files: dict[str, str]) -> None:
@@ -246,8 +265,7 @@ def read_portable_runtime(reader: SnapshotReader, proof_binding: object, bundle_
         raise ValueError("portable Root original before/after custody differs")
     if not isinstance(proof_binding, dict) or not isinstance(bundle_binding, dict):
         raise ValueError("portable Root requires exact original bound observations")
-    bindings = evidence_bindings(reader, [proof_binding, bundle_binding])
-    origin = reader.hosted_root_authorization.authorize(reader, bindings)
+    origin = reader.hosted_root_authorization.authorize_cohort(reader, proof_binding, bundle_binding)
     raw = proof["before"]
     names = {
         "root",

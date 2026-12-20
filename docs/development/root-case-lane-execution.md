@@ -53,7 +53,8 @@ Lane-result and chunk-process schema 3 bind launch and finish offsets to
 the same coordinator clock. Each launch receives only the remaining
 whole budget. Independent readback checks each original interval,
 duration, enclosing boundary, launch order and concurrency limit.
-Serial units remain serial. The cohort retains its 7,200-second ceiling.
+Serial units remain serial. The CLI defaults to 7,200 seconds. The hosted
+full cohort requests the supported maximum of 14,400 seconds.
 The Active workspace probes give the nested command 90 seconds and the parent
 120 seconds. Cold macOS runs exceeded the previous 30-second child limit
 during font discovery and pytest teardown. A failed first invocation remains

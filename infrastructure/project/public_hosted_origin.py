@@ -44,7 +44,7 @@ from infrastructure.project.public_root_case_contract import _artifact
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader, json_object_from_bytes
 
 if TYPE_CHECKING:
-    from infrastructure.project.public_root_portable import OriginContext, PortableCohort
+    from infrastructure.project.public_root_portable import OriginContext, PortableClosure, PortableCohort
 
 SCHEMA = "template-public-hosted-origin-v2"
 ARTIFACTS = {
@@ -82,6 +82,7 @@ class HostedRootAuthorization:
     def __init__(self, reader: SnapshotReader) -> None:
         self._reader = ref(reader)
         self._origins: dict[str, HostedOriginIdentity] = {}
+        self._closures: dict[tuple[str, str, str, str], PortableClosure] = {}
         self._cohorts: dict[tuple[int, str, str, str, str], PortableCohort] = {}
         self.observed: Mapping[str, HostedOriginIdentity] = MappingProxyType(self._origins)
 
@@ -121,6 +122,24 @@ class HostedRootAuthorization:
             if not reader.unchanged():
                 raise ValueError("portable hosted origin changed during original archive authentication")
             self._origins[key] = origin
+        return origin
+
+    def authorize_cohort(
+        self, reader: SnapshotReader, proof_binding: dict[str, str], bundle_binding: dict[str, str]
+    ) -> HostedOriginIdentity:
+        """Reuse graph traversal only. Recheck physical bytes and the current hosted context on every gate."""
+        from infrastructure.project.public_root_portable import portable_closure
+
+        if self._reader() is not reader:
+            raise ValueError("portable graph requires its original snapshot reader")
+        proof = _artifact(reader, proof_binding)
+        bundle = _artifact(reader, bundle_binding)
+        key = (proof.relative, proof.sha256, bundle.relative, bundle.sha256)
+        closure = self._closures.get(key)
+        if closure is None:
+            closure = portable_closure(reader, [proof_binding, bundle_binding])
+        origin = self.authorize(reader, closure.bindings(reader))
+        self._closures[key] = closure
         return origin
 
     def _read_cohort(

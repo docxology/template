@@ -187,9 +187,10 @@ against one fixed host/minor artifact, and reconstructs every original command,
 census, policy unit, setup/call/teardown outcome, finite timeline and coverage arc
 against current source. It does not reopen an original host's filesystem. Current
 local readback requires physical identity and selected runtime checks.
-Only repeated immutable archive origin authentication is cached inside one reader;
-all logical source/case/coverage checks remain independent and each fresh reader
-reconstructs origin authentication again.
+One reader decodes the evidence graph once per proof and bundle path and
+digest. Each gate still checks the held files, hosted context and source
+selection. A missing or replaced snapshot invalidates reuse. A fresh reader
+authenticates the archive, walks the graph and reconstructs coverage again.
 
 Sandbox transfer uploads only an independently admitted current Root export with
 one-day retention, downloads that exact artifact ID, and verifies actual API
