@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import stat
 import subprocess
 import sys
@@ -57,6 +58,41 @@ def settled_convergence_root(
     (root / FINGERPRINT_CACHE).unlink(missing_ok=True)
     run_semantic_fixed_point(root, require_analysis_outputs=False)
     return root, _observed_output_snapshot(root)
+
+
+def test_generation_inputs_are_local_and_rechecked_by_content(tmp_path: Path) -> None:
+    from template_active_inference.yaml_io import hold_yaml_inputs, load_yaml
+
+    path = tmp_path / "tracks.yaml"
+    other = tmp_path / "other" / "tracks.yaml"
+    other.parent.mkdir()
+    other.write_bytes(b"tracks: [other]\n")
+    path.write_bytes(b"tracks: [first]\n")
+    before = path.stat()
+    with pytest.raises(RuntimeError, match="authored YAML changed"):
+        with hold_yaml_inputs(tmp_path):
+            load_yaml(path)["tracks"].append("extra")
+            path.write_bytes(b"tracks: [later]\n")
+            os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+            assert load_yaml(path) == {"tracks": ["first"]}
+            assert load_yaml(other) == {"tracks": ["other"]}
+    assert load_yaml(path) == {"tracks": ["later"]}
+    with hold_yaml_inputs(tmp_path):
+        assert load_yaml(path) == {"tracks": ["later"]}
+        path.unlink()
+        path.write_bytes(b"tracks: [later]\n")
+
+
+def test_contract_refresh_binds_the_final_attestation(tmp_path: Path) -> None:
+    from roadmap_tracks.fixed_point import _write_contract_artifacts
+    from roadmap_tracks.sheaf_tracks import build_artifact_provenance
+
+    root = copy_project_tree(tmp_path / "contract")
+    attestation = root / "output" / "reports" / "release_attestation.json"
+    attestation.write_text("{}\n", encoding="utf-8")
+    paths = _write_contract_artifacts(root)
+    assert json.loads(attestation.read_bytes())["schema"] == "template_active_inference.release_attestation.v1"
+    assert json.loads(paths["provenance"].read_bytes()) == build_artifact_provenance(root)
 
 
 def test_fingerprint_is_deterministic_and_content_sensitive(copied_root: Path) -> None:

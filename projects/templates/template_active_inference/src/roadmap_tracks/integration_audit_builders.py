@@ -350,10 +350,15 @@ def _expected_token_value(token: str, precision: str | None, variables: dict[str
 def build_manuscript_staleness_report(project_root: Path) -> dict[str, Any]:
     """Compare hydrated manuscript tokens against the current generated variables."""
     root = project_root.resolve()
-    from manuscript.hydrate import EXCLUDED_DOC_FILENAMES
     from manuscript.variables import generate_variables
 
-    variables = generate_variables(root, require_analysis_outputs=False)
+    return _scan_manuscript_staleness(root, generate_variables(root, require_analysis_outputs=False))
+
+
+def _scan_manuscript_staleness(root: Path, variables: dict[str, Any]) -> dict[str, Any]:
+    """Read the current source and resolved chapters against a single set of inputs."""
+    from manuscript.hydrate import EXCLUDED_DOC_FILENAMES
+
     rows: list[dict[str, Any]] = []
     output_dir = root / "output" / "manuscript"
     for path in sorted((root / "manuscript").glob("*.md")):

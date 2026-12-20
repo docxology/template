@@ -40,6 +40,7 @@ from .integration_audit_builders import (
     TOKEN_MATCH_RE,
     TOKEN_RE,
     _load_json,
+    _scan_manuscript_staleness,
     _sha256,
     _write_json,
     build_claim_evidence_audit,
@@ -94,11 +95,15 @@ __all__ = [
 def write_manuscript_staleness_report(project_root: Path) -> Path:
     """Write the hydrated-manuscript staleness report."""
     root = project_root.resolve()
-    preliminary = build_manuscript_staleness_report(root)
     from manuscript.hydrate import write_resolved_manuscript
     from manuscript.variables import generate_variables
 
-    variables = generate_variables(root, require_analysis_outputs=False)
+    # Only the derived variables file and resolved chapters change between
+    # scans. The report itself is an input to the next generation, so keep
+    # this snapshot local to one write and rescan the actual output on disk.
+    inputs = generate_variables(root, require_analysis_outputs=False)
+    preliminary = _scan_manuscript_staleness(root, inputs)
+    variables = inputs.copy()
     variables["manuscript_staleness_row_count"] = int(preliminary.get("row_count", 0) or 0)
     variables["manuscript_staleness_all_fresh"] = True
     _write_json(root / "output" / "data" / "manuscript_variables.json", variables)
@@ -106,7 +111,7 @@ def write_manuscript_staleness_report(project_root: Path) -> Path:
     return Path(
         _write_json(
             root / "output" / "reports" / "manuscript_staleness_report.json",
-            build_manuscript_staleness_report(root),
+            _scan_manuscript_staleness(root, inputs),
         )
     )
 
