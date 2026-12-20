@@ -31,7 +31,7 @@ from infrastructure.reporting.native_format_acceptance_evidence import (
     _pipeline,
     _process,
     _raster,
-    _tool,
+    _tools,
 )
 from infrastructure.reporting.native_format_content_contracts import compile_pdf_content_contract
 from infrastructure.reporting.native_format_pdf_oracles import inspect_pdf_content
@@ -319,17 +319,15 @@ def _validate_native_conformance(
     tool_bindings = raw.get("tool_artifacts")
     if not isinstance(tool_bindings, list) or len(tool_bindings) != len(version_requests):
         raise ValueError("native execution omitted required actual version probes")
-    versions = {
-        name: _tool(
-            tool_bindings[index],
-            reader,
-            nonce,
-            name,
-            f"tool-version-{index}",
-            arguments,
-        )
-        for index, (name, arguments) in enumerate(version_requests)
-    }
+    version_tools = _tools(
+        reader,
+        nonce,
+        *(
+            (tool_bindings[index], name, f"tool-version-{index}", arguments)
+            for index, (name, arguments) in enumerate(version_requests)
+        ),
+    )
+    versions = {name: tool for (name, _), tool in zip(version_requests, version_tools, strict=True)}
     from infrastructure.reporting.native_office_scope_cohorts import replay_office_scope_cohorts
     from infrastructure.reporting.native_current_epub_engine_data import _current_tool_selection
 
