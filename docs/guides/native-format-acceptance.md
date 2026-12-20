@@ -207,6 +207,14 @@ outline against the actual screenshot. An image has a separate
 Repeated files must occupy the right positions and retain their descriptions
 and roles, including decorative uses.
 
+Check [plot inputs](../../.github/actions/check-browser/figure_inputs.py)
+separately from the final PNG. The Literature citation plots need both
+the graph edges and the summary metrics. Confirm the original corpus
+read before analysis, then follow the GML and JSON writes to the reads
+in the plotting process. The Textbook case study needs the measurements
+and error bars from its CSV. A matching configuration alone cannot
+establish which measurements were plotted.
+
 For a diagram, start with the [writer roster](../../infrastructure/reporting/native_mermaid_production_roles.py).
 Match the raw diagram, normalized input, request and returned PNG to one
 successful child process. Inspect the Node and Chrome observations before

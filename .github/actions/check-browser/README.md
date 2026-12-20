@@ -52,6 +52,12 @@ for the slide fixtures. Run [slides.py](slides.py) in the same environment
 to check pagination, cross-references and the original text and image
 sequence. The printed glossary check includes wrapped links and altered
 destinations.
+For [figure input checks](figure_inputs.py), use the default locked Root
+environment. The quick check uses a small citation graph and the Textbook
+measurements. It runs in the native project provider job. To rerun both
+complete Literature pipelines against their committed data, run
+`python -B -m pytest --no-cov -q --durations=4 -m slow .github/actions/check-browser/figure_inputs.py`.
+
 These focused tests support debugging. The full acceptance reader separately
 verifies the archived render and original process evidence.
 

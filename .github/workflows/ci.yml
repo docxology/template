@@ -341,6 +341,14 @@ jobs:
             --state "$RUNNER_TEMP/template-ci-execution/state.json" -- \
             .venv/bin/python -B -m pytest --no-cov -q --tb=short --timeout=120 --durations=6 \
             .github/actions/check-browser/numbered.py .github/actions/check-browser/print.py
+      - name: Verify the actual data read by the citation and measurement plots
+        if: matrix.module == 'tests/infra_tests/reporting/test_native_project_provider_batch.py'
+        timeout-minutes: 4
+        run: |
+          .venv/bin/python -m infrastructure.core.testing.ci_execution_user run \
+            --state "$RUNNER_TEMP/template-ci-execution/state.json" -- \
+            .venv/bin/python -B -m pytest --no-cov -q --tb=short --timeout=120 --durations=4 \
+            -m 'not slow' .github/actions/check-browser/figure_inputs.py
       - name: Verify printed scripts, footnotes, glossary destinations and slide content
         if: matrix.module == 'tests/infra_tests/project/test_scientific_reference_replay.py'
         timeout-minutes: 5
