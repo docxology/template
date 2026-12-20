@@ -90,7 +90,10 @@ def source_style_markup(source: dict[str, Any], *, deadline: float) -> bytes:
     profile = characters["source_style_profile"]
     if profile.get("font_provider") != "source-web-font-assets-v1":
         raise ValueError("Source UA/style calibration needs its independently admitted physical body cohort")
-    styles = {_key(run["source_style"]): run["source_style"] for run in characters["runs"]}
+    styles = {
+        _key(run["source_style"]): run["source_style"]
+        for run in (*characters["runs"], *characters.get("equations", []))
+    }
     if not 0 < len(styles) <= 4096:
         raise ValueError("Source UA/style calibration exceeds its finite original role cohort")
     blocks = []
@@ -168,7 +171,10 @@ def apply_source_style_calibration(
     ]
     if observed.get("source_font_buffers") != expected_buffers or observed.get("ready") != "complete":
         raise ValueError("Source style calibration lacks genuine complete fixed buffer consumption")
-    styles = {_key(run["source_style"]): run["source_style"] for run in source["characters"]["runs"]}
+    original = source["characters"]
+    styles = {
+        _key(run["source_style"]): run["source_style"] for run in (*original["runs"], *original.get("equations", []))
+    }
     rows = observed.get("text")
     if not isinstance(rows, list) or len(rows) != len(styles) or {row["source_id"] for row in rows} != set(styles):
         raise ValueError("independent Source style calibration omits/duplicates original roles")
@@ -219,7 +225,7 @@ def apply_source_style_calibration(
     ):
         characters["calibrated_runtime"] = dict(runtime)
         characters["blockers"].remove(SOURCE_PAINT_RUNTIME_BLOCKER)
-    for run in characters["runs"]:
+    for run in (*characters["runs"], *characters.get("equations", [])):
         run["source_style"]["independent_font_px"] = values[_key(run["source_style"])]
     characters["digest"] = canonical_digest(characters)
     result.pop("digest")

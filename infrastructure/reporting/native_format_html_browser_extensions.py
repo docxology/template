@@ -6,6 +6,7 @@ from infrastructure.reporting.native_format_html_column_allocation import ALLOCA
 from infrastructure.reporting.native_format_html_glyph_contours import GLYPH_STYLE_SCRIPT
 from infrastructure.reporting.native_format_html_image_alt import ALT_SCRIPT
 from infrastructure.reporting.native_format_html_integer_resampling import RESAMPLING_SCRIPT
+from infrastructure.reporting.native_format_html_math_paint import MATH_GEOMETRY
 
 _NAVIGATION = """
  const skip=document.querySelector('body > a.skip-link[href="#main-content"]');
@@ -29,5 +30,6 @@ def extend_browser_observer_script(script: str) -> str:
     if script.count(before) != 1 or script.count(after) != 1:
         raise ValueError("native HTML SDK observer anchors changed; explicit integration required")
     return script.replace(before, GLYPH_STYLE_SCRIPT + ALLOCATION_SCRIPT + before).replace(
-        after, ALT_SCRIPT + RESAMPLING_SCRIPT + _NAVIGATION + after
+        after,
+        ALT_SCRIPT + RESAMPLING_SCRIPT + _NAVIGATION + MATH_GEOMETRY + "data.equation_boxes=mathBoxes();\n" + after,
     )

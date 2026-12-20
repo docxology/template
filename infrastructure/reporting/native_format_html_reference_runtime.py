@@ -23,6 +23,7 @@ from infrastructure.reporting.native_format_acceptance_checks import (
     parse_native_bytes,
 )
 from infrastructure.reporting.native_format_browser_runtime import validate_capture_layout, validate_runtime
+from infrastructure.reporting.native_format_html_math_paint import stage_equation_assets
 from infrastructure.reporting.native_format_html_child_custody import (
     html_child_custodian,
     prepare_html_child_launch,
@@ -324,6 +325,7 @@ def observe_glyph_reference(
     programs["native_format_html_platform_font_dom.py"] = font["source"]["sha256"]
     source_path, script_path = directory / "source.html", directory / "observer.js"
     atomic_write_bytes_confined(root, source_path, page, mode=0o600)
+    math_assets = stage_equation_assets(page, reader, directory, deadline=deadline)
     atomic_write_bytes_confined(root, script_path, observer_script.encode(), mode=0o600)
     source, script = (
         reader.read(source_path.relative_to(root).as_posix()),
@@ -361,6 +363,7 @@ def observe_glyph_reference(
     evidence = {
         "source": binding(source),
         "script": binding(script),
+        "math_assets": math_assets,
         "programs": programs,
         "font_observer": font,
         "native": binding(native),
@@ -446,6 +449,8 @@ def replay_glyph_reference(
         custody=custody,
         deadline=deadline,
     )
+    if stage_equation_assets(page, reader, directory, deadline=deadline, replay=work) != raw.get("math_assets"):
+        raise ValueError("Source MathJax dependencies differ on independent replay")
     (work / "source.html").write_bytes(page)
     (work / "observer.js").write_bytes(observer_script.encode())
     args = _browser_args(work, chrome, width, deadline)

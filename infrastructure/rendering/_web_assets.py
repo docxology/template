@@ -445,6 +445,11 @@ def install_local_mathjax_assets(html_file: Path, *, repo_root: Path) -> None:
         repo_root, manifest_file, (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode()
     )
     content = html_file.read_text(encoding="utf-8")
+    write_if_changed(html_file, local_mathjax_urls(content))
+
+
+def local_mathjax_urls(content: str) -> str:
+    """Resolve the pinned loader, fonts and extensions relative to the same page."""
     replacements = {
         MATHJAX_URL: "assets/mathjax-4.0.0/mathjax/tex-chtml.js",
         MATHJAX_FONT_URL: "assets/mathjax-4.0.0/newcm/chtml/woff2",
@@ -459,4 +464,4 @@ def install_local_mathjax_assets(html_file: Path, *, repo_root: Path) -> None:
         "window.MathJax.loader = Object.assign({}, window.MathJax.loader, "
         '{paths: {mathjax: "assets/mathjax-4.0.0/mathjax"}});',
     )
-    write_if_changed(html_file, content)
+    return content

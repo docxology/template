@@ -261,6 +261,14 @@ SOURCE_TEST_OWNERS: dict[str, tuple[str, ...]] = {
     "infrastructure/reporting/native_mermaid_runtime_selection.py": (
         "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py",
     ),
+    "infrastructure/reporting/native_format_html_math_paint.py": (
+        "tests/infra_tests/reporting/test_native_html_paint.py",
+        "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py",
+        "tests/infra_tests/reporting/test_native_browser_oracles.py",
+    ),
+    "infrastructure/reporting/native_mermaid_paint_runtime.py": (
+        "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py",
+    ),
     "infrastructure/reporting/native_mermaid_source_reference.py": (
         "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py",
     ),

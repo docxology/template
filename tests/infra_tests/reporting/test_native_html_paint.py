@@ -202,6 +202,27 @@ def test_outline_regions_count_each_channel_and_reject_changed_or_duplicate_face
         inspect(_png((20, 0, 42)))
 
 
+def test_source_equation_requires_ordered_tex_matching_glyphs_and_visible_sign() -> None:
+    from infrastructure.reporting.native_format_html_math_paint import compare_equations
+
+    deadline = time.monotonic() + 5
+    box = [0, 0, 14, 12]
+    minus = Image.new("RGB", (14, 12), "white")
+    minus.paste("black", (1, 5, 13, 7))
+    plus = minus.copy()
+    plus.paste("black", (6, 1, 8, 11))
+    row = {"box": box, "display": False, "glyphs": [["mjx-c", "mjx-c2212", "−", box]]}
+    plan = [{"source_id": "ordinal-0", "tex": "-", "placement": row}]
+    reference = {"inputs": ["-"], "rows": [row], "errors": 0}
+    good, failures = compare_equations(plan, reference, minus, minus, deadline=deadline)
+    assert not failures and good[0]["max_error"] == 0
+    assert compare_equations(plan, reference, minus, plus, deadline=deadline)[1][0]["code"] == "html.math.source-ink"
+    wrong = {**reference, "rows": [{**row, "glyphs": [["mjx-c", "mjx-c2B", "+", box]]}]}
+    assert compare_equations(plan, wrong, minus, minus, deadline=deadline)[1][0]["code"] == "html.math.source-outlines"
+    with pytest.raises(ValueError, match="ordered equation"):
+        compare_equations(plan, {**reference, "inputs": ["+"]}, minus, minus, deadline=deadline)
+
+
 def test_all_byte_alpha_pairs_preserve_rounding_and_pixel_order() -> None:
     pixel_data = bytearray()
     expected = bytearray()

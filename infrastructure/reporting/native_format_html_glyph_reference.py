@@ -24,6 +24,7 @@ from infrastructure.reporting.native_format_html_glyph_contours import (
     contour_paint_bounds,
     map_source_character_runs,
 )
+from infrastructure.reporting.native_format_html_math_paint import MATH_REFERENCE
 from infrastructure.reporting.native_format_html_source_metadata import (
     remaining_seconds,
 )
@@ -44,6 +45,7 @@ addEventListener('load',async()=>{
   consumed.push({family:entry.family,weight:entry.weight,style:entry.style,sha256:digest,bytes:raw.byteLength});
  }
  await document.fonts.ready;
+ /*MATH_REFERENCE*/
  const rows=[],nodes=[];
  for(const e of document.querySelectorAll('[data-source-glyph]')){
   const n=e.firstChild,r=document.createRange();r.selectNodeContents(n);
@@ -64,11 +66,11 @@ addEventListener('load',async()=>{
    box:[b.x,b.y,b.width,b.height],complete:e.complete};
  });
  const data={ready:document.readyState,width:innerWidth,height:document.documentElement.scrollHeight,
-  text:rows,source_font_buffers:consumed,responsive_images};
+  text:rows,source_font_buffers:consumed,responsive_images,equationPaint};
  const out=document.createElement('pre');out.id='native-browser-observation';out.hidden=true;
  out.textContent=JSON.stringify(data);document.body.append(out);
 });
-"""
+""".replace("/*MATH_REFERENCE*/", MATH_REFERENCE)
 
 
 def platform_font_request(source: dict[str, Any], dom: dict[str, Any], *, deadline: float) -> dict[str, Any]:

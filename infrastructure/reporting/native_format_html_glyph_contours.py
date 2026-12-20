@@ -68,6 +68,7 @@ def compile_source_character_runs(
     aliases = figure_caption_image_aliases(ast_bytes)
     document = json_object_from_bytes(ast_bytes)
     runs: list[dict[str, Any]] = []
+    equations: list[dict[str, Any]] = []
     blockers: list[str] = []
     notes: list[tuple[Any, str]] = []
     styles: dict[tuple[str, ...], dict[str, Any]] = {}
@@ -129,7 +130,31 @@ def compile_source_character_runs(
             elif tag == "Note":
                 notes.append((content, path))
             elif tag == "Math":
-                blockers.append(f"{path}: MathJax shaping/contours require an independent source math glyph reference")
+                if (
+                    edition is not None
+                    and source_styles is not None
+                    and isinstance(content, list)
+                    and len(content) == 2
+                    and content[0].get("t") in {"InlineMath", "DisplayMath"}
+                    and isinstance(content[1], str)
+                    and content[1].strip()
+                ):
+                    if len(equations) >= 10000:
+                        raise ValueError("Source math exceeds the finite equation roster")
+                    style = expected_source_text_style(source_styles, list(inherited))
+                    blockers.extend(style["blockers"])
+                    equations.append(
+                        {
+                            "source_id": "math-source:" + path,
+                            "tex": content[1],
+                            "display": content[0]["t"] == "DisplayMath",
+                            "source_style": style,
+                        }
+                    )
+                else:
+                    blockers.append(
+                        f"{path}: MathJax shaping/contours require an independent source math glyph reference"
+                    )
             elif tag == "Image" and path in aliases:
                 return  # Exact alternative attribute; visible caption has its own traversal.
             elif tag == "Image":
@@ -296,6 +321,7 @@ def compile_source_character_runs(
     }
     if edition is not None:
         result["edition"] = edition.describe()
+        result["equations"] = equations
     if source_styles is not None:
         result["source_style_profile"] = source_styles
         result["blockers"].extend(source_styles["blockers"])

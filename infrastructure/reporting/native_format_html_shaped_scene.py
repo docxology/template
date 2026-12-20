@@ -20,6 +20,7 @@ from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.reporting.native_format_html_glyph_contours import (
     map_source_character_runs,
 )
+from infrastructure.reporting.native_format_html_math_paint import compare_equations, equation_scene
 from infrastructure.reporting.native_format_html_source_metadata import (
     remaining_seconds,
 )
@@ -159,6 +160,8 @@ def build_source_shaped_scene(
             )
             glyphs[-1]["source_background"] = _color(background)
     body_color = _color(profile["authored_rules"]["body"].get("background-color"))
+    head, equations, plan, missing = equation_scene(source, dom, deadline=deadline)
+    blockers.extend(missing)
     body = (
         f'<!doctype html><html><head><meta charset="utf-8"><style>'
         f"html,body{{margin:0;padding:0;width:{width}px;height:{height}px;background:{body_color};overflow:visible}}"
@@ -167,7 +170,7 @@ def build_source_shaped_scene(
         "text-transform:none;text-shadow:none;direction:ltr;writing-mode:horizontal-tb;line-height:normal}"
         "i{display:inline-block;width:0;height:0;padding:0;margin:0;vertical-align:baseline}"
         f"</style><script>globalThis.__native_source_font_buffers={json.dumps(faces, separators=(',', ':'))};"
-        f"</script></head><body>{''.join(spans)}</body></html>"
+        f"</script>{head}</head><body>{''.join(spans)}{equations}</body></html>"
     ).encode()
     if len(placed) != len(mapping["characters"]) or not glyphs:
         blockers.append("complete contextual placements for every mapped Source character are required")
@@ -184,6 +187,7 @@ def build_source_shaped_scene(
         "source_occurrences": len(mapping["characters"]),
         **({"navigation": mapping["navigation"]} if "navigation" in mapping else {}),
         "font_buffers": [{key: value for key, value in face.items() if key != "data"} for face in faces],
+        "equations": plan,
         "complete_outlines": complete_outlines,
         "findings": mapping["findings"],
         "blockers": blockers,
@@ -252,6 +256,14 @@ def inspect_source_shaped_ink(
             reference.convert("RGB"),
             candidate.convert("RGB"),
         )
+        math_ink, math_findings = compare_equations(
+            scene.get("equations", []),
+            reference_dom.get("equationPaint"),
+            expected_pixels,
+            actual_pixels,
+            deadline=deadline,
+        )
+        findings.extend(math_findings)
         for source, actual in zip(scene["glyphs"], rows, strict=True):
             remaining_seconds(deadline)
             if actual["source_id"] != source["source_id"] or actual["text"] != source["character"]:
@@ -370,6 +382,7 @@ def inspect_source_shaped_ink(
     base = {
         "scene_digest": scene["digest"],
         "glyphs": observations,
+        "equations": math_ink,
         "findings": findings,
         "blockers": blockers,
         "status": "fail" if findings else "blocked" if blockers else "pass",
