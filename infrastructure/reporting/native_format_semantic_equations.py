@@ -58,6 +58,34 @@ def _math(blocks: list[Any]) -> list[Any]:
     return [item for a in _arrays(blocks) for item in a if isinstance(item, dict) and item.get("t") == "Math"]
 
 
+_THEOREM = re.compile(r"\\begin\{(definition|proposition|lemma|theorem|corollary)\}(.*?)\\end\{\1\}", re.S)
+_DELIMITED = re.compile(r"\\\((.*?)\\\)|\\\[(.*?)\\\]", re.S)
+
+
+def _math_conserved(expected: list[Any], selected: list[Any]) -> bool:
+    """Account for math exposed by theorem conversion without admitting raw prose."""
+    ordered = []
+    for index, block in enumerate(expected):
+        if block["t"] == "RawBlock" and block["c"][0] == "tex" and (match := _THEOREM.fullmatch(block["c"][1])):
+            inner = match[2]
+            expressions = [
+                {"t": "Math", "c": [{"t": "InlineMath" if inline else "DisplayMath"}, (inline or display).strip()]}
+                for inline, display in _DELIMITED.findall(inner)
+            ]
+            if len(expressions) != inner.count(r"\(") + inner.count(r"\["):
+                return False
+            if expressions:
+                if index >= len(selected) or selected[index]["t"] != "Div":
+                    return False
+                div = selected[index]
+                if div["c"][0][1] != ["theorem-box", match[1]] or _math([div]) != expressions:
+                    return False
+                ordered.extend(expressions)
+        else:
+            ordered.extend(_math([block]))
+    return ordered == _math(selected)
+
+
 def _str(text: str) -> dict[str, str]:
     return {"t": "Str", "c": text}
 
@@ -234,7 +262,7 @@ def prove_numbered_displays(
         ):
             return None
         changes[f"ast:blocks/{i}/c/0"] = numbered
-    if _math(expected) != _math(selected):
+    if not _math_conserved(expected, selected):
         return None
     document["blocks"] = expected
     return changes

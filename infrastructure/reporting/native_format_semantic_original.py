@@ -65,10 +65,16 @@ def inspect_original_source(
 
     findings: list[dict[str, Any]] = []
     equations: dict[str, str] = {}
-    if crossref is not None and web_comparison_ast is None and owns_numbered_displays(artifact_id, sources):
+    if crossref is not None and owns_numbered_displays(artifact_id, sources):
         if artifact_id != projected.artifact_id:
             raise ValueError("numbered display belongs to a different semantic artifact")
         proof = prove_numbered_displays(document, sources, projected, crossref)
+        if web_comparison_ast is not None and proof:
+            # A diagram replacement must not invent a display or change the
+            # equation at an original occurrence. Prove both parses separately.
+            authored = prove_numbered_displays(json.loads(original_ast), sources, projected, crossref)
+            if proof != authored:
+                proof = None
         if proof is None:
             findings.append({"code": "html.original.equation"})
         else:
