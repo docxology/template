@@ -73,11 +73,7 @@ def _main(argv: list[str] | None = None) -> int:
     parser.add_argument("--implementation-input", type=Path, required=True)
     parser.add_argument("--implementation-sha256", required=True)
     parser.add_argument("--provider-wheel", action="append", default=[])
-    parser.add_argument(
-        "--matrix-cell",
-        help="shard the Current side to one declared public exemplar while keeping every provider nomination",
-    )
-    parser.add_argument("--native-cell-union", action="store_true")
+    parser.add_argument("--native-cell-union", action="store_true", help="read every authenticated native matrix cell")
     parser.add_argument("--pdfium-site", type=Path, required=True)
     parser.add_argument("--pdfium-wheel", type=Path, required=True)
     parser.add_argument("--office-font-file", action="append", default=[], type=Path)
@@ -96,8 +92,6 @@ def _main(argv: list[str] | None = None) -> int:
     parser.add_argument("--acceptance-artifact-id", type=int)
     parser.add_argument("--acceptance-receipt-sha256")
     args = parser.parse_args(argv)
-    if args.native_cell_union and args.matrix_cell:
-        parser.error("native cell union cannot also select one matrix cell")
     if not 0 < args.timeout <= 14400 or not 0 < args.operation_started_monotonic < time.monotonic():
         parser.error("reader requires its actual already-started outer Source clock")
     if bool(args.epubcheck_jar) != bool(args.java_executable):
@@ -170,7 +164,6 @@ def _main(argv: list[str] | None = None) -> int:
                 run_id=args.run_id,
                 head_sha=args.revision,
                 deadline=deadline,
-                cell=args.matrix_cell or None,
             )
         originals = admit_authenticated_native_originals(
             custodian, source, current_pdfium_providers=providers, deadline=deadline

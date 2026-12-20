@@ -84,9 +84,8 @@ def native_preparation_scopes(mode: str, source: Path, cell: str | None = None) 
             )
             return tuple(dict.fromkeys((selection, *providers)))
         if mode == "reader":
-            # The reader keeps roster-wide preparation: its provider admission
-            # still demands every public nomination, and only its Current-side
-            # execution is sharded to the cell.
+            # A scope query always describes the whole reader roster. A valid
+            # provider nomination cannot authorize a single-cell reader launch.
             native_cell_scope(cell)
             return PUBLIC_PROJECT_NAMES
         raise ValueError("native matrix cell scoping applies only to the original and reader roles")
@@ -110,7 +109,7 @@ def _add_source_selection_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def _add_cell_selection_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--matrix-cell", help="run one declared public exemplar as a sharded matrix cell")
+    parser.add_argument("--matrix-cell", help="run one declared public exemplar in original mode")
     parser.add_argument("--native-cell-union", action="store_true", help="read every genuine native matrix cell")
 
 
@@ -125,6 +124,11 @@ def _selected_cell_scope(parser: argparse.ArgumentParser, args: argparse.Namespa
         return native_cell_scope(args.matrix_cell)
     except ValueError as error:
         parser.error(str(error))
+
+
+def _require_complete_reader(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    if args.mode == "reader" and args.matrix_cell is not None:
+        parser.error("the reader requires all originals. Use --native-cell-union for sharded production")
 
 
 def _print_preparation_scopes(argv: list[str]) -> int:
@@ -144,6 +148,7 @@ def _print_preparation_scopes(argv: list[str]) -> int:
     # can pass the same argument vocabulary as the real invocation.
     args, _unknown = parser.parse_known_args(argv)
     _selected_cell_scope(parser, args)
+    _require_complete_reader(parser, args)
     for scope in native_preparation_scopes(args.mode, args.source_root.resolve(strict=True), cell=args.matrix_cell):
         sys.stdout.write(scope + "\n")
     return 0
@@ -220,6 +225,7 @@ def main(argv: list[str] | None = None) -> int:
     scratch = args.scratch.absolute()
     if mirror.exists() or mirror.is_symlink() or scratch.exists() or scratch.is_symlink():
         parser.error("native installed launch requires fresh owner-controlled mirror and scratch destinations")
+    _require_complete_reader(parser, args)
     require_native_capacity(scratch, peak_bytes=PREPARATION_PEAK_BYTES, deadline=deadline)
     scratch.mkdir(parents=True, mode=0o700)
     diagnostics = scratch / "outer-processes"
@@ -382,8 +388,6 @@ def main(argv: list[str] | None = None) -> int:
                 arguments += ("--native-cell-union",)
             if args.stage_bundle:
                 arguments += ("--stage-bundle",)
-            if cell_scope is not None:
-                arguments += ("--matrix-cell", args.matrix_cell)
             role = NATIVE_READER_MODULE
         if args.mode == "handoff":
             if args.acceptance_artifact_id is None or args.acceptance_receipt_sha256 is None:
