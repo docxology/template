@@ -109,6 +109,22 @@ def test_real_hydrated_equations_and_section_ownership(tmp_path: Path, slug: str
     ]
 
 
+@pytest.mark.parametrize("padding", [b"\n", b" "])
+def test_numbered_price_retains_an_escaped_literal_dollar(tmp_path: Path, padding: bytes) -> None:
+    from infrastructure.reporting.native_format_semantic_equations import owns_numbered_displays
+
+    formula = rb"P = \text{\$} -7"
+    content = b"Let $P$ be the price.\n\n$$" + padding + formula + padding + b"$$ {#eq:price}\n"
+    sources = (("price.md", content),)
+    raw = _filtered(tmp_path, (content,), [*READER, "--metadata=linkReferences=true"])
+    whole = _check(sources, (), _parse(tmp_path, original_source_bytes(sources), READER), raw)
+    (entry,) = whole.values()
+    assert entry["label"] == "eq:price" and formula.decode() in entry["tex"]
+    for extra in (b"$$+7$$", rb"\\$+7$"):
+        changed = content.replace(formula, formula + extra)
+        assert not owns_numbered_displays("manuscript:html", (("price.md", changed),))
+
+
 @pytest.mark.parametrize("on_one_line", [False, True])
 def test_equal_adjacent_displays_keep_their_owners_and_global_ordinals(tmp_path: Path, on_one_line: bool) -> None:
     sources = (

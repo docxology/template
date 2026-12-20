@@ -14,7 +14,8 @@ _Sources = tuple[tuple[str, bytes], ...]
 CrossrefContext = tuple[_Sources, bytes]
 # Each delimiter pair surrounds a single formula. Retain the exact padding
 # Pandoc sees and forbid a second dollar-delimited expression on that line.
-_DEFINITION = re.compile(rb"(?m)^\$\$(\n[^\n$]+\n| [^\n$]+ )\$\$ \{#(eq:[A-Za-z0-9_-]+)\}$")
+_FORMULA = rb"(?:[^$\n\\]|\\[^\n])+"
+_DEFINITION = re.compile(rb"(?m)^\$\$(\n" + _FORMULA + rb"\n| " + _FORMULA + rb" )\$\$ \{#(eq:[A-Za-z0-9_-]+)\}$")
 _REFERENCE = re.compile(rb"\[@(eq:[A-Za-z0-9_-]+)\]")
 
 

@@ -252,8 +252,9 @@ jobs:
           VERIFY_ROOT_CACHE
       - name: Repeat isolated Root regressions
         if: inputs.diagnostic == 'root-regressions'
-        # Includes two independent slow portable cohort fixtures.
-        timeout-minutes: 70
+        # Eight 600 s commands and two 1260 s portable replays can use
+        # 122 minutes. Reserve eight more for startup and original reports.
+        timeout-minutes: 130
         run: |
           set -euo pipefail
           command=(.venv/bin/python -B -m infrastructure.core.testing.root_regressions)

@@ -36,6 +36,7 @@ from infrastructure.reporting.native_format_html_glyph_reference import (
 from infrastructure.reporting.native_format_html_source_styles import compile_source_html_styles
 from infrastructure.reporting.native_format_html_text_edition import resolve_text_edition
 from infrastructure.reporting.native_format_html_math_paint import stage_equation_assets
+from infrastructure.reporting.native_format_html_reference_lines import line_markup, observed_segments
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
 
@@ -81,6 +82,34 @@ def test_viewports_use_source_even_when_a_bytecode_cache_exists(tmp_path: Path) 
     assert cache.read_bytes() == previous
 
 
+def test_contiguous_ranges_keep_source_words_and_utf16_offsets() -> None:
+    import html
+    import json
+
+    words = [
+        {
+            "source_id": name,
+            "character": text,
+            "reference_line": 0,
+            "reference_css": "font-family:Example",
+            "box": [0, 4, 12, 18],
+            "shaped_run": {"glyphs": [1] * len(text), "trailing_context": space},
+        }
+        for name, text, space in (("one", "𝑥 ", " "), ("two", "<2", ""))
+    ]
+    markup = line_markup(words)
+    assert "𝑥 &lt;2<i>" in markup
+    assert json.loads(html.unescape(markup.split('data-source-line="')[1].split('"')[0])) == [
+        ["one", 3, True],
+        ["two", 2, False],
+    ]
+    line = {"text": "𝑥 <2", "segments": [{"text": "𝑥 "}, {"text": "<2"}]}
+    assert [row[3] for row in observed_segments(words, [line])] == [4, 4]
+    for broken in ([], [{**line, "text": "𝑥 >2"}], [{**line, "segments": []}], [line, line]):
+        with pytest.raises(ValueError):
+            list(observed_segments(words, broken))
+
+
 @pytest.mark.timeout(180, method="thread")
 @pytest.mark.parametrize("subject", ["words", "equations", "illustrated", "gallery"])
 def test_signed_native_paint(tmp_path: Path, subject: str) -> None:
@@ -120,8 +149,12 @@ def test_signed_native_paint(tmp_path: Path, subject: str) -> None:
         folder.mkdir()
         html = folder / "index.html"
         html.write_bytes(page)
-        if name in {"candidate", "altered", "retargeted", "restyled"}:
+        if name in {"candidate", "altered", "retargeted", "restyled", "blocked"}:
             enhance_accessibility(html)
+            if name == "restyled" and gallery:
+                markup = html.read_bytes()
+                assert markup.count(b'class="footnote-back"') == 1
+                html.write_bytes(markup.replace(b'class="footnote-back"', b'class="footnote-back" inert'))
             if illustrated:
                 Image.new("RGB", (175, 44), "steelblue").save(folder / "plot.png")
                 add_full_resolution_figure_links(html)
@@ -198,9 +231,15 @@ def test_signed_native_paint(tmp_path: Path, subject: str) -> None:
         restyled = template.replace(b"<sub>", b"<sup>").replace(b"</sub>", b"</sup>")
         restyled = restyled.replace(b'href="#fn1"', b'href="#fn9"')
         invalid, _ = capture("restyled", styles._page(contract, restyled, deadline=deadline), observer)
-        assert any(row["code"] == "html.footnote.target" for row in inspect_browser_dom(invalid, semantic)["findings"])
+        codes = {row["code"] for row in inspect_browser_dom(invalid, semantic)["findings"]}
+        assert {"html.footnote.target", "html.footnote.backlink"} <= codes
         bad = platform_font_request(characters, invalid, deadline=deadline)
         assert any(row["code"] == "html.glyph.source-authored-style" for row in bad["findings"])
+        blocked = template.replace(b"<label>", b'<label style="pointer-events:none">', 1)
+        inert, _ = capture("blocked", styles._page(contract, blocked, deadline=deadline), observer)
+        assert [task["complete"] for task in inert["task_controls"]] == [False, True]
+        with pytest.raises(ValueError, match="task control"):
+            platform_font_request(characters, inert, deadline=deadline)
     request = platform_font_request(characters, dom, deadline=deadline)
     print("request", len(request["fonts"]), request["findings"][:3], request["blockers"][:3])
     provider = select_html_font_provider(request, deadline=deadline)
@@ -213,12 +252,18 @@ def test_signed_native_paint(tmp_path: Path, subject: str) -> None:
     if equation:
         assert len(scene["equations"]) == 2, scene["blockers"]
     reference, expected = capture("reference", page, GLYPH_REFERENCE_SCRIPT)
-    for glyph, row in zip(scene["glyphs"], reference["text"], strict=True):
+    assert len(reference["text"]) < len(scene["glyphs"])
+    for glyph, row, fonts, count in observed_segments(scene["glyphs"], reference["text"]):
         shape = glyph["shaped_run"]
         advance = sum(g["x_advance_units"] for g in shape["glyphs"]) * glyph["font_px"] / shape["units_per_em"]
-        print(row["text"], len(shape["glyphs"]), row["platform_fonts"], advance, row["box"], glyph["box"])
+        print(row["text"], len(shape["glyphs"]), fonts, count, advance, row["box"], glyph["box"])
     print("witness", witness["blockers"][:3], scene["blockers"][:3])
     ink = inspect_source_glyph_ink(scene, contours, reference, expected, pixels, deadline=deadline)
+    line = next(row for row in reference["text"] if len(row["segments"]) > 1)
+    line["platform_fonts"][0]["glyphCount"] += 1
+    rejected = inspect_source_glyph_ink(scene, contours, reference, expected, pixels, deadline=deadline)
+    assert any(row["code"] == "html.glyph.source-contextual-face" for row in rejected["findings"])
+    line["platform_fonts"][0]["glyphCount"] -= 1
     print("ink", ink["status"], ink["findings"][:4], ink["blockers"][:3])
     for failure in ink["findings"][:6]:
         for sample in ink["glyphs"]:
