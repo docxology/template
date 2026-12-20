@@ -236,7 +236,13 @@ SOURCE_TEST_OWNERS: dict[str, tuple[str, ...]] = {
         "tests/infra_tests/core/test_analysis_launch.py",
         "tests/infra_tests/core/test_project_test_measurement.py",
     ),
+    "infrastructure/core/analysis_stream.py": ("tests/infra_tests/core/test_analysis_file_observation.py",),
+    "infrastructure/core/analysis_write_custody.py": (
+        "tests/infra_tests/core/test_analysis_completed_writes.py",
+        "tests/infra_tests/core/test_analysis_file_observation.py",
+    ),
     "infrastructure/core/pipeline/stage_worker.py": (
+        "tests/infra_tests/core/test_analysis_file_observation.py",
         "tests/infra_tests/core/pipeline/test_stage_source_launch.py",
         "tests/infra_tests/core/pipeline/test_stage_attempt_admission.py",
         "tests/infra_tests/core/test_analysis_launch.py",

@@ -18,6 +18,7 @@ _NATIVE_PREPARATION = {
     "tests/infra_tests/reporting/test_native_pdf_citations.py": ("converter", True, False),
     "tests/infra_tests/reporting/test_native_pdf_math.py": ("converter", True, False),
     "tests/infra_tests/reporting/test_native_pdf_source_witness.py": ("converter", True, False),
+    "tests/infra_tests/reporting/test_native_whole_pdf_crossref.py": ("converter", True, False),
     "tests/infra_tests/reporting/test_pdf_raw_natbib_source.py": ("converter", True, False),
     "tests/infra_tests/rendering/test_latex_texttt_native.py": ("converter", True, False),
     "tests/infra_tests/rendering/test_latex_utils.py": ("converter", True, False),
