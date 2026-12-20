@@ -9,6 +9,7 @@ occurrence and visual checks are deliberately separate requirements.
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -28,7 +29,7 @@ from infrastructure.reporting.native_selected_manuscript_transforms import bindi
 from infrastructure.reporting.native_sia_metrics import require_sia_metrics
 from infrastructure.reporting.native_source_external_admission import NativeSourceContext
 from infrastructure.reporting.native_transmission_lineage import transmission_lineage
-from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
 BOUNDARY_EDGE = "analysis-to-render-hydration-boundary-intervening-metadata-and-resource-custody"
 INLINE_EDGE = "actual-inline-mermaid-render-cache-origin-and-consuming-native-asset-lineage"
@@ -50,6 +51,12 @@ def _index(boundary: dict[str, Any]) -> dict[str, dict[str, Any]]:
     if len(result) != len(rows):
         raise ValueError("analysis boundary repeated an actual input or output path")
     return result
+
+
+def _read_semantics(reads: list[dict[str, Any]]) -> str:
+    return canonical_digest(
+        [{key: read[key] for key in ("ordinal", "path", "sha256", "bytes", "consumer", "origin")} for read in reads]
+    )
 
 
 def _observed_writes(
@@ -120,15 +127,7 @@ def _observed_writes(
         ):
             raise ValueError("selected output lacks its own completed project Source write")
         if count not in prefixes:
-            prefixes[count] = (
-                canonical_digest(raw_reads[:count]),
-                canonical_digest(
-                    [
-                        {key: read[key] for key in ("ordinal", "path", "sha256", "bytes", "consumer", "origin")}
-                        for read in reads[:count]
-                    ]
-                ),
-            )
+            prefixes[count] = canonical_digest(raw_reads[:count]), _read_semantics(reads[:count])
         expected, semantic = prefixes[count]
         if event["prior_registered_read_prefix_digest"] != expected:
             raise ValueError("selected output changed its ordered registered read prefix")
@@ -269,6 +268,86 @@ def require_completed_selection(
         or execution.get("observed_figures") != expected
     ):
         raise ValueError("selected inputs changed their registered write, read prefix or producer correspondence")
+
+
+def _code_clock_prefix(
+    reads: list[dict[str, Any]],
+    write: dict[str, Any],
+    observation: ArtifactSnapshot,
+    origin: dict[str, Any],
+) -> str:
+    """Project one already authenticated metadata read, preserving the entire prefix."""
+    read = origin["observation_returned_read"]
+    observed = origin["observation_completed_write"]
+    final = origin["variables_completed_write"]
+    prefix = reads[: write["prior_read_count"]]
+    index = read["ordinal"] - 1
+    captured = observation.json_object()
+    if (
+        write["ordinal"] != final["ordinal"]
+        or write["prior_read_count"] != final["prior_registered_read_count"]
+        or not 0 <= index < len(prefix)
+        or prefix[index] != read
+        or read["origin"] != f"actual-completed-Source-write:{observed['ordinal']}"
+        or canonical_digest(captured) != observation.sha256
+        or (read["sha256"], read["bytes"]) != (observation.sha256, len(observation.content))
+        or _read_semantics(prefix) != write["read_semantics"]
+    ):
+        raise ValueError("Code variable prefix differs from its authenticated metadata write and read")
+    # The Source writer serializes compact sorted JSON. The clock brackets are
+    # actual run observations. Retain epoch, returned timestamp, runtime and
+    # every census member exactly. A fresh slice leaves the real read intact.
+    captured["timestamp"].update(before_utc=None, after_utc=None)
+    projected = json.dumps(captured, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+    prefix[index] = {**read, "sha256": hashlib.sha256(projected).hexdigest(), "bytes": len(projected)}
+    return _read_semantics(prefix)
+
+
+def comparable_code_variable_write(
+    source: NativeSourceContext,
+    reader: SnapshotReader,
+    analysis: dict[str, Any],
+    hydration: dict[str, Any],
+    execution: dict[str, Any],
+    *,
+    deadline: float,
+) -> dict[str, Any]:
+    """Recheck one real role before comparing its Code variable writer across runs."""
+    from infrastructure.reporting.native_code_metadata_domains import (
+        METADATA_KEYS,
+        OBSERVATION,
+        PROJECT,
+        VARIABLES,
+        selected_metadata_domains,
+    )
+
+    remaining(deadline)
+    variables = reader.read(PROJECT + "/" + VARIABLES, max_bytes=4 * 1024 * 1024)
+    if (
+        source.bindings.current_root != reader.root
+        or analysis["scope"] != "templates/template_code_project"
+        or analysis["source_binding"] != [source.reference.commit, source.reference.source_identity]
+        or hydration["variables"] != binding(variables)
+        or not execution["variables"]
+        or execution["variables"]["producer_stage"] != HYDRATION_STAGE
+    ):
+        raise ValueError("Code variable comparison requires its exact Source and supervised hydration")
+    # Replay the unmodified registered reads, completed writes and their raw
+    # digests before deriving any equality-only representation.
+    require_completed_selection(analysis, execution, hydration["variables"])
+    _, origin, missing = selected_metadata_domains(
+        source, reader, analysis, variables, variables.json_object(), METADATA_KEYS, deadline=deadline
+    )
+    if missing or origin is None:
+        raise ValueError("Code variable comparison lacks the actual completed metadata write/read chain")
+    observation = reader.read(PROJECT + "/" + OBSERVATION, max_bytes=1024 * 1024)
+    stage = next(row for row in analysis["ordered_stages"] if row["stage_key"] == HYDRATION_STAGE)
+    write = execution["variables"]["completed_write"]
+    prefix = _code_clock_prefix(stage["registered_returned_reads"]["records"], write, observation, origin)
+    if not reader.unchanged():
+        raise ValueError("Code variable comparison changed its held graph or source evidence")
+    remaining(deadline)
+    return {**write, "read_semantics": prefix}
 
 
 def inline_figure_origins(

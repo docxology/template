@@ -137,6 +137,8 @@ def collect_native_axis_results(
         phase.hydration,
         reader_phase=current_artifacts is not None,
         current_artifacts=current_artifacts,
+        reader=reader,
+        current_source=phase.source_census.source,
     )
     for index, facts in enumerate(phase.selected_lineage):
         execution = facts.get("execution_lineage")
