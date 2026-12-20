@@ -438,6 +438,9 @@ def _scope_renderers(
     hydration: dict[str, Any],
     pdf_body: bytes | None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, str]], list[dict[str, Any]]]:
+    from infrastructure.reporting.native_mermaid_production_output import production_consumer
+    from infrastructure.reporting.native_mermaid_production_roles import replay_stage_productions
+
     results = []
     sections = []
     mermaid_commands = []
@@ -450,8 +453,11 @@ def _scope_renderers(
             original_root / "projects" / stage.scope / "output/figures/mermaid_inline" / WEB_MERMAID_RASTER_SUBDIR
         )
         stage_mermaid: list[dict[str, Any]] = []
+        productions: list[dict[str, Any]] = []
+        web_projection = None
         web_parsers: tuple[ArtifactSnapshot, bytes, bytes, tuple[str, str]] | None = None
         web_writer = False
+        latex_writer = False
         for binding in authority["event"].json_object()["stage_artifacts"]:
             packet = _file(binding, reader).json_object()
             if packet.get("schema_version") == WEB_PARSER_SCHEMA:
@@ -465,16 +471,18 @@ def _scope_renderers(
                 )
 
                 checked_mermaid = replay_source_native_mermaid_command(binding, reader, stage)
-                if Path(checked_mermaid["output_label"]).is_relative_to(web_rasters):
-                    if web_writer:
-                        raise ValueError("native Web Mermaid production follows its declared actual writer")
+                consumer = production_consumer(checked_mermaid)
+                if consumer == "web":
+                    if (
+                        web_parsers is None
+                        or web_writer
+                        or not Path(checked_mermaid["output_label"]).is_relative_to(web_rasters)
+                    ):
+                        raise ValueError("native Web Mermaid production is outside its parser/writer interval")
                     stage_mermaid.append(checked_mermaid)
-                mermaid_commands.append(
-                    {
-                        **checked_mermaid,
-                        "unresolved_edges": list(checked_mermaid["remaining_admission"]),
-                    }
-                )
+                elif (consumer == "pdf" and latex_writer) or (consumer == "portable" and not web_writer):
+                    raise ValueError("native Mermaid production differs from its actual writer order")
+                productions.append(checked_mermaid)
                 continue
             if (
                 packet["writer"] == "latex"
@@ -510,6 +518,9 @@ def _scope_renderers(
                 stage_mermaid=stage_mermaid,
             )
             web_writer |= "web_projection" in result
+            latex_writer |= result["writer"] == "latex"
+            if "web_projection" in result:
+                web_projection = result["web_projection"]
             key = (result["stage_key"], result["writer"])
             if key in keys:
                 raise ValueError("renderer graph repeats a fixed Source stage/writer role")
@@ -517,8 +528,26 @@ def _scope_renderers(
             results.append(result)
         if (web_parsers is not None or stage_mermaid) and not web_writer:
             raise ValueError("native Web parser or producer is absent from a genuine same-stage declared writer")
+        spec = authority["specification"]
+        analysis = spec["protocol"] == "analysis" and spec["stage_key"].startswith("analysis:")
+        mermaid_commands.extend(
+            replay_stage_productions(
+                productions,
+                reader,
+                scope=stage.scope,
+                original_project=original_root / "projects" / stage.scope,
+                hydration=hydration,
+                analysis_script=stage.source.reference.read(spec["script"]["path"]) if analysis else None,
+                render_stage=spec["protocol"] == "stage" and spec["stage_key"] == "render_pdf",
+                web_parsers=web_parsers,
+                web_projection=web_projection,
+                deadline=stage.deadline,
+            )
+        )
     if {item["writer"] for item in results} != {"latex", "html"}:
         raise ValueError("complete Core lacks its actual Source combined PDF/HTML renderer stages")
+    if mermaid_commands and not reader.unchanged():
+        raise ValueError("Mermaid production inputs or retained output changed during stage replay")
     return results, sections, mermaid_commands
 
 
@@ -631,6 +660,10 @@ def replay_native_renderer_stages(
     require_current_stage_reader(new_stage_reader, new_stage)
     old, old_sections, old_mermaid = _scope_renderers(old_stage_reader, old_stage, old_hydration, old_pdf)
     new, new_sections, new_mermaid = _scope_renderers(new_stage_reader, new_stage, new_hydration, new_pdf)
+    from infrastructure.reporting.native_mermaid_production_roles import production_roster
+
+    if production_roster(old_mermaid) != production_roster(new_mermaid):
+        raise ValueError("Original/Current Mermaid consumer, Source, native glyph or pixel evidence differs")
     if len(old_sections) != len(new_sections):
         raise ValueError("Original/Current changed their distinct actual Source TeX section roster")
     if [(item["stage_key"], item["writer"]) for item in old] != [(item["stage_key"], item["writer"]) for item in new]:

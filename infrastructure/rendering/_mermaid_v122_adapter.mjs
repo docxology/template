@@ -4,7 +4,7 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import { sourceDefaultBrowser, sourceDefaultMermaidConfig, embedUsedSourceDefaultFaces } from "./_mermaid_source_font_default.mjs";
 import path from "node:path";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { pathToFileURL } from "node:url";
 
 function literalFile(filename, limit) {
@@ -18,10 +18,13 @@ function literalFile(filename, limit) {
   return fs.readFileSync(filename, "utf8");
 }
 
-if (process.argv.length !== 3) {
+const retainProduction = process.argv.length === 4 &&
+  /^--native-production-png=(pdf|portable|web|standalone)$/.test(process.argv[3]);
+if (process.argv.length !== 3 && !retainProduction) {
   throw new Error("Mermaid adapter accepts exactly one literal JSON request file");
 }
-const request = JSON.parse(literalFile(process.argv[2], 1024 * 1024));
+const requestBody = literalFile(process.argv[2], 1024 * 1024);
+const request = JSON.parse(requestBody);
 const keys = ["font_profile", "font_profile_sha256", "input", "output", "output_format", "package_root", "puppeteer_config", "render_profile", "schema_version"];
 if (request === null || Array.isArray(request) ||
     JSON.stringify(Object.keys(request).sort()) !== JSON.stringify(keys) ||
@@ -41,6 +44,9 @@ const expectedProfile = {
 };
 const profile = request.render_profile;
 const standalone = request.schema_version === "template-mermaid-v122-standalone-viewport-licensed-font-request-v1";
+if (retainProduction && (request.output_format !== "png" || standalone)) {
+  throw Error("Native production requires the fixed Source PNG profile");
+}
 if (standalone) {
   if (profile === null || typeof profile !== "object" || Array.isArray(profile) ||
       !Number.isSafeInteger(profile.viewport_width) || profile.viewport_width <= 0 ||
@@ -68,7 +74,7 @@ for (const name of ["package_root", "input", "output"]) {
 if (!request.input.endsWith(".mmd") || !request.output.endsWith("." + request.output_format)) {
   throw new Error("Mermaid adapter requires original diagram data and its declared native output format");
 }
-literalFile(request.input, 1024 * 1024);
+const sourceBody = literalFile(request.input, 1024 * 1024);
 const packageInfo = JSON.parse(literalFile(path.join(request.package_root, "package.json"), 1024 * 1024));
 if (packageInfo.name !== "@mermaid-js/mermaid-cli" || packageInfo.version !== "12.2.0" ||
     packageInfo.exports?.["."]?.default !== "./src/index.js") {
@@ -178,7 +184,7 @@ const observations = [];
 const browser = await puppeteer.launch({headless: "shell", ...config});
 try {
   const rendered = await renderMermaid(sourceDefaultBrowser(browser, fontProfile, observations),
-    literalFile(request.input, 1048576), request.output_format, {
+    sourceBody, request.output_format, {
       mermaidConfig: { ...sourceDefaultMermaidConfig(), handDrawnSeed: profile.hand_drawn_seed },
       backgroundColor: profile.background_color, fontEmbed: false,
       viewport: {width: profile.viewport_width, height: profile.viewport_height, deviceScaleFactor: 1},
@@ -186,7 +192,44 @@ try {
   if (observations.length !== 1) throw Error("Source before-layout font invocation differs");
   const output = request.output_format === "svg" ?
     embedUsedSourceDefaultFaces(rendered.data, fontProfile, observations[0]) : Buffer.from(rendered.data);
-  fs.writeFileSync(request.output, output);
+  if (retainProduction) {
+    // The live ToolAPI retains this child's raw stdout. Bind the bytes returned
+    // by renderMermaid to a fresh, exclusively created file before publication.
+    const chrome = browser.process();
+    if (!chrome?.pid || !path.isAbsolute(chrome.spawnfile) || output.length > 2 * 1024 * 1024)
+      throw Error("Missing browser child or unbounded native PNG");
+    const temporary = request.output + "." + randomUUID() + ".tmp";
+    const descriptor = fs.openSync(temporary, "wx+");
+    let published = false;
+    try {
+      fs.writeFileSync(descriptor, output);
+      const written = Buffer.alloc(output.length);
+      if (fs.readSync(descriptor, written, 0, written.length, 0) !== output.length || !written.equals(output))
+        throw Error("Native Mermaid output differs from actual generated PNG");
+      fs.renameSync(temporary, request.output);
+      published = true;
+      const held = fs.fstatSync(descriptor, {bigint: true});
+      const visible = fs.lstatSync(request.output, {bigint: true});
+      if (!visible.isFile() || held.dev !== visible.dev || held.ino !== visible.ino ||
+          held.nlink !== 1n || held.size !== BigInt(written.length))
+        throw Error("Native Mermaid output lost its actual file identity");
+      const proof = JSON.stringify({
+        schema_version: "template-mermaid-production-png-v1", pid: process.pid, owner_pid: process.ppid,
+        browser_pid: chrome.pid, browser: chrome.spawnfile, output: request.output, consumer: process.argv[3].split("=")[1],
+        request_sha256: createHash("sha256").update(requestBody).digest("hex"),
+        source_sha256: createHash("sha256").update(sourceBody).digest("hex"),
+        png: written.toString("base64"), fonts: observations[0],
+      }) + "\n";
+      if (Buffer.byteLength(proof, "utf8") > 4 * 1024 * 1024)
+        throw Error("Native production exceeds the remaining bounded stdout");
+      process.stdout.write(proof);
+    } finally {
+      fs.closeSync(descriptor);
+      if (!published) fs.unlinkSync(temporary);
+    }
+  } else {
+    fs.writeFileSync(request.output, output);
+  }
   fs.writeFileSync(request.output + ".source-fonts.json", JSON.stringify(observations[0]) + "\n");
 } finally { await browser.close(); }
 

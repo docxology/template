@@ -52,11 +52,16 @@ CALLERS = {
     "inline": ("infrastructure/rendering/_pdf_mermaid.py", "_render_mermaid"),
     "standalone": ("infrastructure/rendering/mermaid_figure.py", "render_mermaid_png"),
 }
+RUNTIME_ADMISSION = (
+    "complete Node/browser descendant consuming-library/shared-cache/kernel custody",
+    "independent complete native Mermaid placement, glyph and ink acceptance",
+)
+# The production packet alone cannot grant any of these facts. Only independent
+# replay of the complete ordered stage can resolve the first two obligations.
 REMAINING_ADMISSION = (
     "complete independently reconstructed Source occurrence/caller-value membership",
     "actual native child output-write causality beyond held before/after bodies",
-    "complete Node/browser descendant consuming-library/shared-cache/kernel custody",
-    "independent complete native Mermaid placement, glyph and ink acceptance",
+    *RUNTIME_ADMISSION,
 )
 
 
@@ -107,6 +112,7 @@ def run_source_native_mermaid(
     input_paths: tuple[Path, ...],
     environment: dict[str, str],
     timeout: int,
+    consumer: str = "standalone",
 ) -> IsolatedCompletedProcess | None:
     """Use the already admitted stage owner; return None for ordinary callers.
 
@@ -132,6 +138,7 @@ def run_source_native_mermaid(
         from infrastructure.project.public_acceptance_evidence import write_json
         from infrastructure.project.public_reference_git import remaining
         from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
+        from infrastructure.rendering._mermaid_v122 import PRODUCTION_PNG
         from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime
         from infrastructure.reporting.native_stage_child import (
             current_native_stage_directory,
@@ -141,6 +148,8 @@ def run_source_native_mermaid(
 
         if role not in CALLERS or type(timeout) is not int or timeout <= 0 or not isinstance(raw_source, str):
             raise ValueError("Mermaid production role/timeout/caller source is absent")
+        if consumer not in ({"pdf", "portable", "web"} if role == "inline" else {"standalone"}):
+            raise ValueError("Mermaid production caller differs from the actual consumer")
         root = owner.source.bindings.current_root
         reader = SnapshotReader(root, native_producer_operation=owner)
         owner.verify(reader, run_id=owner.run_id, deadline=owner.deadline)
@@ -181,6 +190,9 @@ def run_source_native_mermaid(
             raise ValueError("Mermaid production caller/input cohort exceeds its finite Source profile")
         if normalized.content != _normalized(raw, role):
             raise ValueError("Mermaid production normalized bytes differ from the actual fixed Source transform")
+        if len(command) != 3 or not command[1].endswith(".mermaid-v122.mjs"):
+            raise ValueError("native Mermaid production requires the Source-pinned 12.2 adapter")
+        command = [*command, PRODUCTION_PNG + "=" + consumer]
         runtime = CitationRuntime(
             root,
             stage_directory / ("mermaid-" + secrets.token_hex(12)),
