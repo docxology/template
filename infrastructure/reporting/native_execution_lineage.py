@@ -9,6 +9,7 @@ occurrence and visual checks are deliberately separate requirements.
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Callable
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -661,6 +662,33 @@ def _check_variable_domain(
         _template_check(values)
 
 
+def _literature_corpus(stages: list[dict[str, Any]], read: Callable[[str], bytes]) -> None:
+    """Require the held offline corpus before the analysis writes its plotting data."""
+    prefix = "projects/templates/template_literature_meta_analysis/"
+    path = "output/data/corpus.jsonl"
+    analysis = [stage for stage in stages if stage["stage_key"] == "analysis:scripts/02_meta_analysis_pipeline.py"]
+    if len(analysis) != 1:
+        raise ValueError("Literature requires its own analysis stage")
+    graph = analysis[0]["registered_returned_reads"]
+    inputs = [row for row in graph["records"] if row["path"] == path]
+    writes = graph["completed_writes"]["records"]
+    if len(inputs) != 1 or not writes:
+        raise ValueError("Literature requires one complete corpus read and observed analysis writes")
+    row = inputs[0]
+    loader = prefix + "src/literature/corpus.py"
+    body = read(prefix + path)
+    if (
+        row["origin"] != "original-incoming-body"
+        or row["consumer"]["source"] != loader
+        or row["consumer"]["source_sha256"] != hashlib.sha256(read(loader)).hexdigest()
+        or row["consumer"]["function"] != "load"
+        or len(body) != row["bytes"]
+        or hashlib.sha256(body).hexdigest() != row["sha256"]
+        or any(row["ordinal"] > write["prior_registered_read_count"] for write in writes)
+    ):
+        raise ValueError("Literature analysis did not consume its exact committed corpus before writing")
+
+
 def executed_manuscript_inputs(
     source: NativeSourceContext,
     reader: SnapshotReader,
@@ -684,6 +712,8 @@ def executed_manuscript_inputs(
     stages = analysis["ordered_stages"]
     transmission = transmission_lineage(scope, hydration, stages, reader)
     latest, bridge = completed_origins(stages, scope, transmission=transmission)
+    if scope == "templates/template_literature_meta_analysis":
+        _literature_corpus(stages, source.reference.read)
     for stage in stages:
         script = reader.read(stage["script"]["path"])
         if binding(script) != stage["script"] or script.content != source.reference.read(script.relative):
