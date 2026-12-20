@@ -32,15 +32,22 @@ READER = "--from=markdown+tex_math_dollars+raw_tex+header_attributes"
 def _run(tmp_path: Path, command: str, content: bytes, *args: str) -> bytes:
     binary = shutil.which(command)
     assert binary, command
-    return subprocess.run(
+    result = subprocess.run(
         [binary, *args],
         input=content,
         cwd=tmp_path,
         env=build_bounded_env(),
-        check=True,
         capture_output=True,
         timeout=30,
-    ).stdout
+    )
+    if result.returncode:
+        print(result.stderr[-1800:].decode(errors="replace"))
+        if command == "xelatex":
+            log = tmp_path / Path(args[-1]).with_suffix(".log")
+            if log.is_file():
+                print(log.read_bytes()[-1800:].decode(errors="replace"))
+        result.check_returncode()
+    return result.stdout
 
 
 def _raster(tmp_path: Path, pdf: bytes, name: str) -> tuple[bytes, ...]:
