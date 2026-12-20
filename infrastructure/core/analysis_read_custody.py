@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterator
 
-from infrastructure.core.analysis_data_custody import DATA_FILES, DATA_ROOTS, MAX_FILE_BYTES, remaining
+from infrastructure.core.analysis_data_custody import DATA_ROOTS, MAX_FILE_BYTES, data_files, remaining
 from infrastructure.core.files.secure_write import (
     _without_observation,
     atomic_write_bytes_confined,
@@ -200,7 +200,7 @@ def read_analysis_bytes(project: Path, path: Path) -> bytes:
     name = path.relative_to(project).as_posix()
     if (
         not (
-            name in DATA_FILES
+            name in data_files(project)
             or any(Path(name).is_relative_to(Path(root)) for root in DATA_ROOTS)
             or Path(name).is_relative_to(Path("output"))
         )

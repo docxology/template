@@ -18,13 +18,49 @@ from pathlib import Path
 from typing import Any
 
 from infrastructure.core.files.secure_write import atomic_write_bytes_confined, read_bytes_confined
-from infrastructure.core.pipeline.artifacts import collect_stable_output_inventory
+from infrastructure.core.pipeline.artifacts import STABLE_OUTPUT_INVENTORY_MODE, collect_stable_output_inventory
 from infrastructure.core.pipeline.artifacts._inventory import iter_bounded_tree_paths
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 
-SCHEMA = "template-analysis-boundary-data-v1"
+SCHEMA = "template-analysis-boundary-data-v2"
 DATA_ROOTS = ("content", "data", "manuscript", "docs/manuscript")
 DATA_FILES = ("figures.yaml", "tracks.yaml", "pyproject.toml")
+_AUTORESEARCH_FILES = ("autoresearch.yaml", "human_review.yaml", "mnist_task.yaml")
+# The publication inventory deliberately omits some generated inputs. Retain
+# these exact scientific paths locally, without admitting unrelated ignored
+# files, validator indexes or anything from the internal .pipeline directory.
+_COMMON_OUTPUTS = (
+    "output/data/analysis_statistics.json",
+    "output/data/manuscript_variables.json",
+    "output/data/metrics.json",
+    "output/data/si_tmaze_trace.json",
+    "output/manuscript_report.json",
+)
+# Both literature projects use the same figure runner. Keep its finite
+# FIGURE_SPECS here without importing any project code into the supervisor.
+_LITERATURE_FIGURES = (
+    "output/data/assertion_summary.json",
+    "output/data/citation_network.json",
+    "output/data/descriptive_stats.json",
+    "output/data/embedding_analysis.json",
+    "output/data/entities.json",
+    "output/data/hypothesis_scores.json",
+    "output/data/hypothesis_trends.json",
+    "output/data/subfield_classification.json",
+    "output/data/subfield_timeline.json",
+    "output/data/temporal_analysis.json",
+    "output/data/tfidf_data.json",
+    "output/data/topics.json",
+)
+_PROJECT_OUTPUTS = {
+    "template_active_inference": ("output/data/parameter_sweep.csv", "output/data/si_tmaze_summary.json"),
+    "template_advanced_literature_review": _LITERATURE_FIGURES,
+    "template_autopoiesis": ("output/data/coverage_full.json",),
+    "template_code_project": ("output/data/optimization_results.csv",),
+    "template_literature_meta_analysis": _LITERATURE_FIGURES,
+    "template_search_project": ("output/search/results.json",),
+    "template_sia": ("output/runs/run_1/run_summary.json",),
+}
 MAX_FILE_BYTES = 64 * 1024 * 1024
 MAX_SNAPSHOT_BYTES = 256 * 1024 * 1024
 MAX_FILES = 10000
@@ -55,8 +91,27 @@ class AnalysisDataFile:
     native_identity: tuple[int, int, int, int, int]
 
 
+def data_files(project: Path) -> tuple[str, ...]:
+    """Keep the AutoResearch review and training inputs local to their consumer."""
+    if project.parts[-3:] == ("projects", "templates", "template_autoresearch_project"):
+        return DATA_FILES + _AUTORESEARCH_FILES
+    return DATA_FILES
+
+
+def scientific_outputs(project: Path) -> tuple[str, ...]:
+    """Select only registered generated inputs for this project scope."""
+    if project.parent.parts[-2:] != ("projects", "templates"):
+        return _COMMON_OUTPUTS
+    return _COMMON_OUTPUTS + _PROJECT_OUTPUTS.get(project.name, ())
+
+
+def analysis_output_policy(project: Path) -> dict[str, Any]:
+    """Bind the packaging inventory and the independent analysis inputs."""
+    return {"inventory": STABLE_OUTPUT_INVENTORY_MODE, "scientific_outputs": list(scientific_outputs(project))}
+
+
 def _selected_files(project: Path, deadline: float) -> tuple[tuple[str, ...], tuple[Path, ...]]:
-    """Select complete declared data roots plus the existing stable-output policy."""
+    """Select declared data, shippable artifacts and the exact scientific outputs."""
     roots = []
     files: set[Path] = set()
     discovered = 0
@@ -84,12 +139,6 @@ def _selected_files(project: Path, deadline: float) -> tuple[tuple[str, ...], tu
                 raise ValueError("analysis data boundary contains a link or nonregular member")
             if stat.S_ISREG(mode):
                 add(path)
-    for name in DATA_FILES:
-        path = project / name
-        if path.exists() or path.is_symlink():
-            if path.is_symlink() or not stat.S_ISREG(path.lstat().st_mode):
-                raise ValueError("analysis data declaration is not a regular confined file")
-            add(path)
     output = collect_stable_output_inventory(
         project / "output", max_snapshot_paths=MAX_DISCOVERY_PATHS, original_deadline=deadline
     )
@@ -97,6 +146,18 @@ def _selected_files(project: Path, deadline: float) -> tuple[tuple[str, ...], tu
         raise ValueError("analysis boundary stable-output inventory refused: " + "; ".join(output.issues))
     for path in output.files:
         remaining(deadline)
+        add(path)
+    for name in (*data_files(project), *scientific_outputs(project)):
+        remaining(deadline)
+        path = project / name
+        if path in files:
+            continue
+        try:
+            mode = path.lstat().st_mode
+        except FileNotFoundError:
+            continue
+        if not stat.S_ISREG(mode):
+            raise ValueError("analysis data declaration is not a regular confined file")
         add(path)
     selected = tuple(sorted(files))
     if len(selected) > MAX_FILES:
@@ -206,9 +267,9 @@ def _capture_analysis_data_once(
         "run_id": run_id,
         "stage_key": stage_key,
         "root_policy": list(DATA_ROOTS),
-        "file_policy": list(DATA_FILES),
+        "file_policy": list(data_files(project)),
         "present_roots": list(roots),
-        "output_policy": "stable-shippable-output-v1",
+        "output_policy": analysis_output_policy(project),
         "records": [{**asdict(row), "native_identity": list(row.native_identity)} for row in rows],
         "total_bytes": total,
         "claim_boundary": "boundary-inventory-only; not-per-read-lineage-or-scientific-truth",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import os
 import sys
 from pathlib import Path
@@ -94,11 +95,25 @@ class _ObservedStream:
         return data
 
     def read(self, *args: Any, **kwargs: Any) -> Any:
-        # Bulk checksum walkers request fixed-size chunks. Register
-        # whole-body reads and row iteration, never individual chunks.
+        # CSV parsers request sequential chunks. Pandas' C parser reads UTF-8
+        # as bytes. Recognize its loaded caller without importing pandas or
+        # registering unrelated binary checksum walks. _received still needs
+        # every original byte and the same descriptor and path identity.
         size = args[0] if args else kwargs.get("size")
         if size is not None and (type(size) is not int or size >= 0):
-            self._body = None
+            relative = self._path.relative_to(self._scope.reads.project)
+            if not (
+                type(size) is int
+                and size > 0
+                and relative.suffix.lower() == ".csv"
+                and (relative.is_relative_to("data") or relative.as_posix() in self._scope.scientific_outputs)
+                and (
+                    isinstance(self._handle, io.TextIOBase)
+                    or sys._getframe(1).f_globals
+                    is getattr(sys.modules.get("pandas.io.parsers.c_parser_wrapper"), "__dict__", None)
+                )
+            ):
+                self._body = None
         return self._received(self._handle.read(*args, **kwargs))
 
     def readline(self, *args: Any, **kwargs: Any) -> Any:

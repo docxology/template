@@ -1,5 +1,6 @@
 """Genuine confined filesystem refusal and retained original data controls."""
 
+import subprocess
 import time
 from pathlib import Path
 
@@ -10,6 +11,8 @@ from infrastructure.core.pipeline.artifacts._inventory import iter_bounded_tree_
 
 
 def test_complete_data_membership_and_original_bytes_survive_a_later_value_change(tmp_path: Path) -> None:
+    # A parent workspace may blanket-ignore its temporary directories.
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True, capture_output=True, timeout=10)
     project = tmp_path / "project"
     (project / "data").mkdir(parents=True)
     (project / "output/data").mkdir(parents=True)
