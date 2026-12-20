@@ -147,6 +147,7 @@ def _child(
         ],
         env=env,
         deadline=child_deadline,
+        phase_deadline=child_deadline,
         run_id=run_id,
         purpose="whole-pdf-child",
         preserve_nominated_launcher=True,

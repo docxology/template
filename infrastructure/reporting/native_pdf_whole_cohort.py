@@ -6,7 +6,6 @@ scientific occurrence. It does not grant publication or resolve control gaps.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 from dataclasses import dataclass
@@ -24,9 +23,8 @@ from infrastructure.reporting.native_format_acceptance_contracts import (
 )
 from infrastructure.reporting.native_format_acceptance_evidence import _file
 from infrastructure.reporting.native_pdf_candidate_raster import candidate_pdf_raster
-from infrastructure.reporting.native_format_current_pandoc import current_pandoc_reader
 from infrastructure.reporting.native_format_joint_source import require_native_operation
-from infrastructure.reporting.native_format_pdf_source import PDFSourceInputs, observe_pdf_source, pdf_source_inputs
+from infrastructure.reporting.native_format_pdf_source import PDFSourceInputs, observe_pdf_source, pdf_source_inputs, replay_manuscript_pdf_source
 from infrastructure.reporting.native_format_pdf_whole_reference import observe_pdf_whole_reference
 from infrastructure.reporting.native_hydration_reconstruction import (
     observe_native_pdf_recomposition,
@@ -522,18 +520,18 @@ def replay_whole_pdf_cohort(
             else:
                 if row["whole_reference"] is None:
                     raise ValueError("whole PDF supported Source manuscript omitted its actual original reference")
-                with current_pandoc_reader(
-                    root, reader, env=env, deadline=deadline, purpose="whole-pdf-ast"
-                ) as current:
-                    source = current.runtime.freeze("source.md", inputs.content)
-                    parsed = current.tool(
-                        "pandoc",
-                        [str(source), "--from=markdown+tex_math_dollars+raw_tex+header_attributes", "--to=json"],
-                        "whole-current-source-ast",
-                    )
-                    ast = parsed["stdout"].encode()
-                if hashlib.sha256(ast).hexdigest() != row["source"]["ast"]["sha256"]:
-                    raise ValueError("whole PDF fresh current Source parse differs from original source")
+                ast = replay_manuscript_pdf_source(
+                    root,
+                    authority["event"].path.parent / f"artifact-{ordinal:04d}" / "source",
+                    row["source"],
+                    inputs,
+                    reader,
+                    authority,
+                    control=False,
+                    run_id=original.run_id,
+                    env=env,
+                    deadline=deadline,
+                )
                 reproduced, current_reader = replay_whole_pdf_reference(
                     root,
                     leaf / "reference",

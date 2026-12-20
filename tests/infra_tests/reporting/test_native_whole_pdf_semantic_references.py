@@ -156,9 +156,20 @@ def test_complete_input_identity_changes_when_an_uncited_bibliography_or_layout_
 
 
 def test_control_reference_belongs_to_one_attempt_ordinal_and_held_manuscript(tmp_path):
+    import ast
+    import inspect
+
     from infrastructure.project.public_acceptance_evidence import write_json
+    from infrastructure.reporting.native_pdf_whole_control_supervisor import _child
     from infrastructure.reporting.native_pdf_whole_cohort import _control_reference
     from infrastructure.reporting.native_pdf_whole_control_replay import replay_whole_pdf_source_controls
+
+    # The signed child has one finite phase. Omitting phase_deadline would
+    # silently apply the generic 120-second limit inside the child clock.
+    calls = [node for node in ast.walk(ast.parse(inspect.getsource(_child))) if isinstance(node, ast.Call)]
+    (launch,) = [node for node in calls if isinstance(node.func, ast.Name) and node.func.id == "native_tool_record"]
+    arguments = {arg.arg: ast.unparse(arg.value) for arg in launch.keywords}
+    assert arguments["phase_deadline"] == arguments["deadline"] == "child_deadline"
 
     # Exercise physical DATA binding only. The bytes cannot admit a live replay.
     attempt = tmp_path.resolve() / "output/readiness/attempt"
