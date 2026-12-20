@@ -1,8 +1,8 @@
 """Actual PDF text, glyph geometry and localized raster observations.
 
-The supported claim is ordered text presence and bounded visibility of its word
-regions. Mathematical projection, full layout and domain visual fidelity remain
-separate blocked obligations.
+The supported claim is ordered text presence and bounded visibility of word
+regions and numeric glyphs. Mathematical projection, full layout and domain
+visual fidelity remain separate blocked obligations.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from typing import Any, cast
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.reporting.native_format_pdf_reference_parity import font_identity
+from infrastructure.reporting.native_pdf_numeric_glyphs import missing_numeric_glyph, numeric_glyph_indices
 from infrastructure.reporting.native_pdf_script_glyphs import Script, measured_tokens, measured_words
 from infrastructure.reporting.native_format_content_contracts import (
     ContentBlock,
@@ -37,12 +38,13 @@ PDF_POLICY: dict[str, Any] = {
     "crop_tolerance_pt": 0.5,
     "min_word_luminance_range": 32,
     "min_word_ink_fraction": 0.005,
+    "numeric_horizontal_inset": 0.2,
     "max_pages": 500,
     "max_words": 250_000,
     "max_chars": 2_000_000,
     "max_page_pixels": 60_000_000,
     "max_raster_bytes": 256 * 1024 * 1024,
-    "assurance": "ordered supported text presence; all extracted word glyph bounds and localized ink only",
+    "assurance": "ordered supported text with glyph bounds and localized word and numeric glyph ink",
 }
 CONTROL_SOURCE = b"# Invented public measurement\n\nMeasured offset -3.25 mV.\n"
 PDF_CONTROL_CODES: dict[str, str | None] = {
@@ -359,6 +361,7 @@ def inspect_pdf_content(
                         "text": word["text"],
                         "tokens": word_tokens,
                         "token_boxes": _token_boxes(glyphs, word_tokens),
+                        "numeric_glyphs": numeric_glyph_indices(word),
                         "inline_role": word.get("inline_role"),
                         "page": page_number,
                         "box": box,
@@ -475,6 +478,12 @@ def inspect_pdf_content(
                             or ink < PDF_POLICY["min_word_ink_fraction"]
                         ):
                             findings.append({"code": "pdf.visual.invisible", "word_index": index})
+                        elif word["numeric_glyphs"]:
+                            missing = missing_numeric_glyph(gray, word, PDF_POLICY)
+                            if missing is not None:
+                                findings.append(
+                                    {"code": "pdf.visual.invisible", "word_index": index, "glyph_index": missing}
+                                )
                         if word["inline_role"] is not None:
                             from infrastructure.reporting.native_pdf_script_glyphs import measure_ink
 
