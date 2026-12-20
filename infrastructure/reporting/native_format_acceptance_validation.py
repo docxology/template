@@ -379,7 +379,7 @@ def _validate_native_conformance(
         ):
             raise ValueError("whole PDF original observations belong to a different evidence attempt")
         replay_env = native_environment_for_replay(reader.root)
-        cohort = replay_whole_pdf_cohort(
+        cohort, control_reference = replay_whole_pdf_cohort(
             reader.root,
             requirement.scope,
             requirement.formats,
@@ -398,6 +398,7 @@ def _validate_native_conformance(
             requirement.formats,
             {"path": controls_file.relative, "sha256": controls_file.sha256},
             reader,
+            cohort=control_reference,
             env=replay_env,
             deadline=deadline,
         )
@@ -411,6 +412,9 @@ def _validate_native_conformance(
     from infrastructure.reporting.native_slide_tex_source import cohort_slide_numbers
 
     numbers = cohort_slide_numbers(whole_pdf, reader, scope=requirement.scope, run_id=nonce, deadline=deadline)
+    from infrastructure.reporting.native_html_parse_cohort import HTMLParseCohort
+
+    html_parses = HTMLParseCohort(contract, directory)
     checked_observers: list[dict[str, Any]] = []
     for ordinal, (row, obligation) in enumerate(zip(rows, contract, strict=True)):
         if not isinstance(row, dict) or any(
@@ -469,6 +473,7 @@ def _validate_native_conformance(
             verify_source_correspondence=operation.source.verify_correspondence,
             office_mermaid_runtime=office_context.runtime_for(observer, reader, ordinal=ordinal, run_id=nonce),
             source_reference_numbers=numbers,
+            html_parses=html_parses,
             original_worker_pid=raw["pid"],
             original_worker_platform=raw["host_before"]["system"],
         )
@@ -478,6 +483,7 @@ def _validate_native_conformance(
         expected_blockers.extend(
             {"tool": f"native source oracle {obligation.id}", "reason": reason} for reason in result["residuals"]
         )
+    html_parses.finish()
     expected_blockers.extend(whole_pdf_blockers)
     if requirement.scope == "templates/template_pitch_deck":
         from infrastructure.reporting.native_projection_source_dispatch import inspect_admitted_pitch_pairs

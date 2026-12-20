@@ -7,12 +7,13 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from infrastructure.reporting.native_html_crossref import HTMLFilterReplay
+    from infrastructure.reporting.native_html_parse_cohort import HTMLParsePage
 
 from infrastructure.core.files.secure_write import atomic_write_bytes_confined
 from infrastructure.project.public_acceptance_evidence import write_json
 from infrastructure.reporting.native_format_acceptance_checks import native_tool_record
 from infrastructure.reporting.native_format_acceptance_contracts import NativeArtifact
-from infrastructure.reporting.native_format_acceptance_evidence import _file, _tool
+from infrastructure.reporting.native_format_acceptance_evidence import _file, _tool, _tools
 from infrastructure.reporting.native_format_content_contracts import NativeContentContract, SemanticContentContract
 from infrastructure.reporting.native_format_current_pandoc import current_pandoc_reader
 from infrastructure.reporting.native_format_html_source_metadata import (
@@ -36,13 +37,27 @@ from infrastructure.reporting.native_html_metadata_ownership import bind_project
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
 
-def _body_transcript(body: dict[str, Any], reader: SnapshotReader, run_id: str) -> dict[str, Any]:
-    """Close genuine body parser outcome; reader first replays its source argv."""
+def _body_transcript(body: dict[str, Any], reader: SnapshotReader) -> dict[str, Any]:
+    """Read the argv. Authenticate both events together before using their results."""
     transcript = _file(body["tool"]["artifact"], reader).json_object()
     command = transcript.get("command")
     if not isinstance(command, list) or len(command) < 4 or any(not isinstance(item, str) for item in command):
         raise ValueError("HTML body parse omitted its actual native argv")
-    return _tool(body["tool"]["artifact"], reader, run_id, "pandoc", "semantic-pandoc", command[1:])
+    return transcript
+
+
+def _metadata_transcript(
+    body: dict[str, Any], transcript: dict[str, Any], tool: dict[str, Any], args: list[str], reader: SnapshotReader, run_id: str
+) -> dict[str, Any]:
+    observed, actual = _tools(
+        reader,
+        run_id,
+        (body["tool"]["artifact"], "pandoc", "semantic-pandoc", transcript["command"][1:]),
+        (tool["artifact"], "pandoc", METADATA_PURPOSE, args),
+    )
+    if observed != transcript or any(actual[key] != observed[key] for key in ("executable", "executable_sha256")):
+        raise ValueError("body and metadata source parses used different actual Pandoc bytes")
+    return actual
 
 
 def _argv_record(
@@ -78,26 +93,45 @@ def observe_html_source_witness(
     env: dict[str, str],
     deadline: float,
     run_id: str,
+    page: HTMLParsePage | None = None,
 ) -> tuple[SemanticContentContract, dict[str, Any], dict[str, Any] | None]:
     """Execute separately bound body/metadata parses with fresh filter children."""
     remaining_seconds(deadline)
     plan = html_metadata_plan(root, scope, artifact, reader)
     contract, body = observe_html_source(
-        root, directory, scope, artifact, reader, env=env, deadline=deadline, run_id=run_id
+        root, directory, scope, artifact, reader, env=env, deadline=deadline, run_id=run_id, page=page
     )
     if plan is None:
         remaining_seconds(deadline)
         return contract, {"schema_version": HTML_WITNESS_SCHEMA, "body": body, "source_metadata": None}, None
     config, source, custody = plan
-    copied_path = directory / "semantic-config.yaml"
-    atomic_write_bytes_confined(root, copied_path, config.content, mode=0o600)
+    shared = page.metadata if page is not None and page.shared else None
+    parser_directory = page.directory if page is not None else directory
+    copied_path = parser_directory / "semantic-config.yaml"
+    if shared is None:
+        atomic_write_bytes_confined(root, copied_path, config.content, mode=0o600)
     copied = reader.read(copied_path.relative_to(root).as_posix())
-    transcript = _body_transcript(body, reader, run_id)
+    if copied.content != config.content:
+        raise ValueError("HTML shared parser received different YAML bytes")
+    transcript = _body_transcript(body, reader)
+    if shared is None:
+        # Authenticate the actual command before executing the second parser.
+        transcript = _tool(body["tool"]["artifact"], reader, run_id, "pandoc", "semantic-pandoc", transcript["command"][1:])
     # The body already uses the canonical config metadata. Repeating those
     # options would duplicate accumulating fields such as author.
     args = list(transcript["command"][1:])
     crossref_filter = None
-    if "--filter" in args:
+    if shared is not None:
+        tool = shared["tool"]
+        crossref_filter = shared["crossref_filter"]
+        if "--filter" in args:
+            from infrastructure.reporting.native_crossref_pair import parent_launcher_binding, parent_observation
+
+            graph = parent_observation(crossref_filter, reader)
+            args[args.index("--filter") + 1] = str(_file(parent_launcher_binding(graph), reader).path)
+        elif crossref_filter is not None:
+            raise ValueError("HTML unfiltered metadata received a Crossref child")
+    elif "--filter" in args:
         from infrastructure.reporting.native_crossref_pandoc import source_crossref_pandoc
         from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime
 
@@ -128,24 +162,28 @@ def observe_html_source_witness(
         tool = native_tool_record(
             root, directory, "pandoc", args, env=env, deadline=deadline, run_id=run_id, purpose=METADATA_PURPOSE
         )
-    argv = write_json(
-        root, directory / "semantic-config-metadata-argv.json", _argv_record(custody, binding(copied), body, args)
-    )
-    actual = _tool(tool["artifact"], reader, run_id, "pandoc", METADATA_PURPOSE, args)
-    if (
-        actual["executable_sha256"] != transcript["executable_sha256"]
-        or actual["executable"] != transcript["executable"]
-    ):
-        raise ValueError("body and metadata source parses used different actual Pandoc bytes")
-    ast_path = directory / "semantic-config-metadata-ast.json"
-    atomic_write_bytes_confined(root, ast_path, actual["stdout"].encode(), mode=0o600)
+    argv_path = parser_directory / "semantic-config-metadata-argv.json"
+    expected = _argv_record(custody, binding(copied), body, args)
+    if shared is not None:
+        argv = shared["argv"]
+        retained = _file(argv, reader)
+        if retained.path != argv_path or retained.json_object() != expected:
+            raise ValueError("HTML section config or metadata argv differs from the manuscript")
+    else:
+        argv = write_json(root, argv_path, expected)
+    actual = _metadata_transcript(body, transcript, tool, args, reader, run_id)
+    ast_path = parser_directory / "semantic-config-metadata-ast.json"
+    if shared is None:
+        atomic_write_bytes_confined(root, ast_path, actual["stdout"].encode(), mode=0o600)
     ast = reader.read(ast_path.relative_to(root).as_posix())
+    if ast.content != actual["stdout"].encode():
+        raise ValueError("HTML metadata AST differs from actual manuscript parser stdout")
     body_ast = _file(body["ast"], reader)
     metadata = metadata_contract(
         source,
         ast.content,
         body_ast.content,
-        _producer_bibliographies(root, directory, body, reader),
+        _producer_bibliographies(root, parser_directory, body, reader),
         inputs=retained_inputs(reader, body, crossref_filter, transcript["command"]),
     )
     contract = bind_projected_metadata(contract, metadata)
@@ -178,6 +216,7 @@ def replay_html_source_witness(
     custody: dict[str, str],
     deadline: float,
     env: dict[str, str],
+    page: HTMLParsePage | None = None,
 ) -> tuple[NativeContentContract, dict[str, Any] | None]:
     """Rebuild current YAML/hydration and genuinely reparse reader-local metadata."""
     remaining_seconds(deadline)
@@ -193,6 +232,7 @@ def replay_html_source_witness(
         body,
         reader,
         replay=replay,
+        page=page,
         run_id=run_id,
         custody=custody,
         deadline=deadline,
@@ -205,6 +245,8 @@ def replay_html_source_witness(
         remaining_seconds(deadline)
         return contract, None
     config, source, expected_custody = plan
+    parser_directory = page.directory if page is not None else directory
+    shared = page.metadata if page is not None and page.shared else None
     if (
         not isinstance(observation, dict)
         or set(observation)
@@ -212,21 +254,24 @@ def replay_html_source_witness(
         or observation.get("schema_version") != METADATA_OBSERVATION_SCHEMA
     ):
         raise ValueError("combined HTML omitted genuine separate config metadata evidence")
+    if shared is not None and {key: value for key, value in observation.items() if key != "contract"} != shared:
+        raise ValueError("HTML section metadata is not the held original manuscript parse")
     if observation.get("config_custody") != expected_custody:
         raise ValueError("HTML metadata source config/current hydration differs from reader evidence")
     copied = _file(observation.get("consumed_config"), reader)
     ast = _file(observation.get("ast"), reader)
-    if copied.path != directory / "semantic-config.yaml" or copied.content != config.content:
+    if copied.path != parser_directory / "semantic-config.yaml" or copied.content != config.content:
         raise ValueError("HTML metadata CLI was derived from different consumed YAML bytes")
-    if ast.path != directory / "semantic-config-metadata-ast.json":
+    if ast.path != parser_directory / "semantic-config-metadata-ast.json":
         raise ValueError("HTML metadata AST belongs to another artifact/attempt")
-    transcript = _body_transcript(body, reader, run_id)
+    transcript = _body_transcript(body, reader)
     args = list(transcript["command"][1:])
     has_filter = False
     if "--filter" in args:
         from infrastructure.reporting.native_crossref_pair import parent_observation, parent_launcher_binding
 
-        replay.authenticate(METADATA_PURPOSE, observation)
+        if shared is None:
+            replay.authenticate(METADATA_PURPOSE, observation)
         has_filter = True
         graph = parent_observation(observation["crossref_filter"], reader)
         wrapper = _file(parent_launcher_binding(graph), reader)
@@ -237,13 +282,11 @@ def replay_html_source_witness(
     expected_argv = _argv_record(expected_custody, binding(copied), body, args)
     # The copied/body bindings are repository-relative; only actual command paths
     # carry the authenticated producer label after portable transport.
-    if argv.path != directory / "semantic-config-metadata-argv.json" or argv.json_object() != expected_argv:
+    if argv.path != parser_directory / "semantic-config-metadata-argv.json" or argv.json_object() != expected_argv:
         raise ValueError("HTML config source values and actual consumed CLI argv differ")
-    actual = _tool(observation["tool"]["artifact"], reader, run_id, "pandoc", METADATA_PURPOSE, args)
+    actual = _metadata_transcript(body, transcript, observation["tool"], args, reader, run_id)
     if actual["stdout"].encode() != ast.content:
         raise ValueError("HTML metadata AST differs from genuine original Pandoc stdout")
-    if any(actual[key] != transcript[key] for key in ("executable", "executable_sha256")):
-        raise ValueError("HTML metadata parser used different actual native executable bytes")
     content, _, bibliographies = semantic_source_plan(root, scope, artifact, reader)
     from infrastructure.reporting.native_web_mermaid_comparison import WEB_BODY_SCHEMA
 
@@ -251,7 +294,7 @@ def replay_html_source_witness(
         # The main body replay already authenticated this exact writer input.
         content = _file(body["source"], reader).content
     original_bibs = tuple(
-        (str(producer_path(custody, root, directory / f"semantic-bibliography-{index}.bib")), data)
+        (str(producer_path(custody, root, parser_directory / f"semantic-bibliography-{index}.bib")), data)
         for index, (_, data) in enumerate(bibliographies)
     )
     body_ast = _file(body["ast"], reader)
@@ -264,50 +307,51 @@ def replay_html_source_witness(
     )
     if observation.get("contract") != metadata:
         raise ValueError("HTML metadata source contract was not derived from retained current-source native AST")
-    with current_pandoc_reader(
-        root,
-        reader,
-        env=env,
-        deadline=deadline,
-        purpose="html-metadata-ast",
-        crossref="--filter" in transcript["command"],
-    ) as current:
-        local_source = current.runtime.freeze("source.md", content)
-        local_args = [str(local_source), *semantic_parser_options(root, scope)]
-        for index, entry in enumerate(body["filters"]):
-            local_filter = current.runtime.freeze(f"filter-{index}.lua", _file(entry["consumed"], reader).content)
-            local_args.extend(["--lua-filter", str(local_filter)])
-        if (current.crossref is None) != (not has_filter):
-            raise ValueError("HTML metadata changed Crossref selection across parser roles")
-        if current.crossref is not None:
-            local_args.extend(["--filter", current.crossref])
-        local_bibs: list[tuple[str, bytes]] = []
-        for index, (_, data) in enumerate(bibliographies):
-            path = current.runtime.freeze(f"bibliography-{index}.bib", data)
-            local_args.append(f"--bibliography={path}")
-            local_bibs.append((str(path), data))
-        if bibliographies:
-            local_args.extend(["--citeproc", "--metadata=link-citations:true"])
-        if current.crossref is not None:
-            result, current_filter = current.source_crossref_tool(
-                local_args, "current-html-metadata-ast", scope=scope, output_format="json"
-            )
-            replay.compare(
-                METADATA_PURPOSE,
-                current,
-                current_filter,
-                result,
-                original_bibs=original_bibs,
-                current_bibs=tuple(local_bibs),
-            )
-        else:
-            result = current.tool("pandoc", local_args, "current-html-metadata-ast")
-        independent = portable_metadata_document(result["stdout"].encode(), tuple(local_bibs))
-        retained = portable_metadata_document(ast.content, original_bibs)
-        from infrastructure.core.pipeline.fingerprints import canonical_digest
+    if shared is None:
+        with current_pandoc_reader(
+            root,
+            reader,
+            env=env,
+            deadline=deadline,
+            purpose="html-metadata-ast",
+            crossref="--filter" in transcript["command"],
+        ) as current:
+            local_source = current.runtime.freeze("source.md", content)
+            local_args = [str(local_source), *semantic_parser_options(root, scope)]
+            for index, entry in enumerate(body["filters"]):
+                local_filter = current.runtime.freeze(f"filter-{index}.lua", _file(entry["consumed"], reader).content)
+                local_args.extend(["--lua-filter", str(local_filter)])
+            if (current.crossref is None) != (not has_filter):
+                raise ValueError("HTML metadata changed Crossref selection across parser roles")
+            if current.crossref is not None:
+                local_args.extend(["--filter", current.crossref])
+            local_bibs: list[tuple[str, bytes]] = []
+            for index, (_, data) in enumerate(bibliographies):
+                path = current.runtime.freeze(f"bibliography-{index}.bib", data)
+                local_args.append(f"--bibliography={path}")
+                local_bibs.append((str(path), data))
+            if bibliographies:
+                local_args.extend(["--citeproc", "--metadata=link-citations:true"])
+            if current.crossref is not None:
+                result, current_filter = current.source_crossref_tool(
+                    local_args, "current-html-metadata-ast", scope=scope, output_format="json"
+                )
+                replay.compare(
+                    METADATA_PURPOSE,
+                    current,
+                    current_filter,
+                    result,
+                    original_bibs=original_bibs,
+                    current_bibs=tuple(local_bibs),
+                )
+            else:
+                result = current.tool("pandoc", local_args, "current-html-metadata-ast")
+            independent = portable_metadata_document(result["stdout"].encode(), tuple(local_bibs))
+            retained = portable_metadata_document(ast.content, original_bibs)
+            from infrastructure.core.pipeline.fingerprints import canonical_digest
 
-        if canonical_digest(independent) != canonical_digest(retained):
-            raise ValueError("independent full native source/metadata AST occurrences differ")
+            if canonical_digest(independent) != canonical_digest(retained):
+                raise ValueError("independent full native source/metadata AST occurrences differ")
     if not reader.unchanged():
         raise ValueError("HTML reader config/body/hydration/native evidence changed during replay")
     remaining_seconds(deadline)

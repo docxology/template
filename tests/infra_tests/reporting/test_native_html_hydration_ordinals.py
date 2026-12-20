@@ -340,6 +340,11 @@ def test_real_source_projection_retains_owned_definitions_and_global_reference_v
         path=f"projects/{scope}/output/web/manuscript__01_later.html",
     )
     projected = semantic_contract_ast(tmp_path, scope, artifact, tuple(sources), actual)
+    first = NativeArtifact("section:00_opening.md:html", "html", "web/first.html")
+    first_page = semantic_contract_ast(tmp_path, scope, first, tuple(sources), actual)
+    assert b"Opening" in first_page
+    assert b"def:first" in first_page and b"def:second" not in first_page
+    assert first_page != projected
     rendered = subprocess.run(
         [pandoc, "--from=json", "--to=html5"], input=projected, capture_output=True, check=True
     ).stdout

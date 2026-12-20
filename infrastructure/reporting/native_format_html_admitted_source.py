@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from infrastructure.reporting.native_html_crossref import HTMLFilterReplay
+    from infrastructure.reporting.native_html_parse_cohort import HTMLParseCohort, HTMLParsePage
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.project.public_reference import PublicReference
@@ -97,6 +98,7 @@ def _compile(
     verify: SourceCorrespondence,
     *,
     replay: HTMLFilterReplay | None,
+    parse_page: HTMLParsePage | None,
     run_id: str,
     deadline: float,
 ) -> AdmittedHTMLSource:
@@ -107,7 +109,8 @@ def _compile(
     body = semantic["body"]
     original = _file(body["original_source"]["ast"], reader)
     projected = _file(body["ast"], reader)
-    if original.path != directory / "semantic-original-ast.json" or projected.path != directory / "semantic-ast.json":
+    parser_directory = directory if parse_page is None else parse_page.directory
+    if original.path != directory / "semantic-original-ast.json" or projected.path != parser_directory / "semantic-ast.json":
         raise ValueError("HTML original/projected AST belongs to another source attempt")
     _, sources, bibliographies = semantic_source_plan(root, scope, artifact, reader)
     # Pure-source correspondence authenticates the original templates. Current
@@ -214,7 +217,7 @@ def _compile(
         from infrastructure.reporting.native_html_crossref import _html_crossref_records
 
         crossref = _html_crossref_records(
-            semantic, reader, scope=scope, run_id=run_id, deadline=deadline, replay=replay
+            semantic, reader, scope=scope, run_id=run_id, deadline=deadline, replay=replay, page=parse_page
         )
         if crossref:
             fidelity["source_admission"]["crossref"] = crossref
@@ -238,16 +241,23 @@ def observe_admitted_html_source(
     run_id: str,
     source_reference: PublicReference | None,
     verify_source_correspondence: SourceCorrespondence | None,
+    html_parses: HTMLParseCohort | None = None,
 ) -> tuple[NativeContentContract, dict[str, Any], AdmittedHTMLSource]:
     reference, verify = require_html_source_context(
         root, reader, source_reference, verify_source_correspondence, deadline=deadline
     )
+    page = None
+    if html_parses is not None:
+        page = html_parses.begin(
+            root, directory, scope, artifact, reader, run_id=run_id, deadline=deadline, env=env
+        )
     contract, semantic, metadata = observe_html_source_witness(
         root,
         directory,
         scope,
         artifact,
         reader,
+        page=page,
         env=env,
         deadline=deadline,
         run_id=run_id,
@@ -262,10 +272,13 @@ def observe_admitted_html_source(
         metadata,
         reference,
         verify,
+        parse_page=page,
         replay=None,
         run_id=run_id,
         deadline=deadline,
     )
+    if html_parses is not None and page is not None:
+        html_parses.complete(page, semantic)
     remaining_seconds(deadline)
     return contract, semantic, admitted
 
@@ -284,13 +297,21 @@ def replay_admitted_html_source(
     env: dict[str, str],
     source_reference: PublicReference | None,
     verify_source_correspondence: SourceCorrespondence | None,
+    html_parses: HTMLParseCohort | None = None,
 ) -> tuple[NativeContentContract, AdmittedHTMLSource]:
     reference, verify = require_html_source_context(
         root, reader, source_reference, verify_source_correspondence, deadline=deadline
     )
     from infrastructure.reporting.native_html_crossref import HTMLFilterReplay
 
-    replay = HTMLFilterReplay(reader, scope=scope, run_id=run_id, deadline=deadline)
+    page = None
+    if html_parses is not None:
+        page = html_parses.begin(
+            root, directory, scope, artifact, reader, run_id=run_id, deadline=deadline, env=env, custody=custody
+        )
+    replay = HTMLFilterReplay(reader, scope=scope, run_id=run_id, deadline=deadline) if page is None else page.replay
+    if replay is None:
+        raise ValueError("HTML reader cannot use producer parse state")
     contract, metadata = replay_html_source_witness(
         root,
         directory,
@@ -298,6 +319,7 @@ def replay_admitted_html_source(
         artifact,
         raw,
         reader,
+        page=page,
         replay=replay,
         run_id=run_id,
         custody=custody,
@@ -314,9 +336,12 @@ def replay_admitted_html_source(
         metadata,
         reference,
         verify,
+        parse_page=page,
         replay=replay,
         run_id=run_id,
         deadline=deadline,
     )
+    if html_parses is not None and page is not None:
+        html_parses.complete(page, raw)
     remaining_seconds(deadline)
     return contract, admitted
