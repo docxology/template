@@ -17,7 +17,7 @@ import os
 import secrets
 import time
 import copy
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -99,12 +99,14 @@ class NativeProducerOperation:
         self._closed = False
 
     def verify(self, reader: SnapshotReader, *, run_id: str, deadline: float) -> None:
-        with self._verification_guard(reader, run_id=run_id, deadline=deadline):
-            pass
+        """Observe the actual owner and Source anew at each separate tool boundary."""
+        check_owner = self._owner_check(reader, run_id=run_id, deadline=deadline)
+        check_owner()
+        self.source.verify_correspondence(self.source.reference, reader.root, reader, self.deadline)
+        check_owner()
 
-    @contextmanager
-    def _verification_guard(self, reader: SnapshotReader, *, run_id: str, deadline: float) -> Iterator[None]:
-        """Enclose fixed synchronous DATA comparisons in one fresh Source boundary."""
+    def _owner_check(self, reader: SnapshotReader, *, run_id: str, deadline: float) -> Callable[[], None]:
+        """Capture identities only. Every call checks the live process, directory and clocks."""
         from infrastructure.reporting.native_source_external_admission import _physical_directory
 
         source, owner_run, original_deadline = self.source, self.run_id, self.deadline
@@ -136,8 +138,14 @@ class NativeProducerOperation:
             if scope is not None and _physical_directory(scope[1]) != scope[2]:
                 raise ValueError("native producer nominated stage scope directory changed physical identity")
 
+        return check_owner
+
+    @contextmanager
+    def _verification_guard(self, reader: SnapshotReader, *, run_id: str, deadline: float) -> Iterator[None]:
+        """Enclose fixed synchronous DATA comparisons in one fresh Source boundary."""
+        check_owner = self._owner_check(reader, run_id=run_id, deadline=deadline)
         check_owner()
-        with source._correspondence_guard(source.reference, root, reader, original_deadline):
+        with self.source._correspondence_guard(self.source.reference, reader.root, reader, self.deadline):
             check_owner()
             try:
                 yield None
