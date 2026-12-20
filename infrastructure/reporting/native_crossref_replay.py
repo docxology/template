@@ -17,6 +17,15 @@ from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 if TYPE_CHECKING:
     from infrastructure.reporting.native_stage_child_custody import NativeStageChildReaderOperation
 
+_FILTER_MODULES = (
+    "reporting/native_crossref_filter.py",
+    "reporting/native_crossref_exit.py",
+    "reporting/native_crossref_exit_dispatch.py",
+    "reporting/native_crossref_linux_exit.py",
+    "reporting/native_crossref_linux_abi.py",
+    "reporting/native_tool_process.py",
+)
+
 
 class CrossrefFilterReaderOperation:
     """The external native operation authenticates parent facts before child DATA."""
@@ -169,10 +178,10 @@ class CrossrefFilterReaderOperation:
                 or self.parent_reader.native_control_operation is not stage
             ):
                 raise ValueError("renderer Crossref changed its genuine Stage Source/run/clock")
-            stage.verify(self.parent_reader)
             if self.parent_reader.native_operation is None:
                 require_current_stage_reader(self.parent_reader, stage)
             else:
+                stage.verify(self.parent_reader)
                 operation = require_native_operation(self.parent_reader)
                 if operation.source is not self.source or operation.deadline != self.deadline:
                     raise ValueError("renderer Crossref changed its actual external Original Source/clock")
@@ -210,80 +219,77 @@ class CrossrefFilterReaderOperation:
             control.verify(self.parent_reader)
         remaining(self.deadline)
 
+    def _select_child(self) -> tuple[dict[str, Any], dict[str, Any] | None]:
+        """Authenticate the fixed parent and, for a paired envelope, replay both legs once."""
+        from infrastructure.reporting.native_crossref_pair import LEG_SCHEMA, PARENT_SCHEMA
+        from infrastructure.reporting.native_format_acceptance_evidence import _file
+        from infrastructure.reporting.native_tool_replay import authenticate_original_native_artifact
+
+        self.verify()
+        selected = _file(self.binding, self.parent_reader)
+        raw = selected.json_object()
+        modules: tuple[str, ...] = _FILTER_MODULES
+        if raw.get("schema_version") in (LEG_SCHEMA, PARENT_SCHEMA):
+            modules = (*modules, "reporting/native_crossref_pair.py")
+        if getattr(self, "_renderer_stage_owner", None) is not None:
+            renderer = authenticate_original_native_artifact(
+                self._renderer_binding,
+                self.parent_reader,
+                run_id=self.run_id,
+                required_sdk_modules=("reporting/native_renderer_source_call.py", *modules),
+            )
+            if raw.get("parent_tool") != self._renderer_parent_tool:
+                raise ValueError("renderer Crossref leg changed its causally authenticated Pandoc parent")
+            return {**renderer, "event": selected}, None
+
+        authority = authenticate_original_native_artifact(
+            self.binding, self.parent_reader, run_id=self.run_id, required_sdk_modules=modules
+        )
+        if authority["event"].relative != selected.relative or authority["event"].sha256 != selected.sha256:
+            raise ValueError("Crossref selection differs from its authenticated original")
+        if raw.get("schema_version") != PARENT_SCHEMA:
+            return authority, None
+
+        from infrastructure.reporting.native_loader_qualification import _original_loader_pair
+
+        if (
+            set(raw) != {"schema_version", "scope", "run_id", "filter", "parent_loader_qualification"}
+            or raw["scope"] != self.scope
+            or raw["run_id"] != self.run_id
+        ):
+            raise ValueError("paired Crossref envelope differs from its genuine scope/run/fieldset")
+        qualification, observed = _original_loader_pair(
+            raw["parent_loader_qualification"], self.parent_reader, run_id=self.run_id, parent_scope=self.scope
+        )
+        if observed is None or qualification["crossref_filters"][1] != raw["filter"]:
+            raise ValueError("paired parent qualification does not retain this actual observed filter")
+        self.verify()
+        return authority, observed
+
     def _child(self) -> dict[str, Any]:
+        """Independent artifact calls still need authority for the genuine child."""
+        from infrastructure.reporting.native_tool_replay import authenticate_original_native_artifact
+
+        authority, observed = self._select_child()
+        if observed is not None:
+            authority = authenticate_original_native_artifact(
+                authority["event"].json_object()["filter"],
+                self.parent_reader,
+                run_id=self.run_id,
+                required_sdk_modules=(*_FILTER_MODULES, "reporting/native_crossref_pair.py"),
+            )
+        return self._checked_leg(authority)
+
+    def _checked_leg(self, authority: dict[str, Any]) -> dict[str, Any]:
+        from infrastructure.reporting.native_crossref_closure import validate_crossref_child_closure
+        from infrastructure.reporting.native_crossref_pair import LEG_SCHEMA, validate_pair_leg
         from infrastructure.reporting.native_format_acceptance_evidence import _file
         from infrastructure.reporting.native_tool_replay import (
             authenticate_original_native_artifact,
             validate_native_tool_data,
         )
-        from infrastructure.reporting.native_crossref_closure import validate_crossref_child_closure
 
-        self.verify()
-        # Exact graph membership comes from a live external NativeOriginalLaunch.
-        stage = getattr(self, "_renderer_stage_owner", None)
-        renderer_authority = None
-        if stage is not None:
-            renderer_authority = authenticate_original_native_artifact(
-                self._renderer_binding,
-                self.parent_reader,
-                run_id=self.run_id,
-                required_sdk_modules=(
-                    "reporting/native_renderer_source_call.py",
-                    "reporting/native_crossref_filter.py",
-                    "reporting/native_crossref_exit.py",
-                    "reporting/native_crossref_exit_dispatch.py",
-                    "reporting/native_crossref_linux_exit.py",
-                    "reporting/native_crossref_linux_abi.py",
-                    "reporting/native_tool_process.py",
-                ),
-            )
-            selected = _file(self.binding, self.parent_reader)
-            if selected.json_object()["parent_tool"] != self._renderer_parent_tool:
-                raise ValueError("renderer Crossref leg changed its causally authenticated Pandoc parent")
-            authority = {**renderer_authority, "event": selected}
-        else:
-            authority = authenticate_original_native_artifact(
-                self.binding,
-                self.parent_reader,
-                run_id=self.run_id,
-                required_sdk_modules=(
-                    "reporting/native_crossref_filter.py",
-                    "reporting/native_crossref_exit.py",
-                    "reporting/native_crossref_exit_dispatch.py",
-                    "reporting/native_crossref_linux_exit.py",
-                    "reporting/native_crossref_linux_abi.py",
-                    "reporting/native_tool_process.py",
-                ),
-            )
         raw = authority["event"].json_object()
-        from infrastructure.reporting.native_crossref_pair import LEG_SCHEMA, PARENT_SCHEMA, validate_pair_leg
-
-        if raw.get("schema_version") == PARENT_SCHEMA:
-            from infrastructure.reporting.native_loader_qualification import replay_native_loader_qualification
-
-            if (
-                set(raw) != {"schema_version", "scope", "run_id", "filter", "parent_loader_qualification"}
-                or raw["scope"] != self.scope
-                or raw["run_id"] != self.run_id
-            ):
-                raise ValueError("paired Crossref envelope differs from its genuine scope/run/fieldset")
-            qualification = replay_native_loader_qualification(
-                raw["parent_loader_qualification"], self.parent_reader, run_id=self.run_id
-            )
-            if qualification["crossref_filters"] is None or qualification["crossref_filters"][-1] != raw["filter"]:
-                raise ValueError("paired parent qualification does not retain this actual observed filter")
-            authority = authenticate_original_native_artifact(
-                raw["filter"],
-                self.parent_reader,
-                run_id=self.run_id,
-                required_sdk_modules=(
-                    "reporting/native_crossref_pair.py",
-                    "reporting/native_crossref_filter.py",
-                    "reporting/native_tool_process.py",
-                ),
-            )
-            raw = authority["event"].json_object()
-
         paired = raw.get("schema_version") == LEG_SCHEMA
         if (
             set(raw)
@@ -305,20 +311,6 @@ class CrossrefFilterReaderOperation:
             or raw["blockers"] not in ([], list(BLOCKERS))
         ):
             raise ValueError("crossref retained original parent observation fieldset differs")
-        if paired and stage is not None:
-            authenticate_original_native_artifact(
-                self._renderer_binding,
-                self.parent_reader,
-                run_id=self.run_id,
-                required_sdk_modules=("reporting/native_crossref_pair.py", "reporting/native_crossref_filter.py"),
-            )
-        elif paired:
-            authenticate_original_native_artifact(
-                self.binding,
-                self.parent_reader,
-                run_id=self.run_id,
-                required_sdk_modules=("reporting/native_crossref_pair.py", "reporting/native_crossref_filter.py"),
-            )
         specification = _file(raw["specification"], self.parent_reader)
         spec = specification.json_object()
         fields = {
@@ -343,14 +335,7 @@ class CrossrefFilterReaderOperation:
             raw["parent_tool"],
             self.parent_reader,
             run_id=self.run_id,
-            required_sdk_modules=(
-                "reporting/native_crossref_filter.py",
-                "reporting/native_crossref_exit.py",
-                "reporting/native_crossref_exit_dispatch.py",
-                "reporting/native_crossref_linux_exit.py",
-                "reporting/native_crossref_linux_abi.py",
-                "reporting/native_tool_process.py",
-            ),
+            required_sdk_modules=_FILTER_MODULES,
         )
         if parent_authority["event"].json_object() != parent_tool:
             raise ValueError("crossref parent ToolAPI is absent from the actual original native graph")
@@ -521,8 +506,8 @@ class CrossrefFilterReaderOperation:
             "specification": spec,
             "child_observation": payload,
         }
-        if renderer_authority is not None:
-            actual["renderer_stage_specification"] = renderer_authority["specification"]
+        if getattr(self, "_renderer_stage_owner", None) is not None:
+            actual["renderer_stage_specification"] = authority["specification"]
             actual["renderer_parent_observation"] = raw
         self.verify()
         return actual
@@ -615,7 +600,6 @@ class CrossrefFilterReaderOperation:
             parent.native_producer_operation,
             parent.native_control_operation,
         )
-        authority = self._child()
         reader = SnapshotReader(
             parent.root,
             native_operation=operation,
@@ -623,7 +607,10 @@ class CrossrefFilterReaderOperation:
             native_control_operation=self,
         )
         try:
-            return self._replay_child(authority, reader, stage)
+            authority, observed = self._select_child()
+            if observed is not None:
+                return observed
+            return self._replay_child(self._checked_leg(authority), reader, stage)
         finally:
             self.verify()
             if (
@@ -725,8 +712,8 @@ class CrossrefFilterReaderOperation:
             original = require_native_operation(reader).originals[self.scope]
             host = reader.read(original.process_relative).json_object()["host_before"]
         if host["system"] == "Linux":
-            from infrastructure.reporting.native_loader_qualification import replay_native_loader_qualification
-            from infrastructure.reporting.native_crossref_archive import replay_crossref_provider_archive
+            from infrastructure.reporting.native_loader_qualification import _original_loader_pair
+            from infrastructure.reporting.native_crossref_archive import _original_crossref_archive
 
             if not isinstance(qualifications, list) or len(qualifications) != 2 or payload["blockers"]:
                 raise ValueError("Source Linux Crossref lacks its two real loader/archive obligations")
@@ -736,7 +723,9 @@ class CrossrefFilterReaderOperation:
 
                     pair, _ = _stage_loader_pair(qualification, reader, stage_owner=stage, child_authority=authority)
                 else:
-                    pair = replay_native_loader_qualification(qualification, reader, run_id=self.run_id)
+                    pair, _ = _original_loader_pair(
+                        qualification, reader, run_id=self.run_id, child_authority=authority
+                    )
                 if pair["observed_tool"] != payload["tool_artifacts"][3 + index * 2]:
                     raise ValueError("Crossref loader pair differs from the actually consumed binary invocation")
                 if pair["baseline_tool"] != payload["tool_artifacts"][2 + index * 2]:
@@ -750,7 +739,7 @@ class CrossrefFilterReaderOperation:
                     self, spec["provider_archive"], payload["tool_artifacts"][5], reader, child=authority
                 )
             else:
-                replay_crossref_provider_archive(
+                _original_crossref_archive(
                     self.source,
                     spec["provider_archive"],
                     payload["tool_artifacts"][5],
@@ -759,6 +748,7 @@ class CrossrefFilterReaderOperation:
                     scope=self.scope,
                     run_id=self.run_id,
                     deadline=self.deadline,
+                    child=authority,
                 )
         elif (
             qualifications is not None or spec["provider_archive"] is not None or payload["blockers"] != list(BLOCKERS)

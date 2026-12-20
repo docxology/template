@@ -242,6 +242,31 @@ def replay_crossref_provider_archive(
     the retained compressed archive itself and compares its complete member to
     the genuine original executed body. Current execution nominates its archive.
     """
+    return _original_crossref_archive(
+        source,
+        binding,
+        tool_binding,
+        reader,
+        tool_reader=tool_reader,
+        scope=scope,
+        run_id=run_id,
+        deadline=deadline,
+        child=None,
+    )
+
+
+def _original_crossref_archive(
+    source: NativeSourceContext,
+    binding: dict[str, str],
+    tool_binding: dict[str, str],
+    reader: SnapshotReader,
+    *,
+    tool_reader: SnapshotReader,
+    scope: str,
+    run_id: str,
+    deadline: float,
+    child: dict[str, Any] | None,
+) -> dict[str, Any]:
     from infrastructure.reporting.native_crossref_replay import CrossrefFilterReaderOperation
 
     operation = require_native_operation(reader)
@@ -269,7 +294,12 @@ def replay_crossref_provider_archive(
             "reporting/native_document_provider_contracts.py",
         ),
     )
-    tool_authority = authenticate_original_native_artifact(
+    if child is None:
+        child = control._child()
+    if child["specification"]["provider_archive"] != binding:
+        raise ValueError("provider archive differs from its authenticated Crossref specification")
+    tool_authority = control._child_event(
+        child,
         tool_binding,
         tool_reader,
         run_id=run_id,
@@ -280,6 +310,25 @@ def replay_crossref_provider_archive(
     if original is None or original.run_id != run_id:
         raise ValueError("Crossref provider archive belongs to another externally held original scope/run")
     host = reader.read(original.process_relative).json_object()["host_before"]
+    result = _archive_data(source, raw, tool_binding, tool_authority, reader, host, run_id=run_id, deadline=deadline)
+    operation.verify(reader)
+    control.verify()
+    remaining(deadline)
+    return result
+
+
+def _archive_data(
+    source: NativeSourceContext,
+    raw: dict[str, Any],
+    tool_binding: dict[str, str],
+    tool_authority: dict[str, Any],
+    reader: SnapshotReader,
+    host: dict[str, Any],
+    *,
+    run_id: str,
+    deadline: float,
+) -> dict[str, Any]:
+    """Extract the actual retained member and compare one authenticated tool and host."""
     pin_source, pin = _source_pin(source, reader, host, deadline=deadline)
     _validate_record(
         raw,
@@ -333,8 +382,6 @@ def replay_crossref_provider_archive(
         or archive_observation["bytes"] != len(archive.content)
     ):
         raise ValueError("Crossref provider original physical identity differs from its real prelaunch archive/body")
-    operation.verify(reader)
-    control.verify()
     remaining(deadline)
     return {
         "schema_version": SCHEMA,
