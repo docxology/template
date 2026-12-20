@@ -48,7 +48,16 @@ def plot_citation_network(
     if graph.number_of_nodes() > max_nodes:
         in_degrees = dict(graph.in_degree())
         top_nodes = sorted(in_degrees, key=lambda node: in_degrees[node], reverse=True)[:max_nodes]
-        subgraph = graph.subgraph(top_nodes).copy()
+        # A filtered NetworkX view can iterate a set of string IDs in process
+        # hash order. Bind the seeded coordinates to the ranked nodes instead.
+        subgraph = nx.DiGraph()
+        subgraph.add_nodes_from((node, graph.nodes[node]) for node in top_nodes)
+        subgraph.add_edges_from(
+            (source, target, data)
+            for source in top_nodes
+            for target, data in graph[source].items()
+            if target in subgraph
+        )
     else:
         subgraph = graph
 

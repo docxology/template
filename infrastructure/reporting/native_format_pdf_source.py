@@ -19,7 +19,7 @@ from infrastructure.reporting.native_format_content_contracts import (
     SemanticContentContract,
     semantic_content_contract_from_ast,
 )
-from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
 
 @dataclass(frozen=True)
@@ -33,6 +33,13 @@ class PDFSourceInputs:
     auxiliary: tuple[tuple[str, bytes], ...] = ()
 
 
+def _freeze_pdf_input(root: Path, frozen: Path, manuscript: Path, snapshot: ArtifactSnapshot) -> Path:
+    """Keep section paths distinct when several parts use the same filename."""
+    target = frozen / snapshot.path.relative_to(manuscript)
+    atomic_write_bytes_confined(root, target, snapshot.content, mode=0o600)
+    return target
+
+
 def pdf_source_inputs(
     root: Path,
     directory: Path,
@@ -40,7 +47,7 @@ def pdf_source_inputs(
     artifact: NativeArtifact,
     reader: SnapshotReader,
     *,
-    deadline: float | None = None,
+    deadline: float,
 ) -> PDFSourceInputs:
     """Freeze the selected original source tree before executing transforms."""
     from infrastructure.rendering._bibliography import resolve_bibliography
@@ -73,17 +80,14 @@ def pdf_source_inputs(
     )
     bibliographies = tuple(reader.read(path.relative_to(root).as_posix()) for path in resolve_bibliography(manuscript))
     frozen = directory / "source-project" / "output" / "manuscript"
-    paths = []
-    for snapshot in (*snapshots, config, *bibliographies, *((preamble,) if preamble else ())):
-        target = frozen / Path(snapshot.relative).name
-        atomic_write_bytes_confined(root, target, snapshot.content, mode=0o600)
-        if snapshot in snapshots:
-            paths.append(target)
+    paths = [_freeze_pdf_input(root, frozen, manuscript, item) for item in snapshots]
+    for snapshot in (config, *bibliographies, *((preamble,) if preamble else ())):
+        _freeze_pdf_input(root, frozen, manuscript, snapshot)
     auxiliary = []
     variables = manuscript / "manuscript_vars.yaml"
     if variables.is_file():
         snapshot = reader.read(variables.relative_to(root).as_posix())
-        atomic_write_bytes_confined(root, frozen / variables.name, snapshot.content, mode=0o600)
+        _freeze_pdf_input(root, frozen, manuscript, snapshot)
         auxiliary.append((snapshot.relative, snapshot.content))
     content = combine_manuscript_markdown_sections(
         paths, section_breaks=_rendering_options(parsed_config)["section_breaks"]
@@ -92,14 +96,11 @@ def pdf_source_inputs(
     if _MERMAID_BLOCK_RE.search(content):
         # Reconstruct the exact production replacement using the authenticated
         # fence source and retained PNG. Never launch another diagram writer.
-        if deadline is None:
-            blockers.append("source Mermaid transformation lacks its enclosing observation clock")
+        rewritten, _, gaps = reconstruct_inline_mermaid_source(content.encode(), scope, reader, deadline=deadline)
+        if rewritten is None:
+            blockers.extend(gaps)
         else:
-            rewritten, _, gaps = reconstruct_inline_mermaid_source(content.encode(), scope, reader, deadline=deadline)
-            if rewritten is None:
-                blockers.extend(gaps)
-            else:
-                content = rewritten.decode()
+            content = rewritten.decode()
     if _MERMAID_BLOCK_RE.search(content) or re.search(r"(?m)^\s*```\s*mermaid\b", content):
         blockers.append("source Mermaid transformation requires independently retained diagram observations")
     else:

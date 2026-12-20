@@ -155,7 +155,7 @@ def test_signed_native_paint(tmp_path: Path, subject: str) -> None:
         text += "\n> A short quotation.\n\n~~~python\ndef score():\n    return 2  # original value\n~~~\n"
         text += "\n![Score chart.](plot.png)\n"
     if gallery:
-        text += "\n# Glossary {#entries}\n\n~~Removed~~ H~2~O, E = mc^2^ and a note.[^one]\n"
+        text += "\n# Glossary {#entries}\n\n~~Removed~~ H~2~O, E = mc^2^ and a note[^one].\n"
         text += "\n[^one]: Signed offset −2.\n\n- [x] Prepare\n- [ ] Review\n"
         text += "\nParameter\n:   Check the [**glossary**](#entries) and `value = -2`.\n"
         text += "\n+----------------+----------------+\n| A              | B              |\n"
@@ -257,6 +257,8 @@ def test_signed_native_paint(tmp_path: Path, subject: str) -> None:
         semantic = semantic_content_contract_from_ast("manuscript:html", (("score.md", bodies[0]),), original)
         inspected = inspect_browser_dom(dom, semantic)
         assert inspected["status"] == "pass", inspected["findings"][:3]
+        (marker,) = dom["footnote_refs"][0]["text_indices"]
+        assert dom["text"][marker]["footnote_ref"] and marker in inspected["source_text_indices"]
         restyled = template.replace(b"<sub>", b"<sup>").replace(b"</sub>", b"</sup>")
         restyled = restyled.replace(b'href="#fn1"', b'href="#fn9"')
         invalid, _ = capture("restyled", styles._page(contract, restyled, deadline=deadline), observer)

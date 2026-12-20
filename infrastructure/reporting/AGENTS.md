@@ -372,6 +372,7 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_original_progress.py` | Fixed public phase, PID and original remaining-time diagnostics; no execution or custody authority. |
 | `native_worker_startup_diagnostics.py` | Source-owned inline startup and owner-scoped fixed execution setup boundaries through the same bounded sink; not active-callee stacks, execution acceptance or cleanup authority. |
 | `native_linux_calibre_runtime.py` | Actual Source-selected Linux Calibre package/embedded-Qt observations. |
+| `native_literature_inputs.py` | Match Literature variable reads to earlier analysis writes and committed offline data. |
 | `native_loader_build.py` | Compile the one Source-owned Linux auditor through the actual native ToolAPI. |
 | `native_loader_compilation_replay.py` | Exact compiler/header/body DATA reconstruction under enclosing Tool custody. |
 | `native_loader_helper_memory.py` | Observe only the Source auditor's actual RX bytes in the consuming child. |
