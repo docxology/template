@@ -58,7 +58,7 @@ def inspect_original_source(
     Bibliographic display syntax has a separate identity obligation. It is
     omitted only from this comparison text view; the unmodified original AST
     ledger and citation records are retained and independently reconstructed.
-    Raw and unknown source nodes always retain their unsupported obligations.
+    Unknown constructs and unproved compound transformations remain blocked.
     """
     original = semantic_content_contract_from_ast(artifact_id, sources, original_ast, html_registry=html_registry)
     document = copy.deepcopy(json.loads(original_ast if web_comparison_ast is None else web_comparison_ast))
@@ -223,7 +223,14 @@ def inspect_original_source(
             link_cursor = position + 1
     blockers = [f"original-source: {blocker}" for blocker in original.blockers]
     if web_comparison_ast is not None:
+        from infrastructure.reporting.native_format_semantic_statements import source_statements
+
         blockers.extend(f"original-web-comparison: {blocker}" for blocker in comparison.blockers)
+        # The diagram comparison is a second pre-transform parse. Neither
+        # equation numbering nor matching prose proves a theorem's relative
+        # placement across the authenticated source-to-raster replacement.
+        if any(source_statements(sources)):
+            blockers.append("original-web-comparison: joint statement and diagram placement requires a witness")
     return {
         "schema_version": (
             "template-html-original-source-survival-v1"
