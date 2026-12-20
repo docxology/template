@@ -220,6 +220,7 @@ def replay_whole_pdf_reference(
             "reporting/native_format_pdf_whole_reference.py",
             "reporting/native_format_pdf_projection.py",
             "reporting/native_pdf_reference_figures.py",
+            "reporting/native_pdf_reference_cover.py",
             "reporting/native_format_scientific_pdf_observer.py",
             "reporting/native_tool_process.py",
             "reporting/native_pdf_whole_semantic_references.py",
@@ -268,7 +269,7 @@ def replay_whole_pdf_reference(
             or _file(retained["artifact"], reader).sha256 != retained["sha256"]
         ):
             raise ValueError("whole PDF original retained helper bytes differ from genuine current Source")
-    for field in ("source_inputs", "blockers", "custody_blockers", "source_scope"):
+    for field in ("source_inputs", "cover_input", "blockers", "custody_blockers", "source_scope"):
         if old_projection[field] != new_projection[field]:
             raise ValueError("whole PDF original/current complete Source projection differs")
     old_markdown = _file(old_projection["markdown"], reader)
@@ -366,10 +367,20 @@ def replay_whole_pdf_reference(
             Path(original_binding["path"]).parent,
             reader,
             deadline=deadline,
+            cover=new_projection["cover_input"],
         )
         _compile_tools(old, fresh, reader, run_id=run_id)
         if "raster" not in old or "raster" not in fresh:
             raise ValueError("whole PDF compiled reference lacks a complete original/current native raster")
+        if current["figure_inputs"] or new_projection["cover_input"] is not None:
+            retained_tex = _file(old["tex"], reader)
+            fresh_tex = _file(fresh["tex"], current_reader)
+            if (
+                Path(retained_tex.relative) != Path(original_binding["path"]).parent / label / "oracle.tex"
+                or fresh_tex.path != directory / label / "oracle.tex"
+                or retained_tex.content != fresh_tex.content
+            ):
+                raise ValueError("whole PDF private graphic operands differ in the compiled TeX")
         _raster(old, fresh, reader, run_id=run_id, original_directory=original_directory / label)
         parity[label] = inspect_pdf_reference_parity(
             _file(old["pdf"], reader).content,
