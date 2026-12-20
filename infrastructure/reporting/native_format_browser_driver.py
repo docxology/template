@@ -313,6 +313,21 @@ class DevTools:
                 raise ValueError("DevTools event budget exceeded")
 
 
+def _source_module(path: Path, source: bytes) -> dict[str, Any]:
+    """Run the exact SDK bytes in a fresh namespace for every viewport.
+
+    An importer can read or create a sibling pyc, even across observations
+    within the same process. Direct compilation also lets the child audit
+    bind the executed code to the source without relying on that cache.
+    """
+    namespace: dict[str, Any] = {"__name__": path.stem, "__file__": str(path)}
+    code = compile(source, str(path), "exec", dont_inherit=True)
+    exec(code, namespace)  # nosec B102 - exact admitted source-owned bytes
+    if path.read_bytes() != source:
+        raise ValueError("native browser SDK bytes changed during source loading")
+    return namespace
+
+
 def observe(
     chrome: Path,
     source: Path,
@@ -331,27 +346,20 @@ def observe(
         raise ValueError("browser driver requires fresh confined artifacts")
     runtime_path = Path(__file__).with_name("native_format_browser_runtime.py")
     runtime_source = runtime_path.read_bytes()
-    namespace: dict[str, Any] = {"__name__": "native_browser_runtime"}
-    exec(compile(runtime_source, str(runtime_path), "exec"), namespace)  # nosec B102 - exact admitted source-owned bytes
+    namespace = _source_module(runtime_path, runtime_source)
     observe_runtime = namespace["observe_runtime"]
     collect_fonts = None
     font_source = b""
     if platform_font_observer is not None:
-        if platform_font_observer.parent != Path(__file__).parent or platform_font_observer.is_symlink():
+        if (
+            platform_font_observer != Path(__file__).with_name("native_format_html_platform_font_dom.py")
+            or platform_font_observer.is_symlink()
+        ):
             raise ValueError("native platform font observer must be the exact copied SDK sibling")
         font_source = platform_font_observer.read_bytes()
         if len(font_source) > 1024 * 1024:
             raise ValueError("native platform font observer exceeds its finite SDK byte bound")
-        import importlib.util
-
-        spec = importlib.util.spec_from_file_location("native_platform_font_observer", platform_font_observer)
-        if spec is None or spec.loader is None or (spec.cached is not None and Path(spec.cached).exists()):
-            raise ValueError("native platform font observer requires exact fresh source without reused bytecode")
-        font_module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(font_module)
-        if platform_font_observer.read_bytes() != font_source:
-            raise ValueError("native platform font observer SDK bytes changed during standard source loading")
-        collect_fonts = font_module.collect_platform_font_usage
+        collect_fonts = _source_module(platform_font_observer, font_source)["collect_platform_font_usage"]
     runtime_before = observe_runtime(chrome, deadline=deadline)
     executable_sha256 = hashlib.sha256(chrome.read_bytes()).hexdigest()
     command = [

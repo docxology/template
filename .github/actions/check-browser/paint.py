@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import importlib.util
 import os
+import py_compile
 import shutil
 import time
 from pathlib import Path
@@ -33,6 +35,22 @@ from infrastructure.reporting.native_format_html_source_styles import compile_so
 from infrastructure.reporting.native_format_html_text_edition import resolve_text_edition
 from infrastructure.reporting.native_format_html_math_paint import stage_equation_assets
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+
+
+def test_viewports_use_source_even_when_a_bytecode_cache_exists(tmp_path: Path) -> None:
+    observer = tmp_path / "observer.py"
+    observer.write_bytes(b"value = 1\n")
+    cache = Path(importlib.util.cache_from_source(str(observer)))
+    py_compile.compile(str(observer), doraise=True)
+    previous = cache.read_bytes()
+    stamp = observer.stat().st_mtime_ns
+    observer.write_bytes(b"value = 2\n")
+    os.utime(observer, ns=(stamp, stamp))
+    source = observer.read_bytes()
+    first = driver._source_module(observer, source)
+    second = driver._source_module(observer, source)
+    assert first is not second and first["value"] == second["value"] == 2
+    assert cache.read_bytes() == previous
 
 
 @pytest.mark.timeout(180, method="thread")
