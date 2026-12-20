@@ -1,4 +1,4 @@
-"""Retain the one selected EPUBCheck bundle in the separate Current root.
+"""Retain the selected EPUBCheck bundles in the separate Current root.
 
 Existing Source functions bind the actual nominated Java/JAR closure and freeze
 its exact bytes. This is bounded input preparation, never native execution or
@@ -7,6 +7,7 @@ Original/Current owner construction. Original evidence stays read-only.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -174,6 +175,133 @@ def validate_current_epub_conversion_equivalence(
     remaining(operation.deadline)
 
 
+def _current_tool_selection(
+    scope: str,
+    specification: dict[str, Any],
+    root: Path,
+    *,
+    epubcheck_jar: Path | None,
+    java_executable: Path | None,
+) -> dict[str, Path | None]:
+    """Relocate a validated specification's own label. No engine is admitted here."""
+    selected = specification.get(
+        "observer_tools", dict.fromkeys(("epubcheck_jar", "java_executable", "frozen_epub_engine"))
+    )
+    for name, nominee in (("epubcheck_jar", epubcheck_jar), ("java_executable", java_executable)):
+        if (
+            nominee is not None
+            and (not isinstance(nominee, Path) or not nominee.is_absolute() or ".." in nominee.parts)
+        ) or (nominee is None) != (selected[name] is None):
+            raise ValueError("Current EPUB nominees must preserve the pinned pair/absence and actual caller Paths")
+    label = selected["frozen_epub_engine"]
+    if label is not None:
+        # Original places its specification in <evidence>/<scope>/spec.json,
+        # and freezes exactly one bundle at <evidence>/epubcheck-engine.
+        directory = Path(specification["directory"])
+        parts = len(Path(scope).parts)
+        if len(directory.parts) <= parts or directory.parts[-parts:] != Path(scope).parts:
+            raise ValueError("Current observer specification directory differs from its held Original scope")
+        base = directory.parents[parts - 1]
+        if not base.is_relative_to("output/readiness") or label != (base / "epubcheck-engine").as_posix():
+            raise ValueError("Current observer engine label belongs to a different Original directory")
+    return {
+        "epubcheck_jar": epubcheck_jar,
+        "java_executable": java_executable,
+        "frozen_epub_engine": None if label is None else root / label,
+    }
+
+
+def _engine_preparations(
+    tools: Mapping[str, Mapping[str, Path | None]],
+    runs: Mapping[str, str],
+    formats: Mapping[str, tuple[str, ...]],
+) -> tuple[str, ...]:
+    """Select one real EPUB Original per distinct frozen destination and run."""
+    if not tools or set(tools) != set(runs) or set(tools) != set(formats):
+        raise ValueError("Current observer preparation lacks its exact hosted Original selection")
+    owners: dict[Path, str] = {}
+    selected: list[str] = []
+    prepared: set[Path] = set()
+    for scope, paths in tools.items():
+        destination = paths["frozen_epub_engine"]
+        if destination is not None and owners.setdefault(destination, runs[scope]) != runs[scope]:
+            raise ValueError("Distinct Original runs cannot share a frozen Current engine destination")
+        if "epub" not in formats[scope] or destination in prepared:
+            continue
+        selected.append(scope)
+        if destination is not None:
+            prepared.add(destination)
+    return tuple(selected)
+
+
+def prepare_hosted_observer_tools(
+    original_reader: SnapshotReader,
+    current_source: NativeSourceContext,
+    formats: Mapping[str, tuple[str, ...]],
+    *,
+    epubcheck_jar: Path | None,
+    java_executable: Path | None,
+) -> dict[str, dict[str, Path | None]]:
+    """Bind each hosted cell's own tools, including scopes without an EPUB.
+
+    Only an EPUB-enabled Original with complete conversion evidence can supply
+    a frozen engine. A roster launch shares one destination within its run.
+    Separate cell launches keep distinct labels even with identical JAR bytes.
+    """
+    operation = require_native_operation(original_reader)
+    if not operation.originals or set(formats) != set(operation.originals):
+        raise ValueError("Current observer preparation lacks its exact hosted Original selection")
+    tools: dict[str, dict[str, Path | None]] = {}
+    has_epub = any("epub" in group for group in formats.values())
+    for scope, original in operation.originals.items():
+        remaining(operation.deadline)
+        held = original_reader.read(original.specification_relative)
+        if held.sha256 != original.specification_sha256:
+            raise ValueError("Current observer selection changed its externally held Original specification")
+        spec = held.json_object()
+        validate_native_specification(spec)
+        if (
+            original.scope != scope
+            or spec["scope"] != scope
+            or spec["run_id"] != original.run_id
+            or spec["formats"] != list(formats[scope])
+            or held.relative != spec["directory"] + "/spec.json"
+        ):
+            raise ValueError("Current observer selection differs from its held Original launch or Source formats")
+        tools[scope] = _current_tool_selection(
+            scope,
+            spec,
+            current_source.bindings.current_root,
+            epubcheck_jar=epubcheck_jar,
+            java_executable=java_executable,
+        )
+        if not has_epub:
+            # With no EPUB conversion available to attest relocation, retain
+            # the exact unused Java/JAR nominations from each Original.
+            for name in ("java_executable", "epubcheck_jar"):
+                nominee = tools[scope][name]
+                if spec.get("observer_tools", {}).get(name) != (None if nominee is None else str(nominee)):
+                    raise ValueError(
+                        "unused Current observer nominees differ from the caller's actual Source selection"
+                    )
+    runs = {scope: launch.run_id for scope, launch in operation.originals.items()}
+    for scope in _engine_preparations(tools, runs, formats):
+        actual = prepare_current_epub_observer_tools(
+            scope,
+            original_reader,
+            current_source,
+            epubcheck_jar=epubcheck_jar,
+            java_executable=java_executable,
+        )
+        if actual != tools[scope]:
+            raise ValueError("Current EPUB observer selection changed during input preparation")
+    operation.verify(original_reader)
+    if not original_reader.unchanged():
+        raise ValueError("Original observer inputs changed during the complete selection")
+    remaining(operation.deadline)
+    return tools
+
+
 def prepare_current_epub_observer_tools(
     scope: str,
     original_reader: SnapshotReader,
@@ -218,19 +346,8 @@ def prepare_current_epub_observer_tools(
         raise ValueError("Current EPUB input selection belongs to a different Original")
     if "epub" not in spec["formats"]:
         raise ValueError("Current EPUB preparation requires an explicitly selected completed EPUB Original scope")
-    selected = spec.get("observer_tools", {"epubcheck_jar": None, "java_executable": None, "frozen_epub_engine": None})
-    for name, nominee in (("epubcheck_jar", epubcheck_jar), ("java_executable", java_executable)):
-        if (
-            nominee is not None
-            and (not isinstance(nominee, Path) or not nominee.is_absolute() or ".." in nominee.parts)
-        ) or (nominee is None) != (selected[name] is None):
-            raise ValueError("Current EPUB nominees must preserve the pinned pair/absence and actual caller Paths")
-    frozen_label = selected["frozen_epub_engine"]
-    result = {
-        "epubcheck_jar": epubcheck_jar,
-        "java_executable": java_executable,
-        "frozen_epub_engine": None if frozen_label is None else root / frozen_label,
-    }
+    result = _current_tool_selection(scope, spec, root, epubcheck_jar=epubcheck_jar, java_executable=java_executable)
+    frozen_label = spec.get("observer_tools", {}).get("frozen_epub_engine")
     if frozen_label is None:
         # Preserve genuine absent/unshared selection. The real observer's
         # existing missing-engine refusal or per-observation freeze still runs.
@@ -257,6 +374,31 @@ def prepare_current_epub_observer_tools(
         for name in ("reference", "candidate")
     ]
     engine = bind_epubcheck_engine(epubcheck_jar, java_executable, deadline=deadline)
+    _retain_engine_data(original_reader, current_reader, frozen_label, engine, conversions, deadline=deadline)
+    if engine != bind_epubcheck_engine(epubcheck_jar, java_executable, deadline=deadline):
+        raise ValueError("actual selected Java/JAR closure changed during Current input retention")
+    if not original_reader.unchanged() or not current_reader.unchanged():
+        raise ValueError("Original/Current EPUB engine DATA changed during its single preparation")
+    current_source.verify_correspondence(current_source.reference, root, current_reader, deadline)
+    operation.verify(original_reader)
+    remaining(deadline)
+    return result
+
+
+def _retain_engine_data(
+    original_reader: SnapshotReader,
+    current_reader: SnapshotReader,
+    frozen_label: str,
+    engine: dict[str, Any],
+    conversions: list[dict[str, Any]],
+    *,
+    deadline: float,
+) -> None:
+    """Retain the exact observed JAR bytes for one fresh Current directory."""
+    remaining(deadline)
+    if len(conversions) != 2:
+        raise ValueError("Current EPUB inputs need both original conversion observations")
+    root = current_reader.root
     bundle_rows = [row for row in engine["files"] if row["category"] == "epubcheck-bundle"]
     bindings = [{"path": (Path(frozen_label) / row["path"]).as_posix(), "sha256": row["sha256"]} for row in bundle_rows]
     if not bindings:
@@ -266,6 +408,7 @@ def prepare_current_epub_observer_tools(
         if conversion["consumed_jars"] != bindings:
             raise ValueError("fresh complete Current JAR inventory differs from the Original consumed engine")
     for binding, row in zip(bindings, bundle_rows, strict=True):
+        remaining(deadline)
         held = original_reader.read(binding["path"])
         if held.sha256 != binding["sha256"] or len(held.content) != row["bytes"]:
             raise ValueError("Original frozen EPUBCheck JAR changed before Current input preparation")
@@ -276,15 +419,8 @@ def prepare_current_epub_observer_tools(
     if current_jar.parent != destination or current_jar.name != Path(engine["jar"]).name:
         raise ValueError("Current EPUB Source freezer changed its exact selected target")
     for binding, row in zip(bindings, bundle_rows, strict=True):
+        remaining(deadline)
         copied = current_reader.read(binding["path"])
         held = original_reader.read(binding["path"])
         if copied.content != held.content or copied.sha256 != row["sha256"] or len(copied.content) != row["bytes"]:
             raise ValueError("Current shared EPUBCheck DATA differs from its admitted exact original bytes")
-    if engine != bind_epubcheck_engine(epubcheck_jar, java_executable, deadline=deadline):
-        raise ValueError("actual selected Java/JAR closure changed during Current input retention")
-    if not original_reader.unchanged() or not current_reader.unchanged():
-        raise ValueError("Original/Current EPUB engine DATA changed during its single preparation")
-    current_source.verify_correspondence(current_source.reference, root, current_reader, deadline)
-    operation.verify(original_reader)
-    remaining(deadline)
-    return result
