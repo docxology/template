@@ -236,11 +236,31 @@ class SourceHTMLShaper:
         ligatures: bool = True,
     ) -> dict[str, Any]:
         """Shape complete original text clusters, including spaces/combining marks."""
+        return self.shape_batch(
+            font_bytes, face_index, [text], deadline=deadline, kerning=kerning, ligatures=ligatures
+        )[0]
+
+    def shape_batch(
+        self,
+        font_bytes: bytes,
+        face_index: int,
+        texts: list[str],
+        *,
+        deadline: float,
+        kerning: bool = True,
+        ligatures: bool = True,
+    ) -> list[dict[str, Any]]:
+        """Open one immutable physical face per request, with a fresh buffer per segment."""
         self.close(deadline=deadline)
-        if not 0 < len(font_bytes) <= 32 * 1024 * 1024 or not 0 <= face_index < 256 or len(text) > 400000:
+        if (
+            not 0 < len(font_bytes) <= 32 * 1024 * 1024
+            or not 0 <= face_index < 256
+            or len(texts) > 400000
+            or sum(map(len, texts)) > 400000
+        ):
             raise ValueError("Source shaping font/face/text exceeds its original finite bound")
         library = self.library
-        blob = face = font = buffer = None
+        blob = face = font = None
         original: BaseException | None = None
         try:
             with native_shaping_deadline(deadline):
@@ -252,71 +272,20 @@ class SourceHTMLShaper:
                 if not face or not 16 <= upem <= 16384 or not 0 < glyph_count <= 65536:
                     raise ValueError("Source shaping font face is not a genuine bounded SFNT face")
                 font = library.hb_font_create(face)
-                buffer = library.hb_buffer_create()
-                if not font or not buffer:
-                    raise ValueError("actual Source shaping provider failed to allocate its font/buffer")
+                if not font:
+                    raise ValueError("actual Source shaping provider failed to allocate its font")
                 library.hb_ot_font_set_funcs(font)
                 library.hb_font_set_scale(font, upem, upem)
-                codepoints = (ctypes.c_uint32 * len(text))(*(ord(character) for character in text))
-                library.hb_buffer_add_utf32(buffer, codepoints, len(text), 0, len(text))
-                library.hb_buffer_set_direction(buffer, 4)
-                library.hb_buffer_guess_segment_properties(buffer)
-                features = (_Feature * 3)(
-                    _Feature(int.from_bytes(b"kern", "big"), int(kerning), 0, 0xFFFFFFFF),
-                    _Feature(int.from_bytes(b"liga", "big"), int(ligatures), 0, 0xFFFFFFFF),
-                    _Feature(int.from_bytes(b"clig", "big"), int(ligatures), 0, 0xFFFFFFFF),
-                )
-                library.hb_shape(font, buffer, features, len(features))
-                count, position_count = ctypes.c_uint(), ctypes.c_uint()
-                infos = library.hb_buffer_get_glyph_infos(buffer, ctypes.byref(count))
-                positions = library.hb_buffer_get_glyph_positions(buffer, ctypes.byref(position_count))
-                if (
-                    count.value != position_count.value
-                    or count.value > 400000
-                    or (count.value and (not infos or not positions))
-                ):
-                    raise ValueError("actual Source shaper returned an incomplete/unbounded glyph census")
-                glyphs = []
-                for index in range(count.value):
-                    _clock(deadline)
-                    info, position = infos[index], positions[index]
-                    if info.codepoint >= glyph_count or info.cluster >= len(text):
-                        raise ValueError("actual Source shaper returned a glyph/cluster outside original font/text")
-                    glyphs.append(
-                        {
-                            "glyph_id": info.codepoint,
-                            "source_cluster": info.cluster,
-                            "x_advance_units": position.x_advance,
-                            "y_advance_units": position.y_advance,
-                            "x_offset_units": position.x_offset,
-                            "y_offset_units": position.y_offset,
-                        }
-                    )
-                base = {
-                    "schema_version": "template-original-source-html-contextual-shaping-v1",
-                    "font_sha256": hashlib.sha256(font_bytes).hexdigest(),
-                    "face_index": face_index,
-                    "original_text": text,
-                    "text_sha256": hashlib.sha256(text.encode()).hexdigest(),
-                    "units_per_em": upem,
-                    "glyphs": glyphs,
-                    "direction": "ltr",
-                    "features": {"kern": kerning, "liga": ligatures, "clig": ligatures},
-                    "physical_provider": self.physical_before,
-                    "actual_provider_symbols": self.symbols_before,
-                    "provider_version": library.hb_version_string().decode("ascii"),
-                    "blockers": [
-                        "Chromium consumed shaper equivalence and loaded dependencies "
-                        "remain outside this physical provider witness"
-                    ],
-                }
-                return {**base, "digest": canonical_digest(base)}
+                font_digest = hashlib.sha256(font_bytes).hexdigest()
+                return [
+                    self._segment(font, font_digest, face_index, text, upem, glyph_count, kerning, ligatures, deadline)
+                    for text in texts
+                ]
         except BaseException as error:
             original = error
             raise
         finally:
             for value, destructor in (
-                (buffer, "hb_buffer_destroy"),
                 (font, "hb_font_destroy"),
                 (face, "hb_face_destroy"),
                 (blob, "hb_blob_destroy"),
@@ -329,6 +298,81 @@ class SourceHTMLShaper:
                 if original is None:
                     raise
                 original.add_note("Source shaping provider closing error: " + str(error))
+
+    def _segment(
+        self,
+        font: Any,
+        font_digest: str,
+        face_index: int,
+        text: str,
+        upem: int,
+        glyph_count: int,
+        kerning: bool,
+        ligatures: bool,
+        deadline: float,
+    ) -> dict[str, Any]:
+        _clock(deadline)
+        library = self.library
+        buffer = library.hb_buffer_create()
+        if not buffer:
+            raise ValueError("actual Source shaping provider failed to allocate its buffer")
+        try:
+            codepoints = (ctypes.c_uint32 * len(text))(*(ord(character) for character in text))
+            library.hb_buffer_add_utf32(buffer, codepoints, len(text), 0, len(text))
+            library.hb_buffer_set_direction(buffer, 4)
+            library.hb_buffer_guess_segment_properties(buffer)
+            features = (_Feature * 3)(
+                _Feature(int.from_bytes(b"kern", "big"), int(kerning), 0, 0xFFFFFFFF),
+                _Feature(int.from_bytes(b"liga", "big"), int(ligatures), 0, 0xFFFFFFFF),
+                _Feature(int.from_bytes(b"clig", "big"), int(ligatures), 0, 0xFFFFFFFF),
+            )
+            library.hb_shape(font, buffer, features, len(features))
+            count, position_count = ctypes.c_uint(), ctypes.c_uint()
+            infos = library.hb_buffer_get_glyph_infos(buffer, ctypes.byref(count))
+            positions = library.hb_buffer_get_glyph_positions(buffer, ctypes.byref(position_count))
+            if (
+                count.value != position_count.value
+                or count.value > 400000
+                or (count.value and (not infos or not positions))
+            ):
+                raise ValueError("actual Source shaper returned an incomplete/unbounded glyph census")
+            glyphs = []
+            for index in range(count.value):
+                _clock(deadline)
+                info, position = infos[index], positions[index]
+                if info.codepoint >= glyph_count or info.cluster >= len(text):
+                    raise ValueError("actual Source shaper returned a glyph/cluster outside original font/text")
+                glyphs.append(
+                    {
+                        "glyph_id": info.codepoint,
+                        "source_cluster": info.cluster,
+                        "x_advance_units": position.x_advance,
+                        "y_advance_units": position.y_advance,
+                        "x_offset_units": position.x_offset,
+                        "y_offset_units": position.y_offset,
+                    }
+                )
+            base = {
+                "schema_version": "template-original-source-html-contextual-shaping-v1",
+                "font_sha256": font_digest,
+                "face_index": face_index,
+                "original_text": text,
+                "text_sha256": hashlib.sha256(text.encode()).hexdigest(),
+                "units_per_em": upem,
+                "glyphs": glyphs,
+                "direction": "ltr",
+                "features": {"kern": kerning, "liga": ligatures, "clig": ligatures},
+                "physical_provider": self.physical_before,
+                "actual_provider_symbols": self.symbols_before,
+                "provider_version": library.hb_version_string().decode("ascii"),
+                "blockers": [
+                    "Chromium consumed shaper equivalence and loaded dependencies "
+                    "remain outside this physical provider witness"
+                ],
+            }
+            return {**base, "digest": canonical_digest(base)}
+        finally:
+            library.hb_buffer_destroy(buffer)
 
 
 def select_source_html_shaper(*, deadline: float) -> SourceHTMLShaper:
@@ -368,7 +412,9 @@ def shape_physical_source_font(
         _clock(deadline)
         if not isinstance(run["source_id"], str) or not isinstance(run["text"], str):
             raise ValueError("Source contextual font run omitted its original occurrence/text")
-        shaped = provider.shape(font_bytes, face_index, run["text"], deadline=deadline)
+    segments = provider.shape_batch(font_bytes, face_index, [run["text"] for run in runs], deadline=deadline)
+    for run, shaped in zip(runs, segments, strict=True):
+        _clock(deadline)
         shaped.pop("digest")
         shaped.pop("actual_provider_symbols")
         shaped.pop("physical_provider")
