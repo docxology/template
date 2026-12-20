@@ -136,6 +136,7 @@ def compile_pdf_semantic_plan(
     ast_bytes: bytes,
     *,
     citation_reference: dict[str, Any] | None = None,
+    crossref_labels: dict[str, dict[str, str]] | None = None,
 ) -> PDFSemanticPlan:
     """Preserve exact source identities, table grids and nested occurrences.
 
@@ -150,6 +151,9 @@ def compile_pdf_semantic_plan(
     document = strict_ast(ast_bytes)
     citation_labels = {}
     raw_citation_labels = {}
+    crossrefs = dict(crossref_labels or {})
+    if crossrefs and citation_reference is None:
+        raise ValueError("PDF cross-references require an independently admitted citation roster")
     if citation_reference is not None:
         from infrastructure.reporting.native_pdf_citations import CITATION_POLICY, CITATION_SCHEMA
         from infrastructure.reporting.native_format_pdf_raw_natbib import independent_raw_natbib_labels
@@ -277,7 +281,10 @@ def compile_pdf_semantic_plan(
                     occurrence(node, identity, context)
                     return
                 after_display_math = False
-                pending.append(value)
+                # The TeX writer's textasciitilde remap spells an approximation
+                # out as "about ". Apply only to a complete numeric text node.
+                # Literal code, signs and mathematics retain their own syntax.
+                pending.append(re.sub(r"^~(?=[0-9]+(?:[.][0-9]+)?$)", "about ", value))
                 members.append(identity)
             elif tag in {"Space", "SoftBreak", "LineBreak"}:
                 pending.append(" ")
@@ -330,6 +337,25 @@ def compile_pdf_semantic_plan(
                     and isinstance(value[0], dict)
                     and value[0].get("t") == "DisplayMath"
                 )
+                if tag == "Cite" and identity in crossrefs:
+                    crossref = crossrefs.pop(identity)
+                    if (
+                        identity in citation_labels
+                        or len(value[0]) != 1
+                        or value[0][0]["citationId"] != crossref["key"]
+                    ):
+                        raise ValueError("PDF cross-reference differs from its exact original AST occurrence")
+                    occurrence(node, identity, context)
+                    occurrences[-1]["crossref"] = crossref
+                    census(value, f"{identity}/c", context)
+                    # Pandoc-crossref prints a literal prefix. Only the number
+                    # is the hyperref operand. Preserve both in ordered prose.
+                    pending.append(crossref["prefix"] + " ")
+                    start = len("".join(pending))
+                    pending.append(crossref["number"])
+                    literal_spans.append((identity, tag, start, start + len(crossref["number"])))
+                    members.append(identity)
+                    return
                 if tag == "Cite" and identity in citation_labels:
                     occurrence(node, identity, context)
                     citation_occurrence = occurrences[-1]
@@ -416,10 +442,18 @@ def compile_pdf_semantic_plan(
         for index, column in enumerate(columns):
             if not isinstance(column, list) or len(column) != 2:
                 raise ValueError("PDF semantic table column schema is malformed")
-            if column[0].get("t") != "AlignDefault" or column[1].get("t") != "ColWidthDefault":
-                blockers.append(
-                    f"{path}/column/{index}: declared table alignment/width requires native structural witness"
+            align, width = column
+            if (
+                align not in [{"t": kind} for kind in ("AlignDefault", "AlignLeft", "AlignRight", "AlignCenter")]
+                or width != {"t": "ColWidthDefault"}
+                and not (
+                    set(width) == {"t", "c"}
+                    and width["t"] == "ColWidth"
+                    and type(width["c"]) in (float, int)
+                    and 0 < width["c"] <= 1
                 )
+            ):
+                blockers.append(f"{path}/column/{index}: unsupported source table alignment/width")
         if caption[0] is not None:
             inlines(caption[0], f"{path}/c/1/0", "caption", note=note)
         for index, child in enumerate(caption[1]):
@@ -465,7 +499,9 @@ def compile_pdf_semantic_plan(
                     raise ValueError("PDF semantic table cells exceed declared columns")
                 rows.append({"row": row_index, "group": group, "cells": cells})
                 row_index += 1
-        tables.append({"identity": path, "context": context, "columns": len(columns), "rows": rows})
+        tables.append(
+            {"identity": path, "context": context, "columns": len(columns), "column_specs": columns, "rows": rows}
+        )
 
     def block(node: Any, path: str, context: str = "body", *, note: bool = False) -> None:
         tick()
@@ -551,7 +587,26 @@ def compile_pdf_semantic_plan(
             occurrence(node, path, context)
             table(node, path, context, note=note)
         elif tag == "RawBlock":
+            from infrastructure.reporting.native_format_pdf_layout_roles import raw_visible_content
+
             occurrence(node, path, context)
+            visible = raw_visible_content(*value)
+            if visible is not None:
+                kind, label, graphic = visible
+                text_id = path + "/visible"
+                occurrences[-1]["visible_text_id"] = text_id
+                if context == "bookend":
+                    kind = "bookend"
+                (notes if note else text).append(ContentBlock(text_id, kind, 0, text_tokens(label)))
+                if graphic is not None:
+                    # This exact TeX form is generated from a retained fence.
+                    # Keep both the raw command and its independent image role.
+                    occurrence(
+                        {"t": "Image", "c": [["", [], []], [{"t": "Str", "c": label}], [graphic, ""]]},
+                        path + "/graphic",
+                        context,
+                    )
+                    occurrences[-1]["rendered_caption_text_ids"] = [text_id]
             if path in raw_citation_labels:
                 label = raw_citation_labels[path]
                 if label["source_node"] != node:
@@ -585,6 +640,8 @@ def compile_pdf_semantic_plan(
         block(node, f"blocks/{index}", context="bookend" if in_scriptsize_bookend else "body")
     if sum(len(item.tokens) for item in (*text, *notes)) > MAX_TOKENS:
         raise ValueError("PDF semantic literal token budget exceeded")
+    if crossrefs:
+        raise ValueError("PDF cross-reference projection retained unmatched Source paths")
     return PDFSemanticPlan(
         artifact_id,
         hashlib.sha256(ast_bytes).hexdigest(),

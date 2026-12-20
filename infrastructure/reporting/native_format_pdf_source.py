@@ -34,11 +34,19 @@ class PDFSourceInputs:
 
 
 def pdf_source_inputs(
-    root: Path, directory: Path, scope: str, artifact: NativeArtifact, reader: SnapshotReader
+    root: Path,
+    directory: Path,
+    scope: str,
+    artifact: NativeArtifact,
+    reader: SnapshotReader,
+    *,
+    deadline: float | None = None,
 ) -> PDFSourceInputs:
     """Freeze the selected original source tree before executing transforms."""
     from infrastructure.rendering._bibliography import resolve_bibliography
-    from infrastructure.rendering._pdf_combined_markdown import preprocess_combined_markdown
+    from infrastructure.rendering._pdf_combined_markdown import normalize_combined_markdown
+    from infrastructure.rendering._pdf_mermaid import _MERMAID_BLOCK_RE
+    from infrastructure.reporting.native_selected_manuscript_transforms import reconstruct_inline_mermaid_source
     from infrastructure.rendering._pdf_markdown_combine import combine_manuscript_markdown_sections
     from infrastructure.rendering._pdf_title_page_config import _rendering_options
     from infrastructure.rendering.manuscript_discovery import discover_manuscript_files
@@ -81,12 +89,21 @@ def pdf_source_inputs(
         paths, section_breaks=_rendering_options(parsed_config)["section_breaks"]
     )
     blockers = []
-    if re.search(r"(?m)^\s*```\s*mermaid\b", content):
-        # Re-rendering a diagram without retained original tool/runtime custody
-        # cannot silently redefine the source-owned figure contract.
+    if _MERMAID_BLOCK_RE.search(content):
+        # Reconstruct the exact production replacement using the authenticated
+        # fence source and retained PNG. Never launch another diagram writer.
+        if deadline is None:
+            blockers.append("source Mermaid transformation lacks its enclosing observation clock")
+        else:
+            rewritten, _, gaps = reconstruct_inline_mermaid_source(content.encode(), scope, reader, deadline=deadline)
+            if rewritten is None:
+                blockers.extend(gaps)
+            else:
+                content = rewritten.decode()
+    if _MERMAID_BLOCK_RE.search(content) or re.search(r"(?m)^\s*```\s*mermaid\b", content):
         blockers.append("source Mermaid transformation requires independently retained diagram observations")
     else:
-        content = preprocess_combined_markdown(content, manuscript_dir=frozen).content
+        content = normalize_combined_markdown(content, manuscript_dir=frozen).content
     if not reader.unchanged():
         raise ValueError("scientific source changed during frozen reconstruction")
     return PDFSourceInputs(
@@ -114,7 +131,7 @@ def observe_pdf_source(
     """Parse frozen reconstructed source without citeproc or producer artifacts."""
     if deadline <= time.monotonic():
         raise TimeoutError("scientific PDF source admission deadline expired")
-    inputs = pdf_source_inputs(root, directory, scope, artifact, reader)
+    inputs = pdf_source_inputs(root, directory, scope, artifact, reader, deadline=deadline)
     source = directory / "source-only.md"
     atomic_write_bytes_confined(root, source, inputs.content, mode=0o600)
     arguments = [str(source), "--from=markdown+tex_math_dollars+raw_tex+header_attributes", "--to=json"]

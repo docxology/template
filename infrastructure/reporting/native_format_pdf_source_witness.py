@@ -88,6 +88,8 @@ def inspect_pdf_table_geometry(
     *,
     deadline: float,
     scientific_boxes: dict[str, tuple[int, list[float]]] | None = None,
+    reference_literal: dict[str, Any] | None = None,
+    whole_page_parity: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Interpret source row/column ownership using actual matched glyph boxes.
 
@@ -101,11 +103,33 @@ def inspect_pdf_table_geometry(
     findings = []
     blockers = []
     extra = scientific_boxes or {}
+    anchors = {row["block_id"]: row["word_indices"] for row in (reference_literal or {}).get("matches", [])}
+    source_words = {row["word_index"]: row for row in (reference_literal or {}).get("supported_words", [])}
+    positioned = bool(
+        reference_literal
+        and whole_page_parity
+        and whole_page_parity["pages"]
+        and not reference_literal["findings"]
+        and not whole_page_parity["findings"]
+    )
     for table in plan.tables:
-        # Front-matter/bookend metadata is display material: its text presence
-        # stays observed by presence-only matches, but those unordered cells
-        # cannot witness row/column geometry.
-        if table.get("context") == "bookend":
+        # A declared width is a writer instruction. The independent Source
+        # render witnesses its effect on wrapping and glyph placement in
+        # each cell, in addition to the source grid checks below.
+        declared = [
+            i
+            for i, pair in enumerate(table.get("column_specs", ()))
+            if pair != [{"t": "AlignDefault"}, {"t": "ColWidthDefault"}]
+        ]
+        if positioned and len(table.get("column_specs", ())) != table["columns"]:
+            blockers.append(f"{table['identity']}: original table column declarations are absent")
+        if not positioned:
+            blockers.extend(
+                f"{table['identity']}/column/{i}: declared table alignment/width requires native structural witness"
+                for i in declared
+            )
+        if table.get("context") == "bookend" and not positioned:
+            blockers.append(f"{table['identity']}: bookend grid requires the independent Source placement")
             continue
         columns: dict[int, list[tuple[float, float]]] = {}
         previous: tuple[int, float] | None = None
@@ -129,6 +153,15 @@ def inspect_pdf_table_geometry(
                     continue
                 indices = sorted({index for identity in cell["text_ids"] for index in matches[identity]})
                 selected = [words[index] for index in indices]
+                if positioned and (cell["column"] in declared or table["context"] == "bookend"):
+                    if any(anchors.get(key) != matches[key] for key in cell["text_ids"]) or any(
+                        index not in source_words
+                        or any(
+                            words[index][field] != source_words[index][field] for field in ("page", "box_pt", "roi_px")
+                        )
+                        for index in indices
+                    ):
+                        findings.append({"code": "pdf.table.column.placement", "identity": cell["identity"]})
                 pages = {word["page"] for word in selected} | {page for page, _ in independent}
                 if len(pages) != 1:
                     blockers.append(f"{cell['identity']}: source cell split across pages requires structural positions")
@@ -286,7 +319,7 @@ def inspect_pdf_source_figures(
                         "independent decoder projection"
                     )
                     continue
-                decoded = stream.get_data()
+                decoded = _bounded_stream_data(stream, 180_000_000)
                 if len(decoded) > 180_000_000:
                     raise ValueError("embedded native image decode exceeds its finite byte budget")
                 if decoded.startswith(b"\xff\xd8"):
@@ -382,6 +415,17 @@ def inspect_pdf_source_figures(
     return {"figures": observations, "findings": findings, "blockers": blockers}
 
 
+def _caption_pages(plan: PDFSemanticPlan, figures: dict[str, Any]) -> dict[str, int]:
+    """Only an exact decoded Source image can select its caption's page."""
+    pages = {row["identity"]: row["page"] for row in figures["figures"]}
+    return {
+        identity: pages[image["identity"]]
+        for image in plan.occurrences
+        if image["identity"] in pages
+        for identity in image.get("rendered_caption_text_ids", [])
+    }
+
+
 def inspect_pdf_source_witness(
     pdf: bytes,
     rasters: tuple[bytes, ...],
@@ -401,9 +445,11 @@ def inspect_pdf_source_witness(
     """
     _budget(deadline)
     preflight_pdf_streams(pdf, deadline=deadline, max_objects=4_000_000)
-    literal = inspect_pdf_content(pdf, rasters, plan.text_contract(), deadline=deadline)
-    note = inspect_pdf_content(pdf, rasters, plan.text_contract(notes=True), deadline=deadline) if plan.notes else None
     figures = inspect_pdf_source_figures(pdf, rasters, plan, assets, deadline=deadline)
+    literal = inspect_pdf_content(
+        pdf, rasters, plan.text_contract(), deadline=deadline, caption_pages=_caption_pages(plan, figures)
+    )
+    note = inspect_pdf_content(pdf, rasters, plan.text_contract(notes=True), deadline=deadline) if plan.notes else None
     reference_literal = reference_figures = whole_page_parity = None
     if full_source_reference is not None:
         from infrastructure.reporting.native_format_pdf_reference_parity import inspect_pdf_reference_parity
@@ -414,11 +460,15 @@ def inspect_pdf_source_witness(
         ):
             raise ValueError("whole-source PDF reference differs from the independently rebuilt source plan")
         reference_pdf, reference_rasters = full_source_reference["pdf"], full_source_reference["rasters"]
-        reference_literal = inspect_pdf_content(
-            reference_pdf, reference_rasters, plan.text_contract(), deadline=deadline
-        )
         reference_figures = inspect_pdf_source_figures(
             reference_pdf, reference_rasters, plan, assets, deadline=deadline
+        )
+        reference_literal = inspect_pdf_content(
+            reference_pdf,
+            reference_rasters,
+            plan.text_contract(),
+            deadline=deadline,
+            caption_pages=_caption_pages(plan, reference_figures),
         )
         whole_page_parity = inspect_pdf_reference_parity(
             pdf, reference_pdf, rasters, reference_rasters, deadline=deadline
@@ -460,7 +510,20 @@ def inspect_pdf_source_witness(
     scientific_boxes = {row["identity"]: (row["page"], row["box_pt"]) for row in figures["figures"] if row["covered"]}
     if equations is not None:
         scientific_boxes.update({row["identity"]: (row["page"], row["box_pt"]) for row in equations["observations"]})
-    tables = inspect_pdf_table_geometry(plan, literal, deadline=deadline, scientific_boxes=scientific_boxes)
+    tables = inspect_pdf_table_geometry(
+        plan,
+        literal,
+        deadline=deadline,
+        scientific_boxes=scientific_boxes,
+        reference_literal=reference_literal,
+        whole_page_parity=whole_page_parity,
+    )
+    from infrastructure.reporting.native_format_pdf_layout_roles import source_layout_positions
+
+    layout = source_layout_positions(
+        plan, pdf, literal, reference_literal, whole_page_parity, equations, citations, deadline=deadline
+    )
+    layout_ids = {item["identity"] for item in layout}
     blockers = [*plan.blockers, *literal["blockers"], *tables["blockers"], *figures["blockers"]]
     findings = [*literal["findings"], *tables["findings"], *figures["findings"]]
     if note is not None:
@@ -485,7 +548,11 @@ def inspect_pdf_source_witness(
     pagebreaks_observed = {row["identity"] for row in pagebreaks["observations"]}
     for row in plan.occurrences:
         kind = row["kind"]
-        if kind in {"Code", "CodeBlock", "Link"} and row["identity"] in literal_roles_observed:
+        if row["identity"] in layout_ids:
+            continue
+        if (kind in {"Code", "CodeBlock", "Link"} or kind == "Cite" and "crossref" in row) and row[
+            "identity"
+        ] in literal_roles_observed:
             continue
         if kind == "Math" and row["identity"] in mathematically_observed:
             continue
@@ -527,6 +594,7 @@ def inspect_pdf_source_witness(
         "literal_roles": literal_roles,
         "notes": note,
         "tables": tables,
+        "layout_positions": layout,
         "figures": figures,
         "figure_positions": figure_positions,
         "source_reference_literal": reference_literal,

@@ -13,6 +13,7 @@ from typing import Any
 from uuid import uuid4
 
 from infrastructure.project.public_acceptance_evidence import write_json
+from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_format_acceptance_contracts import (
     create_private_native_directory,
@@ -24,10 +25,15 @@ from infrastructure.reporting.native_format_current_pandoc import current_pandoc
 from infrastructure.reporting.native_format_joint_source import require_native_operation
 from infrastructure.reporting.native_format_pdf_source import observe_pdf_source, pdf_source_inputs
 from infrastructure.reporting.native_format_pdf_whole_reference import observe_pdf_whole_reference
-from infrastructure.reporting.native_format_pdf_reference_parity import inspect_pdf_reference_parity
 from infrastructure.reporting.native_hydration_reconstruction import (
     observe_native_pdf_recomposition,
     replay_native_pdf_recomposition,
+)
+from infrastructure.reporting.native_pdf_whole_diagnostics import (
+    hydration_residuals,
+    pdf_status,
+    pdf_writer_suite,
+    projection_digest,
 )
 from infrastructure.reporting.native_pdf_whole_reference_replay import replay_whole_pdf_reference
 from infrastructure.reporting.native_pdf_whole_source_witness import observe_whole_pdf_source_predicates
@@ -35,21 +41,13 @@ from infrastructure.reporting.native_tool_producer import current_native_produce
 from infrastructure.reporting.native_tool_replay import authenticate_original_native_artifact
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
-SCHEMA = "template-native-whole-pdf-cohort-v2"
-UNRESOLVED = (
-    "complete-whole-scientific-pdf-source-semantic-original-control-selection-and-replay",
-    "every-independent-Source-scientific-value-unit-sign-and-figure-native-predicate",
-    "complete-current-original-TeX-section-writer-reference-and-native-semantic-adapter",
-)
+SCHEMA = "template-native-whole-pdf-cohort-v3"
 
 
 def _role(scope: str, artifact_id: str) -> str:
-    if artifact_id.startswith("pitch:") or artifact_id.endswith(":slides"):
-        return "existing-complete-projection-role"
-    if scope in {"templates/template_newspaper", "templates/template_storybook"} and (
-        artifact_id.startswith("newspaper:") or artifact_id.startswith("storybook:")
-    ):
-        return "existing-complete-print-role"
+    dedicated = pdf_writer_suite(scope, artifact_id)
+    if dedicated is not None:
+        return dedicated
     if artifact_id == "manuscript:pdf":
         return "complete-manuscript-source-reference"
     if artifact_id.startswith("section:") and artifact_id.endswith(":pdf"):
@@ -120,7 +118,7 @@ def observe_whole_pdf_cohort(
             _, source = observe_pdf_source(
                 root, leaf / "source", scope, artifact, reader, env=env, deadline=deadline, run_id=run_id
             )
-            inputs = pdf_source_inputs(root, leaf / "whole-source", scope, artifact, reader)
+            inputs = pdf_source_inputs(root, leaf / "whole-source", scope, artifact, reader, deadline=deadline)
             row["source"] = source
             if combined is None:
                 row["blockers"].append("complete Source PDF hydration/composition body remains unresolved")
@@ -160,19 +158,6 @@ def observe_whole_pdf_cohort(
                         custody=json.loads(owner.source.descriptor(scope, deadline=deadline))["current_mirror"],
                     )
                     uninstrumented = reference["references"]["uninstrumented"]
-                    parity = inspect_pdf_reference_parity(
-                        snapshot.content,
-                        _file(uninstrumented["pdf"], reader).content,
-                        tuple(
-                            _file({"path": row["path"], "sha256": row["sha256"]}, reader).content
-                            for row in raster["rasters"]
-                        ),
-                        tuple(_file(binding, reader).content for binding in uninstrumented["rasters"]),
-                        deadline=deadline,
-                    )
-                    row["native_raster"], row["every_page_parity"] = raster, parity
-                    row["findings"].extend(parity["findings"])
-                    row["findings"].extend(reference.get("instrumentation_noninterference", {}).get("findings", []))
                     predicates = observe_whole_pdf_source_predicates(
                         root,
                         scope,
@@ -192,6 +177,9 @@ def observe_whole_pdf_cohort(
                         whole_reference=reference,
                         deadline=deadline,
                     )
+                    parity = predicates["witness"]["whole_page_parity"]
+                    row["native_raster"], row["every_page_parity"] = raster, parity
+                    row["findings"].extend(reference.get("instrumentation_noninterference", {}).get("findings", []))
                     row["source_predicates"] = predicates
                     row["blockers"].extend(predicates["blockers"])
                     row["findings"].extend(predicates["findings"])
@@ -208,8 +196,8 @@ def observe_whole_pdf_cohort(
         "source_binding": [owner.source.reference.commit, owner.source.reference.source_identity],
         "hydration_reconstruction": hydration,
         "artifacts": rows,
-        "remaining": [*UNRESOLVED, *hydration["unresolved_edges"]],
-        "status": "fail" if any(row["findings"] for row in rows) else "blocked",
+        "remaining": hydration_residuals(hydration),
+        "status": pdf_status(rows, hydration_residuals(hydration)),
     }
     binding = write_json(root, directory / "cohort.json", body)
     owner.verify(reader, run_id=run_id, deadline=deadline)
@@ -267,7 +255,7 @@ def replay_whole_pdf_cohort(
         or raw["scope"] != scope
         or raw["run_id"] != original.run_id
         or raw["declared_formats"] != list(formats)
-        or raw["status"] != ("fail" if any(row["findings"] for row in raw["artifacts"]) else "blocked")
+        or raw["status"] != pdf_status(raw["artifacts"], raw["remaining"])
         or raw["source_binding"] != [operation.source.reference.commit, operation.source.reference.source_identity]
         or [row["id"] for row in raw["artifacts"]] != [row.id for row in artifacts]
     ):
@@ -276,10 +264,7 @@ def replay_whole_pdf_cohort(
     if native.sha256 != original.native_execution_sha256:
         raise ValueError("whole PDF hydration differs from its externally held original execution")
     hydration, combined = replay_native_pdf_recomposition(scope, native, reader)
-    if raw["hydration_reconstruction"] != hydration or raw["remaining"] != [
-        *UNRESOLVED,
-        *hydration["unresolved_edges"],
-    ]:
+    if raw["hydration_reconstruction"] != hydration or raw["remaining"] != hydration_residuals(hydration):
         raise ValueError("whole PDF cohort changes the exact independently reconstructed Source/data gaps")
     current_directory = root / "output/readiness/current-native-readers" / owner.run_id / ("whole-pdf-" + uuid4().hex)
     create_private_native_directory(root, current_directory)
@@ -313,7 +298,7 @@ def replay_whole_pdf_cohort(
         findings = []
         if role == "complete-manuscript-source-reference":
             leaf = current_directory / f"artifact-{ordinal:04d}"
-            inputs = pdf_source_inputs(root, leaf / "source", scope, artifact, reader)
+            inputs = pdf_source_inputs(root, leaf / "source", scope, artifact, reader, deadline=deadline)
             if combined is None:
                 expected_blockers.append("complete Source PDF hydration/composition body remains unresolved")
             elif inputs.content != combined:
@@ -368,34 +353,8 @@ def replay_whole_pdf_cohort(
                     )
                     if row["native_raster"] != raster:
                         raise ValueError("whole PDF candidate raster differs from the complete admitted enclosing run")
-                    parity = inspect_pdf_reference_parity(
-                        snapshot.content,
-                        _file(reference["pdf"], reader).content,
-                        tuple(
-                            _file({"path": item["path"], "sha256": item["sha256"]}, reader).content
-                            for item in row["native_raster"]["rasters"]
-                        ),
-                        tuple(_file(item, reader).content for item in reference["rasters"]),
-                        deadline=deadline,
-                    )
-                    if row["every_page_parity"] != parity:
-                        raise ValueError("whole PDF original candidate/reference every-page predicate differs")
                     fresh = reproduced["current_reference"]["references"]["uninstrumented"]
-                    current_parity = inspect_pdf_reference_parity(
-                        snapshot.content,
-                        _file(fresh["pdf"], reader).content,
-                        tuple(
-                            _file({"path": item["path"], "sha256": item["sha256"]}, reader).content
-                            for item in row["native_raster"]["rasters"]
-                        ),
-                        tuple(_file(item, reader).content for item in fresh["rasters"]),
-                        deadline=deadline,
-                    )
-                    if current_parity["findings"] != parity["findings"]:
-                        raise ValueError("whole PDF fresh current Source reference changes candidate native findings")
-                    findings.extend(parity["findings"])
                     findings.extend(original_reference.get("instrumentation_noninterference", {}).get("findings", []))
-                    reproduced["candidate_current_every_page_parity"] = current_parity
                     native_pixels = tuple(
                         _file({"path": item["path"], "sha256": item["sha256"]}, reader).content
                         for item in row["native_raster"]["rasters"]
@@ -414,7 +373,7 @@ def replay_whole_pdf_cohort(
                         whole_reference=original_reference,
                         deadline=deadline,
                     )
-                    if row["source_predicates"] != predicates:
+                    if canonical_digest(row["source_predicates"]) != canonical_digest(predicates):
                         raise ValueError("whole PDF original complete Source/page/control selection differs")
                     current_predicates = observe_whole_pdf_source_predicates(
                         root,
@@ -430,9 +389,17 @@ def replay_whole_pdf_cohort(
                         whole_reference=reproduced["current_reference"],
                         deadline=deadline,
                     )
-                    for field in ("source_plan", "assets", "control_requirements", "blockers", "findings", "status"):
-                        if current_predicates[field] != predicates[field]:
-                            raise ValueError("whole PDF fresh current Source semantic/control predicates differ")
+                    parity = predicates["witness"]["whole_page_parity"]
+                    current_parity = current_predicates["witness"]["whole_page_parity"]
+                    if row["every_page_parity"] != parity:
+                        raise ValueError("whole PDF original candidate/reference every-page predicate differs")
+                    if current_parity["findings"] != parity["findings"]:
+                        raise ValueError("whole PDF fresh current Source reference changes candidate native findings")
+                    reproduced["candidate_current_every_page_parity"] = current_parity
+                    if projection_digest(predicates, original_reference) != projection_digest(
+                        current_predicates, reproduced["current_reference"]
+                    ):
+                        raise ValueError("whole PDF fresh current Source semantic/control predicates differ")
                     expected_blockers.extend(predicates["blockers"])
                     findings.extend(predicates["findings"])
                     reproduced["candidate_current_source_predicates"] = current_predicates
@@ -481,11 +448,11 @@ def replay_whole_pdf_cohort(
     operation.verify(reader)
     remaining(deadline)
     return {
-        "schema_version": "template-native-whole-pdf-cohort-current-v2",
+        "schema_version": "template-native-whole-pdf-cohort-current-v3",
         "scope": scope,
         "original_run_id": original.run_id,
         "current_run_id": owner.run_id,
         "artifacts": results,
         "remaining": raw["remaining"],
-        "status": "fail" if any(row["findings"] for row in results) else "blocked",
+        "status": pdf_status(results, raw["remaining"]),
     }

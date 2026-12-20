@@ -31,7 +31,7 @@ BROWSER_WORKER = "infrastructure.reporting.native_format_browser_oracles"
 SEMANTIC_BROWSER_WORKER = "infrastructure.reporting.native_format_browser_semantic_controls"
 OFFICE_SCIENTIFIC_CHILD_SCHEMA = "template-source-owned-office-scientific-child-v1"
 OFFICE_SCIENTIFIC_WORKER = "infrastructure.reporting.native_office_scientific_controls"
-WHOLE_PDF_CHILD_SCHEMA = "template-source-owned-whole-pdf-child-v1"
+WHOLE_PDF_CHILD_SCHEMA = "template-source-owned-whole-pdf-child-v2"
 WHOLE_PDF_WORKER = "infrastructure.reporting.native_pdf_whole_control_worker"
 
 
@@ -136,13 +136,24 @@ _WHOLE_PDF_ROLE = _ControlRole(
         "reporting/native_pdf_whole_control_worker.py",
         "reporting/native_pdf_whole_control_run.py",
         "reporting/native_pdf_whole_control_effect.py",
+        "reporting/native_pdf_whole_batches.py",
+        "reporting/native_pdf_crossref_roles.py",
         "reporting/native_pdf_whole_controls.py",
         "reporting/native_format_pdf_whole_reference.py",
         "reporting/native_source_external_admission.py",
         "reporting/native_hydration_reconstruction.py",
         "reporting/native_tool_process.py",
     ),
-    frozenset({"artifact_id", "declared_formats", "pipeline_run_id", "plan_digest", "requirements_digest"}),
+    frozenset(
+        {
+            "artifact_id",
+            "declared_formats",
+            "pipeline_run_id",
+            "plan_digest",
+            "requirements_digest",
+            "baseline_artifact",
+        }
+    ),
 )
 
 

@@ -51,7 +51,27 @@ def _words(
     indices = sorted(set(token_words[first:last]))
     if any(index not in words for index in indices):
         return []
-    return [words[index] for index in indices]
+    selected_words = []
+    for index in indices:
+        word = words[index]
+        boxes = word.get("token_boxes_pt")
+        if span["kind"] in {"Link", "Cite"} and boxes:
+            # Poppler/PDFMiner can return "(label)." as one word. The
+            # annotation must cover every link glyph, while punctuation
+            # outside the Source token interval belongs to surrounding prose.
+            owners = [i for i, value in enumerate(token_words) if value == index]
+            if len(owners) == len(boxes):
+                parts = [box for box, i in zip(boxes, owners, strict=True) if first <= i < last]
+                if parts and len(parts) != len(boxes):
+                    box = [
+                        min(part[0] for part in parts),
+                        min(part[1] for part in parts),
+                        max(part[2] for part in parts),
+                        max(part[3] for part in parts),
+                    ]
+                    word = {**word, "box_pt": box}
+        selected_words.append(word)
+    return selected_words
 
 
 def _same_position(left: dict[str, Any], right: dict[str, Any]) -> bool:
@@ -130,7 +150,8 @@ def inspect_pdf_literal_roles(
     for occurrence in plan.occurrences:
         remaining(deadline)
         kind, identity = occurrence["kind"], occurrence["identity"]
-        if kind not in {"Code", "CodeBlock", "Link"}:
+        crossref = occurrence.get("crossref") if kind == "Cite" else None
+        if kind not in {"Code", "CodeBlock", "Link"} and crossref is None:
             continue
         spans = [(member, span) for member, span in spans_by_identity.get(identity, []) if span["kind"] == kind]
         if len(spans) != 1:
@@ -153,9 +174,9 @@ def inspect_pdf_literal_roles(
         if not same:
             findings.append({"code": "pdf.literal.role.position", "identity": identity})
         annotations, source_annotations = [], []
-        if kind == "Link":
-            uri = occurrence["content"][2][0]
-            if not isinstance(uri, str) or not uri or uri.startswith("#"):
+        if kind == "Link" or crossref is not None:
+            uri = "#" + crossref["destination"] if crossref is not None else occurrence["content"][2][0]
+            if not isinstance(uri, str) or not uri or (uri.startswith("#") and crossref is None):
                 blockers.append(f"{identity}: Source Link destination requires an explicit native destination witness")
                 continue
             annotations = _annotations(actual, literal["links"], uri, deadline=deadline)
@@ -164,7 +185,15 @@ def inspect_pdf_literal_roles(
                 not annotations
                 or len(annotations) != len(source_annotations)
                 or any(
-                    left["uri"] != right["uri"] or not _same_position(left, right)
+                    left["uri"] != right["uri"]
+                    or not _same_position(left, right)
+                    or crossref is not None
+                    and (
+                        not left.get("target_page")
+                        or left["target_page"] != right.get("target_page")
+                        or not left.get("target_xyz")
+                        or left["target_xyz"] != right.get("target_xyz")
+                    )
                     for left, right in zip(annotations, source_annotations, strict=True)
                 )
             ):

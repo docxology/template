@@ -30,6 +30,7 @@ def replay_pdf_source_witness(
     read_artifact: Callable[[dict[str, Any]], bytes],
     deadline: float,
     citation_reference: dict[str, Any] | None = None,
+    crossref_labels: dict[str, dict[str, str]] | None = None,
     mathematical_inputs: dict[str, Any] | None = None,
     full_source_reference: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
@@ -66,7 +67,9 @@ def replay_pdf_source_witness(
             raise ValueError("original PDF source witness artifact differs from retained binding")
         return content
 
-    plan = compile_pdf_semantic_plan(artifact_id, sources, ast_bytes, citation_reference=citation_reference)
+    plan = compile_pdf_semantic_plan(
+        artifact_id, sources, ast_bytes, citation_reference=citation_reference, crossref_labels=crossref_labels
+    )
     native_pdf = admitted(pdf)
     native_rasters = tuple(admitted(binding) for binding in rasters)
     # Multiple source occurrences may legitimately consume one identical

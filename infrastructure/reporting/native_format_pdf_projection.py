@@ -302,7 +302,7 @@ def observe_pdf_source_projection(
         )
         custody_blockers = ["source PDF projection has no genuine nested Crossref child-role nomination"]
     else:
-        from infrastructure.reporting.native_crossref_filter import BLOCKERS
+        from infrastructure.reporting.native_crossref_pair import parent_observation
         from infrastructure.reporting.native_crossref_pandoc import source_crossref_pandoc
         from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime
 
@@ -322,7 +322,7 @@ def observe_pdf_source_projection(
             "exit_code": actual["exit_code"],
             "original_exit_code": actual["original_exit_code"],
         }
-        custody_blockers = list(BLOCKERS)
+        custody_blockers = list(parent_observation(crossref_filter, SnapshotReader(root))["blockers"])
     receipt = json.loads(SnapshotReader(root).read(process["artifact"]["path"]).content)
     version_receipt = json.loads(SnapshotReader(root).read(version["artifact"]["path"]).content)
     if any(row["original_exit_code"] != 0 or row["exit_code"] != 0 for row in (receipt, version_receipt)):

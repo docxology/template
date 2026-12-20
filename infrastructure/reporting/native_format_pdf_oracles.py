@@ -76,6 +76,7 @@ _PDF_SOURCE_CHAR_TABLE = str.maketrans(
         "¹": "1",
         "²": "2",
         "³": "3",
+        "𝛼": "α",
     }
 )
 
@@ -92,17 +93,20 @@ def _finite_box(value: dict[str, Any], *, allow_zero_width: bool = False) -> tup
     return box  # type: ignore[return-value]
 
 
-def _parenthesized_inline_gap(left: ContentBlock, right: ContentBlock) -> bool:
-    """Match parentheses enclosing inline math or a citation in one table paragraph."""
+def _consecutive_cell_runs(left: ContentBlock, right: ContentBlock) -> bool:
+    """Only consecutive literal runs within the exact same paragraph can share an inward edge."""
     parent, separator, ordinal = left.id.rpartition("/text/")
     return (
         left.kind == right.kind
         and bool(separator)
         and ordinal.isdecimal()
         and right.id == f"{parent}/text/{int(ordinal) + 1}"
-        and left.tokens[-1:] == ("(",)
-        and right.tokens[:1] == (")",)
     )
+
+
+def _parenthesized_inline_gap(left: ContentBlock, right: ContentBlock) -> bool:
+    """Match parentheses enclosing inline math or a citation in one table paragraph."""
+    return _consecutive_cell_runs(left, right) and left.tokens[-1:] == ("(",) and right.tokens[:1] == (")",)
 
 
 def _span(
@@ -247,8 +251,39 @@ def _match_joined_fragment(
     return None
 
 
+def _token_boxes(glyphs: list[dict[str, Any]], tokens: tuple[str, ...]) -> list[list[float]]:
+    """Preserve exact token geometry when a PDF word includes more than one Source role."""
+    if len(tokens) < 2:
+        return []
+    boxes = []
+    index = 0
+    for token in tokens:
+        start = index
+        merged = ""
+        while index < len(glyphs) and len(merged) < len(token):
+            merged += "".join(text_tokens(str(glyphs[index]["text"])))
+            index += 1
+        if merged != token:
+            return []
+        selected = glyphs[start:index]
+        boxes.append(
+            [
+                min(row["x0"] for row in selected),
+                min(row["top"] for row in selected),
+                max(row["x1"] for row in selected),
+                max(row["bottom"] for row in selected),
+            ]
+        )
+    return boxes if index == len(glyphs) else []
+
+
 def inspect_pdf_content(
-    pdf_bytes: bytes, raster_bytes: tuple[bytes, ...], contract: NativeContentContract, *, deadline: float
+    pdf_bytes: bytes,
+    raster_bytes: tuple[bytes, ...],
+    contract: NativeContentContract,
+    *,
+    deadline: float,
+    caption_pages: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     """Observe original parsed glyphs and actual admitted 150-dpi page pixels.
 
@@ -266,6 +301,9 @@ def inspect_pdf_content(
     links: list[dict[str, Any]] = []
     blockers = list(contract.blockers)
     chars_total = 0
+    from infrastructure.reporting.native_pdf_crossref_roles import destination_observation
+
+    destination_cache: dict[bytes, dict[str, Any] | None] = {}
     with pdfplumber.open(BytesIO(pdf_bytes)) as document:
         if (
             not document.pages
@@ -273,6 +311,7 @@ def inspect_pdf_content(
             or len(raster_bytes) != len(document.pages)
         ):
             raise ValueError("PDF content observer requires a bounded complete page/raster set")
+        page_ids = {page.page_obj.pageid: number for number, page in enumerate(document.pages, 1)}
         for page_number, page in enumerate(document.pages, 1):
             _budget(deadline)
             chars_total += len(page.chars)
@@ -285,12 +324,20 @@ def inspect_pdf_content(
             supported_geometry = page.rotation == 0 and media[:2] == (0.0, 0.0)
             if not supported_geometry:
                 blockers.append(f"page {page_number}: rotated/nonzero-origin geometry projection unsupported")
-            for annotation_index, link in enumerate(page.hyperlinks):
+            for annotation_index, link in enumerate(page.annots):
+                _budget(deadline)
+                target = (
+                    {"uri": link["uri"]}
+                    if link.get("uri") is not None
+                    else destination_observation(document, link["data"], page_ids, destination_cache)
+                )
+                if target is None:
+                    continue
                 links.append(
                     {
                         "page": page_number,
                         "annotation_index": annotation_index,
-                        "uri": link.get("uri"),
+                        **target,
                         "box_pt": list(_finite_box(link)),
                     }
                 )
@@ -313,6 +360,7 @@ def inspect_pdf_content(
                     {
                         "text": word["text"],
                         "tokens": text_tokens(word["text"]),
+                        "token_boxes": _token_boxes(glyphs, text_tokens(word["text"])),
                         "page": page_number,
                         "box": box,
                         "glyph_boxes": tuple(
@@ -388,6 +436,11 @@ def inspect_pdf_content(
     # cursor. Its claimed words stay unavailable to later ordered blocks so a
     # table header cannot be satisfied by the caption above it.
     floating_words: set[int] = set()
+    floating_cursors: dict[str, int] = {}
+    page_starts: dict[int, int] = {}
+    if caption_pages:
+        for index, owner in enumerate(owners):
+            page_starts.setdefault(words[owner]["page"], index)
     cursor = 0
     for position, block in enumerate(contract.blocks):
         _budget(deadline)
@@ -396,7 +449,13 @@ def inspect_pdf_content(
         # rendered position is unordered, so they match anywhere without moving
         # the ordered body cursor. Every body block keeps the strict cursor.
         presence_only = block.kind in {"caption", "bookend"}
-        search_start = 0 if presence_only else cursor
+        # Rows of a front-matter table and runs within one caption remain
+        # ordered even though the complete float can move. A repeated title
+        # on page one must not supply a later metadata cell's coordinates.
+        group = block.id.split("/c/", 1)[0] if presence_only else ""
+        search_start = floating_cursors.get(group, 0) if presence_only else cursor
+        if block.kind == "caption" and caption_pages and block.id in caption_pages:
+            search_start = max(search_start, page_starts.get(caption_pages[block.id], len(owners)))
         exclude_words: frozenset[int] | set[int] = frozenset() if presence_only else floating_words
         index = _span(norm_tokens, owners, expected_norm, search_start, deadline, exclude_words=exclude_words)
         if index is not None and block.kind.startswith("table:"):
@@ -409,7 +468,17 @@ def inspect_pdf_content(
             )
             while True:
                 aligned_end = index + len(expected_norm)
-                if (inside_left or index == 0 or owners[index - 1] != owners[index]) and (
+                # A comma after an inline numeric equation is commonly part
+                # of the number's last native word (e.g. 0.1,). Require the
+                # source boundary, numeric predecessor and exact punctuation.
+                trailing_comma = (
+                    position > 0
+                    and index > 0
+                    and block.tokens[:1] == (",",)
+                    and norm_tokens[index - 1].isdecimal()
+                    and _consecutive_cell_runs(contract.blocks[position - 1], block)
+                )
+                if (inside_left or trailing_comma or index == 0 or owners[index - 1] != owners[index]) and (
                     inside_right or aligned_end >= len(owners) or owners[aligned_end] != owners[aligned_end - 1]
                 ):
                     break
@@ -499,6 +568,7 @@ def inspect_pdf_content(
             body_required_words.update(selected)
         if presence_only:
             floating_words.update(selected)
+            floating_cursors[group] = end
         matches.append(
             {
                 "block_id": block.id,
@@ -535,6 +605,8 @@ def inspect_pdf_content(
                     "min_font_pt": word["min_font_pt"],
                     "fonts": word["fonts"],
                 }
+                if word["token_boxes"]:
+                    row["token_boxes_pt"] = word["token_boxes"]
                 if index in body_required_words:
                     floor: float | None = PDF_POLICY["min_supported_font_pt"]
                 elif index in table_required_words:
