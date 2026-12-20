@@ -101,6 +101,7 @@ addEventListener('load', async () => {
        b[0]<c.x-2||b[1]<c.y-2||b[0]+b[2]>c.right+2||b[1]+b[3]>c.bottom+2);})});
  }
  /*STRUCTURE*/
+ for(const ref of footnote_refs)for(const i of ref.text_indices)rows[i].footnote_ref=true;
  const data={tables,footnotes,footnote_refs,config_metadata,math_leaf_census,
   task_controls:taskControls,
   width:innerWidth,height:document.documentElement.scrollHeight,
@@ -189,7 +190,7 @@ def _browser_tokens(rows: list[dict[str, Any]]) -> tuple[list[str], list[list[in
         if not isinstance(row, dict) or not isinstance(row.get("text"), str):
             raise ValueError("invalid browser text observation")
         # Math and notes are separately censused and cannot supply prose tokens.
-        if row.get("footnote_id") or row.get("math_owner"):
+        if row.get("footnote_id") or row.get("footnote_ref") or row.get("math_owner"):
             continue
         current = text_tokens(row["text"])
         if not current:
