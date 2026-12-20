@@ -5,6 +5,11 @@ their runtime fits the smoke deadline. Unlisted helpers retain broad fallback.
 """
 
 SOURCE_TEST_OWNERS: dict[str, tuple[str, ...]] = {
+    "infrastructure/transmission/transmission_barcode_strip.py": (
+        "tests/infra_tests/publishing/test_transmission_bookends.py",
+        "tests/infra_tests/steganography/test_barcodes.py",
+        "tests/infra_tests/reporting/test_native_execution_lineage.py",
+    ),
     "infrastructure/documentation/_coverage_workspace.py": (
         "tests/infra_tests/documentation/test_counts_coverage_measurement.py",
         "tests/infra_tests/documentation/test_counts_coverage_support.py",

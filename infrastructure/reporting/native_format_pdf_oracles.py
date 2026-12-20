@@ -311,7 +311,12 @@ def inspect_pdf_content(
             or len(raster_bytes) != len(document.pages)
         ):
             raise ValueError("PDF content observer requires a bounded complete page/raster set")
-        page_ids = {page.page_obj.pageid: number for number, page in enumerate(document.pages, 1)}
+        page_ids: dict[int, int] = {}
+        for number, page in enumerate(document.pages, 1):
+            page_id = page.page_obj.pageid
+            if type(page_id) is not int or page_id in page_ids:
+                raise ValueError("PDF page object identity is missing or ambiguous")
+            page_ids[page_id] = number
         for page_number, page in enumerate(document.pages, 1):
             _budget(deadline)
             chars_total += len(page.chars)
@@ -439,8 +444,8 @@ def inspect_pdf_content(
     floating_cursors: dict[str, int] = {}
     page_starts: dict[int, int] = {}
     if caption_pages:
-        for index, owner in enumerate(owners):
-            page_starts.setdefault(words[owner]["page"], index)
+        for token_index, owner in enumerate(owners):
+            page_starts.setdefault(words[owner]["page"], token_index)
     cursor = 0
     for position, block in enumerate(contract.blocks):
         _budget(deadline)

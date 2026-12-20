@@ -34,17 +34,19 @@ def _encode_dag(value: dict[str, Any]) -> dict[str, Any]:
             fields = tuple((key, visit(item[key], depth + 1)) for key in sorted(item))
             identity = ("object", fields)
         elif isinstance(item, list):
-            identity = ("array", tuple(visit(child, depth + 1) for child in item))
+            children = tuple(visit(child, depth + 1) for child in item)
+            identity = ("array", children)
         elif item is None or type(item) in (str, bool, int, float):
             # Python equates True, 1 and 1.0 as well as the two signed zeros.
             identity = ("scalar", type(item), item.hex() if isinstance(item, float) else item)
         else:
             raise ValueError("census metadata must be finite JSON")
         if identity not in known:
+            node: list[Any]
             if isinstance(item, dict):
-                node = ["object", [list(pair) for pair in identity[1]]]
+                node = ["object", [list(pair) for pair in fields]]
             elif isinstance(item, list):
-                node = ["array", list(identity[1])]
+                node = ["array", list(children)]
             else:
                 node = ["scalar", item]
             known[identity] = len(nodes)

@@ -144,7 +144,10 @@ def destination_observation(
         dest = resolve1(dest.get("D"))
     if not isinstance(dest, list) or len(dest) != 5 or getattr(dest[1], "name", None) != "XYZ":
         return None
-    page = pages.get(getattr(dest[0], "objid", None))
+    object_id = getattr(dest[0], "objid", None)
+    if type(object_id) is not int:
+        return None
+    page = pages.get(object_id)
     # PDFStreamParser leaves null operands in compressed object streams
     # as keyword tokens. The equivalent uncompressed parser returns None.
     xyz = [None if value is PDFParser.KEYWORD_NULL else value for value in dest[2:]]

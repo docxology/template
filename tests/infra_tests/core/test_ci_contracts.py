@@ -19,6 +19,15 @@ from infrastructure.core.testing.ci_infra import (
 ROOT = Path(__file__).resolve().parents[3]
 
 
+def test_barcode_strip_changes_cover_the_pipeline_and_native_reader() -> None:
+    files = infrastructure_files(ROOT, ("infrastructure/transmission/transmission_barcode_strip.py",))
+    assert {
+        "tests/infra_tests/publishing/test_transmission_bookends.py",
+        "tests/infra_tests/steganography/test_barcodes.py",
+        "tests/infra_tests/reporting/test_native_execution_lineage.py",
+    } <= set(files)
+
+
 def test_deep_owner_files_are_complementary_without_removing_baseline_smoke() -> None:
     heavy = "tests/infra_tests/project/test_public_reference.py"
     baseline = "tests/infra_tests/project/test_public_source_body_admission.py"

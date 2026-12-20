@@ -854,6 +854,7 @@ def collect_artifact_axis_facts(
     for index, axis in enumerate(AXES[artifact.format]):
         result[axis] = tuple(dict.fromkeys(reason for rows in values for reason in rows[index]))
     if artifact.format == "pdf":
+        residuals: tuple[str, ...]
         if whole_pdf is None:
             residuals = ("PDF complete native Source controls and reference are unavailable",)
         else:

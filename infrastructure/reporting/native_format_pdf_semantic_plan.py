@@ -608,12 +608,12 @@ def compile_pdf_semantic_plan(
                     )
                     occurrences[-1]["rendered_caption_text_ids"] = [text_id]
             if path in raw_citation_labels:
-                label = raw_citation_labels[path]
-                if label["source_node"] != node:
+                citation_label = raw_citation_labels[path]
+                if citation_label["source_node"] != node:
                     raise ValueError("raw natbib label does not identify its exact original source node")
-                occurrences[-1]["raw_citation_reference_ids"] = list(label["reference_ids"])
+                occurrences[-1]["raw_citation_reference_ids"] = list(citation_label["reference_ids"])
                 (notes if note else text).append(
-                    ContentBlock(path + "/text", "citation", 0, text_tokens(label["native_text"]))
+                    ContentBlock(path + "/text", "citation", 0, text_tokens(citation_label["native_text"]))
                 )
         elif tag == "HorizontalRule":
             occurrence({"t": tag, "c": []}, path, context)
