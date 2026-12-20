@@ -47,7 +47,12 @@ def _body_transcript(body: dict[str, Any], reader: SnapshotReader) -> dict[str, 
 
 
 def _metadata_transcript(
-    body: dict[str, Any], transcript: dict[str, Any], tool: dict[str, Any], args: list[str], reader: SnapshotReader, run_id: str
+    body: dict[str, Any],
+    transcript: dict[str, Any],
+    tool: dict[str, Any],
+    args: list[str],
+    reader: SnapshotReader,
+    run_id: str,
 ) -> dict[str, Any]:
     observed, actual = _tools(
         reader,
@@ -116,7 +121,9 @@ def observe_html_source_witness(
     transcript = _body_transcript(body, reader)
     if shared is None:
         # Authenticate the actual command before executing the second parser.
-        transcript = _tool(body["tool"]["artifact"], reader, run_id, "pandoc", "semantic-pandoc", transcript["command"][1:])
+        transcript = _tool(
+            body["tool"]["artifact"], reader, run_id, "pandoc", "semantic-pandoc", transcript["command"][1:]
+        )
     # The body already uses the canonical config metadata. Repeating those
     # options would duplicate accumulating fields such as author.
     args = list(transcript["command"][1:])

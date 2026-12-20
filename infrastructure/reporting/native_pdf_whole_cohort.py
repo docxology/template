@@ -24,7 +24,12 @@ from infrastructure.reporting.native_format_acceptance_contracts import (
 from infrastructure.reporting.native_format_acceptance_evidence import _file
 from infrastructure.reporting.native_pdf_candidate_raster import candidate_pdf_raster
 from infrastructure.reporting.native_format_joint_source import require_native_operation
-from infrastructure.reporting.native_format_pdf_source import PDFSourceInputs, observe_pdf_source, pdf_source_inputs, replay_manuscript_pdf_source
+from infrastructure.reporting.native_format_pdf_source import (
+    PDFSourceInputs,
+    observe_pdf_source,
+    pdf_source_inputs,
+    replay_manuscript_pdf_source,
+)
 from infrastructure.reporting.native_format_pdf_whole_reference import observe_pdf_whole_reference
 from infrastructure.reporting.native_hydration_reconstruction import (
     observe_native_pdf_recomposition,

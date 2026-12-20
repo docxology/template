@@ -21,7 +21,11 @@ from infrastructure.reporting.native_format_acceptance_contracts import (
 )
 from infrastructure.reporting.native_format_acceptance_evidence import _file, _raster
 from infrastructure.reporting.native_format_joint_source import require_native_operation
-from infrastructure.reporting.native_format_pdf_source import PDFSourceInputs, pdf_source_inputs, replay_manuscript_pdf_source
+from infrastructure.reporting.native_format_pdf_source import (
+    PDFSourceInputs,
+    pdf_source_inputs,
+    replay_manuscript_pdf_source,
+)
 from infrastructure.reporting.native_hydration_reconstruction import replay_native_pdf_recomposition
 from infrastructure.reporting.native_pdf_whole_cohort import WholePDFReference
 from infrastructure.reporting.native_pdf_whole_control_effect import inspect_whole_pdf_native_effect
@@ -178,8 +182,16 @@ def _baseline(
     if inputs.content != pdf_body:
         raise ValueError("whole PDF controls lack independent complete current PDF recomposition")
     ast = replay_manuscript_pdf_source(
-        root, original_directory / "baseline/source", baseline["source"], inputs, reader, authority,
-        control=True, run_id=run_id, env=env, deadline=deadline
+        root,
+        original_directory / "baseline/source",
+        baseline["source"],
+        inputs,
+        reader,
+        authority,
+        control=True,
+        run_id=run_id,
+        env=env,
+        deadline=deadline,
     )
     expected_reference, original_reference, current_reference = cohort.consume(
         original_directory / "baseline",

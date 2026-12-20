@@ -110,7 +110,10 @@ def _compile(
     original = _file(body["original_source"]["ast"], reader)
     projected = _file(body["ast"], reader)
     parser_directory = directory if parse_page is None else parse_page.directory
-    if original.path != directory / "semantic-original-ast.json" or projected.path != parser_directory / "semantic-ast.json":
+    if (
+        original.path != directory / "semantic-original-ast.json"
+        or projected.path != parser_directory / "semantic-ast.json"
+    ):
         raise ValueError("HTML original/projected AST belongs to another source attempt")
     _, sources, bibliographies = semantic_source_plan(root, scope, artifact, reader)
     # Pure-source correspondence authenticates the original templates. Current
@@ -248,9 +251,7 @@ def observe_admitted_html_source(
     )
     page = None
     if html_parses is not None:
-        page = html_parses.begin(
-            root, directory, scope, artifact, reader, run_id=run_id, deadline=deadline, env=env
-        )
+        page = html_parses.begin(root, directory, scope, artifact, reader, run_id=run_id, deadline=deadline, env=env)
     contract, semantic, metadata = observe_html_source_witness(
         root,
         directory,

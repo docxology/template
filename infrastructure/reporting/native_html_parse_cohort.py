@@ -93,9 +93,7 @@ class HTMLParseCohort:
 
     def __init__(self, contract: tuple[NativeArtifact, ...], directory: Path):
         self._slots = tuple(
-            (item, directory / f"observer-{ordinal:04d}")
-            for ordinal, item in enumerate(contract)
-            if _selected(item)
+            (item, directory / f"observer-{ordinal:04d}") for ordinal, item in enumerate(contract) if _selected(item)
         )
         if self._slots and (
             self._slots[0][0].id != "manuscript:html" or len({a.id for a, _ in self._slots}) != len(self._slots)

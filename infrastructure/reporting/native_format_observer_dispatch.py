@@ -272,6 +272,10 @@ def observe_native_artifact(
                 html_parses=html_parses,
             )
         except ProjectionSourceUnsupported as error:
+            if html_parses is not None:
+                # Stop the sequence now. A later section cannot complete a
+                # missing global parse or replace the original blocked reason.
+                raise NativeToolUnavailable(f"HTML source for {artifact.id}: {error}") from error
             observed["observation"] = {"status": "blocked", "findings": [], "blockers": [str(error)]}
             return observed
         result = audit_browser_html(

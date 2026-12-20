@@ -15,15 +15,37 @@ from typing import Any
 from uuid import uuid4
 
 from infrastructure.project.public_reference_git import remaining
-from infrastructure.reporting.native_format_joint_source import require_native_operation
+from infrastructure.reporting.native_format_joint_source import NativeReaderOperation, _reader_operation, require_native_operation
 from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime, file_observation
-from infrastructure.reporting.native_tool_producer import current_native_producer_operation
+from infrastructure.reporting.native_tool_producer import NativeProducerOperation, current_native_producer_operation
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
 CROSSREF_CUSTODY_BLOCKER = (
     "HTML crossref loaded nested executable/library custody requires i"
     "ndependently admitted actual parser child execution"
 )
+
+
+def _verified_owners(reader: SnapshotReader, deadline: float) -> tuple[NativeReaderOperation, NativeProducerOperation]:
+    """Both owners refer to the same Source. Verify it once at each boundary."""
+    remaining(deadline)
+    operation = _reader_operation(reader)
+    producer = current_native_producer_operation()
+    if (
+        producer is None
+        or producer.source is not operation.source
+        or producer.owner_pid != os.getpid()
+        or producer.run_id != operation.source.bindings.run_id
+        or producer.deadline != deadline
+        or operation.deadline != deadline
+    ):
+        raise ValueError("current Pandoc reader lacks its actual independently admitted Source owner/clock")
+    check = producer._owner_check(reader, run_id=producer.run_id, deadline=deadline)
+    check()
+    if require_native_operation(reader) is not operation or reader.native_operation is not operation:
+        raise ValueError("current Pandoc changed the original reader during verification")
+    check()
+    return operation, producer
 
 
 class CurrentPandocReader:
@@ -33,21 +55,9 @@ class CurrentPandocReader:
         self.runtime, self.reader, self.bodies = runtime, reader, bodies
 
     def verify(self) -> None:
-        remaining(self.runtime.deadline)
-        operation = require_native_operation(self.reader)
-        producer = current_native_producer_operation()
-        if (
-            producer is None
-            or self.reader.native_producer_operation is not producer
-            or producer.source is not operation.source
-            or producer.owner_pid != os.getpid()
-            or producer.run_id != operation.source.bindings.run_id
-            or producer.run_id != self.runtime.run_id
-            or producer.deadline != operation.deadline
-            or producer.deadline != self.runtime.deadline
-        ):
+        _, producer = _verified_owners(self.reader, self.runtime.deadline)
+        if self.reader.native_producer_operation is not producer or producer.run_id != self.runtime.run_id:
             raise ValueError("current Pandoc requires exact live Source/SDK owner/run/original clock")
-        producer.verify(self.reader, run_id=producer.run_id, deadline=self.runtime.deadline)
         self.runtime.unchanged()
         for body in self.bodies.values():
             remaining(self.runtime.deadline)
@@ -122,20 +132,9 @@ def current_pandoc_reader(
     The original native run may be different. Only the actual current Source
     capability supplies this invocation's run identity, Source and clock.
     """
-    remaining(deadline)
-    operation = require_native_operation(reader)
-    producer = current_native_producer_operation()
-    if (
-        reader.root != root.resolve()
-        or producer is None
-        or producer.source is not operation.source
-        or producer.owner_pid != os.getpid()
-        or producer.run_id != operation.source.bindings.run_id
-        or producer.deadline != deadline
-        or operation.deadline != deadline
-    ):
-        raise ValueError("current Pandoc reader lacks its actual independently admitted Source owner/clock")
-    producer.verify(reader, run_id=producer.run_id, deadline=deadline)
+    operation, producer = _verified_owners(reader, deadline)
+    if reader.root != root.resolve():
+        raise ValueError("current Pandoc reader differs from its admitted root")
     if not purpose or not purpose.isascii() or not all(char.isalnum() or char == "-" for char in purpose):
         raise ValueError("current Pandoc reader purpose must be a Source-owned canonical label")
     bodies = {}
@@ -155,6 +154,7 @@ def current_pandoc_reader(
     current.verify()
     if not reader.unchanged():
         raise ValueError("current Pandoc original input/evidence changed during fresh parser replay")
-    producer.verify(reader, run_id=producer.run_id, deadline=deadline)
-    operation.verify(reader)
+    closing, owner = _verified_owners(reader, deadline)
+    if closing is not operation or owner is not producer:
+        raise ValueError("current Pandoc reader or producer changed during the parser scope")
     remaining(deadline)

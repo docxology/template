@@ -222,7 +222,14 @@ class HTMLFilterReplay:
         self._completed[purpose] = claim
 
     def require(
-        self, reader: SnapshotReader, *, scope: str, run_id: str, deadline: float, claims: dict[str, str], page: HTMLParsePage | None = None
+        self,
+        reader: SnapshotReader,
+        *,
+        scope: str,
+        run_id: str,
+        deadline: float,
+        claims: dict[str, str],
+        page: HTMLParsePage | None = None,
     ) -> None:
         remaining(deadline)
         if (
