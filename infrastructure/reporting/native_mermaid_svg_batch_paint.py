@@ -29,6 +29,7 @@ from infrastructure.reporting.native_format_pdf_source_decode_bounds import (
 from infrastructure.reporting.native_format_html_source_shaping import select_source_html_shaper
 from infrastructure.reporting.native_mermaid_font_bodies import NativeMermaidFontBodies
 from infrastructure.reporting.native_mermaid_source_glyph_layout import observe_source_glyph_layout
+from infrastructure.reporting.native_mermaid_svg_ink_enclosures import source_ink_observation
 from infrastructure.reporting.native_mermaid_runtime_selection import (
     NativeMermaidRuntimeAdmission,
 )
@@ -270,6 +271,8 @@ def observe_original_svg_batch_paint(
                     painted_dom = _evaluate(client, session)
                     owners, usage = _platform_fonts(client, session)
                     source_layout = observe_source_glyph_layout(client, session, owners, live=live, deadline=deadline)
+                    if _evaluate(client, session) != painted_dom:
+                        raise ValueError("Source label observation changed actual native paint geometry")
                     fonts = font_bodies.portable_default_fonts(usage, source_buffers, live=live, deadline=deadline)
                     glyph_bodies = [
                         {
@@ -383,6 +386,7 @@ def observe_original_svg_batch_paint(
             "elapsed_seconds": round(time.monotonic() - started, 6),
             "remaining_admission": list(REMAINING_ADMISSION),
         }
+        result["source_ink"] = source_ink_observation(originals[row["ordinal"]][1], result)
         observation = {**result, "content_digest": canonical_digest(result)}
         paintings.append(
             {

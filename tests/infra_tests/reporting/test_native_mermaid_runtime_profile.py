@@ -377,3 +377,35 @@ def test_office_source_reference_cannot_grant_its_own_enclosing_evidence() -> No
         reference["remaining_admission"] = changed
         with pytest.raises(ValueError, match="explicit residual roster"):
             office_mermaid_obligations(observer)
+
+
+def test_mermaid_ink_uses_observed_glyph_baselines_and_every_clip_edge() -> None:
+    from infrastructure.reporting.native_mermaid_glyph_enclosures import _baseline, _contains
+
+    svg = {
+        "kind": "svg-character-positions",
+        "screen": [2, 0, 0, 3, 7, 1],
+        "includes_descendant_svg_text": False,
+        "characters": [{"ordinal": 0, "start": [12, 3], "rotation": 0}],
+    }
+    assert _baseline(svg, 0) == (31, 10)
+    for matrix in (None, [1, 0, 1, 1, 0, 0], [0, 0, 0, 1, 0, 0], [1, 0, 0, 1, float("nan"), 0]):
+        with pytest.raises(ValueError, match="Source"):
+            _baseline({**svg, "screen": matrix}, 0)
+    html = {
+        "kind": "html-original-text-ranges",
+        "text": "AB",
+        "screen": [1, 0, 0, 1, 0, 0],
+        "baseline": 22,
+        "characters": [
+            {"ordinal": 0, "character": "A", "boxes": [{"x": 10, "y": 12, "height": 12}]},
+            {"ordinal": 1, "character": "B", "boxes": [{"x": 25, "y": 26, "height": 12}]},
+        ],
+    }
+    assert _baseline(html, 1) == (25, 36)
+    with pytest.raises(ValueError, match="Source"):
+        _baseline({**html, "baseline": None}, 0)
+    root = {"x": 2, "y": 3, "width": 12, "height": 7}
+    assert _contains(root, [2, 3, 14, 10])
+    for bounds in ([1, 3, 14, 10], [2, 2, 14, 10], [2, 3, 15, 10], [2, 3, 14, 11]):
+        assert not _contains(root, [float(n) for n in bounds])

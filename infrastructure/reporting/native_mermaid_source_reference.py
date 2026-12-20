@@ -790,6 +790,8 @@ def replay_original_mermaid_sources(
         on_original_tool=on_original_tool,
         runtime_admission=runtime_admission,
     )
+    from infrastructure.reporting.native_mermaid_source_glyph_layout import comparable_source_glyphs
+
     for prior, current in zip(rows, reproduced["occurrences"], strict=True):
         if (
             prior["source_graph"] != current["source_graph"]
@@ -797,6 +799,10 @@ def replay_original_mermaid_sources(
             or prior["paint"]["text_owners"] != current["paint"]["text_owners"]
             or prior["paint"]["original_dom"] != current["paint"]["original_dom"]
             or prior["paint"]["painted_dom"] != current["paint"]["painted_dom"]
+            or (
+                ("source_glyph_layout" in prior["paint"] or "source_glyph_layout" in current["paint"])
+                and comparable_source_glyphs(prior["paint"]) != comparable_source_glyphs(current["paint"])
+            )
             or any(
                 prior["paint"]["paint"][key] != current["paint"]["paint"][key]
                 for key in ("width", "height", "rgb_sha256")
