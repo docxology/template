@@ -687,11 +687,13 @@ def _assets(observer: dict[str, Any], pdf: dict[str, Any] | None) -> list[tuple[
             selected.append(("cover", cover["source"]))
         return selected
     scientific = observer.get("scientific_pdf_source")
-    fresh = observer.get("current_whole_pdf")
-    predicates = fresh.get("source_predicates") if isinstance(fresh, dict) else None
-    if predicates is None and pdf is not None:
-        predicates = pdf.get("source_predicates")
-    if isinstance(predicates, dict):
+    cover = None
+    if "current_whole_pdf" in observer or pdf is not None:
+        whole = observer.get("current_whole_pdf", pdf)
+        predicates = whole.get("source_predicates") if isinstance(whole, dict) else None
+        if not isinstance(predicates, dict) or "cover" not in predicates:
+            return None
+        cover = predicates["cover"]
         assets = predicates.get("assets")
         plan = predicates.get("source_plan")
         witness = predicates.get("witness")
@@ -721,7 +723,10 @@ def _assets(observer: dict[str, Any], pdf: dict[str, Any] | None) -> list[tuple[
                 figures.get(name) != [] for name in ("figures", "findings", "blockers")
             ):
                 return None
-        return [(row["identity"], assets[row["identity"]]) for row in images]
+        selected = [(row["identity"], assets[row["identity"]]) for row in images]
+        if cover is not None:
+            selected.append(("cover", cover))
+        return selected
     observation = observer.get("observation")
     if isinstance(observation, dict) and "observation" in observation:
         observation = observation["observation"]
