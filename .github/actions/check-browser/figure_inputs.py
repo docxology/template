@@ -24,8 +24,8 @@ from infrastructure.core.analysis_launch import analysis_receipt_path, launch_an
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.core.pipeline.outcomes import StageStatus
 from infrastructure.core.runtime._python_env import build_analysis_script_cmd_and_env
-from infrastructure.reporting.native_execution_lineage import _literature_corpus
 from infrastructure.reporting.native_figure_production import figure_inputs, figure_programs, verified_figure
+from infrastructure.reporting.native_literature_inputs import literature_corpus
 
 _ROOT = Path(__file__).resolve().parents[3]
 _LITERATURE = "template_literature_meta_analysis"
@@ -133,10 +133,10 @@ def test_citation_plots_require_generated_graph_and_metrics(repo: Path, name: st
     analysis = _stage(repo, project, "02_meta_analysis_pipeline.py")
     stages.append(analysis)
     source = repo if sample else _ROOT
-    _literature_corpus(scope, stages, lambda p: (source / p).read_bytes())
+    literature_corpus(scope, stages, lambda p: (source / p).read_bytes())
     if name == _ADVANCED:
         with pytest.raises(ValueError, match="ordered corpus stages"):
-            _literature_corpus(scope, [analysis], lambda p: (_ROOT / p).read_bytes())
+            literature_corpus(scope, [analysis], lambda p: (_ROOT / p).read_bytes())
     produced = _writes(analysis)
     prior = {p: (analysis["stage_key"], analysis["outgoing"][p], produced[p]) for p in (_GRAPH, _METRICS)}
     drawn = _stage(repo, project, "04_generate_figures.py")
