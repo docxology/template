@@ -413,7 +413,7 @@ def prepare_source_crossref_pair(
     create_private_native_directory(root, directory)
     preobserved_archives: list[dict[str, str] | None] = [None, None]
     if platform.system() == "Linux":
-        from infrastructure.reporting.native_crossref_archive import observe_crossref_provider_archive
+        from infrastructure.reporting.native_crossref_archive import _observe_crossref_provider_archives
         from infrastructure.reporting.native_document_provider_contracts import PIN_SOURCE, select_document_tool
 
         selected = shutil.which("pandoc-crossref", path=env.get("PATH"))
@@ -429,18 +429,18 @@ def prepare_source_crossref_pair(
                 "Source native Linux filter lacks the actual prepared provider archive directory nomination"
             )
         archive_path = Path(archive_root) / "template-acceptance-document-archives" / pin["asset"]
-        for index in range(2):
-            slot_dir = directory / ("slot-" + str(index))
-            create_private_native_directory(root, slot_dir)
-            preobserved_archives[index] = observe_crossref_provider_archive(
-                owner.source,
-                slot_dir / "provider-archive",
-                archive_path,
-                Path(crossref["path"]),
-                reader,
-                deadline=owner.deadline,
-                phase_deadline=phase,
-            )
+        slots = (directory / "slot-0", directory / "slot-1")
+        for slot in slots:
+            create_private_native_directory(root, slot)
+        preobserved_archives[:] = _observe_crossref_provider_archives(
+            owner.source,
+            tuple(slot / "provider-archive" for slot in slots),
+            archive_path,
+            Path(crossref["path"]),
+            reader,
+            deadline=owner.deadline,
+            phase_deadline=phase,
+        )
     # Start one shared clock after static archive admission. It covers both
     # actual Pandoc/Crossref legs and the closing custody checks.
     observation_ceiling = crossref_pair_ceiling_seconds(purpose, output_format)
