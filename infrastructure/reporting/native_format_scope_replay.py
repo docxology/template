@@ -324,6 +324,7 @@ def replay_native_scope_evidence(
                     native_environment_for_replay(current_source.bindings.current_root),
                     pdfium_provider=pdfium_provider,
                     office_font_files=office_font_files,
+                    observer_tools=current_observer_tools,
                 )
             )
             current_control = reproduce_loader_persistent_rx_control(

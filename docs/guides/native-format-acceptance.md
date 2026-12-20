@@ -193,6 +193,20 @@ archive member if the two disagree. A tracked report can be replaced only
 when the mirror still holds the original publication bytes. Authored changes,
 staged edits and files outside the authenticated output set fail the check.
 
+Each worker records the ordered manuscript inputs for its own example, even
+when none contains a Mermaid diagram. The independent reader reopens the
+original inputs and scans the regenerated inputs separately. It checks each
+diagram's position, order and source bytes against the matching run. The 25
+workers together cover the public roster. The standalone census still scans
+all 25 examples in one invocation.
+
+Code and Textbook each run both Office capability checks on their own DOCX
+and EPUB packages. Each original worker and each independent reader uses
+its own Java and EPUBCheck selection. A frozen EPUBCheck bundle belongs to
+the tree containing the package under observation. The full run checks all
+four combinations without copying another example's published package into
+a regenerated cell.
+
 For analysis reads that span a rewrite, follow the retained content digest for
 each observation. The last version on disk cannot explain an earlier read.
 The reader checks the per-example EPUBCheck selection and reruns the live
@@ -286,6 +300,14 @@ and the index-only table of contents. The reader verifies local file links
 against the original file bytes and the repository in `CITATION.cff`.
 The off-screen skip link has its own keyboard and destination checks.
 
+For PDF artwork, compare each manuscript image with the file selected by the
+PDF writer. A project can store different images with the same name under
+`manuscript/figures` and `output/figures`. Check the configured cover
+separately. The independent TeX compilations must consume those exact files.
+For manuscripts with a bibliography, inspect the parsed citation requests
+and the auxiliary files from the first TeX pass. A document containing only
+section and figure references can legitimately have no BibTeX invocation.
+
 For an analysis figure, start with the
 [project writer and its inputs](../../infrastructure/reporting/native_figure_production.py).
 The [execution reader](../../infrastructure/reporting/native_execution_lineage.py)
@@ -296,6 +318,11 @@ use the committed corpus and the offline knowledge files. A run using those
 files cannot claim to have performed a fresh knowledge extraction.
 The [selection check](../../infrastructure/reporting/native_oracle_selected_lineage.py)
 then joins the exact output to each occurrence in the selected native format.
+
+Code records the clock readings immediately before and after producing the
+build timestamp. The reader verifies both readings in each run. When comparing
+the two runs it sets aside only those clock readings, keeping the build epoch,
+returned timestamp, runtime, read order and consumed manuscript bytes exact.
 
 When adding a new writer, follow these steps.
 

@@ -63,6 +63,7 @@ from infrastructure.reporting.native_format_acceptance_contracts import (
     NATIVE_SCHEMA,
     contract_digest,
     native_artifact_contract,
+    original_observer_paths,
     public_source_digest,
     validate_native_specification,
     native_environment,
@@ -433,13 +434,7 @@ def _run_native_worker(
                 deadline=deadline,
                 run_id=run_id,
                 interpreter=Path(sys.executable),
-                epubcheck_jar=Path(selected_tools["epubcheck_jar"]) if selected_tools.get("epubcheck_jar") else None,
-                java_executable=Path(selected_tools["java_executable"])
-                if selected_tools.get("java_executable")
-                else None,
-                frozen_epub_engine=root / selected_tools["frozen_epub_engine"]
-                if selected_tools.get("frozen_epub_engine")
-                else None,
+                **original_observer_paths(root, specification),
             )
             from infrastructure.reporting.native_office_scientific_suite import (
                 observe_selected_office_scientific_controls,

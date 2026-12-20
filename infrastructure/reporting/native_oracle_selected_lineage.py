@@ -21,6 +21,7 @@ from infrastructure.reporting.native_hydration_reconstruction import (
 from infrastructure.reporting.native_execution_lineage import (
     BOUNDARY_EDGE,
     INLINE_EDGE,
+    comparable_code_variable_write,
     executed_manuscript_inputs,
     require_completed_selection,
 )
@@ -556,6 +557,60 @@ def _comparable_lineage(facts: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _same_code_lineage(
+    values: tuple[dict[str, Any], ...],
+    analysis: dict[str, Any],
+    hydration: dict[str, Any],
+    reader: SnapshotReader,
+    current_source: NativeSourceContext,
+) -> bool:
+    """Only a fresh, separately checked Code pair may compare the clock brackets."""
+    from infrastructure.reporting.native_format_acceptance_evidence import _file
+    from infrastructure.reporting.native_format_joint_source import require_native_operation
+
+    operation = require_native_operation(reader)
+    original = operation.source
+    root = current_source.bindings.current_root
+    if (
+        CODE_SCOPE not in operation.originals
+        or root.is_relative_to(reader.root)
+        or reader.root.is_relative_to(root)
+        or original.bindings.current_root_identity == current_source.bindings.current_root_identity
+        or original.bindings.expected_implementation_bytes != current_source.bindings.expected_implementation_bytes
+    ):
+        raise ValueError("Code variable comparison requires separate admitted Original and Current roots")
+    current_reader = SnapshotReader(root)
+    bindings = values[1]["graph_artifacts"]
+    compared = []
+    with current_source._correspondence_guard(current_source.reference, root, current_reader, operation.deadline):
+        current_analysis = _file(bindings["analysis"], current_reader).json_object()
+        current_hydration = _file(bindings["hydration"], current_reader).json_object()
+        for facts, source, held, graph, inputs in (
+            (values[0], original, reader, analysis, hydration),
+            (values[1], current_source, current_reader, current_analysis, current_hydration),
+        ):
+            _graph(graph, "template-native-analysis-boundary-graph-v3")
+            _graph(inputs, "template-native-hydration-reconstruction-v3")
+            if (
+                facts["analysis_digest"] != graph["content_digest"]
+                or facts["hydration_digest"] != inputs["content_digest"]
+                or any(
+                    facts[key] != graph[key] or graph[key] != inputs[key]
+                    for key in ("scope", "source_binding", "pipeline_run_id", "plan_digest")
+                )
+            ):
+                raise ValueError("Code variable comparison lost its exact per-run graph identities")
+            write = comparable_code_variable_write(
+                source, held, graph, inputs, facts["execution_lineage"], deadline=operation.deadline
+            )
+            comparison = _comparable_lineage(facts)
+            producer, body, _ = comparison["variables"]
+            comparison["variables"] = (producer, body, write)
+            compared.append(comparison)
+    remaining(operation.deadline)
+    return compared[0] == compared[1]
+
+
 def selected_lineage_residuals(
     values: tuple[dict[str, Any], ...],
     analysis: dict[str, Any],
@@ -563,6 +618,8 @@ def selected_lineage_residuals(
     *,
     reader_phase: bool,
     current_artifacts: dict[str, Any] | None = None,
+    reader: SnapshotReader | None = None,
+    current_source: NativeSourceContext | None = None,
 ) -> tuple[str, ...]:
     """Join actual Original facts and, only for reader, separate Current facts."""
     if not isinstance(values, tuple) or len(values) != (2 if reader_phase else 1):
@@ -602,9 +659,14 @@ def selected_lineage_residuals(
         ):
             raise ValueError("reader selected lineage differs from the actual fresh Current Core artifact join")
         if index == 1 and any(item.get("execution_lineage") is not None for item in values):
-            if not all(isinstance(item.get("execution_lineage"), dict) for item in values) or _comparable_lineage(
-                value
-            ) != _comparable_lineage(values[0]):
+            if not all(isinstance(item.get("execution_lineage"), dict) for item in values):
+                raise ValueError("reader changed or omitted the actual executed writer, figures or selected values")
+            if _comparable_lineage(value) != _comparable_lineage(values[0]) and not (
+                analysis["scope"] == CODE_SCOPE
+                and isinstance(reader, SnapshotReader)
+                and isinstance(current_source, NativeSourceContext)
+                and _same_code_lineage(values, analysis, hydration, reader, current_source)
+            ):
                 raise ValueError("reader changed or omitted the actual executed writer, figures or selected values")
         residuals.extend(_reasons(value.get("residuals")))
     return tuple(dict.fromkeys(residuals))
@@ -625,11 +687,13 @@ def _assets(observer: dict[str, Any], pdf: dict[str, Any] | None) -> list[tuple[
             selected.append(("cover", cover["source"]))
         return selected
     scientific = observer.get("scientific_pdf_source")
-    fresh = observer.get("current_whole_pdf")
-    predicates = fresh.get("source_predicates") if isinstance(fresh, dict) else None
-    if predicates is None and pdf is not None:
-        predicates = pdf.get("source_predicates")
-    if isinstance(predicates, dict):
+    cover = None
+    if "current_whole_pdf" in observer or pdf is not None:
+        whole = observer.get("current_whole_pdf", pdf)
+        predicates = whole.get("source_predicates") if isinstance(whole, dict) else None
+        if not isinstance(predicates, dict) or "cover" not in predicates:
+            return None
+        cover = predicates["cover"]
         assets = predicates.get("assets")
         plan = predicates.get("source_plan")
         witness = predicates.get("witness")
@@ -659,7 +723,10 @@ def _assets(observer: dict[str, Any], pdf: dict[str, Any] | None) -> list[tuple[
                 figures.get(name) != [] for name in ("figures", "findings", "blockers")
             ):
                 return None
-        return [(row["identity"], assets[row["identity"]]) for row in images]
+        selected = [(row["identity"], assets[row["identity"]]) for row in images]
+        if cover is not None:
+            selected.append(("cover", cover))
+        return selected
     observation = observer.get("observation")
     if isinstance(observation, dict) and "observation" in observation:
         observation = observation["observation"]

@@ -261,14 +261,19 @@ runs:
         [[ "$PROVIDER_CONFIG_SHA256" =~ ^[0-9a-f]{64}$ ]]
         [[ "$PREPARATION_SHA256" =~ ^[0-9a-f]{64}$ ]]
         key="nix-doc-runtime-v3-$RUNNER_OS-$RUNNER_ARCH-$PREPARATION_MODE-$PROVIDER_CONFIG_SHA256-$PREPARATION_SHA256"
-        # A reviewed seed can warm only its exact compatible provider key.
-        seed=$(jq -er --arg key "$key" '.nix | if .key == $key then .seed else "" end' \
-          "$GITHUB_ACTION_PATH/cache-key-migration.json")
-        if [ "$PROVIDER_ROOT" != "$GITHUB_WORKSPACE" ]; then
-          seed=""
-        fi
-        if [ -n "$seed" ]; then
-          [[ "$seed" =~ ^nix-doc-runtime-v2-Linux-X64-converter-$PROVIDER_CONFIG_SHA256-[0-9a-f]{64}$ ]]
+        # Reuse only the reviewed converter recipes whose Linux inputs are identical.
+        seed=""
+        if [ "$PROVIDER_ROOT" = "$GITHUB_WORKSPACE" ]; then
+          compatible=$(jq -er --arg key "$key" \
+            '.nix | if .recipe == $key then [.key, .seed] | @tsv else "" end' \
+            "$GITHUB_ACTION_PATH/cache-key-migration.json")
+          if [ -n "$compatible" ]; then
+            IFS=$'\t' read -r key seed <<< "$compatible"
+            for candidate in "$key" "$seed"; do
+              [[ "$candidate" =~ ^nix-doc-runtime-v3-Linux-X64-converter-$PROVIDER_CONFIG_SHA256-[0-9a-f]{64}$ ]]
+            done
+            test "$key" != "$seed"
+          fi
         fi
         {
           echo "key=$key"

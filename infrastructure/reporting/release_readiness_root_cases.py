@@ -59,8 +59,7 @@ def case_requirements(
 
 def validate_root_cases(requirement: Requirement, details: dict[str, Any], reader: SnapshotReader) -> dict[str, Any]:
     """Re-run the true source-audited original reader, never reinterpret another Python minor."""
-    if requirement.scope != "root" or requirement.kind not in {"root-policy", "root-case", "coverage"}:
-        raise ValueError("Root v2 acceptance requires an exact source-owned Root case or coverage requirement")
+    _require_root_kind(requirement)
     if reader.hosted_origin is not None:
         from infrastructure.project.public_root_portable import read_portable_runtime
 
@@ -69,6 +68,21 @@ def validate_root_cases(requirement: Requirement, details: dict[str, Any], reade
         )
     else:
         actual = read_selected_runtime(reader, details.get("root_case_bundle_artifact"))
+        actual.pop("selected_snapshot_sha256", None)
+    _check_root_case_data(requirement, details, reader, actual)
+    return actual
+
+
+def _require_root_kind(requirement: Requirement) -> None:
+    if requirement.scope != "root" or requirement.kind not in {"root-policy", "root-case", "coverage"}:
+        raise ValueError("Root v2 acceptance requires an exact source-owned Root case or coverage requirement")
+
+
+def _check_root_case_data(
+    requirement: Requirement, details: dict[str, Any], reader: SnapshotReader, actual: dict[str, Any]
+) -> None:
+    """Compare a single gate with observed DATA. This does not authenticate an original."""
+    _require_root_kind(requirement)
     policy, _, _, prerequisites = load_policy(reader)
     probe = _json(_artifact(reader, details.get("runtime_artifact")))
     if (
@@ -114,4 +128,3 @@ def validate_root_cases(requirement: Requirement, details: dict[str, Any], reade
             raise ValueError(
                 "Root v2 branch coverage was not independently derived from the required runtime's original arcs"
             )
-    return actual

@@ -39,8 +39,14 @@ JUnit case times to locate slow fixtures. Adding worker times measures the
 total work across runners. For elapsed workflow time, use the start and
 finish timestamps instead. A timeout gives a lower bound. Keep the
 [module scheduling estimates](../development/root-case-lane-execution.md)
-separate from the original deadlines. A slow module runs intact so its
-fixtures and teardown still share the same process.
+separate from the original deadlines. A slow core module runs intact so its
+fixtures and teardown still share the same process. The external fixture
+lane can split an expensive module across processes.
+
+When diagnosing coverage, compare the raw file roster with the combined
+report. A measured file with no executed branches still counts toward
+the 60% threshold. The reader reconstructs the report from the original
+per-file branch records, including those with no hits.
 
 The hosted full Root observation gives each platform and Python combination
 up to four hours for the whole cohort. The Python 3.15 workers in
@@ -50,6 +56,13 @@ readback finished. Individual test deadlines still apply. The workflow
 reserves additional time for dependency setup, cleanup and evidence upload.
 The PDFium expiry test starts a separate three-minute clock for the actual
 runtime admission after the checkout and installation complete.
+
+Each selected interpreter checks the complete original cohort twice. The first
+read supplies the case, policy and coverage checks for that interpreter. The
+second verifies the written gates, the input files and the interpreter against
+the first read. If the evidence changed or the second read failed, provisional
+passes become failures. The two reads share no results across interpreters
+or attempts.
 
 For portable Root evidence, a reader can reuse a successful reconstruction
 only for the same authorized origin, proof and bundle. On each read it checks
@@ -144,6 +157,14 @@ Every original audit must retain its complete declared target inventory. Linux o
 common auxiliary gates; Darwin 3.14 owns both actual macOS gates. The actual
 transfer receipt has its own fixed producer. Full original blocked audits remain
 bound to the aggregate; ownership never chooses outcomes by status.
+
+Each single-host command in live mode returns 75 when the targets assigned
+to other runners remain blocked. The [job check](../../infrastructure/reporting/root_job_outcome.py)
+requires that exact command result, zero original and normalized cohort exits,
+a current source tree, and a pass for every owned gate. A timeout, interrupted
+command, missing receipt, or upload failure fails the job. The independent reader
+still examines the available archives. The full workflow requires all four jobs
+to succeed before it can publish a candidate.
 
 Hosted Root readback uses a separate versioned portable observation contract.
 Original workers observe physical Root identity, exact interpreter and packages,

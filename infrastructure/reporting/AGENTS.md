@@ -483,7 +483,8 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_pdf_stream_bounds.py` | Bounded indexed-PDF admission before unbounded native stream parsing. |
 | `native_pdf_stream_decode.py` | Finite supported PDF stream decoders used before native page parsing. |
 | `native_pdf_whole_batches.py` | Group disjoint PDF mutations and retain the original process result for each batch. |
-| `native_pdf_reference_figures.py` | Freeze Source-selected PNGs and verify both reference compilers consumed their exact bytes. |
+| `native_pdf_reference_cover.py` | Verify the title-page artwork selected by the project configuration and stage it for the independent TeX build. |
+| `native_pdf_reference_figures.py` | Resolve the writer's ordered image operands and verify both reference compilers consumed the selected bytes. |
 | `native_pdf_script_glyphs.py` | Locate superscripts, subscripts and footnote markers in the physical PDF. |
 | `native_pdf_script_roles.py` | Bind script position, footnote markers and note bodies to their authored roles. |
 | `native_pdf_whole_cohort.py` | Complete native PDF cohort observation and genuine current reproduction. |
@@ -602,6 +603,7 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `required_acceptance_aggregate.py` | Combine original required evidence; publish only independently passed candidates. |
 | `required_candidate_collection.py` | Actually authenticate the exact completed candidate and every bounded shard. |
 | `required_candidate_transport.py` | Source-owned bounded shards for the complete independently passed candidate. |
+| `root_job_outcome.py` | Check original process exits, the complete case inventory and the required results for the current host and Python version. |
 | `root_matrix_diagnostic.py` | Report the Root case, policy and coverage checks independently of scientific verification. |
 
 

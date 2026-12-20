@@ -23,7 +23,10 @@ from infrastructure.reporting.native_current_epub_engine_data import (
     _retain_engine_data,
 )
 from infrastructure.reporting.native_current_reader_inputs import _freeze_observer_tools
-from infrastructure.reporting.native_format_acceptance_contracts import native_environment
+from infrastructure.reporting.native_format_acceptance_contracts import native_environment, original_observer_paths
+from infrastructure.reporting.native_mermaid_runtime_selection import NativeMermaidSelection
+from infrastructure.reporting.native_office_scope_cohorts import _capability_cases, _dependencies
+from infrastructure.reporting.native_oracle_obligation_compiler import _required_formats
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -45,6 +48,30 @@ def _tools(spec: dict[str, Any], scope: str, root: Path) -> dict[str, Path | Non
     return _current_tool_selection(
         scope, spec, root, epubcheck_jar=root / "tools/epubcheck.jar", java_executable=root / "bin/java"
     )
+
+
+def test_office_capabilities_follow_their_own_packages_and_engine_trees(tmp_path: Path) -> None:
+    reader = SnapshotReader(ROOT)
+    cases = [
+        case for scope in PUBLIC_PROJECT_NAMES for case in _capability_cases(scope, _required_formats(scope, reader))
+    ]
+    owners = ("templates/template_code_project", "templates/template_textbook")
+    assert sorted(cases) == [(scope, kind, "office-cell", None) for scope in owners for kind in ("docx", "epub")]
+    assert reader.unchanged()
+    selection = NativeMermaidSelection(*(tmp_path / name for name in ("package", "dependencies", "node", "chrome")))
+    original, current = tmp_path / "original", tmp_path / "current"
+    for scope in owners:
+        with pytest.raises(ValueError, match="both Office"):
+            _capability_cases(scope, ("docx",))
+        spec = _spec(scope, cell=True)
+        first = original_observer_paths(original, spec)
+        second = _observer_nominations(spec, current, _tools(spec, scope, current))
+        for root, tools in ((original, first), (current, second)):
+            child = _dependencies(selection, (), tmp_path / "site", tmp_path / "wheel", tools).observation()
+            assert child["epubcheck_jar"] == str(tools["epubcheck_jar"])
+            assert child["java_executable"] == str(tools["java_executable"])
+            assert child["frozen_epub_engine"] == str(root / spec["observer_tools"]["frozen_epub_engine"])
+        assert all(first[name] != second[name] for name in first)
 
 
 def test_current_cell_nominations_remain_distinct_across_the_complete_roster(tmp_path: Path) -> None:

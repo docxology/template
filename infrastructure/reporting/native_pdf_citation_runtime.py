@@ -362,8 +362,13 @@ class CitationRuntime:
         return snapshot.content
 
 
-def tex_dependencies(runtime: CitationRuntime, fls: Path) -> tuple[dict[str, Any], ...]:
-    """Every external INPUT from XeTeX's actual recorder, including fonts/styles."""
+def _dependency(runtime: CitationRuntime, path: Path, *, local_pngs: bool) -> bool:
+    """Include private whole-reference graphics while excluding generated local diagnostics."""
+    return not path.is_relative_to(runtime.directory) or (local_pngs and path.suffix.lower() == ".png")
+
+
+def tex_dependencies(runtime: CitationRuntime, fls: Path, *, local_pngs: bool = False) -> tuple[dict[str, Any], ...]:
+    """Every external INPUT from XeTeX's actual recorder, plus selected local graphics."""
     external: dict[str, dict[str, Any]] = {}
     total = 0
     for line in runtime.read(fls).decode("utf-8").splitlines():
@@ -374,8 +379,8 @@ def tex_dependencies(runtime: CitationRuntime, fls: Path) -> tuple[dict[str, Any
         if not path.is_absolute():
             path = runtime.directory / path
         path = path.resolve(strict=True)
-        if path.is_relative_to(runtime.directory):
-            continue  # Generated aux/bbl are retained diagnostics, never reference inputs.
+        if not _dependency(runtime, path, local_pngs=local_pngs):
+            continue
         if str(path) in external:
             continue
         row = file_observation(path)
@@ -395,7 +400,9 @@ def dependency_identity(
     return sorted([[row["name"], row["sha256"], row["bytes"]] for row in rows])
 
 
-def _backend_dependencies(runtime: CitationRuntime, transcript: str, phase: str) -> tuple[dict[str, Any], ...]:
+def _backend_dependencies(
+    runtime: CitationRuntime, transcript: str, phase: str, *, local_pngs: bool = False
+) -> tuple[dict[str, Any], ...]:
     selected: set[Path] = set()
     opened = re.findall(r"kdebug:fopen\(([^,\n]+), r(?:b)?\) => (0x[0-9a-fA-F]+)", transcript)
     if not opened:
@@ -405,7 +412,7 @@ def _backend_dependencies(runtime: CitationRuntime, transcript: str, phase: str)
             continue
         path = Path(name)
         path = (path if path.is_absolute() else runtime.directory / path).resolve(strict=True)
-        if not path.is_relative_to(runtime.directory):
+        if _dependency(runtime, path, local_pngs=local_pngs):
             selected.add(path)
     rows = tuple(file_observation(path) for path in sorted(selected, key=str))
     if not any(row["name"].endswith((".otf", ".ttf", ".pfb")) for row in rows):
@@ -413,13 +420,41 @@ def _backend_dependencies(runtime: CitationRuntime, transcript: str, phase: str)
     return rows
 
 
-def compile_reference(runtime: CitationRuntime, tex: bytes) -> tuple[bytes, dict[str, Any]]:
+def require_uncited_source(ast: bytes, *, deadline: float) -> None:
+    """Only proven Crossref roles can be excluded from the complete original AST."""
+    from infrastructure.reporting.native_pdf_citations import citation_occurrences
+    from infrastructure.reporting.native_pdf_whole_semantic_references import source_crossref_keys
+
+    budget(deadline)
+    keys = source_crossref_keys(ast, deadline=deadline)
+    _, occurrences, nonvisible, blockers = citation_occurrences(ast, deadline=deadline, crossref_keys=keys)
+    if occurrences or blockers or any(row["kind"] != "declared-crossref" for row in nonvisible):
+        raise ValueError("citation-free compilation contradicts Source citations, nocite or unresolved roles")
+
+
+def require_uncited_aux(aux: bytes, databases: tuple[str, ...]) -> None:
+    """Reject missing bibliography instructions and nested or late citation requests."""
+    if (
+        not databases
+        or re.search(rb"\\(?:citation|nocite|bibcite|@input)\b", aux)
+        or re.findall(rb"\\(?:bibstyle|bibdata)\b[^\r\n]*", aux)
+        != [rb"\bibstyle{plainnat}", rb"\bibdata{" + ",".join(databases).encode() + b"}"]
+    ):
+        raise ValueError("citation-free auxiliary differs from the complete plainnat bibliography request")
+
+
+def compile_reference(
+    runtime: CitationRuntime, tex: bytes, *, source_ast: bytes | None = None
+) -> tuple[bytes, dict[str, Any]]:
     """Discover, then freshly compile under observed unchanged dependencies."""
     runtime.freeze("oracle.tex", tex)
+    databases = tuple(path.stem for path in runtime.inputs if path.suffix == ".bib")
+    first_pass: dict[str, dict[str, str]] = {}
 
     def compile_chain(phase: str) -> str:
-        for number, name in enumerate(("xelatex", "bibtex", "xelatex", "xelatex"), 1):
-            args = (
+        def xelatex(number: int) -> None:
+            runtime.tool(
+                "xelatex",
                 [
                     "-fmt=xelatex",
                     "-progname=xelatex",
@@ -429,17 +464,40 @@ def compile_reference(runtime: CitationRuntime, tex: bytes) -> tuple[bytes, dict
                     "-halt-on-error",
                     "-no-shell-escape",
                     "oracle.tex",
-                ]
-                if name == "xelatex"
-                else ["oracle"]
+                ],
+                f"{phase}-{number:02d}-xelatex",
+                preserve_nominated_launcher=True,
             )
-            runtime.tool(
-                name,
-                args,
-                f"{phase}-{number:02d}-{name}",
-                input_paths=(runtime.directory / "oracle.aux",) if name == "bibtex" else (),
-                preserve_nominated_launcher=name == "xelatex",
-            )
+
+        xelatex(1)
+        auxiliary = runtime.directory / "oracle.aux"
+        body = runtime.read(auxiliary)
+        # Custom TeX may request a bibliography even when the AST has no Cite.
+        # The standalone natbib projection always requires a real BibTeX pass.
+        if source_ast is not None and not re.search(rb"\\(?:citation|@input)\b", body):
+            require_uncited_source(source_ast, deadline=runtime.deadline)
+            require_uncited_aux(body, databases)
+            held = runtime.freeze(f"{phase}-first-pass.aux", body)
+            first_pass[phase] = {
+                "path": held.relative_to(runtime.root).as_posix(),
+                "sha256": runtime.inputs[held]["sha256"],
+            }
+        else:
+            runtime.tool("bibtex", ["oracle"], f"{phase}-02-bibtex", input_paths=(auxiliary,))
+        uncited = phase in first_pass
+        if uncited != ("discovery" in first_pass) or (
+            uncited and first_pass[phase]["sha256"] != first_pass["discovery"]["sha256"]
+        ):
+            raise ValueError("fresh reference bibliography request differs from discovery")
+        for number in (2, 3) if uncited else (3, 4):
+            xelatex(number)
+            if uncited:
+                require_uncited_aux(runtime.read(auxiliary), databases)
+        if uncited:
+            if any(os.path.lexists(runtime.directory / name) for name in ("oracle.bbl", "oracle.blg")):
+                raise ValueError("citation-free reference contains unexpected BibTeX outputs")
+        elif "The style file: plainnat.bst" not in runtime.read(runtime.directory / "oracle.blg").decode("utf-8"):
+            raise ValueError("actual BibTeX did not consume the admitted plainnat style")
         backend = runtime.tool(
             "xdvipdfmx",
             ["--kpathsea-debug=4", "-vv", "-o", "oracle.pdf", "oracle.xdv"],
@@ -448,23 +506,26 @@ def compile_reference(runtime: CitationRuntime, tex: bytes) -> tuple[bytes, dict
         )
         return str(backend["stdout"]) + "\n" + str(backend["stderr"])
 
-    discovery_backend = compile_chain("discovery")
-    before_map = {
-        row["path"]: row
-        for row in (
-            *tex_dependencies(runtime, runtime.directory / "oracle.fls"),
-            *_backend_dependencies(runtime, discovery_backend, "discovery"),
-        )
-    }
-    before = tuple(before_map[key] for key in sorted(before_map))
+    def observed(phase: str) -> tuple[dict[str, Any], ...]:
+        transcript = compile_chain(phase)
+        local_pngs = source_ast is not None
+        recorder = tex_dependencies(runtime, runtime.directory / "oracle.fls", local_pngs=local_pngs)
+        backend = _backend_dependencies(runtime, transcript, phase, local_pngs=local_pngs)
+        if local_pngs:
+            expected = {str(path): row for path, row in runtime.inputs.items() if path.suffix == ".png"}
+            for observations in (recorder, backend):
+                images = {row["path"]: row for row in observations if Path(row["path"]).suffix.lower() == ".png"}
+                if images != expected:
+                    raise ValueError("whole PDF recorder or backend omitted or substituted a frozen image")
+        combined = {row["path"]: row for row in (*recorder, *backend)}
+        return tuple(combined[key] for key in sorted(combined))
+
+    before = observed("discovery")
     # Include BibTeX's actual resolved style, absent from XeTeX's .fls.
     style = runtime.tool("kpsewhich", ["plainnat.bst"], "style-resolution")["stdout"].strip()
     if not style or "\n" in style:
         raise ValueError("actual plainnat style resolution is absent or ambiguous")
     style_before = file_observation(Path(style))
-    blg = runtime.read(runtime.directory / "oracle.blg").decode("utf-8")
-    if "The style file: plainnat.bst" not in blg:
-        raise ValueError("actual BibTeX did not consume the admitted plainnat style")
     retained = []
     for number, row in enumerate((*before, style_before)):
         path = Path(row["path"])
@@ -484,15 +545,7 @@ def compile_reference(runtime: CitationRuntime, tex: bytes) -> tuple[bytes, dict
     # This stem is entirely observer-owned. Remove only generated discovery outputs.
     for suffix in ("aux", "bbl", "blg", "log", "out", "fls", "pdf", "xdv", "toc"):
         (runtime.directory / f"oracle.{suffix}").unlink(missing_ok=True)
-    final_backend = compile_chain("reference")
-    after_map = {
-        row["path"]: row
-        for row in (
-            *tex_dependencies(runtime, runtime.directory / "oracle.fls"),
-            *_backend_dependencies(runtime, final_backend, "reference"),
-        )
-    }
-    after = tuple(after_map[key] for key in sorted(after_map))
+    after = observed("reference")
     if before != after or style_before != file_observation(Path(style)):
         raise ValueError("citation dependency/font/style changed or final recorder inventory diverged")
     log = runtime.read(runtime.directory / "oracle.log").decode("utf-8")
@@ -511,7 +564,10 @@ def compile_reference(runtime: CitationRuntime, tex: bytes) -> tuple[bytes, dict
         "retained": retained,
         "diagnostic_outputs": {},
     }
-    for suffix in ("tex", "aux", "bbl", "blg", "log", "fls", "pdf"):
+    if first_pass:
+        custody["uncited_first_pass"] = first_pass
+    suffixes = ("tex", "aux", "log", "fls", "pdf") if first_pass else ("tex", "aux", "bbl", "blg", "log", "fls", "pdf")
+    for suffix in suffixes:
         content = runtime.read(runtime.directory / f"oracle.{suffix}")
         custody["diagnostic_outputs"][suffix] = {
             "sha256": hashlib.sha256(content).hexdigest(),

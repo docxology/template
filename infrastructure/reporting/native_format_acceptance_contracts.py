@@ -259,6 +259,16 @@ def create_private_native_directory(root: Path, directory: Path) -> None:
         _close_all(opened)
 
 
+def original_observer_paths(root: Path, specification: dict[str, Any]) -> dict[str, Path | None]:
+    """Resolve the already validated Original worker's EPUB inputs in its own tree."""
+    tools = specification.get("observer_tools", {})
+    return {
+        "epubcheck_jar": Path(tools["epubcheck_jar"]) if tools.get("epubcheck_jar") else None,
+        "java_executable": Path(tools["java_executable"]) if tools.get("java_executable") else None,
+        "frozen_epub_engine": root / tools["frozen_epub_engine"] if tools.get("frozen_epub_engine") else None,
+    }
+
+
 def validate_native_specification(specification: dict[str, Any]) -> None:
     """Refuse invalid scopes, paths and budgets before any native execution."""
     names = {
