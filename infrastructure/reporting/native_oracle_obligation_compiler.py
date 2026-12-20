@@ -13,7 +13,7 @@ from infrastructure.rendering.config import RenderingConfig
 from infrastructure.reporting.native_format_acceptance_contracts import contract_digest, native_artifact_contract
 from infrastructure.reporting.native_mermaid_source_census import (
     SourceMermaidCensus,
-    collect_current_source_mermaid_fences,
+    _read_source_mermaid_fences,
 )
 from infrastructure.reporting.native_oracle_control_requirements import (
     conformance_refusal_requirements,
@@ -106,11 +106,14 @@ def _required_formats(scope: str, reader: SnapshotReader) -> tuple[str, ...]:
 
 def _diagram_applicability(census: SourceMermaidCensus, scope: str) -> NativeDiagramApplicability:
     """Bind actual complete Source discovery, including an independently derived scope absence."""
-    inputs = tuple(items for selected_scope, items in census.document_inputs if selected_scope == scope)
-    if len(inputs) != 1:
-        raise ValueError("complete admitted diagram source census omitted or repeated this scope")
-    occurrences = tuple(row.identity for row in census.occurrences if row.scope == scope)
-    return NativeDiagramApplicability(scope, census.data()["content_digest"], inputs[0], occurrences)
+    if (
+        len(census.document_inputs) != 1
+        or census.document_inputs[0][0] != scope
+        or any(row.scope != scope for row in census.occurrences)
+    ):
+        raise ValueError("native diagram applicability needs exactly its selected scope")
+    occurrences = tuple(row.identity for row in census.occurrences)
+    return NativeDiagramApplicability(scope, census.data()["content_digest"], census.document_inputs[0][1], occurrences)
 
 
 def _adapter(id_: str, kind: str) -> str:
@@ -147,7 +150,27 @@ def compile_native_oracle_obligations(
     if not isinstance(source, NativeSourceContext) or root != reader.root or scope not in PUBLIC_PROJECT_NAMES:
         raise ValueError("native requirement compilation needs the genuine held Source/current-reader binding")
     remaining(deadline)
-    source.verify_correspondence(source.reference, root, reader, deadline)
+    # Compile only fixed Source declarations. No renderer or control is run in
+    # this interval. The same reader and clock are rechecked on every exit.
+    with source._correspondence_guard(source.reference, root, reader, deadline):
+        requirements, census = _compile_requirements(root, scope, formats, reader, source, deadline=deadline)
+    remaining(deadline)
+    if source_census is not None:
+        if source_census:
+            raise ValueError("native Source census must be retained exactly once per compilation phase")
+        source_census.append(census)
+    return requirements
+
+
+def _compile_requirements(
+    root: Path,
+    scope: str,
+    formats: tuple[str, ...],
+    reader: SnapshotReader,
+    source: NativeSourceContext,
+    *,
+    deadline: float,
+) -> tuple[NativeOracleSpecification, SourceMermaidCensus]:
     required_formats = _required_formats(scope, reader)
     if formats != required_formats:
         raise ValueError("asserted native formats differ from the complete ordered held Source profile")
@@ -161,11 +184,9 @@ def compile_native_oracle_obligations(
     reveals = tuple(row.id for row in artifacts if row.format == "html" and row.id.endswith(":reveal"))
     pitch = tuple(id_ for id_ in ids if id_.startswith("pitch:"))
     print_scope = scope if scope in {"templates/template_newspaper", "templates/template_storybook"} else None
-    census = collect_current_source_mermaid_fences(source, deadline=deadline)
-    if source_census is not None:
-        if source_census:
-            raise ValueError("native Source census must be retained exactly once per compilation phase")
-        source_census.append(census)
+    # Share the enclosing correspondence guard, including its closing checks
+    # on every selected body. No second whole-repository guard is necessary.
+    census = _read_source_mermaid_fences(source, reader, scope, deadline=deadline)
     diagrams = _diagram_applicability(census, scope) if kinds & {"docx", "epub"} else None
     diagram_occurrences = () if diagrams is None else diagrams.occurrence_identities
     pitch_plan = None
@@ -253,9 +274,8 @@ def compile_native_oracle_obligations(
             selected,
             ("configured_print",),
         )
-    source.verify_correspondence(source.reference, root, reader, deadline)
     remaining(deadline)
-    return NativeOracleSpecification(
+    specification = NativeOracleSpecification(
         SPEC_SCHEMA,
         scope,
         formats,
@@ -268,6 +288,7 @@ def compile_native_oracle_obligations(
         tuple(obligations),
         REPLAY_PRECONDITIONS,
     )
+    return specification, census
 
 
 def require_exact_native_oracle_specification(
