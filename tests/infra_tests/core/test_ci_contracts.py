@@ -80,29 +80,35 @@ _PAPER_NATIVE = (
     "tests/infra_tests/rendering/test_paper_frontmatter_native.py",
     "tests/infra_tests/reporting/test_paper_frontmatter_reconstruction_native.py",
 )
+_COMPILER_NATIVE = (
+    *_PAPER_NATIVE,
+    "tests/infra_tests/reporting/test_native_math_interpreter.py",
+    "tests/infra_tests/reporting/test_native_math_trace.py",
+)
 _PAPER_PURE = (
     "tests/infra_tests/rendering/test_paper_frontmatter.py",
     "tests/infra_tests/reporting/test_paper_frontmatter_reconstruction.py",
 )
+_COMPILER_PURE = (*_PAPER_PURE, "tests/infra_tests/reporting/test_native_math_ink.py")
 
 
 def test_paper_compilers_are_required_and_pure_cases_remain_in_smoke() -> None:
     from infrastructure.core.testing.ci_selection import _contract_matrix, infrastructure_selection
 
-    changed = (*_PAPER_PURE, *_PAPER_NATIVE)
+    changed = (*_COMPILER_PURE, *_COMPILER_NATIVE)
     plan = infrastructure_selection(ROOT, {"changed_paths": changed})
     validate_plan(ROOT, plan)
     smoke = {module for shard in plan["infra_shards"] for module in shard}
-    assert set(_PAPER_PURE) <= smoke
-    assert set(_PAPER_NATIVE).isdisjoint(smoke)
-    assert set(plan["contract_modules"]) == set(_PAPER_NATIVE)
+    assert set(_COMPILER_PURE) <= smoke
+    assert set(_COMPILER_NATIVE).isdisjoint(smoke)
+    assert set(plan["contract_modules"]) == set(_COMPILER_NATIVE)
     matrix = _contract_matrix(plan["infra_shards"], plan["contract_modules"])["include"]
-    assert {row["module"] for row in matrix} == set(_PAPER_NATIVE)
+    assert {row["module"] for row in matrix} == set(_COMPILER_NATIVE)
     for row in matrix:
         assert row["documents"] == "converter"
         assert row["tex"] is True and row["browser"] is False
-    # A plan that silently omits either compiler module cannot pass CI admission.
-    for missing in _PAPER_NATIVE:
+    # A plan that silently omits any compiler module cannot pass CI admission.
+    for missing in _COMPILER_NATIVE:
         incomplete = {**plan, "contract_modules": [m for m in plan["contract_modules"] if m != missing]}
         with pytest.raises(ValueError, match="deep contract selection"):
             validate_plan(ROOT, incomplete)
