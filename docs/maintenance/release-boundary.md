@@ -247,12 +247,16 @@ before the final Source freeze. The command creates no tag, release or acceptanc
    separate integrity check. Retain the original artifacts before expiry.
 
 4. Create the annotated `v5.3.0` tag only after SDK qualification succeeds.
-   Check that the remote tag dereferences to the accepted SHA. Set
-   `RELEASE_TAG=v5.3.0` and dispatch publication from the verified tag.
+   Check that the remote annotated tag dereferences to the accepted SHA.
+   Set `RELEASE_TAG=v5.3.0` and `RELEASE_COMMIT` to that SHA. Dispatch the
+   reviewed release workflow from `main`. It checks out the fully qualified
+   tag ref and verifies the annotated tag, expected commit and SDK handoff
+   before it builds any assets. A release runner repair can therefore be
+   reviewed and merged while retaining the qualified tag.
 
    ```bash
-   gh workflow run release.yml --repo docxology/template --ref "$RELEASE_TAG" \
-     -f tag="$RELEASE_TAG" \
+   gh workflow run release.yml --repo docxology/template --ref main \
+     -f tag="$RELEASE_TAG" -f expected_tag_commit="$RELEASE_COMMIT" \
      -f acceptance_run_id="$ACCEPTANCE_RUN_ID" \
      -f acceptance_artifact_id="$ACCEPTANCE_ARTIFACT_ID" \
      -f acceptance_receipt_sha256="$ACCEPTANCE_RECEIPT_SHA256"

@@ -341,7 +341,12 @@ Runs daily at 01:00 UTC using `actions/stale@v10.3.0`.
 
 ## Release Workflow (`release.yml`)
 
-Triggers only on `workflow_dispatch` with an explicit existing tag. Dispatches serialize by that selected tag and preserve in-flight publication; another branch cannot race publication of the same tag. Creating or pushing a tag starts neither this workflow nor its acceptance checks.
+Triggers only on `workflow_dispatch` with an explicit existing annotated tag.
+The dispatch can use the tag or the reviewed workflow on `main` with
+`expected_tag_commit`. The release always checks out the fully qualified tag
+ref and checks its commit before running source code. Dispatches serialize by
+tag and never cancel in-flight publication. Pushing a tag starts neither the
+release workflow nor its acceptance checks.
 
 1. Resolves the requested tag before checkout, initializes its pinned submodules, and proves `HEAD` equals the dereferenced tag commit
 2. Prepares supported interpreters, the locked release environment and identical acceptance fixture inputs; audits pristine published exemplars before the installed handoff
