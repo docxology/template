@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 import py_compile
 import shutil
@@ -20,7 +21,8 @@ from infrastructure.rendering._web_postprocess import add_full_resolution_figure
 from infrastructure.rendering._web_source_context import compose_web_source_context, project_source_context_ast
 from infrastructure.reporting import native_format_browser_driver as driver
 from infrastructure.reporting import native_format_html_style_calibration as styles
-from infrastructure.reporting.native_format_browser_oracles import OBSERVER_SCRIPT
+from infrastructure.reporting.native_format_browser_oracles import OBSERVER_SCRIPT, inspect_browser_dom
+from infrastructure.reporting.native_format_content_contracts import semantic_content_contract_from_ast
 from infrastructure.reporting.native_format_html_browser_extensions import extend_browser_observer_script
 from infrastructure.reporting.native_format_html_font_provider import select_html_font_provider
 from infrastructure.reporting.native_format_html_font_witness import derive_probed_font_contours
@@ -35,6 +37,32 @@ from infrastructure.reporting.native_format_html_source_styles import compile_so
 from infrastructure.reporting.native_format_html_text_edition import resolve_text_edition
 from infrastructure.reporting.native_format_html_math_paint import stage_equation_assets
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+
+
+@pytest.mark.parametrize("section", [None, 0])
+def test_decorative_reuse_has_no_caption_control(tmp_path: Path, section: int | None) -> None:
+    from infrastructure.rendering._web_source_context import source_context_tokens
+    from infrastructure.reporting.native_html_registry import held_registry
+
+    scope = "templates/template_active_inference"
+    registry = tmp_path / "projects" / scope / "output/figures/figure_registry.json"
+    registry.parent.mkdir(parents=True)
+    registry.write_text('[{"label":"fig:sample","filename":"sample.png","alt_text":"Scored sample"}]')
+    bodies = (b"![](../figures/sample.png){width=90%}",)
+    start, end = source_context_tokens(bodies)[0]
+    image = {"t": "Image", "c": [["", [], [["width", "90%"]]], [], ["../figures/sample.png", ""]]}
+    nodes = [
+        {"t": "RawBlock", "c": ["html", f"<!--{start}-->"]},
+        {"t": "Para", "c": [image]},
+        {"t": "RawBlock", "c": ["html", f"<!--{end}-->"]},
+    ]
+    raw = json.dumps({"pandoc-api-version": [1, 23, 1], "blocks": nodes, "meta": {}}).encode()
+    page = project_source_context_ast(raw, bodies, section)
+    edition = resolve_text_edition(raw, bodies, section, page)
+    record = held_registry(SnapshotReader(tmp_path), scope)
+    runs = compile_source_character_runs(page, edition=edition, html_registry=record)
+    assert not runs["figure_controls"] and not runs["runs"] and not runs["blockers"]
+    assert compile_source_character_runs(page, edition=edition)["blockers"]
 
 
 def test_viewports_use_source_even_when_a_bytecode_cache_exists(tmp_path: Path) -> None:
@@ -54,10 +82,11 @@ def test_viewports_use_source_even_when_a_bytecode_cache_exists(tmp_path: Path) 
 
 
 @pytest.mark.timeout(180, method="thread")
-@pytest.mark.parametrize("subject", ["words", "equations", "illustrated"])
+@pytest.mark.parametrize("subject", ["words", "equations", "illustrated", "gallery"])
 def test_signed_native_paint(tmp_path: Path, subject: str) -> None:
     equation = subject == "equations"
     illustrated = subject == "illustrated"
+    gallery = subject == "gallery"
     deadline = time.monotonic() + 168
     pandoc = shutil.which("pandoc")
     assert pandoc
@@ -67,6 +96,13 @@ def test_signed_native_paint(tmp_path: Path, subject: str) -> None:
     if illustrated:
         text += "\n> A short quotation.\n\n~~~python\ndef score():\n    return 2  # original value\n~~~\n"
         text += "\n![Score chart.](plot.png)\n"
+    if gallery:
+        text += "\n# Glossary {#entries}\n\n~~Removed~~ H~2~O, E = mc^2^ and a note.[^one]\n"
+        text += "\n[^one]: Signed offset −2.\n\n- [x] Prepare\n- [ ] Review\n"
+        text += "\nParameter\n:   Check the [**glossary**](#entries).\n"
+        text += "\n+----------------+----------------+\n| A              | B              |\n"
+        text += "+================+================+\n| a              | b              |\n"
+        text += "+----------------+----------------+\n"
     source.write_text(text, encoding="utf-8")
     root = Path.cwd().resolve()
     reader = SnapshotReader(root)
@@ -84,7 +120,7 @@ def test_signed_native_paint(tmp_path: Path, subject: str) -> None:
         folder.mkdir()
         html = folder / "index.html"
         html.write_bytes(page)
-        if name in {"candidate", "altered", "retargeted"}:
+        if name in {"candidate", "altered", "retargeted", "restyled"}:
             enhance_accessibility(html)
             if illustrated:
                 Image.new("RGB", (175, 44), "steelblue").save(folder / "plot.png")
@@ -143,6 +179,8 @@ def test_signed_native_paint(tmp_path: Path, subject: str) -> None:
     writer = ("--standalone", "--to=html5", "--metadata=pagetitle:Score") + (
         (f"--mathjax={MATHJAX_URL}",) if equation else ()
     )
+    if gallery:
+        writer += ("--toc", "--number-sections")
     template = convert(str(source), *writer)
     observer = (
         extend_browser_observer_script(OBSERVER_SCRIPT).removeprefix("\n<script>\n").removesuffix("\n</script>\n")
@@ -153,6 +191,16 @@ def test_signed_native_paint(tmp_path: Path, subject: str) -> None:
         retargeted, _ = capture("retargeted", styles._page(contract, template, deadline=deadline), observer)
         with pytest.raises(ValueError, match="full-size figure controls"):
             platform_font_request(characters, retargeted, deadline=deadline)
+    if gallery:
+        semantic = semantic_content_contract_from_ast("manuscript:html", (("score.md", bodies[0]),), original)
+        inspected = inspect_browser_dom(dom, semantic)
+        assert inspected["status"] == "pass", inspected["findings"][:3]
+        restyled = template.replace(b"<sub>", b"<sup>").replace(b"</sub>", b"</sup>")
+        restyled = restyled.replace(b'href="#fn1"', b'href="#fn9"')
+        invalid, _ = capture("restyled", styles._page(contract, restyled, deadline=deadline), observer)
+        assert any(row["code"] == "html.footnote.target" for row in inspect_browser_dom(invalid, semantic)["findings"])
+        bad = platform_font_request(characters, invalid, deadline=deadline)
+        assert any(row["code"] == "html.glyph.source-authored-style" for row in bad["findings"])
     request = platform_font_request(characters, dom, deadline=deadline)
     print("request", len(request["fonts"]), request["findings"][:3], request["blockers"][:3])
     provider = select_html_font_provider(request, deadline=deadline)
@@ -172,11 +220,21 @@ def test_signed_native_paint(tmp_path: Path, subject: str) -> None:
     print("witness", witness["blockers"][:3], scene["blockers"][:3])
     ink = inspect_source_glyph_ink(scene, contours, reference, expected, pixels, deadline=deadline)
     print("ink", ink["status"], ink["findings"][:4], ink["blockers"][:3])
-    source.write_text(text.replace("−2", "+2").replace("x=-2", "x=+2"), encoding="utf-8")
+    for failure in ink["findings"][:6]:
+        for sample in ink["glyphs"]:
+            if sample["source_id"] == failure.get("source_id"):
+                print("delta", sample["source_id"], sample["pixels_over_error_2"], sample["pixels_compared"])
+                break
+    source.write_text(text.replace("−2", "+2").replace("x=-2", "x=+2").replace("[x]", "[ ]"), encoding="utf-8")
     changed = convert(str(source), *writer)
-    _, altered = capture("altered", styles._page(contract, changed, deadline=deadline), observer)
+    altered_dom, altered = capture("altered", styles._page(contract, changed, deadline=deadline), observer)
     negative = inspect_source_glyph_ink(scene, contours, reference, expected, altered, deadline=deadline)
     assert any(row["code"] == "html.glyph.source-contextual-ink" for row in negative["findings"])
+    if gallery:
+        assert [task["checked"] for task in scene["tasks"]] == [True, False]
+        with pytest.raises(ValueError, match="task control"):
+            platform_font_request(characters, altered_dom, deadline=deadline)
+        assert any(row["code"] == "html.task.source-ink" for row in negative["findings"])
     if equation:
         assert len(ink["equations"]) == 2
         assert any(row["code"] == "html.math.source-ink" for row in negative["findings"])

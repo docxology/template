@@ -9,6 +9,7 @@ from typing import Any
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.reporting.native_format_acceptance_contracts import native_deadline_guard
+from infrastructure.reporting.native_format_html_image_layout import MAX_RASTER_PIXELS
 from infrastructure.reporting.native_format_html_source_metadata import remaining_seconds
 
 KERNEL_SCHEMA = "template-native-html-source-integer-nearest-v1"
@@ -90,7 +91,11 @@ def _inspect_integer_resampling(
     if any(v != round(v) for v in box):
         blockers.append(f"{source_id}: fractional image origins/sizes require a separate independent sampling kernel")
     with Image.open(BytesIO(source_bytes)) as source:
-        if getattr(source, "n_frames", 1) != 1 or source.width * source.height > 4_000_000 or min(source.size) <= 0:
+        if (
+            getattr(source, "n_frames", 1) != 1
+            or source.width * source.height > MAX_RASTER_PIXELS
+            or min(source.size) <= 0
+        ):
             raise ValueError("source integer kernel requires one bounded original frame")
         if source.info.get("icc_profile") or source.info.get("gamma") or source.getexif().get(274, 1) != 1:
             blockers.append(f"{source_id}: source color profiles require an independently calibrated color pipeline")

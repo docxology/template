@@ -19,6 +19,7 @@ class HTMLTextEdition:
     page_sha256: str
     section: int | None
     headings: dict[str, tuple[str, bool]]
+    note_numbers: tuple[int, ...] = ()
 
     def describe(self) -> dict[str, Any]:
         return {
@@ -26,7 +27,23 @@ class HTMLTextEdition:
             "page_sha256": self.page_sha256,
             "section": self.section,
             "headings": {key: list(pair) for key, pair in self.headings.items()},
+            **({"note_numbers": list(self.note_numbers)} if self.note_numbers else {}),
         }
+
+
+def _note_count(node: Any, depth: int = 0) -> int:
+    if depth > 64:
+        raise ValueError("Source footnote nesting exceeds the text projection bound")
+    if isinstance(node, list):
+        return sum(_note_count(child, depth + 1) for child in node)
+    if not isinstance(node, dict):
+        return 0
+    children = sum(_note_count(child, depth + 1) for child in node.values())
+    if node.get("t") != "Note":
+        return children
+    if children:
+        raise ValueError("Nested notes require a separate writer-order model")
+    return 1
 
 
 def resolve_text_edition(raw: bytes, bodies: tuple[bytes, ...], section: int | None, page: bytes) -> HTMLTextEdition:
@@ -44,12 +61,20 @@ def resolve_text_edition(raw: bytes, bodies: tuple[bytes, ...], section: int | N
     selected: list[dict[str, Any]] = []
     numbers = [0] * 6
     headings = {}
+    notes: list[int] = []
+    count = 0
+    has_notes = b'"Note"' in raw
     for block in json_object_from_bytes(raw)["blocks"]:
         kind, content = block["t"], block.get("c")
         if kind == "RawBlock" and content[0] == "html" and content[1].strip() in boundaries:
             active = boundaries[content[1].strip()]
             continue
         include = section is None or section == active
+        if has_notes:
+            following = count + _note_count(block)
+            if include:
+                notes.extend(range(count + 1, following + 1))
+            count = following
         if kind == "Header":
             level, attributes, _ = content
             if type(level) is not int or not 1 <= level <= 6:
@@ -67,7 +92,9 @@ def resolve_text_edition(raw: bytes, bodies: tuple[bytes, ...], section: int | N
             selected.append(block)
     if selected != json_object_from_bytes(page)["blocks"]:
         raise ValueError("resolved Source heading roster differs from selected blocks")
-    return HTMLTextEdition(hashlib.sha256(raw).hexdigest(), hashlib.sha256(page).hexdigest(), section, headings)
+    return HTMLTextEdition(
+        hashlib.sha256(raw).hexdigest(), hashlib.sha256(page).hexdigest(), section, headings, tuple(notes)
+    )
 
 
 def skip_link_witness(dom: dict[str, Any]) -> dict[str, Any]:

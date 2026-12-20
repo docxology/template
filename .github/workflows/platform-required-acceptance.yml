@@ -72,7 +72,9 @@ jobs:
         run: |
           set -euo pipefail
           .venv/bin/python -B -m infrastructure.reporting.native_dependency_preparation --repo-root .
-          .venv/bin/python -B -m pytest --no-cov -q -s --tb=short .github/actions/check-browser/paint.py
+          .venv/bin/python -B -m pytest --no-cov -q -s --tb=short \
+            .github/actions/check-browser/paint.py .github/actions/check-browser/responsive.py \
+            .github/actions/check-browser/gallery.py
       - name: Check the four live Mermaid writers and reject altered images
         if: ${{ !cancelled() }}
         run: |

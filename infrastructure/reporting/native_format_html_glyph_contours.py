@@ -15,18 +15,22 @@ from infrastructure.reporting.native_format_acceptance_contracts import (
 )
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, json_object_from_bytes
 from infrastructure.reporting.native_format_html_figure_controls import full_size_control, verify_figure_controls
+from infrastructure.reporting.native_format_html_task_controls import task_markers, task_placements
 from infrastructure.reporting.native_format_html_text_edition import HTMLTextEdition, skip_link_witness
 from infrastructure.reporting.native_format_html_metadata import INDEX_BODY_FIELDS, is_split_html_page
 from infrastructure.reporting.native_format_html_source_metadata import (
     remaining_seconds,
 )
 from infrastructure.reporting.native_format_html_source_styles import (
+    INLINE_PRESENTATION,
     expected_source_text_style,
 )
 
 GLYPH_SOURCE_SCHEMA = "template-native-html-source-character-runs-v1"
 FONT_CONTOUR_SCHEMA = "template-native-html-admitted-font-contours-v1"
-GLYPH_STYLE_SCRIPT = r"""
+GLYPH_STYLE_SCRIPT = (
+    INLINE_PRESENTATION
+    + r"""
  globalThis.__native_glyph_text_nodes=textNodes;
  const figureControls=[...document.querySelectorAll("a.figure-full-size-link")];
  const controlOrder=new Map(figureControls.map((a,i)=>[a,i]));
@@ -42,6 +46,8 @@ GLYPH_STYLE_SCRIPT = r"""
     return {opacity:z.opacity,filter:z.filter,transform:z.transform,
     mix_blend_mode:z.mixBlendMode,mask_image:z.maskImage,clip_path:z.clipPath,
     background_image:z.backgroundImage,background_color:z.backgroundColor};})};
+  const roles=inlinePresentation(p);
+  if(Object.keys(roles).length)rows[i].glyph_style.inline_roles=roles;
   const title=p.closest('header#title-block-header .title'),
    subtitle=p.closest('header#title-block-header .subtitle'),author=p.closest('header#title-block-header .author');
   rows[i].glyph_flow=p.closest('nav#TOC')?'contents':p.matches('body > a.skip-link')?'skip-link':
@@ -59,6 +65,7 @@ GLYPH_STYLE_SCRIPT = r"""
   }
  }
 """
+)
 
 
 def compile_source_character_runs(
@@ -75,17 +82,22 @@ def compile_source_character_runs(
     an AST reconstructed from candidate DOM or pixels. Original-survival and
     other semantic obligations remain owned by the enclosing source reader.
     """
-    from infrastructure.reporting.native_format_html_image_alt import figure_caption_image_aliases
+    from infrastructure.reporting.native_format_html_image_alt import figure_caption_image_aliases, web_mermaid_captions
+    from infrastructure.reporting.native_format_semantic_print import invisible_nodes
     from infrastructure.reporting.native_html_registry import registered_images
 
     if edition is not None and hashlib.sha256(ast_bytes).hexdigest() != edition.page_sha256:
         raise ValueError("Source glyph projection was not the selected semantic edition")
     aliases = figure_caption_image_aliases(ast_bytes)
+    diagrams = web_mermaid_captions(ast_bytes) if edition is not None else {}
     registered = registered_images(ast_bytes, html_registry) if edition is not None and html_registry else {}
     document = json_object_from_bytes(ast_bytes)
+    no_ink = invisible_nodes(document.get("blocks", []))
     runs: list[dict[str, Any]] = []
     equations: list[dict[str, Any]] = []
     controls: list[dict[str, Any]] = []
+    markers: dict[str, dict[str, Any]] = {}
+    tasks: list[dict[str, Any]] = []
     blockers: list[str] = []
     notes: list[tuple[Any, str]] = []
     styles: dict[tuple[str, ...], dict[str, Any]] = {}
@@ -140,11 +152,21 @@ def compile_source_character_runs(
             tag, content = value.get("t"), value.get("c")
             role = "Header:" + str(content[0]) if tag == "Header" else tag
             inherited = (*ancestry, role) if isinstance(role, str) else ancestry
+            if tag in {"RawBlock", "RawInline"} and id(value) in no_ink:
+                return
             if tag == "Str" and isinstance(content, str):
-                add(content, path, flow, list(inherited))
+                if path in markers:
+                    tasks.append(markers[path])
+                else:
+                    add(content, path, flow, list(inherited))
             elif tag in {"Code", "CodeBlock"}:
                 add(content[1], path, flow, list(inherited))
             elif tag == "Note":
+                if edition is not None:
+                    if len(notes) >= len(edition.note_numbers):
+                        raise ValueError("Footnote reference lost its original ordinal")
+                    ordinal = edition.note_numbers[len(notes)]
+                    add(str(ordinal), path + "/reference", flow, [*ancestry, "Superscript", "Link"])
                 notes.append((content, path))
             elif tag == "Math":
                 if (
@@ -172,9 +194,13 @@ def compile_source_character_runs(
                     blockers.append(
                         f"{path}: MathJax shaping/contours require an independent source math glyph reference"
                     )
-            elif tag == "Image" and (path in aliases or path in registered):
+            elif tag == "Image" and (path in aliases or path in registered or path in diagrams):
+                # A verified repeated image outside any Figure is decorative.
+                # The writer restores alt="" and does not insert a link.
+                if registered.get(path, {}).get("role") == "decorative-reuse":
+                    return
                 if edition is not None:
-                    control = full_size_control(content, registered.get(path))
+                    control = full_size_control(content, registered.get(path), caption=diagrams.get(path))
                     add(
                         "Open full-size figure",
                         path + "/full-size",
@@ -243,8 +269,8 @@ def compile_source_character_runs(
                             add(number, path + "/number", flow, list(inherited))
                         if toc:
                             if number:
-                                add(number, path + "/toc-number", "contents", ["Link"])
-                            walk(content[2], path + "/toc", "contents", depth + 1, ("Link",))
+                                add(number, path + "/toc-number", "contents", ["Contents", "Link"])
+                            walk(content[2], path + "/toc", "contents", depth + 1, ("Contents", "Link"))
                 walk(content[2], path + "/c/2", flow, depth + 1, inherited)
             elif tag in {
                 "Para",
@@ -257,9 +283,17 @@ def compile_source_character_runs(
                 "Superscript",
                 "Subscript",
                 "BlockQuote",
-                "BulletList",
             }:
                 walk(content, path + "/c", flow, depth + 1, inherited)
+            elif tag == "BulletList":
+                if edition is not None:
+                    markers.update(task_markers(content, path))
+                walk(content, path + "/c", flow, depth + 1, inherited)
+            elif tag == "DefinitionList":
+                for index, (term, definitions) in enumerate(content):
+                    entry = f"{path}/c/{index}"
+                    walk(term, entry + "/0", flow, depth + 1, (*inherited, "Term"))
+                    walk(definitions, entry + "/1", flow, depth + 1, (*inherited, "Definition"))
             elif tag == "OrderedList":
                 walk(content[1], path + "/c/1", flow, depth + 1, inherited)
             elif tag == "Div":
@@ -307,10 +341,14 @@ def compile_source_character_runs(
 
     walk(document.get("blocks"), "blocks", "body")
     cursor = 0
-    while cursor < len(notes):
+    while cursor < len(notes) and (edition is None or edition.section is None):
         content, path = notes[cursor]
         cursor += 1
         walk(content, path + "/c", "note:" + str(cursor))
+        if edition is not None:
+            add(f"Back to reference {cursor}", path + "/backlink", f"note:{cursor}", ["Link"])
+    if edition is not None and len(notes) != len(edition.note_numbers):
+        raise ValueError("Source footnote glyphs differ from the selected edition")
     if metadata_source is not None:
         if metadata_source.get("digest") != canonical_digest(
             {key: value for key, value in metadata_source.items() if key != "digest"}
@@ -349,6 +387,7 @@ def compile_source_character_runs(
         result["edition"] = edition.describe()
         result["equations"] = equations
         result["figure_controls"] = controls
+        result["tasks"] = tasks
     if source_styles is not None:
         result["source_style_profile"] = source_styles
         result["blockers"].extend(source_styles["blockers"])
@@ -362,8 +401,10 @@ def map_source_character_runs(source: dict[str, Any], dom: dict[str, Any]) -> di
     ):
         raise ValueError("source glyph character occurrence contract changed")
     navigation = skip_link_witness(dom) if "edition" in source else None
+    tasks = []
     if "edition" in source:
         verify_figure_controls(source.get("figure_controls", []), dom)
+        tasks = task_placements(source.get("tasks", []), dom)
     streams: dict[str, list[dict[str, Any]]] = {}
     note_ids = {note["id"]: "note:" + str(index + 1) for index, note in enumerate(dom.get("footnotes", []))}
     for index, row in enumerate(dom["text"]):
@@ -436,6 +477,7 @@ def map_source_character_runs(source: dict[str, Any], dom: dict[str, Any]) -> di
     return {
         "source_digest": source["digest"],
         **({"navigation": navigation} if navigation is not None else {}),
+        **({"tasks": tasks} if tasks else {}),
         "characters": mapped,
         "findings": findings,
         "blockers": blockers,

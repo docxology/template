@@ -14,6 +14,7 @@ from urllib.parse import unquote, urlsplit
 
 from infrastructure.reporting.native_html_registry import matches_image_context, registry_census
 from infrastructure.reporting.native_format_content_contracts import NativeContentContract, SemanticContentContract
+from infrastructure.reporting.native_format_html_image_layout import MAX_RASTER_PIXELS, STRIP_PIXELS
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
 
@@ -41,9 +42,38 @@ def _solid_background(layers: Any) -> tuple[int, int, int, int] | None:
 
 def _premultiplied(image: Any) -> bytes:
     """Compare every observable alpha pixel despite canvas unpremultiply rounding."""
-    # Pillow's RGBa mode is exactly rounded premultiplied RGBA. Keep all
-    # channels, including the alpha channel itself, in the comparison.
     return bytes(image.convert("RGBa").tobytes())
+
+
+def _decoded_pixels(expected: Any, actual: Any) -> tuple[str, str, int | None, bool]:
+    """Hash complete RGBA frames in row order, keeping alpha comparisons strip-sized."""
+    from PIL import Image, ImageChops
+
+    source, browser = hashlib.sha256(), hashlib.sha256()
+    alpha_error = 0
+    opaque = alpha_equal = True
+    if expected.size != actual.size or expected.width > STRIP_PIXELS:
+        raise ValueError("Decoded figure cannot be compared in bounded strips")
+    step = max(1, STRIP_PIXELS // expected.width)
+    for top in range(0, expected.height, step):
+        roi = (0, top, expected.width, min(expected.height, top + step))
+        left, right = expected.crop(roi), actual.crop(roi).convert("RGBA")
+        left_bytes, right_bytes = left.tobytes(), right.tobytes()
+        source.update(left_bytes)
+        browser.update(right_bytes)
+        alpha = left.getchannel("A")
+        opaque = opaque and alpha.getextrema() == (255, 255)
+        alpha_equal = alpha_equal and alpha.tobytes() == right.getchannel("A").tobytes()
+        if left_bytes != right_bytes:
+            # Canvas unpremultiplication can round a color channel by one.
+            delta = ImageChops.difference(
+                Image.frombytes("RGBA", left.size, _premultiplied(left)),
+                Image.frombytes("RGBA", right.size, _premultiplied(right)),
+            )
+            extrema = cast(tuple[tuple[int, int], ...], delta.getextrema())
+            alpha_error = max(alpha_error, *(high for _, high in extrema))
+    equal = source.digest() == browser.digest() if opaque else alpha_equal and alpha_error <= 1
+    return source.hexdigest(), browser.hexdigest(), None if opaque else alpha_error, equal
 
 
 def inspect_browser_figures(
@@ -110,35 +140,29 @@ def inspect_browser_figures(
                 if getattr(source_image, "n_frames", 1) != 1:
                     blockers.append(f"{identity}: animated source image semantics unsupported")
                     continue
-                if source_image.width * source_image.height > 4_000_000:
+                if source_image.width * source_image.height > MAX_RASTER_PIXELS:
                     blockers.append(f"{identity}: complete source image decode exceeds the finite pixel budget")
                     continue
-                expected = ImageOps.exif_transpose(source_image).convert("RGBA")
-                expected.load()
+                ImageOps.exif_transpose(source_image, in_place=True)
+                expected = source_image.convert("RGBA")
             encoded = image.get("decoded_png")
             if (
                 not isinstance(encoded, str)
                 or not encoded.startswith("data:image/png;base64,")
-                or len(encoded) > 32 * 1024 * 1024
+                or len(encoded) > 96 * 1024 * 1024
             ):
                 findings.append({"code": "html.figure.decode", "source_id": identity})
                 continue
             with Image.open(BytesIO(base64.b64decode(encoded.partition(",")[2], validate=True))) as actual_image:
-                actual = actual_image.convert("RGBA")
-                actual.load()
-            expected_hash = hashlib.sha256(expected.tobytes()).hexdigest()
-            actual_hash = hashlib.sha256(actual.tobytes()).hexdigest()
-            opaque = expected.getchannel("A").getextrema() == (255, 255)
-            decoded_equal = actual.size == expected.size and actual_hash == expected_hash
-            alpha_error = None
-            if not opaque and actual.size == expected.size:
-                expected_pre = Image.frombytes("RGBA", expected.size, _premultiplied(expected))
-                actual_pre = Image.frombytes("RGBA", actual.size, _premultiplied(actual))
-                extrema = ImageChops.difference(expected_pre, actual_pre).getextrema()
-                alpha_error = max(high for _, high in cast(tuple[tuple[int, int], ...], extrema))
-                decoded_equal = (
-                    alpha_error <= 1 and expected.getchannel("A").tobytes() == actual.getchannel("A").tobytes()
-                )
+                if (
+                    actual_image.format != "PNG"
+                    or actual_image.size != expected.size
+                    or getattr(actual_image, "n_frames", 1) != 1
+                ):
+                    findings.append({"code": "html.figure.decode", "source_id": identity})
+                    continue
+                expected_hash, actual_hash, alpha_error, decoded_equal = _decoded_pixels(expected, actual_image)
+            opaque = alpha_error is None
             if not decoded_equal:
                 findings.append({"code": "html.figure.pixels", "source_id": identity})
             box = image.get("box")
@@ -154,7 +178,17 @@ def inspect_browser_figures(
             if min(width, height) <= 0 or x < 0 or y < 0 or x + width > page.width + 2 or y + height > page.height + 2:
                 findings.append({"code": "html.figure.crop", "source_id": identity})
                 continue
-            if abs(width / height - expected.width / expected.height) > 0.02:
+            witness = calibrated.get(image_index)
+            if witness is not None:
+                if (
+                    witness["source"] != {"path": source.relative, "sha256": source.sha256}
+                    or witness["box"] != box
+                    or witness["natural"] != list(expected.size)
+                    or witness["layout"]["contained"] != (image["presentation"]["object_fit"] == "contain")
+                ):
+                    raise ValueError("Responsive paint and decoded Source image differ")
+                x, y, width, height = witness["layout"]["content_box"]
+            if abs(width * expected.height / expected.width - height) > 1 / 64:
                 findings.append({"code": "html.figure.distortion", "source_id": identity})
             roi = page.crop((math.floor(x), math.floor(y), math.ceil(x + width), math.ceil(y + height))).convert("RGB")
             presentation = image.get("presentation", {})
@@ -184,14 +218,7 @@ def inspect_browser_figures(
                 findings.append({"code": "html.figure.visual", "source_id": identity})
             from infrastructure.reporting.native_format_html_local_paint import inspect_unit_image_paint
 
-            witness = calibrated.get(image_index)
-            if witness is not None and (width, height) != expected.size:
-                if (
-                    witness["source"] != {"path": source.relative, "sha256": source.sha256}
-                    or witness["box"] != box
-                    or witness["natural"] != list(expected.size)
-                ):
-                    raise ValueError("Responsive paint and decoded Source image differ")
+            if witness is not None and ((width, height) != expected.size or witness["layout"]["contained"]):
                 local = witness["kernel"]
             else:
                 local = inspect_unit_image_paint(page, expected, box, background, identity)

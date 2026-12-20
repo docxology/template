@@ -12,7 +12,9 @@ from infrastructure.reporting.native_format_content_contracts import SemanticCon
 
 _Sources = tuple[tuple[str, bytes], ...]
 CrossrefContext = tuple[_Sources, bytes]
-_DEFINITION = re.compile(rb"(?m)^\$\$(\n[^\n]+\n)\$\$ \{#(eq:[A-Za-z0-9_-]+)\}$")
+# Each delimiter pair surrounds a single formula. Retain the exact padding
+# Pandoc sees and forbid a second dollar-delimited expression on that line.
+_DEFINITION = re.compile(rb"(?m)^\$\$(\n[^\n$]+\n| [^\n$]+ )\$\$ \{#(eq:[A-Za-z0-9_-]+)\}$")
 _REFERENCE = re.compile(rb"\[@(eq:[A-Za-z0-9_-]+)\]")
 
 
@@ -265,7 +267,7 @@ def _edition(sources: _Sources, complete: list[Any]) -> tuple[dict[str, str], di
             sections[owner].append(block)
 
     spans: dict[str, dict[str, Any]] = {}
-    trim = None
+    trim: dict[str, bool] = {}
     for blocks, group, source in zip(sections, definitions, sources, strict=True):
         if _links(blocks) != _links_for(_references((source,)), numbers):
             return None
@@ -279,11 +281,12 @@ def _edition(sources: _Sources, complete: list[Any]) -> tuple[dict[str, str], di
         if len(actual) != len(group):
             return None
         for (tex, key), node in zip(group, actual, strict=True):
-            # Pandoc versions either retain the delimiting newlines or omit
-            # precisely that pair. Use one convention for the entire parse.
-            if trim is None:
-                trim = node == _span(tex[1:-1], key, numbers[key])
-            body = tex[1:-1] if trim else tex
+            # A writer can trim paired newlines differently from paired
+            # spaces. Require one exact convention per layout throughout.
+            padding = tex[0]
+            if padding not in trim:
+                trim[padding] = node == _span(tex[1:-1], key, numbers[key])
+            body = tex[1:-1] if trim[padding] else tex
             if node != _span(body, key, numbers[key]):
                 return None
             spans[key] = _display(body)

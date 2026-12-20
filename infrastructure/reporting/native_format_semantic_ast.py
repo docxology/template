@@ -7,24 +7,20 @@ import json
 from dataclasses import replace
 from typing import Any
 
+from infrastructure.reporting.native_format_semantic_print import (
+    BIBLIOGRAPHY,
+    SETSPACE,
+    bookend_indices,
+    invisible_nodes,
+    print_heading,
+    raw_block,
+)
+from infrastructure.reporting.native_format_semantic_statements import (
+    parse_statement,
+    source_statements,
+    statement_survives,
+)
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot
-
-
-def _bookend_top_level_indices(blocks: list[Any]) -> set[int]:
-    """Top-level blocks rendered inside the ``\\scriptsize`` transmission bookend."""
-    result: set[int] = set()
-    inside = False
-    for index, node in enumerate(blocks):
-        if isinstance(node, dict) and node.get("t") == "RawBlock":
-            value = node.get("c")
-            if isinstance(value, list) and len(value) == 2 and value[0] == "latex" and isinstance(value[1], str):
-                if r"\scriptsize" in value[1]:
-                    inside = True
-                if r"\end{samepage}" in value[1]:
-                    inside = False
-        if inside:
-            result.add(index)
-    return result
 
 
 def compile_semantic_ast(
@@ -101,6 +97,8 @@ def compile_semantic_ast(
                 census(child, f"{path}/{index}", depth + 1)
 
     census(document["blocks"], "blocks")
+    hidden = invisible_nodes(document["blocks"])
+    statements = source_statements(sources)
     metadata = dict(document.get("meta", {}))
     # Pandoc serializes command-line bibliography filenames into metadata. The
     # producer AST and its exact argv retain those bytes, while portable source
@@ -189,6 +187,8 @@ def compile_semantic_ast(
             elif tag == "Note":
                 flush()
                 note_queue.append((ident(current), content))
+            elif tag == "RawInline" and id(node) in hidden:
+                return
             else:
                 flush()
                 blocker(current, f"unsupported inline {tag}")
@@ -297,6 +297,8 @@ def compile_semantic_ast(
         elif tag == "CodeBlock":
             destination.append(ContentBlock(f"{ident(path)}:code", "code", 0, text_tokens(content[1])))
         elif tag == "Div":
+            if "theorem-box" in content[0][1] and not statement_survives(content, statements):
+                blocker(path, "theorem role, position, text or math differs from original statement")
             descendants(content[1], f"{path}/c/1", destination)
         elif tag == "Table":
             table(content, path, destination)
@@ -314,19 +316,34 @@ def compile_semantic_ast(
                 descendants(content, f"{path}/c", destination)
         elif tag in {"HorizontalRule", "Null"}:
             pass
+        elif tag == "RawBlock" and id(node) in hidden:
+            if raw_block(node, "tex") == BIBLIOGRAPHY and not any(
+                name.split("/")[-1] == "references.bib" and data.strip() for name, data in sources
+            ):
+                blocker(path, "print bibliography requires consumed references.bib")
+        elif tag == "RawBlock" and (heading := print_heading(node)):
+            level, text = heading
+            destination.append(ContentBlock(ident(path) + ":heading", f"heading:{level}", 0, text_tokens(text)))
+        elif tag == "RawBlock" and (statement := parse_statement(raw_block(node, "tex"))):
+            destination.append(ContentBlock(ident(path) + ":kind", "body", 0, (statement.kind.title(),)))
+            for n, interval in enumerate(statement.intervals):
+                if tokens := text_tokens(interval):
+                    destination.append(ContentBlock(f"{ident(path)}:text:{n}", "body", 0, tokens))
+                if n < len(statement.math):
+                    result["maths"].append((f"{ident(path)}/statement/{n}", statement.math[n][1]))
         else:
             blocker(path, f"unsupported block {tag}")
             descendants(content, f"{path}/c", destination)
 
-    bookend_indices = _bookend_top_level_indices(document["blocks"])
+    bookends = bookend_indices(document["blocks"])
     for index, item in enumerate(document["blocks"]):
         block(item, f"blocks/{index}", result["blocks"])
-    if bookend_indices:
+    if bookends:
         result["blocks"] = [
             replace(item, kind="bookend")
             if any(
                 item.id.startswith(f"ast:blocks/{index}/") or item.id.startswith(f"ast:blocks/{index}:")
-                for index in bookend_indices
+                for index in bookends
             )
             else item
             for item in result["blocks"]
@@ -337,6 +354,8 @@ def compile_semantic_ast(
     from infrastructure.core.pipeline.fingerprints import canonical_digest
 
     for key, payload in document.get("meta", {}).items():
+        if key == "header-includes" and payload == SETSPACE:
+            continue
         if key not in {"link-citations", "bibliography", "references", "csl"}:
             result["metadata_placements"].append((len(result["blockers"]), key, canonical_digest(payload)))
             blocker(f"meta/{key}", "independent metadata page placement unsupported")

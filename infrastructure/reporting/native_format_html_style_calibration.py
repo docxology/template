@@ -28,6 +28,7 @@ from infrastructure.reporting.native_format_html_reference_runtime import (
 )
 from infrastructure.reporting.native_format_html_source_metadata import binding, remaining_seconds
 from infrastructure.reporting.native_format_html_source_styles import (
+    INLINE_PRESENTATION,
     SOURCE_PAINT_RUNTIME_BLOCKER,
     SOURCE_UA_CALIBRATION_BLOCKER,
 )
@@ -35,7 +36,9 @@ from infrastructure.reporting.native_format_portable_custody import producer_pat
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 from infrastructure.reporting.native_tool_process import run_native_tool_process
 
-CALIBRATION_SCRIPT = r"""
+CALIBRATION_SCRIPT = (
+    INLINE_PRESENTATION
+    + r"""
 addEventListener('load',async()=>{
  if(window.templateSourceFontsPromise)await window.templateSourceFontsPromise;
  await document.fonts.ready;
@@ -46,7 +49,8 @@ addEventListener('load',async()=>{
   nodes.push(node);rows.push({source_id:element.dataset.sourceStyle,text:node.textContent,
    box:[box.x,box.y,box.width,box.height],font_px:parseFloat(style.fontSize),
    font_weight:style.fontWeight,font_style:style.fontStyle,font_family:style.fontFamily,
-   color:style.color,kerning:style.fontKerning,ligatures:style.fontVariantLigatures});
+   inline_roles:inlinePresentation(element),color:style.color,
+   kerning:style.fontKerning,ligatures:style.fontVariantLigatures});
  }
  globalThis.__native_glyph_text_nodes=nodes;
  const result={ready:document.readyState,width:innerWidth,height:document.documentElement.scrollHeight,
@@ -55,6 +59,7 @@ addEventListener('load',async()=>{
  output.textContent=JSON.stringify(result);document.body.append(output);
 });
 """
+)
 
 
 # The synthetic probe is emitted through the actual Pandoc writer. Its default
@@ -97,6 +102,8 @@ def source_style_markup(source: dict[str, Any], *, deadline: float) -> bytes:
     if not 0 < len(styles) <= 4096:
         raise ValueError("Source UA/style calibration exceeds its finite original role cohort")
     blocks = []
+    contents = []
+    inlines = {"Emph": "em", "Strong": "strong", "Strikeout": "del", "Subscript": "sub", "Superscript": "sup"}
     for key, style in styles.items():
         ancestry = style["original_ancestry"]
         text = f'<span data-source-style="{key}">{PROBE_TEXT}</span>'
@@ -107,12 +114,12 @@ def source_style_markup(source: dict[str, Any], *, deadline: float) -> bytes:
         if "InlineMath" in ancestry or "DisplayMath" in ancestry:
             kind = "inline" if "InlineMath" in ancestry else "display"
             text = f'<span class="math {kind}">{text}</span>'
-        if "Emph" in ancestry:
-            text = "<em>" + text + "</em>"
-        if "Strong" in ancestry:
-            text = "<strong>" + text + "</strong>"
-        if "Link" in ancestry:
-            text = '<a href="#source-calibration">' + text + "</a>"
+        for role in reversed(ancestry):
+            if role in inlines:
+                tag = inlines[role]
+                text = f"<{tag}>{text}</{tag}>"
+            elif role == "Link":
+                text = '<a href="#source-calibration">' + text + "</a>"
         if "CodeBlock" in ancestry:
             text = '<pre class="sourceCode"><code class="sourceCode">' + text + "</code></pre>"
         elif "Code" in ancestry:
@@ -129,9 +136,18 @@ def source_style_markup(source: dict[str, Any], *, deadline: float) -> bytes:
             text = "<table><tbody><tr><th>" + text + "</th></tr></tbody></table>"
         elif "TableCell" in ancestry:
             text = "<table><tbody><tr><td>" + text + "</td></tr></tbody></table>"
+        elif "Term" in ancestry:
+            text = "<dl><dt>" + text + "</dt></dl>"
+        elif "Definition" in ancestry:
+            text = "<dl><dd>" + text + "</dd></dl>"
         elif "CodeBlock" not in ancestry:
             text = "<p>" + text + "</p>"
-        blocks.append(text)
+        if "Contents" in ancestry:
+            contents.append(text)
+        else:
+            blocks.append(text)
+    if contents:
+        blocks.append('<nav id="TOC">' + "".join(contents) + "</nav>")
     result = ("\n\n".join(blocks) + "\n").encode()
     if len(result) > 1024 * 1024:
         raise ValueError("Source writer/style markup exceeds its finite input bound")
@@ -194,6 +210,8 @@ def apply_source_style_calibration(
         if any(row[key] != expected[key] for key in ("font_weight", "font_style")):
             raise ValueError("independent Source tag/writer UA disagrees with authored style ancestry")
         text = row.get("text")
+        if row.get("inline_roles", {}) != expected.get("inline_roles", {}):
+            raise ValueError("Independent Source markup disagrees with the original inline roles")
         if (
             not isinstance(text, str)
             or _html_text(text) != PROBE_TEXT

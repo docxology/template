@@ -18,6 +18,7 @@ from typing import Any
 from urllib.parse import unquote, urlsplit
 
 from infrastructure.reporting.native_format_html_admitted_source import AdmittedHTMLSource
+from infrastructure.reporting.native_format_html_image_layout import MAX_RASTER_PIXELS, responsive_layout
 from infrastructure.reporting.native_format_html_source_metadata import remaining_seconds
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
@@ -32,19 +33,19 @@ def reference_page(
     deadline: float,
 ) -> tuple[bytes, dict[int, dict[str, Any]]]:
     """Use the same native renderer as the other Source-only reference objects."""
-    from PIL import Image
-
     profile = admitted.fidelity["characters"].get("source_style_profile")
     if not profile or not dom["images"]:
         return page, {}
     color = profile["authored_rules"]["body"].get("background-color", "")
     if not re.fullmatch("#[0-9a-fA-F]{6}", color):
         return page, {}
+    alternatives = admitted.fidelity["image_alt"]
+    web_comparison = admitted.fidelity.get("alt_comparison_ast_sha256") == alternatives["original_ast_sha256"]
     placements: dict[int, dict[str, Any]] = {}
     tags = []
     used: set[int] = set()
     size = len(page)
-    for source in admitted.fidelity["image_alt"]["images"]:
+    for source in alternatives["images"]:
         remaining_seconds(deadline)
         target = source["native_target"]
         index = next((i for i, row in enumerate(dom["images"]) if i not in used and row["src"] == target), None)
@@ -60,8 +61,6 @@ def reference_page(
             or parsed.query
             or parsed.fragment
         ):
-            continue
-        if any(k in {"style", "height", "width"} for k, _ in source["attributes"][2]):
             continue
         native = dom["images"][index]
         x, y, width, height = native["box"]
@@ -79,41 +78,75 @@ def reference_page(
         actual = reader.read(relative)
         if actual.content != admitted.reference.read(relative):
             raise ValueError("Responsive figure differs from the admitted source bytes")
-        with Image.open(BytesIO(actual.content)) as original:
-            if original.format not in ("PNG", "JPEG", "WEBP") or getattr(original, "n_frames", 1) != 1:
-                continue
-            if original.width * original.height > 4_000_000 or original.size != (native["width"], native["height"]):
-                continue
-            if abs(width * original.height / original.width - height) > 1 / 64:
-                continue
-            mime = Image.MIME[original.format]
-        # The independently rendered element derives its height from the file.
-        # The normal page's aspect ratio, clipping, visible pixels, decoded
-        # source pixels and alternative text are checked separately.
-        data = base64.b64encode(actual.content).decode("ascii")
-        tag = (
-            f'<img data-native-figure="{index}" alt="" src="data:{mime};base64,{data}" '
-            f'style="position:absolute;left:{x}px;top:{y}px;width:{width}px;height:auto;'
-            f'background:{color};border:none;padding:0;margin:0"/>'
-        ).encode("ascii")
+        figure = reference_image(source, native, index, actual, color, dom["width"], web_comparison=web_comparison)
+        if figure is None:
+            continue
+        tag, placements[index] = figure
         size += len(tag)
         if size > 64 * 1024 * 1024:
             raise ValueError("Independent HTML reference exceeds the finite page budget")
         tags.append(tag)
-        placements[index] = {
-            "source_id": source["source_id"],
-            "image_index": index,
-            "source": {"path": relative, "sha256": actual.sha256},
-            "box": native["box"],
-            "natural": [native["width"], native["height"]],
-            "background": color,
-        }
     if not tags:
         return page, {}
     end = b"</body></html>"
     if not page.endswith(end):
         raise ValueError("Responsive reference requires the complete Source scene")
     return page[: -len(end)] + b"".join(tags) + end, placements
+
+
+def reference_image(
+    source: dict[str, Any],
+    native: dict[str, Any],
+    index: int,
+    actual: ArtifactSnapshot,
+    color: str,
+    viewport: int,
+    *,
+    web_comparison: bool,
+) -> tuple[bytes, dict[str, Any]] | None:
+    """Build a single source-only repaint after checking natural and declared bounds."""
+    from PIL import Image
+
+    with Image.open(BytesIO(actual.content)) as original:
+        if (
+            original.format not in ("PNG", "JPEG", "WEBP")
+            or getattr(original, "n_frames", 1) != 1
+            or original.width * original.height > MAX_RASTER_PIXELS
+            or original.size != (native["width"], native["height"])
+        ):
+            return None
+        mime = Image.MIME[original.format]
+    layout = responsive_layout(source, native, viewport, web_comparison=web_comparison)
+    if layout is None:
+        return None
+    x, y, width, _ = native["box"]
+    # Derive height from the original bytes. Repaint the complete element,
+    # including both letterbox margins for a tall contained diagram.
+    containment = "max-height:4.2in;object-fit:contain;object-position:50% 50%;" if layout["contained"] else ""
+    background = color
+    if width > 800:
+        # Pandoc colors the root canvas independently of the 800px body.
+        # Wide links can cross its boundaries. Snap to the same device pixels
+        # as the image crop so even transparent letterboxes are checked.
+        left = (viewport - 800) // 2 - math.floor(x + 0.5)
+        background = (
+            f"linear-gradient(to right,#fdfdfd {left}px,{color} {left}px,{color} {left + 800}px,#fdfdfd {left + 800}px)"
+        )
+    data = base64.b64encode(actual.content).decode("ascii")
+    tag = (
+        f'<img data-native-figure="{index}" alt="" src="data:{mime};base64,{data}" '
+        f'style="position:absolute;left:{x}px;top:{y}px;width:{width}px;height:auto;{containment}'
+        f'background:{background};border:none;padding:0;margin:0"/>'
+    ).encode("ascii")
+    return tag, {
+        "source_id": source["source_id"],
+        "image_index": index,
+        "source": {"path": actual.relative, "sha256": actual.sha256},
+        "box": native["box"],
+        "natural": [native["width"], native["height"]],
+        "background": background,
+        "layout": layout,
+    }
 
 
 def compare_paint(

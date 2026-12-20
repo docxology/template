@@ -53,9 +53,12 @@ addEventListener('load',async()=>{
    if(!n.data.endsWith(' '))throw Error('Missing Source kerning context');
    r.setEnd(n,n.length-1);
   }
-  const target=JSON.parse(e.getAttribute('data-target')),b=r.getBoundingClientRect();
-  e.style.left=(target[0]-b.x)+'px';e.style.top=(target[1]-b.y)+'px';
-  const q=r.getBoundingClientRect(),baseline=e.querySelector('i').getBoundingClientRect();
+  const line=e.closest('[data-source-line]')||e;
+  if(line===e||line.firstElementChild===e){
+   const target=JSON.parse(e.getAttribute('data-target')),b=r.getBoundingClientRect();
+   line.style.left=(target[0]-b.x)+'px';line.style.top=(target[1]-b.y)+'px';
+  }
+  const q=r.getBoundingClientRect(),baseline=line.querySelector('i').getBoundingClientRect();
   rows.push({source_id:e.getAttribute('data-source-glyph'),text:n.textContent,
     box:[q.x,q.y,q.width,q.height],baseline:[q.x,baseline.y]});nodes.push(n);
  }

@@ -27,6 +27,24 @@ own Linux check: it runs inside a branch that also prepares TeX, must fail with 
 preparation-specific message, and selects the browser only for `native` mode. That
 block is not identical, so it was deliberately not folded into this action.
 
+## Reproducing a rendering failure
+
+Select `full` and the `browser` diagnostic in
+[Platform required acceptance](../../workflows/platform-required-acceptance.yml).
+The action selects the installed Chrome executable. The diagnostic runs
+[paint.py](paint.py) for signed text, highlighted code, equations and figure
+links, [responsive.py](responsive.py) for declared image sizes and real raster
+pixels, and [mermaid.py](mermaid.py) for the diagram writers. Each retains
+its own positive checks and deliberately altered examples.
+
+[numbered.py](numbered.py) and [print.py](print.py) require the pinned
+Pandoc and pandoc-crossref pair. The changed browser structure contract in
+[CI](../../workflows/ci.yml) already installs both. For a local rerun with
+those tools on the path, use
+`python -B -m pytest --no-cov -q .github/actions/check-browser/{numbered,print}.py`.
+These focused tests support debugging. The full acceptance reader separately
+verifies the archived render and original process evidence.
+
 ## Editing
 
 - Never weaken a `test` to a warning: a missing or aliased browser must fail the

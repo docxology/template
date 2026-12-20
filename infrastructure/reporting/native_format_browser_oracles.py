@@ -43,6 +43,7 @@ from infrastructure.reporting.release_readiness_snapshot import (
     ArtifactSnapshot,
 )
 from infrastructure.reporting.native_format_browser_structure import STRUCTURE_SCRIPT
+from infrastructure.reporting.native_format_html_image_layout import MAX_RASTER_PIXELS
 from infrastructure.reporting.native_format_html_metadata import (
     METADATA_SCRIPT,
     inspect_html_metadata,
@@ -101,17 +102,22 @@ addEventListener('load', async () => {
  }
  /*STRUCTURE*/
  const data={tables,footnotes,footnote_refs,config_metadata,math_leaf_census,
+  task_controls:taskControls,
   width:innerWidth,height:document.documentElement.scrollHeight,
   scroll_width:document.documentElement.scrollWidth,ready:document.readyState,
   source_font_buffers:window.templateSourceFontBuffers||null,
   text:rows,images:[...document.images].map(i=>{
    const b=i.getBoundingClientRect(),s=getComputedStyle(i);
    let decoded=null;
-   if(i.complete&&i.naturalWidth>0&&i.naturalWidth*i.naturalHeight<=4000000)try{
-    const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;
-    c.getContext('2d').drawImage(i,0,0);decoded=c.toDataURL('image/png');}catch(e){}
+   if(i.complete&&i.naturalWidth>0&&i.naturalWidth*i.naturalHeight<=MAX_RASTER_PIXELS){
+    const c=document.createElement('canvas');
+    try{c.width=i.naturalWidth;c.height=i.naturalHeight;
+     c.getContext('2d').drawImage(i,0,0);decoded=c.toDataURL('image/png');}
+    catch(e){}finally{c.width=c.height=0;}
+   }
    const ancestors=[];for(let a=i;a;a=a.parentElement)ancestors.push(a);
    const f=i.closest('figure'),details=i.getAttribute('aria-details');
+   const p=i.parentElement,pr=p.getBoundingClientRect();
    const matches=details?document.querySelectorAll('#'+CSS.escape(details)):[];
    const detail=matches.length===1&&matches[0].matches('details.figure-long-description')?matches[0]:null;
    return {src:i.getAttribute('src'),alt:i.getAttribute('alt'),alt_present:i.hasAttribute('alt'),
@@ -124,6 +130,10 @@ addEventListener('load', async () => {
       ['role','tabindex','usemap','contenteditable','longdesc','title'].includes(a))),
     complete:i.complete,width:i.naturalWidth,height:i.naturalHeight,
     decoded_png:decoded,box:[b.x,b.y,b.width,b.height],
+    layout:{style:i.getAttribute('style'),dimension_attributes:i.hasAttribute('width')||i.hasAttribute('height'),
+     max_height_attribute:i.getAttribute('data-template-max-height'),max_height:s.maxHeight,
+     object_position:s.objectPosition,parent_box:[pr.x,pr.y,pr.width,pr.height],
+     figure:!!f,parent_link:p.matches('a.figure-full-size-link')},
     background_layers:ancestors.map(a=>{const z=getComputedStyle(a);return {
      color:z.backgroundColor,image:z.backgroundImage,opacity:z.opacity}}),
     presentation:{filter:s.filter,transform:s.transform,mix_blend_mode:s.mixBlendMode,object_fit:s.objectFit,opacity:s.opacity},
@@ -165,7 +175,9 @@ addEventListener('load', async () => {
  out.hidden=true;out.textContent=JSON.stringify(data);document.body.append(out);
 });
 </script>
-""".replace("/*STRUCTURE*/", STRUCTURE_SCRIPT + METADATA_SCRIPT + LOCAL_PAINT_SCRIPT)
+""".replace("MAX_RASTER_PIXELS", str(MAX_RASTER_PIXELS)).replace(
+    "/*STRUCTURE*/", STRUCTURE_SCRIPT + METADATA_SCRIPT + LOCAL_PAINT_SCRIPT
+)
 
 
 def _browser_tokens(rows: list[dict[str, Any]]) -> tuple[list[str], list[list[int]]]:
@@ -182,6 +194,12 @@ def _browser_tokens(rows: list[dict[str, Any]]) -> tuple[list[str], list[list[in
         current = text_tokens(row["text"])
         if not current:
             continue
+        if "task_marker" in row:
+            marker = row["task_marker"]
+            if marker not in {"☐", "☒"}:
+                raise ValueError("Unknown Pandoc task-marker state")
+            tokens.append(marker)
+            owners.append([index])
         if (
             row.get("joined") is True
             and previous == index - 1
