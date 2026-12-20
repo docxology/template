@@ -377,15 +377,6 @@ def replay_native_loader_original(
 
     operation = require_native_operation(reader)
     authority = authenticate_original_native_artifact(tool_binding, reader, run_id=run_id, required_sdk_modules=MODULES)
-    raw = _original_loader_data(authority, reader, operation, run_id=run_id)
-    operation.verify(reader)
-    return raw
-
-
-def _original_loader_data(
-    authority: dict[str, Any], reader: SnapshotReader, operation: NativeReaderOperation, *, run_id: str
-) -> dict[str, Any]:
-    """Reconstruct one authenticated observed leg under the caller's closing Source check."""
     tool = authority["event"].json_object()
     native = _bound(tool["native_process_artifact"], reader).json_object()
     raw = validate_native_loader_data(
@@ -394,6 +385,20 @@ def _original_loader_data(
         original_deadline=authority["original"].original_deadline,
         original_completion=authority["original"].observed_completion,
     )
+    _verify_original_loader_source(authority, raw, reader, operation, run_id=run_id)
+    operation.verify(reader)
+    return raw
+
+
+def _verify_original_loader_source(
+    authority: dict[str, Any],
+    raw: dict[str, Any],
+    reader: SnapshotReader,
+    operation: NativeReaderOperation,
+    *,
+    run_id: str,
+) -> None:
+    """Compare the reconstructed lifecycle to the held Original host and current Source."""
     compiler = _bound(raw["compiler"], reader).json_object()
     source = operation.source.current_source_reader.read(SOURCE)
     scope = authority["source"]["scope"]
@@ -409,4 +414,3 @@ def _original_loader_data(
         or raw["source_binding"] != [operation.source.reference.commit, operation.source.reference.source_identity]
     ):
         raise ValueError("loader original native helper was not compiled from independently held exact current Source")
-    return raw

@@ -396,19 +396,22 @@ def validate_original_native_tools(
             raise ValueError("native tool control owner changed between original records")
 
 
-def _validate_original_event(authority: dict[str, Any], raw: dict[str, Any], reader: SnapshotReader) -> None:
+def _validate_original_event(
+    authority: dict[str, Any], raw: dict[str, Any], reader: SnapshotReader
+) -> dict[str, Any] | None:
     original = authority["original"]
     if authority["event"].json_object() != raw:
         raise ValueError("native tool bytes differ from the admitted original DATA observation")
     if raw.get("owner_pid") != authority["process"].get("pid"):
         raise ValueError("native tool owner differs from its actual enclosing original child PID")
-    validate_native_tool_data(
+    lifecycle = _validate_tool_data(
         raw,
         reader,
         original_deadline=original.original_deadline,
         original_completion=original.observed_completion,
     )
     remaining(authority["operation"].deadline)
+    return lifecycle
 
 
 def validate_native_tool_data(
@@ -424,6 +427,22 @@ def validate_native_tool_data(
     external custodian, never the DATA being checked. This leaf cannot approve
     a native/source/portable gate.
     """
+    _validate_tool_data(
+        raw,
+        reader,
+        original_deadline=original_deadline,
+        original_completion=original_completion,
+    )
+
+
+def _validate_tool_data(
+    raw: dict[str, Any],
+    reader: SnapshotReader,
+    *,
+    original_deadline: float,
+    original_completion: float,
+) -> dict[str, Any] | None:
+    """Return the reconstructed loader record only for an instrumented tool."""
     native_file = _binding(raw.get("native_process_artifact"), reader)
     native = native_file.json_object()
     # The tool wrapper binds its exact original process and raw binary streams.
@@ -612,11 +631,12 @@ def validate_native_tool_data(
     if native["schema_version"] == LOADER_SCHEMA:
         from infrastructure.reporting.native_loader_replay import validate_native_loader_data
 
-        validate_native_loader_data(
+        return validate_native_loader_data(
             native,
             reader,
             original_deadline=original_deadline,
             original_completion=original_completion,
         )
-    elif {"loader_lifecycle", "loader_stdin", "library_descriptor"} & set(native):
+    if {"loader_lifecycle", "loader_stdin", "library_descriptor"} & set(native):
         raise ValueError("ordinary native tool cannot claim loader callback custody")
+    return None
