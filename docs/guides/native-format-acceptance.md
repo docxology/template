@@ -193,6 +193,13 @@ archive member if the two disagree. A tracked report can be replaced only
 when the mirror still holds the original publication bytes. Authored changes,
 staged edits and files outside the authenticated output set fail the check.
 
+Each worker records the ordered manuscript inputs for its own example, even
+when none contains a Mermaid diagram. The independent reader reopens the
+original inputs and scans the regenerated inputs separately. It checks each
+diagram's position, order and source bytes against the matching run. The 25
+workers together cover the public roster. The standalone census still scans
+all 25 examples in one invocation.
+
 Code and Textbook each run both Office capability checks on their own DOCX
 and EPUB packages. Each original worker and each independent reader uses
 its own Java and EPUBCheck selection. A frozen EPUBCheck bundle belongs to

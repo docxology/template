@@ -13,7 +13,10 @@ from infrastructure.reporting.native_format_acceptance_contracts import (
     original_observer_paths,
 )
 from infrastructure.reporting.native_format_joint_source import require_native_operation
-from infrastructure.reporting.native_mermaid_source_census import collect_current_source_mermaid_fences
+from infrastructure.reporting.native_mermaid_source_census import (
+    collect_scope_source_mermaid_fences,
+    require_exact_mermaid_census,
+)
 from infrastructure.reporting.native_office_control_custody import (
     NativeOfficeControlOriginal,
     OfficeControlReaderOperation,
@@ -49,6 +52,7 @@ from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 @dataclass(frozen=True)
 class CurrentOfficeCohorts:
     source: NativeSourceContext
+    mermaid_census: dict[str, Any]
     children: dict[str, tuple[NativeOfficeControlOriginal, ...]]
     capabilities: tuple[NativeOfficeControlOriginal, ...]
     custody: dict[str, str]
@@ -100,7 +104,7 @@ def observe_office_scope_cohorts(
     dependencies = _dependencies(
         runtime.selection, fonts, pdfium.site, pdfium.wheel, original_observer_paths(reader.root, specification)
     )
-    raw["office_mermaid_census"] = collect_current_source_mermaid_fences(source, deadline=deadline).data()
+    raw["office_mermaid_census"] = collect_scope_source_mermaid_fences(source, scope, deadline=deadline).data()
     formats = tuple(specification["formats"])
     kinds = tuple(kind for kind in ("docx", "epub") if kind in formats)
     held_children: dict[str, tuple[NativeOfficeControlOriginal, ...]] = {}
@@ -164,11 +168,8 @@ def execute_current_office_scope(
     dependencies = _dependencies(
         selection.mermaid, office_font_files, provider.selection.site, provider.selection.wheel, observer_tools
     )
-    census = collect_current_source_mermaid_fences(source, deadline=operation.deadline).data()
-    original = operation.originals[scope]
-    held = original_reader.read(original.native_execution_relative).json_object()
-    if census != held["office_mermaid_census"]:
-        raise ValueError("Current complete all25 source Mermaid fence census differs from held Original")
+    census = collect_scope_source_mermaid_fences(source, scope, deadline=operation.deadline).data()
+    # Compare after both roles have authenticated their own consumed files and metadata.
     children: dict[str, tuple[NativeOfficeControlOriginal, ...]] = {
         kind: execute_current_office_diagram_cohort(
             source.bindings.current_root,
@@ -225,6 +226,7 @@ def execute_current_office_scope(
         versions[name] = record
     return CurrentOfficeCohorts(
         source,
+        census,
         children,
         capabilities,
         {
@@ -265,11 +267,10 @@ def replay_office_scope_cohorts(
         or set(current_children) != set(kinds)
     ):
         raise ValueError("Office Source-declared artifact roster differs between actual Original and Current")
-    if (
-        collect_current_source_mermaid_fences(operation.source, deadline=operation.deadline).data()
-        != raw["office_mermaid_census"]
-    ):
-        raise ValueError("Office reader complete all25 source fence census differs")
+    require_exact_mermaid_census(
+        raw["office_mermaid_census"],
+        collect_scope_source_mermaid_fences(operation.source, scope, deadline=operation.deadline).data(),
+    )
     checked = {}
     for kind in kinds:
         original_role = OfficeNestedReaderOperation(
