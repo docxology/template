@@ -119,11 +119,14 @@ def replay_native_scope_evidence(
     from infrastructure.reporting.native_format_acceptance_validation import native_environment_for_replay
     from infrastructure.reporting.native_format_acceptance_evidence import _file
     from infrastructure.reporting.native_format_acceptance_contracts import validate_native_specification
-    from infrastructure.reporting.native_office_full_worker_context import NativeOfficeReaderSelection
+    from infrastructure.reporting.native_office_full_worker_context import (
+        NativeOfficeReaderSelection,
+        observe_office_replay_fonts,
+        verify_office_font_nominations,
+    )
     from infrastructure.reporting.native_mermaid_runtime_selection import NativeMermaidSelection
     from infrastructure.reporting.native_full_worker_pdfium import NativePDFiumProvider
     from infrastructure.reporting.native_office_diagram_runtime import PDFiumRuntimeAdmission
-    from infrastructure.reporting.native_office_full_worker_context import verify_office_font_nominations
     from infrastructure.reporting.native_tool_producer import current_native_producer_operation
 
     if renderer_current:
@@ -195,9 +198,7 @@ def replay_native_scope_evidence(
         raise ValueError("Current native artifacts require fresh same-selection per-scope Source/PDFium nominations")
     pdfium_provider.verify_current(deadline=operation.deadline)
     pdfium_runtime.verify()
-    verify_office_font_nominations(
-        specification["source_inputs"]["office_fonts"], office_font_files, deadline=operation.deadline
-    )
+    font_pins = observe_office_replay_fonts(operation, requirement.scope, specification_file, office_font_files)
     remaining(operation.deadline)
     attempt: dict[str, Any] | None = None
     try:
@@ -493,6 +494,7 @@ def replay_native_scope_evidence(
                 "stage_children": list(owner.stage_children),
                 "tool_artifacts": list(owner.retained_tool_bindings),
             }
+        verify_office_font_nominations(font_pins, office_font_files, deadline=operation.deadline)
         operation.verify(reader)
         return {
             "current_analysis": analysis,
