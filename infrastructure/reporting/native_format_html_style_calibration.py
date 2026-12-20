@@ -100,6 +100,11 @@ def source_style_markup(source: dict[str, Any], *, deadline: float) -> bytes:
     for key, style in styles.items():
         ancestry = style["original_ancestry"]
         text = f'<span data-source-style="{key}">{PROBE_TEXT}</span>'
+        # Pandoc's math span has its own authored font size. Calibrate it in
+        # the same parent context as the equation, before any MathJax layout.
+        if "InlineMath" in ancestry or "DisplayMath" in ancestry:
+            kind = "inline" if "InlineMath" in ancestry else "display"
+            text = f'<span class="math {kind}">{text}</span>'
         if "Emph" in ancestry:
             text = "<em>" + text + "</em>"
         if "Strong" in ancestry:

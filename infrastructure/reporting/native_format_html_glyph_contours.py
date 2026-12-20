@@ -141,7 +141,7 @@ def compile_source_character_runs(
                 ):
                     if len(equations) >= 10000:
                         raise ValueError("Source math exceeds the finite equation roster")
-                    style = expected_source_text_style(source_styles, list(inherited))
+                    style = expected_source_text_style(source_styles, [*inherited, content[0]["t"]])
                     blockers.extend(style["blockers"])
                     equations.append(
                         {

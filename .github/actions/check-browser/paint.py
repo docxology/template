@@ -126,7 +126,13 @@ def test_signed_native_paint(tmp_path: Path, equation: bool) -> None:
     contours = witness["contours"]
     scene, page = build_source_glyph_scene(characters, dom, contours, deadline=deadline)
     assert any(row["shaped_run"]["text"] == "AV " for row in scene["glyphs"])
+    if equation:
+        print("math inputs", dom.get("source_math"), "boxes", dom.get("equation_boxes"))
+        print("math styles", [row["source_style"]["independent_font_px"] for row in characters["equations"]])
+        assert len(scene["equations"]) == 2, scene["blockers"]
     reference, expected = capture("reference", page, GLYPH_REFERENCE_SCRIPT)
+    if equation:
+        print("math reference", reference["equationPaint"])
     for glyph, row in zip(scene["glyphs"], reference["text"], strict=True):
         shape = glyph["shaped_run"]
         advance = sum(g["x_advance_units"] for g in shape["glyphs"]) * glyph["font_px"] / shape["units_per_em"]
