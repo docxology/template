@@ -39,6 +39,7 @@ from infrastructure.reporting.native_hydration_reconstruction import (
     observe_native_pdf_recomposition,
     replay_native_pdf_recomposition,
 )
+from infrastructure.reporting.native_stage_child_contracts import validate_artifact_bindings
 from infrastructure.reporting.native_stage_child_custody import (
     NativeStageChildReaderOperation,
 )
@@ -51,7 +52,7 @@ from infrastructure.reporting.native_stage_loader_replay import (
 from infrastructure.reporting.native_tool_producer import (
     current_native_producer_operation,
 )
-from infrastructure.reporting.native_tool_replay import validate_original_native_tool
+from infrastructure.reporting.native_tool_replay import _validate_original_event
 from infrastructure.reporting.native_web_mermaid_projection import reconstruct_web_mermaid_writer
 from infrastructure.reporting.native_web_mermaid_source_call import (
     FROZEN_SOURCE_NAME,
@@ -155,10 +156,19 @@ def _one_renderer(
         render_config_manuscript_dir,
     )
 
-    authority = stage.authenticate_artifact(binding, reader, run_id=stage.run_id, required_sdk_modules=_MODULES)
-    raw = authority["event"].json_object()
-    spec, source = authority["specification"], stage.source
+    # Read only nominations before the fresh complete Stage traversal. Every
+    # tool still needs its own ToolAPI record, owner, process and signed exit.
+    selected = _file(binding, reader)
+    raw = selected.json_object()
+    validate_artifact_bindings(raw.get("tool_artifacts"))
     web = raw.get("schema_version") == WEB_RENDERER_SCHEMA
+    modules = (*_MODULES, "rendering/web_renderer.py", "rendering/_web_mermaid_writer.py") if web else _MODULES
+    authority, *tool_records = stage.authenticate_artifacts(
+        (binding, *raw["tool_artifacts"]), reader, run_id=stage.run_id, required_sdk_modules=modules
+    )
+    if authority["event"] is not selected:
+        raise ValueError("renderer packet differs from its actual Stage reader nomination")
+    spec, source = authority["specification"], stage.source
     if (
         set(raw) != (_FIELDS | {"web_source"} if web else _FIELDS)
         or raw["schema_version"] not in {_SCHEMA, WEB_RENDERER_SCHEMA}
@@ -172,6 +182,12 @@ def _one_renderer(
         or not raw["tool_artifacts"]
     ):
         raise ValueError("renderer differs from its genuine Stage/Source/Core/writer role")
+    tools = []
+    for tool_binding, record in zip(raw["tool_artifacts"], tool_records, strict=True):
+        tool = _file(tool_binding, reader).json_object()
+        _validate_original_event(record, tool, reader)
+        tools.append(tool)
+    final_tool = tools[-1]
     project = reader.root / "projects" / stage.scope
     consumed = render_config_manuscript_dir(project)
     authored = resolve_source_manuscript_dir(project)
@@ -182,12 +198,6 @@ def _one_renderer(
     sdk = Path(authority["source"]["selected_sdk"]["package_root"])
     writer = raw["writer"]
     if web:
-        stage.authenticate_artifact(
-            binding,
-            reader,
-            run_id=stage.run_id,
-            required_sdk_modules=("rendering/web_renderer.py", "rendering/_web_mermaid_writer.py"),
-        )
         combined_relative = f"projects/{stage.scope}/output/{WEB_MERMAID_WRITER_RELATIVE}"
     else:
         combined_relative = (
@@ -227,18 +237,6 @@ def _one_renderer(
         or re.fullmatch(r"\.index\.[0-9a-f]{24}\.html\.tmp", output_label.name) is None
     ):
         raise ValueError("HTML renderer output is not its genuine Source-exclusive temporary role")
-    tools = []
-    for tool_binding in raw["tool_artifacts"]:
-        tool = _file(tool_binding, reader).json_object()
-        validate_original_native_tool(
-            tool_binding,
-            tool,
-            reader,
-            run_id=stage.run_id,
-            required_sdk_modules=_MODULES,
-        )
-        tools.append(tool)
-    final_tool = tools[-1]
     if (
         final_tool["tool"] != "pandoc"
         or final_tool["purpose"] != "source-renderer"
@@ -496,16 +494,6 @@ def _scope_renderers(
                 # This is the exact Source collector's distinct section role.
                 # Its complete TeX semantics remain the Root section reader's
                 # obligation; combined-Pandoc replay cannot approve that role.
-                stage.authenticate_artifact(
-                    binding,
-                    reader,
-                    run_id=stage.run_id,
-                    required_sdk_modules=(
-                        "reporting/native_tex_section_render.py",
-                        "reporting/native_pdf_citation_runtime.py",
-                        "rendering/latex_utils.py",
-                    ),
-                )
                 sections.append(binding)
                 continue
             result = _one_renderer(
@@ -543,6 +531,17 @@ def _scope_renderers(
                 web_projection=web_projection,
                 deadline=stage.deadline,
             )
+        )
+    if sections:
+        stage.authenticate_artifacts(
+            tuple(sections),
+            reader,
+            run_id=stage.run_id,
+            required_sdk_modules=(
+                "reporting/native_tex_section_render.py",
+                "reporting/native_pdf_citation_runtime.py",
+                "rendering/latex_utils.py",
+            ),
         )
     if {item["writer"] for item in results} != {"latex", "html"}:
         raise ValueError("complete Core lacks its actual Source combined PDF/HTML renderer stages")
