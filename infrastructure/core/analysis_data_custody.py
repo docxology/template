@@ -53,13 +53,23 @@ _LITERATURE_FILES = (
     "output/data/descriptive_stats.json",
     "output/data/embedding_analysis.json",
     "output/data/entities.json",
+    "output/data/fulltext_assessment.json",
     "output/data/hypothesis_scores.json",
     "output/data/hypothesis_trends.json",
+    "output/data/keyphrases.json",
+    "output/data/reproducibility_scores.json",
+    "output/data/reproducibility_summary.json",
     "output/data/subfield_classification.json",
     "output/data/subfield_timeline.json",
     "output/data/temporal_analysis.json",
     "output/data/tfidf_data.json",
     "output/data/topics.json",
+    # ExtractContext.load_json checks the output root before reporting
+    # a missing optional knowledge graph or reproducibility assessment.
+    "output/assertion_summary.json",
+    "output/hypothesis_scores.json",
+    "output/reproducibility_scores.json",
+    "output/reproducibility_summary.json",
 )
 _PROJECT_OUTPUTS = {
     "template_active_inference": (
@@ -114,6 +124,11 @@ class AnalysisDataFile:
     bytes: int
     retained_path: str
     native_identity: tuple[int, int, int, int, int]
+
+
+def same_analysis_body(left: dict[str, Any], right: dict[str, Any]) -> bool:
+    """Compare a returned read, completed write or boundary record including file identity."""
+    return all(left[key] == right[key] for key in ("path", "sha256", "bytes", "native_identity", "retained_path"))
 
 
 def data_files(project: Path) -> tuple[str, ...]:
