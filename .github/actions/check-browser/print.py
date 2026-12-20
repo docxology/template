@@ -267,6 +267,72 @@ def test_exact_layout_commands_and_unsupported_payloads(tmp_path: Path) -> None:
         assert bad.blockers
 
 
+def test_compact_bookend_requires_one_table_inside_exact_paired_latex(tmp_path: Path) -> None:
+    from infrastructure.reporting.native_format_pdf_semantic_plan import compile_pdf_semantic_plan
+
+    source = (
+        "~~~{=latex}\n\\begin{samepage}\n\\scriptsize\n~~~\n\n"
+        "| Header |\n|--------|\n| Value  |\n\n: Caption\n\n"
+        "~~~{=latex}\n\\end{samepage}\n~~~\n\nBody\n"
+    )
+    sources = (("compact.md", source.encode()),)
+    original = _parse(tmp_path, source)
+    contract = semantic_content_contract_from_ast(PAGE, sources, original)
+    plan = compile_pdf_semantic_plan("manuscript:pdf", sources, original)
+    assert not contract.blockers
+    assert [b.kind for b in contract.blocks] == ["bookend", "bookend", "bookend", "body"]
+    assert [b.kind for b in plan.text] == ["caption", "bookend", "bookend", "body"]
+    assert plan.tables[0]["context"] == "bookend"
+    assert plan.text[-1].tokens == ("Body",)
+
+    for mutation in ("stray", "payload", "unclosed", "mismatch", "format", "nested", "prose", "ordinary"):
+        document = json.loads(original)
+        blocks = document["blocks"]
+        start, _, end, body = blocks
+        if mutation == "stray":
+            start["c"][1] = r"\scriptsize"
+        elif mutation == "payload":
+            start["c"][1] += r"\caption{unseen}"
+        elif mutation == "unclosed":
+            blocks.remove(end)
+        elif mutation == "mismatch":
+            end["c"][1] += "\n\\newpage"
+        elif mutation == "format":
+            end["c"][0] = "tex"
+        elif mutation == "nested":
+            blocks.insert(0, start)
+            blocks.insert(-1, end)
+        elif mutation == "prose":
+            blocks.insert(1, body)
+        else:
+            start["c"][1] = r"\begin{samepage}"
+        altered = json.dumps(document).encode()
+        rejected = semantic_content_contract_from_ast(PAGE, sources, altered)
+        changed = compile_pdf_semantic_plan("manuscript:pdf", sources, altered)
+        assert bool(rejected.blockers) == (mutation != "ordinary"), mutation
+        assert all(b.kind != "bookend" for b in (*rejected.blocks, *changed.text)), mutation
+        assert changed.tables[0]["context"] == "body", mutation
+
+
+def test_full_transmission_pages_leave_the_manuscript_body_ordered(tmp_path: Path) -> None:
+    from infrastructure.reporting.native_format_pdf_semantic_plan import compile_pdf_semantic_plan
+
+    directory = PROJECTS / "template_template/output/manuscript"
+    opening = (directory / "00_00_transmission_begin.md").read_text(encoding="utf-8")
+    ending = (directory / "99_zz_transmission_end.md").read_text(encoding="utf-8")
+    text = "\n\n".join([opening, "Ordered body.", ending])
+    sources = (("transmission.md", text.encode()),)
+    original = _parse(tmp_path, text)
+    contract = semantic_content_contract_from_ast(PAGE, sources, original)
+    plan = compile_pdf_semantic_plan("manuscript:pdf", sources, original)
+    for rows in (contract.blocks, plan.text):
+        for title in ("BEGINNING", "END"):
+            (heading,) = (b for b in rows if b.tokens == (title, "OF", "TRANSMISSION"))
+            assert heading.kind == "bookend"
+        (body,) = (b for b in rows if b.tokens == ("Ordered", "body", "."))
+        assert body.kind == "body"
+
+
 def test_transmission_headings_and_print_only_metadata(tmp_path: Path) -> None:
     title = "BEGINNING OF TRANSMISSION"
     src = "```{=latex}\n\\section*{" + title + "}\\label{beginning-of-transmission}\n```\n\nBody"

@@ -7,6 +7,7 @@ from io import BytesIO
 from typing import Any
 
 from infrastructure.project.public_reference_git import remaining
+from infrastructure.reporting.native_format_semantic_print import BOOKEND_OPENERS, LAYOUT_PAIRS, TRANSMISSION_END
 
 # These are the positive forms emitted by the transmission, Mermaid and
 # manuscript writers. Nested TeX, arbitrary macros and unknown HTML keep
@@ -22,10 +23,6 @@ _DIAGRAM = re.compile(
     r"\{(\.\./figures/mermaid_inline/inline_mermaid_[0-9]{4}_[a-f0-9]{12}\.png)\}\n"
     r"\\caption\{([^{}\\\n]+)\}\n\\end\{figure\}"
 )
-_OPEN = (
-    "\\thispagestyle{empty}\n\\setlength{\\parskip}{0pt}\n\\setlength{\\itemsep}{0pt}\n\\begin{samepage}\n\\scriptsize"
-)
-_END = "% transmission-end-bookend\n\\clearpage\n" + _OPEN
 _CLOSING = "% transmission-end-page-break\n\\newpage"
 
 
@@ -142,17 +139,19 @@ def source_layout_positions(
                     indices = matches[row["visible_text_id"]]
                     positions = [{"page": native[k]["page"], "box_pt": native[k]["box_pt"]} for k in indices]
                     role = "rendered-raw-text"
-                elif raw in {_OPEN, _END, r"\begin{samepage}", r"\begingroup\footnotesize"}:
-                    end = r"\endgroup" if raw.startswith(r"\begingroup") else r"\end{samepage}"
-                    groups.append((end, row))
-                elif raw in {r"\endgroup", r"\end{samepage}", "\\end{samepage}\n\\newpage"} and groups:
+                elif raw in LAYOUT_PAIRS and raw == row["content"][1]:
+                    if raw not in BOOKEND_OPENERS or row["context"] == "bookend":
+                        groups.append((LAYOUT_PAIRS[raw], row))
+                elif raw in LAYOUT_PAIRS.values() and groups:
                     end, opening = groups.pop()
+                    if [form, end] != row["content"] or form != opening["content"][0]:
+                        continue
                     start = anchor(opening["text_cursor"])
-                    if end != raw.splitlines()[0] or not start or not before or opening["text_cursor"] >= cursor:
+                    if not start or not before or opening["text_cursor"] >= cursor:
                         continue
                     if raw.endswith(r"\newpage") and (not after or before[0]["page"] >= after[0]["page"]):
                         continue
-                    if opening["content"][1].strip() == _END:
+                    if opening["content"][1] == TRANSMISSION_END:
                         previous = anchor(opening["text_cursor"] - 1, last=True)
                         if not previous or previous[0]["page"] >= start[0]["page"]:
                             continue

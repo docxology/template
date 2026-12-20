@@ -1,4 +1,4 @@
-"""Finite print-only and structural annotations in the HTML manuscript AST.
+"""Finite print-only and structural annotations in manuscript ASTs.
 
 The full raw occurrences and their payload hashes remain in the source census.
 Only complete, independently recognized constructs have no visible glyphs.
@@ -19,11 +19,14 @@ _START = "\n".join(
         r"\scriptsize",
     )
 )
-_END = "% transmission-end-bookend\n\\clearpage\n" + _START
+TRANSMISSION_END = "% transmission-end-bookend\n\\clearpage\n" + _START
+_TABLE_OPEN = "\\begin{samepage}\n\\scriptsize"
 _CLOSE = r"\end{samepage}"
-_PAIRS = {
+BOOKEND_OPENERS = frozenset({_START, TRANSMISSION_END, _TABLE_OPEN})
+LAYOUT_PAIRS = {
     _START: _CLOSE + "\n\\newpage",
-    _END: _CLOSE,
+    TRANSMISSION_END: _CLOSE,
+    _TABLE_OPEN: _CLOSE,
     r"\begin{samepage}": _CLOSE,
     r"\begingroup\footnotesize": r"\endgroup",
 }
@@ -72,20 +75,35 @@ def _paired_layout(blocks: list[Any]) -> tuple[set[int], set[int]]:
     hidden: set[int] = set()
     bookends: set[int] = set()
     opening: tuple[int, str] | None = None
+    depth = 0
     for index, node in enumerate(blocks):
         raw = raw_block(node, "tex", "latex")
         if raw in _BREAKS:
             hidden.add(id(node))
-        elif raw in _PAIRS:
-            opening = (index, raw) if opening is None else None
-        elif raw in _PAIRS.values():
-            if opening is not None:
-                first, start = opening
-                if raw == _PAIRS[start] and first + 1 < index:
-                    hidden.update((id(blocks[first]), id(node)))
-                    if start in {_START, _END}:
-                        bookends.update(range(first + 1, index))
+        elif raw in LAYOUT_PAIRS:
+            # A nested opener invalidates the entire group, including the
+            # innermost pair. Do not resume until all levels have closed.
+            opening = (index, raw) if depth == 0 else None
+            depth += 1
+        elif raw in LAYOUT_PAIRS.values() and depth:
+            depth -= 1
+            if opening is None:
+                continue
+            first, start = opening
             opening = None
+            if raw != LAYOUT_PAIRS[start] or first + 1 >= index or blocks[first]["c"][0] != node["c"][0]:
+                continue
+            if start in BOOKEND_OPENERS:
+                if not raw_block(node, "latex"):
+                    continue
+                # The short form is the compact transmission table, never
+                # an arbitrary scriptsize region or a run of body prose.
+                if start == _TABLE_OPEN and not (
+                    index == first + 2 and isinstance(blocks[first + 1], dict) and blocks[first + 1].get("t") == "Table"
+                ):
+                    continue
+                bookends.update(range(first + 1, index))
+            hidden.update((id(blocks[first]), id(node)))
     return hidden, bookends
 
 
@@ -119,9 +137,9 @@ def _scaffold_end(block: dict[str, Any]) -> int | None:
     return None
 
 
-def invisible_nodes(blocks: list[Any]) -> set[int]:
-    """Return identities in this AST only. Nested raw commands stay unsupported."""
-    hidden, _ = _paired_layout(blocks)
+def print_layout(blocks: list[Any]) -> tuple[set[int], set[int]]:
+    """Derive hidden node identities and bookend block indices in the same parse."""
+    hidden, bookends = _paired_layout(blocks)
     scaffold: int | None = None
     for i, node in enumerate(blocks):
         if not isinstance(node, dict):
@@ -148,4 +166,9 @@ def invisible_nodes(blocks: list[Any]) -> set[int]:
         if scaffold is not None and (end := _scaffold_end(node)) is not None:
             hidden.update((scaffold, end))
             scaffold = None
-    return hidden
+    return hidden, bookends
+
+
+def invisible_nodes(blocks: list[Any]) -> set[int]:
+    """Return identities in this AST only. Nested raw commands stay unsupported."""
+    return print_layout(blocks)[0]

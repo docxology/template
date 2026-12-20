@@ -10,9 +10,8 @@ from typing import Any
 from infrastructure.reporting.native_format_semantic_print import (
     BIBLIOGRAPHY,
     SETSPACE,
-    bookend_indices,
-    invisible_nodes,
     print_heading,
+    print_layout,
     raw_block,
 )
 from infrastructure.reporting.native_format_semantic_statements import (
@@ -106,7 +105,7 @@ def compile_semantic_ast(
                 census(child, f"{path}/{index}", depth + 1)
 
     census(document["blocks"], "blocks")
-    hidden = invisible_nodes(document["blocks"])
+    hidden, bookends = print_layout(document["blocks"])
     metadata = dict(document.get("meta", {}))
     # Pandoc serializes command-line bibliography filenames into metadata. The
     # producer AST and its exact argv retain those bytes, while portable source
@@ -342,19 +341,11 @@ def compile_semantic_ast(
             blocker(path, f"unsupported block {tag}")
             descendants(content, f"{path}/c", destination)
 
-    bookends = bookend_indices(document["blocks"])
     for index, item in enumerate(document["blocks"]):
+        first = len(result["blocks"])
         block(item, f"blocks/{index}", result["blocks"])
-    if bookends:
-        result["blocks"] = [
-            replace(item, kind="bookend")
-            if any(
-                item.id.startswith(f"ast:blocks/{index}/") or item.id.startswith(f"ast:blocks/{index}:")
-                for index in bookends
-            )
-            else item
-            for item in result["blocks"]
-        ]
+        if index in bookends:
+            result["blocks"][first:] = [replace(row, kind="bookend") for row in result["blocks"][first:]]
     # Writer options supplied by the authenticated parse command are not page
     # content. Other metadata retains a typed source obligation until its title,
     # byline, date or domain-specific placement has an independent witness.
