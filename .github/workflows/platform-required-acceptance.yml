@@ -79,7 +79,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           .venv/bin/python -B -m pytest --no-cov -q -rs --tb=short --durations=5 --timeout=240 \
-            .github/actions/check-browser/mermaid.py \
+            .github/actions/check-browser/mermaid.py .github/actions/check-browser/placement.py \
             tests/infra_tests/rendering/test_mermaid_figure.py \
             tests/infra_tests/rendering/test_web_mermaid_writer.py \
             tests/infra_tests/rendering/test_portable_mermaid_literal_fences.py

@@ -20,6 +20,7 @@ from infrastructure.reporting.native_oracle_phase_residuals import (
 from infrastructure.reporting.native_oracle_obligation_spec import NativeOracleSpecification
 from infrastructure.reporting.native_source_external_admission import NativeSourceContext
 from infrastructure.reporting.native_mermaid_source_census import SourceMermaidCensus
+from infrastructure.reporting.native_mermaid_placement import Bindings, native_bindings, placement_edges
 from infrastructure.reporting.native_oracle_axis_facts import collect_artifact_axis_facts
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 from infrastructure.reporting.native_oracle_selected_lineage import (
@@ -143,6 +144,8 @@ def collect_native_axis_results(
         if locations is not None and locations.get("run_id") != expected_run:
             raise ValueError("selected native locations belong to another execution")
     renderer_edges = _edges(phase.renderer)
+    placements: list[dict[str, Bindings]] = [{} for _ in phase.selected_lineage]
+    has_diagrams = any(phase.renderer.get("mermaid_commands", {}).values())
     axis_results: dict[str, dict[str, tuple[str, ...]]] = {}
     for ordinal, (artifact, report) in enumerate(zip(specification.artifacts, phase.observers, strict=True)):
         if report.get("findings"):
@@ -199,6 +202,14 @@ def collect_native_axis_results(
                 current_artifacts["artifacts"][ordinal]["native_observer"],
                 native_qualified=native_qualified,
             )
+        if has_diagrams and native_qualified and not asset_edges and artifact.id.startswith(("manuscript:", "pitch:")):
+            placements[0][artifact.id] = native_bindings(
+                artifact.id, phase.selected_lineage[0], report["source_observer"], pdf
+            )
+            if current_observer is not None:
+                placements[1][artifact.id] = native_bindings(
+                    artifact.id, phase.selected_lineage[1], current_observer, None
+                )
         artifact_lineage = selected_value_lineage_residuals(
             phase.selected_lineage,
             artifact.id,
@@ -211,9 +222,11 @@ def collect_native_axis_results(
             "same-native-run-analysis-domain-hydration-registry-asset-lineage": tuple(
                 dict.fromkeys((*artifact_lineage, *asset_edges))
             ),
-            "unchanged-opening-and-closing-source-policy-provider-custody": renderer_edges,
         }
         axis_results[artifact.id].update(native_axes)
+    renderer_edges = placement_edges(phase.renderer, renderer_edges, placements, identities)
+    for axes in axis_results.values():
+        axes["unchanged-opening-and-closing-source-policy-provider-custody"] = renderer_edges
     return {
         "scope": specification.scope,
         "source_binding": list(specification.source_binding),

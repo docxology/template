@@ -85,6 +85,7 @@ def production_roster(commands: list[dict[str, Any]]) -> list[tuple[Any, ...]]:
             command["native_output"]["pixels"],
             command["native_output"]["glyphs"],
             command["native_output"]["used_default_faces"],
+            command["native_output"]["paint_runtime"].get("runtime_sha256"),
         )
         for command in commands
     ]
@@ -195,7 +196,7 @@ def replay_stage_productions(
             )
     if len(commands) != len(expected):
         raise ValueError("Mermaid stage omitted or repeated a declared Source production")
-    from infrastructure.reporting.native_mermaid_production_tool import RUNTIME_ADMISSION
+    from infrastructure.reporting.native_mermaid_placement import production_obligations
 
     budget = SourceImageDecodeBudget(len(expected))
     checked = []
@@ -215,8 +216,9 @@ def replay_stage_productions(
             {
                 **command,
                 "consumer": item.consumer,
+                "project_path": f"projects/{scope}/" + item.output.relative_to(original_project).as_posix(),
                 "native_output": output,
-                "unresolved_edges": list(RUNTIME_ADMISSION),
+                "unresolved_edges": production_obligations(output),
             }
         )
     remaining(deadline)

@@ -659,7 +659,7 @@ def _assets(observer: dict[str, Any], pdf: dict[str, Any] | None) -> list[tuple[
                 figures.get(name) != [] for name in ("figures", "findings", "blockers")
             ):
                 return None
-        return list(assets.items())
+        return [(row["identity"], assets[row["identity"]]) for row in images]
     observation = observer.get("observation")
     if isinstance(observation, dict) and "observation" in observation:
         observation = observation["observation"]
@@ -707,6 +707,21 @@ def _observed_figure(origin: dict[str, Any], scope: str, execution: dict[str, An
     )
 
 
+def selected_assets(
+    facts: dict[str, Any],
+    artifact_id: str,
+    observer: dict[str, Any],
+    pdf: dict[str, Any] | None,
+) -> list[tuple[str, dict[str, str]]] | None:
+    """Use the same checked occurrence roster for value and placement evidence."""
+    if has_projection_assets(artifact_id) and isinstance(facts.get("code_native_locations"), dict):
+        rows = [row for row in facts["code_native_locations"]["artifacts"] if row["artifact_id"] == artifact_id]
+        if len(rows) != 1 or "projection_assets" not in rows[0]:
+            raise ValueError("projection assets changed their complete configured roster")
+        return [(row["identity"], row["asset"]) for row in rows[0]["projection_assets"]]
+    return _assets(observer, pdf)
+
+
 def selected_asset_lineage_residuals(
     facts: dict[str, Any],
     artifact_id: str,
@@ -723,12 +738,7 @@ def selected_asset_lineage_residuals(
     The selected writer must satisfy its own finite generator and input role.
     """
     figures = facts["generated_figure_roles"]
-    selected = _assets(observer, pdf)
-    if has_projection_assets(artifact_id) and isinstance(facts.get("code_native_locations"), dict):
-        rows = [row for row in facts["code_native_locations"]["artifacts"] if row["artifact_id"] == artifact_id]
-        if len(rows) != 1 or "projection_assets" not in rows[0]:
-            raise ValueError("projection assets changed their complete configured roster")
-        selected = [(row["identity"], row["asset"]) for row in rows[0]["projection_assets"]]
+    selected = selected_assets(facts, artifact_id, observer, pdf)
     if selected is None:
         return tuple(
             "actual-generated-asset-consumer-roster-unavailable:" + artifact_id + ":" + row["body"]["path"]
