@@ -1,4 +1,4 @@
-"""One real own-format ordinal capture per selected Code artifact/phase.
+"""One real own-format ordinal capture per selected manuscript artifact/phase.
 
 The existing producer or authenticated Original reader supplies Source and
 clock custody. Complete format/native/control qualification remains with the
@@ -26,10 +26,13 @@ from infrastructure.reporting.native_format_acceptance_contracts import NativeAr
 from infrastructure.reporting.native_format_acceptance_evidence import _file, _tool
 from infrastructure.reporting.native_format_pdf_source import pdf_source_inputs
 from infrastructure.reporting.native_format_semantic_source import semantic_owned_sources
-from infrastructure.reporting.native_hydration_reconstruction import replay_native_pdf_recomposition
+from infrastructure.reporting.native_projection_lineage import has_projection_assets, projected_assets
+from infrastructure.reporting.native_hydration_lineage import row_tokens
+from infrastructure.reporting.native_hydration_reconstruction import _pdf_body, replay_native_pdf_recomposition
 from infrastructure.reporting.native_office_hydration_ordinals import observe_office_hydration_ordinals
 from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime
 from infrastructure.reporting.native_pdf_hydration_ordinals import observe_pdf_hydration_ordinals
+from infrastructure.reporting.native_slide_hydration_ordinals import slide_ordinals, slide_paint_endpoints
 from infrastructure.reporting.native_source_external_admission import NativeSourceContext
 from infrastructure.reporting.native_tool_producer import current_native_producer_operation
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
@@ -41,9 +44,31 @@ def _binding(snapshot: ArtifactSnapshot) -> dict[str, Any]:
     return {"path": snapshot.relative, "sha256": snapshot.sha256, "bytes": len(snapshot.content)}
 
 
+def _held(value: dict[str, Any], reader: SnapshotReader) -> ArtifactSnapshot:
+    """Ordinal snapshots include the size, unlike a tool's two-field binding."""
+    snapshot = reader.read(value["path"])
+    if value != _binding(snapshot):
+        raise ValueError("selected native ordinal changed its exact held body or length")
+    return snapshot
+
+
+def _requires_locations(
+    hydration: dict[str, Any],
+    artifacts: tuple[tuple[NativeArtifact, dict[str, Any], dict[str, Any] | None], ...],
+) -> bool:
+    scope = hydration["scope"]
+    return (
+        scope == CODE_SCOPE
+        or any(has_projection_assets(artifact.id) for artifact, _, _ in artifacts)
+        or any(row_tokens(scope, row) for row in hydration["ordered_inputs"])
+    )
+
+
 def _context_inputs(artifact: NativeArtifact, observer: dict[str, Any], reader: SnapshotReader) -> list[dict[str, Any]]:
     """Retain the complete ordered parser context, not artifact ownership."""
-    if artifact.format in {"docx", "epub"}:
+    if artifact.id.endswith(":slides"):
+        rows = [observer["manuscript_projection"]["source"]["plan"]["source"]]
+    elif artifact.format in {"docx", "epub"}:
         rows = observer["office_complete_source"]["reference"]["source"]["sources"]
     elif artifact.format == "html":
         rows = observer["semantic_source"]["body"]["contract"]["sources"]
@@ -62,14 +87,27 @@ def _context_inputs(artifact: NativeArtifact, observer: dict[str, Any], reader: 
     return result
 
 
-def _inputs(artifact: NativeArtifact, observer: dict[str, Any], reader: SnapshotReader) -> list[dict[str, Any]]:
+def _inputs(
+    artifact: NativeArtifact, observer: dict[str, Any], reader: SnapshotReader, scope: str = CODE_SCOPE
+) -> list[dict[str, Any]]:
     """Select exact artifact-owned inputs for occurrence and absence obligations."""
+    if (
+        scope == "templates/template_newspaper"
+        and artifact.id == "newspaper:edition:pdf"
+        or scope == "templates/template_storybook"
+        and artifact.id.startswith("storybook:")
+        or scope == "templates/template_pitch_deck"
+        and artifact.id.startswith("pitch:")
+    ):
+        # These projections own distinct configured content. Their Source
+        # inspection and whole-roster controls remain separate native axes.
+        return []
     context = _context_inputs(artifact, observer, reader)
     if artifact.format != "html":
         return context
     sources = tuple((row["path"], reader.read(row["path"]).content) for row in context)
     by_path = {row["path"]: row for row in context}
-    return [by_path[path] for path, _ in semantic_owned_sources(reader.root, CODE_SCOPE, artifact, sources)]
+    return [by_path[path] for path, _ in semantic_owned_sources(reader.root, scope, artifact, sources)]
 
 
 def _selected(
@@ -84,23 +122,20 @@ def _selected(
         row = consumed[binding["path"]]
         if row["consumed"] != binding:
             raise ValueError("selected native locations changed the actual complete hydration input body")
-        if row["transformation"] == "shared-uppercase-token-hydration":
-            for token in row["hydration"]["occurrences"]:
-                if token["resolved"] is not True:
-                    raise ValueError("selected native locations cannot confer unresolved generated values")
-                rows.append({"source": row["source"], "consumed": binding, **token})
-                selected.append(
-                    (
-                        index,
-                        token["ordinal"],
-                        token["key"],
-                        token["output_start_byte"],
-                        token["output_end_byte"],
-                        token["replacement_sha256"],
-                    )
+        for token in row_tokens(hydration.get("scope", CODE_SCOPE), row):
+            if token["resolved"] is not True:
+                raise ValueError("selected native locations cannot confer unresolved generated values")
+            rows.append({"source": row["source"], "consumed": binding, **token})
+            selected.append(
+                (
+                    index,
+                    token["ordinal"],
+                    token["key"],
+                    token["output_start_byte"],
+                    token["output_end_byte"],
+                    token["replacement_sha256"],
                 )
-        elif row["transformation"] not in {"exact-authored-source-body", "Source-generated-transmission-boundary"}:
-            raise ValueError("selected native locations requires its actual qualified Source hydration adapter")
+            )
     return rows, tuple(selected)
 
 
@@ -111,10 +146,12 @@ def _endpoints(
     pdf: dict[str, Any] | None,
     reader: SnapshotReader,
 ) -> list[dict[str, Any]]:
-    ast = _file(ordinal["actual_parser_ast"], reader)
+    ast = _held(ordinal["actual_parser_ast"], reader)
     result = []
     for occurrence in ordinal["occurrences"]:
-        if artifact.format == "pdf":
+        if artifact.id.endswith(":slides"):
+            endpoints = slide_paint_endpoints(ast.content, occurrence["ast"], observer)
+        elif artifact.format == "pdf":
             predicates = (observer.get("current_whole_pdf") or pdf or {}).get("source_predicates")
             if not isinstance(predicates, dict):
                 endpoints = {"roles": [], "residuals": ["selected-PDF-complete-native-predicates-unavailable"]}
@@ -127,7 +164,7 @@ def _endpoints(
         else:
             from infrastructure.reporting.native_html_hydration_ordinals import html_native_endpoints
 
-            original_ast = _file(ordinal["actual_original_ast"], reader)
+            original_ast = _held(ordinal["actual_original_ast"], reader)
             endpoints = html_native_endpoints(
                 original_ast.content,
                 occurrence["original_ast"],
@@ -150,7 +187,8 @@ def observe_code_native_locations(
     deadline: float,
 ) -> dict[str, Any] | None:
     """Capture under the actual existing live Source owner; never repeat Core."""
-    if analysis["scope"] != CODE_SCOPE:
+    scope = analysis["scope"]
+    if not _requires_locations(hydration, artifacts):
         return None
     owner = current_native_producer_operation()
     if (
@@ -165,8 +203,8 @@ def observe_code_native_locations(
     owner.verify(reader, run_id=owner.run_id, deadline=deadline)
     rows = []
     for index, (artifact, observer, pdf) in enumerate(artifacts):
-        inputs = _inputs(artifact, observer, reader)
-        selected, _ = _selected(hydration, inputs)
+        inputs = _inputs(artifact, observer, reader, scope)
+        selected, selectors = _selected(hydration, inputs)
         row: dict[str, Any] = {
             "artifact_id": artifact.id,
             "format": artifact.format,
@@ -175,23 +213,26 @@ def observe_code_native_locations(
             "dotted_variables": None,
             "occurrences": [],
         }
+        projection = projected_assets(scope, artifact, observer, reader)
+        if projection is not None:
+            row["projection_assets"] = projection
         if selected:
             runtime = CitationRuntime(
                 reader.root,
-                owner.stage_scope_directory(CODE_SCOPE) / f"code-native-ordinals-{index}",
+                owner.stage_scope_directory(scope) / f"code-native-ordinals-{index}",
                 env=env,
                 deadline=deadline,
                 run_id=owner.run_id,
             )
-            if artifact.format == "pdf":
+            if artifact.id.endswith(":slides"):
+                ordinal = slide_ordinals(observer, selected, selectors, reader, owner.run_id, runtime=runtime)
+            elif artifact.format == "pdf":
                 source_row = observer["scientific_pdf_source"]["source"]
-                plan = pdf_source_inputs(
-                    reader.root, runtime.directory / "own-pdf-inputs", CODE_SCOPE, artifact, reader
-                )
+                plan = pdf_source_inputs(reader.root, runtime.directory / "own-pdf-inputs", scope, artifact, reader)
                 if [_binding(reader.read(path)) for path, _ in plan.sources] != inputs:
                     raise ValueError("selected PDF ordinals changed its actual own input factory")
                 ordinal = observe_pdf_hydration_ordinals(
-                    CODE_SCOPE,
+                    scope,
                     plan,
                     hydration,
                     _file(source_row["markdown"], reader),
@@ -203,7 +244,7 @@ def observe_code_native_locations(
                 )
             elif artifact.format in {"docx", "epub"}:
                 ordinal = observe_office_hydration_ordinals(
-                    CODE_SCOPE,
+                    scope,
                     artifact,
                     observer["office_complete_source"]["reference"]["source"],
                     hydration,
@@ -215,7 +256,7 @@ def observe_code_native_locations(
                 from infrastructure.reporting.native_html_hydration_ordinals import observe_html_hydration_ordinals
 
                 ordinal = observe_html_hydration_ordinals(
-                    CODE_SCOPE, artifact, observer["semantic_source"], hydration, reader, runtime, source=source
+                    scope, artifact, observer["semantic_source"], hydration, reader, runtime, source=source
                 )
             else:
                 raise ValueError("selected Code artifact has no own-format complete ordinal adapter")
@@ -236,7 +277,7 @@ def observe_code_native_locations(
     if not reader.unchanged():
         raise ValueError("selected native locations changed before actual closing custody")
     body = {
-        "scope": CODE_SCOPE,
+        "scope": scope,
         "run_id": owner.run_id,
         "source_binding": analysis["source_binding"],
         "pipeline_run_id": analysis["pipeline_run_id"],
@@ -259,21 +300,22 @@ def replay_code_native_locations(
     custody: dict[str, str],
 ) -> dict[str, Any] | None:
     """Reconstruct actual Original bytes/sites and authenticate retained Tools."""
-    if analysis["scope"] != CODE_SCOPE:
+    scope = analysis["scope"]
+    if not _requires_locations(hydration, artifacts):
         if capture is not None:
-            raise ValueError("non-Code scope has a foreign selected native location capture")
+            raise ValueError("unselected scope contains a foreign native location capture")
         return None
     from infrastructure.reporting.native_format_joint_source import require_native_operation
     from infrastructure.reporting.native_format_portable_custody import producer_path
     from infrastructure.reporting.native_tool_replay import validate_original_native_tool
 
     operation = require_native_operation(reader)
-    original = operation.originals[CODE_SCOPE]
-    graph, _ = replay_native_pdf_recomposition(CODE_SCOPE, execution, reader)
+    original = operation.originals[scope]
+    graph, _ = replay_native_pdf_recomposition(scope, execution, reader)
     if graph != hydration or not isinstance(capture, dict):
         raise ValueError("selected Original native locations omitted its genuine complete Source reconstruction")
     expected = {
-        "scope": CODE_SCOPE,
+        "scope": scope,
         "run_id": original.run_id,
         "source_binding": analysis["source_binding"],
         "pipeline_run_id": analysis["pipeline_run_id"],
@@ -289,10 +331,12 @@ def replay_code_native_locations(
     ):
         raise ValueError("selected Original native locations changed its actual Source/run/complete artifact roster")
     for retained, (artifact, observer, pdf) in zip(capture["artifacts"], artifacts, strict=True):
-        inputs = _inputs(artifact, observer, reader)
+        inputs = _inputs(artifact, observer, reader, scope)
         selected, selectors = _selected(hydration, inputs)
         if retained["source_inputs"] != inputs or retained["format"] != artifact.format:
             raise ValueError("selected Original native locations changed its complete own-format input roster")
+        if retained.get("projection_assets") != projected_assets(scope, artifact, observer, reader):
+            raise ValueError("projection figure roster differs from its independently held image inputs")
         ordinal = retained["ordinal_observation"]
         if not selected:
             if ordinal is not None or retained["occurrences"] != [] or retained["dotted_variables"] is not None:
@@ -300,6 +344,15 @@ def replay_code_native_locations(
             continue
         if not isinstance(ordinal, dict) or ordinal["comparison_completed"] is not True:
             raise ValueError("selected Original native locations lack a complete genuine own-format ordinal parse")
+        if artifact.id.endswith(":slides"):
+            checked = slide_ordinals(
+                observer, selected, selectors, reader, original.run_id, retained=ordinal, custody=custody
+            )
+            if retained["dotted_variables"] is not None or retained["occurrences"] != _endpoints(
+                artifact, checked, observer, pdf, reader
+            ):
+                raise ValueError("slide native endpoints differ from the complete held chapter and paint")
+            continue
         if artifact.format == "html":
             from infrastructure.reporting.native_html_hydration_ordinals import replay_html_hydration_ordinals
 
@@ -318,27 +371,37 @@ def replay_code_native_locations(
                     "selected Original HTML endpoints changed its complete actual own Source/parser/native join"
                 )
             continue
-        annotated = _file(ordinal["annotated_markdown"], reader)
-        ast = _file(ordinal["annotated_ast"], reader)
+        annotated = _held(ordinal["annotated_markdown"], reader)
+        ast = _held(ordinal["annotated_ast"], reader)
         actual_md, actual_ast = (
-            _file(ordinal["actual_parser_input"], reader),
-            _file(ordinal["actual_parser_ast"], reader),
+            _held(ordinal["actual_parser_input"], reader),
+            _held(ordinal["actual_parser_ast"], reader),
         )
         bodies, anchors = annotate_manuscript_ordinals(
             tuple(reader.read(row["path"]).content for row in inputs), selectors
         )
         dotted = retained["dotted_variables"]
         if dotted is not None:
-            dotted_snapshot = _file(dotted, reader)
+            dotted_snapshot = _held(dotted, reader)
             if dotted_snapshot.path != annotated.path.parent / "manuscript_vars.yaml":
                 raise ValueError("selected Original ordinal dotted variables escaped the actual parser input directory")
-        config = _file(hydration["config"], reader)
-        joined = combine_held_pdf_sections(
-            bodies,
-            tuple(row["path"] for row in inputs),
-            section_breaks=_rendering_options(yaml.safe_load(config.content))["section_breaks"],
-        ).decode()
-        expected_md = preprocess_combined_markdown(joined, manuscript_dir=annotated.path.parent).content.encode()
+        config = _held(hydration["config"], reader)
+        paths = tuple(row["path"] for row in inputs)
+        if artifact.format == "pdf":
+            expected_md, _, _ = _pdf_body(
+                bodies,
+                yaml.safe_load(config.content),
+                _held(dotted, reader) if dotted is not None else None,
+                reader,
+                scope,
+                source_paths=paths,
+                deadline=operation.deadline,
+            )
+        else:
+            joined = combine_held_pdf_sections(
+                bodies, paths, section_breaks=_rendering_options(yaml.safe_load(config.content))["section_breaks"]
+            ).decode()
+            expected_md = preprocess_combined_markdown(joined, manuscript_dir=annotated.path.parent).content.encode()
         if annotated.content != expected_md:
             raise ValueError("selected Original ordinal anchors changed their actual Source payload position")
         ranges = require_unannotated_parser_bytes(annotated.content, actual_md.content, anchors)
@@ -347,7 +410,7 @@ def replay_code_native_locations(
             own_source = observer["scientific_pdf_source"]["source"]
             parser_bindings = (own_source["markdown"], own_source["ast"], own_source["parser_artifact"])
             variables = [
-                item
+                {"path": item["path"], "sha256": item["sha256"]}
                 for item in own_source["source_inputs"]
                 if item["role"] == "auxiliary" and item["path"].endswith("/manuscript_vars.yaml")
             ]
@@ -355,7 +418,7 @@ def replay_code_native_locations(
             own_source = observer["office_complete_source"]["reference"]["source"]
             parser_bindings = (own_source["source"], own_source["ast"], own_source["tool"]["artifact"])
             variables = [] if own_source["variables"] is None else [own_source["variables"]]
-            if _file(ordinal["unfiltered_source_ast"], reader) != _file(own_source["source_coverage_ast"], reader):
+            if _held(ordinal["unfiltered_source_ast"], reader) != _file(own_source["source_coverage_ast"], reader):
                 raise ValueError("selected Original Office endpoint relabeled its genuine unfiltered Source AST")
         else:
             own_source = observer["semantic_source"]["body"]
@@ -371,7 +434,7 @@ def replay_code_native_locations(
             len(variables) > 1
             or bool(variables) != (dotted is not None)
             or variables
-            and _file(variables[0], reader).content != _file(dotted, reader).content
+            and _file(variables[0], reader).content != _held(dotted, reader).content
         ):
             raise ValueError("selected Original dotted variables changed its actual Source input bytes")
         original_tool = _file(ordinal["actual_parser_tool"], reader).json_object()

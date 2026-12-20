@@ -26,6 +26,7 @@ from infrastructure.rendering._pdf_mermaid import (
     inline_mermaid_figure_markdown,
 )
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
+from infrastructure.transmission.transmission_models import TransmissionContext
 from infrastructure.transmission.transmission_bookends import (
     BEGIN_FILENAME,
     END_FILENAME,
@@ -342,12 +343,10 @@ def reconstruct_project_authored_hydration(
     }
 
 
-def reconstruct_transmission_bookend(
-    config: ArtifactSnapshot, ledger: ArtifactSnapshot | None, filename: str
-) -> tuple[bytes, dict[str, Any]]:
-    """Reconstruct the exact selected generated boundary without native IO."""
-    if filename not in {BEGIN_FILENAME, END_FILENAME}:
-        raise ValueError("transmission reconstruction accepts only the two Source boundary names")
+def transmission_inputs(
+    config: ArtifactSnapshot, ledger: ArtifactSnapshot | None
+) -> tuple[dict[str, Any], TransmissionContext]:
+    """Resolve the held publication inputs without consulting a neighboring run."""
     raw = yaml.safe_load(config.content)
     if not isinstance(raw, dict):
         raise ValueError("transmission reconstruction needs its complete actual config mapping")
@@ -369,6 +368,16 @@ def reconstruct_transmission_bookend(
     )
     if context is None:
         raise ValueError("selected transmission boundary is disabled by its actual Source config")
+    return raw, context
+
+
+def reconstruct_transmission_bookend(
+    config: ArtifactSnapshot, ledger: ArtifactSnapshot | None, filename: str
+) -> tuple[bytes, dict[str, Any]]:
+    """Reconstruct the exact selected generated boundary without native IO."""
+    if filename not in {BEGIN_FILENAME, END_FILENAME}:
+        raise ValueError("transmission reconstruction accepts only the two Source boundary names")
+    _, context = transmission_inputs(config, ledger)
     content = render_transmission_markdown(context, boundary="begin" if filename == BEGIN_FILENAME else "end").encode()
     return content, {
         "algorithm": "Source-transmission-config-ledger-context-and-boundary-v1",
@@ -418,6 +427,7 @@ def reconstruct_inline_mermaid_source(
             "source_start_byte": len(text[: match.start()].encode()),
             "source_end_byte": len(text[: match.end()].encode()),
             "raw_source_sha256": hashlib.sha256(raw.encode()).hexdigest(),
+            "raw_fence_body_sha256": hashlib.sha256(match.group("source").encode()).hexdigest(),
             "normal_source_sha256": hashlib.sha256(normal.encode()).hexdigest(),
             "production_stem": stem,
         }

@@ -95,6 +95,13 @@ def _selected_occurrences(
             raise ValueError("selected consumed-value manuscript differs from its authenticated hydration body")
         if row["transformation"] == "exact-authored-source-body":
             continue
+        if (
+            row["transformation"] == "Source-generated-transmission-boundary"
+            and row.get("bookend", {}).get("output_sha256") == consumed.sha256
+        ):
+            # A reconstructed bookend is checked by transmission lineage.
+            # It contains no numerical Code model substitution sites.
+            continue
         if row["transformation"] != "shared-uppercase-token-hydration":
             residuals.append("consumed-value-generated-fragment-adapter:" + consumed.relative)
             continue

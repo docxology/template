@@ -18,7 +18,6 @@ import yaml
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.rendering._web_markdown_preprocess import html_safe_markdown
-from infrastructure.rendering.manuscript_hydration_replay import SharedHydrationWriter, require_shared_hydration
 from infrastructure.rendering._paper_frontmatter import declared_frontmatter
 from infrastructure.rendering._web_source_context import compose_web_source_context
 from infrastructure.rendering.manuscript_ordinal_anchors import (
@@ -42,11 +41,8 @@ from infrastructure.reporting.native_format_semantic_source import (
     semantic_contract_ast,
 )
 from infrastructure.validation.output.render_formats import render_config_manuscript_dir
-from infrastructure.reporting.native_hydration_reconstruction import (
-    observe_native_hydration_reconstruction,
-    shared_hydration_writer_values,
-    source_manuscript_hydration_writer,
-)
+from infrastructure.reporting.native_hydration_lineage import verified_sites
+from infrastructure.reporting.native_hydration_reconstruction import observe_native_hydration_reconstruction
 from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime, file_observation
 from infrastructure.reporting.native_source_external_admission import NativeSourceContext
 from infrastructure.reporting.native_tool_producer import current_native_producer_operation
@@ -127,85 +123,13 @@ def _owned_occurrences(
     scope: str,
     artifact: NativeArtifact,
 ) -> tuple[list[tuple[int, int, str, int, int, str]], list[dict[str, Any]]]:
-    selected, occurrences = _selected_occurrences(sources, hydration, reader, source)
     index = semantic_source_index(reader.root, scope, artifact, sources)
-    owned = [
-        (site, token) for site, token in zip(selected, occurrences, strict=True) if index is None or site[0] == index
-    ]
-    return [site for site, _ in owned], [token for _, token in owned]
-
-
-def _selected_occurrences(
-    sources: tuple[tuple[str, bytes], ...],
-    hydration: dict[str, Any],
-    reader: SnapshotReader,
-    source: NativeSourceContext,
-) -> tuple[list[tuple[int, int, str, int, int, str]], list[dict[str, Any]]]:
-    """Select complete own-format inputs from the authenticated scope roster."""
-    rows = hydration["ordered_inputs"]
-    if not isinstance(rows, list) or len({row["consumed"]["path"] for row in rows}) != len(rows):
-        raise ValueError("HTML ordinal hydration repeated an actual Source input")
-    by_path = {row["consumed"]["path"]: row for row in rows}
-    if any(path not in by_path for path, _ in sources):
-        raise ValueError("HTML ordinal Source input is absent from the complete hydration roster")
-    own_rows = [by_path[path] for path, _ in sources]
-    if [row["ordinal"] for row in own_rows] != sorted(row["ordinal"] for row in own_rows):
-        raise ValueError("HTML ordinal input order differs from actual Source hydration")
-    variables = hydration.get("variables")
-    values = (
-        shared_hydration_writer_values(hydration["scope"], _held(variables, reader).json_object())
-        if variables is not None
-        else {}
-    )
-    writer, writer_binding = source_manuscript_hydration_writer(source, hydration["scope"], reader)
-    selected, occurrences = [], []
-    for index, (row, (path, content)) in enumerate(zip(own_rows, sources, strict=True)):
-        consumed = reader.read(path)
-        if consumed.content != content or _binding(consumed) != row["consumed"]:
-            raise ValueError("HTML ordinal input differs from actual complete consumed Source bytes")
-        if row["transformation"] == "Source-generated-transmission-boundary":
-            # The genuine full graph reconstruction checks the Source factory,
-            # ledger/absence/history and complete bookend; it grants no scalar.
-            continue
-        authored = _held(row["source"], reader)
-        if source.reference.read(authored.relative) != authored.content:
-            raise ValueError("HTML ordinal authored input differs from its admitted Source")
-        if row["transformation"] == "exact-authored-source-body":
-            if authored.content != content:
-                raise ValueError("HTML ordinal exact authored body changed")
-            continue
-        if row["transformation"] == "Source-normalized-authored-body":
-            if (
-                writer is None
-                or writer is SharedHydrationWriter.RESOLVED_TREE
-                or row["writer"] != writer_binding
-                or require_shared_hydration(authored.content, {}, content, writer=writer).data() != row["hydration"]
-            ):
-                raise ValueError("HTML ordinal normalized copy lost its actual Source writer binding")
-            continue
-        if (
-            row["transformation"] != "shared-uppercase-token-hydration"
-            or variables is None
-            or writer is None
-            or row["writer"] != writer_binding
-            or require_shared_hydration(authored.content, values, content, writer=writer).data() != row["hydration"]
-        ):
-            raise ValueError("HTML ordinal needs its exact independently checked Source hydration adapter")
-        for ordinal, token in enumerate(row["hydration"]["occurrences"], 1):
-            if token["ordinal"] != ordinal or token["resolved"] is not True:
-                raise ValueError("HTML ordinal omitted/reordered an actual resolved Source occurrence")
-            selected.append(
-                (
-                    index,
-                    ordinal,
-                    token["key"],
-                    token["output_start_byte"],
-                    token["output_end_byte"],
-                    token["replacement_sha256"],
-                )
-            )
-            occurrences.append({"source": row["source"], "consumed": row["consumed"], **token})
-    return selected, occurrences
+    if index is None:
+        return verified_sites(sources, hydration, reader, source)
+    # The enclosing reconstruction has already compared the whole source.
+    # Rebuild only this chapter's sites while keeping whole-parser indices.
+    sites, occurrences = verified_sites((sources[index],), hydration, reader, source)
+    return [(index, *site[1:]) for site in sites], occurrences
 
 
 def _actual_parser(
