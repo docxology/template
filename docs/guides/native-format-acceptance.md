@@ -282,6 +282,32 @@ when diagnosing a mismatch. A font subset prefix can change between two
 builds of the same document. The family, size, glyph positions and painted
 pixels must still match.
 
+For a PDF equation, start with the occurrence in the Pandoc source tree.
+Two copies of the same formula can occupy different lines. The
+[position reader](../../infrastructure/reporting/native_format_pdf_positions.py)
+matches each occurrence to its page and coordinates in the compiler's
+auxiliary file. Check that file against the compiler record before comparing
+the original positions with a fresh run.
+
+XeTeX produces an XDV file with markers that identify the equation glyphs.
+Those markers can change how the PDF backend rounds positions. The
+[trace reader](../../infrastructure/reporting/native_pdf_math_trace.py)
+checks their order and replaces just those instructions with equal-length
+no-ops for a second pass through the PDF backend. This reuses the same
+XeTeX layout. Keep both outputs. The marked PDF identifies each equation.
+The visual PDF must match the unmarked reference and the manuscript at
+every pixel on every page at 150 dpi.
+
+The [equation reader](../../infrastructure/reporting/native_format_pdf_positioned_math.py)
+also compares the glyphs, geometry and ink with an independent rendering
+of each expression. For a wrapped equation, inspect the operator at the
+line break and the baseline on each side. To exercise this path locally
+with Pandoc, XeLaTeX and Poppler installed, run
+
+```bash
+uv run pytest --no-cov -q tests/infra_tests/reporting/test_native_math_*.py
+```
+
 For a [glossary link](../../infrastructure/reporting/native_pdf_glossary_links.py),
 check the Markdown term, the TeX link text, the numbered heading in the
 auxiliary file and the actual PDF destination. When the term spans two
