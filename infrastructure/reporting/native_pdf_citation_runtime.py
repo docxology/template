@@ -13,6 +13,7 @@ import os
 import re
 import shutil
 import time
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
 
@@ -42,6 +43,7 @@ if TYPE_CHECKING:
     from typing import Callable
     from infrastructure.reporting.native_crossref_pair import SourceCrossrefPair
     from infrastructure.reporting.native_loader_observation import NativeLoaderObservation
+    from infrastructure.reporting.native_tool_producer import NativeProducerOperation
 
 DEPENDENCY_SCHEMA = "template-native-citation-dependency-observation-v1"
 EXECUTABLE_SCHEMA = "template-native-executable-observation-v1"
@@ -72,6 +74,93 @@ def file_observation(path: Path) -> dict[str, Any]:
             "sha256": digest,
             "bytes": observed.st_size,
         }
+
+
+@dataclass(slots=True, repr=False)
+class _CitationInputs:
+    """One launch's physical input copies. These records grant no launch authority."""
+
+    runtime: CitationRuntime
+    paths: tuple[Path, ...]
+    producer: NativeProducerOperation | None
+    selected: str = field(init=False)
+    executable: Path = field(init=False)
+    before: dict[str, Any] = field(init=False)
+    extra_before: list[dict[str, Any]] = field(init=False)
+    consumed: list[dict[str, Any]] = field(init=False)
+
+    def freeze(self, name: str, purpose: str, deadline: float) -> None:
+        if hasattr(self, "selected"):
+            raise ValueError("citation input observations cannot be reused across launches")
+        runtime = self.runtime
+        runtime._crossref_timing(purpose, "tool-executable-and-input-admission")
+        selected = shutil.which(name, path=runtime.env.get("PATH"))
+        if not selected:
+            raise NativeToolUnavailable(f"{name} is not installed in the selected citation environment")
+        self.selected = selected
+        self.executable = Path(selected).resolve(strict=True)
+        self.before = file_observation(self.executable)
+        self.extra_before = [file_observation(path) for path in self.paths]
+        self.consumed = []
+        for index, (path, observation) in enumerate(zip(self.paths, self.extra_before, strict=True)):
+            content = runtime.read(path)
+            if hashlib.sha256(content).hexdigest() != observation["sha256"]:
+                raise ValueError("citation generated input changed before original process admission")
+            frozen = runtime.freeze(f"consumed-{purpose}-{index:02d}.input", content)
+            self.consumed.append(
+                {
+                    "observation": observation,
+                    "artifact": {
+                        "path": frozen.relative_to(runtime.root).as_posix(),
+                        "sha256": observation["sha256"],
+                    },
+                }
+            )
+        runtime._crossref_timing(purpose, "tool-native-launch")
+        if time.monotonic() >= deadline:
+            raise TimeoutError("citation tool Source admission exhausted its existing native ceiling")
+
+    def prepare_loader(
+        self,
+        loader: NativeLoaderObservation,
+        directory: Path,
+        env: dict[str, str],
+        name: str,
+        purpose: str,
+        deadline: float,
+    ) -> None:
+        """Bracket the fixed input copies and actual compiler with one fresh Source check."""
+        from infrastructure.reporting.native_tool_producer import current_native_producer_operation
+
+        runtime, owner, compiled = self.runtime, self.producer, loader.compiled
+        if (
+            type(runtime) is not CitationRuntime
+            or type(self.paths) is not tuple
+            or owner is None
+            or current_native_producer_operation() is not owner
+            or compiled.owner is not owner
+            or directory != runtime.directory
+            or env is not runtime.env
+            or runtime.deadline != owner.deadline
+            or deadline != loader.deadline
+            or loader.purpose != purpose
+        ):
+            raise ValueError("citation loader lost its original Source owner, invocation or clock")
+        reader = SnapshotReader(runtime.root)
+        with owner._verification_guard(reader, run_id=runtime.run_id, deadline=deadline):
+            compiled._verify_data(deadline=deadline)
+            self.freeze(name, purpose, deadline)
+            compiled._verify_data(deadline=deadline)
+        if (
+            loader.compiled is not compiled
+            or compiled.owner is not owner
+            or runtime.root != reader.root
+            or runtime.run_id != owner.run_id
+            or runtime.deadline != owner.deadline
+            or runtime.directory != directory
+            or env is not runtime.env
+        ):
+            raise ValueError("citation loader changed during input admission")
 
 
 class CitationRuntime:
@@ -199,34 +288,13 @@ class CitationRuntime:
         self.unchanged()
         if self.on_original_tool is not None and producer is None:
             raise ValueError("citation original callback requires the actual live Source owner before launch")
+        inputs = _CitationInputs(self, input_paths, producer)
         if producer is not None:
             self._crossref_timing(purpose, "tool-owner-verification")
-            producer.verify(SnapshotReader(self.root), run_id=self.run_id, deadline=self.deadline)
-        self._crossref_timing(purpose, "tool-executable-and-input-admission")
-        selected = shutil.which(name, path=self.env.get("PATH"))
-        if not selected:
-            raise NativeToolUnavailable(f"{name} is not installed in the selected citation environment")
-        executable = Path(selected).resolve(strict=True)
-        before = file_observation(executable)
-        extra_before = [file_observation(path) for path in input_paths]
-        consumed = []
-        for index, (path, observation) in enumerate(zip(input_paths, extra_before, strict=True)):
-            content = self.read(path)
-            if hashlib.sha256(content).hexdigest() != observation["sha256"]:
-                raise ValueError("citation generated input changed before original process admission")
-            frozen = self.freeze(f"consumed-{purpose}-{index:02d}.input", content)
-            consumed.append(
-                {
-                    "observation": observation,
-                    "artifact": {
-                        "path": frozen.relative_to(self.root).as_posix(),
-                        "sha256": observation["sha256"],
-                    },
-                }
-            )
-        self._crossref_timing(purpose, "tool-native-launch")
-        if time.monotonic() >= operation_deadline:
-            raise TimeoutError("citation tool Source admission exhausted its existing native ceiling")
+        if loader is None:
+            if producer is not None:
+                producer.verify(SnapshotReader(self.root), run_id=self.run_id, deadline=self.deadline)
+            inputs.freeze(name, purpose, operation_deadline)
         result = run_native_tool_process(
             self.directory,
             name,
@@ -238,11 +306,13 @@ class CitationRuntime:
             while_live=while_live,
             stdin_path=stdin_path,
             loader=loader,
+            _citation_inputs=inputs if loader is not None else None,
             preserve_nominated_launcher=preserve_nominated_launcher,
         )
         if result["nomination"] is None:
             raise NativeToolUnavailable("citation actual native tool nomination was unavailable")
-        nominated = str(Path(selected).absolute())
+        nominated = str(Path(inputs.selected).absolute())
+        executable, before, extra_before = inputs.executable, inputs.before, inputs.extra_before
         if (
             result["nomination"] != {"tool": name, "path": nominated, "resolved_path": str(executable)}
             or result["launcher_preserved"] is not preserve_nominated_launcher
@@ -288,7 +358,7 @@ class CitationRuntime:
             "cwd": str(selected_cwd),
             "environment_digest": canonical_digest(self.env),
             "input_observations_before": [*self.inputs.values(), *extra_before],
-            "consumed_input_artifacts": consumed,
+            "consumed_input_artifacts": inputs.consumed,
             "exit_code": code,
             "original_exit_code": original,
             "timed_out": result["timed_out"],

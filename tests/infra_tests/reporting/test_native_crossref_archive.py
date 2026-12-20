@@ -3,6 +3,7 @@
 import copy
 import hashlib
 import lzma
+import sys
 import tarfile
 import time
 from io import BytesIO
@@ -14,7 +15,9 @@ from infrastructure.reporting.native_crossref_archive import (
     SCHEMA,
     _archive_deadline,
     _observation,
+    _observe_crossref_provider_archives,
     _physical,
+    _retain_archive_files,
     _validate_record,
     observe_crossref_provider_archive,
     replay_crossref_provider_archive,
@@ -188,6 +191,72 @@ def test_physical_observations_retain_the_complete_body_and_refuse_symlinks(tmp_
         _physical(link, max_bytes=1024 * 1024, deadline=time.monotonic() + 5)
 
 
+def test_crossref_slots_read_the_physical_provider_again_and_hold_distinct_files(tmp_path):
+    archive = tmp_path / "crossref.tar.xz"
+    archive.write_bytes(_archive())
+    executable = tmp_path / "pandoc-crossref"
+    executable.write_bytes(_BODY)
+    executable.chmod(0o755)
+    reader = SnapshotReader(tmp_path)
+    directories = tuple(tmp_path / "output/readiness" / f"slot-{i}" / "provider-archive" for i in range(2))
+    options = {"pin_source": b"synthetic pin", "pin": _pin(archive.read_bytes()), "deadline": time.monotonic() + 5}
+
+    first = _retain_archive_files(directories[0], archive, executable, reader, **options)
+    executable.write_bytes(_BODY + b"drift")
+    with pytest.raises(ValueError, match="installed Crossref executable differs"):
+        _retain_archive_files(directories[1], archive, executable, reader, **options)
+    executable.write_bytes(_BODY)
+    second = _retain_archive_files(directories[1], archive, executable, reader, **options)
+    assert first["member"] == second["member"]
+    for name in ("archive", "pin_source"):
+        left, right = first["bindings"][name], second["bindings"][name]
+        assert left["path"] != right["path"] and left["sha256"] == right["sha256"]
+        assert not (tmp_path / left["path"]).samefile(tmp_path / right["path"])
+    assert reader.unchanged()
+    from infrastructure.project.public_acceptance_evidence import write_json
+    from infrastructure.reporting.native_crossref_pair import _provider_slot_identity
+
+    def identity(index, record):
+        directory = directories[index]
+        binding = write_json(tmp_path, directory / "archive-admission.json", record)
+        return _provider_slot_identity(directory.relative_to(tmp_path), binding, reader)
+
+    assert identity(0, first)
+    with pytest.raises(ValueError, match="another slot"):
+        identity(1, dict(second, bindings=first["bindings"]))
+    (directories[0] / "archive.bin").write_bytes(b"late replacement")
+    assert not reader.unchanged()
+
+
+def test_crossref_input_copies_are_single_use_and_cannot_authorize_a_loader(tmp_path):
+    from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime, _CitationInputs
+    from infrastructure.reporting.native_tool_process import run_native_tool_process
+
+    deadline = time.monotonic() + 5
+    directory = tmp_path / "output/readiness/crossref"
+    runtime = CitationRuntime(tmp_path, directory, env={}, deadline=deadline, run_id="synthetic")
+    original = runtime.freeze("document.json", b'{"blocks":[]}')
+    request = _CitationInputs(runtime, (original,), None)
+    request.freeze(sys.executable, "crossref-filter-json", deadline)
+    copy_row = request.consumed[0]
+    assert copy_row["observation"]["path"] == str(original)
+    assert (tmp_path / copy_row["artifact"]["path"]).read_bytes() == original.read_bytes()
+    with pytest.raises(ValueError, match="cannot be reused"):
+        request.freeze(sys.executable, "crossref-filter-json", deadline)
+    with pytest.raises(ValueError, match="actual consuming loader"):
+        run_native_tool_process(
+            directory,
+            sys.executable,
+            ["--version"],
+            cwd=directory,
+            env=runtime.env,
+            deadline=deadline,
+            purpose="crossref-filter-json",
+            _citation_inputs=request,
+        )
+    assert not (directory / "crossref-filter-json.native-process.json").exists()
+
+
 def test_receipt_or_version_data_cannot_create_original_provider_custody(tmp_path):
     reader = SnapshotReader(tmp_path)
     receipt = {"kind": "nix-source-build", "version": "v0.3.25a", "build": {"compiler": "ghc-9.8.4"}}
@@ -199,6 +268,16 @@ def test_receipt_or_version_data_cannot_create_original_provider_custody(tmp_pat
             tmp_path / "pandoc-crossref",
             reader,
             deadline=time.monotonic() + 5,
+        )
+    with pytest.raises(ValueError, match="actual live Source/SDK owner"):
+        _observe_crossref_provider_archives(
+            receipt,
+            tuple(tmp_path / f"slot-{i}" / "provider-archive" for i in range(2)),
+            tmp_path / "archive.tar.xz",
+            tmp_path / "pandoc-crossref",
+            reader,
+            deadline=time.monotonic() + 5,
+            phase_deadline=None,
         )
 
 
