@@ -15,6 +15,8 @@ _NATIVE_PREPARATION = {
     "tests/infra_tests/reporting/test_native_browser_oracles.py": ("converter", False, True),
     "tests/infra_tests/reporting/test_native_browser_scientific_structure.py": ("converter", False, True),
     "tests/infra_tests/reporting/test_native_browser_semantics.py": ("converter", False, True),
+    "tests/infra_tests/reporting/test_native_math_interpreter.py": ("converter", True, False),
+    "tests/infra_tests/reporting/test_native_math_trace.py": ("converter", True, False),
     "tests/infra_tests/reporting/test_native_original_launch_correctness.py": ("converter", False, False),
     "tests/infra_tests/reporting/test_native_pdf_citations.py": ("converter", True, False),
     "tests/infra_tests/reporting/test_native_pdf_math.py": ("converter", True, False),
