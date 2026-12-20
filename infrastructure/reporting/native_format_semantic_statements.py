@@ -23,9 +23,32 @@ _COMPONENT = re.compile(
 class Statement(NamedTuple):
     kind: str
     label: str
-    # One text interval on either side of each mathematical expression.
-    intervals: tuple[str, ...]
-    math: tuple[tuple[str, str], ...]
+    runs: tuple[tuple[str, str], ...]
+
+    @property
+    def intervals(self) -> tuple[str, ...]:
+        """One text interval on either side of each mathematical expression."""
+        result = [""]
+        for kind, value in self.runs:
+            if kind.endswith("Math"):
+                result.append("")
+            else:
+                result[-1] += value
+        return tuple(result)
+
+    @property
+    def math(self) -> tuple[tuple[str, str], ...]:
+        return tuple(run for run in self.runs if run[0].endswith("Math"))
+
+
+def _plain(runs: list[tuple[str, str]], text: str) -> None:
+    if runs and runs[-1][0] == "Text":
+        text = runs.pop()[1] + text
+    runs.append(("Text", text))
+
+
+def _normalized(runs: list[tuple[str, str]]) -> tuple[tuple[str, str], ...]:
+    return tuple((role, re.sub(r"[ \t\n]+", " ", text) if role == "Text" else text) for role, text in runs)
 
 
 def _smart(text: str) -> str:
@@ -37,9 +60,8 @@ def parse_statement(raw: str) -> Statement | None:
     m = _STATEMENT.fullmatch(raw)
     if not m or "\n\n" in m[4]:
         return None
-    body = m[4]
-    intervals = [f"({_smart(m[2])}). " if m[2] else ". "]
-    formulas = []
+    body = m[4].strip()
+    runs = [("Text", f" ({_smart(m[2])}). " if m[2] else ". ")]
     pos = 0
     while pos < len(body):
         part = _COMPONENT.match(body, pos)
@@ -50,78 +72,71 @@ def parse_statement(raw: str) -> Statement | None:
             plain = part["plain"]
             if "%" in plain or "_" in plain or "--" in plain:
                 return None
-            intervals[-1] += _smart(plain)
+            _plain(runs, _smart(plain))
         elif part["code"]:
-            intervals[-1] += part["code"].replace(r"\_", "_")
+            runs.append(("Code", part["code"].replace(r"\_", "_")))
         elif part["emph"]:
-            intervals[-1] += part["emph"]
+            runs.append(("Emph", part["emph"]))
         elif part["percent"]:
-            intervals[-1] += "%"
+            _plain(runs, "%")
         else:
             tex = (part["inline"] or part["display"] or part["dollar"]).strip()
             if not tex or "$" in tex:
                 return None
-            formulas.append(("DisplayMath" if part["display"] else "InlineMath", tex))
-            intervals.append("")
-    return Statement(m[1], m[3] or "", tuple(intervals), tuple(formulas))
+            runs.append(("DisplayMath" if part["display"] else "InlineMath", tex))
+    return Statement(m[1], m[3] or "", _normalized(runs))
 
 
-def source_statements(sources: tuple[tuple[str, bytes], ...]) -> list[Statement | None]:
-    """Retain global numbering even when projecting a single section."""
+def statement_texts(sources: tuple[tuple[str, bytes], ...]) -> list[str]:
+    """Enumerate exact authored blocks independently of the projected Div roster."""
     return [
-        parse_statement(match[0])
+        match[0]
         for name, data in sources
         if not name.endswith(".bib") and b"\\begin{" in data
         for match in _STATEMENT.finditer(data.decode("utf-8").replace("\r\n", "\n"))
     ]
 
 
-def statement_survives(content: list[Any], originals: list[Statement | None]) -> bool:
-    """Join a numbered theorem Div to its authored kind, anchor, prose and ordered math."""
-    from infrastructure.reporting.native_format_content_contracts import text_tokens
+def source_statements(sources: tuple[tuple[str, bytes], ...]) -> list[Statement | None]:
+    """Retain global numbering even when projecting a single section."""
+    return [parse_statement(raw) for raw in statement_texts(sources)]
 
+
+def statement_ordinal(content: list[Any], originals: list[Statement | None]) -> int | None:
+    """Recover a number only for a complete typed rendering of its source statement."""
     try:
-        (paragraph,) = content[1]
+        attrs, (paragraph,) = content
         lead, *body = paragraph["c"]
-        kind, space, number = lead["c"]
-        if (
-            paragraph["t"] != "Para"
-            or lead["t"] != "Strong"
-            or kind["t"] != "Str"
-            or space["t"] != "Space"
-            or number["t"] != "Str"
-            or not re.fullmatch("[1-9][0-9]{0,4}", number["c"])
-        ):
-            return False
-        original = originals[int(number["c"]) - 1]
+        number = lead["c"][2]["c"]
+        if not re.fullmatch("[1-9][0-9]{0,4}", number):
+            return None
+        original = originals[int(number) - 1]
         if (
             not original
-            or content[0] != [original.label, ["theorem-box", original.kind], []]
-            or kind["c"] != original.kind.title()
+            or attrs != [original.label, ["theorem-box", original.kind], []]
+            or paragraph["t"] != "Para"
+            or lead
+            != {
+                "t": "Strong",
+                "c": [{"t": "Str", "c": original.kind.title()}, {"t": "Space"}, {"t": "Str", "c": number}],
+            }
         ):
-            return False
-        intervals = [""]
-        math = []
+            return None
+        runs: list[tuple[str, str]] = []
         for item in body:
             tag = item["t"]
             if tag in {"Space", "SoftBreak"}:
-                intervals[-1] += " "
+                _plain(runs, " ")
             elif tag == "Str":
-                intervals[-1] += item["c"]
-            elif tag == "Code":
-                intervals[-1] += item["c"][1]
-            elif tag == "Emph":
-                for child in item["c"]:
-                    if child["t"] not in {"Str", "Space"}:
-                        return False
-                    intervals[-1] += child.get("c", " ")
-            elif tag == "Math":
-                math.append((item["c"][0]["t"], item["c"][1]))
-                intervals.append("")
+                _plain(runs, item["c"])
+            elif tag == "Code" and item["c"][0] == ["", [], []]:
+                runs.append(("Code", item["c"][1]))
+            elif tag == "Emph" and all(child["t"] in {"Str", "Space"} for child in item["c"]):
+                runs.append(("Emph", "".join(child.get("c", " ") for child in item["c"])))
+            elif tag == "Math" and item["c"][0]["t"] in {"InlineMath", "DisplayMath"}:
+                runs.append((item["c"][0]["t"], item["c"][1]))
             else:
-                return False
-        return tuple(math) == original.math and [text_tokens(s) for s in intervals] == [
-            text_tokens(s) for s in original.intervals
-        ]
+                return None
+        return int(number) if _normalized(runs) == original.runs else None
     except (KeyError, ValueError, IndexError, TypeError):
-        return False
+        return None
