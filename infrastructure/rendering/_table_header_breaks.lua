@@ -19,8 +19,12 @@ end
 
 local function rewrite(inlines)
   for _, inline in ipairs(inlines) do
+    local marker = inline.t == 'RawInline' and inline.format == 'tex'
+        and tostring(PANDOC_WRITER_OPTIONS.variables['template-native-markers']) == 'mcid'
+        and (inline.text == '\\special{pdf:code EMC}'
+        or inline.text:match('^\\special{pdf:code /Span <</MCID %d+>> BDC}$'))
     if inline.t ~= 'Str' and inline.t ~= 'Code' and inline.t ~= 'Space'
-        and inline.t ~= 'SoftBreak' and inline.t ~= 'LineBreak' then return end
+        and inline.t ~= 'SoftBreak' and inline.t ~= 'LineBreak' and not marker then return end
     if inline.t == 'Code' and (inline.identifier ~= '' or #inline.classes ~= 0
         or #inline.attributes ~= 0) then return end
   end

@@ -379,7 +379,8 @@ def _html(observed: dict[str, Any]) -> tuple[tuple[str, ...], ...]:
 
 
 def _slides(observer: dict[str, Any], observed: dict[str, Any]) -> tuple[tuple[str, ...], ...]:
-    source = _object(_object(observer.get("manuscript_projection")).get("source"))
+    projection = _object(observer.get("manuscript_projection"))
+    source = _object(projection.get("source"))
     plan, contract = _object(source.get("plan")), _object(source.get("contract"))
     selected = (
         ()
@@ -388,7 +389,12 @@ def _slides(observer: dict[str, Any], observed: dict[str, Any]) -> tuple[tuple[s
     )
     paint = _object(observed.get("source_paint"))
     census = _component(paint, "slide actual complete Source occurrence paint", ("contract", "pages", "occurrences"))
-    if paint.get("contract") != contract or not contract.get("node_inventory"):
+    if (
+        paint.get("contract") != contract
+        or _object(projection.get("reference")).get("contract") != contract
+        or not _object(source.get("parsed_contract")).get("node_inventory")
+        or not contract.get("node_inventory")
+    ):
         census += ("slide actual Source/resolved occurrence contract is unavailable",)
     parity = _pages(observed.get("native_parity"), "slide Source/candidate every-page parity")
     noninterference = _component(

@@ -80,6 +80,7 @@ def replay_admitted_manuscript_projection(
     env: dict[str, str],
     source_reference: PublicReference | None,
     verify_source_correspondence: SourceCorrespondence | None,
+    source_reference_numbers: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     from infrastructure.reporting.native_format_acceptance_evidence import _file, _raster
     from infrastructure.reporting.native_slide_replay import replay_manuscript_slide_reference
@@ -123,6 +124,7 @@ def replay_admitted_manuscript_projection(
             env=env,
             deadline=deadline,
             run_id=current_run_id,
+            source_reference_numbers=source_reference_numbers,
         )
     _close(root, reader, source_reference, verify_source_correspondence, deadline)
     return observed

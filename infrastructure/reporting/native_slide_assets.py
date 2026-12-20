@@ -2,12 +2,44 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
 from infrastructure.core.files.secure_write import atomic_write_bytes_confined
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+
+
+def archive_slide_document(plan: Any, ast: bytes) -> bytes:
+    """Use the SDK's checked panel selection while retaining the original parsed AST."""
+    if plan.profile != "archive" or b"data-slide-" not in ast:
+        return ast
+    from infrastructure.rendering._slides_accessibility_limits import (
+        MAX_ARCHIVE_PANDOC_AST_NODES,
+        validate_accessible_ast_limits,
+    )
+    from infrastructure.rendering._slides_presentation_variants import (
+        expand_presentation_variants,
+        relocate_presentation_panels,
+    )
+
+    source = plan.source[0]
+    roots = (plan.manuscript_directory, plan.figures_directory)
+    document = json.loads(ast)
+    validate_accessible_ast_limits(document, source=source, maximum_nodes=MAX_ARCHIVE_PANDOC_AST_NODES)
+    selected = expand_presentation_variants(
+        document, source=source, roots=roots, figure_root=plan.figures_directory, preserve_figure_group=True
+    )
+    relocate_presentation_panels(
+        selected,
+        output_dir=plan.figures_directory.parent / "slides",
+        source=source,
+        roots=roots,
+        figure_root=plan.figures_directory,
+    )
+    validate_accessible_ast_limits(selected, source=source, maximum_nodes=MAX_ARCHIVE_PANDOC_AST_NODES)
+    return (json.dumps(selected, sort_keys=True, ensure_ascii=False) + "\n").encode()
 
 
 def source_slide_images(root: Path, plan: Any, contract: Any, reader: SnapshotReader) -> dict[str, bytes]:

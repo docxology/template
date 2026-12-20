@@ -1,0 +1,282 @@
+"""Real Beamer, Pandoc and native PDF controls. These do not grant release admission."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import shutil
+import time
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+from reportlab.pdfgen.canvas import Canvas
+
+from infrastructure.core.execution_boundary import build_bounded_env, run_bounded_subprocess
+from infrastructure.rendering._bibliography import pandoc_bibliography_args, resolve_bibliography
+from infrastructure.rendering._slides_beamer import beamer_command, transform_beamer_latex
+from infrastructure.rendering._slides_framebreaks import split_long_slide_frames
+from infrastructure.rendering.config import RenderingConfig
+from infrastructure.reporting.native_slide_checks import inspect_manuscript_slide_reference
+from infrastructure.reporting.native_slide_layout import align_archive_markers
+from infrastructure.reporting.native_slide_source import compile_slide_source_contract, instrument_slide_source
+from infrastructure.reporting.native_slide_tex_source import (
+    _declared_numbers,
+    archive_source_section_labels,
+    reference_slide_numbers,
+    source_slide_level,
+    source_slide_reference_displays,
+    source_writer_document,
+)
+from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+from infrastructure.validation.output.render_formats import render_config_manuscript_dir
+
+
+def _run(directory: Path, command: list[str]) -> None:
+    executable = shutil.which(command[0])
+    assert executable
+    result = run_bounded_subprocess([executable, *command[1:]], cwd=directory, env=build_bounded_env(), timeout=45)
+    assert result.original_returncode == result.returncode == 0, result.stderr
+    assert not result.timed_out and not result.custody_refused
+
+
+def _parse(directory: Path, source: bytes, bibliographies: tuple[Path, ...] = ()) -> bytes:
+    path, output = directory / "source.md", directory / "parsed.json"
+    path.write_bytes(source)
+    options = (
+        ["--citeproc", *pandoc_bibliography_args(bibliographies), "--metadata", "suppress-bibliography=true"]
+        if bibliographies
+        else []
+    )
+    _run(directory, ["pandoc", str(path), "--to=json", "-o", str(output), *options])
+    document = json.loads(output.read_bytes())
+    for name in ("bibliography", "suppress-bibliography"):
+        document["meta"].pop(name, None)
+    return (json.dumps(document, sort_keys=True, ensure_ascii=False) + "\n").encode()
+
+
+@pytest.mark.parametrize(
+    "slug,section",
+    [
+        ("code_project", "01_introduction"),
+        ("code_project", "03_results"),
+        ("formal", "05_results_discussion"),
+        ("autoresearch_project", "02_methodology"),
+    ],
+)
+def test_archive_markers_preserve_actual_sdk_writer(tmp_path: Path, slug: str, section: str) -> None:
+    project = Path.cwd() / "projects" / "templates" / f"template_{slug}"
+    manuscript, figures = render_config_manuscript_dir(project), project / "output/figures"
+    path = manuscript / f"{section}.md"
+    body = path.read_bytes()
+    config = RenderingConfig.from_project_config(
+        yaml.safe_load((project / "manuscript/config.yaml").read_bytes()), env={}
+    )
+    assert config.slides_profile == "archive" and shutil.which("pandoc-crossref")
+    ast = _parse(tmp_path, body, tuple(resolve_bibliography(manuscript)))
+    contract = compile_slide_source_contract(
+        f"section:{path.name}:slides", ((path.name, body),), ast, profile="archive"
+    )
+    assert all("independent source reference display required" in item for item in contract.blockers)
+    if section == "05_results_discussion":
+        wrappers = [row.source.strip() for row in contract.occurrences if row.kind == "layout"]
+        assert wrappers.count(r"\begin{samepage}") == wrappers.count(r"\end{samepage}") == 2
+    if section == "01_introduction":
+        assert any("eq:scalar_linear_update" in item for item in contract.blockers)
+    marked, bindings = instrument_slide_source(ast, contract, target="beamer")
+
+    def write(label: str, document: bytes | None) -> str:
+        directory = tmp_path / label
+        directory.mkdir()
+        source = path
+        if document is not None:
+            source = directory / "source.json"
+            source.write_bytes(source_writer_document(document))
+        tex = directory / "oracle.tex"
+        cmd = beamer_command(
+            config,
+            source,
+            tex,
+            manuscript,
+            figures,
+            slide_level=source_slide_level(body, "archive"),
+            accessible_resource_roots=(manuscript, figures),
+        )
+        if document is not None:
+            cmd = [v for v in cmd if v != "--citeproc"] + ["--from", "json"]
+        if label == "marked":
+            cmd.append("--variable=template-native-markers:mcid")
+        _run(directory, cmd)
+        return tex.read_text(encoding="utf-8")
+
+    raw = write("raw", None)
+    assert write("source", ast) == raw
+    plain = transform_beamer_latex(raw, config, require_seqsplit=lambda: None, paginate=False)
+    tagged = transform_beamer_latex(write("marked", marked), config, require_seqsplit=lambda: None, paginate=False)
+    result = align_archive_markers(plain, tagged, bindings)
+    stripped = re.sub(r"(?:\\leavevmode)?\\special\{pdf:code (?:/Span <</MCID [0-9]+>> BDC|EMC)\}", "", result)
+    assert stripped == split_long_slide_frames(plain)[0]
+    assert set(map(int, re.findall(r"/MCID (\d+)>> BDC", result))) == {row["mcid"] for row in bindings}
+    with pytest.raises(ValueError, match="changed content"):
+        align_archive_markers(plain, "X" + tagged, bindings)
+
+
+@pytest.mark.parametrize("kind", ["balanced", "open", "close", "nested", "inline", "empty", "unknown"])
+def test_samepage_requires_standalone_balanced_shell(tmp_path: Path, kind: str) -> None:
+    start = "~~~{=latex}\n\\begin{samepage}\n~~~\n\n"
+    end = "\n\n~~~{=latex}\n\\end{samepage}\n~~~"
+    prose = "Result -17.\n\n1. Independent\n2. Evidence"
+    body = {
+        "balanced": start + prose + end,
+        "open": start + prose,
+        "close": prose + end,
+        "nested": start + start + prose + end + end,
+        "inline": start.replace("{samepage}", "{samepage}hidden") + prose + end,
+        "empty": start + end,
+        "unknown": start + prose + "\n\n~~~{=latex}\n\\input{foreign}\n~~~" + end,
+    }[kind].encode()
+    ast = _parse(tmp_path, body)
+    contract = compile_slide_source_contract("section:x.md:slides", (("x.md", body),), ast, profile="archive")
+    if kind == "balanced":
+        assert not contract.blockers
+        _, rows = instrument_slide_source(ast, contract, target="beamer")
+        assert [row["source"] for row in rows] == ["Result", "-17.", "Independent", "Evidence"]
+    else:
+        assert contract.blockers
+
+
+def test_foreign_numbers_need_an_exact_independent_source_pair(tmp_path: Path) -> None:
+    body = b"Local @eq:here. Foreign @eq:there."
+    ast = _parse(tmp_path, body)
+    original = compile_slide_source_contract("section:x.md:slides", (("x.md", body),), ast, profile="archive")
+    assert len(original.blockers) == 2
+
+    def bound(name: str, data: bytes) -> dict[str, str]:
+        name = f"output/readiness/{name}"
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_bytes(data)
+        return {"path": name, "sha256": hashlib.sha256(data).hexdigest()}
+
+    def compile_source(name: str, labels: tuple[str, ...]) -> tuple[bytes, Path]:
+        equations = "\n".join(
+            rf"\begin{{equation}}\label{{eq:{label}}}x={i}\end{{equation}}" for i, label in enumerate(labels)
+        )
+        tex = (r"\documentclass{article}\usepackage{hyperref}\begin{document}" + equations + r"\end{document}").encode()
+        file = tmp_path / f"{name}.tex"
+        file.write_bytes(tex)
+        _run(tmp_path, ["xelatex", "-no-pdf", "-no-shell-escape", "-halt-on-error", file.name])
+        return tex, file.with_suffix(".aux")
+
+    tex, whole = compile_source("manuscript", ("first", "there", "here"))
+    body_aux = whole.read_bytes()
+    first = next(row for row in body_aux.splitlines() if row.startswith(rb"\newlabel{eq:here}"))
+    record = {
+        "schema_version": "template-native-whole-source-pdf-reference-v3",
+        "source_scope": "chapter",
+        "run_id": "run",
+        "component_status": "pass",
+        "projection": {"source_tex": bound("projection.tex", tex)},
+        "references": {"uninstrumented": {"tex": bound("source.tex", tex), "aux": bound("source.aux", body_aux)}},
+    }
+    binding = bound("reference.json", json.dumps(record).encode())
+
+    def numbers(run: str = "run") -> dict[str, str]:
+        return reference_slide_numbers(
+            binding, SnapshotReader(tmp_path), scope="chapter", run_id=run, deadline=time.monotonic() + 30
+        )
+
+    section_tex, local = compile_source("local", ("here",))
+    args = (section_tex.decode(), local, original)
+    displays = source_slide_reference_displays(
+        *args, numbers(), None, archive_section_labels=archive_source_section_labels(ast)
+    )
+    assert numbers()["eq:here"] == "3"
+    assert displays == {"eq:here": "1", "eq:there": "2"}
+    final = compile_slide_source_contract(
+        "section:x.md:slides", (("x.md", body),), ast, profile="archive", reference_displays=displays
+    )
+    assert not final.blockers and original.blockers
+    assert [row.tokens for row in final.occurrences if row.kind == "reference"] == [("1",), ("2",)]
+    with pytest.raises(ValueError, match="number required"):
+        source_slide_reference_displays(*args, {}, None)
+    with pytest.raises(ValueError, match="completed Source"):
+        numbers("other")
+    for invalid in (
+        body_aux + b"\n" + first,
+        body_aux.replace(b"there", b"foreign"),
+        body_aux.replace(b"{{2}", rb"{{\ref{x}}"),
+        body_aux.replace(first, b""),
+    ):
+        with pytest.raises(ValueError):
+            _declared_numbers(tex.decode(), invalid, local=False)
+    (tmp_path / "output/readiness/source.aux").write_bytes(body_aux.replace(b"{{2}", b"{{8}"))
+    with pytest.raises(ValueError, match="binding"):
+        numbers()
+
+
+def test_source_only_probe_does_not_allow_candidate_mutations(tmp_path: Path) -> None:
+    # Real native glyphs, image objects and independently rasterized page bytes.
+    from PIL import Image, ImageDraw
+
+    image = tmp_path / "chart.png"
+    chart = Image.new("RGB", (50, 40), "white")
+    ImageDraw.Draw(chart).rectangle((5, 5, 42, 25), fill="navy")
+    chart.save(image)
+    body = b"Alpha -17 Beta\n\n![](chart.png)\n"
+    ast = _parse(tmp_path, body)
+    contract = compile_slide_source_contract("section:x.md:slides", (("x.md", body),), ast, profile="archive")
+    _, bindings = instrument_slide_source(ast, contract, target="beamer")
+    assert len(bindings) == 4
+    targets = {"chart.png": image.read_bytes()}
+
+    def render(label: str) -> tuple[bytes, tuple[bytes, ...]]:
+        out = tmp_path / f"{label}.pdf"
+        canvas = Canvas(str(out), pagesize=(280, 150), invariant=1)
+        canvas.setFont("Helvetica", 12)
+        tagged = label.startswith("probe")
+        for i, word in enumerate(["Alpha", "-17", "Beta"]):
+            if tagged:
+                canvas.addLiteral(f"/Span <</MCID {bindings[i]['mcid']}>> BDC")
+            if label == "reordered":
+                word = ["Beta", "-17", "Alpha"][i]
+            if label in {"sign", "probe-sign"} and i == 1:
+                word = "17"
+            if label == "hidden" and i == 1:
+                canvas.setFillColorRGB(1, 1, 1)
+            x = 20 + i * 70 + (0.38 if tagged else 0) + (2 if label == "moved" else 0)
+            if label != "removed" or i != 2:
+                canvas.drawString(x, 105, word)
+            canvas.setFillColorRGB(0, 0, 0)
+            if tagged:
+                canvas.addLiteral("EMC")
+        if tagged:
+            canvas.addLiteral(f"/Span <</MCID {bindings[3]['mcid']}>> BDC")
+        if label != "missing-chart":
+            canvas.drawImage(str(image), 80 if label == "moved-chart" else 40, 25, 50, 40)
+        if tagged:
+            canvas.addLiteral("EMC")
+        canvas.save()
+        _run(tmp_path, ["pdftoppm", "-r", "150", "-png", "-singlefile", str(out), str(tmp_path / label)])
+        return out.read_bytes(), (out.with_suffix(".png").read_bytes(),)
+
+    reference, probe = render("reference"), render("probe")
+
+    def inspect(label: str, trace: tuple[bytes, tuple[bytes, ...]] = probe) -> dict[str, Any]:
+        return inspect_manuscript_slide_reference(
+            *render(label),
+            *reference,
+            *trace,
+            contract,
+            bindings,
+            deadline=time.monotonic() + 45,
+            source_images=targets,
+        )
+
+    assert inspect("valid")["status"] == "pass"
+    for change in ("reordered", "moved", "removed", "hidden", "sign", "moved-chart", "missing-chart"):
+        result = inspect(change)
+        assert result["status"] == "fail" and result["native_parity"]["findings"], change
+    with pytest.raises(ValueError, match="ordered source glyph"):
+        inspect("valid", render("probe-sign"))

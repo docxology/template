@@ -142,8 +142,12 @@ def raw_slide_segments(
             nxt = pos
             while nxt < end and source[nxt] not in "\\{}$":
                 nxt += 1
-            visible = source[pos:nxt].replace("~", " ")
-            add(pos, nxt, "text", visible)
+            # XeTeX uses positioning for interword glue, with no corresponding
+            # PDF space glyph. Keep original byte ranges and sign/unit tokens
+            # for each authored word, as we do for Pandoc Str leaves.
+            for word in re.finditer(r"[^\s~]+", source[pos:nxt]):
+                # TeX's prose font uses its right quote for a literal apostrophe.
+                add(pos + word.start(), pos + word.end(), "text", word[0].replace("'", "’"))
             pos = nxt
 
     if kind == "raw-math":

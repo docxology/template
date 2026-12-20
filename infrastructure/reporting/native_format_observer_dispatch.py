@@ -82,6 +82,7 @@ def observe_native_artifact(
     source_reference: PublicReference | None = None,
     verify_source_correspondence: SourceCorrespondence | None = None,
     office_mermaid_admission: OfficeMermaidAdmission | None = None,
+    source_reference_numbers: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Observe exact current artifacts with native tools and source contracts.
 
@@ -132,6 +133,7 @@ def observe_native_artifact(
                 run_id=run_id,
                 source_reference=source_reference,
                 verify_source_correspondence=verify_source_correspondence,
+                source_reference_numbers=source_reference_numbers,
             )
         except ProjectionSourceUnsupported as error:
             observed["observation"] = {"status": "blocked", "findings": [], "blockers": [str(error)]}

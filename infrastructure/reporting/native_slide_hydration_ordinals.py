@@ -101,7 +101,8 @@ def slide_ordinals(
     plan = source["plan"]
     section = _file(plan["source"], reader)
     actual = _file(source["ast"], reader)
-    if source["contract"]["ast_sha256"] != actual.sha256:
+    parsed = source["parsed_contract"]
+    if parsed["ast_sha256"] != actual.sha256 or parsed["sources"] != source["contract"]["sources"]:
         raise ValueError("slide native endpoint changed its independently parsed AST")
     tool = _file(source["tool_artifacts"][1], reader).json_object()
     bibliographies = plan["bibliographies"]
