@@ -200,6 +200,7 @@ def replace_inline_mermaid(
                 source=source,
                 puppeteer_config=puppeteer_config,
                 original_source=match.group("source"),
+                consumer="web" if web_output is not None else "portable" if include_portable else "pdf",
             )
         except RenderingError as exc:
             logger.warning("%s", exc)
@@ -597,6 +598,7 @@ def _render_mermaid(
     source: str,
     puppeteer_config: Path | None,
     original_source: str | None = None,
+    consumer: str = "pdf",
 ) -> Path:
     """Render one Mermaid source string to PNG with strict failure handling."""
     mmd_path = output_dir / f"{stem}.mmd"
@@ -702,6 +704,7 @@ def _render_mermaid(
                 mmd_path,
                 png_path,
                 role="inline",
+                consumer=consumer,
                 raw_source=source if original_source is None else original_source,
                 input_paths=inputs,
                 environment=env,
