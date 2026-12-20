@@ -236,8 +236,10 @@ def _repository_links(
     reader: SnapshotReader,
     deadline: float,
 ) -> tuple[tuple[str, str, str, str], ...]:
-    """Resolve authored file references independently of the rendered anchor."""
+    """Resolve repository files and public project roots from authored paths."""
     from yaml import safe_load
+
+    from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
 
     bindings: list[tuple[str, str, str, str]] = []
     repository = None
@@ -254,7 +256,8 @@ def _repository_links(
         relative = posixpath.normpath(posixpath.join(parent, path))
         if relative == ".." or relative.startswith("../") or relative.startswith("/"):
             return None
-        return relative if (reader.root / relative).is_file() else None
+        resolved = reader.root / relative
+        return relative if resolved.is_file() or resolved.is_dir() else None
 
     for identity, href in contract.link_sources:
         remaining_seconds(deadline)
@@ -282,7 +285,18 @@ def _repository_links(
             relative = targets.pop() if targets else candidate("", path)
             if relative is None:
                 raise ValueError("local manuscript file link lacks one unambiguous Source target")
-        target = reader.read(relative)
+        is_directory = reader.public_path(relative).is_dir()
+        if is_directory:
+            # A project tree URL presents its landing document. Hold those
+            # bytes separately from the directory's deployed URL and spelling.
+            if not relative.startswith("projects/") or relative.removeprefix("projects/") not in PUBLIC_PROJECT_NAMES:
+                raise ValueError("directory link must name a public project root")
+            landing = relative + "/README.md"
+            if not reader.public_path(landing).is_file():
+                raise ValueError("public project directory link lacks a landing document")
+            target = reader.read(landing)
+        else:
+            target = reader.read(relative)
         if relative in documents:
             # Rendered manuscript-to-manuscript links have page destinations.
             continue
@@ -292,7 +306,10 @@ def _repository_links(
             if not isinstance(url, str) or not re.fullmatch(r"https://github[.]com/[\w.-]+/[\w.-]+/?", url):
                 raise ValueError("local manuscript file link lacks a canonical repository")
             repository = url.rstrip("/")
-        deployed = repository + "/blob/main/" + quote(relative, safe="/-._~")
+        route = "tree" if is_directory else "blob"
+        deployed = repository + f"/{route}/main/" + quote(relative, safe="/-._~")
+        if is_directory and parsed.path.endswith("/"):
+            deployed += "/"
         if parsed.query:
             deployed += "?" + parsed.query
         if parsed.fragment:
@@ -400,7 +417,10 @@ def bind_section_links(
 
 
 def _routes(contract: SemanticContentContract) -> dict[str, str]:
-    routes = dict(contract.section_links)
+    # Web links retain their Pandoc spelling. Select only destinations from
+    # this page's own AST so navigation, thumbnails and backlinks stay separate.
+    routes = {key: href for key, href in contract.link_sources if href.lower().startswith(("https://", "http://"))}
+    routes.update(contract.section_links)
     routes.update((key, target) for key, target, _, _ in contract.repository_links)
     return routes
 
@@ -409,10 +429,10 @@ def _selected_links(contract: SemanticContentContract, observed: list[str]) -> t
     routes = _routes(contract)
     sections = dict(contract.section_links)
     fragments = {target[1:] for key, target in contract.link_sources if key in sections}
-    files = {target for _, target, _, _ in contract.repository_links}
+    destinations = set(routes.values())
 
     def selected(href: str) -> bool:
-        return href in files or href.partition("#")[2] in fragments
+        return href in destinations or href.partition("#")[2] in fragments
 
     expected = [
         (key, routes.get(key, target)) for key, target in contract.link_sources if selected(routes.get(key, target))
@@ -426,7 +446,7 @@ def _exact_routes(contract: SemanticContentContract, observed: list[str]) -> boo
 
 
 def inspect_section_links(contract: SemanticContentContract, observed: list[str]) -> list[dict[str, str]]:
-    """Check the exact ordered split destinations, including repeated occurrences."""
+    """Check the exact ordered destinations, including repeated occurrences."""
     routes = _routes(contract)
     expected = [(key, routes.get(key, target)) for key, target in contract.link_sources]
     seen = set(observed)
@@ -510,19 +530,20 @@ def link_placements(contract: SemanticContentContract, dom: dict[str, Any], requ
     """Check the native link's actual text, visible area and interactive state."""
     from infrastructure.reporting.native_format_browser_structure import _box_findings
 
-    if not contract.section_links and not contract.repository_links:
+    routes = _routes(contract)
+    if not routes:
         return []
     findings = []
     links = dom["links"]
     placements = dom.get("link_placements")
     if not isinstance(placements, list) or len(placements) != len(links):
         raise ValueError("browser omitted the native link geometry census")
-    routes = _routes(contract)
     labels = dict(contract.link_labels)
     expected, positions = _selected_links(contract, links)
     actual = [(links[i], placements[i]) for i in positions]
     if [item[1] for item in expected] != [item[0] for item in actual]:
         return [{"code": "html.link.placement-order"}]
+    previous = -1
     for (identity, target), (href, observed) in zip(expected, actual, strict=True):
         if identity not in routes:
             continue
@@ -533,14 +554,22 @@ def link_placements(contract: SemanticContentContract, dom: dict[str, Any], requ
             raise ValueError("browser link omitted its text occurrence census")
         label = labels.get(identity)
         text = observed.get("text")
+        # The browser omits whitespace-only nodes. Bind the remaining nodes in
+        # order to the label whose geometry and interactive state were checked.
+        indexed = "".join(dom["text"][i]["text"] for i in indices)
         if (
             not label
             or not isinstance(text, str)
             or (text != label and re.sub(r" *[\t\r\n\f][ \t\r\n\f]*", " ", text) != label)
             or not indices
+            or indices[0] <= previous
+            or any(left >= right for left, right in zip(indices, indices[1:]))
+            or "".join(indexed.split()) != "".join(text.split())
             or observed.get("interactive") is not True
         ):
             findings.append({"code": "html.link.label", "source_id": identity})
         findings.extend(_box_findings(observed, dom, "link", identity))
         required.update(indices)
+        if indices:
+            previous = indices[-1]
     return findings
