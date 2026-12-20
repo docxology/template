@@ -4,12 +4,17 @@ from __future__ import annotations
 
 import hashlib
 import json
+from contextlib import ExitStack
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from infrastructure.reporting.native_format_current_pandoc import CurrentPandocReader
     from infrastructure.reporting.native_html_crossref import HTMLFilterReplay
+    from infrastructure.reporting.native_html_parse_cohort import HTMLParsePage
 
+from infrastructure.core.pipeline.fingerprints import canonical_digest
+from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_format_acceptance_contracts import NativeArtifact
 from infrastructure.reporting.native_format_content_contracts import NativeContentContract
 from infrastructure.reporting.native_format_portable_custody import producer_path
@@ -74,6 +79,52 @@ def replay_office_conversion(
     return pdf
 
 
+def _parse_current_body(
+    current: CurrentPandocReader,
+    replay: HTMLFilterReplay,
+    *,
+    scope: str,
+    content: bytes,
+    options: list[str],
+    filters: list[bytes],
+    has_filter: bool,
+    original_bibs: tuple[tuple[str, bytes], ...],
+) -> bytes:
+    """Parse the complete manuscript inside the live reader's own Pandoc scope."""
+    source = current.runtime.freeze("source.md", content)
+    args = [str(source), *options]
+    for index, content_bytes in enumerate(filters):
+        filter_path = current.runtime.freeze(f"filter-{index}.lua", content_bytes)
+        args.extend(["--lua-filter", str(filter_path)])
+    if (current.crossref is not None) != has_filter:
+        raise ValueError("HTML body changed Crossref selection across parser roles")
+    if current.crossref is not None:
+        args.extend(["--filter", current.crossref])
+    local_bibs = []
+    for index, (_, data) in enumerate(original_bibs):
+        bib_path = current.runtime.freeze(f"bibliography-{index}.bib", data)
+        args.append(f"--bibliography={bib_path}")
+        local_bibs.append((str(bib_path), data))
+    if original_bibs:
+        args.extend(["--citeproc", "--metadata=link-citations:true"])
+    if current.crossref is not None:
+        result, current_filter = current.source_crossref_tool(
+            args, "current-html-projected-ast", scope=scope, output_format="json"
+        )
+        replay.compare(
+            "semantic-pandoc",
+            current,
+            current_filter,
+            result,
+            original_bibs=original_bibs,
+            current_bibs=tuple(local_bibs),
+        )
+    else:
+        result = current.tool("pandoc", args, "current-html-projected-ast")
+    body: bytes = result["stdout"].encode()
+    return body
+
+
 def replay_html_source(
     root: Path,
     directory: Path,
@@ -87,8 +138,9 @@ def replay_html_source(
     custody: dict[str, str],
     deadline: float,
     env: dict[str, str],
+    page: HTMLParsePage | None = None,
 ) -> NativeContentContract:
-    """Reparse current admitted sources with reader-local Pandoc, without producer access."""
+    """Validate every page against the complete reader-local Pandoc document."""
     from dataclasses import replace
     from infrastructure.reporting.native_format_current_pandoc import current_pandoc_reader
     from infrastructure.reporting.native_format_acceptance_evidence import _file, _tool
@@ -108,25 +160,23 @@ def replay_html_source(
     )
     from infrastructure.reporting.native_web_mermaid_semantic_source import admitted_web_semantic_input
 
+    remaining(deadline)
     content, sources, bibliographies = semantic_source_plan(root, scope, artifact, reader)
     web = admitted_web_semantic_input(scope, artifact, reader, content, run_id=run_id)
-    fields = {
-        "schema_version",
-        "source",
-        "ast",
-        "tool",
-        "filters",
-        "bibliographies",
-        "contract",
-        "original_source",
-        "crossref_filter",
-    }
+    parser_fields = ("source", "ast", "tool", "filters", "bibliographies", "crossref_filter")
+    fields = {"schema_version", "contract", "original_source", *parser_fields}
     expected_schema = BODY_SCHEMA
     if web is not None:
         fields.add("web_projection")
         expected_schema = WEB_BODY_SCHEMA
     if set(raw) != fields or raw.get("schema_version") != expected_schema:
         raise ValueError("invalid semantic source observation")
+    parser_directory = directory if page is None else page.directory
+    if page is not None and page.shared:
+        if canonical_digest({key: raw[key] for key in parser_fields}) != canonical_digest(page.body):
+            raise ValueError("section HTML parser evidence differs from the complete manuscript")
+    elif parser_directory != directory:
+        raise ValueError("HTML manuscript parser belongs to another attempt")
     web_comparison_ast = None
     web_context = None
     if web is not None:
@@ -146,9 +196,9 @@ def replay_html_source(
         content = web.writer.content
     consumed = _file(raw.get("source"), reader)
     ast = _file(raw.get("ast"), reader)
-    if consumed.path != directory / "semantic-source.md" or consumed.content != content:
+    if consumed.path != parser_directory / "semantic-source.md" or consumed.content != content:
         raise ValueError("semantic parse consumed different reconstructed source")
-    if ast.path != directory / "semantic-ast.json":
+    if ast.path != parser_directory / "semantic-ast.json":
         raise ValueError("semantic AST belongs to another attempt")
     from infrastructure.reporting.native_html_registry import held_registry
     from infrastructure.reporting.native_html_section_links import bind_section_links
@@ -202,7 +252,7 @@ def replay_html_source(
         copied = _file(entry.get("consumed"), reader)
         if (
             entry.get("source") != {"path": held.relative, "sha256": held.sha256}
-            or copied.path != directory / f"semantic-filter-{index}.lua"
+            or copied.path != parser_directory / f"semantic-filter-{index}.lua"
             or copied.content != held.content
         ):
             raise ValueError("semantic Lua filter differs from current source")
@@ -212,18 +262,18 @@ def replay_html_source(
     if raw.get("bibliographies") != expected_bibs:
         raise ValueError("semantic bibliography source identity differs")
     crossref_child = raw["crossref_filter"]
-    has_filter = False
+    has_filter = crossref_child is not None
     if crossref_child is not None:
         from infrastructure.reporting.native_crossref_pair import parent_observation, parent_launcher_binding
 
-        replay.authenticate("semantic-pandoc", raw)
-        has_filter = True
+        if page is None or not page.shared:
+            replay.authenticate("semantic-pandoc", raw)
         graph = parent_observation(crossref_child, reader)
         wrapper = _file(parent_launcher_binding(graph), reader)
         original_args.extend(["--filter", str(producer_path(custody, root, wrapper.path))])
     original_bibs = []
     for index, (_, data) in enumerate(bibliographies):
-        bib = reader.read((directory / f"semantic-bibliography-{index}.bib").relative_to(root).as_posix())
+        bib = reader.read((parser_directory / f"semantic-bibliography-{index}.bib").relative_to(root).as_posix())
         if bib.content != data:
             raise ValueError("semantic bibliography consumed bytes differ")
         original_args.append(f"--bibliography={producer_path(custody, root, bib.path)}")
@@ -233,56 +283,42 @@ def replay_html_source(
     transcript = _tool(raw["tool"]["artifact"], reader, run_id, "pandoc", "semantic-pandoc", original_args)
     if transcript.get("stdout", "").encode() != ast.content:
         raise ValueError("semantic AST differs from original Pandoc stdout")
-    with current_pandoc_reader(
-        root, reader, env=env, deadline=deadline, purpose="html-projected-ast", crossref=crossref_child is not None
-    ) as current:
-        source = current.runtime.freeze("source.md", content)
-        args = [str(source), *semantic_parser_options(root, scope)]
-        for index, content_bytes in enumerate(filter_bytes):
-            filter_path = current.runtime.freeze(f"filter-{index}.lua", content_bytes)
-            args.extend(["--lua-filter", str(filter_path)])
-        if (current.crossref is None) != (not has_filter):
-            raise ValueError("HTML body changed Crossref selection across parser roles")
-        if current.crossref is not None:
-            args.extend(["--filter", current.crossref])
-        local_bibs = []
-        for index, (_, data) in enumerate(bibliographies):
-            bib_path = current.runtime.freeze(f"bibliography-{index}.bib", data)
-            args.append(f"--bibliography={bib_path}")
-            local_bibs.append((str(bib_path), data))
-        if bibliographies:
-            args.extend(["--citeproc", "--metadata=link-citations:true"])
-        if current.crossref is not None:
-            result, current_filter = current.source_crossref_tool(
-                args, "current-html-projected-ast", scope=scope, output_format="json"
-            )
-            replay.compare(
-                "semantic-pandoc",
-                current,
-                current_filter,
-                result,
-                original_bibs=tuple(original_bibs),
-                current_bibs=tuple(local_bibs),
-            )
+    # Keep the first projection inside the live parser scope. Later sections
+    # can consume only its reader-local bytes after successful scope closure.
+    with ExitStack() as stack:
+        if page is not None and page.shared:
+            current_body = page.current_body
         else:
-            result = current.tool("pandoc", args, "current-html-projected-ast")
+            current = stack.enter_context(
+                current_pandoc_reader(
+                    root, reader, env=env, deadline=deadline, purpose="html-projected-ast", crossref=has_filter
+                )
+            )
+            current_body = _parse_current_body(
+                current,
+                replay,
+                scope=scope,
+                content=content,
+                options=semantic_parser_options(root, scope),
+                filters=filter_bytes,
+                has_filter=has_filter,
+                original_bibs=tuple(original_bibs),
+            )
         # A section contract alone cannot identify changes to a statement in
         # another owner or to the Span attributes of numbered displays.
         equations = has_filter and web is None and owns_numbered_displays(artifact.id, owned)
         if equations or statement_texts(sources):
-            if json.loads(ast.content)["blocks"] != json.loads(result["stdout"])["blocks"]:
+            if json.loads(ast.content)["blocks"] != json.loads(current_body)["blocks"]:
                 if equations:
                     raise ValueError("independent numbered equation projection differs")
                 raise ValueError("independent statement projection differs")
         independent = semantic_content_contract_from_ast(
             artifact.id,
             (*sources, *bibliographies),
-            semantic_contract_ast(root, scope, artifact, sources, result["stdout"].encode()),
+            semantic_contract_ast(root, scope, artifact, sources, current_body),
             html_registry=html_registry,
         )
-        independent = bind_section_links(
-            independent, artifact, scope, sources, result["stdout"].encode(), reader, deadline=deadline
-        )
+        independent = bind_section_links(independent, artifact, scope, sources, current_body, reader, deadline=deadline)
         if contract.blockers != (
             *independent.blockers,
             *raw["original_source"]["survival"]["blockers"],
@@ -304,4 +340,7 @@ def replay_html_source(
             raise ValueError("independent reader source AST semantics differ")
     if not sdk_reader.unchanged():
         raise ValueError("current reader semantic SDK source changed")
+    remaining(deadline)
+    if page is not None and not page.shared:
+        page.retain_current_body(current_body)
     return contract
