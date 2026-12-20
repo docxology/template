@@ -180,10 +180,18 @@ blockers; they cannot disappear through status adaptation.
 ### How the installed reader combines examples
 
 The original supervisor retains the completed launches before closing. The
-independent Current run starts after that closure. Only a passing receipt for
-those same launches can produce the hosted archive. The worker must finish
+reader reopens the same mirror under a fresh run ID with its own PDFium
+providers before any in-process import. Current analysis runs on a separate
+mirror with a third run ID. All three share the original deadline. Only a passing
+receipt for those launches can produce the hosted archive. The worker must finish
 inside its shorter deadline, leaving time for the supervisor to retain the
 result under the original clock.
+
+The installed reader accepts the complete native union. To investigate one
+example, use the workflow’s diagnostic input on the original worker. Each
+index and shard must come from that run and attempt, within the successful
+producer job’s time window. Both the installed command and the upload step
+must have succeeded.
 
 Each job names the same published checkout. Runtime, coverage and Root checks
 use its unchanged deliverables. The reader assembles regenerated files in a
@@ -216,6 +224,24 @@ This guide describes the acceptance contract. Each run must qualify separately.
 Release acceptance remains pending until the exact Source has genuine complete
 workflow evidence and independently admitted reader custody. No existing receipt
 is rewritten or promoted by this guidance.
+
+### Checking counts and repeated images
+
+Template counts each infrastructure module separately. Its reader rebuilds
+the module names, package markers, file counts and total from the held source
+inventory. Adding a module or Python file requires refreshing the example and
+its dependents. Updating only the provenance reports leaves the counts stale.
+
+The newspaper reader follows the page order in the edition and the image
+order in each page. It compares the generated PNGs with the independently
+rendered sources and checks the decoded PDF image at every placement, even
+when two pages reuse the same photograph. The omission control removes one
+real drawing operation. Run these focused checks from the checkout.
+
+```bash
+uv run pytest --no-cov -q .github/actions/check-browser/figure_inputs.py -k template_inventory
+uv run pytest --no-cov -q .github/actions/check-browser/pdf_scripts.py -k newspaper_photos
+```
 
 ## Extending a native check
 

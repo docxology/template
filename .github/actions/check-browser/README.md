@@ -75,6 +75,10 @@ compressed frames and a fresh directory. Run `python -B -m pytest --no-cov -q
 .github/actions/check-browser/pdf_scripts.py -k control_payloads` to check
 role binding, exact file membership and record order locally.
 
+The [hosted reader probes](hosted_scripts.py) check workflow step names,
+upload timing, attempt isolation and refusal of partial reader inputs.
+Run them locally with `python -B -m pytest --no-cov -q .github/actions/check-browser/hosted_scripts.py`.
+
 These focused tests support debugging. The full acceptance reader separately
 verifies the archived render and original process evidence.
 

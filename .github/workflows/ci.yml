@@ -361,7 +361,8 @@ jobs:
           .venv/bin/python -m infrastructure.core.testing.ci_execution_user run \
             --state "$RUNNER_TEMP/template-ci-execution/state.json" -- \
             .venv/bin/python -B -m pytest --no-cov -q --tb=short --timeout=120 --durations=6 \
-            .github/actions/check-browser/pdf_scripts.py .github/actions/check-browser/slides.py
+            .github/actions/check-browser/pdf_scripts.py .github/actions/check-browser/slides.py \
+            .github/actions/check-browser/hosted_scripts.py
       - name: Export original readiness bytes for the artifact reader
         if: always() && matrix.shard != -1
         run: >-

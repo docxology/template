@@ -412,6 +412,7 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_mermaid_svg_ink_enclosures.py` | Independent finite original SVG primitive/stroke/marker enclosures. |
 | `native_mermaid_svg_paint.py` | Fresh SVG-only Chromium paint and actual glyph/font/process observations. |
 | `native_mermaid_svg_topology.py` | Independent original-source graph witnesses for all five Mermaid families. |
+| `native_newspaper_graphics.py` | Match each configured newspaper image to the generated PNG and its PDF drawing operation. |
 | `native_newspaper_source.py` | Configured newspaper print checks against source and actual native rasters. |
 | `native_office_cache_structure.py` | Compare retained cache Code as bounded DATA, never construct cached Code. |
 | `native_office_content_witness.py` | Independent source-to-native-package witnesses for complete Office bodies. |

@@ -619,7 +619,7 @@ SUPPLEMENTAL_TEST_OWNERS: dict[str, tuple[str, ...]] = {
         for module, probes in (
             ("reporting/test_native_browser_scientific_structure", ("contracts", "numbered", "print")),
             ("reporting/test_native_project_provider_batch", ("figure_inputs", "literature_inputs")),
-            ("project/test_scientific_reference_replay", ("pdf_scripts", "slides")),
+            ("project/test_scientific_reference_replay", ("pdf_scripts", "slides", "hosted_scripts")),
         )
         for probe in probes
     },
