@@ -21,7 +21,10 @@ from infrastructure.reporting.native_format_pdf_projection import pdf_reference_
 from infrastructure.reporting.native_format_pdf_semantic_plan import PDFSemanticPlan, is_pandoc_text_leaf, strict_ast
 from infrastructure.reporting.native_format_pdf_source import PDFSourceInputs
 from infrastructure.reporting.native_format_scientific_math import (
+    ScientificMath,
+    UnsupportedMathSource,
     _math_body,
+    _math_template_ast,
     observe_scientific_math_reference,
     scientific_math_from_ast,
 )
@@ -130,11 +133,16 @@ def source_crossref_keys(ast: bytes, *, deadline: float) -> tuple[str, ...]:
     return tuple(keys)
 
 
-def _math_blockers(ast: bytes) -> list[str]:
-    nodes = scientific_math_from_ast(ast)
+def _math_blockers(ast: bytes, *, nodes: tuple[ScientificMath, ...] | None = None) -> list[str]:
+    if nodes is None:
+        nodes = scientific_math_from_ast(ast)
+    if not nodes:
+        return []
+    document = strict_ast(ast)
     try:
+        _math_template_ast(document)
         _math_body(nodes)
-    except ValueError as error:
+    except UnsupportedMathSource as error:
         # This pure Source preflight executes before any native invocation.
         # Native tool/clock/custody failures are never converted to unsupported.
         return [f"{node.identity}: independent equation Source interpretation unsupported: {error}" for node in nodes]
@@ -238,8 +246,8 @@ def observe_whole_pdf_semantic_references(
             artifact_id="manuscript:pdf",
         )
     mathematics = None
-    math_blockers = _math_blockers(ast)
     nodes = scientific_math_from_ast(ast)
+    math_blockers = _math_blockers(ast, nodes=nodes)
     if nodes and not math_blockers:
         leaf = directory / "mathematics"
         create_private_native_directory(root, leaf)
@@ -290,6 +298,7 @@ def _semantic(
     raw: dict[str, Any] | None = reference.get("semantic_references")
     if raw is None:
         return None
+    nodes = scientific_math_from_ast(ast)
     if (
         set(raw)
         != {
@@ -310,7 +319,7 @@ def _semantic(
         or raw["scope"] != reference["source_scope"]
         or raw["inputs"] != _manifest(inputs, ast)
         or raw["crossref_keys"] != list(source_crossref_keys(ast, deadline=deadline))
-        or raw["math_blockers"] != _math_blockers(ast)
+        or raw["math_blockers"] != _math_blockers(ast, nodes=nodes)
         or raw["citation_blockers"] != _citation_blockers(inputs, ast, tuple(raw["crossref_keys"]), deadline=deadline)
     ):
         raise ValueError("whole PDF semantic reference differs from exact complete Source/AST/run inputs")
@@ -334,7 +343,6 @@ def _semantic(
         != [(row.id, list(row.keys), row.source) for row in occurrences]
     ):
         raise ValueError("whole PDF independent citation occurrence ledger differs from its complete original AST")
-    nodes = scientific_math_from_ast(ast)
     if (raw["mathematics"] is None) != (not nodes or bool(raw["math_blockers"])):
         raise ValueError("whole PDF mathematical reference silently omits selected Source equations")
     if raw["mathematics"] is not None:
