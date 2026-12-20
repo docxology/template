@@ -314,12 +314,14 @@ class NativeSourceContext:
             actual = self.current_source_reader.snapshots.get(root / relative)
             if actual is None or actual.content != self.reference.read(relative):
                 raise ValueError("native current mirror source bytes differ from admitted original source")
+        # Close the fixture census before the full source and artifact guards.
+        # The fixture reader holds only its own manifests, seeds and groups.
+        fixtures.verify(deadline)
         if not self.current_source_reader.unchanged() or not current_reader.unchanged():
             raise ValueError("native current source/artifact snapshots changed during correspondence")
         if _physical_directory(root) != self.bindings.current_root_identity:
             raise ValueError("native current mirror was replaced during correspondence")
         _verify_source_directory_identities(self.current_source_directories, deadline)
-        fixtures.verify(deadline)
         remaining(deadline)
 
     def verify_correspondence(
