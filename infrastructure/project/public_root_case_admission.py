@@ -244,7 +244,7 @@ def load_policy(
 def admit_plan(reader: SnapshotReader, bundle: object, *, origin: Any = None) -> RootCaseAdmission:
     policy, policy_binding, prerequisites_binding, prerequisites = load_policy(reader)
     _, plan, cases = classified_census(reader, bundle, policy, origin=origin)
-    if plan.source_identity != RuntimeScope(reader.root, "root").source_identity() or not reader.unchanged():
+    if plan.source_identity != RuntimeScope.for_publication(reader).source_identity() or not reader.unchanged():
         raise ValueError("Root policy or current full census changed after plan admission")
     return RootCaseAdmission(policy, plan, policy_binding, prerequisites_binding, prerequisites, reader.root, cases)
 

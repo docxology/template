@@ -129,7 +129,7 @@ def validate_native_conformance(
         or current_source is None
     ):
         raise ValueError("native Current Office tuple did not close once under its genuine Source scope")
-    directory = reader.root / ".pipeline" / f"native-office-reader-{uuid4().hex}"
+    directory = reader.root / "output" / "readiness" / f"native-office-reader-{uuid4().hex}"
     with office_current_reader_context(
         operation,
         selection,

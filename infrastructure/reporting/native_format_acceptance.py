@@ -74,6 +74,7 @@ from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot
 from infrastructure.reporting.native_full_worker_pdfium import NativePDFiumSelection, admit_full_worker_pdfium_providers
 from infrastructure.reporting.native_project_provider_batch import admitted_native_provider_batch
 from infrastructure.reporting.native_original_progress import _preflight_phase, original_cell_progress
+from infrastructure.reporting.native_hosted_handoff import NativeHostedHandoff
 from infrastructure.reporting.native_hosted_original_producer import NativeHostedTransportRequest
 from infrastructure.reporting.native_preflight_budget import WORKER_RETENTION_RESERVE_SECONDS
 
@@ -184,8 +185,18 @@ def _run_native_format_acceptance(
             office_font_files=office_font_files,
             _state=_state,
         )
-    # Both Original producer and Mermaid owners have now closed. Only the
-    # externally held Original launch/provider capabilities survive this split.
+        request = _state.get("hosted_transport")
+        handoff = None
+        if request is not None and all(
+            item["original_launch"] is not None and item["observation"]["exit_code"] == 0 for item in _state["admitted"]
+        ):
+            handoff = NativeHostedHandoff(
+                source_context, selected, _state["admitted"], request, directory=_state["directory"], deadline=deadline
+            )
+        for item in _state["admitted"]:
+            item.pop("supervisor", None)
+    # Both Original and Mermaid owners have closed. Current uses the held
+    # launches and providers. Only the final packer may consume the handoff.
     return finish_native_format_acceptance(
         source_context,
         sdk_selection,
@@ -193,6 +204,7 @@ def _run_native_format_acceptance(
         mermaid_selection,
         provider_wheels or {},
         _state,
+        hosted_handoff=handoff,
         epubcheck_jar=epubcheck_jar,
         java_executable=java_executable,
     )
@@ -570,6 +582,8 @@ def _run_original_native_cells(
                 if not terminal_reader.unchanged():
                     raise ValueError("native terminal evidence changed during supervisor readback")
                 item["original_launch"] = launch
+                if _state.get("hosted_transport") is not None:
+                    item["supervisor"] = supervisor
             except (OSError, ValueError, TypeError, KeyError) as error:
                 # Preserve the actual signed OS outcome and all raw original
                 # bytes. Failed terminal Source/Code custody cannot mint a GO.

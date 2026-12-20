@@ -225,7 +225,7 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_crossref_replay.py` | Typed portable replay of a genuine externally held Pandoc filter child. |
 | `native_crossref_worker.py` | Actual Source-audited Pandoc filter child; stdout contains only filter JSON. |
 | `native_current_artifact_join.py` | Observe the actual artifacts of the already executed fresh Current Core. |
-| `native_current_epub_engine_data.py` | Retain the one selected EPUBCheck bundle in the separate Current root. |
+| `native_current_epub_engine_data.py` | Retain each selected EPUBCheck bundle in the separate Current root. |
 | `native_current_nomination_batch.py` | Fixed Current nomination batch with opening/middle/final Source observations and every member's original checks. |
 | `native_current_reader_inputs.py` | Immutable Current execution nominations held by the actual native reader. |
 | `native_dependency_preparation.py` | Finite official npm asset preparation, bound to exact source lock integrity. |
@@ -351,8 +351,11 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_format_worker_controls.py` | Existing worker parser/PDF controls under the original exact worker CLI role. |
 | `native_full_worker_pdfium.py` | Source-owned PDFium preimport selection and held original/reader Code inputs. |
 | `native_full_worker_pdfium_replay.py` | Authenticate the actual full-worker PDFium namespace/Code/image event. |
+| `native_hosted_bindings.py` | Collect the consumed artifacts and original deliverables needed for independent replay. |
+| `native_hosted_handoff.py` | Preserve supervised launch identities and deadlines while Current runs. |
 | `native_hosted_original_custody.py` | Live exact-run authenticated collection of Source-owned native artifact bytes. |
 | `native_hosted_original_producer.py` | Deterministic bounded transport of genuinely supervised native originals. |
+| `native_hosted_publication.py` | Check the clean publication and authenticate every changed file in the native mirror. |
 | `native_hosted_reader.py` | Cold installed Source reader with actual authenticated original custody. |
 | `native_hosted_transport_archive.py` | Closed Source-native archive bounds and confined member decoding. |
 | `native_html_crossref.py` | Bind each live parser comparison to its own authenticated original filter invocation. |

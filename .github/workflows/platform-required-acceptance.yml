@@ -189,6 +189,8 @@ jobs:
         with:
           nix-store-snapshot: ${{ matrix.host == 'linux' && format('{0}/template-native-linux-store', runner.temp) || '' }}
           nix-store-manifest-sha256: ${{ matrix.host == 'linux' && needs.native-linux-documents.outputs.manifest-sha256 || '' }}
+      - uses: ./.github/actions/check-browser
+        if: runner.os == 'macOS'
       - name: Prepare source-locked browser math dependencies
         if: inputs.diagnostic != 'root-regressions'
         run: .venv/bin/python -m infrastructure.reporting.native_dependency_preparation --repo-root .
@@ -1770,6 +1772,14 @@ jobs:
         with:
           nix-store-snapshot: ${{ format('{0}/template-native-linux-store', runner.temp) }}
           nix-store-manifest-sha256: ${{ needs.native-linux-documents.outputs.manifest-sha256 }}
+      - name: Release the downloaded preparation copy before native allocation
+        shell: bash
+        run: |
+          set -euo pipefail
+          snapshot="$RUNNER_TEMP/template-native-linux-store"
+          test -d "$snapshot"
+          test ! -L "$snapshot"
+          rm -r -- "$snapshot"
       - name: Require the complete native cell union before any admission
         # This names-only precheck precedes independent authenticated admission.
         env:
@@ -1784,6 +1794,20 @@ jobs:
           from infrastructure.reporting.native_cell_selection import check_native_artifact_listing
           raise SystemExit(check_native_artifact_listing(*sys.argv[1:]))
           ' "$NATIVE_MATRIX" "$RUNNER_TEMP/native-artifacts.txt"
+      - name: Prepare the exact immutable SIA sandbox image
+        timeout-minutes: 10
+        shell: bash
+        env:
+          SIA_SANDBOX_IMAGE: python@sha256:51dafde81dbdb6ebde285137a295cf18a47ca95234fe388a343719cb97305b3d
+        run: |
+          set -euo pipefail
+          docker pull "$SIA_SANDBOX_IMAGE"
+          image=$(docker image inspect --format '{{.Id}}' "$SIA_SANDBOX_IMAGE")
+          echo "TEMPLATE_SIA_TEST_IMAGE=$image" >> "$GITHUB_ENV"
+      - name: Keep the declared capacity before native allocation
+        uses: ./.github/actions/reclaim-native-runner-capacity
+      - name: Prepare the pinned local model for the AutoScientists native suite
+        uses: ./.github/actions/setup-acceptance-model
       - name: Independently admit complete candidate through fresh installed Source
         id: reader
         env:
@@ -1812,6 +1836,10 @@ jobs:
           --root-receipt linux/3.15=output/readiness/root-linux-3.15/receipt.json
           --root-receipt darwin/3.14=output/readiness/root-darwin-3.14/receipt.json
           --root-receipt darwin/3.15=output/readiness/root-darwin-3.15/receipt.json
+      - name: Stop only the owned AutoScientists model daemon and descendants
+        if: always()
+        shell: bash
+        run: *stop_owned_acceptance_model
       - name: Complete passed exact-SHA candidate transport only
         id: candidate_transport
         uses: ./.github/actions/upload-readiness-shards

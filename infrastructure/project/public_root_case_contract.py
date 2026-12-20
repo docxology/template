@@ -149,7 +149,7 @@ def _spec(
 ) -> dict[str, Any]:
     spec = _json(snapshot)
     root = reader.root
-    resolved = RuntimeScope(root, "root")
+    resolved = RuntimeScope.for_publication(reader)
     directory = spec.get("directory")
     if (
         set(spec) != _SPEC_FIELDS

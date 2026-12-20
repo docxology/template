@@ -9,7 +9,9 @@ exact Source producer and its artifact membership before admitting an original.
 from __future__ import annotations
 
 import os
+import threading
 import time
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -77,6 +79,8 @@ class NativeOriginalSupervisor:
         self._process: ArtifactSnapshot | None = None
         self._completion: float | None = None
         self._finished = False
+        self._thread = threading.current_thread()
+        self._hosted_launch: Iterator[NativeOriginalLaunch] = iter(())
         if self.producer is None or self.producer.source is not source or not command:
             raise ValueError("native original supervisor requires its genuine current Source producer")
         spec = specification.json_object()
@@ -240,7 +244,25 @@ class NativeOriginalSupervisor:
             raise ValueError("native original closing artifact membership changed")
         self._process = process
         self._verify()
+        if direct["original_exit_code"] == 0:
+            self._hosted_launch = iter((original,))
         return original
+
+    def take_hosted_launch(self) -> NativeOriginalLaunch:
+        """Release the exact successful launch once while its producer still owns it."""
+        launch = next(self._hosted_launch, None)
+        if (
+            launch is None
+            or self.producer is None
+            or self.producer is not current_native_producer_operation()
+            or self.source is not self.producer.source
+            or self.owner_pid != os.getpid()
+            or self._thread is not threading.current_thread()
+            or self.deadline != launch.original_deadline
+            or self.pdfium_provider is not launch.pdfium_provider
+        ):
+            raise ValueError("native hosted transport requires a fresh successful Original supervisor launch")
+        return launch
 
 
 def validate_original_native_process(
