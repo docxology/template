@@ -120,8 +120,12 @@ def test_signed_native_paint(tmp_path: Path, subject: str) -> None:
         folder.mkdir()
         html = folder / "index.html"
         html.write_bytes(page)
-        if name in {"candidate", "altered", "retargeted", "restyled"}:
+        if name in {"candidate", "altered", "retargeted", "restyled", "blocked"}:
             enhance_accessibility(html)
+            if name == "restyled" and gallery:
+                markup = html.read_bytes()
+                assert markup.count(b'class="footnote-back"') == 1
+                html.write_bytes(markup.replace(b'class="footnote-back"', b'class="footnote-back" inert'))
             if illustrated:
                 Image.new("RGB", (175, 44), "steelblue").save(folder / "plot.png")
                 add_full_resolution_figure_links(html)
@@ -198,9 +202,15 @@ def test_signed_native_paint(tmp_path: Path, subject: str) -> None:
         restyled = template.replace(b"<sub>", b"<sup>").replace(b"</sub>", b"</sup>")
         restyled = restyled.replace(b'href="#fn1"', b'href="#fn9"')
         invalid, _ = capture("restyled", styles._page(contract, restyled, deadline=deadline), observer)
-        assert any(row["code"] == "html.footnote.target" for row in inspect_browser_dom(invalid, semantic)["findings"])
+        codes = {row["code"] for row in inspect_browser_dom(invalid, semantic)["findings"]}
+        assert {"html.footnote.target", "html.footnote.backlink"} <= codes
         bad = platform_font_request(characters, invalid, deadline=deadline)
         assert any(row["code"] == "html.glyph.source-authored-style" for row in bad["findings"])
+        blocked = template.replace(b"<label>", b'<label style="pointer-events:none">', 1)
+        inert, _ = capture("blocked", styles._page(contract, blocked, deadline=deadline), observer)
+        assert [task["complete"] for task in inert["task_controls"]] == [False, True]
+        with pytest.raises(ValueError, match="task control"):
+            platform_font_request(characters, inert, deadline=deadline)
     request = platform_font_request(characters, dom, deadline=deadline)
     print("request", len(request["fonts"]), request["findings"][:3], request["blockers"][:3])
     provider = select_html_font_provider(request, deadline=deadline)

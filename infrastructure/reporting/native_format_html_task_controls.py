@@ -15,7 +15,8 @@ TASK_SCRIPT = r"""
   const indices=textIndices(label);
   const complete=input.matches('ul.task-list > li > label > input[type="checkbox"]:first-child')&&
    input.labels?.length===1&&input.labels[0]===label&&label.firstChild===input&&
-   input.checked===input.defaultChecked&&!input.indeterminate&&!input.disabled&&input.tabIndex===0&&
+   input.checked===input.defaultChecked&&!input.indeterminate&&!input.matches(':disabled')&&input.tabIndex===0&&
+   getComputedStyle(input).pointerEvents!=='none'&&getComputedStyle(label).pointerEvents!=='none'&&
    !input.closest('[hidden],[inert],[aria-hidden="true" i],[aria-disabled="true" i]')&&
    !['aria-label','aria-labelledby','aria-checked','role'].some(key=>input.hasAttribute(key))&&
    input.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})&&

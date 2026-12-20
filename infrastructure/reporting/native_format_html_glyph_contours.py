@@ -58,7 +58,8 @@ GLYPH_STYLE_SCRIPT = (
    rows[i].glyph_flow='figure-control:'+controlOrder.get(a);
    rows[i].figure_control={href:a.getAttribute('href'),name:a.getAttribute('aria-label'),
     image:img?.getAttribute('src'),target:a.getAttribute('target'),rel:a.getAttribute('rel'),
-    keyboard:a.tabIndex===0&&!a.closest('[inert],[hidden],[aria-hidden="true" i],[aria-disabled="true" i]'),
+    keyboard:a.tabIndex===0&&!a.closest('[inert],[hidden],[aria-hidden="true" i],[aria-disabled="true" i]')&&
+     getComputedStyle(a).pointerEvents!=='none'&&!a.hasAttribute('download'),
     pair:a.matches('figure a.figure-full-size-link')&&a.childElementCount===2&&img.matches('img')&&
      p===a.lastElementChild&&p.childNodes.length===1&&p.getAttribute('aria-hidden')==='true'&&
      a.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})&&s.textDecorationLine==='underline'};
