@@ -16,6 +16,7 @@ import types
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -228,6 +229,7 @@ class NativeHostedArtifactCustodian:
         members: dict[str, dict[str, Any]],
         observations: tuple[dict[str, str], ...],
         *,
+        run_attempt: int,
         deadline: float,
         key: object,
     ) -> None:
@@ -253,6 +255,7 @@ class NativeHostedArtifactCustodian:
         self._observation_identities = types.MappingProxyType(identities)
         self.repository = index["repository"]
         self.run_id = index["hosted_run_id"]
+        self.run_attempt = run_attempt
         self.head_sha = index["source_commit"]
         self.verify_source(source, scope=index["scopes"][0])
 
@@ -451,6 +454,55 @@ class NativeHostedArtifactCustodian:
         return rows
 
 
+def _api_utc(value: object) -> datetime:
+    if not isinstance(value, str) or len(value) > 128:
+        raise ValueError("native hosted API timestamp is absent or excessive")
+    parsed = datetime.fromisoformat(value)
+    if parsed.tzinfo is None or parsed.utcoffset() != timezone.utc.utcoffset(parsed):
+        raise ValueError("native hosted API timestamp must be UTC")
+    return parsed
+
+
+def _validate_native_producer(
+    run: dict[str, Any], jobs: list[dict[str, Any]], selected: dict[str, dict[str, Any]], *, cell: str | None
+) -> None:
+    """Check the live attempt for every native index and shard before downloading."""
+    name = "native-original" if cell is None else f"native-original-cell ({cell})"
+    matches = [job for job in jobs if job.get("name") == name]
+    if len(matches) != 1:
+        raise ValueError("native hosted exact original producer is absent or ambiguous")
+    job = matches[0]
+    if (
+        type(run.get("run_attempt")) is not int
+        or run["run_attempt"] <= 0
+        or type(job.get("run_attempt")) is not int
+        or job["run_attempt"] != run["run_attempt"]
+        or type(job.get("run_id")) is not int
+        or job["run_id"] != run["id"]
+        or job.get("head_sha") != run["head_sha"]
+        or job.get("status") != "completed"
+        or job.get("conclusion") != "success"
+    ):
+        raise ValueError("native hosted exact original producer did not succeed in the current attempt")
+    steps = job.get("steps")
+    if not isinstance(steps, list) or any(not isinstance(step, dict) for step in steps):
+        raise ValueError("native hosted producer step census is invalid")
+    suffix = "" if cell is None else " (one project)"
+    for label in (
+        "Original authenticated installed native format inventory",
+        "Retain exact independently admitted native shards",
+    ):
+        required = [step for step in steps if step.get("name") == label + suffix]
+        if len(required) != 1 or required[0].get("status") != "completed" or required[0].get("conclusion") != "success":
+            raise ValueError(f"native hosted producer step did not pass: {label}{suffix}")
+    # Artifact listings span attempts. The digest alone cannot distinguish an
+    # older successful upload from the current producer's bytes.
+    started, completed = _api_utc(job.get("started_at")), _api_utc(job.get("completed_at"))
+    for artifact in selected.values():
+        if not started <= _api_utc(artifact.get("created_at")) <= completed:
+            raise ValueError("native hosted artifact was created outside its producer attempt")
+
+
 def collect_native_hosted_originals(
     source: NativeSourceContext,
     directory: Path,
@@ -515,7 +567,8 @@ def collect_native_hosted_originals(
     repo = run.get("repository", {})
     head = run.get("head_repository", {})
     if (
-        run.get("id") != run_id
+        type(run.get("id")) is not int
+        or run["id"] != run_id
         or run.get("head_sha") != head_sha
         or run.get("path") != WORKFLOW
         or repo.get("full_name") != repository
@@ -539,6 +592,8 @@ def collect_native_hosted_originals(
             type(count) is not int
             or not 0 < count <= 500
             or not isinstance(rows, list)
+            or len(rows) > 100
+            or any(not isinstance(row, dict) or type(row.get("id")) is not int or row["id"] <= 0 for row in rows)
             or (job_count is not None and count != job_count)
         ):
             raise ValueError("native hosted producer job census is invalid or exceeds its Source bound")
@@ -548,26 +603,8 @@ def collect_native_hosted_originals(
             break
         if len(rows) != 100 or len(jobs) > count:
             raise ValueError("native hosted producer job pagination is incomplete")
-    if len(jobs) != job_count:
-        raise ValueError("native hosted producer job listing is incomplete")
-    selected_jobs = [
-        job
-        for job in jobs
-        if job.get("name") == ("native-original" if cell is None else f"native-original-cell ({cell})")
-    ]
-    if (
-        len(selected_jobs) != 1
-        or selected_jobs[0].get("status") != "completed"
-        or selected_jobs[0].get("conclusion") != "success"
-        or selected_jobs[0].get("head_sha") != head_sha
-    ):
-        raise ValueError("native hosted exact original producer did not genuinely complete successfully")
-    producer_step = "Original authenticated installed native format inventory"
-    if cell is not None:
-        producer_step += " (one project)"
-    steps = [step for step in selected_jobs[0].get("steps", []) if step.get("name") == producer_step]
-    if len(steps) != 1 or steps[0].get("status") != "completed" or steps[0].get("conclusion") != "success":
-        raise ValueError("native hosted source-declared installed producer step did not pass")
+    if len(jobs) != job_count or len({job["id"] for job in jobs}) != job_count:
+        raise ValueError("native hosted producer job listing is incomplete or ambiguous")
     listing, _ = collect_artifact_pages(lambda page: api_response("listing", page))
     artifacts = listing["artifacts"]
     index_name, shard_prefix = cell_artifact_names(cell)
@@ -583,6 +620,7 @@ def collect_native_hosted_originals(
         or len(selected) > MAX_SHARDS + 1
     ):
         raise ValueError("native hosted artifact owner roster is duplicated or missing")
+    _validate_native_producer(run, jobs, selected, cell=cell)
 
     def download(name: str) -> dict[str, bytes]:
         row = selected[name]
@@ -738,7 +776,13 @@ def collect_native_hosted_originals(
     observations.append(write_json(root, directory / "native-index.json", index))
     source.verify_correspondence(source.reference, root, source.current_source_reader, deadline)
     return NativeHostedArtifactCustodian(
-        source, index, members, tuple(observations), deadline=deadline, key=_COLLECTOR_KEY
+        source,
+        index,
+        members,
+        tuple(observations),
+        run_attempt=run["run_attempt"],
+        deadline=deadline,
+        key=_COLLECTOR_KEY,
     )
 
 
@@ -767,8 +811,10 @@ class NativeHostedCellUnion(NativeHostedArtifactCustodian):
         self._owner_pid = os.getpid()
         self._deadline = deadline
         self._cells = types.MappingProxyType(dict(cells))
-        self.repository = next(iter(cells.values())).repository
-        self.run_id = next(iter(cells.values())).run_id
+        first = next(iter(cells.values()))
+        self.repository = first.repository
+        self.run_id = first.run_id
+        self.run_attempt = first.run_attempt
         self.head_sha = source.reference.commit
         self._verify_union_data(source, self._cells, deadline)
         for scope in self._cells:
@@ -792,6 +838,7 @@ class NativeHostedCellUnion(NativeHostedArtifactCustodian):
                 or held._source is not source
                 or held._index["scopes"] != [scope]
                 or held.deadline != deadline
+                or held.run_attempt != self.run_attempt
                 or (held.repository, held.run_id, held.head_sha) != (self.repository, self.run_id, self.head_sha)
             ):
                 raise ValueError("native cell union lost exact cell, Source, run or clock ownership")
