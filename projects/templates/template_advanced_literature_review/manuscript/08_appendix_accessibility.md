@@ -7,9 +7,8 @@ All {{NUM_FIGURES}} figures are rendered with a colourblind-safe palette (Wong 2
 descriptive caption so the visual claims are recoverable from text alone. The palette
 avoids red-green colour pairs that are indistinguishable for deuteranopia and
 protanopia; when more than 8 categories are needed, continuous colormaps (`viridis`,
-`plasma`) are used instead of extending the discrete palette. Font sizes are enforced at
-$\geq 16$pt via a centralized style module, ensuring readability at both screen and print
-sizes.
+`plasma`) are used instead of extending the discrete palette. A shared style module sets a minimum
+font size of 16 pt to keep figures readable on screen and in print.
 
 ## Provenance Chain
 

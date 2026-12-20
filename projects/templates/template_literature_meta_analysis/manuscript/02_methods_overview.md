@@ -27,7 +27,7 @@ no computational logic resides in scripts.
 
 4. **Figures** (`04_generate_figures.py`) — render {{NUM_FIGURES}} publication-ready
    visualizations from the analysis JSON outputs. All figures use a colourblind-safe
-   palette (Wong 2011), high-contrast labels at $\geq 16$pt, and a headless matplotlib
+   palette (Wong 2011), high-contrast labels of at least 16 pt, and a headless matplotlib
    backend (Agg).
 
 5. **Injection** (`05_inject_variables.py`) — compute manuscript variables from the
