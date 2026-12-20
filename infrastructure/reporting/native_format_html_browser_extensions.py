@@ -9,6 +9,7 @@ from infrastructure.reporting.native_format_html_integer_resampling import RESAM
 from infrastructure.reporting.native_format_html_math_paint import MATH_GEOMETRY
 
 _NAVIGATION = """
+ data.figure_control_count=figureControls.length;
  const skip=document.querySelector('body > a.skip-link[href="#main-content"]');
  const main=document.querySelector('main#main-content[tabindex="-1"]');
  if(skip&&main)data.skip_link={target:main.id,keyboard:skip.tabIndex===0&&

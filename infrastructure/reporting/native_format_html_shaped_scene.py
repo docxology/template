@@ -138,11 +138,16 @@ def build_source_shaped_scene(
             identity = html.escape(shaped["source_id"], quote=True)
             background = style["authored_background"]
             context = " data-context-space" if shaped.get("trailing_context") == " " else ""
+            decoration = (
+                "text-decoration:underline;text-underline-offset:0.14em;"
+                if style.get("font_role") == "figure-control"
+                else ""
+            )
             spans.append(
                 f'<span data-source-glyph="{identity}" data-target="{target}"{context} '
                 f'style="font-family:{alias};font-size:{px}px;font-weight:{style["font_weight"]};'
                 f"font-style:{style['font_style']};color:{_color(style['authored_color'])};"
-                f'background:{_color(background)}">{html.escape(shaped["text"])}<i></i></span>'
+                f'background:{_color(background)};{decoration}">{html.escape(shaped["text"])}<i></i></span>'
             )
             glyphs.append(
                 {

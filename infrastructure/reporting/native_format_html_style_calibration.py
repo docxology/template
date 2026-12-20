@@ -100,6 +100,8 @@ def source_style_markup(source: dict[str, Any], *, deadline: float) -> bytes:
     for key, style in styles.items():
         ancestry = style["original_ancestry"]
         text = f'<span data-source-style="{key}">{PROBE_TEXT}</span>'
+        if ancestry == ["FigureControl"]:
+            text = f'<span class="figure-full-size-label">{text}</span>'
         # Pandoc's math span has its own authored font size. Calibrate it in
         # the same parent context as the equation, before any MathJax layout.
         if "InlineMath" in ancestry or "DisplayMath" in ancestry:
