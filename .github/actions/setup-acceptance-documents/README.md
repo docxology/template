@@ -76,9 +76,10 @@ installation deadline or an acceptance result.
 
 In native mode, the action prepares pinned Pandoc and crossref before the shared system-dependency
 audit, then installs one frozen Linux TeX tree and its selected native readers;
-macOS prepares BasicTeX and native readers. Its native setup selects the
-[installed Chrome application](../check-browser/README.md) after the earlier
-documentation linter has selected its own headless shell. Both platforms probe the selected
+macOS prepares BasicTeX and native readers. Jobs that use Chrome on macOS
+select the [installed application](../check-browser/README.md) after the
+documentation linter. Keeping browser selection in those jobs allows the Linux
+document store to reuse its unchanged build inputs. Both platforms probe the selected
 Pandoc/crossref, XeLaTeX, BibTeX, `pdftoppm`, and `pdffonts` executables. Linux
 selects the upstream plain-generic collection, which supplies `soul.sty` for the
 selected Pandoc highlighting preamble. Both platforms resolve `soul.sty` with

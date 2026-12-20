@@ -424,6 +424,8 @@ jobs:
         run: sudo scutil --set HostName "$(hostname)"
 
       - uses: ./.github/actions/setup-acceptance-documents
+      - uses: ./.github/actions/check-browser
+        if: runner.os == 'macOS'
 
       - name: Prepare locked archives on the native browser semantics shard
         env:

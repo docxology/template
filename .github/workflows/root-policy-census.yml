@@ -159,6 +159,8 @@ jobs:
         with:
           nix-store-snapshot: ${{ runner.os == 'Linux' && format('{0}/template-linux-document-store', runner.temp) || '' }}
           nix-store-manifest-sha256: ${{ runner.os == 'Linux' && needs.prepare-linux-documents.outputs.manifest-sha256 || '' }}
+      - uses: ./.github/actions/check-browser
+        if: runner.os == 'macOS'
       - name: Prepare source-locked browser math dependencies
         run: .venv/bin/python -m infrastructure.reporting.native_dependency_preparation --repo-root .
       - uses: ./.github/actions/setup-acceptance-model
