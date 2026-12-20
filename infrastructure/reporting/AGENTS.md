@@ -535,13 +535,15 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_projection_source_dispatch.py` | Admitted manuscript projection and complete Pitch source companions. |
 | `native_projection_source_replay.py` | Independent admitted manuscript and complete Pitch companion readback. |
 | `native_qr_runtime.py` | Observe the actual linked QR core; portable receipts retain hashes, never binaries. |
-| `native_readiness_input_copy.py` | Copy declared Source/common DATA into the owner-controlled full-Git mirror. |
+| `native_readiness_input_copy.py` | Copy declared source and common evidence into the reader mirror. Keep the sandbox upload receipt and its single downloaded Root ZIP together for independent verification. |
 | `native_renderer_section_roster.py` | Read complete Source-selected section rosters under actual paired Stage roles. |
 | `native_renderer_source_call.py` | Retain the actual combined PDF/HTML Pandoc command under the fixed stage owner. |
 | `native_renderer_stage_replay.py` | Read actual Original/Current combined renderers from one Core run each. |
 | `native_scientific_reference_replay.py` | Independent portable reconstruction of retained source-only TeX references. |
 | `native_scientific_reference_reproduction.py` | Fresh reader-local source compilation; original XDV never substitutes for ink. |
 | `native_selected_manuscript_transforms.py` | Fixed Source manuscript transformations, never execution or native authority. |
+| `native_sia_metrics.py` | Recompute the SIA manuscript table, sample counts and signed metric change from the run summary read by the variable writer. |
+| `native_pdf_numeric_glyphs.py` | Check that rasterized numeric characters retain visible ink in their own glyph boxes. |
 | `native_slide_assets.py` | Exact source-owned Beamer figure resolution and private reference inputs. |
 | `native_slide_checks.py` | Actual every-occurrence slide ink and every-page native layout observations. |
 | `native_slide_control_adapter.py` | Actual Source-owned slide children and independently authenticated readback. |

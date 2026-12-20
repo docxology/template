@@ -769,6 +769,7 @@ The `infrastructure/project/` module enables multi-project support by:
 | `public_acceptance_auxiliary_domains.py` | Concrete deterministic domain computations and independent raw-value admission. |
 | `public_acceptance_auxiliary_native.py` | Adapters for native scientific producers, retaining their complete raw facts. |
 | `public_acceptance_auxiliary_pipeline.py` | Portable custody of a genuine complete core pipeline in disposable public source. |
+| `public_portable_output.py` | Recognize the original Linux matrix pipeline manifest and the project files stored beneath its exact output directory. |
 | `public_acceptance_auxiliary_pipeline_environment.py` | Source-confined disposable pipeline setup and its declared environment. |
 | `public_acceptance_auxiliary_pipeline_failure.py` | Preserve failed child facts, streams and exit outcomes before positive-report validation. |
 | `public_acceptance_auxiliary_reference.py` | Admit original complete Root DATA for disposable Pitch pipelines under the original operation deadline; never import DATA. |

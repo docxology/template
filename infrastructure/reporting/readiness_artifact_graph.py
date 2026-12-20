@@ -5,7 +5,9 @@ from __future__ import annotations
 from collections.abc import Iterator
 from pathlib import Path
 
+from infrastructure.project.public_portable_output import is_pipeline_output, pipeline_scope
 from infrastructure.project.public_reference_git import remaining
+from infrastructure.reporting.native_hosted_publication import publication_root
 from infrastructure.reporting.native_hosted_transport_archive import MAX_MEMBERS, MAX_TOTAL
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader, json_value_from_bytes
 
@@ -113,6 +115,7 @@ def artifact_graph_paths(
     """Walk exact artifact bindings; preserve strict public or native payload labels."""
     pending: list[tuple[str, str | None, int | None]] = [(receipt, None, None)]
     paths: dict[str, str] = {}
+    baselines: list[SnapshotReader] = []
     total = 0
 
     # One synchronous traversal of immutable observations. Bind the original
@@ -154,7 +157,18 @@ def artifact_graph_paths(
             from infrastructure.project.public_root_census_encoding import SCHEMA as CENSUS_ENCODING_SCHEMA, decode
             from infrastructure.project.public_root_leaf_encoding import decode_graph_observations
 
+            output = is_pipeline_output(root, held.path)
+            scope = pipeline_scope(root, held.path)
+            if (output or scope is not None) and label != held.path.relative_to(root).as_posix():
+                raise ValueError("portable pipeline path must be canonical")
+            if output:
+                continue
             payload = json_value_from_bytes(held.content)
+            if scope is not None and publication_root(reader) != root:
+                from infrastructure.project.public_acceptance_auxiliary_pipeline import portable_pipeline_links
+
+                payload, baseline = portable_pipeline_links(scope, held.path, payload, reader, deadline=deadline)
+                baselines.append(baseline)
             if isinstance(payload, dict) and payload.get("schema_version") == CENSUS_ENCODING_SCHEMA:
                 payload = decode(payload)
             if isinstance(payload, dict):
@@ -168,6 +182,7 @@ def artifact_graph_paths(
         or reader.snapshots is not snapshots
         or len(snapshots) != len(expected_snapshots)
         or any(snapshots.get(path) is not item for path, item in expected_snapshots.items())
+        or any(not baseline.unchanged() for baseline in baselines)
         or not reader.unchanged()
     ):
         raise ValueError("candidate graph member changed during packing census")

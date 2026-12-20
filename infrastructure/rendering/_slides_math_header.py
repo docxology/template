@@ -247,12 +247,11 @@ def write_slides_math_header(
     )
 
     if accessible_policy is None:
-        snippet_parts.append(
-            "\\AtBeginEnvironment{verbatim}{\\scriptsize}\n"
-            "\\AtBeginEnvironment{Verbatim}{\\scriptsize}\n"
-            "\\AtBeginEnvironment{Highlighting}{\\scriptsize}\n"
-            "\\AtBeginEnvironment{Shaded}{\\scriptsize}\n"
-        )
+        # Use PDF points so code meets the same physical 10-point floor as
+        # archive body text, including nested Pandoc highlighting environments.
+        code_font = r"\fontsize{10bp}{12bp}\selectfont"
+        for environment in ("verbatim", "Verbatim", "Highlighting", "Shaded"):
+            snippet_parts.append(rf"\AtBeginEnvironment{{{environment}}}{{{code_font}}}" + "\n")
     if accessible_policy is not None:
         # These declarations intentionally follow the archive defaults above:
         # Beamer applies the later font selection, so the accessible profile

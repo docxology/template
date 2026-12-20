@@ -116,7 +116,16 @@ def align_archive_markers(plain: str, tagged: str, bindings: tuple[dict[str, Any
     inline = {row["mcid"] for row in bindings if row["kind"] in {"text", "code", "reference"}}
 
     def attach(match: re.Match[str]) -> str:
-        if match[1] and int(match[1]) in inline and projected[max(0, match.start() - 2) : match.start()] == "\n\n":
+        # FancyVerb scans through the end of the terminator line. Give its
+        # closing special a line of its own after pagination, inside the frame.
+        if not match[1] and projected.endswith(r"\end{verbatim}", 0, match.start()):
+            return "\n" + match[0]
+        if (
+            match[1]
+            and int(match[1]) in inline
+            and projected[max(0, match.start() - 2) : match.start()] == "\n\n"
+            and not projected.startswith((r"\begin{verbatim}", r"\begin{Shaded}"), match.end())
+        ):
             return r"\leavevmode" + match[0]
         return match[0]
 
