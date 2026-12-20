@@ -15,6 +15,7 @@ from infrastructure.reporting.native_format_acceptance_checks import parse_nativ
 from infrastructure.reporting.native_format_acceptance_contracts import native_deadline_guard
 from infrastructure.reporting.native_format_acceptance_evidence import _file, _raster, _tool
 from infrastructure.reporting.native_format_portable_custody import validate_executable_observation
+from infrastructure.reporting.native_newspaper_graphics import replay_graphics, require_visible_graphics
 from infrastructure.reporting.native_newspaper_source import NewspaperReference, _fonts, _glyphs, _texts
 from infrastructure.reporting.native_pdf_stream_bounds import preflight_pdf_streams
 from infrastructure.reporting.native_print_font_custody import validate_print_fonts
@@ -248,7 +249,7 @@ def _newspaper(
     deadline: float,
 ) -> None:
     source = row["source"]
-    if set(source) != {"source_sha256", "dimensions", "obligations", "pdf", "raster"}:
+    if set(source) != {"source_sha256", "dimensions", "obligations", "graphics", "pdf", "raster"}:
         raise ValueError("newspaper source reference is incomplete")
     config = provider.load_newspaper_config(project / "content")
     edition = provider.load_edition(project / "content")
@@ -263,11 +264,14 @@ def _newspaper(
         raise ValueError("newspaper native source PDF belongs to another attempt")
     preflight_pdf_streams(pdf.content, deadline=deadline)
     reference = NewspaperReference(
-        source["source_sha256"], tuple(dimensions), pdf.content, tuple(tuple(page) for page in obligations)
+        source["source_sha256"],
+        tuple(dimensions),
+        pdf.content,
+        tuple(tuple(page) for page in obligations),
+        replay_graphics(project, directory / "source", reader, source["graphics"], pipeline=False),
     )
-    if _fonts(candidate.content) != _fonts(pdf.content) or _glyphs(candidate.content, reference) != _glyphs(
-        pdf.content, reference
-    ):
+    observed = _glyphs(candidate.content, reference)
+    if _fonts(candidate.content) != _fonts(pdf.content) or observed != _glyphs(pdf.content, reference):
         raise ValueError("newspaper original source font/glyph projection differs")
     _admit_raster(
         {"raster": source["raster"], "observation": parse_native_bytes("pdf", pdf.content)},
@@ -280,13 +284,16 @@ def _newspaper(
         custody,
         deadline,
     )
-    for actual, expected in zip(row["raster"]["rasters"], source["raster"]["rasters"], strict=True):
+    pages = zip(row["raster"]["rasters"], source["raster"]["rasters"], strict=True)
+    for index, (actual, expected) in enumerate(pages):
         with (
             Image.open(BytesIO(reader.read(actual["path"]).content)) as a,
             Image.open(BytesIO(reader.read(expected["path"]).content)) as b,
         ):
             if a.size != b.size or a.convert("RGB").tobytes() != b.convert("RGB").tobytes():
                 raise ValueError("newspaper original source page pixels differ")
+            if reference.graphics:
+                require_visible_graphics(a, reference.dimensions[1], reference.graphics[index], observed[index][1])
     semantic = row["semantic"]
     if (
         not isinstance(semantic, dict)

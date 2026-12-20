@@ -60,35 +60,15 @@ def _print_assets(
                 raise ValueError("generated storybook contact sheet differs from the complete source")
             result.append(("contact", {"path": image.relative, "sha256": image.sha256}))
     else:
-        import yaml
+        from infrastructure.reporting.native_newspaper_graphics import edition_graphics
 
-        edition = yaml.safe_load(reader.read(f"{project}/content/edition.yaml").content)
-        if len(edition["pages"]) != projected["pages"]:
+        pages = edition_graphics(project, reader)
+        if len(pages) != projected["pages"]:
             raise ValueError("newspaper asset roster lacks a complete configured edition")
-
-        active: set[int] = set()
-
-        def visit(value: object, page: int) -> None:
-            if not isinstance(value, (dict, list)):
-                return
-            if id(value) in active:
-                raise ValueError("newspaper source contains a recursive reference")
-            active.add(id(value))
-            if isinstance(value, dict):
-                for key, item in value.items():
-                    if key in {"path", "graphic"} and item:
-                        if not isinstance(item, str) or not item.startswith("output/figures/"):
-                            raise ValueError("newspaper selected an unsupported source resource")
-                        image = reader.read(f"{project}/{item}")
-                        result.append((f"{page}/{len(result)}", {"path": image.relative, "sha256": image.sha256}))
-                    visit(item, page)
-            else:
-                for item in value:
-                    visit(item, page)
-            active.remove(id(value))
-
-        for page, name in enumerate(edition["pages"]):
-            visit(yaml.safe_load(reader.read(f"{project}/content/pages/{name}").content), page)
+        for page, names in enumerate(pages):
+            for name in names:
+                image = reader.read(f"{project}/{name}")
+                result.append((f"{page}/{len(result)}", {"path": image.relative, "sha256": image.sha256}))
     return result
 
 

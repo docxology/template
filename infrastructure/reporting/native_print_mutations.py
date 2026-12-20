@@ -85,6 +85,17 @@ def mutate_print(content: bytes, name: str, kind: str) -> bytes:
         first.mediabox.upper_right = (float(first.mediabox.width) - 20, float(first.mediabox.height))
     elif name == "pdf-clipping":
         first.cropbox.lower_left = (100, 100)
+    elif name == "pdf-image" and kind == "newspaper":
+        # Remove one paint, retaining the XObject, other occurrences and all glyphs.
+        for page in pages:
+            operations = ContentStream(page.get_contents(), page.pdf)
+            do_at = next((i for i, (_, op) in enumerate(operations.operations) if op == b"Do"), None)
+            if do_at is not None:
+                operations.operations = operations.operations[:do_at] + operations.operations[do_at + 1 :]
+                page[NameObject("/Contents")] = operations
+                break
+        else:
+            raise ValueError("newspaper image control requires a painted graphic")
     elif name in {"pdf-hidden", "pdf-image", "pdf-text"}:
         from reportlab.lib.utils import ImageReader
 
