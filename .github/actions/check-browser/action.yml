@@ -9,8 +9,21 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        chrome=/opt/google/chrome/chrome
-        test -f "$chrome" && test -x "$chrome" && test ! -L "$chrome"
-        test -f /opt/google/chrome/resources.pak
+        case "$RUNNER_OS" in
+          Linux)
+            chrome=/opt/google/chrome/chrome
+            resources=/opt/google/chrome/resources.pak
+            ;;
+          macOS)
+            bundle='/Applications/Google Chrome.app/Contents'
+            chrome="$bundle/MacOS/Google Chrome"
+            resources="$bundle/Frameworks/Google Chrome Framework.framework/Resources/resources.pak"
+            ;;
+          *) echo 'Unsupported browser runner' >&2; exit 1 ;;
+        esac
+        test -f "$chrome"
+        test -x "$chrome"
+        test ! -L "$chrome"
+        test -f "$resources"
         "$chrome" --version
         echo "CHROME_EXECUTABLE_PATH=$chrome" >> "$GITHUB_ENV"

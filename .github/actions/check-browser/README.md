@@ -1,7 +1,6 @@
 # check-browser
 
-Composite action: select the runner's **installed** Google Chrome for native
-consumer controls, or fail.
+This action selects the runner's installed Google Chrome for native checks.
 
 ```yaml
 - name: Select the installed browser
@@ -9,23 +8,17 @@ consumer controls, or fail.
   uses: ./.github/actions/check-browser
 ```
 
-The action asserts, in order:
+Linux selects `/opt/google/chrome/chrome`. macOS selects
+`/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`. The action
+requires an executable regular file, refuses a symlink and checks for
+`resources.pak` in the Linux application directory or the macOS framework.
+It runs `"$chrome" --version` before exporting `CHROME_EXECUTABLE_PATH`.
 
-1. `/opt/google/chrome/chrome` exists, is executable, and is **not** a symlink —
-   the hosted runner also exposes a development Chromium snapshot and aliases.
-2. `/opt/google/chrome/resources.pak` exists, so the runtime is a complete
-   application bundle rather than a bare binary.
-3. `"$chrome" --version` succeeds, proving the runtime starts.
-4. `CHROME_EXECUTABLE_PATH` is exported for the later native consumer.
-
-Callers: the `test-infra` and `test-contract` jobs of
-[`ci.yml`](../../workflows/ci.yml). Both previously carried byte-identical copies
-of this block, so it now exists once.
-
-[`setup-acceptance-documents`](../setup-acceptance-documents/action.yml) keeps its
-own Linux check: it runs inside a branch that also prepares TeX, must fail with a
-preparation-specific message, and selects the browser only for `native` mode. That
-block is not identical, so it was deliberately not folded into this action.
+The `test-infra` and `test-contract` jobs of [`ci.yml`](../../workflows/ci.yml)
+use this action. [Native document setup](../setup-acceptance-documents/action.yml)
+also calls it on macOS to replace the documentation linter's separate headless
+shell selection. Native setup keeps its own Linux check and diagnostic in the
+step that prepares TeX.
 
 ## Reproducing a rendering failure
 
@@ -38,6 +31,14 @@ pixels, [gallery.py](gallery.py) for the format gallery and [mermaid.py](mermaid
 for the diagram writers. [placement.py](placement.py) checks that published
 diagrams stay with the correct consumer. The hosted checks require the
 repository's pinned Node runtime and the installed Linux Chrome application.
+
+The browser semantics tests also need Pandoc and both pinned MathJax
+archives. Prepare them once in the checkout with
+`python -m infrastructure.reporting.native_dependency_preparation --repo-root .`.
+Then run `python -m pytest --no-cov -q tests/infra_tests/reporting/test_native_browser_semantics.py`.
+The tests copy only the dependency declarations and archives into a separate
+fixture, run the actual audited observer, and verify the reported findings
+against the retained DOM and screenshots.
 
 [numbered.py](numbered.py) and [print.py](print.py) require the pinned
 Pandoc and pandoc-crossref pair. The changed browser structure contract in

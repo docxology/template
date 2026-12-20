@@ -185,11 +185,19 @@ is rewritten or promoted by this guidance.
 ## Extending a native check
 
 For a quick check of Chrome on a long page, dispatch the full profile with
-`diagnostic` set to `browser`. It checks both CSS viewport widths, per-node
-font use, inline word boundaries and signed text in the screenshot. Separate
+`diagnostic` set to `browser`. Linux and macOS both run the native controls
+for text, images, mathematics, tables and links in the installed Chrome
+application. The quick check tests citation keys in the Pandoc syntax tree.
+Full acceptance also mutates rendered citation identities.
+Both jobs use the pinned Pandoc and math archives. The Linux job
+also checks both CSS viewport widths, per-node font use, inline word
+boundaries and signed text in the screenshot. Separate
 inline and display probes measure the writer's math styles. An independent
 page typesets the original TeX with pinned local MathJax and NewCM assets.
 The reader checks the ordered glyphs, their positions and the visible ink.
+For one-pixel MathJax fraction bars, each column of the snapped stroke
+must contrast with the pixels immediately above and below. The browser
+control also verifies that erasing only the fraction bar fails.
 The diagnostic changes a minus to a plus in both prose and math. It also
 exercises the pinned Mermaid adapter on a standalone diagram and the PDF,
 web and portable editions of an inline diagram. Each writer must reject an

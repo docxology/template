@@ -37,8 +37,19 @@ env:
 jobs:
   browser-diagnostic:
     if: inputs.profile == 'full' && inputs.diagnostic == 'browser'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    name: ${{ matrix.job }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            job: browser-diagnostic
+          - runner: macos-latest
+            job: browser-diagnostic-macos
+    runs-on: ${{ matrix.runner }}
+    # The 15 two-viewport checks took 22 minutes on macOS in 50610180559,
+    # before the structure suite. Keep both browser launches per case.
+    timeout-minutes: ${{ matrix.runner == 'macos-latest' && 40 || 25 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -47,7 +58,13 @@ jobs:
       - uses: ./.github/actions/setup-python-env
       - uses: ./.github/actions/setup-docs-lint
       - uses: ./.github/actions/check-browser
+      - name: Prepare pinned macOS converters for the browser fixtures
+        if: runner.os == 'macOS'
+        uses: ./.github/actions/setup-acceptance-documents
+        with:
+          mode: converter
       - name: Prepare pinned Pandoc for the browser fixtures
+        if: runner.os == 'Linux'
         run: |
           set -euo pipefail
           directory=$(mktemp -d "$RUNNER_TEMP/pandoc.XXXXXX")
@@ -61,22 +78,33 @@ jobs:
           chmod 0755 "$directory/pandoc"
           "$directory/pandoc" --version
           printf '%s\n' "$directory" >> "$GITHUB_PATH"
-      - name: Check native text and paint on the installed browser
+      - name: Prepare the locked browser and math fixtures
         run: |
           uv sync --locked --group dev --group installed-build --group rendering
-          .venv/bin/python -B -m pytest --no-cov -q --tb=short --durations=5 -rs \
+          .venv/bin/python -B -m infrastructure.reporting.native_dependency_preparation --repo-root .
+      - name: Check native text and paint on the installed browser
+        run: |
+          .venv/bin/python -B -m pytest -n 2 --dist load --maxschedchunk=1 --no-cov -q --tb=short --durations=8 -rs \
             tests/infra_tests/reporting/test_native_html_paint.py \
-            tests/infra_tests/reporting/test_native_browser_oracles.py
+            tests/infra_tests/reporting/test_native_browser_oracles.py \
+            tests/infra_tests/reporting/test_native_browser_semantics.py
+      # The fast Linux diagnostic has Pandoc alone. Its full crossref suite
+      # runs in the converter job in CI and in the complete Root observation.
+      - name: Verify native structure and cross-references with both macOS converters
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
+        run: |
+          pandoc-crossref --version
+          .venv/bin/python -B -m pytest -n 2 --dist load --maxschedchunk=1 --no-cov -q --tb=short --durations=8 -rs \
+            tests/infra_tests/reporting/test_native_browser_scientific_structure.py
       - name: Compare signed text with the separately shaped reference
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: |
           set -euo pipefail
-          .venv/bin/python -B -m infrastructure.reporting.native_dependency_preparation --repo-root .
           .venv/bin/python -B -m pytest --no-cov -q -s --tb=short \
             .github/actions/check-browser/paint.py .github/actions/check-browser/responsive.py \
             .github/actions/check-browser/gallery.py
       - name: Check the four live Mermaid writers and reject altered images
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: |
           .venv/bin/python -B -m pytest --no-cov -q -rs --tb=short --durations=5 --timeout=240 \
             .github/actions/check-browser/mermaid.py .github/actions/check-browser/placement.py \
@@ -98,7 +126,8 @@ jobs:
             host: darwin
         runner: [ubuntu-24.04, macos-latest]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: ${{ matrix.host == 'linux' && 200 || 180 }}
+    # Leave the earlier setup and archive margin outside the cohort clock.
+    timeout-minutes: ${{ inputs.diagnostic == 'root-regressions' && (matrix.host == 'linux' && 200 || 180) || (matrix.host == 'linux' && 320 || 300) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -163,13 +192,17 @@ jobs:
       - name: Prepare source-locked browser math dependencies
         if: inputs.diagnostic != 'root-regressions'
         run: .venv/bin/python -m infrastructure.reporting.native_dependency_preparation --repo-root .
+      - name: Warm the hash-verified offline cache for the installed Root contracts
+        if: inputs.diagnostic != 'root-regressions'
+        timeout-minutes: 10
+        uses: ./.github/actions/setup-native-offline-cache
       - name: Prepare locked dependencies for the Linux-only installed loader fixture
         if: runner.os == 'Linux' && inputs.diagnostic != 'root-regressions'
         timeout-minutes: 10
         uses: ./.github/actions/setup-native-loader-fixture
       - uses: ./.github/actions/setup-acceptance-model
         if: inputs.diagnostic != 'root-regressions'
-      - name: Populate the locked Root collection fixture cache
+      - name: Populate the locked Root fixture cache
         if: inputs.diagnostic != 'root-regressions'
         timeout-minutes: 10
         shell: bash
@@ -181,8 +214,10 @@ jobs:
           unset UV_FROZEN UV_OFFLINE UV_NO_SYNC VIRTUAL_ENV
           UV_CACHE_DIR=$(uv cache dir)
           export UV_CACHE_DIR
+          # A restored .venv can hide missing wheels. Warm the default project
+          # and build dependencies once for the relocated, dev-only and base installs.
           UV_PROJECT_ENVIRONMENT="$fixture/prepare" uv sync --project "$PWD" --locked --no-python-downloads \
-            --only-group dev --no-install-project --no-install-package desloppify --python "$interpreter"
+            --group dev --group installed-build --no-editable --python "$interpreter"
           echo "UV_CACHE_DIR=$UV_CACHE_DIR" >> "$GITHUB_ENV"
       - name: Prepare the pinned Lean toolchain for the Root build contract
         if: inputs.diagnostic != 'root-regressions'
@@ -230,7 +265,7 @@ jobs:
             test "$(elan which lake)" = "$compiler/bin/lake"
           )
           SELECT_LEAN_DEFAULT
-      - name: Verify the locked Root collection fixture offline
+      - name: Verify locked Root collection and base installs offline
         if: inputs.diagnostic != 'root-regressions'
         timeout-minutes: 10
         shell: bash
@@ -245,10 +280,15 @@ jobs:
           set -euo pipefail
           fixture=$(mktemp -d "$RUNNER_TEMP/template-root-collection-cache.XXXXXX")
           trap 'rm -r -- "$fixture"' EXIT
-          unset UV_FROZEN VIRTUAL_ENV
+          unset UV_FROZEN UV_NO_SYNC UV_PROJECT_ENVIRONMENT VIRTUAL_ENV
           .venv/bin/python -m venv --without-pip --symlinks "$fixture/verify"
           UV_PROJECT_ENVIRONMENT="$fixture/verify" uv sync --project "$PWD" --locked --offline --no-python-downloads \
             --only-group dev --no-install-project --no-install-package desloppify --python "$fixture/verify/bin/python"
+          # Replay the slide capability test's isolated base install in the
+          # execution account before starting any long-running Root chunks.
+          uv run --project "$PWD" --isolated --locked --offline --no-default-groups --no-editable \
+            --no-python-downloads --python "$PWD/.venv/bin/python" \
+            python -I -c 'from infrastructure.rendering.slides_renderer import SlidesRenderer'
           VERIFY_ROOT_CACHE
       - name: Repeat isolated Root regressions
         if: inputs.diagnostic == 'root-regressions'
@@ -274,6 +314,7 @@ jobs:
           set -euo pipefail
           root_command=(.venv/bin/python -m infrastructure.project.public_acceptance_root
             --python "$MINOR=$PWD/.venv/bin/python" --mode live
+            --timeout 14400
             --evidence-dir "output/readiness/root-$HOST-$MINOR")
           if [ "$RUNNER_OS" = Linux ]; then
             root_command=(.venv/bin/python -m infrastructure.core.testing.ci_execution_user run

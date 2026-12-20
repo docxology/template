@@ -554,6 +554,9 @@ runs:
         key: ${{ steps.texlive-key.outputs.key }}
     # Save before JuliaMono registers run-specific faces in the same tree:
     # the key claims the pristine install recipe, not a later mutation.
+    - name: Select the installed macOS browser for native document checks
+      if: steps.preparation-mode.outputs.mode == 'native' && runner.os == 'macOS'
+      uses: ./.github/actions/check-browser
     - name: Prepare native document prerequisites
       if: steps.preparation-mode.outputs.mode == 'native'
       shell: bash

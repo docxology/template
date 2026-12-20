@@ -19,6 +19,7 @@ from infrastructure.publishing.standalone_install_projection import (
     PROJECTION_NAME,
     PROJECTION_SCHEMA,
     GitInstallProvider,
+    _write_admitted_projection,
     project_standalone_installation,
     validate_standalone_installation,
 )
@@ -182,6 +183,23 @@ def _commit_changes(root: Path, message: str) -> str:
     return _git(root, "rev-parse", "HEAD")
 
 
+def _seed_projection(
+    original: Path, destination: Path, root: GitInstallProvider, meta: GitInstallProvider | None = None
+) -> None:
+    # The verifier tests need the writer's output. Rebuilding the same providers
+    # here and again from fresh clones charges two readbacks to the first test.
+    manifest = _write_admitted_projection(original, destination, root_provider=root, meta_provider=meta)
+    body = (json.dumps(manifest, sort_keys=True, indent=2) + "\n").encode()
+    records = {
+        path: {"sha256": digest, "mode": 0o755 if mode & 0o111 else 0o644}
+        for path, digest, mode in _tree_signature(destination)
+    }
+    assert records == {
+        **manifest["projected_files"],
+        PROJECTION_NAME: {"sha256": hashlib.sha256(body).hexdigest(), "mode": 0o644},
+    }
+
+
 @pytest.fixture(scope="module", autouse=True)
 def _projection_baseline(tmp_path_factory):
     # Real production setup is paid once, including when only one case is selected.
@@ -195,8 +213,7 @@ def _projection_baseline(tmp_path_factory):
     provider = GitInstallProvider(root, _commit(root, PROVIDER_URLS[ROOT_PACKAGE]))
     original = _original(provider, parent / "meta-original")
     checkout = parent / "meta-provider"
-    manifest = project_standalone_installation(original, checkout, root_provider=provider)
-    assert json.loads((checkout / PROJECTION_NAME).read_text()) == manifest
+    _seed_projection(original, checkout, provider)
     meta = GitInstallProvider(checkout, _commit(checkout, PROVIDER_URLS[META_PACKAGE]))
     baseline = (
         provider,
@@ -240,8 +257,7 @@ def _advanced_projection_seed(_projection_baseline, tmp_path_factory):
     parent = tmp_path_factory.mktemp("standalone-advanced-projection").resolve()
     original = _original(root, parent / "original", "template_advanced_literature_review")
     projected = parent / "projected"
-    manifest = project_standalone_installation(original, projected, root_provider=root, meta_provider=meta)
-    assert json.loads((projected / PROJECTION_NAME).read_text()) == manifest
+    _seed_projection(original, projected, root, meta)
     signature = (_tree_signature(original), _tree_signature(projected))
     yield original, projected, (projected / PROJECTION_NAME).read_bytes()
     assert (_tree_signature(original), _tree_signature(projected)) == signature
@@ -262,15 +278,8 @@ def _original(provider: GitInstallProvider, parent: Path, slug: str = "template_
     return destination
 
 
-def _projection(provider: GitInstallProvider, tmp_path: Path) -> tuple[Path, Path, dict]:
-    original = _original(provider, tmp_path / "original")
-    destination = tmp_path.resolve() / "projected"
-    manifest = project_standalone_installation(original, destination, root_provider=provider)
-    return original, destination, manifest
-
-
-def test_projection_preserves_original_scientific_bytes_and_exact_schema_two(committed_root, tmp_path):
-    original, projected, manifest = _projection(committed_root, tmp_path)
+def test_projection_preserves_original_scientific_bytes_and_exact_schema_two(committed_root, prepared_meta_projection):
+    original, projected, manifest = prepared_meta_projection
     assert manifest["schema_version"] == PROJECTION_SCHEMA
     assert manifest["source_commit"] == committed_root.commit
     assert set(manifest["transformations"]) == {"pyproject.toml", "uv.lock"}
@@ -582,8 +591,10 @@ def test_replacement_refs_cannot_substitute_objects_under_original_public_commit
     assert not destination.exists()
 
 
-def test_mirror_source_recheck_rebuilds_projection_from_actual_providers(committed_root, tmp_path):
-    _, projected, _ = _projection(committed_root, tmp_path)
+def test_mirror_source_recheck_rebuilds_projection_from_actual_providers(
+    committed_root, prepared_meta_projection, tmp_path
+):
+    _, projected, _ = prepared_meta_projection
     digest = publication_export_sha256(projected)
     _assert_source_current(
         committed_root.checkout,
