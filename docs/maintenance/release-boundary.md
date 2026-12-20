@@ -108,10 +108,11 @@ If publishing stops, first establish the current tag and release state.
 Retrieve the artifact from the exact workflow run and attempt that completed
 admission, sealing and upload. Check its reported ID and archive digest,
 the custody record against the original SDK acceptance, and the notes and
-four asset hashes. For a draft, use the ID captured from the original create response in the
-run summary. Under the authorized GitVault release lease, compare its
-existing uploaded assets with the admitted bytes. Upload only missing names
-from the verified bundle. A maintainer can publish that verified draft or
+four asset hashes. For a draft, use the ID from the original create response
+in the run summary. Confirm you are the sole authorized publisher and use Git
+to verify the remote tag still points to the admitted tag object. Compare the
+uploaded assets with the admitted bytes. Upload only missing names from the
+verified bundle. A maintainer can publish that verified draft or
 create one if the provider confirms there is no release. Preserve a draft
 with ambiguous ownership, unfinished assets or byte mismatches for review. Revalidate the tag,
 owned draft and uploaded bytes before publishing and verify the public bytes
