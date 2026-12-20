@@ -186,8 +186,10 @@ is rewritten or promoted by this guidance.
 
 For a quick check of Chrome on a long page, dispatch the full profile with
 `diagnostic` set to `browser`. Linux and macOS both run the native controls
-for text, images, mathematics, tables and citations in the installed Chrome
-application. Both use the pinned Pandoc and math archives. The Linux job
+for text, images, mathematics, tables and links in the installed Chrome
+application. The quick check tests citation keys in the Pandoc syntax tree.
+Full acceptance also mutates rendered citation identities.
+Both jobs use the pinned Pandoc and math archives. The Linux job
 also checks both CSS viewport widths, per-node font use, inline word
 boundaries and signed text in the screenshot. Separate
 inline and display probes measure the writer's math styles. An independent

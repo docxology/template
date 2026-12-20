@@ -190,6 +190,10 @@ jobs:
       - name: Prepare source-locked browser math dependencies
         if: inputs.diagnostic != 'root-regressions'
         run: .venv/bin/python -m infrastructure.reporting.native_dependency_preparation --repo-root .
+      - name: Warm the hash-verified offline cache for the installed Root contracts
+        if: inputs.diagnostic != 'root-regressions'
+        timeout-minutes: 10
+        uses: ./.github/actions/setup-native-offline-cache
       - name: Prepare locked dependencies for the Linux-only installed loader fixture
         if: runner.os == 'Linux' && inputs.diagnostic != 'root-regressions'
         timeout-minutes: 10

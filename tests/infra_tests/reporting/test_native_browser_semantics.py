@@ -118,8 +118,12 @@ def test_actual_native_semantics(browser_fixture: Path, mutation: str, expected:
         )
         assert not observed["blockers"]
         assert [v["dom"]["width"] for v in observed["viewports"]] == [390, 1280]
+        status = "pass" if expected is None else "fail"
+        assert observed["status"] == status
+        assert observed["findings"] == [item for view in observed["viewports"] for item in view["findings"]]
         for viewport in observed["viewports"]:
             assert not viewport["blockers"]
+            assert viewport["status"] == status
             # Recompute the candidate data from the held driver and paint,
             # independently of the child's aggregate and reported findings.
             dom = reader.read(viewport["driver"]["path"]).json_object()["dom"]
@@ -132,7 +136,6 @@ def test_actual_native_semantics(browser_fixture: Path, mutation: str, expected:
             assert pixels == viewport["pixels"] and figures == viewport["figures"]
             assert viewport["findings"] == [*layout["findings"], *pixels["findings"], *figures["findings"]]
             if mutation == "distorted-figure":
-                assert viewport["status"] == "fail"
                 assert figures["figures"] == []
                 assert any(item["code"] == "html.figure.distortion" for item in figures["findings"])
             codes = {item["code"] for item in viewport["findings"]}

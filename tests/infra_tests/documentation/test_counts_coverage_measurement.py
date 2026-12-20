@@ -400,17 +400,14 @@ def test_coverage_diagnostics_refuse_source_directories_before_measurement(tmp_p
 
 
 @pytest.mark.parametrize(
-    "mode, exit_code, delay, timeout_seconds",
-    # The timeout case must still reach its mutations before the deadline, so its
-    # budget covers interpreter startup under load and its sleep far exceeds it.
-    (("success", 0, 0.0, 2.0), ("failure", 7, 0.0, 2.0), ("timeout", 0, 30.0, 3.0)),
+    "mode, exit_code, delay",
+    (("success", 0, 0.0), ("failure", 7, 0.0), ("timeout", 0, 30.0)),
 )
 def test_active_coverage_workspace_confines_mutation_and_cleans_after_subprocess(
     tmp_path: Path,
     mode: str,
     exit_code: int,
     delay: float,
-    timeout_seconds: float,
 ) -> None:
     from infrastructure.core.subprocess_policy import SubprocessPolicy, run_with_policy
 
@@ -460,12 +457,18 @@ def test_active_coverage_workspace_confines_mutation_and_cleans_after_subprocess
             policy=SubprocessPolicy(
                 policy_id=f"coverage-copy-{mode}",
                 source_path="infrastructure/documentation/counts_coverage.py",
-                timeout_seconds=timeout_seconds,
+                # The same clock covers guardian startup, worker launch and
+                # mutations. Only the sleeping child should outlive it.
+                timeout_seconds=10,
             ),
         )
         assert result.timed_out is (mode == "timeout"), (result.command_error, result.stderr[-500:])
-        if mode != "timeout":
-            assert result.returncode == exit_code
+        assert result.pid is not None and not result.custody_refused
+        if mode == "timeout":
+            assert result.returncode < 0
+            assert result.original_returncode is not None and result.original_returncode < 0
+        else:
+            assert result.returncode == result.original_returncode == exit_code
         assert not (temporary_repository / "projects" / "AGENTS.md").exists()
         assert (temporary_repository / "AGENTS.md").read_bytes() == b"SUPPORT-MUTATED\n"
         assert (temporary_repository / "docs" / "created-by-test.md").is_file()
