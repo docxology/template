@@ -369,10 +369,11 @@ class NativeStageChildReaderOperation:
         elif producer is not None and operation is None:
             from infrastructure.reporting.native_tool_producer import current_native_producer_operation
 
-            if producer is not current_native_producer_operation() or producer.source is not source:
+            current = current_native_producer_operation()
+            if current is None or producer is not current or current.source is not source:
                 raise ValueError("native stage producer differs from actual independently admitted Source")
-            producer.verify(enclosing, run_id=run_id, deadline=deadline)
-            owner_deadline = producer.deadline
+            current.verify(enclosing, run_id=run_id, deadline=deadline)
+            owner_deadline = current.deadline
         else:
             from infrastructure.reporting.native_format_joint_source import (
                 NativeReaderOperation,
