@@ -457,6 +457,7 @@ SOURCE_TEST_OWNERS: dict[str, tuple[str, ...]] = {
         "tests/infra_tests/project/test_public_acceptance_auxiliary.py",
         "tests/infra_tests/project/test_public_acceptance_auxiliary_parallel.py",
     ),
+    "infrastructure/project/public_root_portable.py": ("tests/infra_tests/project/test_root_portable.py",),
     "infrastructure/project/public_hosted_origin.py": (
         "tests/infra_tests/project/test_public_acceptance_literature_readback.py",
         "tests/infra_tests/project/test_auxiliary_matrix.py",

@@ -22,7 +22,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from weakref import ref
 
 from infrastructure.core.execution_boundary import build_bounded_env, run_bounded_subprocess
@@ -42,6 +42,9 @@ from infrastructure.project._hosted_protocol import (
 from infrastructure.project.public_acceptance_evidence import evidence_directory, write_json
 from infrastructure.project.public_root_case_contract import _artifact
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader, json_object_from_bytes
+
+if TYPE_CHECKING:
+    from infrastructure.project.public_root_portable import OriginContext, PortableCohort
 
 SCHEMA = "template-public-hosted-origin-v2"
 ARTIFACTS = {
@@ -79,6 +82,7 @@ class HostedRootAuthorization:
     def __init__(self, reader: SnapshotReader) -> None:
         self._reader = ref(reader)
         self._origins: dict[str, HostedOriginIdentity] = {}
+        self._cohorts: dict[tuple[int, str, str, str, str], PortableCohort] = {}
         self.observed: Mapping[str, HostedOriginIdentity] = MappingProxyType(self._origins)
 
     def authorize(self, reader: SnapshotReader, bindings: list[dict[str, str]]) -> HostedOriginIdentity:
@@ -118,6 +122,28 @@ class HostedRootAuthorization:
                 raise ValueError("portable hosted origin changed during original archive authentication")
             self._origins[key] = origin
         return origin
+
+    def _read_cohort(
+        self,
+        reader: SnapshotReader,
+        origin: HostedOriginIdentity,
+        proof_binding: dict[str, str],
+        bundle_binding: dict[str, str],
+        context: OriginContext,
+    ) -> dict[str, Any]:
+        """Reconstruct lanes and merge coverage once per authorized original in this reader."""
+        from infrastructure.project.public_root_portable import PortableCohort
+
+        # authorize() holds one identity object per complete manifest, evidence
+        # closure and hosted run. Equal host names alone never identify a hit.
+        if self._reader() is not reader or not any(origin is item for item in self._origins.values()):
+            raise ValueError("Root cohort requires this reader's authenticated original")
+        proof = _artifact(reader, proof_binding)
+        held = _artifact(reader, bundle_binding)
+        key = (id(origin), str(proof.path), proof.sha256, str(held.path), held.sha256)
+        if key not in self._cohorts:
+            self._cohorts[key] = PortableCohort(reader, bundle_binding, context)
+        return self._cohorts[key].read(reader)
 
 
 def _metadata(

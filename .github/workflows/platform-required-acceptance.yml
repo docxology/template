@@ -1425,7 +1425,8 @@ jobs:
 
   native-linux-documents:
     name: Prepare a genuine same-run Linux document store for Search
-    if: inputs.diagnostic != 'browser' && (inputs.profile == 'sdk-v1' || inputs.diagnostic != '' || vars.NATIVE_SHARDING_CELLS == 'true')
+    # SDK dispatches must reach the rejection step for every nonempty diagnostic.
+    if: inputs.profile == 'sdk-v1' || (inputs.diagnostic != 'browser' && (inputs.diagnostic != '' || vars.NATIVE_SHARDING_CELLS == 'true'))
     runs-on: ubuntu-24.04
     # The genuine nix source-build fallback (substituter misses) measures up
     # to the 14400s preparation budget plus snapshot capture and upload, so

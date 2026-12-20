@@ -7,11 +7,13 @@ the independently verified same-run artifact byte inventory.
 
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 import re
 import sys
+from weakref import ref
 
 from infrastructure.core.implementation_custody import (
     capture_implementation_custody,
@@ -207,10 +209,32 @@ def _verify_portable_implementation(reader: SnapshotReader, original_files: dict
         raise ValueError("portable implementation inventory differs from current exact authored source")
 
 
+class PortableCohort:
+    """Keep one successful lane and coverage reconstruction private to a snapshot."""
+
+    def __init__(self, reader: SnapshotReader, bundle_binding: dict[str, str], context: OriginContext) -> None:
+        from infrastructure.project.public_root_runtime_readback import read_runtime_cohort
+
+        self._reader = ref(reader)
+        self._context = deepcopy(context)
+        bundle = _json(_artifact(reader, bundle_binding))
+        self._result = read_runtime_cohort(reader, bundle, origin=self._context)
+        self._spec = _artifact(reader, bundle["spec_artifact"])
+        if not reader.unchanged():
+            raise ValueError("portable Root source or original bytes changed")
+
+    def read(self, reader: SnapshotReader) -> dict[str, Any]:
+        """Recheck Source, deliverables, policy and all held physical bytes before reuse."""
+        from infrastructure.project.public_root_runtime_contract import selection
+
+        if self._reader() is not reader:
+            raise ValueError("portable Root cohort requires the original reader")
+        selection(reader, self._spec, origin=self._context)
+        return deepcopy(self._result)
+
+
 def read_portable_runtime(reader: SnapshotReader, proof_binding: object, bundle_binding: object) -> dict[str, Any]:
     """Verify trusted hosted origin, then independently reconstruct original evidence."""
-    from infrastructure.project.public_root_runtime_readback import read_runtime_cohort
-
     proof = _json(_artifact(reader, proof_binding))
     bundle = _json(_artifact(reader, bundle_binding))
     if (
@@ -281,7 +305,4 @@ def read_portable_runtime(reader: SnapshotReader, proof_binding: object, bundle_
         Path(raw["implementation_root"]),
         raw["provider_files"],
     )
-    actual = read_runtime_cohort(reader, bundle, origin=context)
-    if not reader.unchanged():
-        raise ValueError("portable Root source or original bytes changed")
-    return actual
+    return reader.hosted_root_authorization._read_cohort(reader, origin, proof_binding, bundle_binding, context)

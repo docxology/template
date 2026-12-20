@@ -113,6 +113,31 @@ def test_genuine_original_process_census_cases_and_coverage_survive_origin_path_
     assert any(binding["path"].endswith("process.json") for binding in bindings)
 
 
+def test_portable_replay_is_private_to_one_unchanged_reader(genuine_portable):
+    from infrastructure.project.public_root_portable import PortableCohort
+
+    root, produced, context, _ = genuine_portable
+    reader = SnapshotReader(root)
+    cohort = PortableCohort(reader, produced["bundle_artifact"], context)
+    first = cohort.read(reader)
+    assert first["passed_counts"] == {"core": 2}
+    first["passed_counts"]["core"] = 0
+    first["coverage"]["files"].clear()
+    second = cohort.read(reader)
+    assert second["passed_counts"] == {"core": 2} and second["coverage"]["files"]
+    with pytest.raises(ValueError, match="original reader"):
+        cohort.read(SnapshotReader(root))
+    extra = root / "output/readiness/extra-held-observation.json"
+    extra.write_bytes(b"{}")
+    try:
+        reader.read(str(extra.relative_to(root)))
+        extra.write_bytes(b"{}\n")
+        with pytest.raises(ValueError, match="changed"):
+            cohort.read(reader)
+    finally:
+        extra.unlink()
+
+
 def test_portable_public_admission_requires_authenticated_handoff_context(genuine_portable):
     root, produced, _, proof_binding = genuine_portable
     with pytest.raises(ValueError, match="authenticated external"):
