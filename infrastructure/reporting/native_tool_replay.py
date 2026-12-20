@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import math
 import stat
+from collections import deque
+from collections.abc import Iterator
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -16,9 +18,10 @@ from infrastructure.core.bytecode_audit import MAX_EXECUTIONS
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_format_joint_source import (
     NativeOriginalLaunch,
-    require_native_operation,
-    validate_original_joint_launch,
-    validate_retained_sdk_closure,
+    _original_launch_data,
+    _reader_operation,
+    _require_installed_sdk,
+    _retained_sdk_data,
 )
 from infrastructure.reporting.native_tool_process import (
     MAX_STREAM_BYTES,
@@ -32,6 +35,8 @@ from infrastructure.reporting.release_readiness_snapshot import (
     SnapshotReader,
 )
 
+_TOOL_MODULES = ("reporting/native_tool_process.py", "reporting/native_format_acceptance_checks.py")
+
 
 def _binding(value: object, reader: SnapshotReader, *, allow_empty: bool = False) -> ArtifactSnapshot:
     if not isinstance(value, dict) or set(value) != {"path", "sha256"}:
@@ -42,54 +47,76 @@ def _binding(value: object, reader: SnapshotReader, *, allow_empty: bool = False
     return observed
 
 
+def _execution_links(document: object, directory: Path, deadline: float) -> Iterator[tuple[str, str]]:
+    """Yield closed artifact links, leaving byte-sized payloads to their own closure readers."""
+    stack: list[Iterator[Any]] = [iter((document,))]
+    while stack:
+        remaining(deadline)
+        try:
+            value = next(stack[-1])
+        except StopIteration:
+            stack.pop()
+            continue
+        if isinstance(value, list):
+            stack.append(iter(value))
+        elif isinstance(value, dict):
+            if value.keys() != {"path", "sha256"}:
+                stack.append(iter(value.values()))
+                continue
+            relative, digest = value["path"], value["sha256"]
+            if not isinstance(relative, str) or not isinstance(digest, str):
+                raise ValueError("native execution has a malformed artifact binding")
+            path = Path(relative)
+            if not path.is_relative_to(directory):
+                continue
+            if path.as_posix() != relative or ".." in path.parts or "\\" in relative or "\0" in relative:
+                raise ValueError("native execution has a noncanonical artifact path")
+            yield relative, digest
+
+
 def _original_graph_contains(
-    selected: ArtifactSnapshot,
-    original: NativeOriginalLaunch,
+    selected: tuple[ArtifactSnapshot, ...],
+    root: ArtifactSnapshot,
     reader: SnapshotReader,
     *,
+    execution_sha256: str,
     deadline: float,
 ) -> None:
-    """Authenticate exact tool membership through the externally pinned execution.
+    """Prove each tool's membership from the externally pinned execution.
 
-    The only authority is the live external original capability. Traversing its
-    exact retained hash closure produces DATA membership, never a capability.
-    No original filesystem/cache/native executable path is opened.
+    Inspect direct links before descending into child receipts. The execution
+    bound counts distinct retained artifacts, not scalars in plots or logs.
+    Only edges in the original cell can lead to a tool in that cell.
     """
-    root = reader.read(original.native_execution_relative)
-    if root.sha256 != original.native_execution_sha256:
+    if root.sha256 != execution_sha256:
         raise ValueError("native tool enclosing execution differs from external original custody")
-    seen: set[str] = set()
-    pending: list[object] = [root.json_object()]
-    count = 0
+    needed = {item.relative: item.sha256 for item in selected}
+    if not needed:
+        raise ValueError("native original execution needs at least one requested member")
+    if len(needed) != len(selected):
+        raise ValueError("native execution selection repeats an actual tool")
+    directory = Path(root.relative).parent
+    known = {root.relative: execution_sha256}
+    pending = deque([root.relative])
     while pending:
         remaining(deadline)
-        count += 1
-        if count > MAX_EXECUTIONS:
-            raise ValueError("native original tool retained membership exceeds its finite source bound")
-        value = pending.pop()
-        if isinstance(value, dict):
-            relative, digest = value.get("path"), value.get("sha256")
-            if (
-                isinstance(relative, str)
-                and isinstance(digest, str)
-                and not Path(relative).is_absolute()
-                and ".." not in Path(relative).parts
-                and "\\" not in relative
-                and "\0" not in relative
-            ):
-                observed = reader.read(relative)
-                if observed.sha256 != digest:
-                    raise ValueError("native original execution artifact closure changed")
-                if observed.relative == selected.relative:
-                    if observed.sha256 != selected.sha256:
-                        raise ValueError("native original tool differs from its authenticated closure")
-                    return
-                if relative.endswith(".json") and relative not in seen:
-                    seen.add(relative)
-                    pending.append(observed.json_object())
-            pending.extend(value.values())
-        elif isinstance(value, list):
-            pending.extend(value)
+        relative = pending.popleft()
+        document = reader.read(relative)
+        if document.sha256 != known[relative]:
+            raise ValueError("native original execution artifact closure changed")
+        for path, digest in _execution_links(document.json_object(), directory, deadline):
+            if path not in known:
+                if len(known) >= MAX_EXECUTIONS:
+                    raise ValueError("native original tool retained membership exceeds its finite source bound")
+                known[path] = digest
+                if path.endswith(".json"):
+                    pending.append(path)
+            if known[path] != digest or (path in needed and needed[path] != digest):
+                raise ValueError("native original execution artifact closure changed")
+            needed.pop(path, None)
+        if not needed:
+            remaining(deadline)
+            return
     raise ValueError("native tool is absent from externally authenticated original execution membership")
 
 
@@ -191,28 +218,41 @@ def authenticate_original_native_artifact(
         if not isinstance(binding, dict):
             raise ValueError("native original control artifact binding must be an exact mapping")
         return control.authenticate_artifact(binding, reader, run_id=run_id, required_sdk_modules=required_sdk_modules)
-    operation = require_native_operation(reader)
-    selected = _binding(binding, reader)
-    originals = [
-        item
-        for item in operation.originals.values()
-        if item.run_id == run_id and Path(selected.relative).is_relative_to(Path(item.specification_relative).parent)
-    ]
-    if len(originals) != 1 or not isinstance(originals[0], NativeOriginalLaunch):
-        raise ValueError("native tool needs exactly one externally held original launch capability")
-    original = originals[0]
-    specification = reader.read(original.specification_relative)
-    process = reader.read(original.process_relative)
-    closure = reader.read(original.closure_relative)
-    command, source = validate_original_joint_launch(
-        specification.json_object(), specification, process, closure, reader, operation
-    )
-    if tuple(command) != original.command:
-        raise ValueError("native tool original selected SDK command differs")
-    validate_retained_sdk_closure(closure, specification.json_object(), source, reader, operation)
-    selected_sdk = Path(source["selected_sdk"]["package_root"])
+    return _authenticate_execution_artifacts(
+        (binding,), reader, run_id=run_id, required_sdk_modules=required_sdk_modules
+    )[0]
+
+
+def _authenticate_execution_artifacts(
+    bindings: tuple[object, ...],
+    reader: SnapshotReader,
+    *,
+    run_id: str,
+    required_sdk_modules: tuple[str, ...],
+) -> tuple[dict[str, Any], ...]:
+    """Verify one original's fixed retained DATA inside fresh opening and closing checks."""
+    operation = _reader_operation(reader)
+    remaining(operation.deadline)
+    if reader.native_control_operation is not None or not 0 < len(bindings) <= MAX_EXECUTIONS:
+        raise ValueError("native execution verification needs a bounded batch without a separate control owner")
+    selected = tuple(_binding(binding, reader) for binding in bindings)
+    original = None
+    for event in selected:
+        originals = [
+            item
+            for item in operation.originals.values()
+            if item.run_id == run_id and Path(event.relative).is_relative_to(Path(item.specification_relative).parent)
+        ]
+        if len(originals) != 1 or not isinstance(originals[0], NativeOriginalLaunch):
+            raise ValueError("native tool needs exactly one externally held original launch capability")
+        if original is not None and originals[0] is not original:
+            raise ValueError("native tool batch spans different original launches")
+        original = originals[0]
+    if original is None:
+        raise ValueError("native tool lacks its externally held original launch")
+    required_sdk_modules = tuple(required_sdk_modules)
     if any(
-        not isinstance(name, str)
+        type(name) is not str
         or Path(name).is_absolute()
         or ".." in Path(name).parts
         or not name.endswith(".py")
@@ -221,20 +261,58 @@ def authenticate_original_native_artifact(
         for name in required_sdk_modules
     ):
         raise ValueError("original native SDK event requires canonical relative Source module names")
-    expected_helpers = {str(selected_sdk / name) for name in required_sdk_modules}
-    executed = {row["source_path"] for row in closure.json_object()["executions"] if row["runs"]}
-    if not expected_helpers <= executed:
-        raise ValueError("native tool lacks actual original admitted process-helper code execution")
-    _original_graph_contains(selected, original, reader, deadline=operation.deadline)
+    context = operation.source
+    _require_installed_sdk(context.bindings.expected_implementation_bytes)
+    with context._correspondence_guard(context.reference, reader.root, reader, operation.deadline):
+        specification = reader.read(original.specification_relative)
+        process = reader.read(original.process_relative)
+        closure = reader.read(original.closure_relative)
+        spec = specification.json_object()
+        command, source = _original_launch_data(spec, specification, process, closure, reader, operation)
+        if tuple(command) != original.command:
+            raise ValueError("native tool original selected SDK command differs")
+        sdk, payloads = _retained_sdk_data(closure, spec, source, reader, operation)
+        selected_sdk = Path(source["selected_sdk"]["package_root"])
+        expected_helpers = {str(selected_sdk / name) for name in required_sdk_modules}
+        executed = {row["source_path"] for row in sdk["executions"] if row["runs"]}
+        if not expected_helpers <= executed:
+            raise ValueError("native tool lacks actual original admitted process-helper code execution")
+        execution = reader.read(original.native_execution_relative)
+        _original_graph_contains(
+            selected, execution, reader, execution_sha256=original.native_execution_sha256, deadline=operation.deadline
+        )
+        original_process = process.json_object()
+        _validate_enclosing_process(spec, original_process, execution.json_object(), reader)
+        _require_installed_sdk(context.bindings.expected_implementation_bytes)
+    if (
+        reader.native_operation is not operation
+        or operation.source is not context
+        or reader.native_control_operation is not None
+    ):
+        raise ValueError("native tool reader changed during original execution checks")
+    payloads.verify(reader, operation.deadline)
+    return tuple(
+        {
+            "operation": operation,
+            "original": original,
+            "process": original_process,
+            "closure": sdk,
+            "source": source,
+            "event": event,
+        }
+        for event in selected
+    )
 
-    native = reader.read(original.native_execution_relative).json_object()
-    original_process = process.json_object()
+
+def _validate_enclosing_process(
+    specification: dict[str, Any], original_process: dict[str, Any], native: dict[str, Any], reader: SnapshotReader
+) -> None:
     from infrastructure.reporting.native_format_process_custody import (
         validate_native_worker_process,
     )
 
     validate_native_worker_process(
-        specification.json_object(),
+        specification,
         original_process,
         native,
         hosted_origin=reader.hosted_origin,
@@ -248,15 +326,6 @@ def authenticate_original_native_artifact(
         or original_process.get("custody_refused") is not False
     ):
         raise ValueError("native original event lacks its actual enclosing supervisor OS custody")
-    remaining(operation.deadline)
-    return {
-        "operation": operation,
-        "original": original,
-        "process": original_process,
-        "closure": closure.json_object(),
-        "source": source,
-        "event": selected,
-    }
 
 
 def validate_original_native_tool(
@@ -265,10 +334,7 @@ def validate_original_native_tool(
     reader: SnapshotReader,
     *,
     run_id: str,
-    required_sdk_modules: tuple[str, ...] = (
-        "reporting/native_tool_process.py",
-        "reporting/native_format_acceptance_checks.py",
-    ),
+    required_sdk_modules: tuple[str, ...] = _TOOL_MODULES,
 ) -> None:
     """Verify actual original PID, signed OS exit, raw streams and one-clock custody."""
     authority = authenticate_original_native_artifact(
@@ -277,6 +343,48 @@ def validate_original_native_tool(
         run_id=run_id,
         required_sdk_modules=required_sdk_modules,
     )
+    _validate_original_event(authority, raw, reader)
+
+
+def check_tool_batch(events: tuple[tuple[object, dict[str, Any]], ...]) -> None:
+    """Check roster shape only. Each owner must still authenticate every event."""
+    if type(events) is not tuple or not 0 < len(events) <= MAX_EXECUTIONS:
+        raise ValueError("native tool verification needs a bounded nonempty batch")
+    seen: set[str] = set()
+    for binding, _ in events:
+        if not isinstance(binding, dict) or not isinstance(binding.get("path"), str):
+            raise ValueError("native tool selection needs retained artifact paths")
+        if binding["path"] in seen:
+            raise ValueError("native tool selection repeats an actual ToolAPI event")
+        seen.add(binding["path"])
+
+
+def validate_original_native_tools(
+    events: tuple[tuple[object, dict[str, Any]], ...],
+    reader: SnapshotReader,
+    *,
+    run_id: str,
+    required_sdk_modules: tuple[str, ...] = _TOOL_MODULES,
+) -> None:
+    """Check each retained tool in order. Only one original's common evidence is shared."""
+    check_tool_batch(events)
+    control = reader.native_control_operation
+    if control is not None:
+        for binding, raw in events:
+            validate_original_native_tool(
+                binding, raw, reader, run_id=run_id, required_sdk_modules=required_sdk_modules
+            )
+            if reader.native_control_operation is not control:
+                raise ValueError("native tool control owner changed between original records")
+        return
+    authorities = _authenticate_execution_artifacts(
+        tuple(binding for binding, _ in events), reader, run_id=run_id, required_sdk_modules=required_sdk_modules
+    )
+    for authority, (_, raw) in zip(authorities, events, strict=True):
+        _validate_original_event(authority, raw, reader)
+
+
+def _validate_original_event(authority: dict[str, Any], raw: dict[str, Any], reader: SnapshotReader) -> None:
     original = authority["original"]
     if authority["event"].json_object() != raw:
         raise ValueError("native tool bytes differ from the admitted original DATA observation")

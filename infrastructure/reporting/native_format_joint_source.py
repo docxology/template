@@ -179,12 +179,18 @@ class NativeReaderOperation:
 
 
 def require_native_operation(reader: SnapshotReader) -> NativeReaderOperation:
+    operation = _reader_operation(reader)
+    operation.verify(reader)
+    return operation
+
+
+def _reader_operation(reader: SnapshotReader) -> NativeReaderOperation:
+    """Require the held type. Only for callers opening their own full Source guard."""
     operation = reader.native_operation
     if not isinstance(operation, NativeReaderOperation):
         raise ProjectionSourceUnsupported(
             "native replay requires externally admitted source and original launch custody"
         )
-    operation.verify(reader)
     return operation
 
 
@@ -480,6 +486,21 @@ def validate_original_joint_launch(
     operation: NativeReaderOperation,
 ) -> tuple[list[str], dict[str, Any]]:
     """Reconstruct exact original argv from externally bound original facts."""
+    reference, current = operation.source.reference, reader.root
+    result = _original_launch_data(specification, specification_file, process_file, closure_file, reader, operation)
+    operation.source.verify_correspondence(reference, current, reader, operation.deadline)
+    return result
+
+
+def _original_launch_data(
+    specification: dict[str, Any],
+    specification_file: ArtifactSnapshot,
+    process_file: ArtifactSnapshot,
+    closure_file: ArtifactSnapshot,
+    reader: SnapshotReader,
+    operation: NativeReaderOperation,
+) -> tuple[list[str], dict[str, Any]]:
+    """Check the original launch inside the caller's Source verification window."""
     remaining(operation.deadline)
     original = operation.originals.get(specification["scope"])
     if not isinstance(original, NativeOriginalLaunch):
@@ -594,7 +615,6 @@ def validate_original_joint_launch(
     from infrastructure.reporting.native_original_supervisor import validate_original_native_process
 
     validate_original_native_process(process, reader, original=original)
-    operation.source.verify_correspondence(reference, current, reader, operation.deadline)
     return command, observation
 
 
@@ -606,6 +626,45 @@ def validate_retained_sdk_closure(
     operation: NativeReaderOperation,
 ) -> None:
     """Read original retained bytes; never reopen original source/cache paths."""
+    _, payloads = _retained_sdk_data(closure, specification, observation, reader, operation)
+    operation.verify(reader)
+    # Source/Git closing calls may not mutate or physically replace evidence.
+    payloads.verify(reader, operation.deadline)
+
+
+@dataclass(frozen=True)
+class _RetainedPayloads:
+    directory: Path
+    identity: tuple[int, int]
+    expected_names: frozenset[str]
+
+    def verify(self, reader: SnapshotReader, deadline: float) -> None:
+        if _anchored_directory_identity(self.directory, deadline) != self.identity:
+            raise ValueError("native current retained closure directory was physically replaced")
+        actual_names: set[str] = set()
+        with os.scandir(self.directory) as entries:
+            for entry in entries:
+                remaining(deadline)
+                if entry.name not in self.expected_names or not entry.is_file(follow_symlinks=False):
+                    raise ValueError("native retained closure has unexpected or nonregular payload membership")
+                actual_names.add(entry.name)
+                if len(actual_names) > len(self.expected_names):
+                    raise ValueError("native retained closure exceeds its exact original payload entry bound")
+        if actual_names != self.expected_names or not reader.unchanged():
+            raise ValueError("native retained closure has missing or changed payloads")
+        if _anchored_directory_identity(self.directory, deadline) != self.identity:
+            raise ValueError("native retained closure directory changed during negative membership check")
+        remaining(deadline)
+
+
+def _retained_sdk_data(
+    closure: ArtifactSnapshot,
+    specification: dict[str, Any],
+    observation: dict[str, Any],
+    reader: SnapshotReader,
+    operation: NativeReaderOperation,
+) -> tuple[dict[str, Any], _RetainedPayloads]:
+    """Check every payload. Callers must repeat membership after closing their Source checks."""
     remaining(operation.deadline)
     held_directory = _anchored_directory_identity(closure.path.parent, operation.deadline)
     raw = closure.json_object()
@@ -818,27 +877,6 @@ def validate_retained_sdk_closure(
         raise ValueError("native retained closure lacks actual selected worker execution")
     if raw.get("retained_payload_bytes") != total_bytes:
         raise ValueError("native retained closure aggregate payload count differs")
-    expected_names = seen_payloads | {"receipt.json"}
-
-    def verify_current_payload_directory() -> None:
-        if _anchored_directory_identity(closure.path.parent, operation.deadline) != held_directory:
-            raise ValueError("native current retained closure directory was physically replaced")
-        actual_names: set[str] = set()
-        with os.scandir(closure.path.parent) as entries:
-            for entry in entries:
-                remaining(operation.deadline)
-                if entry.name not in expected_names or not entry.is_file(follow_symlinks=False):
-                    raise ValueError("native retained closure has unexpected or nonregular payload membership")
-                actual_names.add(entry.name)
-                if len(actual_names) > len(expected_names):
-                    raise ValueError("native retained closure exceeds its exact original payload entry bound")
-        if actual_names != expected_names or not reader.unchanged():
-            raise ValueError("native retained closure has missing or changed payloads")
-        if _anchored_directory_identity(closure.path.parent, operation.deadline) != held_directory:
-            raise ValueError("native retained closure directory changed during negative membership check")
-        remaining(operation.deadline)
-
-    verify_current_payload_directory()
-    operation.verify(reader)
-    # Source/Git closing calls may not mutate or physically replace evidence.
-    verify_current_payload_directory()
+    payloads = _RetainedPayloads(closure.path.parent, held_directory, frozenset(seen_payloads | {"receipt.json"}))
+    payloads.verify(reader, operation.deadline)
+    return raw, payloads

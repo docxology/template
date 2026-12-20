@@ -74,9 +74,15 @@ def _raster(tmp_path: Path, pdf: bytes, name: str) -> tuple[bytes, ...]:
     return tuple(path.read_bytes() for path in sorted(tmp_path.glob(name + "-*.png")))
 
 
+def _annotations(writer: PdfWriter) -> ArrayObject:
+    annotations = writer.pages[0]["/Annots"]
+    assert isinstance(annotations, ArrayObject)
+    return annotations
+
+
 def _obstruct_link(pdf: bytes, index: int, flags: int, other: str = "") -> bytes:
     writer = PdfWriter(clone_from=PdfReader(BytesIO(pdf), strict=True))
-    annotations = writer.pages[0]["/Annots"]
+    annotations = _annotations(writer)
     original = annotations[index].get_object()
     if other:
         duplicate = DictionaryObject(original)
@@ -178,7 +184,7 @@ def test_textbook_scripts_and_both_footnote_markers(tmp_path: Path) -> None:
 
     # Preserve every glyph and pixel, but redirect the actual footnote link.
     writer = PdfWriter(clone_from=PdfReader(BytesIO(pdf), strict=True))
-    annotation = writer.pages[0]["/Annots"][0].get_object()
+    annotation = _annotations(writer)[0].get_object()
     annotation["/A"][NameObject("/D")] = TextStringObject("not-the-footnote")
     output = BytesIO()
     writer.write(output)
@@ -282,7 +288,7 @@ def test_textbook_glossary_internal_links(tmp_path: Path) -> None:
 
     # Repoint a real link to another valid heading, changing no paint.
     writer = PdfWriter(clone_from=PdfReader(BytesIO(pdf), strict=True))
-    annotation = writer.pages[0]["/Annots"][0].get_object()
+    annotation = _annotations(writer)[0].get_object()
     assert annotation["/A"]["/D"] == links[0]["destination"]
     annotation["/A"][NameObject("/D")] = TextStringObject(links[1]["destination"])
     output = BytesIO()
@@ -304,10 +310,13 @@ def test_textbook_glossary_internal_links(tmp_path: Path) -> None:
     # the named destination itself off the printed heading in both catalogs.
     def move_anchor(original: bytes) -> bytes:
         writer = PdfWriter(clone_from=PdfReader(BytesIO(original), strict=True))
-        pending = [writer.root_object["/Names"]["/Dests"]]
+        directory = writer.root_object["/Names"]
+        assert isinstance(directory, DictionaryObject)
+        pending: list[Any] = [directory["/Dests"]]
         moved = 0
         while pending:
             node = pending.pop()
+            assert isinstance(node, DictionaryObject)
             pending.extend(item.get_object() for item in node.get("/Kids", []))
             names = node.get("/Names", [])
             for index in range(0, len(names), 2):
@@ -404,3 +413,62 @@ def test_textbook_task_states_and_separator_after_table(tmp_path: Path) -> None:
     assert no_rule["whole_page_parity"]["status"] == "pass"
     assert no_rule["status"] != "pass"
     assert all(row["identity"] != rules[1]["identity"] for row in no_rule["layout_positions"])
+
+
+def test_whole_pdf_tool_membership_uses_only_original_artifact_edges(tmp_path: Path) -> None:
+    """A retained child closure can precede the pair of original raster tools."""
+    import json
+
+    from infrastructure.reporting.native_tool_producer import validate_live_native_tools
+    from infrastructure.reporting.native_tool_replay import _original_graph_contains, validate_original_native_tools
+    from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
+
+    reader = SnapshotReader(tmp_path)
+    directory = tmp_path / "docs" / "cell"
+    directory.mkdir(parents=True)
+
+    def retain(name: str, value: object) -> ArtifactSnapshot:
+        path = directory / (name + ".json")
+        path.write_text(json.dumps(value, sort_keys=True), encoding="utf-8")
+        return reader.read(path.relative_to(tmp_path).as_posix())
+
+    def link(item: ArtifactSnapshot) -> dict[str, str]:
+        return {"path": item.relative, "sha256": item.sha256}
+
+    fonts = retain("fonts", {"purpose": "fonts-0000"})
+    raster = retain("raster", {"purpose": "raster-0000"})
+    tools = retain("reference", {"tool_artifacts": [link(raster), link(fonts)]})
+    closure = retain("closure", {"payload": {"path": "payload-000000.bin", "sha256": "0" * 64, "bytes": 1}})
+    unrelated = retain("unrelated", {"purpose": "fonts-0000"})
+
+    def verify(root: ArtifactSnapshot, *requested: ArtifactSnapshot, digest: str | None = None) -> None:
+        _original_graph_contains(
+            requested, root, reader, execution_sha256=digest or root.sha256, deadline=time.monotonic() + 10
+        )
+
+    execution = retain(
+        "native-execution",
+        {"reference": link(tools), "whole_pdf_source_controls": link(closure), "values": list(range(10001))},
+    )
+    verify(retain("many", {"tools": link(tools), "values": list(range(10001))}), raster, fonts)
+    verify(execution, raster, fonts)
+    verify(execution, fonts, raster)
+    verify(execution, tools, raster)
+    with pytest.raises(ValueError, match="absent"):
+        verify(execution, raster, fonts, unrelated)
+    with pytest.raises(ValueError, match="external original"):
+        verify(execution, raster, digest=tools.sha256)
+    with pytest.raises(ValueError, match="closure changed"):
+        verify(retain("wrong-parent", {"reference": {**link(tools), "sha256": fonts.sha256}}), fonts)
+    with pytest.raises(ValueError, match="closure changed"):
+        verify(retain("conflict", {"tools": [link(fonts), {**link(fonts), "sha256": raster.sha256}]}), fonts)
+    with pytest.raises(ValueError, match="absent"):
+        verify(retain("size", {"tools": [{**link(fonts), "bytes": len(fonts.content)}]}), fonts)
+    with pytest.raises(ValueError, match="repeats"):
+        verify(execution, raster, raster)
+    for validate in (validate_live_native_tools, validate_original_native_tools):
+        with pytest.raises(ValueError, match="nonempty"):
+            validate((), reader, run_id="original")
+        duplicate = (link(fonts), fonts.json_object())
+        with pytest.raises(ValueError, match="repeats"):
+            validate((duplicate, duplicate), reader, run_id="original")

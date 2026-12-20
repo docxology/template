@@ -180,7 +180,7 @@ def replay_scientific_math_reference(
     original_directory = _absolute(producer_path(directory))
     original_root = _absolute(producer_path("."))
 
-    def tool(binding: dict[str, Any], purpose: str, name: str, arguments: list[str]) -> dict[str, Any]:
+    def tool_data(binding: dict[str, Any], purpose: str, name: str, arguments: list[str]) -> dict[str, Any]:
         process = strict_json_object(admitted(binding))
         if set(process) != TOOL_FIELDS:
             raise ValueError("reference original tool fieldset differs")
@@ -224,24 +224,35 @@ def replay_scientific_math_reference(
             or process["command"][0] != (nomination["path"] if preserve else process["executable"])
         ):
             raise ValueError("reference actual Source-nominated launcher differs from its original argv")
-        if native_reader.native_producer_operation is not None:
-            from infrastructure.reporting.native_tool_producer import validate_live_native_tool
-
-            validate_live_native_tool(binding, process, native_reader, run_id=run_id)
-        else:
-            from infrastructure.reporting.native_tool_replay import validate_original_native_tool
-
-            validate_original_native_tool(
-                binding,
-                process,
-                native_reader,
-                run_id=run_id,
-                required_sdk_modules=(
-                    "reporting/native_tool_process.py",
-                    "reporting/native_format_acceptance_checks.py",
-                ),
-            )
         return process
+
+    def tools(*requests: tuple[dict[str, Any], str, str, list[str]]) -> tuple[dict[str, Any], ...]:
+        # Finish the caller's artifact reads before opening either owner's
+        # verification window. Never consume a result until all roles pass.
+        producer = native_reader.native_producer_operation
+        control = native_reader.native_control_operation
+        original = native_reader.native_operation
+        events = tuple(
+            (dict(binding), tool_data(binding, purpose, name, arguments))
+            for binding, purpose, name, arguments in requests
+        )
+        if (
+            native_reader.native_producer_operation is not producer
+            or native_reader.native_control_operation is not control
+            or native_reader.native_operation is not original
+        ):
+            raise ValueError("reference tool reader owner changed during artifact reads")
+        if producer is not None:
+            from infrastructure.reporting.native_tool_producer import validate_live_native_tools
+
+            validate_live_native_tools(events, native_reader, run_id=run_id)
+        else:
+            from infrastructure.reporting.native_tool_replay import validate_original_native_tools
+
+            validate_original_native_tools(events, native_reader, run_id=run_id)
+        if time.monotonic() >= deadline:
+            raise TimeoutError("independent reference replay deadline exhausted")
+        return tuple(process for _, process in events)
 
     import yaml
 
@@ -255,7 +266,8 @@ def replay_scientific_math_reference(
     for name in ("fontsize", "documentclass", "geometry"):
         if metadata.get(name):
             arguments.extend(["-V", f"{name}:{metadata[name]}"])
-    template = tool(raw["template_tool_artifact"], "math-reference-template", "pandoc", arguments)["stdout"]
+    (template_tool,) = tools((raw["template_tool_artifact"], "math-reference-template", "pandoc", arguments))
+    template = template_tool["stdout"]
     if template.count(r"\begin{document}") != 1:
         raise ValueError("reference template lacks unique source-owned document boundary")
     from infrastructure.rendering._pdf_combined_latex import postprocess_latex
@@ -307,8 +319,14 @@ def replay_scientific_math_reference(
         for row in records
     ):
         raise ValueError("reference requires every original version/discovery/final process")
-    for index, name in enumerate(("xelatex", "xdvipdfmx", "kpsewhich")):
-        process = tool(records[index]["artifact"], f"reference-{name}-version", name, ["--version"])
+    names = ("xelatex", "xdvipdfmx", "kpsewhich")
+    versions = tools(
+        *(
+            (records[index]["artifact"], f"reference-{name}-version", name, ["--version"])
+            for index, name in enumerate(names)
+        )
+    )
+    for name, process in zip(names, versions, strict=True):
         if raw["runtime_before"][name] != {
             "path": process["executable"],
             "sha256": process["executable_sha256"],
@@ -321,8 +339,13 @@ def replay_scientific_math_reference(
         ("reference-texmfroot", ["--var-value=TEXMFROOT"]),
         ("reference-texmf-trees", [TEXMF_TREES_ARGUMENT]),
     )
-    for index, (purpose, query) in enumerate(queries, 3):
-        process = tool(records[index]["artifact"], purpose, "kpsewhich", query)
+    discovery = tools(
+        *(
+            (records[index]["artifact"], purpose, "kpsewhich", query)
+            for index, (purpose, query) in enumerate(queries, 3)
+        )
+    )
+    for (_, query), process in zip(queries, discovery, strict=True):
         if (
             process["executable"] != raw["runtime_before"]["kpsewhich"]["path"]
             or process["executable_sha256"] != raw["runtime_before"]["kpsewhich"]["sha256"]
@@ -379,8 +402,10 @@ def replay_scientific_math_reference(
         ):
             raise ValueError("retained reference dependency differs from actual original observations")
     for offset, label in ((6, "discovery"), (8, "final")):
-        compiler = tool(records[offset]["artifact"], f"reference-{label}-compiler", "xelatex", compiler_args)
-        backend = tool(records[offset + 1]["artifact"], f"reference-{label}-backend", "xdvipdfmx", backend_args)
+        compiler, backend = tools(
+            (records[offset]["artifact"], f"reference-{label}-compiler", "xelatex", compiler_args),
+            (records[offset + 1]["artifact"], f"reference-{label}-backend", "xdvipdfmx", backend_args),
+        )
         for process, name in ((compiler, "xelatex"), (backend, "xdvipdfmx")):
             runtime = raw["runtime_before"][name]
             if process["executable"] != runtime["path"] or process["executable_sha256"] != runtime["sha256"]:
