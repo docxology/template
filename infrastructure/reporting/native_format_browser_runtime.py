@@ -14,6 +14,9 @@ from typing import Any
 RUNTIME_SCHEMA = "template-native-browser-application-runtime-v1"
 MAX_FILES = 10000
 MAX_BYTES = 2 * 1024 * 1024 * 1024
+# Universal macOS Chrome framework binaries already exceed 512 MiB.
+# Inventory one streamed member at a time under the same total bundle cap.
+MAX_MEMBER_BYTES = 768 * 1024 * 1024
 
 
 def validate_capture_layout(raw: Any, width: int, height: int) -> None:
@@ -213,7 +216,7 @@ def observe_runtime(executable: Path, *, deadline: float) -> dict[str, Any]:
             rows.append({"path": relative, "kind": "alias", "target": target.relative_to(root).as_posix()})
         elif stat.S_ISREG(before.st_mode):
             total += before.st_size
-            if before.st_size > 512 * 1024 * 1024 or total > MAX_BYTES:
+            if before.st_size > MAX_MEMBER_BYTES or total > MAX_BYTES:
                 raise ValueError("browser application bytes exceed finite bound")
             digest = _image_digest(path, deadline)
             if _identity(before) != _identity(path.lstat()):
@@ -259,7 +262,7 @@ def validate_runtime(raw: dict[str, Any], executable: str, digest: str) -> None:
             if (
                 set(row) != {"path", "kind", "bytes", "sha256"}
                 or type(row["bytes"]) is not int
-                or not 0 <= row["bytes"] <= 512 * 1024 * 1024
+                or not 0 <= row["bytes"] <= MAX_MEMBER_BYTES
                 or not re.fullmatch(r"[0-9a-f]{64}", row["sha256"])
             ):
                 raise ValueError("browser runtime original file identity is invalid")

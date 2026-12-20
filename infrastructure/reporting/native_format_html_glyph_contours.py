@@ -76,6 +76,7 @@ def compile_source_character_runs(
     other semantic obligations remain owned by the enclosing source reader.
     """
     from infrastructure.reporting.native_format_html_image_alt import figure_caption_image_aliases
+    from infrastructure.reporting.native_format_semantic_print import invisible_nodes
     from infrastructure.reporting.native_html_registry import registered_images
 
     if edition is not None and hashlib.sha256(ast_bytes).hexdigest() != edition.page_sha256:
@@ -83,6 +84,7 @@ def compile_source_character_runs(
     aliases = figure_caption_image_aliases(ast_bytes)
     registered = registered_images(ast_bytes, html_registry) if edition is not None and html_registry else {}
     document = json_object_from_bytes(ast_bytes)
+    no_ink = invisible_nodes(document.get("blocks", []))
     runs: list[dict[str, Any]] = []
     equations: list[dict[str, Any]] = []
     controls: list[dict[str, Any]] = []
@@ -140,6 +142,8 @@ def compile_source_character_runs(
             tag, content = value.get("t"), value.get("c")
             role = "Header:" + str(content[0]) if tag == "Header" else tag
             inherited = (*ancestry, role) if isinstance(role, str) else ancestry
+            if tag in {"RawBlock", "RawInline"} and id(value) in no_ink:
+                return
             if tag == "Str" and isinstance(content, str):
                 add(content, path, flow, list(inherited))
             elif tag in {"Code", "CodeBlock"}:
@@ -173,6 +177,10 @@ def compile_source_character_runs(
                         f"{path}: MathJax shaping/contours require an independent source math glyph reference"
                     )
             elif tag == "Image" and (path in aliases or path in registered):
+                # A verified repeated image outside any Figure is decorative.
+                # The writer restores alt="" and does not insert a link.
+                if registered.get(path, {}).get("role") == "decorative-reuse":
+                    return
                 if edition is not None:
                     control = full_size_control(content, registered.get(path))
                     add(

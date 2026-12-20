@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 import py_compile
 import shutil
@@ -35,6 +36,32 @@ from infrastructure.reporting.native_format_html_source_styles import compile_so
 from infrastructure.reporting.native_format_html_text_edition import resolve_text_edition
 from infrastructure.reporting.native_format_html_math_paint import stage_equation_assets
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+
+
+@pytest.mark.parametrize("section", [None, 0])
+def test_decorative_reuse_has_no_caption_control(tmp_path: Path, section: int | None) -> None:
+    from infrastructure.rendering._web_source_context import source_context_tokens
+    from infrastructure.reporting.native_html_registry import held_registry
+
+    scope = "templates/template_active_inference"
+    registry = tmp_path / "projects" / scope / "output/figures/figure_registry.json"
+    registry.parent.mkdir(parents=True)
+    registry.write_text('[{"label":"fig:sample","filename":"sample.png","alt_text":"Scored sample"}]')
+    bodies = (b"![](../figures/sample.png){width=90%}",)
+    start, end = source_context_tokens(bodies)[0]
+    image = {"t": "Image", "c": [["", [], [["width", "90%"]]], [], ["../figures/sample.png", ""]]}
+    nodes = [
+        {"t": "RawBlock", "c": ["html", f"<!--{start}-->"]},
+        {"t": "Para", "c": [image]},
+        {"t": "RawBlock", "c": ["html", f"<!--{end}-->"]},
+    ]
+    raw = json.dumps({"pandoc-api-version": [1, 23, 1], "blocks": nodes, "meta": {}}).encode()
+    page = project_source_context_ast(raw, bodies, section)
+    edition = resolve_text_edition(raw, bodies, section, page)
+    record = held_registry(SnapshotReader(tmp_path), scope)
+    runs = compile_source_character_runs(page, edition=edition, html_registry=record)
+    assert not runs["figure_controls"] and not runs["runs"] and not runs["blockers"]
+    assert compile_source_character_runs(page, edition=edition)["blockers"]
 
 
 def test_viewports_use_source_even_when_a_bytecode_cache_exists(tmp_path: Path) -> None:
@@ -172,6 +199,11 @@ def test_signed_native_paint(tmp_path: Path, subject: str) -> None:
     print("witness", witness["blockers"][:3], scene["blockers"][:3])
     ink = inspect_source_glyph_ink(scene, contours, reference, expected, pixels, deadline=deadline)
     print("ink", ink["status"], ink["findings"][:4], ink["blockers"][:3])
+    for failure in ink["findings"][:6]:
+        for sample in ink["glyphs"]:
+            if sample["source_id"] == failure.get("source_id"):
+                print("delta", sample["source_id"], sample["pixels_over_error_2"], sample["pixels_compared"])
+                break
     source.write_text(text.replace("−2", "+2").replace("x=-2", "x=+2"), encoding="utf-8")
     changed = convert(str(source), *writer)
     _, altered = capture("altered", styles._page(contract, changed, deadline=deadline), observer)
