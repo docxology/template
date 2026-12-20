@@ -51,6 +51,13 @@ reserves additional time for dependency setup, cleanup and evidence upload.
 The PDFium expiry test starts a separate three-minute clock for the actual
 runtime admission after the checkout and installation complete.
 
+Each selected interpreter checks the complete original cohort twice. The first
+read supplies the case, policy and coverage checks for that interpreter. The
+second verifies the written gates, the input files and the interpreter against
+the first read. If the evidence changed or the second read failed, provisional
+passes become failures. The two reads share no results across interpreters
+or attempts.
+
 For portable Root evidence, a reader can reuse a successful reconstruction
 only for the same authorized origin, proof and bundle. On each read it checks
 the held files, implementation, policy, Source and deliverables again. A
