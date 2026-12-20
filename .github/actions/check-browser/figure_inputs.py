@@ -1,6 +1,6 @@
 """Offline figure controls using real isolated analysis workers.
 
-Run this file with pytest -m 'not slow' for the sample and Textbook controls.
+Run this file with pytest -m 'not slow' for the sample, Template and Textbook controls.
 Use pytest -m slow to regenerate from both full committed Literature corpora.
 """
 
@@ -21,9 +21,10 @@ import networkx as nx
 import pytest
 
 from infrastructure.core.analysis_launch import analysis_receipt_path, launch_analysis_script
-from infrastructure.core.pipeline.fingerprints import canonical_digest
+from infrastructure.core.pipeline.fingerprints import canonical_digest, tree_records
 from infrastructure.core.pipeline.outcomes import StageStatus
 from infrastructure.core.runtime._python_env import build_analysis_script_cmd_and_env
+from infrastructure.reporting.native_execution_lineage import _require_template_inventory
 from infrastructure.reporting.native_figure_production import figure_inputs, figure_programs, verified_figure
 from infrastructure.reporting.native_literature_inputs import literature_corpus
 
@@ -36,6 +37,52 @@ _CSV = "manuscript/assets/data/sample_dataset.csv"
 _PLOTS = ("output/figures/citation_network.png", "output/figures/degree_distribution.png")
 _IGNORE = shutil.ignore_patterns(".*", "__pycache__", "*.pyc", "venv")
 _FULL = (pytest.mark.slow, pytest.mark.timeout(420))
+
+
+def test_template_inventory_rejects_changed_and_swapped_module_counts(tmp_path: Path) -> None:
+    """Use the same directory and file record format as the native Source census."""
+    for name in (
+        "__init__.py",
+        "core/__init__.py",
+        "core/pipeline/fingerprints.py",
+        "logrotate.d/README.md",
+        "reporting/__init__.py",
+        "validation/output/artifacts.py",
+    ):
+        path = tmp_path / "infrastructure" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(_ROOT / "infrastructure" / name, path)
+    # NativeSourceContext normalizes the walk's leading "./" against the repository root.
+    records = tuple((Path(path).as_posix(), kind, digest) for path, kind, digest in tree_records(tmp_path, source=True))
+    values = {
+        "project_sample_test_count": "12",
+        "project_count": 1,
+        "all_projects_test_count": 12,
+        "infra_test_count": 2,
+        "total_test_count": 14,
+        "infra_test_count_approx": "2",
+        "total_test_count_approx": "14",
+        "module_count": 4,
+        "importable_package_count": 2,
+        "total_infra_python_files": 3,
+        "module_core_python_file_count": 2,
+        "module_logrotate_d_python_file_count": 0,
+        "module_reporting_python_file_count": 1,
+        "module_validation_python_file_count": 0,
+    }
+    _require_template_inventory(values, records)
+    for changes in (
+        {"module_core_python_file_count": 3},
+        {"module_core_python_file_count": 1, "module_reporting_python_file_count": 2},
+        {"total_infra_python_files": 4},
+        {"importable_package_count": 1},
+    ):
+        with pytest.raises(ValueError, match="held Source inventory"):
+            _require_template_inventory({**values, **changes}, records)
+    renamed = values.copy()
+    renamed["module_unknown_python_file_count"] = renamed.pop("module_validation_python_file_count")
+    with pytest.raises(ValueError, match="module keys"):
+        _require_template_inventory(renamed, records)
 
 
 @pytest.fixture

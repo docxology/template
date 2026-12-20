@@ -27,7 +27,7 @@ from infrastructure.reporting.native_literature_inputs import (
 )
 from infrastructure.reporting.native_selected_manuscript_transforms import binding
 from infrastructure.reporting.native_sia_metrics import require_sia_metrics
-from infrastructure.reporting.native_source_external_admission import NativeSourceContext
+from infrastructure.reporting.native_source_external_admission import NativeSourceContext, SourceRecords
 from infrastructure.reporting.native_transmission_lineage import transmission_lineage
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
@@ -681,7 +681,7 @@ def _prose_inputs(
 
 
 def _template_check(values: dict[str, Any]) -> None:
-    """Check count signs and accounting identities from the Source inventory."""
+    """Check count signs and arithmetic before comparing against the held inventory."""
     counts = {k: v for k, v in values.items() if k.endswith("_count")}
     if any(type(v) not in (int, str) or not str(v).isascii() or not str(v).isdecimal() for v in counts.values()):
         raise ValueError("selected Template count must be a nonnegative integer")
@@ -696,6 +696,71 @@ def _template_check(values: dict[str, Any]) -> None:
         or f"{values['infra_test_count']:,}" != values["infra_test_count_approx"]
     ):
         raise ValueError("selected Template counts differ from the complete project and module inventory")
+
+
+# Mirror Template's core/introspection.py discovery policy independently. Only
+# immediate module names skip leading dots and underscores. Nested paths apply
+# the explicit exclusions, including infrastructure/validation/output.
+_TEMPLATE_EXCLUDED = frozenset(
+    {
+        "__pycache__",
+        ".venv",
+        ".git",
+        ".cursor",
+        ".claude",
+        ".codex",
+        ".agents",
+        ".pytest_cache",
+        ".mypy_cache",
+        ".ruff_cache",
+        "node_modules",
+        "htmlcov",
+        "output",
+        "dist",
+        "build",
+        "working",
+        "ongoing",
+        "active",
+        "archive",
+    }
+)
+
+
+def _require_template_inventory(values: dict[str, Any], records: SourceRecords) -> None:
+    """Recount every published module from the admitted directory and file records."""
+    _template_check(values)
+    modules: set[str] = set()
+    packages: set[str] = set()
+    counts: dict[str, int] = {}
+    for path, kind, _ in records:
+        if not path.startswith("infrastructure/"):
+            continue
+        name, separator, nested = path.removeprefix("infrastructure/").partition("/")
+        if name.startswith((".", "_")):
+            continue
+        if not separator and kind == "directory":
+            modules.add(name)
+        if kind != "file" or not nested.endswith(".py"):
+            continue
+        if nested == "__init__.py":
+            packages.add(name)
+        if name not in _TEMPLATE_EXCLUDED and _TEMPLATE_EXCLUDED.isdisjoint(nested.split("/")):
+            counts[name] = counts.get(name, 0) + 1
+
+    expected = {
+        f"module_{name.replace('.', '_').replace('-', '_')}_python_file_count": counts.get(name, 0) for name in modules
+    }
+    actual = {key for key in values if key.startswith("module_") and key.endswith("_python_file_count")}
+    if not modules or len(expected) != len(modules) or actual != expected.keys():
+        raise ValueError("selected Template module keys differ from the held Source directories")
+    expected.update(
+        module_count=len(modules),
+        importable_package_count=len(packages),
+        total_infra_python_files=sum(counts.values()),
+    )
+    for key, count in expected.items():
+        if type(values.get(key)) is not int or values[key] != count:
+            raise ValueError(f"selected Template {key} differs from the held Source inventory")
 
 
 def _check_variable_domain(
@@ -743,7 +808,7 @@ def _check_variable_domain(
         report, writer = input_json("output/manuscript_report.json", variable)
         _prose_check(report, _prose_inputs(report, writer, variable, selected, reader), values)
     elif scope == "templates/template_template":
-        _template_check(values)
+        _require_template_inventory(values, source.source_records)
     elif scope in LITERATURE_SCOPES:
         require_literature_variables(
             scope, stages, latest, values, records=source.reference.records, read=source.reference.read

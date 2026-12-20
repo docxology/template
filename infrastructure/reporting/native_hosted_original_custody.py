@@ -255,9 +255,14 @@ class NativeHostedArtifactCustodian:
         self._observation_identities = types.MappingProxyType(identities)
         self.repository = index["repository"]
         self.run_id = index["hosted_run_id"]
-        self.run_attempt = run_attempt
+        self._run_attempt = run_attempt
         self.head_sha = index["source_commit"]
         self.verify_source(source, scope=index["scopes"][0])
+
+    @property
+    def run_attempt(self) -> int:
+        """Return the attempt observed during live collection, never a producer declaration."""
+        return self._run_attempt
 
     @property
     def deadline(self) -> float:
@@ -304,7 +309,7 @@ class NativeHostedArtifactCustodian:
         index, members = self._index, self._members
         observations, identities = self._observations, self._observation_identities
         scopes = tuple(index["scopes"])
-        origin = self.repository, self.run_id, self.head_sha, index["source_identity"]
+        origin = self.repository, self.run_id, self.run_attempt, self.head_sha, index["source_identity"]
         reader = source.current_source_reader
         with source._correspondence_guard(source.reference, root, reader, deadline):
             self._verify_collector_data(source, scope=scope)
@@ -322,7 +327,7 @@ class NativeHostedArtifactCustodian:
             or self._observations is not observations
             or self._observation_identities is not identities
             or tuple(index["scopes"]) != scopes
-            or (self.repository, self.run_id, self.head_sha, index["source_identity"]) != origin
+            or (self.repository, self.run_id, self.run_attempt, self.head_sha, index["source_identity"]) != origin
             or source.current_source_reader is not reader
         ):
             raise ValueError("native hosted member visit lost its original collector bindings")
@@ -354,7 +359,7 @@ class NativeHostedArtifactCustodian:
         observations, identities = cell._observations, cell._observation_identities
         records = cell._scope_records
         scopes = tuple(index["scopes"])
-        origin = cell.repository, cell.run_id, cell.head_sha, index["source_identity"]
+        origin = cell.repository, cell.run_id, cell.run_attempt, cell.head_sha, index["source_identity"]
         owner = cell._owner_pid
         current = source.current_source_reader
         reader = SnapshotReader(root)
@@ -377,7 +382,7 @@ class NativeHostedArtifactCustodian:
                 or cell._observation_identities is not identities
                 or cell._scope_records is not records
                 or tuple(index["scopes"]) != scopes
-                or (cell.repository, cell.run_id, cell.head_sha, index["source_identity"]) != origin
+                or (cell.repository, cell.run_id, cell.run_attempt, cell.head_sha, index["source_identity"]) != origin
                 or _scope_record(index, scope) != records[scope]
                 or source.current_source_reader is not current
             ):
@@ -503,6 +508,74 @@ def _validate_native_producer(
             raise ValueError("native hosted artifact was created outside its producer attempt")
 
 
+@dataclass(frozen=True)
+class _NativeArtifact:
+    """Immutable download coordinates selected from one live, complete API census."""
+
+    name: str
+    artifact_id: int
+    size: int
+    digest: str
+    created_at: datetime
+    workflow_run: bytes
+
+
+def _native_artifact(row: dict[str, Any], repository_id: int, run_id: int, head_sha: str) -> _NativeArtifact:
+    origin = row.get("workflow_run")
+    if (
+        row.get("expired") is not False
+        or not isinstance(row.get("name"), str)
+        or type(row.get("id")) is not int
+        or row["id"] <= 0
+        or type(row.get("size_in_bytes")) is not int
+        or not 0 < row["size_in_bytes"] <= MAX_ARCHIVE
+        or not isinstance(row.get("digest"), str)
+        or not isinstance(origin, dict)
+        or type(origin.get("id")) is not int
+        or origin.get("id") != run_id
+        or origin.get("head_sha") != head_sha
+        or type(origin.get("repository_id")) is not int
+        or origin.get("repository_id") != repository_id
+        or type(origin.get("head_repository_id")) is not int
+        or origin.get("head_repository_id") != repository_id
+    ):
+        raise ValueError("native hosted artifact is foreign, expired or unbound")
+    return _NativeArtifact(
+        row["name"],
+        row["id"],
+        row["size_in_bytes"],
+        row["digest"],
+        _api_utc(row.get("created_at")),
+        json.dumps(origin, sort_keys=True, separators=(",", ":"), allow_nan=False).encode(),
+    )
+
+
+def _native_target(
+    run: dict[str, Any], jobs: list[dict[str, Any]], artifacts: list[dict[str, Any]], cell: str | None
+) -> Mapping[str, _NativeArtifact]:
+    """Select exactly one producer's artifacts. This DATA cannot grant collector authority."""
+    index_name, shard_prefix = cell_artifact_names(cell)
+    selected = {
+        row["name"]: row
+        for row in artifacts
+        if row.get("name") == index_name or str(row.get("name", "")).startswith(shard_prefix)
+    }
+    if (
+        len(selected)
+        != sum(row.get("name") == index_name or str(row.get("name", "")).startswith(shard_prefix) for row in artifacts)
+        or index_name not in selected
+        or len(selected) > MAX_SHARDS + 1
+    ):
+        raise ValueError("native hosted artifact owner roster is duplicated or missing")
+    _validate_native_producer(run, jobs, selected, cell=cell)
+    return types.MappingProxyType(
+        {
+            name: _native_artifact(row, run["repository"]["id"], run["id"], run["head_sha"])
+            for name, row in selected.items()
+        }
+    )
+
+
 def collect_native_hosted_originals(
     source: NativeSourceContext,
     directory: Path,
@@ -520,19 +593,37 @@ def collect_native_hosted_originals(
     Native semantics are still independently checked by the original/readback
     validators; this factory authenticates the exact producer's byte custody.
     """
+    return _collect_native_targets(
+        source, directory, repository=repository, run_id=run_id, head_sha=head_sha, deadline=deadline, cells=(cell,)
+    )[0]
+
+
+def _collect_native_targets(
+    source: NativeSourceContext,
+    directory: Path,
+    *,
+    repository: str,
+    run_id: int,
+    head_sha: str,
+    deadline: float,
+    cells: tuple[str | None, ...],
+) -> tuple[NativeHostedArtifactCustodian, ...]:
+    """Acquire one fresh census for this invocation. Only this live factory mints each custodian."""
     remaining(deadline)
     _context(repository, run_id, head_sha)
+    if len(cells) != 1 and cells != tuple(scope.removeprefix("templates/") for scope in PUBLIC_PROJECT_NAMES):
+        raise ValueError("native census requires one target or the complete ordered cell roster")
     if not isinstance(source, NativeSourceContext) or source.reference.commit != head_sha:
         raise ValueError("native hosted collector requires independently admitted exact-commit Source")
     root = source.bindings.current_root
     source.verify_correspondence(source.reference, root, source.current_source_reader, deadline)
-    directory = evidence_directory(root, directory, fresh=True)
-    directory.mkdir(parents=True, mode=0o700)
+    census = evidence_directory(root, directory / "census" if len(cells) > 1 else directory, fresh=True)
+    census.mkdir(parents=True, mode=0o700)
     observations: list[dict[str, str]] = []
 
     api_transport = fixed_hosted_api(
         root,
-        directory,
+        census,
         repository=repository,
         run_id=run_id,
         head_sha=head_sha,
@@ -540,30 +631,13 @@ def collect_native_hosted_originals(
         environment=os.environ.copy(),
     )
 
-    def api_response(method: str, number: int | None = None) -> dict[str, Any]:
-        if method == "run":
-            response, observed = api_transport.run_metadata()
-            label = "run"
-        elif method == "workflow":
-            response, observed = api_transport.workflow_metadata()
-            label = "workflow"
-        elif method == "primary-metadata":
-            assert number is not None
-            response, observed = api_transport.artifact_metadata(number)
-            label = "primary-metadata"
-        elif method == "jobs":
-            assert number is not None
-            response, observed = api_transport.job_page(number)
-            label = f"jobs-{number}"
-        else:
-            assert method == "listing" and number is not None
-            response, observed = api_transport.artifact_page(number)
-            label = f"listing-{number}"
+    def observe(label: str, result: tuple[dict[str, Any], dict[str, str]]) -> dict[str, Any]:
+        response, observed = result
         observations.append(observed)
-        observations.append(write_json(root, directory / (label + "-response.json"), response))
+        observations.append(write_json(root, census / (label + "-response.json"), response))
         return response
 
-    run = api_response("run")
+    run = observe("run", api_transport.run_metadata())
     repo = run.get("repository", {})
     head = run.get("head_repository", {})
     if (
@@ -577,7 +651,7 @@ def collect_native_hosted_originals(
         or type(repo.get("id")) is not int
     ):
         raise ValueError("native hosted producer is foreign or not the exact Source workflow")
-    workflow = api_response("workflow")
+    workflow = observe("workflow", api_transport.workflow_metadata())
     if (
         workflow.get("path") != WORKFLOW
         or base64.b64decode(workflow["content"]) != source.current_source_reader.read(WORKFLOW).content
@@ -586,7 +660,7 @@ def collect_native_hosted_originals(
     jobs: list[dict[str, Any]] = []
     job_count: int | None = None
     for page in range(1, 6):
-        response = api_response("jobs", page)
+        response = observe(f"jobs-{page}", api_transport.job_page(page))
         count, rows = response.get("total_count"), response.get("jobs")
         if (
             type(count) is not int
@@ -605,46 +679,93 @@ def collect_native_hosted_originals(
             raise ValueError("native hosted producer job pagination is incomplete")
     if len(jobs) != job_count or len({job["id"] for job in jobs}) != job_count:
         raise ValueError("native hosted producer job listing is incomplete or ambiguous")
-    listing, _ = collect_artifact_pages(lambda page: api_response("listing", page))
-    artifacts = listing["artifacts"]
+    listing, _ = collect_artifact_pages(lambda page: observe(f"listing-{page}", api_transport.artifact_page(page)))
+    # Freeze the selected observations before opening the first download. Each
+    # custodian also reopens and retains all shared API and process bindings.
+    targets = tuple(_native_target(run, jobs, listing["artifacts"], cell) for cell in cells)
+    attempt, repository_id = run["run_attempt"], repo["id"]
+    shared = tuple((item["path"], item["sha256"]) for item in observations)
+    collectors = []
+    for cell, selected in zip(cells, targets, strict=True):
+        remaining(deadline)
+        destination = census
+        if len(cells) > 1:
+            if cell is None:
+                raise ValueError("native union requires a named cell for each target")
+            source.verify_correspondence(source.reference, root, source.current_source_reader, deadline)
+            destination = evidence_directory(root, directory / "cells" / cell, fresh=True)
+            destination.mkdir(parents=True, mode=0o700)
+        bindings = [{"path": path, "sha256": digest} for path, digest in shared]
+        index, members = _receive_native_target(
+            source,
+            destination,
+            repository=repository,
+            repository_id=repository_id,
+            run_id=run_id,
+            head_sha=head_sha,
+            deadline=deadline,
+            cell=cell,
+            selected=selected,
+            observations=bindings,
+        )
+        source.verify_correspondence(source.reference, root, source.current_source_reader, deadline)
+        collectors.append(
+            NativeHostedArtifactCustodian(
+                source,
+                index,
+                members,
+                tuple(bindings),
+                run_attempt=attempt,
+                deadline=deadline,
+                key=_COLLECTOR_KEY,
+            )
+        )
+    return tuple(collectors)
+
+
+def _receive_native_target(
+    source: NativeSourceContext,
+    directory: Path,
+    *,
+    repository: str,
+    repository_id: int,
+    run_id: int,
+    head_sha: str,
+    deadline: float,
+    cell: str | None,
+    selected: Mapping[str, _NativeArtifact],
+    observations: list[dict[str, str]],
+) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
+    """Authenticate and import the selected index and every shard in its own directory."""
+    root = source.bindings.current_root
     index_name, shard_prefix = cell_artifact_names(cell)
-    selected = {
-        row["name"]: row
-        for row in artifacts
-        if row.get("name") == index_name or str(row.get("name", "")).startswith(shard_prefix)
-    }
-    if (
-        len(selected)
-        != sum(row.get("name") == index_name or str(row.get("name", "")).startswith(shard_prefix) for row in artifacts)
-        or index_name not in selected
-        or len(selected) > MAX_SHARDS + 1
-    ):
-        raise ValueError("native hosted artifact owner roster is duplicated or missing")
-    _validate_native_producer(run, jobs, selected, cell=cell)
+    api_transport = fixed_hosted_api(
+        root,
+        directory,
+        repository=repository,
+        run_id=run_id,
+        head_sha=head_sha,
+        deadline=deadline,
+        environment=os.environ.copy(),
+    )
+
+    primary = selected[index_name]
+    metadata, observed = api_transport.artifact_metadata(primary.artifact_id)
+    observations.append(observed)
+    observations.append(write_json(root, directory / "primary-metadata-response.json", metadata))
+    if _native_artifact(metadata, repository_id, run_id, head_sha) != primary:
+        raise ValueError("native hosted index metadata changed during live collection")
 
     def download(name: str) -> dict[str, bytes]:
         row = selected[name]
-        origin = row.get("workflow_run", {})
-        if (
-            row.get("expired") is not False
-            or type(row.get("id")) is not int
-            or row["id"] <= 0
-            or type(row.get("size_in_bytes")) is not int
-            or not 0 < row["size_in_bytes"] <= MAX_ARCHIVE
-            or origin.get("id") != run_id
-            or origin.get("head_sha") != head_sha
-            or origin.get("repository_id") != repo["id"]
-            or origin.get("head_repository_id") != repo["id"]
-        ):
-            raise ValueError("native hosted artifact is foreign, expired or unbound")
         target = directory / (name + ".zip")
-        content, process_binding = api_transport.download_artifact(row["id"], target)
+        content, process_binding = api_transport.download_artifact(row.artifact_id, target)
         raw = SnapshotReader(root).read(process_binding["path"]).json_object()
         observations.append(process_binding)
         digest = hashlib.sha256(content).hexdigest()
         if (
-            row.get("digest") != "sha256:" + digest
-            or row["size_in_bytes"] != len(content)
+            row.digest != "sha256:" + digest
+            or row.size != len(content)
             or json_object_from_bytes(raw["stdout"].encode())
             != {
                 "original_exit_code": 0,
@@ -774,16 +895,7 @@ def collect_native_hosted_originals(
     if used_chunks != set(chunk_paths):
         raise ValueError("native hosted shard census contains unowned unused chunk bytes")
     observations.append(write_json(root, directory / "native-index.json", index))
-    source.verify_correspondence(source.reference, root, source.current_source_reader, deadline)
-    return NativeHostedArtifactCustodian(
-        source,
-        index,
-        members,
-        tuple(observations),
-        run_attempt=run["run_attempt"],
-        deadline=deadline,
-        key=_COLLECTOR_KEY,
-    )
+    return index, members
 
 
 class NativeHostedCellUnion(NativeHostedArtifactCustodian):
@@ -814,7 +926,7 @@ class NativeHostedCellUnion(NativeHostedArtifactCustodian):
         first = next(iter(cells.values()))
         self.repository = first.repository
         self.run_id = first.run_id
-        self.run_attempt = first.run_attempt
+        self._run_attempt = first.run_attempt
         self.head_sha = source.reference.commit
         self._verify_union_data(source, self._cells, deadline)
         for scope in self._cells:
@@ -844,10 +956,12 @@ class NativeHostedCellUnion(NativeHostedArtifactCustodian):
                 raise ValueError("native cell union lost exact cell, Source, run or clock ownership")
 
     def verify_source(self, source: NativeSourceContext, *, scope: str) -> None:
-        remaining(self.deadline)
-        if source is not self._source or scope not in self._cells:
+        cells, deadline = self._cells, self.deadline
+        self._verify_union_data(source, cells, deadline)
+        if scope not in cells:
             raise ValueError("native union lost its actual collector/current Source scope")
-        self._cells[scope].verify_source(source, scope=scope)
+        cells[scope].verify_source(source, scope=scope)
+        self._verify_union_data(source, cells, deadline)
 
     def _verify_original_files(self, source: NativeSourceContext, scope: str, bindings: _MemberBindings) -> None:
         """Route the installed reader to exactly its original collector, never a merged membership map."""
@@ -891,16 +1005,14 @@ def collect_native_hosted_cell_union(
     remaining(deadline)
     if not isinstance(source, NativeSourceContext) or source.reference.commit != head_sha:
         raise ValueError("native union collector requires independently admitted exact-commit Source")
-    cells = {}
-    for scope in PUBLIC_PROJECT_NAMES:
-        cell = scope.removeprefix("templates/")
-        cells[scope] = collect_native_hosted_originals(
-            source,
-            directory / "cells" / cell,
-            repository=repository,
-            run_id=run_id,
-            head_sha=head_sha,
-            deadline=deadline,
-            cell=cell,
-        )
+    originals = _collect_native_targets(
+        source,
+        directory,
+        repository=repository,
+        run_id=run_id,
+        head_sha=head_sha,
+        deadline=deadline,
+        cells=tuple(scope.removeprefix("templates/") for scope in PUBLIC_PROJECT_NAMES),
+    )
+    cells = dict(zip(PUBLIC_PROJECT_NAMES, originals, strict=True))
     return NativeHostedCellUnion(source, cells, deadline=deadline, key=_COLLECTOR_KEY)
