@@ -59,7 +59,7 @@ def inspect_pdf_positioned_math(
     """Recompute the source ledger and compare original glyph/vector/ink bytes.
 
     Source equations whose writer fragment cannot be independently located,
-    rotated pages, empty/multiline markers and unmatched context typography
+    rotated pages, empty markers and unmatched context typography
     retain blockers. No receipt's claimed Math count or pass bit is accepted.
     """
     import pdfplumber
@@ -173,7 +173,7 @@ def inspect_pdf_positioned_math(
             scale = max(glyph["size"] for glyph in actual) / max(glyph["size"] for glyph in wanted)
             if abs(scale - 1) > 0.02:
                 findings.append({"code": "pdf.math.font", "identity": node.identity})
-            error, runs = equation_runs(actual, wanted, scale, inline=node.mode == "InlineMath")
+            error, runs = equation_runs(actual, wanted, scale, inline=node.mode == "InlineMath", tex=node.source)
             if error > 0.6:
                 findings.append({"code": "pdf.math.geometry", "identity": node.identity})
             # The full source marks distinguish mathematical rules (fraction,

@@ -7,6 +7,7 @@ separate whole-document comparison still requires exact rendered RGB pages.
 from __future__ import annotations
 
 import math
+import re
 from typing import TYPE_CHECKING, Any, cast
 import unicodedata
 
@@ -14,39 +15,82 @@ if TYPE_CHECKING:
     from PIL import Image
 
 
-def _space_pair(row: list[dict[str, Any]], index: int) -> tuple[float, float]:
-    left, symbol, right = row[index - 1 : index + 2]
-    return symbol["x0"] - left["x1"], right["x0"] - symbol["x1"]
+def _explicit_spaces(tex: str, glyphs: list[dict[str, Any]]) -> set[int]:
+    """Locate unambiguous TeX control spaces with literal neighbours on both sides."""
+    pairs = set(re.findall(r"([^\s\\{}])\\ (?:\\(?:mathrm|text)\{)?([^\s\\{}])", tex))
+    if not pairs:
+        return set()
+    locations: dict[tuple[str, str], list[int]] = {}
+    for index in range(1, len(glyphs)):
+        pair = glyphs[index - 1]["text"], glyphs[index]["text"]
+        if pair in pairs:
+            locations.setdefault(pair, []).append(index)
+    return {indices[0] for indices in locations.values() if len(indices) == 1}
+
+
+def _inline_spacing(
+    native: list[dict[str, Any]], source: list[dict[str, Any]], scale: float, tex: str
+) -> tuple[set[int], set[int]]:
+    """Resolve inline glue and line returns without changing any glyph widths or heights."""
+    breaks: set[int] = set()
+    returns: set[int] = set()
+    spaces = _explicit_spaces(tex, source)
+    for index in range(len(source) - 1):
+        symbol, right = source[index : index + 2]
+        actual, following = native[index : index + 2]
+        gap = following["x0"] - actual["x1"]
+        natural = (right["x0"] - symbol["x1"]) * scale
+        if natural <= 0 or abs(gap - natural) <= 0.05:
+            continue
+        em = symbol["size"] * scale
+        if index + 1 in spaces and 0 < gap <= em:
+            breaks.add(index + 1)
+            continue
+        if len(symbol["text"]) != 1 or unicodedata.category(symbol["text"]) != "Sm":
+            continue
+        # A line can end after a binary or relation operator. Require a real
+        # horizontal return and a single line advance relative to the reference.
+        advance = following["top"] - actual["top"] - (right["top"] - symbol["top"]) * scale
+        if gap < -2 * em and em <= advance <= 2 * em:
+            returns.add(index + 1)
+            breaks.add(index + 1)
+            if index and actual["x0"] > native[index - 1]["x1"] and symbol["x0"] > source[index - 1]["x1"]:
+                breaks.add(index)
+            continue
+        # An initial relation has no left-hand operand. It retains TeX's
+        # positive natural relation space on the right, which can stretch.
+        if index == 0:
+            if 0.2 * em < natural < 0.4 * em and natural < gap <= em:
+                breaks.add(1)
+            continue
+        # Interior operators get the same stretch or shrink on both sides.
+        # Never split overlaps (fractions, scripts or accents), or account for
+        # the same glue twice on two neighbouring symbols.
+        before = actual["x0"] - native[index - 1]["x1"]
+        expected = (symbol["x0"] - source[index - 1]["x1"]) * scale
+        paired = abs((before - expected) - (gap - natural)) <= 0.05
+        if min(before, expected, gap) > 0 and paired and index not in breaks:
+            breaks.update((index, index + 1))
+    return breaks, returns
 
 
 def equation_runs(
-    native: list[dict[str, Any]], source: list[dict[str, Any]], scale: float, *, inline: bool
+    native: list[dict[str, Any]],
+    source: list[dict[str, Any]],
+    scale: float,
+    *,
+    inline: bool,
+    tex: str = "",
 ) -> tuple[float, list[tuple[int, int]]]:
-    """Allow only paired changes in TeX's spacing around an inline operator."""
-    breaks = {0, len(source)}
-    if inline:
-        for index in range(1, len(source) - 1):
-            symbol = source[index]["text"]
-            if len(symbol) != 1 or unicodedata.category(symbol) != "Sm":
-                continue
-            # Stretch and shrink apply to both sides of the operator together.
-            # Never reset at an overlap (fractions, scripts or accents) or
-            # consume the same space twice for two neighbouring symbols.
-            a, b = _space_pair(native, index)
-            c, d = _space_pair(source, index)
-            left, right = a - c * scale, b - d * scale
-            if (
-                min(a, b, c, d) > 0
-                and max(abs(left), abs(right)) > 0.05
-                and abs(left - right) <= 0.05
-                and index not in breaks
-            ):
-                breaks.update((index, index + 1))
-    edges = sorted(breaks)
+    """Measure rigid intervals, keeping one shared baseline per physical line."""
+    breaks, returns = _inline_spacing(native, source, scale, tex) if inline else (set(), set())
+    edges = sorted({0, len(source), *breaks})
     runs = list(zip(edges[:-1], edges[1:], strict=True))
     baseline = native[0]["top"] - source[0]["top"] * scale
     error = 0.0
     for start, stop in runs:
+        if start in returns:
+            baseline = native[start]["top"] - source[start]["top"] * scale
         origin = native[start]["x0"] - source[start]["x0"] * scale
         for actual, expected in zip(native[start:stop], source[start:stop], strict=True):
             for key, offset in (("x0", origin), ("x1", origin), ("top", baseline), ("bottom", baseline), ("size", 0.0)):
