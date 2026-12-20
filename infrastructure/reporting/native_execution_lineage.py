@@ -9,16 +9,21 @@ occurrence and visual checks are deliberately separate requirements.
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Callable
 from pathlib import PurePosixPath
 from typing import Any
 
 from infrastructure.core.analysis_data_custody import MAX_FILE_BYTES
+from infrastructure.core.analysis_data_custody import same_analysis_body as _same_body
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_figure_production import figure_inputs, figure_programs
 from infrastructure.reporting.native_format_acceptance_evidence import _file
 from infrastructure.reporting.native_hydration_lineage import verified_sites
+from infrastructure.reporting.native_literature_inputs import (
+    LITERATURE_SCOPES,
+    literature_corpus,
+    require_literature_variables,
+)
 from infrastructure.reporting.native_selected_manuscript_transforms import binding
 from infrastructure.reporting.native_source_external_admission import NativeSourceContext
 from infrastructure.reporting.native_transmission_lineage import transmission_lineage
@@ -44,13 +49,6 @@ def _index(boundary: dict[str, Any]) -> dict[str, dict[str, Any]]:
     if len(result) != len(rows):
         raise ValueError("analysis boundary repeated an actual input or output path")
     return result
-
-
-_TRANSFER = ("path", "sha256", "bytes", "native_identity", "retained_path")
-
-
-def _same_body(left: dict[str, Any], right: dict[str, Any]) -> bool:
-    return all(left[field] == right[field] for field in _TRANSFER)
 
 
 def _observed_writes(
@@ -626,6 +624,7 @@ def _check_variable_domain(
     stages: list[dict[str, Any]],
     latest: dict[str, Origin],
     reader: SnapshotReader,
+    source: NativeSourceContext,
 ) -> None:
     """Require the appropriate selected producer/read role for independent signed checks."""
     project = PurePosixPath("projects") / scope
@@ -660,55 +659,10 @@ def _check_variable_domain(
         _prose_check(report, _prose_inputs(report, writer, variable, selected, reader), values)
     elif scope == "templates/template_template":
         _template_check(values)
-
-
-def _literature_corpus(scope: str, stages: list[dict[str, Any]], read: Callable[[str], bytes]) -> None:
-    """Bind each real reader to the committed corpus, separate from the phase exports."""
-    prefix = f"projects/{scope}/"
-    path = "output/data/corpus.jsonl"
-    analysis = "analysis:scripts/02_meta_analysis_pipeline.py"
-    fixture = "analysis:scripts/01b_fixture_phase_replay.py"
-    sites = {analysis: ("src/literature/corpus.py", "load")}
-    if scope == "templates/template_advanced_literature_review":
-        # Advanced uses the shared package's Corpus.load. Its nearest local
-        # caller is the phase runner in 01b and the script itself in 02.
-        sites = {
-            fixture: ("src/multi_phase/search.py", "replay_fixture"),
-            analysis: ("scripts/02_meta_analysis_pipeline.py", "main"),
-        }
-    if [stage["stage_key"] for stage in stages if stage["stage_key"] in sites] != list(sites):
-        raise ValueError("Literature requires its ordered corpus stages")
-    body = read(prefix + path)
-    original = None
-    for stage in stages:
-        key = stage["stage_key"]
-        if key not in sites:
-            continue
-        graph = stage["registered_returned_reads"]
-        inputs = [row for row in graph["records"] if row["path"] == path]
-        writes = graph["completed_writes"]["records"]
-        if len(inputs) != 1 or not writes or any(write["path"] == path for write in writes):
-            raise ValueError("Literature requires one complete corpus read and observed analysis writes")
-        row = inputs[0]
-        module, function = sites[key]
-        if (
-            row["origin"] != "original-incoming-body"
-            or row["consumer"]["source"] != prefix + module
-            or row["consumer"]["source_sha256"] != hashlib.sha256(read(prefix + module)).hexdigest()
-            or row["consumer"]["function"] != function
-            or len(body) != row["bytes"]
-            or hashlib.sha256(body).hexdigest() != row["sha256"]
-            or (original is not None and not _same_body(original, row))
-            or any(row["ordinal"] > write["prior_registered_read_count"] for write in writes)
-        ):
-            raise ValueError("Literature analysis did not consume its exact committed corpus before writing")
-        if key == fixture and not {"output/data/phase_metadata.json", "output/data/cross_phase_analysis.json"} <= {
-            write["path"]
-            for write in writes
-            if write["producer"]["source"] == prefix + module and write["producer"]["function"] == function
-        }:
-            raise ValueError("Advanced Literature fixture requires its original phase outputs")
-        original = row
+    elif scope in LITERATURE_SCOPES:
+        require_literature_variables(
+            scope, stages, latest, values, records=source.reference.records, read=source.reference.read
+        )
 
 
 def executed_manuscript_inputs(
@@ -734,8 +688,8 @@ def executed_manuscript_inputs(
     stages = analysis["ordered_stages"]
     transmission = transmission_lineage(scope, hydration, stages, reader)
     latest, bridge = completed_origins(stages, scope, transmission=transmission)
-    if scope in {"templates/template_literature_meta_analysis", "templates/template_advanced_literature_review"}:
-        _literature_corpus(scope, stages, source.reference.read)
+    if scope in LITERATURE_SCOPES:
+        literature_corpus(scope, stages, source.reference.read)
     for stage in stages:
         script = reader.read(stage["script"]["path"])
         if binding(script) != stage["script"] or script.content != source.reference.read(script.relative):
@@ -750,7 +704,7 @@ def executed_manuscript_inputs(
     if original is not None and bridge and original["producer_stage"] != HYDRATION_STAGE:
         raise ValueError("selected variables were not produced by the supervised hydration stage")
     if original is not None:
-        _check_variable_domain(scope, original, stages, latest, reader)
+        _check_variable_domain(scope, original, stages, latest, reader, source)
     observed_figures = []
     # The inventory includes metadata-only changes and auxiliary manuscript
     # files. Preserve the checked DATA roster separately from actual writes.
