@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
 
 from infrastructure.project.public_reference_git import remaining
@@ -9,15 +10,67 @@ from infrastructure.reporting.native_hosted_transport_archive import MAX_MEMBERS
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader, json_value_from_bytes
 
 
-def artifact_graph_paths(
-    root: Path, receipt: str, reader: SnapshotReader, *, deadline: float, strict_bindings: bool = False
-) -> dict[str, str]:
-    """Walk exact artifact bindings; preserve strict public or native payload labels."""
-    pending: list[tuple[str, str | None, int | None]] = [(receipt, None, None)]
-    paths: dict[str, str] = {}
-    total = 0
+def _original_gate(value: object, root: Path, owner: Path) -> object:
+    """Keep the original graph separate from the reader's disposable Current root.
 
-    def walk(value: object, parent: Path) -> None:
+    A successful formats gate records the two independently regenerated comparisons
+    alongside the Original launch. Their path coordinates are mixed across roots.
+    The authenticated Original inputs, including all Office controls, are bound by
+    native_execution_artifact. The complete gate bytes remain in the transport.
+    """
+    if owner.name != "formats-gate.json" or not isinstance(value, dict):
+        return value
+    from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
+    from infrastructure.reporting.native_format_acceptance_contracts import NATIVE_SCHEMA
+    from infrastructure.reporting.native_hosted_transport_archive import _hash
+    from infrastructure.reporting.release_readiness_profile import ARTIFACT_SCHEMA
+
+    scope, details = value.get("scope"), value.get("details")
+    if (
+        scope not in PUBLIC_PROJECT_NAMES
+        or not owner.parent.as_posix().endswith(f"/{scope}")
+        or value.get("schema_version") != ARTIFACT_SCHEMA
+        or value.get("gate") != f"{scope}:formats"
+        or value.get("status") != "pass"
+        or not isinstance(details, dict)
+        or details.get("schema_version") != NATIVE_SCHEMA
+        or details.get("conformance_validated") is not True
+    ):
+        return value
+    originals = {
+        "specification_artifact": "spec.json",
+        "process_artifact": "process.json",
+        "sdk_closure_artifact": "sdk-execution-closure/receipt.json",
+        "native_execution_artifact": "native-execution.json",
+    }
+    for field, name in originals.items():
+        binding = details.get(field)
+        if (
+            not isinstance(binding, dict)
+            or set(binding) != {"path", "sha256"}
+            or binding["path"] != (owner.parent / name).relative_to(root).as_posix()
+        ):
+            raise ValueError("native formats gate omitted its exact Original launch bindings")
+        _hash(binding["sha256"])
+    comparisons = {"current_scope_replay", "office_diagram_cohorts"}
+    current, office = details.get("current_scope_replay"), details.get("office_diagram_cohorts")
+    if (
+        not isinstance(current, dict)
+        or not isinstance(current.get("closing_custody"), dict)
+        or current["closing_custody"].get("scope") != scope
+        or not isinstance(office, dict)
+        or office.get("scope") != scope
+    ):
+        raise ValueError("native formats gate comparisons differ from its scope")
+    return {**value, "details": {key: row for key, row in details.items() if key not in comparisons}}
+
+
+def artifact_references(
+    root: Path, owner: Path, payload: object, *, deadline: float, strict_bindings: bool = False
+) -> Iterator[tuple[str, str, int | None]]:
+    """Yield exact readiness links. Extra owner fields never grant Root coordinates."""
+
+    def walk(value: object) -> Iterator[tuple[str, str, int | None]]:
         remaining(deadline)
         if isinstance(value, dict):
             path, digest = value.get("path"), value.get("sha256")
@@ -35,21 +88,32 @@ def artifact_graph_paths(
             if isinstance(path, str) and isinstance(digest, str) and exact:
                 label = Path(path)
                 if strict_bindings:
-                    pending.append((path, digest, size))
+                    yield path, digest, size
                 elif label.is_absolute():
                     if label.is_relative_to(root):
-                        pending.append((label.relative_to(root).as_posix(), digest, size))
+                        yield label.relative_to(root).as_posix(), digest, size
                 elif label.name == path and path.startswith("payload-"):
-                    pending.append(((parent / path).relative_to(root).as_posix(), digest, size))
+                    yield (owner.parent / path).relative_to(root).as_posix(), digest, size
                 else:
-                    pending.append((path, digest, size))
+                    yield path, digest, size
             if isinstance(value.get("artifact"), str) and isinstance(value.get("artifact_sha256"), str):
-                pending.append((value["artifact"], value["artifact_sha256"], None))
+                yield value["artifact"], value["artifact_sha256"], None
             for item in value.values():
-                walk(item, parent)
+                yield from walk(item)
         elif isinstance(value, list):
             for item in value:
-                walk(item, parent)
+                yield from walk(item)
+
+    yield from walk(payload if strict_bindings else _original_gate(payload, root, owner))
+
+
+def artifact_graph_paths(
+    root: Path, receipt: str, reader: SnapshotReader, *, deadline: float, strict_bindings: bool = False
+) -> dict[str, str]:
+    """Walk exact artifact bindings; preserve strict public or native payload labels."""
+    pending: list[tuple[str, str | None, int | None]] = [(receipt, None, None)]
+    paths: dict[str, str] = {}
+    total = 0
 
     # One synchronous traversal of immutable observations. Bind the original
     # mapping and every entry before accepting any additions. No tool runs
@@ -95,7 +159,9 @@ def artifact_graph_paths(
                 payload = decode(payload)
             if isinstance(payload, dict):
                 payload = decode_graph_observations(held.path.name, payload)
-            walk(payload, held.path.parent)
+            pending.extend(
+                artifact_references(root, held.path, payload, deadline=deadline, strict_bindings=strict_bindings)
+            )
     remaining(deadline)
     if (
         reader.root != root
