@@ -8,12 +8,15 @@ close or treat a virtual mapping as a regular body.
 from __future__ import annotations
 
 import hashlib
+import math
 import re
 import stat
 from pathlib import PurePosixPath
 from typing import Any
 
-from infrastructure.reporting.native_format_browser_runtime import checked_paint_images
+from infrastructure.core.pipeline.fingerprints import canonical_digest
+from infrastructure.reporting.native_format_browser_runtime import checked_paint_images, validate_runtime
+from infrastructure.reporting.native_format_portable_custody import validate_executable_observation
 
 APPLICATION_FLAG = "--source-chrome-application="
 
@@ -117,3 +120,131 @@ def original_streams_complete(process: dict[str, Any]) -> bool:
         ):
             return False
     return True
+
+
+def production_runtime_snapshot(runtime: dict[str, Any]) -> dict[str, str]:
+    """Bind one verified Source122 inventory without copying a full npm tree for every PNG."""
+    chrome = runtime["chrome"]
+    member = PurePosixPath(chrome["executable"]).relative_to(chrome["root"]).as_posix()
+    content = {
+        "profile": runtime["schema_version"],
+        "package": runtime["package_name"],
+        "version": runtime["version"],
+        "cli": runtime["cli_member"],
+        "source": {key: row["sha256"] for key, row in runtime["source_npm_inputs"].items()},
+        "installed": runtime["installation"]["content_digest"],
+        "dependencies": runtime["dependency_tree"]["content_digest"],
+        "node": runtime["node"],
+        "chrome_member": member,
+        "chrome_files": chrome["files"],
+    }
+    return {
+        "package": runtime["package_root_label"],
+        "node": runtime["node_executable_label"],
+        "root": chrome["root"],
+        "application": chrome["digest"],
+        "content": canonical_digest(content),
+    }
+
+
+def _checked_application(runtime: dict[str, Any], original: dict[str, str], executable: str) -> dict[str, Any]:
+    """Check the original Chrome labels against the independently selected reader's files."""
+    local = runtime["chrome"]
+    member = PurePosixPath(local["executable"]).relative_to(local["root"])
+    if (
+        set(original) != {"package", "node", "root", "application", "content"}
+        or not all(isinstance(value, str) for value in original.values())
+        or original["content"] != production_runtime_snapshot(runtime)["content"]
+        or not re.fullmatch("[a-f0-9]{64}", original["application"])
+        or PurePosixPath(original["package"]).parts[-2:] != ("@mermaid-js", "mermaid-cli")
+        or any(
+            not PurePosixPath(path).is_absolute() or ".." in PurePosixPath(path).parts
+            for path in (original["node"], original["package"], original["root"])
+        )
+        or str(PurePosixPath(original["root"]) / member) != executable
+    ):
+        raise ValueError("Mermaid production differs from independent Source npm, Node or Chrome selection")
+    chrome = {**local, "root": original["root"], "executable": executable, "digest": original["application"]}
+    digest = next(row["sha256"] for row in local["files"] if row["path"] == member.as_posix())
+    validate_runtime(chrome, executable, digest)
+    return chrome
+
+
+def checked_production_images(
+    command: dict[str, Any],
+    tool: dict[str, Any],
+    record: dict[str, Any],
+    reports: tuple[dict[str, Any], dict[str, Any]],
+    *,
+    package: str,
+    runtime: dict[str, Any],
+    version_process: dict[str, Any],
+) -> dict[str, Any]:
+    """Join independently selected bytes, original ToolAPI streams and actual child identities."""
+    original = command.get("runtime_before")
+    if original is None or command.get("runtime_after") is None:
+        return {"unavailable": "no complete production runtime observations"}
+    if not isinstance(original, dict) or original != command["runtime_after"]:
+        raise ValueError("Mermaid production runtime changed while writing the PNG")
+    if not original_streams_complete(tool) or not original_streams_complete(version_process):
+        return {"unavailable": "incomplete original Node exit or stdout/stderr through EOF"}
+    chrome = _checked_application(runtime, original, record["browser"])
+    node = original["node"]
+    digest = runtime["node"]["sha256"]
+    if (
+        command["command"] != tool["command"]
+        or len(tool["command"]) != 5
+        or tool["command"][-1] != APPLICATION_FLAG + chrome["digest"]
+        or tool["command"][0] != node
+        or tool["executable"] != node
+        or tool["executable_sha256"] != digest
+        or tool["owner_pid"] != command["owner_pid"]
+        or tool["input_observations_before"] != tool["input_observations_after"]
+        or original["package"] != package
+        or version_process["command"] != [runtime["node_executable_label"], "--version"]
+        or version_process["executable_sha256"] != digest
+        or reports[0]["node_version"] != version_process["stdout"].strip()
+    ):
+        raise ValueError("Mermaid actual Node process, package, browser or independent version differs")
+    for phase in ("before", "after"):
+        validate_executable_observation(tool["executable_observation_" + phase], node, digest)
+    start, duration, end = (
+        tool[key] for key in ("started_at_monotonic", "duration_seconds", "original_deadline_monotonic")
+    )
+    if (
+        not all(type(value) in (float, int) and math.isfinite(value) and value >= 0 for value in (start, duration, end))
+        or start + duration > end
+        or end > tool["caller_deadline_monotonic"]
+    ):
+        raise ValueError("Mermaid production exceeded its original phase or enclosing clock")
+    after = reports[1]
+    observed = checked_node_images(reports, chrome)
+    if "unavailable" in observed:
+        return observed
+    browser = after["browser_images"]
+    close = after.get("browser_close")
+    if browser["pid"] != record["browser_pid"]:
+        raise ValueError("Mermaid production PNG was written by a different browser child")
+    if (
+        not isinstance(close, dict)
+        or close != {"pid": browser["pid"], "code": 0, "signal": None}
+        or type(close["pid"]) is not int
+        or type(close["code"]) is not int
+    ):
+        return {"unavailable": "Puppeteer child lacks an original zero exit and closed streams"}
+    # Preserve role membership and every loaded body, without comparing
+    # process-specific addresses, host paths, inodes or PIDs across runners.
+    paint = browser["before"]
+    portable = {
+        "content": original["content"],
+        "version": after["node_version"],
+        "platform": after["platform"],
+        "architecture": after["architecture"],
+        "providers": sorted(
+            row["sha256"] for row in after["loaded_library_bodies"] if row["status"] == "observed-regular-body"
+        ),
+        "roles": {
+            role: sorted(paint["modules"][name]["sha256"] for name in paths) for role, paths in paint["roles"].items()
+        },
+    }
+    return {**observed, "runtime_sha256": canonical_digest(portable)}

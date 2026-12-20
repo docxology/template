@@ -182,7 +182,14 @@ def _source11_live_node_reports(
     observed = (
         version == "12.2.0"
         and isinstance(command, list)
-        and len(command) == 4
+        and (
+            len(command) == 4
+            or (
+                len(command) == 5
+                and isinstance(command[3], str)
+                and re.fullmatch(r"--native-production-png=(pdf|portable|web|standalone)", command[3]) is not None
+            )
+        )
         and isinstance(command[-1], str)
         and command[-1].startswith(APPLICATION_FLAG)
     )
@@ -194,6 +201,8 @@ def _source11_live_node_reports(
             fields.add("kernel_mapping")
             if phase == "after-run":
                 fields.add("browser_images")
+                if isinstance(command, list) and len(command) == 5:
+                    fields.add("browser_close")
         if (
             set(report) != fields
             or report.get("schema_version") != schema

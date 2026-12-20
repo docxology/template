@@ -15,7 +15,14 @@ from infrastructure.reporting.native_mermaid_paint_runtime import (
     APPLICATION_FLAG,
     checked_mermaid_images,
     checked_node_images,
+    checked_production_images,
+    production_runtime_snapshot,
 )
+from infrastructure.reporting.native_mermaid_runtime_selection import (
+    NativeMermaidSelection,
+    observe_selected_runtime_files,
+)
+from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime
 from infrastructure.reporting.native_mermaid_source_reference import _source11_live_node_reports
 from infrastructure.reporting.native_mermaid_svg_paint import observe_original_svg_paint, validate_original_svg_paint
 from infrastructure.rendering import _mermaid_v122 as sdk
@@ -26,11 +33,10 @@ from infrastructure.rendering._mermaid_source_font_default import (
     default_font_script_bytes,
     default_font_profile_bytes,
 )
-from infrastructure.reporting.native_mermaid_production_output import replay_production_output
+from infrastructure.reporting.native_mermaid_production_output import _production_record, replay_production_output
 from infrastructure.reporting.native_mermaid_production_roles import _declared_diagrams
 from infrastructure.reporting.native_format_pdf_source_decode_bounds import SourceImageDecodeBudget
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
-from infrastructure.core.subprocess_policy import SubprocessPolicy, run_with_policy
 
 
 def _check_source_images(tool, chrome):
@@ -84,6 +90,56 @@ def test_live_independent_svg_paint_libraries(tmp_path: Path) -> None:
         checked_mermaid_images({"before": images["before"]}, chrome)
 
 
+def _check_production_images(data, tool, runtime, version):
+    record, reports = _production_record(tool)
+
+    def check(packet=data, process=tool, pair=reports):
+        return checked_production_images(
+            packet,
+            process,
+            record,
+            pair,
+            package=runtime["package_root_label"],
+            runtime=runtime,
+            version_process=version,
+        )
+
+    checked = check()
+    assert set(checked) == {"application", "browser", "image_digest", "runtime_sha256"}, checked
+    assert checked["application"] == runtime["chrome"]["digest"]
+    assert checked["browser"] == next(
+        row["sha256"]
+        for row in runtime["chrome"]["files"]
+        if Path(runtime["chrome"]["root"]) / row["path"] == Path(record["browser"])
+    )
+    assert "unavailable" in check(process={**tool, "stdout": tool["stdout"][:-1]})
+    assert "unavailable" in check(process={**tool, "original_exit_code": -2})
+    executable = {**tool["executable_observation_after"], "sha256": "0" * 64}
+    with pytest.raises(ValueError, match="executable observation"):
+        check(process={**tool, "executable_observation_after": executable})
+    assert "unavailable" in check(packet={**data, "runtime_after": None})
+    changed = {**data["runtime_before"], "content": "0" * 64}
+    with pytest.raises(ValueError, match="runtime changed"):
+        check(packet={**data, "runtime_after": changed})
+    with pytest.raises(ValueError, match="independent Source"):
+        check(packet={**data, "runtime_before": changed, "runtime_after": changed})
+    other = copy.deepcopy(reports)
+    other[1]["browser_images"]["pid"] += 1000000
+    with pytest.raises(ValueError, match="browser child"):
+        check(pair=other)
+    for field, value in (("code", 1), ("signal", "SIGKILL"), ("pid", 1)):
+        altered = copy.deepcopy(reports)
+        altered[1]["browser_close"][field] = value
+        assert "unavailable" in check(pair=altered)
+    absent = copy.deepcopy(reports)
+    absent[1]["browser_images"]["after"] = {"unavailable": "renderer not observable"}
+    assert "unavailable" in check(pair=absent)
+    changed = copy.deepcopy(reports)
+    changed[1]["kernel_mapping"]["inode"] = "1"
+    assert "unavailable" in check(pair=changed)
+    return checked
+
+
 def test_live_mermaid_roles_and_altered_outputs(tmp_path: Path) -> None:
     package = sdk.selected_package("node_modules/.bin/mmdc")
     node = str(Path(shutil.which("node")).resolve(strict=True))
@@ -105,7 +161,17 @@ def test_live_mermaid_roles_and_altered_outputs(tmp_path: Path) -> None:
     def bind(file):
         return {"path": file.relative_to(root).as_posix(), "sha256": hashlib.sha256(file.read_bytes()).hexdigest()}
 
-    chrome = observe_runtime(Path(browser), deadline=time.monotonic() + 30)
+    env = {key: os.environ[key] for key in ("PATH", "HOME", "LANG", "TMPDIR") if key in os.environ}
+    selector = NativeMermaidSelection(package, package.parent.parent, Path(node), Path(browser))
+    files = {}
+    for filename in ("package.json", "package-lock.json"):
+        body = Path(filename).read_bytes()
+        files[filename] = {"sha256": hashlib.sha256(body).hexdigest(), "bytes": len(body), "utf8": body.decode()}
+    selected = observe_selected_runtime_files(selector, files, time.monotonic() + 30)
+    chrome = selected["chrome"]
+    version = CitationRuntime(
+        root, root / "output/readiness/testing/version", env=env, deadline=time.monotonic() + 30, run_id="diagnostic"
+    ).tool(node, ["--version"], "node-version")
     for role in ("standalone", "pdf", "web", "portable", "source-svg", "source-png"):
         work = root / "output/readiness/testing" / role
         work.mkdir(parents=True)
@@ -138,52 +204,50 @@ def test_live_mermaid_roles_and_altered_outputs(tmp_path: Path) -> None:
         (work / PROFILE_NAME).write_bytes(default_font_profile_bytes())
         operands = [source, config, request, adapter, work / SCRIPT_NAME, work / PROFILE_NAME]
         inputs = [dict(observation=dict(path=str(p)), artifact=bind(p)) for p in operands]
-        argument = (
-            APPLICATION_FLAG + chrome["digest"] if role.startswith("source-") else sdk.PRODUCTION_PNG + "=" + role
-        )
-        cmd = [node, str(adapter), str(request), argument]
         before = time.monotonic()
-        result = run_with_policy(
-            cmd,
+        deadline = before + 45
+        previous = production_runtime_snapshot(observe_selected_runtime_files(selector, files, deadline))
+        cmd = [node, str(adapter), str(request)]
+        if not role.startswith("source-"):
+            cmd.append(sdk.PRODUCTION_PNG + "=" + role)
+        cmd.append(APPLICATION_FLAG + chrome["digest"])
+        child = CitationRuntime(root, work / "tools", env=env, deadline=deadline, run_id="diagnostic")
+        tool = child.tool(
+            node,
+            cmd[1:],
+            "source-mermaid-production",
             cwd=work,
-            env={k: os.environ[k] for k in ("PATH", "HOME", "LANG", "TMPDIR") if k in os.environ},
-            policy=SubprocessPolicy(
-                "adapter-diagnostic",
-                "infrastructure/rendering/_mermaid_v122_adapter.mjs",
-                timeout_seconds=45,
-            ),
+            input_paths=tuple(operands),
         )
-        print(role, result.returncode, len(result.stdout), round(time.monotonic() - before, 3), flush=True)
-        if result.returncode or result.timed_out or result.custody_refused:
-            raise RuntimeError(result.stderr[-740:] or result.command_error or "adapter failed")
+        following = production_runtime_snapshot(observe_selected_runtime_files(selector, files, deadline))
+        print(role, tool["exit_code"], len(tool["stdout"]), round(time.monotonic() - before, 3), flush=True)
+        assert previous == following
         assert all(b["artifact"] == bind(p) for b, p in zip(inputs, operands, strict=True))
         if role.startswith("source-"):
-            assert result.original_returncode == 0 and output.stat().st_size > 0
-            _check_source_images(dict(command=cmd, pid=result.pid, owner_pid=os.getpid(), stdout=result.stdout), chrome)
+            assert tool["original_exit_code"] == 0 and output.stat().st_size > 0
+            _check_source_images(tool, chrome)
             continue
-        tool = work / "child-output-observation.json"
-        tool.write_text(
-            json.dumps(
-                dict(
-                    original_exit_code=result.original_returncode,
-                    stdout=result.stdout,
-                    pid=result.pid,
-                    owner_pid=os.getpid(),
-                )
-            )
-        )
+        consumed = tool["consumed_input_artifacts"]
         data = dict(
             command=cmd,
-            tool_artifacts=[bind(tool)],
+            tool_artifacts=child.tools,
+            owner_pid=os.getpid(),
+            runtime_before=previous,
+            runtime_after=following,
             role="standalone" if role == "standalone" else "inline",
             output_label=str(output),
             output=bind(output),
-            normalized_source=bind(source),
-            consumed_inputs=inputs,
+            normalized_source=consumed[0]["artifact"],
+            consumed_inputs=consumed,
         )
+        checked = _check_production_images(data, tool, selected, version)
         reader = SnapshotReader(root)
         record = replay_production_output(data, reader, budget, deadline=time.monotonic() + 20)
-        assert reader.unchanged() and record["consumer"] == role and record["glyphs"] > 0
+        assert reader.unchanged() and record["consumer"] == role
+        assert record["glyphs"] > 0 and record["used_default_faces"]
+        print("Production", role, record["glyphs"], record["used_default_faces"], checked["runtime_sha256"], flush=True)
+        # A diagnostic process has no admitted native stage or Source owner.
+        assert "unavailable" in record["paint_runtime"]
         if role != "standalone":
             if pixels is None:
                 pixels = record["pixels"]

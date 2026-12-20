@@ -18,13 +18,13 @@ function literalFile(filename, limit) {
   return fs.readFileSync(filename, "utf8");
 }
 
-const retainProduction = process.argv.length === 4 &&
+const retainProduction = [4, 5].includes(process.argv.length) &&
   /^--native-production-png=(pdf|portable|web|standalone)$/.test(process.argv[3]);
-// Only the supervised original reference nominates an installed application.
-// Regular SDK exports and the four production roles keep their own profiles.
-const application = process.argv.length === 4 &&
-  /^--source-chrome-application=([a-f0-9]{64})$/.exec(process.argv[3])?.[1];
-if (process.argv.length !== 3 && !retainProduction && !application) {
+// A Source reference or a supervised PNG may bind an actual Chrome bundle.
+// The consumer and the executable observation remain separate arguments.
+const application = process.argv.length === (retainProduction ? 5 : 4) &&
+  /^--source-chrome-application=([a-f0-9]{64})$/.exec(process.argv.at(-1))?.[1];
+if (process.argv.length !== 3 && !application && !(retainProduction && process.argv.length === 4)) {
   throw new Error("Mermaid adapter accepts exactly one literal JSON request file");
 }
 const requestBody = literalFile(process.argv[2], 1024 * 1024);
@@ -168,10 +168,30 @@ function processMaps(pid) {
     return buffer.toString("utf8", 0, size).trimEnd().split("\n").map(line => line.trim().split(/\s+/));
   } finally { fs.closeSync(fd); }
 }
-function kernelMapping() {
+function kernelMapping(libraries) {
   try {
-    const found = processMaps(process.pid).filter(row => row[5] === "[vdso]");
+    const mappings = processMaps(process.pid);
+    const found = mappings.filter(row => row[5] === "[vdso]");
     if (found.length !== 1 || found[0].length !== 6) return {unavailable: "kernel-mapping-roster"};
+    if (retainProduction) {
+      // Resolve the executable mappings to their actual files. The diagnostic
+      // API can report loader aliases such as /lib64, so compare device/inode.
+      const node = fs.statSync(process.execPath, {bigint: true});
+      const expected = new Set([node.dev + ":" + node.ino]);
+      for (const library of libraries) {
+        if (isLinuxKernelVirtualProvider(library.path)) continue;
+        const file = library.identity_before;
+        if (!file) return {unavailable: "node-library-body"};
+        expected.add(file.dev + ":" + file.ino);
+      }
+      const actual = new Set();
+      for (const [, mode, , device, inode, name] of mappings) {
+        if (mode.includes("x") && name?.startsWith("/"))
+          actual.add(deviceNumber(device) + ":" + inode);
+      }
+      if (actual.size !== expected.size || [...expected].some(key => !actual.has(key)))
+        return {unavailable: "node-executable-file-mappings"};
+    }
     const [range, permissions, , device, inode, label] = found[0];
     // An opaque mapping identity is not a disk path, file body or loader close.
     return {label, permissions, device, inode, range_sha256: createHash("sha256").update(range).digest("hex")};
@@ -234,6 +254,7 @@ async function observePaintImages(browser) {
   } finally { if (client) await client.detach(); }
 }
 const paintImages = {};
+let browserClose;
 function retainLiveLoadedReport(phase) {
   const report = process.report.getReport();
   if (report?.header?.processId !== process.pid ||
@@ -254,8 +275,9 @@ function retainLiveLoadedReport(phase) {
     api: "process.report.getReport", phase, pid: process.pid, owner_pid: process.ppid,
     node_version: process.version, platform: process.platform, architecture: process.arch,
     shared_objects: report.sharedObjects, loaded_library_bodies: loadedLibraryBodies,
-    ...(application ? {kernel_mapping: kernelMapping(),
-      ...(phase === "after-run" ? {browser_images: paintImages} : {})} : {}),
+    ...(application ? {kernel_mapping: kernelMapping(loadedLibraryBodies),
+      ...(phase === "after-run" ? {browser_images: paintImages,
+        ...(retainProduction ? {browser_close: browserClose} : {})} : {})} : {}),
     remaining_admission: ["source-required loaded library bodies and shared-cache/kernel closure"],
   }) + "\n";
   if (Buffer.byteLength(encoded, "utf8") > 2 * 1024 * 1024) {
@@ -274,6 +296,12 @@ const [{renderMermaid}, {default: puppeteer}] = await Promise.all([
 ]);
 const observations = [];
 const browser = await puppeteer.launch({headless: "shell", ...config});
+const closed = retainProduction && application ? new Promise((resolve, reject) => {
+  const child = browser.process();
+  if (!child?.pid) return reject(Error("Missing Puppeteer child process"));
+  // Node emits close after the supervised child has exited and its stdio closed.
+  child.once("close", (code, signal) => resolve({pid: child.pid, code, signal}));
+}) : undefined;
 try {
   const observePaint = application ? async phase => {
     const pid = browser.process()?.pid;
@@ -332,4 +360,5 @@ try {
   fs.writeFileSync(request.output + ".source-fonts.json", JSON.stringify(observations[0]) + "\n");
 } finally { await browser.close(); }
 
+if (closed) browserClose = await closed;
 retainLiveLoadedReport("after-run");
