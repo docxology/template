@@ -107,7 +107,7 @@ jobs:
       - name: Check the four live Mermaid writers and reject altered images
         if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: |
-          .venv/bin/python -B -m pytest --no-cov -q -rs --tb=short --durations=5 --timeout=240 \
+          .venv/bin/python -B -m pytest --no-cov -q -rs --tb=short -s --durations=5 --timeout=240 \
             .github/actions/check-browser/mermaid.py .github/actions/check-browser/placement.py \
             tests/infra_tests/rendering/test_mermaid_figure.py \
             tests/infra_tests/rendering/test_web_mermaid_writer.py \

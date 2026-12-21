@@ -50,17 +50,30 @@ print(json.dumps({"schema_version":"template-calibre-embedded-layout-v1",
 "qt_module":str(Path(module.__file__).resolve(strict=True)),
 "qt_libraries":str(Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.LibrariesPath)).resolve(strict=True)),
 "qt_plugins":str(Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.PluginsPath)).resolve(strict=True))},sort_keys=True))"""
+# Start a real offscreen application. PyQt does not expose Qt's plugin
+# metadata API. Resolve the platform loader against this process's mappings
+# and the package-owned candidates. Conversion has its own required trace.
 PLUGIN_DISCOVERY = """import json
 from pathlib import Path
-from qt.core import QPluginLoader
+from qt.core import QGuiApplication, QPluginLoader
+app = QGuiApplication.instance() or QGuiApplication(["calibre-platform"])
 paths = json.loads(%s)
+mapped = set()
+with open("/proc/self/maps", encoding="utf-8") as mappings:
+    for row in mappings:
+        fields = row.split(None, 5)
+        if len(fields) == 6 and "x" in fields[1]:
+            mapped.add(fields[-1].rstrip())
 selected = []
 for name in paths:
-    metadata = QPluginLoader(name).metaData()
-    if (metadata.get("IID") == "org.qt-project.Qt.QPA.QPlatformIntegrationFactoryInterface.5.3"
-        and "offscreen" in metadata.get("MetaData", {}).get("Keys", [])):
-        selected.append(str(Path(name).resolve(strict=True)))
-print(json.dumps({"schema_version":"template-calibre-qt-platform-selection-v1","platform":"offscreen","plugins":sorted(set(selected))},sort_keys=True))"""
+    path = Path(name)
+    if path.parent.name != "platforms" or name not in mapped:
+        continue
+    loader = QPluginLoader(name)
+    if loader.fileName() and Path(loader.fileName()).resolve(strict=True) == path:
+        selected.append(name)
+print(json.dumps({"schema_version":"template-calibre-qt-platform-selection-v1",
+"platform":app.platformName(),"plugins":sorted(set(selected))},sort_keys=True))"""
 PACKAGE_FORMAT = "${binary:Package}\\t${Version}\\t${Architecture}\\t${Status}\\n"
 # dpkg prints one indented line per path. Repeat the package name at the
 # end so a truncated final file list cannot masquerade as a complete answer.
@@ -211,7 +224,7 @@ def _plugin_command(packages: list[dict[str, Any]], layout: dict[str, str]) -> t
         }
     )
     if not candidates or len(candidates) > 4096:
-        raise ValueError("Calibre Qt metadata discovery requires a bounded package-owned candidate roster")
+        raise ValueError("Calibre Qt discovery requires a bounded package-owned candidate roster")
     encoded = json.dumps(candidates, separators=(",", ":"))
     if len(encoded.encode()) > 128 * 1024:
         raise ValueError("Calibre Qt candidate command exceeds finite source-owned bound")

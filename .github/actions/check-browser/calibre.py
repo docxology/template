@@ -15,7 +15,13 @@ from infrastructure.project.native_linux_calibre_custody import (
     observe_linux_calibre_packages,
     validate_linux_calibre_packages,
 )
-from infrastructure.reporting.native_format_acceptance_checks import native_tool_record
+from infrastructure.reporting.native_epub_observer import (
+    EPUB_CONTROL_CODES,
+    epub_control_bytes,
+    inspect_epub_reader_layout,
+    inspect_epub_spine,
+)
+from infrastructure.reporting.native_format_acceptance_checks import audit_pdf_raster, native_tool_record, parse_native_bytes
 from infrastructure.reporting.native_format_acceptance_contracts import native_environment
 from infrastructure.reporting.native_linux_calibre_runtime import (
     DISCOVERY,
@@ -31,8 +37,24 @@ from infrastructure.reporting.native_linux_calibre_runtime import (
     _plugin_command,
     _plugin_owners,
     _selected_packages,
+    require_linux_calibre_plugin_trace,
 )
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+
+
+def _environment(tmp_path: Path, directory: Path) -> dict[str, str]:
+    env = native_environment(tmp_path, Path(sys.executable), directory)
+    env.update(
+        QT_QPA_PLATFORM="offscreen",
+        CALIBRE_CONFIG_DIRECTORY=str(directory / "profile"),
+        CALIBRE_CACHE_DIRECTORY=str(directory / "cache"),
+        QTWEBENGINE_CHROMIUM_FLAGS="--disable-gpu",
+        QT_DEBUG_PLUGINS="1",
+        QT_LOGGING_RULES="qt.core.plugin.factoryloader.debug=false;qt.core.plugin.loader.debug=false",
+    )
+    for key in ("QTWEBENGINE_DISABLE_SANDBOX", "QT_PLUGIN_PATH", "QT_QPA_PLATFORM_PLUGIN_PATH", "CALIBRE_DEVELOP_FROM", "CALIBRE_PYTHON_PATH"):
+        env.pop(key, None)
+    return env
 
 
 def test_packaged_calibre_discovery(tmp_path: Path) -> None:
@@ -40,12 +62,7 @@ def test_packaged_calibre_discovery(tmp_path: Path) -> None:
     directory = tmp_path / "output/readiness/calibre"
     directory.mkdir(parents=True)
     deadline = time.monotonic() + 210
-    env = native_environment(tmp_path, Path(sys.executable), directory)
-    env.update(
-        QT_QPA_PLATFORM="offscreen",
-        CALIBRE_CONFIG_DIRECTORY=str(directory / "profile"),
-        CALIBRE_CACHE_DIRECTORY=str(directory / "cache"),
-    )
+    env = _environment(tmp_path, directory)
     run_id = uuid4().hex
     reader = SnapshotReader(tmp_path)
     records: list[dict[str, Any]] = []
@@ -109,10 +126,49 @@ def test_packaged_calibre_discovery(tmp_path: Path) -> None:
     command, candidates = _plugin_command(packages, layout)
     selected = _plugin(run("calibre-debug", ["-c", command], "linux-calibre-qt-platform")["stdout"], candidates)
     roles["platform_plugin"] = selected
+    members = {Path(item) for package in packages for item in package["members"]}
+    missing = [(str(path),str(path.resolve())) for path in sorted(members) if path.is_symlink() and path.resolve() not in members]
+    if missing:
+        print("Links to check against the package inventory", len(missing),missing[:16])
     runtime = observe_linux_calibre_packages(packages, roles, deadline=deadline)
+    source, target = directory / "input.epub", directory / "reader.pdf"
+    source.write_bytes(epub_control_bytes("baseline")[0])
+    converted = run("ebook-convert", [str(source), str(target),"--disable-font-rescaling"], "epub-reader-conversion")
+    assert target.read_bytes().startswith(b"%PDF")
+    require_linux_calibre_plugin_trace(runtime,converted["stderr"])
+
     assert _layout(run("calibre-debug", ["-c", DISCOVERY], "linux-calibre-bound-layout")["stdout"]) == layout
     repeated = run("calibre-debug", ["-c", command], "linux-calibre-bound-platform")
     assert _plugin(repeated["stdout"], candidates) == selected
     validate_linux_calibre_packages(runtime, observe_linux_calibre_packages(packages, roles, deadline=deadline))
-    _package_tool_bytes(runtime, records)
+    _package_tool_bytes(runtime, [item for item in records if item["tool"] != "ebook-convert"])
+    assert reader.unchanged()
+
+
+@pytest.mark.parametrize("name", tuple(EPUB_CONTROL_CODES))
+def test_packaged_epub_layout(tmp_path: Path, name: str) -> None:
+    """Exercise the renderer and all valid mutants even on discovery failure."""
+    directory = tmp_path / "output/readiness/epub"
+    directory.mkdir(parents=True)
+    env = _environment(tmp_path, directory)
+    deadline = time.monotonic() + 210
+    run_id = uuid4().hex
+    reader = SnapshotReader(tmp_path)
+    content, chapters = epub_control_bytes(name)
+    source, target = directory / "input.epub", directory / "reader.pdf"
+    source.write_bytes(content)
+    result = native_tool_record(tmp_path,directory,"ebook-convert",[str(source), str(target), "--disable-font-rescaling"],env=env,deadline=deadline,run_id=run_id,purpose="epub-reader-conversion")
+    tool = reader.read(result["artifact"]["path"]).json_object()
+    assert tool["exit_code"] == tool["original_exit_code"] == 0, tool["stderr"][-1200:]
+    if name=="baseline":
+        print("Qt platform loading evidence", [s for s in tool["stderr"].splitlines() if "platforms/" in s and "loaded" in s][:6])
+    pdf = reader.read(target.relative_to(tmp_path).as_posix())
+    raster = audit_pdf_raster(tmp_path,directory,pdf,parse_native_bytes("pdf",pdf.content),env=env,deadline=deadline,run_id=run_id,ordinal=0)
+    pixels = tuple(reader.read(row["path"]).content for row in raster["rasters"])
+    spine = inspect_epub_spine(content,chapters)
+    layout = inspect_epub_reader_layout(pdf.content,pixels,chapters,deadline=deadline)
+    expected = EPUB_CONTROL_CODES[name]
+    codes = {item["code"] for item in spine["findings"]+layout["findings"]}
+    assert not spine["blockers"] and not layout["blockers"]
+    assert expected in codes if expected else not codes, (name, codes)
     assert reader.unchanged()
