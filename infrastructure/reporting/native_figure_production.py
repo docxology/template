@@ -178,6 +178,11 @@ _PLOTTERS = {
 }
 
 
+def _literature_plot_function(stem: str) -> str:
+    """Both literature projects call the same plotters, including the shortened filename."""
+    return "plot_assertion_type_breakdown" if stem == "assertion_breakdown" else "plot_" + stem
+
+
 def _rule(scope: str, path: str) -> _Rule | None:
     if not scope.startswith("templates/template_") or not path.startswith(_FIGURE) or not path.endswith(".png"):
         return None
@@ -199,8 +204,7 @@ def _rule(scope: str, path: str) -> _Rule | None:
             needed += (_CITATION_GRAPH,)
         if key == "advanced_literature_review":
             return _Rule("04_generate_figures", "scripts/04_generate_figures", "main", needed)
-        function = "plot_assertion_type_breakdown" if stem == "assertion_breakdown" else "plot_" + stem
-        return _Rule("04_generate_figures", "src/visualization/" + module, function, needed)
+        return _Rule("04_generate_figures", "src/visualization/" + module, _literature_plot_function(stem), needed)
     if key == "active_inference":
         return _Rule(
             "generate_figures",
@@ -621,7 +625,7 @@ def figure_programs(
             # records the first project-local frame, outside the shared module.
             stem = PurePosixPath(name).stem
             module, _ = _LITERATURE_PLOTS[stem]
-            function = "plot_" + stem
+            function = _literature_plot_function(stem)
             runner = shared + "figure_runner.py"
             plot = shared + module + ".py"
             if (
