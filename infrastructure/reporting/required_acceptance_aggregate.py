@@ -324,7 +324,8 @@ def produce_aggregate(
             raise ValueError("Root aggregate requires original public readiness receipt paths")
         original_roots[target] = reader.read(relative).json_object()
     if original_roots:
-        values.extend(hosted_root_projection(original_roots, requirements))
+        project_roots = hosted_root_projection if hosted_origin is not None else root_owned_projection
+        values.extend(project_roots(original_roots, requirements))
     original_auxiliary: dict[str, dict[str, Any]] = {}
     for host, relative in auxiliary.items():
         if not Path(relative).is_relative_to("output/readiness") or relative in {AUDIT_PATH, RECEIPT_PATH}:
