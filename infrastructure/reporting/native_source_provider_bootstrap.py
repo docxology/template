@@ -56,6 +56,7 @@ PRINT_CONTROL_WORKER_MODULE = "infrastructure.reporting.native_print_artifact_co
 SLIDE_CONTROL_WORKER_MODULE = "infrastructure.reporting.native_slide_controls"
 BROWSER_CONTROL_WORKER_MODULE = "infrastructure.reporting.native_format_browser_oracles"
 SEMANTIC_BROWSER_CONTROL_WORKER_MODULE = "infrastructure.reporting.native_format_browser_semantic_controls"
+FIXTURE_CONTROL_WORKER_MODULE = "infrastructure.reporting.native_fixture_control"
 OFFICE_SCIENTIFIC_CONTROL_WORKER_MODULE = "infrastructure.reporting.native_office_scientific_controls"
 WHOLE_PDF_CONTROL_WORKER_MODULE = "infrastructure.reporting.native_pdf_whole_control_worker"
 CROSSREF_FILTER_WORKER_MODULE = "infrastructure.reporting.native_crossref_worker"
@@ -68,6 +69,7 @@ _CONTROL_WORKERS = (
     SLIDE_CONTROL_WORKER_MODULE,
     BROWSER_CONTROL_WORKER_MODULE,
     SEMANTIC_BROWSER_CONTROL_WORKER_MODULE,
+    FIXTURE_CONTROL_WORKER_MODULE,
     OFFICE_SCIENTIFIC_CONTROL_WORKER_MODULE,
     WHOLE_PDF_CONTROL_WORKER_MODULE,
     CROSSREF_FILTER_WORKER_MODULE,
@@ -407,6 +409,7 @@ def format_selected_sdk_native_bootstrap(
         SLIDE_CONTROL_WORKER_MODULE: "SLIDE_CLOSURE_V1 ",
         BROWSER_CONTROL_WORKER_MODULE: "BROWSER_CLOSURE_V1 ",
         SEMANTIC_BROWSER_CONTROL_WORKER_MODULE: "BROWSER_SEMANTIC_CLOSURE_V1 ",
+        FIXTURE_CONTROL_WORKER_MODULE: "FIXTURE_CLOSURE_V1 ",
         OFFICE_SCIENTIFIC_CONTROL_WORKER_MODULE: "OFFICE_SCIENTIFIC_CLOSURE_V1 ",
         WHOLE_PDF_CONTROL_WORKER_MODULE: "WHOLE_PDF_CLOSURE_V1 ",
         STAGE_CHILD_WORKER_MODULE: "STAGE_CHILD_CLOSURE_V1 ",

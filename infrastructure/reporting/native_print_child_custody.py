@@ -19,6 +19,7 @@ from infrastructure.core.bytecode_audit import MAX_EXECUTIONS, canonical_code
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_office_cache_structure import verify_office_execution_cache
 from infrastructure.reporting.native_source_external_admission import NativeSourceContext
+from infrastructure.reporting.native_source_provider_bootstrap import FIXTURE_CONTROL_WORKER_MODULE
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
 CHILD_SCHEMA = "template-source-owned-print-child-v1"
@@ -113,6 +114,22 @@ _SEMANTIC_BROWSER_ROLE = _ControlRole(
         "reporting/native_source_external_admission.py",
         "reporting/native_tool_process.py",
     ),
+)
+
+FIXTURE_ROLE = _ControlRole(
+    "template-source-owned-fixture-child-v1",
+    FIXTURE_CONTROL_WORKER_MODULE,
+    "fixture-child",
+    "FIXTURE_OBSERVATION_V1",
+    "FIXTURE_CLOSURE_V1",
+    False,
+    (
+        "reporting/native_fixture_control.py",
+        "reporting/native_source_external_admission.py",
+        "reporting/native_format_acceptance_checks.py",
+        "reporting/native_tool_process.py",
+    ),
+    frozenset({"kind", "epub_arguments"}),
 )
 
 _OFFICE_SCIENTIFIC_ROLE = _ControlRole(
@@ -546,6 +563,12 @@ class SemanticBrowserControlReaderOperation(_SourceControlReaderOperation):
     schema = SEMANTIC_BROWSER_CHILD_SCHEMA
 
 
+class FixtureControlReaderOperation(_SourceControlReaderOperation):
+    """One exact native fixture worker owns the nested tools of each control."""
+
+    schema = FIXTURE_ROLE.schema
+
+
 class OfficeScientificControlReaderOperation(_SourceControlReaderOperation):
     """Exact scientific Office child; basic and diagram originals stay distinct."""
 
@@ -568,6 +591,8 @@ def _role(operation: _SourceControlReaderOperation) -> _ControlRole:
         return _BROWSER_ROLE
     if type(operation) is SemanticBrowserControlReaderOperation:
         return _SEMANTIC_BROWSER_ROLE
+    if type(operation) is FixtureControlReaderOperation:
+        return FIXTURE_ROLE
     if type(operation) is OfficeScientificControlReaderOperation:
         return _OFFICE_SCIENTIFIC_ROLE
     if type(operation) is WholePDFControlReaderOperation:
