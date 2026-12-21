@@ -95,9 +95,10 @@ def test_control_payloads_share_exact_bytes_across_separate_receipts(tmp_path: P
         with pytest.raises(ValueError, match="offset"):
             bundle.read(raw["implementation_bytes"])
         assert hashlib.sha256(bundle.read(raw["raw_hook"])).hexdigest() == raw["hook_sha256"]
-        assert bundle.read(raw["implementation_bytes"]) == (
-            Path(raw["selected_sdk_package_root"]) / "reporting/native_stage_payloads.py"
-        ).read_bytes()
+        assert (
+            bundle.read(raw["implementation_bytes"])
+            == (Path(raw["selected_sdk_package_root"]) / "reporting/native_stage_payloads.py").read_bytes()
+        )
         bundle.finish()
         for strict in (False, True):
             assert artifact_graph_paths(
