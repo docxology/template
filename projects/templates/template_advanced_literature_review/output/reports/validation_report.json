@@ -215,7 +215,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 20.198511123657227
+      "total_size_mb": 20.19851303100586
     },
     "figures": {
       "files": 19,
@@ -224,7 +224,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 5.659518241882324
+      "size_mb": 5.659520149230957
     },
     "stable_inventory": {
       "categories": {
@@ -242,7 +242,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 5934435
+          "size_bytes": 5934437
         },
         "reports": {
           "files": 1,
@@ -259,7 +259,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 103,
-      "total_size_bytes": 21179674
+      "total_size_bytes": 21179676
     }
   },
   "recommendations": [],
@@ -270,11 +270,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-20T18:05:24Z",
+  "timestamp": "2026-12-21T01:03:42Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "8d03a0427ab22559f625650db850643340f5a52f8f51448c56598ae782dfb3bf",
+      "sha256": "b013206dd318af1ae924aece2f0ecfc426c4bb40b1e3cd7ccf73d682350c9ab1",
       "size_bytes": 34071
     },
     "combined_manuscript": {
@@ -434,15 +434,15 @@
       },
       "output": {
         "file_count": 103,
-        "sha256": "0ffc5811785e677e9494fa52876e789cbd61c0a19d768480ab70973ad17b6712"
+        "sha256": "08523c006d28c4ab196e4234e2342e50a51d9954579cc2634096885a5a91df32"
       },
       "source": {
         "file_count": 101,
         "sha256": "58f37b0351cbaeb3aaaab3cb14a71e7175cb3434f690a1928f3e2e054fa4964c"
       },
       "stage": {
-        "file_count": 1853,
-        "sha256": "d1bd00c34fae2f701982bd8ce966faabfdb9c6c329a63d0c29ae2681e740ff07"
+        "file_count": 1859,
+        "sha256": "9e53797a6a38c85af46b0cb2481b1a1d88b15ba2f6c4aea19b5bb2f474eeee72"
       }
     },
     "project": "templates/template_advanced_literature_review",

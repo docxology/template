@@ -231,7 +231,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 9.326162338256836
+      "total_size_mb": 9.326242446899414
     },
     "figures": {
       "files": 28,
@@ -240,7 +240,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 1.4528989791870117
+      "size_mb": 1.4529790878295898
     },
     "stable_inventory": {
       "categories": {
@@ -258,7 +258,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 1523475
+          "size_bytes": 1523559
         },
         "release": {
           "files": 2,
@@ -279,7 +279,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 119,
-      "total_size_bytes": 9779190
+      "total_size_bytes": 9779274
     }
   },
   "recommendations": [],
@@ -290,11 +290,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-20T18:05:24Z",
+  "timestamp": "2026-12-21T01:03:42Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "78488bbba5c32b90b226a12feae3f436f55000b5d769c99375ca3e3424d1adb4",
+      "sha256": "e531a885f906c6670f0d52ee620ee59ccef5883153bc6e4058607f61a9378e44",
       "size_bytes": 38942
     },
     "combined_manuscript": {
@@ -364,15 +364,15 @@
       },
       "output": {
         "file_count": 119,
-        "sha256": "132102a8169b5721d591fc151dc58f1dc278465b2b4a9a173085119f0d530e34"
+        "sha256": "a247470cc41e50b4a81cf321a48cdc29c8d899e0dbce93048a75bb945d60a79d"
       },
       "source": {
         "file_count": 89,
         "sha256": "2012ce407a729e63f15897ad48e1c8b03709aa7a83e15f305b458af5bd5f5d05"
       },
       "stage": {
-        "file_count": 1853,
-        "sha256": "d1bd00c34fae2f701982bd8ce966faabfdb9c6c329a63d0c29ae2681e740ff07"
+        "file_count": 1859,
+        "sha256": "9e53797a6a38c85af46b0cb2481b1a1d88b15ba2f6c4aea19b5bb2f474eeee72"
       }
     },
     "project": "templates/template_autoresearch_project",

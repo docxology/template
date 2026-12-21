@@ -1,10 +1,10 @@
 # Infrastructure Module Reference {#sec:packages}
 
-The inventory counts 1452 Python files under 31 immediate subdirectories of `infrastructure/`. Discovery skips names starting with a dot or underscore. The 28 directories with an `__init__.py` file form the package list below. Each count includes Python files in nested directories. The count measures the size of the source tree in files and gives no estimate of execution time.
+The inventory counts 1462 Python files under 31 immediate subdirectories of `infrastructure/`. Discovery skips names starting with a dot or underscore. The 28 directories with an `__init__.py` file form the package list below. Each count includes Python files in nested directories. The count measures the size of the source tree in files and gives no estimate of execution time.
 
 ## Planning and running a study
 
-### `infrastructure.project` (128 files)
+### `infrastructure.project` (129 files)
 
 Discovers project workspaces and checks their layout.
 
@@ -98,7 +98,7 @@ Records which sources and runs produced an artifact and which claims it supports
 
 Checks Markdown, rendered documents and artifact integrity.
 
-### `infrastructure.reporting` (481 files)
+### `infrastructure.reporting` (490 files)
 
 Reads test and coverage results and checks publication evidence.
 
