@@ -360,9 +360,7 @@ def _child_record_data(
     if native.get("launcher_preserved") is not True or native["nomination"]["resolved_path"] != runtime.get(
         "python_executable"
     ):
-        raise ValueError(
-            "native source control child actual launcher differs from the admitted selected interpreter"
-        )
+        raise ValueError("native source control child actual launcher differs from the admitted selected interpreter")
     hook = source.current_source_reader.read("infrastructure/core/bytecode_audit.py").content
     bootstrap = format_selected_sdk_native_bootstrap(
         hook,
@@ -407,13 +405,10 @@ def _child_record_data(
         {"path": process["raw_stdout"]["path"], "sha256": process["raw_stdout"]["sha256"]}, reader
     ).content.decode("utf-8", errors="strict")
     seals = [
-        line
-        for line in stdout.splitlines()
-        if line.startswith((role.observation_seal + " ", role.closure_seal + " "))
+        line for line in stdout.splitlines() if line.startswith((role.observation_seal + " ", role.closure_seal + " "))
     ]
     if seals != [
-        f"{role.observation_seal} {specification.sha256} {observation.sha256} "
-        f"{run_id} {spec['expected_exit']}",
+        f"{role.observation_seal} {specification.sha256} {observation.sha256} {run_id} {spec['expected_exit']}",
         f"{role.closure_seal} {closure.sha256}",
     ]:
         raise ValueError("native source control child observation/Code lacks original raw-stdout terminal seals")

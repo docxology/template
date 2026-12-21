@@ -163,8 +163,15 @@ def _fixture_data(
 
 
 def _verify_produced_fixture(
-    item: dict[str, Any], parent: SnapshotReader, leaf: Path, scope: str, kind: str, ordinal: int,
-    *, run_id: str, deadline: float,
+    item: dict[str, Any],
+    parent: SnapshotReader,
+    leaf: Path,
+    scope: str,
+    kind: str,
+    ordinal: int,
+    *,
+    run_id: str,
+    deadline: float,
 ) -> None:
     """Check one completed child in one interval. No launch or replay can borrow it."""
     from infrastructure.reporting.native_format_acceptance_evidence import _file
@@ -174,11 +181,17 @@ def _verify_produced_fixture(
     source = owner.source if owner is not None else None
     name, finding = tuple(_roster(kind).items())[ordinal]
     if (
-        owner is None or source is None or parent.native_producer_operation is not owner
-        or parent.native_operation is not None or parent.native_control_operation is not None
-        or owner.deadline != deadline or owner.run_id != run_id
-        or leaf.name != f"{kind}-control-{ordinal}" or item["name"] != name
-        or set(item) != {"name", "artifact", "process_artifact", "specification_artifact", "closure_artifact", "original_exit_code"}
+        owner is None
+        or source is None
+        or parent.native_producer_operation is not owner
+        or parent.native_operation is not None
+        or parent.native_control_operation is not None
+        or owner.deadline != deadline
+        or owner.run_id != run_id
+        or leaf.name != f"{kind}-control-{ordinal}"
+        or item["name"] != name
+        or set(item)
+        != {"name", "artifact", "process_artifact", "specification_artifact", "closure_artifact", "original_exit_code"}
     ):
         raise ValueError("fixture child requires its live original producer, role, run and clock")
     registry = owner._tools
@@ -189,18 +202,29 @@ def _verify_produced_fixture(
         process = process_file.json_object()
         owner._validate_tool_data(item["process_artifact"], process, parent, run_id=run_id)
         spec, native, observed, _ = _child_record_data(
-            item, parent, source=source, scope=scope, run_id=run_id, deadline=deadline, role=FIXTURE_ROLE,
-            process_path=process_file.path, process=process,
+            item,
+            parent,
+            source=source,
+            scope=scope,
+            run_id=run_id,
+            deadline=deadline,
+            role=FIXTURE_ROLE,
+            process_path=process_file.path,
+            process=process,
             source_record=json.loads(source._descriptor_data(scope, deadline=deadline)),
-            parent_pid=owner.owner_pid, original_deadline=deadline,
+            parent_pid=owner.owner_pid,
+            original_deadline=deadline,
         )
         _fixture_data(parent, leaf, kind, name, finding, spec, native, observed.json_object(), deadline)
     if (
         current_native_producer_operation() is not owner
-        or owner.source is not source or owner._tools is not registry
-        or len(registry) != len(tools) or any(registry.get(key) is not value for key, value in tools)
+        or owner.source is not source
+        or owner._tools is not registry
+        or len(registry) != len(tools)
+        or any(registry.get(key) is not value for key, value in tools)
         or parent.native_producer_operation is not owner
-        or parent.native_operation is not None or parent.native_control_operation is not None
+        or parent.native_operation is not None
+        or parent.native_control_operation is not None
         or json.dumps(item, sort_keys=True, allow_nan=False) != frozen
         or tuple(_roster(kind).items())[ordinal] != (name, finding)
         or not parent.unchanged()

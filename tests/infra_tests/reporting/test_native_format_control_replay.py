@@ -309,7 +309,8 @@ def test_child_file_identity_and_directory_stay_held_through_later_controls(tmp_
     parent = SnapshotReader(tmp_path)
     parent.retain_child_snapshots(child)
     assert held_native_bindings(parent, deadline=time.monotonic() + 10)[label] == (
-        captured.sha256, len(captured.content)
+        captured.sha256,
+        len(captured.content),
     )
     assert parent.native_operation is None and parent.native_control_operation is None
     (directory / "unexpected.md").write_text("extra input\n")
