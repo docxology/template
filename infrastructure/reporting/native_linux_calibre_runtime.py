@@ -221,7 +221,7 @@ def _package_closure(
                 raise ValueError("Calibre alias package search contains a pattern escape")
         if depth == ALIAS_LAYERS or sum(len(name.encode()) + 1 for name in labels) > 65536:
             raise ValueError("Calibre package dependency query exceeded its bounds")
-        search = tool("dpkg-query", ["--search", *labels], "linux-calibre-alias-owners")
+        search = tool("dpkg-query", ["--search", *labels], f"linux-calibre-alias-owners-{depth}")
         lines = search["stdout"].splitlines()
         if len(lines) != len(labels) or not search["stdout"].endswith("\n") or "\r" in search["stdout"]:
             raise ValueError("Calibre package search omitted an alias target")
@@ -230,7 +230,7 @@ def _package_closure(
         if selected.keys() & set(names):
             raise ValueError("Calibre package query omitted a previously selected member")
         args = ["--show", "--showformat=" + PACKAGE_FILES_FORMAT, *names]
-        inventory = tool("dpkg-query", args, "linux-calibre-alias-packages")
+        inventory = tool("dpkg-query", args, f"linux-calibre-alias-packages-{depth}")
         layer = _packages(inventory["stdout"], owners, prefix)
         selected.update({row["package"]: row for row in layer})
     raise ValueError("Calibre package dependency depth exceeded")
@@ -298,7 +298,7 @@ def _plugin(output: str, candidates: list[str]) -> str:
         or len(value["plugins"]) != 1
         or value["plugins"][0] not in candidates
     ):
-        raise ValueError("Calibre requires one actual package-owned Calibre headless plugin")
+        raise ValueError("Calibre requires one actual package-owned headless plugin")
     plugin = value["plugins"][0]
     if not isinstance(plugin, str):
         raise ValueError("Calibre selected package-owned Qt plugin must be a canonical string label")

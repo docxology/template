@@ -29,6 +29,7 @@ from infrastructure.reporting.native_format_acceptance_checks import (
 )
 from infrastructure.reporting.native_format_acceptance_contracts import native_environment
 from infrastructure.reporting.native_linux_calibre_runtime import (
+    ALIAS_LAYERS,
     DISCOVERY,
     PACKAGE_FORMAT,
     _checked_tool,
@@ -138,7 +139,7 @@ def test_packaged_calibre_discovery(tmp_path: Path) -> None:
 
     expanded = _package_closure(packages, prefix, run, _installed_alias)
     members = {Path(item) for package in packages for item in package["members"]}
-    for _ in range(4):
+    for _ in range(ALIAS_LAYERS):
         missing = {str(p.resolve(strict=True)) for p in members if p.is_symlink() and p.resolve() not in members}
         if not missing:
             break
@@ -151,6 +152,7 @@ def test_packaged_calibre_discovery(tmp_path: Path) -> None:
         _package(query("--show", "--showformat=" + PACKAGE_FORMAT, name), query("--listfiles", name), name)
         for name in sorted(owners)
     ]
+    assert len({item["purpose"] for item in records}) == len(records)
     print("Verified package owners", len(owners), "members", len(members), "queries", len(records) - 1)
     command, candidates = _plugin_command(expanded, layout)
     selected = _plugin(run("calibre-debug", ["-c", command], "linux-calibre-qt-platform")["stdout"], candidates)
