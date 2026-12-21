@@ -105,7 +105,7 @@ def validate_native_controls(
         reader,
         directory,
         nonce,
-        runtime,
+        requirement.scope,
         specification,
         versions,
         any(item.format == "pdf" for item in contract),

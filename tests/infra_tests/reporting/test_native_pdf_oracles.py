@@ -50,8 +50,8 @@ from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 REPO = Path(__file__).resolve().parents[3]
 # Strict replay authenticates every retained native tool receipt against the
 # externally admitted Source and original launch custodian. Receipt DATA and a
-# bare SnapshotReader never hold them, so replay refuses at the baseline's first
-# raster tool receipt. Checks before that point are asserted for their own
+# bare SnapshotReader never hold them, so replay refuses before opening the first
+# signed fixture child. Checks before that point are asserted for their own
 # reason; shared checks after it are exercised as candidate DATA only.
 UNADMITTED = "externally admitted source and original launch custody"
 
@@ -595,7 +595,7 @@ def _replay_controls(fixture: dict[str, Any], controls: list[dict[str, Any]]) ->
         reader,
         fixture["directory"],
         fixture["nonce"],
-        fixture["runtime"],
+        "templates/template_newspaper",
         {"deadline_monotonic": fixture["deadline"]},
         versions,
         True,

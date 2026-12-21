@@ -391,51 +391,28 @@ def observe_format_controls(
             semantic=True,
             scope=scope,
         )
-    if "docx" in formats:
-        from infrastructure.reporting.native_office_observer import supervise_office_controls
-
-        result["docx"] = supervise_office_controls(
-            root,
-            directory,
-            "docx",
-            interpreter=interpreter or Path(sys.executable),
-            env=env,
-            deadline=deadline,
-            run_id=run_id,
-        )
-    if "epub" in formats:
-        if epubcheck_jar is None or java_executable is None:
-            raise NativeToolUnavailable("actual EPUBCheck JAR and Java runtime are required")
-        from infrastructure.reporting.native_epub_observer import supervise_epub_controls
-
-        result["epub"] = supervise_epub_controls(
-            root,
-            directory,
-            interpreter=interpreter or Path(sys.executable),
-            env=env,
-            deadline=deadline,
-            run_id=run_id,
-            epubcheck_jar=epubcheck_jar,
-            java_executable=java_executable,
-            frozen_engine=frozen_epub_engine,
-        )
+    fixtures = [kind for kind in ("docx", "epub") if kind in formats]
     if "slides" in formats or "pptx" in formats:
-        from infrastructure.reporting.native_projection_checks import supervise_projection_controls
+        fixtures.extend(("projection", "pptx"))
+    if fixtures:
+        from infrastructure.reporting.native_fixture_control import supervise_fixture_controls
 
-        result["projection"] = supervise_projection_controls(
-            root, directory, interpreter=interpreter or Path(sys.executable), env=env, deadline=deadline, run_id=run_id
-        )
-        from infrastructure.reporting.native_office_observer import supervise_office_controls
-
-        result["pptx"] = supervise_office_controls(
-            root,
-            directory,
-            "pptx",
-            interpreter=interpreter or Path(sys.executable),
-            env=env,
-            deadline=deadline,
-            run_id=run_id,
-        )
+        if scope is None:
+            raise ValueError("native fixture controls require the enclosing public Source scope")
+        for kind in fixtures:
+            result[kind] = supervise_fixture_controls(
+                root,
+                directory,
+                scope,
+                kind,
+                interpreter=interpreter or Path(sys.executable),
+                env=env,
+                deadline=deadline,
+                run_id=run_id,
+                epubcheck_jar=epubcheck_jar,
+                java_executable=java_executable,
+                frozen_epub_engine=frozen_epub_engine,
+            )
     if "slides" in formats:
         if scope is None:
             raise ValueError("slide controls require the exact enclosing public Source scope")

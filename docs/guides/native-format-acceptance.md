@@ -152,6 +152,16 @@ raster/font tools succeed and the intended semantic, geometry or localized pixel
 diagnostic appears with its original exit code. A setup exception, launch refusal,
 timeout, forged observation or missing baseline cannot substitute for that result.
 
+The basic PDF, DOCX, PPTX, projection and EPUB suites share the child runner in
+[`native_fixture_control.py`](../../infrastructure/reporting/native_fixture_control.py).
+Each format supplies its own ordered baseline and mutations. The parent retains
+the specification, original process result, executed SDK files and observation
+for each child. Replay checks the child that actually launched each converter,
+parser or rasterizer. If a result fails, start with the affected
+`<format>-control-<ordinal>/control-observation.json` and compare the process
+result and the closure receipt in that directory. Standalone fixture runs can
+reproduce a diagnostic but cannot establish the original launch identity.
+
 ## Complete Source-owned oracle requirements
 
 The full boundary is the typed `NativeOracleSpecification` produced by

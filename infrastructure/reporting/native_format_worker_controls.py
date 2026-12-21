@@ -91,8 +91,10 @@ def _pdf_oracle_control(
     env: dict[str, str],
     deadline: float,
 ) -> dict[str, Any]:
-    """Require a real valid-PDF baseline before accepting specific mutant faults."""
-    path = directory / f"pdf-oracle-{name}.json"
+    """Exercise the same literal fixtures outside acceptance, without granting launch custody."""
+    leaf = directory / f"pdf-control-{tuple(PDF_CONTROL_CODES).index(name)}"
+    create_private_native_directory(root, leaf)
+    path = leaf / "control-observation.json"
     command = bootstrap_command(
         Path(sys.executable),
         root,

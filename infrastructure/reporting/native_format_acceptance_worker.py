@@ -109,7 +109,7 @@ from infrastructure.reporting.native_full_worker_pdfium import (
 
 from infrastructure.reporting.native_format_worker_controls import (
     _parser_control,
-    _pdf_oracle_control,
+    _pdf_oracle_control as _pdf_oracle_control,
     run_pdf_oracle_control,
 )
 
@@ -417,11 +417,11 @@ def _run_native_worker(
             for kind in sorted({artifact.format for artifact in contract}):
                 raw["negative_controls"].append(_parser_control(root, directory, run_id, kind, env, deadline))
             if any(artifact.format == "pdf" for artifact in contract):
-                # Dict insertion order puts the positive actual baseline first.
-                for name in PDF_CONTROL_CODES:
-                    raw["pdf_negative_controls"].append(
-                        _pdf_oracle_control(root, directory, run_id, name, env, deadline)
-                    )
+                from infrastructure.reporting.native_fixture_control import supervise_fixture_controls
+
+                raw["pdf_negative_controls"] = supervise_fixture_controls(
+                    root, directory, scope, "pdf", env=env, deadline=deadline, run_id=run_id, interpreter=Path(sys.executable)
+                )
             selected_tools = specification.get("observer_tools", {})
             from infrastructure.reporting.native_projection_source_dispatch import projection_control_formats
 

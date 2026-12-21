@@ -241,6 +241,7 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_execution_lineage.py` | Join successful analysis and rendering commands to the exact bytes each manuscript consumed. |
 | `native_failed_transport.py` | Bounded preservation of failed cold-launch evidence, without acceptance. |
 | `native_figure_production.py` | Identify the writer and scientific inputs for each selected project figure. |
+| `native_fixture_control.py` | Supervise PDF, Office, projection and EPUB fixtures and authenticate each child before replaying its tools. |
 | `native_format_acceptance.py` | Supervised fresh native rendering; incomplete visual acceptance stays blocked. |
 | `native_format_acceptance_checks.py` | Strict native byte parsers and actual bounded PDF tool observations. |
 | `native_format_acceptance_contracts.py` | Source-owned native artifact obligations, separate from existing-file discovery. |

@@ -5,9 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from infrastructure.reporting.native_format_acceptance_contracts import WORKER_MODULE
+from infrastructure.reporting.native_fixture_control import replay_fixture
 from infrastructure.reporting.native_format_acceptance_checks import parse_native_bytes
-from infrastructure.reporting.native_format_portable_custody import producer_bootstrap, producer_path
+from infrastructure.reporting.native_projection_contracts import ProjectionSourceUnsupported
 from infrastructure.reporting.native_format_pdf_oracles import (
     PDF_CONTROL_CODES,
     PDF_CONTROL_SCHEMA,
@@ -30,7 +30,7 @@ def replay_pdf_controls(
     reader: SnapshotReader,
     directory: Path,
     nonce: str,
-    runtime: dict[str, Any],
+    scope: str,
     specification: dict[str, Any],
     versions: dict[str, dict[str, Any]],
     required: bool,
@@ -39,16 +39,17 @@ def replay_pdf_controls(
     deadline: float,
 ) -> dict[str, Any]:
     """Reparse valid fixtures and recompute their exact intended semantic faults."""
-    from infrastructure.reporting.native_format_acceptance_evidence import _file, _raster, _process
+    from infrastructure.reporting.native_format_acceptance_evidence import _file, _raster
 
     outcomes: list[dict[str, Any]] = []
     controls = raw.get("pdf_negative_controls")
     names = list(PDF_CONTROL_CODES) if required else []
     if not isinstance(controls, list) or [item.get("name") for item in controls if isinstance(item, dict)] != names:
         raise ValueError("native actual valid-PDF baseline/negative controls are absent or duplicated")
-    for control, name in zip(controls, names, strict=True):
+    for ordinal, (control, name) in enumerate(zip(controls, names, strict=True)):
+        leaf = directory / f"pdf-control-{ordinal}"
         observed_file = _file(control.get("artifact"), reader)
-        if observed_file.path != directory / f"pdf-oracle-{name}.json":
+        if observed_file.path != leaf / "control-observation.json":
             raise ValueError("valid-PDF control belongs to a different evidence attempt")
         observed = observed_file.json_object()
         contract = pdf_control_contract()
@@ -63,46 +64,41 @@ def replay_pdf_controls(
         if not isinstance(row, dict) or row.get("id") != "invented-control:pdf" or row.get("format") != "pdf":
             raise ValueError("valid-PDF control requires the actual invented PDF artifact")
         snapshot = _file({"path": row.get("path"), "sha256": row.get("sha256")}, reader)
-        control_directory = directory / f"pdf-oracle-{name}-artifacts"
+        control_directory = leaf / f"pdf-oracle-{name}-artifacts"
         if snapshot.path != control_directory / "invented-control.pdf" or snapshot.content != pdf_control_bytes(name):
             raise ValueError("valid-PDF control does not contain its exact current valid mutant bytes")
         if row.get("observation") != parse_native_bytes("pdf", snapshot.content):
             raise ValueError("valid-PDF control did not actually parse successfully")
-        _raster(row, snapshot, 0, control_directory, reader, nonce, versions, custody)
-        oracle = inspect_pdf_content(
-            snapshot.content,
-            tuple(reader.read(item["path"]).content for item in row["raster"]["rasters"]),
-            contract,
+        if reader.native_operation is None:
+            raise ProjectionSourceUnsupported("PDF fixtures require externally admitted source and original launch custody")
+        with replay_fixture(
+            control,
+            reader,
+            directory,
+            scope,
+            "pdf",
+            ordinal,
+            run_id=nonce,
             deadline=deadline,
-        )
-        _validate_pdf_control_candidate_observation(observed.get("pdf_content"), oracle)
-        code = require_pdf_control_result(name, oracle)
-        if (
-            type(observed.get("exit_code")) is not int
-            or observed["exit_code"] != code
-            or control.get("expected_exit_code") != code
-            or control.get("observed_exit_code") != code
-        ):
-            raise ValueError("valid-PDF control did not preserve its exact intended original outcome")
-        args = [
-            "--root",
-            custody["root"],
-            "--pdf-oracle-control",
-            name,
-            "--run-id",
-            nonce,
-            "--control-output",
-            str(producer_path(custody, reader.root, observed_file.path)),
-            "--deadline-monotonic",
-            str(specification["deadline_monotonic"]),
-        ]
-        command = producer_bootstrap(custody, reader.root, runtime, WORKER_MODULE, *args)
-        _process(
-            _file(control.get("process_artifact"), reader).json_object(),
-            nonce,
-            command,
-            code,
-        )
+            original_deadline=specification["deadline_monotonic"],
+        ) as (child, authenticated, _spec):
+            if authenticated != observed:
+                raise ValueError("PDF fixture observation changed after the signed child completed")
+            _raster(row, snapshot, 0, control_directory, child, nonce, versions, custody)
+            oracle = inspect_pdf_content(
+                snapshot.content,
+                tuple(child.read(item["path"]).content for item in row["raster"]["rasters"]),
+                contract,
+                deadline=deadline,
+            )
+            _validate_pdf_control_candidate_observation(observed.get("pdf_content"), oracle)
+            code = require_pdf_control_result(name, oracle)
+            if (
+                type(observed.get("exit_code")) is not int
+                or observed["exit_code"] != code
+                or control["original_exit_code"] != code
+            ):
+                raise ValueError("valid-PDF control did not preserve its exact intended original outcome")
         outcomes.append(
             {
                 "name": name,
