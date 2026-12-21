@@ -19,7 +19,7 @@ from infrastructure.publishing.release_acceptance import RECEIPT_PATH
 from infrastructure.reporting.readiness_artifact_graph import artifact_graph_paths
 from infrastructure.reporting.readiness_receipts import SCHEMA_VERSION, source_fingerprint
 from infrastructure.reporting.original_job_outcome import validate_auxiliary_receipt_closure
-from infrastructure.reporting.root_job_outcome import validate_root_closure
+from infrastructure.reporting.root_job_outcome import require_foreign_blocked, validate_root_closure
 from infrastructure.reporting.release_readiness_profile import collect_profile, required_profile
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 from infrastructure.reporting.native_cell_selection import union_selection
@@ -47,6 +47,12 @@ def root_owned_projection(
     hosts. Policy and combined branch coverage have one fixed Linux 3.14 owner.
     Independent gate validators still require actual original native evidence.
     """
+    return _root_projections(values, requirements, hosted=False)
+
+
+def _root_projections(
+    values: dict[tuple[str, str], dict[str, Any]], requirements: Sequence[Any], *, hosted: bool
+) -> list[dict[str, Any]]:
     targets = {(host, minor) for host in ("darwin", "linux") for minor in CANONICAL_CI_PYTHON_VERSIONS}
     if set(values) != targets:
         raise ValueError("Root aggregate requires all exact supported host/runtime targets")
@@ -62,6 +68,8 @@ def root_owned_projection(
         owned = {item.id for item in root_requirements if (item.case_platform, item.python_version) == target}
         if target == ROOT_SHARED_OWNER:
             owned.update(ROOT_SHARED_GATES)
+        if hosted:
+            require_foreign_blocked(value["gates"], owned)
         if observed.intersection(owned):
             raise ValueError("Root owned cells overlap")
         observed |= owned
@@ -69,6 +77,13 @@ def root_owned_projection(
     if observed != full:
         raise ValueError("Root owned cells are incomplete")
     return projections
+
+
+def hosted_root_projection(
+    values: dict[tuple[str, str], dict[str, Any]], requirements: Sequence[Any]
+) -> list[dict[str, Any]]:
+    """Enforce hosted job boundaries while retaining every owned diagnostic outcome."""
+    return _root_projections(values, requirements, hosted=True)
 
 
 def auxiliary_owned_projection(values: dict[str, dict[str, Any]], requirements: Sequence[Any]) -> list[dict[str, Any]]:
@@ -309,7 +324,8 @@ def produce_aggregate(
             raise ValueError("Root aggregate requires original public readiness receipt paths")
         original_roots[target] = reader.read(relative).json_object()
     if original_roots:
-        values.extend(root_owned_projection(original_roots, requirements))
+        project_roots = hosted_root_projection if hosted_origin is not None else root_owned_projection
+        values.extend(project_roots(original_roots, requirements))
     original_auxiliary: dict[str, dict[str, Any]] = {}
     for host, relative in auxiliary.items():
         if not Path(relative).is_relative_to("output/readiness") or relative in {AUDIT_PATH, RECEIPT_PATH}:
