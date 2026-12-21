@@ -3,49 +3,26 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import platform
 import sys
-import time
 from pathlib import Path
 from typing import Any
 
-from infrastructure.core.files.secure_write import atomic_write_bytes_confined
 from infrastructure.project.public_acceptance_evidence import write_json
-from infrastructure.project.public_reference_git import remaining
-from infrastructure.reporting.native_format_acceptance_contracts import create_private_native_directory
+from infrastructure.reporting.native_print_child_custody import _ControlRole
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
 
-def _role(semantic: bool) -> tuple[Any, str, str, str, dict[str, str | None]]:
+def _role(semantic: bool) -> tuple[_ControlRole, dict[str, str | None]]:
     from infrastructure.reporting.native_format_browser_oracles import BROWSER_CONTROL_CODES
     from infrastructure.reporting.native_format_browser_semantic_controls import SEMANTIC_CONTROL_CODES
-    from infrastructure.reporting.native_print_child_custody import (
-        BasicBrowserControlReaderOperation,
-        SemanticBrowserControlReaderOperation,
-    )
+    from infrastructure.reporting.native_print_child_custody import _BROWSER_ROLE, _SEMANTIC_BROWSER_ROLE
 
     if type(semantic) is not bool:
         raise ValueError("browser child requires a Source-owned fixed basic/semantic role")
-    return (
-        (
-            SemanticBrowserControlReaderOperation,
-            "infrastructure.reporting.native_format_browser_semantic_controls",
-            "browser-semantic-child",
-            "BROWSER_SEMANTIC_OBSERVATION_V1",
-            SEMANTIC_CONTROL_CODES,
-        )
-        if semantic
-        else (
-            BasicBrowserControlReaderOperation,
-            "infrastructure.reporting.native_format_browser_oracles",
-            "browser-child",
-            "BROWSER_OBSERVATION_V1",
-            BROWSER_CONTROL_CODES,
-        )
-    )
+    return (_SEMANTIC_BROWSER_ROLE, SEMANTIC_CONTROL_CODES) if semantic else (_BROWSER_ROLE, BROWSER_CONTROL_CODES)
 
 
 def supervise_browser_source_controls(
@@ -60,119 +37,20 @@ def supervise_browser_source_controls(
     semantic: bool,
 ) -> list[dict[str, Any]]:
     """Actual parent ToolAPI holds every child; original outcome DATA is separate."""
-    from infrastructure.reporting.native_format_acceptance_checks import native_tool_record
-    from infrastructure.reporting.native_source_provider_bootstrap import format_selected_sdk_native_bootstrap
-    from infrastructure.reporting.native_tool_producer import current_native_producer_operation
+    from infrastructure.reporting.native_fixture_control import _supervise_controls
 
-    role, worker, purpose, _, names = _role(semantic)
-    owner = current_native_producer_operation()
-    if owner is None or owner.run_id != run_id or owner.deadline != deadline:
-        raise ValueError("browser controls require the actual original live Source owner/run/clock")
-    source = owner.source
-    selected = json.loads(source.bindings.expected_implementation_bytes)["runtime_environment"]
-    if not interpreter.is_absolute() or str(interpreter.resolve(strict=True)) != selected["python_executable"]:
-        raise ValueError("browser control launcher differs from independently admitted selected SDK interpreter")
-    parent = SnapshotReader(root, native_producer_operation=owner)
-    records = []
-    for name, finding in names.items():
-        remaining(deadline)
-        child_deadline = min(deadline, time.monotonic() + 120.0)
-        prefix = "browser-semantic" if semantic else "browser-control"
-        leaf = directory / f"{prefix}-{name}"
-        create_private_native_directory(root, leaf)
-        create_private_native_directory(root, leaf / "closure")
-        source.verify_correspondence(source.reference, root, parent, child_deadline)
-        implementation_path = leaf / "implementation.json"
-        atomic_write_bytes_confined(
-            root, implementation_path, source.bindings.expected_implementation_bytes, mode=0o600
-        )
-        implementation = parent.read(implementation_path.relative_to(root).as_posix())
-        identity = (leaf / "closure").stat()
-        expected = 0 if finding is None else 1
-        spec = write_json(
-            root,
-            leaf / "specification.json",
-            {
-                "schema_version": role.schema,
-                "scope": scope,
-                "name": name,
-                "run_id": run_id,
-                "directory": leaf.relative_to(root).as_posix(),
-                "source": json.loads(source.descriptor(scope, deadline=child_deadline)),
-                "implementation": {"path": implementation.relative, "sha256": implementation.sha256},
-                "expected_exit": expected,
-                "parent_pid": os.getpid(),
-                "parent_platform": platform.system(),
-                "deadline_monotonic": child_deadline,
-                "caller_deadline_monotonic": deadline,
-                "closure_identity": [identity.st_dev, identity.st_ino],
-            },
-        )
-        hook = source.current_source_reader.read("infrastructure/core/bytecode_audit.py").content
-        if (
-            hashlib.sha256(hook).hexdigest()
-            != json.loads(source.bindings.expected_implementation_bytes)["files"][
-                "infrastructure/core/bytecode_audit.py"
-            ]
-        ):
-            raise ValueError("browser child raw hook differs from actual admitted installed SDK")
-        bootstrap = format_selected_sdk_native_bootstrap(
-            hook,
-            source.bindings.selected_sdk_package_root,
-            (),
-            implementation_path,
-            implementation.sha256,
-            leaf / "closure",
-            (identity.st_dev, identity.st_ino),
-            child_deadline,
-            required_worker_module=worker,
-        )
-        command = [
-            str(interpreter),
-            "-I",
-            "-c",
-            bootstrap,
-            "--root",
-            str(root),
-            "--specification",
-            spec["path"],
-            "--specification-sha256",
-            spec["sha256"],
-            "--implementation-sha256",
-            implementation.sha256,
-            "--deadline",
-            repr(child_deadline),
-            "--run-id",
-            run_id,
-        ]
-        process = native_tool_record(
-            root,
-            leaf,
-            str(interpreter),
-            command[1:],
-            env=env,
-            deadline=child_deadline,
-            run_id=run_id,
-            purpose=purpose,
-            preserve_nominated_launcher=True,
-        )
-        if process["exit_code"] != expected or process["original_exit_code"] != expected:
-            raise ValueError("browser child did not preserve its actual original native oracle exit")
-        observation = parent.read((leaf / "control-observation.json").relative_to(root).as_posix())
-        closure = parent.read((leaf / "closure/receipt.json").relative_to(root).as_posix())
-        item = {
-            "name": name,
-            "artifact": {"path": observation.relative, "sha256": observation.sha256},
-            "process_artifact": process["artifact"],
-            "specification_artifact": spec,
-            "closure_artifact": {"path": closure.relative, "sha256": closure.sha256},
-            "original_exit_code": expected,
-        }
-        context = role(source, parent, [item], scope=scope, run_id=run_id, deadline=deadline)
-        context.child(item, SnapshotReader(root, native_control_operation=context))
-        records.append(item)
-        source.verify_correspondence(source.reference, root, parent, deadline)
-    return records
+    if type(semantic) is not bool:
+        raise ValueError("browser child requires a Source-owned fixed basic/semantic role")
+    return _supervise_controls(
+        root,
+        directory,
+        scope,
+        "html_semantic" if semantic else "html",
+        env=env,
+        deadline=deadline,
+        run_id=run_id,
+        interpreter=interpreter,
+    )
 
 
 def browser_source_child_main(*, semantic: bool) -> int:
@@ -190,7 +68,7 @@ def browser_source_child_main(*, semantic: bool) -> int:
     parser.add_argument("--deadline", type=float, required=True)
     parser.add_argument("--run-id", required=True)
     args = parser.parse_args()
-    role, _, _, seal, names = _role(semantic)
+    role, names = _role(semantic)
     with native_deadline_guard(args.deadline):
         root = args.root.absolute()
         reader = SnapshotReader(root)
@@ -274,6 +152,6 @@ def browser_source_child_main(*, semantic: bool) -> int:
             binding = write_json(root, directory / "control-observation.json", raw)
             source.verify_correspondence(source.reference, root, reader, args.deadline)
             observation = reader.read(binding["path"])
-            sys.stdout.write(f"{seal} {original.sha256} {observation.sha256} {args.run_id} {code}\n")
+            sys.stdout.write(f"{role.observation_seal} {original.sha256} {observation.sha256} {args.run_id} {code}\n")
             sys.stdout.flush()
             return int(code)
