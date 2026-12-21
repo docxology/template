@@ -491,7 +491,8 @@ def replay_browser_controls(
             }
         )
         remaining_seconds(deadline)
-    if not reader.unchanged() or not parent_reader.unchanged():
+    parent_reader.retain_child_snapshots(reader)
+    if not parent_reader.unchanged():
         raise ValueError("browser original child Source/native evidence changed during independent replay")
     operation.verify(parent_reader)
     remaining_seconds(deadline)

@@ -339,9 +339,11 @@ def replay_pitch_controls(
                 ],
             }
         )
+    reader.retain_child_snapshots(controls)
+    current_reader.retain_child_snapshots(fresh_reader)
     owner.verify(current_reader, run_id=owner.run_id, deadline=deadline)
     operation.verify(reader)
-    if not controls.unchanged() or not fresh_reader.unchanged():
+    if not reader.unchanged() or not current_reader.unchanged():
         raise ValueError("Pitch genuine Original/Current selected native graph changed during replay")
     remaining(deadline)
     return {

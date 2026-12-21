@@ -193,6 +193,7 @@ def validate_print_controls(
                 "artifact": item["artifact"],
             }
         )
-    if not reader.unchanged():
+    context.parent_reader.retain_child_snapshots(reader)
+    if not context.parent_reader.unchanged():
         raise ValueError("configured print source/native/control bytes changed during independent admission")
     return {"suite_id": "configured_print", "scope": scope, "original_run_id": run_id, "outcomes": outcomes}

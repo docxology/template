@@ -537,9 +537,8 @@ def replay_whole_pdf_source_controls(
                     deadline=deadline,
                 )
             )
-        if not control_reader.unchanged():
-            raise ValueError("whole PDF original control changed during current replay")
         context.verify(control_reader)
+        reader.retain_child_snapshots(control_reader)
         results.append({**row, "children": reproduced})
     owner.verify(reader, run_id=owner.run_id, deadline=deadline)
     operation.verify(reader)

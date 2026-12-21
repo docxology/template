@@ -423,6 +423,101 @@ def _child_record_data(
     return spec, native, observation, audited
 
 
+def _verify_produced_control(
+    item: dict[str, Any],
+    parent: SnapshotReader,
+    leaf: Path,
+    scope: str,
+    role: _ControlRole,
+    name: str,
+    *,
+    fixture: tuple[str, int] | None = None,
+    run_id: str,
+    deadline: float,
+) -> None:
+    """Check one completed child in one interval. No launch or replay can borrow it."""
+    from infrastructure.reporting.native_format_acceptance_evidence import _file
+    from infrastructure.reporting.native_tool_producer import current_native_producer_operation
+
+    owner = current_native_producer_operation()
+    source = owner.source if owner is not None else None
+    if fixture is None:
+        if role is not _PRINT_ROLE and role is not _OFFICE_SCIENTIFIC_ROLE and role is not _WHOLE_PDF_ROLE:
+            from infrastructure.reporting.native_pitch_control_custody import PITCH_ROLE
+
+            if role is not PITCH_ROLE:
+                raise ValueError("native fixture requires a fixed roster")
+    else:
+        from infrastructure.reporting.native_fixture_control import _control_leaf, _fixture_data, _producer_role
+
+        kind, ordinal = fixture
+        expected_role, roster = _producer_role(kind)
+        selected = tuple(roster.items())
+        if role is not expected_role or type(ordinal) is not int or not 0 <= ordinal < len(selected):
+            raise ValueError("invalid producer control role or ordinal")
+        expected_name, finding = selected[ordinal]
+        if name != expected_name or leaf.name != _control_leaf(kind, ordinal, name):
+            raise ValueError("fixture control does not match its source roster")
+    if (
+        owner is None
+        or source is None
+        or parent.native_producer_operation is not owner
+        or parent.native_operation is not None
+        or parent.native_control_operation is not None
+        or owner.deadline != deadline
+        or owner.run_id != run_id
+        or item["name"] != name
+        or set(item)
+        != {"name", "artifact", "process_artifact", "specification_artifact", "closure_artifact", "original_exit_code"}
+    ):
+        raise ValueError("native child requires its live original producer, role, run and clock")
+    registry = owner._tools
+    tools = tuple(registry.items())
+    frozen = json.dumps(item, sort_keys=True, allow_nan=False)
+    with owner._verification_guard(parent, run_id=run_id, deadline=deadline):
+        process_file = _file(item["process_artifact"], parent)
+        process = process_file.json_object()
+        owner._validate_tool_data(item["process_artifact"], process, parent, run_id=run_id)
+        spec, native, observed, _ = _child_record_data(
+            item,
+            parent,
+            source=source,
+            scope=scope,
+            run_id=run_id,
+            deadline=deadline,
+            role=role,
+            process_path=process_file.path,
+            process=process,
+            source_record=json.loads(source._descriptor_data(scope, deadline=deadline)),
+            parent_pid=owner.owner_pid,
+            original_deadline=deadline,
+        )
+        if spec["directory"] != leaf.relative_to(parent.root).as_posix() or spec["implementation"]["path"] != (
+            leaf / "implementation.json"
+        ).relative_to(parent.root).as_posix():
+            raise ValueError("native control child did not consume its original implementation")
+        if fixture is not None:
+            _fixture_data(parent, leaf, kind, name, finding, spec, native, observed.json_object(), deadline)
+    if fixture is not None:
+        closing_role, closing_roster = _producer_role(kind)
+        if closing_role is not role or tuple(closing_roster.items()) != selected:
+            raise ValueError("fixture roster changed while closing a child")
+    if (
+        current_native_producer_operation() is not owner
+        or owner.source is not source
+        or owner._tools is not registry
+        or len(registry) != len(tools)
+        or any(registry.get(key) is not value for key, value in tools)
+        or parent.native_producer_operation is not owner
+        or parent.native_operation is not None
+        or parent.native_control_operation is not None
+        or json.dumps(item, sort_keys=True, allow_nan=False) != frozen
+        or not parent.unchanged()
+    ):
+        raise ValueError("control changed during its closing producer and original tool checks")
+    remaining(deadline)
+
+
 class _SourceControlReaderOperation:
     """Fresh current Source plus genuine enclosing parent; control records are DATA."""
 

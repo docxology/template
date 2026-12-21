@@ -33,6 +33,7 @@ from infrastructure.reporting.native_print_child_custody import (
     FIXTURE_ROLE,
     FixtureControlReaderOperation,
     _ControlRole,
+    _verify_produced_control,
 )
 from infrastructure.reporting.native_source_provider_bootstrap import format_selected_sdk_native_bootstrap
 from infrastructure.reporting.native_tool_producer import current_native_producer_operation, native_producer_operation
@@ -215,83 +216,6 @@ def _fixture_data(
     _check_observation(kind, name, finding, spec, raw)
 
 
-def _verify_produced_fixture(
-    item: dict[str, Any],
-    parent: SnapshotReader,
-    leaf: Path,
-    scope: str,
-    kind: str,
-    ordinal: int,
-    *,
-    run_id: str,
-    deadline: float,
-) -> None:
-    """Check one completed child in one interval. No launch or replay can borrow it."""
-    from infrastructure.reporting.native_format_acceptance_evidence import _file
-    from infrastructure.reporting.native_print_child_custody import _child_record_data
-
-    owner = current_native_producer_operation()
-    source = owner.source if owner is not None else None
-    role, roster = _producer_role(kind)
-    selected = tuple(roster.items())
-    if type(ordinal) is not int or not 0 <= ordinal < len(selected):
-        raise ValueError("invalid producer control ordinal")
-    name, finding = selected[ordinal]
-    if (
-        owner is None
-        or source is None
-        or parent.native_producer_operation is not owner
-        or parent.native_operation is not None
-        or parent.native_control_operation is not None
-        or owner.deadline != deadline
-        or owner.run_id != run_id
-        or leaf.name != _control_leaf(kind, ordinal, name)
-        or item["name"] != name
-        or set(item)
-        != {"name", "artifact", "process_artifact", "specification_artifact", "closure_artifact", "original_exit_code"}
-    ):
-        raise ValueError("fixture child requires its live original producer, role, run and clock")
-    registry = owner._tools
-    tools = tuple(registry.items())
-    frozen = json.dumps(item, sort_keys=True, allow_nan=False)
-    with owner._verification_guard(parent, run_id=run_id, deadline=deadline):
-        process_file = _file(item["process_artifact"], parent)
-        process = process_file.json_object()
-        owner._validate_tool_data(item["process_artifact"], process, parent, run_id=run_id)
-        spec, native, observed, _ = _child_record_data(
-            item,
-            parent,
-            source=source,
-            scope=scope,
-            run_id=run_id,
-            deadline=deadline,
-            role=role,
-            process_path=process_file.path,
-            process=process,
-            source_record=json.loads(source._descriptor_data(scope, deadline=deadline)),
-            parent_pid=owner.owner_pid,
-            original_deadline=deadline,
-        )
-        _fixture_data(parent, leaf, kind, name, finding, spec, native, observed.json_object(), deadline)
-    closing_role, closing_roster = _producer_role(kind)
-    if (
-        current_native_producer_operation() is not owner
-        or owner.source is not source
-        or owner._tools is not registry
-        or len(registry) != len(tools)
-        or any(registry.get(key) is not value for key, value in tools)
-        or parent.native_producer_operation is not owner
-        or parent.native_operation is not None
-        or parent.native_control_operation is not None
-        or json.dumps(item, sort_keys=True, allow_nan=False) != frozen
-        or closing_role is not role
-        or tuple(closing_roster.items()) != selected
-        or not parent.unchanged()
-    ):
-        raise ValueError("fixture changed during its closing producer and original tool checks")
-    remaining(deadline)
-
-
 @contextmanager
 def replay_fixture(
     item: dict[str, Any],
@@ -438,7 +362,8 @@ def _supervise_controls(
     records = verified if verified is not None else []
     for ordinal, (name, finding) in enumerate(selected_roster):
         remaining(deadline)
-        child_deadline = _child_deadline(deadline)
+        # A full EPUB replay discovers and binds the packaged reader twice.
+        child_deadline = min(deadline, time.monotonic() + 1800.0) if kind == 'epub' else _child_deadline(deadline)
         leaf = directory / _control_leaf(kind, ordinal, name)
         create_private_native_directory(root, leaf)
         create_private_native_directory(root, leaf / "closure")
@@ -527,7 +452,7 @@ def _supervise_controls(
             "closure_artifact": {"path": closure.relative, "sha256": closure.sha256},
             "original_exit_code": process["original_exit_code"],
         }
-        _verify_produced_fixture(item, parent, leaf, scope, kind, ordinal, run_id=run_id, deadline=deadline)
+        _verify_produced_control(item, parent, leaf, scope, role, name, fixture=(kind,ordinal), run_id=run_id, deadline=deadline)
         closing_role, closing_roster = _producer_role(kind)
         if closing_role is not role or tuple(closing_roster.items()) != selected_roster:
             raise ValueError("producer roster changed while running a control")

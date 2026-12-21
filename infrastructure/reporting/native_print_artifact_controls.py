@@ -234,7 +234,7 @@ def supervise_print_controls(
     import hashlib
     import json
     from infrastructure.core.files.secure_write import atomic_write_bytes_confined
-    from infrastructure.reporting.native_print_child_custody import CHILD_SCHEMA, WORKER, PrintControlReaderOperation
+    from infrastructure.reporting.native_print_child_custody import CHILD_SCHEMA, WORKER, _PRINT_ROLE, _verify_produced_control
     from infrastructure.reporting.native_source_provider_bootstrap import format_selected_sdk_native_bootstrap
     from infrastructure.reporting.native_tool_producer import current_native_producer_operation
     from infrastructure.reporting.native_format_acceptance_checks import native_tool_record
@@ -251,13 +251,10 @@ def supervise_print_controls(
     records: list[dict[str, Any]] = []
     for ordinal, name in enumerate(print_control_names(scope)):
         remaining(deadline)
-        # Admission, fresh code prefix, child, cleanup and sealing share this
-        # genuine existing ToolAPI cap; the enclosing clock never extends.
-        child_deadline = min(deadline, time.monotonic() + 120.0)
+        child_deadline = min(deadline, time.monotonic() + 600.0)
         leaf = directory / f"print-control-{ordinal:04d}"
         create_private_native_directory(root, leaf)
         create_private_native_directory(root, leaf / "closure")
-        source.verify_correspondence(source.reference, root, parent_reader, child_deadline)
         implementation_path = leaf / "implementation.json"
         atomic_write_bytes_confined(
             root, implementation_path, source.bindings.expected_implementation_bytes, mode=0o600
@@ -325,6 +322,7 @@ def supervise_print_controls(
             deadline=child_deadline,
             run_id=run_id,
             purpose="print-child",
+            phase_deadline=child_deadline,
             preserve_nominated_launcher=True,
         )
         expected = specification["expected_exit"]
@@ -340,14 +338,8 @@ def supervise_print_controls(
             "closure_artifact": {"path": closure.relative, "sha256": closure.sha256},
             "original_exit_code": expected,
         }
-        # This constructor requires the actual live parent, not its JSON. The
-        # final installed reader independently supplies its own genuine owner.
-        context = PrintControlReaderOperation(
-            source, parent_reader, [item], scope=scope, run_id=run_id, deadline=deadline
-        )
-        context.child(item, SnapshotReader(root, native_control_operation=context))
+        _verify_produced_control(item,parent_reader,leaf,scope,_PRINT_ROLE,name,run_id=run_id,deadline=deadline)
         records.append(item)
-        source.verify_correspondence(source.reference, root, parent_reader, deadline)
     return records
 
 

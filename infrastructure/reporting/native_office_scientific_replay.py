@@ -384,6 +384,7 @@ def replay_office_scientific_controls(
             }
         )
     context.verify(reader)
-    if not reader.unchanged() or not parent_reader.unchanged():
+    parent_reader.retain_child_snapshots(reader)
+    if not parent_reader.unchanged():
         raise ValueError("portable scientific native admitted custody changed")
     return {"suite_id": kind + "_scientific", "scope": scope, "original_run_id": run_id, "outcomes": outcomes}

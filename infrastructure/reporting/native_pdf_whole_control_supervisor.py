@@ -29,7 +29,8 @@ from infrastructure.reporting.native_pdf_whole_diagnostics import pdf_status, wr
 from infrastructure.reporting.native_print_child_custody import (
     WHOLE_PDF_CHILD_SCHEMA,
     WHOLE_PDF_WORKER,
-    WholePDFControlReaderOperation,
+    _WHOLE_PDF_ROLE,
+    _verify_produced_control,
 )
 from infrastructure.reporting.native_source_provider_bootstrap import format_selected_sdk_native_bootstrap
 from infrastructure.reporting.native_tool_producer import current_native_producer_operation
@@ -168,8 +169,7 @@ def _child(
         "closure_artifact": {"path": closure.relative, "sha256": closure.sha256},
         "original_exit_code": expected,
     }
-    context = WholePDFControlReaderOperation(source, reader, [item], scope=scope, run_id=run_id, deadline=deadline)
-    context.child(item, reader)
+    _verify_produced_control(item,reader,leaf,scope,_WHOLE_PDF_ROLE,control["identity"],run_id=run_id,deadline=deadline)
     actual = observed.json_object()
     if (
         actual["selected_control"] != control

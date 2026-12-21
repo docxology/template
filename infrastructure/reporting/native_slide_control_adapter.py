@@ -195,7 +195,8 @@ def replay_slide_source_controls(
                     "artifact": item["artifact"],
                 }
             )
-    if not controls.unchanged() or not reader.unchanged():
+    reader.retain_child_snapshots(controls)
+    if not reader.unchanged():
         raise ValueError("slide-source control custody changed during independent readback")
     remaining(deadline)
     return {"suite_id": "manuscript_slides", "scope": scope, "original_run_id": run_id, "outcomes": outcomes}
