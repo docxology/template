@@ -526,10 +526,10 @@ def validate_retained_html_child(
                 path = Path(command[1]).with_name("cdn-map.json")
                 shared = original_root / CDN_DIRECTORY
                 mapping = reader.read(path.relative_to(original_root).as_posix(), max_bytes=8 * 1024 * 1024)
-                if (
-                    command[-4:] != ["--cdn-map", str(path), "--cdn-root", str(shared)]
-                    or plan.get("offline_cdn") != {"root": str(shared), "map_sha256": mapping.sha256}
-                ):
+                if command[-4:] != ["--cdn-map", str(path), "--cdn-root", str(shared)] or plan.get("offline_cdn") != {
+                    "root": str(shared),
+                    "map_sha256": mapping.sha256,
+                }:
                     raise ValueError("original HTML child plan changed its exact offline CDN bindings")
             elif "offline_cdn" in plan or "--cdn-root" in command:
                 raise ValueError("original HTML child has an undeclared CDN binding")

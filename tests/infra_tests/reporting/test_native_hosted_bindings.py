@@ -432,7 +432,11 @@ def test_native_cdn_shared_slots_have_one_physical_census_and_independent_observ
 
 
 def test_native_cdn_rejects_missing_wrong_stale_and_substituted_slots(tmp_path: Path) -> None:
-    from infrastructure.reporting.native_format_browser_cdn import CDN_DIRECTORY, compile_cdn_assets, stage_cdn_responses
+    from infrastructure.reporting.native_format_browser_cdn import (
+        CDN_DIRECTORY,
+        compile_cdn_assets,
+        stage_cdn_responses,
+    )
     from infrastructure.reporting.native_format_browser_driver import _offline_responses
     from tests.infra_tests.project.test_native_dependency_preparation import original_assets
 

@@ -153,9 +153,7 @@ def stage_browser_assets(
         consumed = reader.read(target.relative_to(reader.root).as_posix())
         if consumed.content != snapshot.content or consumed.sha256 != binding["sha256"]:
             raise ValueError("browser asset bytes changed during staging")
-        consumed_assets.append(
-            {"source": binding, "consumed": {"path": consumed.relative, "sha256": consumed.sha256}}
-        )
+        consumed_assets.append({"source": binding, "consumed": {"path": consumed.relative, "sha256": consumed.sha256}})
     return consumed_assets
 
 
