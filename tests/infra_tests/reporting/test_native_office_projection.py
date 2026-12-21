@@ -52,6 +52,97 @@ def test_native_office_unavailable_is_not_structural_success(tmp_path: Path) -> 
             run_id="invented",
             purpose="version",
         )
+    _check_linux_office_installation(tmp_path)
+
+
+def _check_linux_office_installation(tmp_path: Path) -> None:
+    """Exercise filesystem evidence only. These files never stand in for a native process."""
+    import copy
+    import hashlib
+    import os
+    import shutil
+    from infrastructure.project.native_linux_office_custody import (
+        LinuxOfficeUnavailable,
+        _observe_installation,
+        observe_linux_office_runtime,
+        replay_linux_office_runtime,
+        validate_linux_office_runtime,
+    )
+    from infrastructure.project.native_reader_runtime_custody import _digest, retain_native_reader_runtime
+    from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+
+    image = tmp_path.resolve() / "image"
+    office = image / "usr/lib/libreoffice"
+    program = office / "program"
+    registry = office / "share/.registry"
+    config = image / "etc/libreoffice"
+    shared = image / "usr/lib/x86_64-linux-gnu/libexample.so.1"
+    for folder in (program / "services", registry, config / "registry", shared.parent, image / "usr/bin"):
+        folder.mkdir(parents=True)
+    for name in ("soffice", "soffice.bin", "oosplash", "libmergedlo.so", "libswlo.so", "libslideshowlo.so"):
+        member = program / name
+        member.write_bytes(name.encode())
+        member.chmod(0o755)
+    (program / "services/services.rdb").write_bytes(b"service declarations")
+    (config / "soffice.sh").write_bytes(b"office settings")
+    (config / "sofficerc").write_bytes(b"office configuration")
+    (image / "usr/bin/soffice").symlink_to("../lib/libreoffice/program/soffice")
+    (office / "share/registry").symlink_to(os.path.relpath(config / "registry", office / "share"))
+    for name in ("main.xcd", "writer.xcd", "impress.xcd"):
+        (registry / name).write_bytes(name.encode())
+        (config / "registry" / name).symlink_to(os.path.relpath(registry / name, config / "registry"))
+    shared.write_bytes(b"external library")
+    alias = program / "libexample.so"
+    alias.symlink_to(os.path.relpath(shared, program))
+    (shared.parent / "unselected").write_bytes(b"unrelated system file")
+    deadline = time.monotonic() + 15
+    launcher = "/usr/lib/libreoffice/program/soffice"
+    sha = hashlib.sha256((program / "soffice").read_bytes()).hexdigest()
+    with pytest.raises(LinuxOfficeUnavailable, match="launcher"):
+        observe_linux_office_runtime(program / "soffice", deadline=deadline)
+    before = _observe_installation(image, deadline=deadline)
+    after = _observe_installation(image, deadline=deadline)
+    validate_linux_office_runtime(before, after, executable_sha256=sha)
+    paths = {row["path"] for row in before["files"]}
+    assert "/usr/lib/x86_64-linux-gnu/libexample.so.1" in paths
+    assert "/usr/lib/x86_64-linux-gnu/unselected" not in paths
+    with pytest.raises(TimeoutError):
+        _observe_installation(image, deadline=time.monotonic() - 1)
+    with pytest.raises(ValueError, match="launcher"):
+        validate_linux_office_runtime(before, after, executable_sha256="0" * 64)
+    altered = copy.deepcopy(before)
+    next(row for row in altered["files"] if row["path"].endswith("/libexample.so"))["label"] = "libswlo.so"
+    altered["digest"] = _digest({key: value for key, value in altered.items() if key != "digest"})
+    with pytest.raises(ValueError, match="alias"):
+        validate_linux_office_runtime(altered, altered, executable_sha256=sha)
+    for member in (shared, program / "soffice.bin", registry / "writer.xcd"):
+        member.write_bytes(b"changed member")
+        changed = _observe_installation(image, deadline=deadline)
+        with pytest.raises(ValueError, match="changed"):
+            validate_linux_office_runtime(after, changed, executable_sha256=sha)
+        after = changed
+    alias.unlink()
+    alias.symlink_to("/usr/share/unselected")
+    with pytest.raises(ValueError, match="outside"):
+        _observe_installation(image, deadline=deadline)
+    alias.unlink()
+    (office / "share/registry").unlink()
+    (config / "registry/impress.xcd").unlink()
+    _observe_installation(image, deadline=deadline)
+    (registry / "impress.xcd").unlink()
+    with pytest.raises(LinuxOfficeUnavailable, match="impress"):
+        _observe_installation(image, deadline=deadline)
+    shutil.rmtree(image)
+    run_id = "a" * 32
+    binding = retain_native_reader_runtime(tmp_path, before, run_id=run_id)
+    reader = SnapshotReader(tmp_path)
+    replay_linux_office_runtime(
+        binding, binding, reader=reader, run_id=run_id, executable=launcher, executable_sha256=sha
+    )
+    with pytest.raises(ValueError, match="run"):
+        replay_linux_office_runtime(
+            binding, binding, reader=reader, run_id="b" * 32, executable=launcher, executable_sha256=sha
+        )
 
 
 @pytest.mark.parametrize("dimensions", ((200, 80), (80, 200)))

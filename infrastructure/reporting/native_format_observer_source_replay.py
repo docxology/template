@@ -32,7 +32,9 @@ def replay_office_conversion(
     custody: dict[str, str],
 ) -> ArtifactSnapshot:
     """Replay exact Office input, conversion command and original PDF bytes."""
-    from infrastructure.reporting.native_format_acceptance_evidence import _file, _tool
+    from infrastructure.project.native_linux_office_custody import LAUNCHER, replay_linux_office_runtime
+    from infrastructure.project.native_reader_runtime_custody import replay_retained_native_reader_runtime
+    from infrastructure.reporting.native_format_acceptance_evidence import _file, _tools
     from infrastructure.reporting.native_format_acceptance_checks import parse_native_bytes
 
     kind = raw.get("kind")
@@ -47,7 +49,6 @@ def replay_office_conversion(
     tools = raw.get("tool_artifacts")
     if not isinstance(tools, list) or len(tools) != 2:
         raise ValueError("Office conversion omitted its actual process receipts")
-    version = _tool(tools[0], reader, run_id, "soffice", "office-version", ["--version"])
     profile = producer_path(custody, root, directory / "office-profile")
     filter_name = "writer_pdf_Export" if kind == "docx" else "impress_pdf_Export"
     args = [
@@ -63,19 +64,34 @@ def replay_office_conversion(
         str(producer_path(custody, root, directory)),
         str(producer_path(custody, root, consumed.path)),
     ]
-    conversion = _tool(tools[1], reader, run_id, "soffice", "office-conversion", args)
+    version, conversion = _tools(
+        reader,
+        run_id,
+        (tools[0], "soffice", "office-version", ["--version"]),
+        (tools[1], "soffice", "office-conversion", args),
+    )
     if any(version.get(key) != conversion.get(key) for key in ("executable", "executable_sha256")):
         raise ValueError("Office probe and conversion used different executable bytes")
-    from infrastructure.project.native_reader_runtime_custody import replay_retained_native_reader_runtime
-
-    replay_retained_native_reader_runtime(
-        raw["reader_runtime_before"],
-        raw["reader_runtime_after"],
-        read_artifact=lambda binding: _file(binding, reader).content,
-        run_id=run_id,
-        executable=conversion["executable"],
-        executable_sha256=conversion["executable_sha256"],
-    )
+    # Dispatch on the authenticated producer executable, independent of the replay host.
+    before, after = raw["reader_runtime_before"], raw["reader_runtime_after"]
+    if conversion["executable"] == str(LAUNCHER):
+        replay_linux_office_runtime(
+            before,
+            after,
+            reader=reader,
+            run_id=run_id,
+            executable=conversion["executable"],
+            executable_sha256=conversion["executable_sha256"],
+        )
+    else:
+        replay_retained_native_reader_runtime(
+            before,
+            after,
+            read_artifact=lambda binding: _file(binding, reader).content,
+            run_id=run_id,
+            executable=conversion["executable"],
+            executable_sha256=conversion["executable_sha256"],
+        )
     return pdf
 
 
