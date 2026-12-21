@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -89,6 +89,18 @@ def _dependencies(
     )
 
 
+def _diagram_dependencies(
+    source: NativeSourceContext, scope: str, dependencies: OfficeNativeDependencies, *, deadline: float
+) -> tuple[OfficeNativeDependencies, dict[str, Any]]:
+    """Select the diagram runtime from this role's freshly admitted manuscript inputs."""
+    census = collect_scope_source_mermaid_fences(source, scope, deadline=deadline)
+    if census.occurrences == ():
+        # The child still proves absence on both raw and composed inputs.
+        # Keep the full nominations for the independent capability cells.
+        dependencies = replace(dependencies, mermaid_dependency_root=None)
+    return dependencies, census.data()
+
+
 def observe_office_scope_cohorts(
     source: NativeSourceContext,
     raw: dict[str, Any],
@@ -104,7 +116,8 @@ def observe_office_scope_cohorts(
     dependencies = _dependencies(
         runtime.selection, fonts, pdfium.site, pdfium.wheel, original_observer_paths(reader.root, specification)
     )
-    raw["office_mermaid_census"] = collect_scope_source_mermaid_fences(source, scope, deadline=deadline).data()
+    diagram_dependencies, census = _diagram_dependencies(source, scope, dependencies, deadline=deadline)
+    raw["office_mermaid_census"] = census
     formats = tuple(specification["formats"])
     kinds = tuple(kind for kind in ("docx", "epub") if kind in formats)
     held_children: dict[str, tuple[NativeOfficeControlOriginal, ...]] = {}
@@ -114,7 +127,7 @@ def observe_office_scope_cohorts(
             reader.root / specification["directory"] / f"office-{kind}-cohort",
             source,
             pdfium,
-            dependencies,
+            diagram_dependencies,
             scope=scope,
             kind=kind,
             interpreter=Path(sys.executable),
@@ -168,7 +181,7 @@ def execute_current_office_scope(
     dependencies = _dependencies(
         selection.mermaid, office_font_files, provider.selection.site, provider.selection.wheel, observer_tools
     )
-    census = collect_scope_source_mermaid_fences(source, scope, deadline=operation.deadline).data()
+    diagram_dependencies, census = _diagram_dependencies(source, scope, dependencies, deadline=operation.deadline)
     # Compare after both roles have authenticated their own consumed files and metadata.
     children: dict[str, tuple[NativeOfficeControlOriginal, ...]] = {
         kind: execute_current_office_diagram_cohort(
@@ -176,7 +189,7 @@ def execute_current_office_scope(
             directory / f"office-{kind}-cohort",
             source,
             provider,
-            dependencies,
+            diagram_dependencies,
             original_reader_root=original_reader.root,
             scope=scope,
             kind=kind,
