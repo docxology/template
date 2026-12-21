@@ -8,6 +8,8 @@ import stat
 import tempfile
 import time
 import zipfile
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path, PurePosixPath
@@ -16,7 +18,7 @@ from typing import Any
 from defusedxml.ElementTree import fromstring
 
 from infrastructure.reporting.native_format_acceptance_checks import parse_native_bytes
-from infrastructure.reporting.native_format_portable_custody import producer_bootstrap, producer_path
+from infrastructure.reporting.native_format_portable_custody import producer_path
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
 SCHEMA = "template-native-observer-controls-v2"
@@ -28,90 +30,71 @@ def _keys(raw: object, keys: set[str]) -> dict[str, Any]:
     return raw
 
 
-def _supervision(
+@contextmanager
+def _current_fixture(reader: SnapshotReader, deadline: float) -> Iterator[tuple[Path, Path, str]]:
+    """Keep fresh tools in the current reader's admitted root, run and clock."""
+    from infrastructure.reporting.native_tool_producer import current_native_producer_operation
+
+    owner = current_native_producer_operation()
+    if (
+        owner is None
+        or reader.native_operation is None
+        or owner.source is not reader.native_operation.source
+        or owner.run_id != owner.source.bindings.run_id
+        or owner.deadline != deadline
+    ):
+        raise ValueError("native control reconstruction requires the current reader's live Source owner")
+    root = owner.source.bindings.current_root
+    with tempfile.TemporaryDirectory(prefix="native-control-replay-", dir=root / "output/readiness") as private:
+        yield root, Path(private), owner.run_id
+
+
+def _check_fixture(
     item: dict[str, Any],
-    leaf: Path,
+    raw: dict[str, Any],
+    specification: dict[str, Any],
     kind: str,
     name: str,
-    expected: int,
+    code: str | None,
     reader: SnapshotReader,
-    run_id: str,
     custody: dict[str, str],
-    runtime: dict[str, Any],
-    original_deadline: float,
-    extra: list[str] | None = None,
 ) -> None:
-    from infrastructure.reporting.native_format_acceptance_evidence import _file
-
-    projection = kind == "projection"
-    binding = item["tool_artifact" if projection else "process_artifact"]
-    process_file = _file(binding, reader)
-    ordinal = leaf.name.rsplit("-", 1)[1]
-    if process_file.path != leaf.parent / f"{kind}-control-{ordinal}-process.json":
-        raise ValueError("control process belongs to another attempt")
-    process = process_file.json_object()
-    fields = {
-        "schema_version",
-        "run_id",
-        "command",
-        "exit_code",
-        "original_exit_code",
-        "timed_out",
-        "custody_refused",
-        "stdout",
-        "stderr",
-        "diagnostic",
-    }
-    if projection:
-        fields.add("elapsed_seconds")
-    _keys(process, fields)
-    command = process["command"]
-    if not isinstance(command, list) or command.count("--deadline") != 1:
-        raise ValueError("control omitted its original finite deadline")
-    if command[command.index("--deadline") + 1] != str(original_deadline):
-        raise ValueError("control deadline differs from admitted original supervision specification")
-    module = {
-        "docx": "native_office_observer",
-        "pptx": "native_office_observer",
-        "epub": "native_epub_observer",
-        "projection": "native_projection_checks",
-    }[kind]
-    arguments = (["--kind", kind] if kind in {"docx", "pptx"} else []) + [
-        "--control",
-        name,
-        "--root",
-        custody["root"],
-        "--directory",
-        str(producer_path(custody, reader.root, leaf)),
-        "--deadline",
-        str(original_deadline),
-        "--run-id",
-        run_id,
-        *(extra or []),
-    ]
-    wanted = producer_bootstrap(custody, reader.root, runtime, f"infrastructure.reporting.{module}", *arguments)
+    """Match the signed child to this source-defined fixture and original engine."""
+    schema_kind = "office" if kind in {"docx", "pptx"} else kind
+    expected = 0 if code is None else 1
     if (
-        process["schema_version"]
-        != f"template-native-{'office' if kind in {'docx', 'pptx'} else kind}-control-process-v1"
-        or process["run_id"] != run_id
-        or command != wanted
-        or process["diagnostic"] != ""
-        or process["timed_out"] is not False
-        or process["custody_refused"] is not False
-        or type(process["exit_code"]) is not int
-        or process["exit_code"] != expected
-        or type(process["original_exit_code"]) is not int
-        or process["original_exit_code"] != expected
+        specification["kind"] != kind
+        or specification["name"] != name
+        or specification["expected_exit"] != expected
         or type(item["original_exit_code"]) is not int
         or item["original_exit_code"] != expected
+        or raw.get("schema_version") != f"template-native-{schema_kind}-valid-control-v1"
+        or raw.get("name") != name
+        or raw.get("expected_code") != code
+        or (schema_kind == "office" and raw.get("kind") != kind)
     ):
-        raise ValueError("native control lost its original bound process outcome")
-    if projection and (
-        type(process["elapsed_seconds"]) not in {int, float}
-        or not math.isfinite(process["elapsed_seconds"])
-        or process["elapsed_seconds"] < 0
-    ):
-        raise ValueError("invalid original control duration")
+        raise ValueError("native control source contract identity or original outcome differs")
+    arguments: list[str] = []
+    if kind == "docx":
+        from infrastructure.reporting.native_format_acceptance_evidence import _file
+
+        binding = _file(raw.get("producer_artifact"), reader)
+        if binding.path != reader.root / specification["directory"] / "docx-control-producer.json":
+            raise ValueError("DOCX control producer belongs to another original child")
+    if kind == "epub":
+        conversion = raw["conversion"]
+        engine = conversion["engine"]
+        private = Path(conversion["consumed_jar"]["path"]).parent
+        arguments = [
+            "--epubcheck-jar",
+            engine["jar"],
+            "--java-executable",
+            engine["java"],
+            "--frozen-engine",
+            str(producer_path(custody, reader.root, reader.root / private)),
+        ]
+    if specification["epub_arguments"] != arguments:
+        raise ValueError("native control original engine arguments differ from the signed child")
 
 
 def _outcome(raw: dict[str, Any], observations: list[dict[str, Any]], code: str | None) -> None:
@@ -178,12 +161,9 @@ def _projection_pixels(
                 producer_path=lambda relative: str(producer_path(custody, reader.root, reader.root / relative)),
                 run_id=run_id,
             )
-    with tempfile.TemporaryDirectory(prefix="native-control-pixels-") as temporary:
-        root = Path(temporary).resolve()
-        directory = root / "output/readiness/qr"
-        directory.mkdir(parents=True)
+    with _current_fixture(reader, deadline) as (root, directory, current_run_id):
         independent = inspect_projection(
-            pdf, pixels, pages, deadline=deadline, native_context=(root, directory, env, run_id)
+            pdf, pixels, pages, deadline=deadline, native_context=(root, directory, env, current_run_id)
         )
     left, right = copy.deepcopy(recorded), copy.deepcopy(independent)
     for observation in (left, right):
@@ -203,67 +183,69 @@ def _validate_control_candidate_run_diagnostic(raw: dict[str, Any], run_id: str)
 
 
 def _closure(
-    raw: object,
-    reader: SnapshotReader,
-    directory: Path,
-    run_id: str,
-    seen: set[str] | None = None,
-    tool_binding: dict[str, str] | None = None,
-) -> None:
-    """Admit every retained binding, including nested tools and frozen engines."""
+    raw: object, reader: SnapshotReader, directory: Path, run_id: str
+) -> Callable[[dict[str, Any], dict[str, Any]], None]:
+    """Admit every retained binding and verify the child's tool roster together."""
     from infrastructure.reporting.native_format_acceptance_contracts import (
         TOOL_SCHEMA,
         TOOL_FIELDS,
         CITATION_TOOL_FIELDS,
         HTML_TOOL_FIELDS,
     )
-    from infrastructure.reporting.native_format_portable_custody import validate_executable_observation
-    from infrastructure.reporting.native_format_acceptance_evidence import _file
+    from infrastructure.reporting.native_format_acceptance_evidence import _file, _tool_data
+    from infrastructure.reporting.native_tool_replay import validate_original_native_tools
 
-    seen = set() if seen is None else seen
-    if isinstance(raw, list):
-        for item in raw:
-            _closure(item, reader, directory, run_id, seen)
-    elif isinstance(raw, dict):
-        strict = {
-            "template-native-qr-core-v1": set(
-                "schema_version ordinal executable executable_sha256 core_path "
-                "linked_core_path core_sha256 core_bytes core_artifact version_artifact loader_artifact".split()
-            ),
-            "template-native-epubcheck-engine-v1": {"schema_version", "java", "jar", "files"},
-            "template-native-epub-reader-v2": set(
-                "schema_version input pdf observation engine consumed_jar "
-                "consumed_jars tool_artifacts reader_environment_artifact "
-                "reader_runtime_before reader_runtime_after status blockers".split()
-            ),
-            "template-native-epub-reader-v3": set(
-                "schema_version input pdf observation engine consumed_jar "
-                "consumed_jars tool_artifacts reader_environment_artifact "
-                "reader_runtime_before reader_runtime_after status blockers linux_calibre_selection".split()
-            ),
-        }
-        if raw.get("schema_version") in strict:
-            _keys(raw, strict[raw["schema_version"]])
-        if raw.get("schema_version") == "template-native-epubcheck-engine-v1":
-            for row in raw["files"]:
-                _keys(row, {"category", "path", "sha256", "bytes"})
-        if raw.get("schema_version") == TOOL_SCHEMA:
-            if frozenset(raw) not in {TOOL_FIELDS, CITATION_TOOL_FIELDS, HTML_TOOL_FIELDS} or tool_binding is None:
-                raise ValueError("native control tool lacks its exact shared original receipt fields/binding")
-            from infrastructure.reporting.native_format_acceptance_evidence import _tool
+    seen: set[str] = set()
+    tools: list[tuple[dict[str, str], dict[str, Any]]] = []
+    strict = {
+        "template-native-qr-core-v2": set(
+            "schema_version ordinal executable executable_sha256 core_path "
+            "linked_core_path core_sha256 core_bytes core_observation_before core_observation_after "
+            "version_artifact loader_artifact".split()
+        ),
+        "template-native-epubcheck-engine-v1": {"schema_version", "java", "jar", "files"},
+        "template-native-epub-reader-v2": set(
+            "schema_version input pdf observation engine consumed_jar "
+            "consumed_jars tool_artifacts reader_environment_artifact "
+            "reader_runtime_before reader_runtime_after status blockers".split()
+        ),
+        "template-native-epub-reader-v3": set(
+            "schema_version input pdf observation engine consumed_jar "
+            "consumed_jars tool_artifacts reader_environment_artifact "
+            "reader_runtime_before reader_runtime_after status blockers linux_calibre_selection".split()
+        ),
+    }
 
-            _tool(
-                tool_binding, reader, run_id, raw["tool"], raw["purpose"], raw["command"][1:], raw["original_exit_code"]
-            )
-            _validate_control_candidate_run_diagnostic(raw, run_id)
-            for field in ("executable_observation_before", "executable_observation_after"):
-                validate_executable_observation(raw[field], raw["executable"], raw["executable_sha256"])
-            # The existing native tool reader authenticates the original OS
-            # process, raw streams, source/SDK closure and nested custody. The
-            # enclosing specialized reader still reconstructs required argv.
+    def visit(value: object, binding: dict[str, str] | None = None) -> None:
+        if isinstance(value, list):
+            for item in value:
+                visit(item)
             return
-        if set(raw) == {"path", "sha256"}:
-            snapshot = _file(raw, reader)
+        if not isinstance(value, dict):
+            return
+        schema = value.get("schema_version")
+        if isinstance(schema, str) and schema in strict:
+            _keys(value, strict[schema])
+        if schema == "template-native-epubcheck-engine-v1":
+            for row in value["files"]:
+                _keys(row, {"category", "path", "sha256", "bytes"})
+        if schema == TOOL_SCHEMA:
+            if frozenset(value) not in {TOOL_FIELDS, CITATION_TOOL_FIELDS, HTML_TOOL_FIELDS} or binding is None:
+                raise ValueError("native control tool lacks its exact shared original receipt fields/binding")
+            tools.append(
+                _tool_data(
+                    binding,
+                    reader,
+                    run_id,
+                    value["tool"],
+                    value["purpose"],
+                    value["command"][1:],
+                    value["original_exit_code"],
+                )
+            )
+            return
+        if set(value) == {"path", "sha256"}:
+            snapshot = _file(value, reader)
             if not snapshot.path.is_relative_to(directory):
                 shared = reader.root / "output/readiness/native-reader-runtimes" / run_id
                 manifest = snapshot.json_object()
@@ -274,10 +256,28 @@ def _closure(
                     raise ValueError("native control binding escaped original confined control closure")
             if snapshot.relative not in seen and snapshot.path.suffix == ".json":
                 seen.add(snapshot.relative)
-                _closure(snapshot.json_object(), reader, directory, run_id, seen, raw)
+                visit(snapshot.json_object(), value)
         else:
-            for item in raw.values():
-                _closure(item, reader, directory, run_id, seen)
+            for item in value.values():
+                visit(item)
+
+    owner = reader.native_control_operation
+    visit(raw)
+    events = tuple(tools)
+    if events:
+        validate_original_native_tools(events, reader, run_id=run_id)
+        for _, tool in events:
+            _validate_control_candidate_run_diagnostic(tool, run_id)
+    if reader.native_control_operation is not owner:
+        raise ValueError("native control child owner changed while verifying nested tools")
+
+    def authenticate(binding: dict[str, Any], tool: dict[str, Any]) -> None:
+        # The EPUB reader reconstructs each argv separately. Bind those reads
+        # back to this same authenticated child without reopening each launch.
+        if reader.native_control_operation is not owner or (binding, tool) not in events:
+            raise ValueError("native control tool differs from the authenticated child roster")
+
+    return authenticate
 
 
 def _pixels(raster: dict[str, Any], reader: SnapshotReader) -> tuple[bytes, ...]:
@@ -328,7 +328,8 @@ def _office(
     from infrastructure.reporting.native_format_pdf_oracles import inspect_pdf_content
     from infrastructure.reporting.native_office_observer import reconstruct_office_control_fixture
 
-    _keys(raw, {"schema_version", "kind", "name", "expected_code", "parser", "layout", "oracle_exit_code"})
+    fields = {"schema_version", "kind", "name", "expected_code", "parser", "layout", "oracle_exit_code"}
+    _keys(raw, fields | ({"producer_artifact"} if kind == "docx" else set()))
     layout = _keys(raw["layout"], {"conversion", "raster", "observation", "status"})
     _keys(
         layout["conversion"],
@@ -375,12 +376,9 @@ def _office(
         if instant.strftime("%Y-%m-%dT%H:%M:%SZ") != times[0]:
             raise ValueError("DOCX source clock timestamp is not canonical UTC")
         fixture_env["SOURCE_DATE_EPOCH"] = str(int(instant.timestamp()))
-    with tempfile.TemporaryDirectory(prefix="native-office-fixture-") as temporary:
-        root = Path(temporary).resolve()
-        directory = root / "output/readiness/fixture"
-        directory.mkdir(parents=True)
+    with _current_fixture(reader, deadline) as (root, directory, current_run_id):
         regenerated, contract, pages, producer = reconstruct_office_control_fixture(
-            root, directory, kind, name, env=fixture_env, deadline=deadline, run_id=run_id
+            root, directory, kind, name, env=fixture_env, deadline=deadline, run_id=current_run_id
         )
         if _office_members(regenerated) != _office_members(fixture.content):
             raise ValueError("Office mutant package differs from exact source-owned fixture members")
@@ -398,22 +396,8 @@ def _office(
                 retained = reader.read((leaf / "native-overlay.png").relative_to(reader.root).as_posix())
                 if retained.content != (directory / "native-overlay.png").read_bytes():
                     raise ValueError("DOCX producer overlay input differs from source-owned exact pixels")
-            tool_path = leaf / "docx-control-producer.json"
-            # native_tool_record's stable source-owned purpose filename.
-            _closure(
-                {
-                    "path": str(tool_path.relative_to(reader.root)),
-                    "sha256": reader.read(str(tool_path.relative_to(reader.root))).sha256,
-                },
-                reader,
-                leaf.parent,
-                run_id,
-            )
             _tool(
-                {
-                    "path": str(tool_path.relative_to(reader.root)),
-                    "sha256": reader.read(str(tool_path.relative_to(reader.root))).sha256,
-                },
+                raw["producer_artifact"],
                 reader,
                 run_id,
                 "pandoc",
@@ -486,7 +470,7 @@ def validate_format_controls(
         inspect_epub_reader_layout,
     )
     from infrastructure.reporting.native_epub_replay import replay_epub_conversion
-    from infrastructure.reporting.native_tool_replay import validate_original_native_tool
+    from infrastructure.reporting.native_fixture_control import replay_fixture
     from infrastructure.reporting.native_office_observer import OFFICE_CONTROL_CODES, PPTX_CONTROL_CODES
     from infrastructure.reporting.native_projection_checks import PROJECTION_CONTROL_CODES, projection_control_fixture
 
@@ -542,173 +526,150 @@ def validate_format_controls(
         if kind not in selected:
             continue
         records = rawcontrols[kind]
-        if not isinstance(records, list) or [row.get("name") for row in records if isinstance(row, dict)] != list(
-            codes
+        if (
+            not isinstance(records, list)
+            or any(not isinstance(row, dict) for row in records)
+            or [row.get("name") for row in records] != list(codes)
         ):
             raise ValueError("incomplete, duplicated, unknown or reordered native control suite")
+        if scope is None:
+            raise ValueError("native control replay requires the exact enclosing public Source scope")
         checked: list[dict[str, Any]] = []
         for ordinal, (item, (name, code)) in enumerate(zip(records, codes.items(), strict=True)):
-            projection = kind == "projection"
-            fields = (
-                {"name", "original_exit_code", "tool_artifact", "result"}
-                if projection
-                else {"name", "original_exit_code", "process_artifact", "artifact"}
-            )
-            if kind in {"docx", "pptx"}:
-                fields.add("kind")
-            _keys(item, fields)
-            leaf = directory / (f"control-{ordinal}" if projection else f"{kind}-control-{ordinal}")
-            result = _file(item["result" if projection else "artifact"], reader)
-            if result.path != leaf / "observation.json":
-                raise ValueError("native control result belongs to another original attempt")
-            raw = result.json_object()
-            _closure(raw, reader, directory, run_id)
-            schema_kind = "office" if kind in {"docx", "pptx"} else kind
-            if (
-                raw.get("schema_version") != f"template-native-{schema_kind}-valid-control-v1"
-                or raw.get("name") != name
-                or raw.get("expected_code") != code
-                or kind in {"docx", "pptx"}
-                and (raw.get("kind") != kind or item["kind"] != kind)
-            ):
-                raise ValueError("native control source contract identity differs")
-            extra = None
-            if kind == "epub":
-                conversion = raw["conversion"]
-                engine = conversion["engine"]
-                private = Path(conversion["consumed_jar"]["path"]).parent
-                extra = [
-                    "--epubcheck-jar",
-                    engine["jar"],
-                    "--java-executable",
-                    engine["java"],
-                    "--frozen-engine",
-                    str(producer_path(custody, reader.root, reader.root / private)),
-                ]
-            _supervision(
+            _keys(
                 item,
-                leaf,
-                kind,
-                name,
-                0 if code is None else 1,
-                reader,
-                run_id,
-                custody,
-                runtime,
-                original_deadline,
-                extra,
+                {
+                    "name",
+                    "artifact",
+                    "process_artifact",
+                    "specification_artifact",
+                    "closure_artifact",
+                    "original_exit_code",
+                },
             )
-            if kind in {"docx", "pptx"}:
-                fresh_observation = _office(
-                    kind,
-                    name,
-                    leaf,
-                    raw,
-                    reader,
-                    run_id=run_id,
-                    custody=custody,
-                    versions=versions,
-                    deadline=deadline,
-                    env=env,
-                )
-                _outcome(raw, [raw["layout"]["observation"]], code)
-            elif projection:
-                _keys(
-                    raw,
-                    {
-                        "schema_version",
-                        "name",
-                        "expected_code",
-                        "input",
-                        "parser",
-                        "raster",
-                        "observation",
-                        "oracle_exit_code",
-                    },
-                )
-                source = _file(raw["input"], reader)
-                fixture, pages = projection_control_fixture(name)
-                if (
-                    source.path != leaf / "control.pdf"
-                    or source.content != fixture
-                    or raw["parser"] != parse_native_bytes("pdf", fixture)
-                ):
-                    raise ValueError("projection mutant differs from exact source fixture/parser")
-                _raster(
-                    {"raster": raw["raster"], "observation": raw["parser"]},
-                    source,
-                    0,
-                    leaf,
-                    reader,
-                    run_id,
-                    versions,
-                    custody,
-                )
-                pixels = _pixels(raw["raster"], reader)
-                fresh_observation = _projection_pixels(
-                    fixture,
-                    pixels,
-                    pages,
-                    raw["observation"],
-                    reader,
-                    leaf,
-                    run_id=run_id,
-                    custody=custody,
-                    deadline=deadline,
-                    env=env,
-                )
-                _outcome(raw, [raw["observation"]], code)
-            else:
-                _keys(
-                    raw,
-                    {
-                        "schema_version",
-                        "name",
-                        "expected_code",
-                        "conversion",
-                        "raster",
-                        "spine",
-                        "layout",
-                        "oracle_exit_code",
-                    },
-                )
-                fixture, chapters = epub_control_bytes(name)
-                conversion = raw["conversion"]
-                if conversion["status"] != "blocked" or conversion["blockers"] != [
-                    "complete spine/source/layout and valid reader visual controls required"
-                ]:
-                    raise ValueError("EPUB conversion-only result was improperly promoted")
-                source = _file(conversion["input"], reader)
-                if source.path != leaf / "input.epub" or source.content != fixture:
-                    raise ValueError("EPUB mutant differs from exact source fixture")
-                replay_epub_conversion(
-                    conversion,
-                    fixture,
-                    read_artifact=lambda binding: _file(binding, reader).content,
-                    authenticate_tool=lambda binding, tool: validate_original_native_tool(
-                        binding, tool, reader, run_id=run_id
-                    ),
-                    producer_path=lambda relative: str(producer_path(custody, reader.root, reader.root / relative)),
-                    run_id=run_id,
-                )
-                pdf = _file(conversion["pdf"], reader)
-                _raster(
-                    {"raster": raw["raster"], "observation": conversion["observation"]},
-                    pdf,
-                    0,
-                    leaf,
-                    reader,
-                    run_id,
-                    versions,
-                    custody,
-                )
-                pixels = _pixels(raw["raster"], reader)
-                fresh_spine = inspect_epub_spine(fixture, chapters)
-                fresh_layout = inspect_epub_reader_layout(pdf.content, pixels, chapters, deadline=deadline)
-                if raw["spine"] != fresh_spine or raw["layout"] != fresh_layout:
-                    raise ValueError("independent EPUB ordered spine/layout/pixel control differs")
-                _outcome(raw, [raw["spine"], raw["layout"]], code)
-                fresh_observation = {"spine": fresh_spine, "layout": fresh_layout}
+            leaf = directory / f"{kind}-control-{ordinal}"
+            with replay_fixture(
+                item,
+                reader,
+                directory,
+                scope,
+                kind,
+                ordinal,
+                run_id=run_id,
+                deadline=deadline,
+                original_deadline=original_deadline,
+            ) as (child, raw, specification):
+                _check_fixture(item, raw, specification, kind, name, code, child, custody)
+                authenticate_tool = _closure(raw, child, directory, run_id)
+                if kind in {"docx", "pptx"}:
+                    fresh_observation = _office(
+                        kind,
+                        name,
+                        leaf,
+                        raw,
+                        child,
+                        run_id=run_id,
+                        custody=custody,
+                        versions=versions,
+                        deadline=deadline,
+                        env=env,
+                    )
+                    _outcome(raw, [raw["layout"]["observation"]], code)
+                elif kind == "projection":
+                    _keys(
+                        raw,
+                        {
+                            "schema_version",
+                            "name",
+                            "expected_code",
+                            "input",
+                            "parser",
+                            "raster",
+                            "observation",
+                            "oracle_exit_code",
+                        },
+                    )
+                    source = _file(raw["input"], child)
+                    fixture, pages = projection_control_fixture(name)
+                    if (
+                        source.path != leaf / "control.pdf"
+                        or source.content != fixture
+                        or raw["parser"] != parse_native_bytes("pdf", fixture)
+                    ):
+                        raise ValueError("projection mutant differs from exact source fixture/parser")
+                    _raster(
+                        {"raster": raw["raster"], "observation": raw["parser"]},
+                        source,
+                        0,
+                        leaf,
+                        child,
+                        run_id,
+                        versions,
+                        custody,
+                    )
+                    pixels = _pixels(raw["raster"], child)
+                    fresh_observation = _projection_pixels(
+                        fixture,
+                        pixels,
+                        pages,
+                        raw["observation"],
+                        child,
+                        leaf,
+                        run_id=run_id,
+                        custody=custody,
+                        deadline=deadline,
+                        env=env,
+                    )
+                    _outcome(raw, [raw["observation"]], code)
+                else:
+                    _keys(
+                        raw,
+                        {
+                            "schema_version",
+                            "name",
+                            "expected_code",
+                            "conversion",
+                            "raster",
+                            "spine",
+                            "layout",
+                            "oracle_exit_code",
+                        },
+                    )
+                    fixture, chapters = epub_control_bytes(name)
+                    conversion = raw["conversion"]
+                    if conversion["status"] != "blocked" or conversion["blockers"] != [
+                        "complete spine/source/layout and valid reader visual controls required"
+                    ]:
+                        raise ValueError("EPUB conversion-only result was improperly promoted")
+                    source = _file(conversion["input"], child)
+                    if source.path != leaf / "input.epub" or source.content != fixture:
+                        raise ValueError("EPUB mutant differs from exact source fixture")
+                    replay_epub_conversion(
+                        conversion,
+                        fixture,
+                        read_artifact=lambda binding: _file(binding, child).content,
+                        authenticate_tool=authenticate_tool,
+                        producer_path=lambda relative: str(producer_path(custody, child.root, child.root / relative)),
+                        run_id=run_id,
+                    )
+                    pdf = _file(conversion["pdf"], child)
+                    _raster(
+                        {"raster": raw["raster"], "observation": conversion["observation"]},
+                        pdf,
+                        0,
+                        leaf,
+                        child,
+                        run_id,
+                        versions,
+                        custody,
+                    )
+                    pixels = _pixels(raw["raster"], child)
+                    fresh_spine = inspect_epub_spine(fixture, chapters)
+                    fresh_layout = inspect_epub_reader_layout(pdf.content, pixels, chapters, deadline=deadline)
+                    if raw["spine"] != fresh_spine or raw["layout"] != fresh_layout:
+                        raise ValueError("independent EPUB ordered spine/layout/pixel control differs")
+                    _outcome(raw, [raw["spine"], raw["layout"]], code)
+                    fresh_observation = {"spine": fresh_spine, "layout": fresh_layout}
             checked.append(
                 {
                     "name": name,
@@ -716,7 +677,7 @@ def validate_format_controls(
                     "reconstructed_exit_code": 0 if code is None else 1,
                     "intended_diagnostic": code,
                     "targets": [{"fixture": kind, "name": name}],
-                    "artifact": item["result" if projection else "artifact"],
+                    "artifact": item["artifact"],
                     "observation": fresh_observation,
                 }
             )
