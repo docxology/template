@@ -55,11 +55,7 @@ def replay_epub_conversion(
         "schema_version": "template-native-epub-reader-environment-v3"
         if linux_calibre
         else "template-native-epub-reader-environment-v2",
-        **(
-            {"QT_QPA_PLATFORM": "offscreen", "calibre_policy": LINUX_CALIBRE_POLICY}
-            if linux_calibre
-            else {}
-        ),
+        **({"QT_QPA_PLATFORM": "offscreen", "calibre_policy": LINUX_CALIBRE_POLICY} if linux_calibre else {}),
         "run_id": run_id,
         "CALIBRE_CONFIG_DIRECTORY": producer_path(directory + "/calibre-profile"),
         "CALIBRE_CACHE_DIRECTORY": producer_path(directory + "/calibre-cache"),

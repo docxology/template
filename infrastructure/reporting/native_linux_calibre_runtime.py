@@ -72,7 +72,7 @@ with open("/proc/self/maps", encoding="utf-8") as mappings:
 selected = []
 for name in paths:
     path = Path(name)
-    if name not in mapped:
+    if name not in mapped or (path.name != "libheadless.so" and path.parent.name != "platforms"):
         continue
     loader = QPluginLoader(name)
     if loader.fileName() and Path(loader.fileName()).resolve(strict=True) == path:
@@ -270,16 +270,17 @@ def _layout(output: str) -> dict[str, str]:
 
 
 def _plugin_command(packages: list[dict[str, Any]], layout: dict[str, str]) -> tuple[str, list[str]]:
-    directory = Path(layout["qt_plugins"]) / "platforms"
+    """Build a candidate list only. Both readers require the exact embedded selection."""
+    directory = Path(layout["qt_plugins"])
     candidates = sorted(
         {
             path
             for package in packages
             for path in package["members"]
-            if path == layout["calibre_plugin"] or (Path(path).parent == directory and Path(path).suffix == ".so")
+            if path == layout.get("calibre_plugin") or (Path(path).is_relative_to(directory) and path.endswith(".so"))
         }
     )
-    if layout["calibre_plugin"] not in candidates or len(candidates) > 4096:
+    if not candidates or len(candidates) > 4096:
         raise ValueError("Calibre Qt discovery requires a bounded package-owned candidate roster")
     encoded = json.dumps(candidates, separators=(",", ":"))
     if len(encoded.encode()) > 128 * 1024:
