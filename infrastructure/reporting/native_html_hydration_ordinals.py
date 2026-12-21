@@ -26,7 +26,8 @@ from infrastructure.rendering.manuscript_ordinal_anchors import (
     require_complete_ordinal_ast_equivalence,
     require_unannotated_parser_bytes,
 )
-from infrastructure.reporting.native_crossref_pair import parent_launcher_binding, parent_observation
+from infrastructure.reporting.native_code_native_locations import HTMLOrdinalGroup
+from infrastructure.reporting.native_crossref_pair import PARENT_SCHEMA, parent_launcher_binding, parent_observation
 from infrastructure.reporting.native_crossref_pandoc import source_crossref_pandoc
 from infrastructure.reporting.native_format_acceptance_contracts import NativeArtifact
 from infrastructure.reporting.native_format_html_source_metadata import HTML_WITNESS_SCHEMA
@@ -198,7 +199,11 @@ def _body_arguments(
         graph = parent_observation(body["crossref_filter"], reader)
         specification = _held(graph["specification"], reader).json_object()
         wrapper = _held(parent_launcher_binding(graph), reader)
-        if nominated is None or specification["crossref"] != file_observation(Path(nominated).resolve(strict=True)):
+        if (
+            graph["parent_tool"] != body["tool"]["artifact"]
+            or nominated is None
+            or specification["crossref"] != file_observation(Path(nominated).resolve(strict=True))
+        ):
             raise ValueError("HTML ordinal Crossref differs from the actual Source-selected executable")
         arguments.extend(["--filter", str(wrapper.path)])
     for index, (_, data) in enumerate(bibliographies):
@@ -212,6 +217,74 @@ def _body_arguments(
     if bibliographies:
         arguments.extend(["--citeproc", "--metadata=link-citations:true"])
     return arguments, inputs, nominated
+
+
+def _owned_indices(
+    root: Path,
+    scope: str,
+    artifact: NativeArtifact,
+    sources: tuple[tuple[str, bytes], ...],
+    anchors: tuple[OrdinalAnchor, ...],
+) -> tuple[int, ...]:
+    """Select by chapter while preserving every global marker and its ordinal."""
+    chapter = semantic_source_index(root, scope, artifact, sources)
+    indices = tuple(i for i, anchor in enumerate(anchors) if chapter is None or anchor.input_index == chapter)
+    if not indices:
+        raise ValueError("HTML ordinal projection lacks a selected anchor for this source")
+    return indices
+
+
+def _require_annotated_tools(
+    ordinal: dict[str, Any], reader: SnapshotReader, *, shared: bool
+) -> None:
+    """Bind exact tool roles, including the two Linux compiler calls and the baseline."""
+    parser = ordinal["annotated_parser_tool"]
+    original = ordinal["annotated_original_tool"]
+    expected = []
+    crossref = ordinal["crossref_filter"]
+    if crossref is not None:
+        if parent_observation(crossref, reader)["parent_tool"] != parser:
+            raise ValueError("HTML ordinal filter child belongs to another annotated parser")
+        envelope = _held(crossref, reader).json_object()
+        if envelope["schema_version"] == PARENT_SCHEMA:
+            pair = _held(envelope["parent_loader_qualification"], reader).json_object()
+            compiler = _held(pair["compiler"], reader).json_object()
+            if pair["observed_tool"] != parser or pair["purpose"] != BODY_PURPOSE:
+                raise ValueError("HTML ordinal changed the original loader qualification")
+            if not shared:
+                expected.extend((compiler["compiler_header_selection"], compiler["compiler"], pair["baseline_tool"]))
+    expected.extend((parser, original))
+    if ordinal["tool_bindings"] != expected or len({_held(item, reader).path for item in expected}) != len(expected):
+        raise ValueError("HTML ordinal omitted, repeated or reordered its actual parser tools")
+
+
+def _occurrences(
+    tokens: list[dict[str, Any]],
+    ranges: tuple[tuple[int, int], ...],
+    positions: tuple[dict[str, Any], ...],
+    contract_positions: tuple[dict[str, Any], ...],
+    raw_ranges: tuple[tuple[int, int], ...],
+    raw_positions: tuple[dict[str, Any], ...],
+    anchors: tuple[OrdinalAnchor, ...],
+) -> list[dict[str, Any]]:
+    return [
+        {
+            "hydration": token,
+            "parser_byte_range": list(span),
+            "parser_carrier_byte_range": [span[0] - len(anchor.prefix), span[1] + len(anchor.suffix)],
+            "ast": position,
+            "contract_ast": contract_position,
+            "original_parser_byte_range": list(raw_span),
+            "original_parser_carrier_byte_range": [
+                raw_span[0] - len(anchor.prefix),
+                raw_span[1] + len(anchor.suffix),
+            ],
+            "original_ast": raw_position,
+        }
+        for token, span, position, contract_position, raw_span, raw_position, anchor in zip(
+            tokens, ranges, positions, contract_positions, raw_ranges, raw_positions, anchors, strict=True
+        )
+    ]
 
 
 def _contract_ordinal_positions(
@@ -229,8 +302,11 @@ def _contract_ordinal_positions(
     # digests or a value-based search for the selected containing role.
     projected = semantic_contract_ast(root, scope, artifact, sources, actual_ast)
     annotated_projected = semantic_contract_ast(root, scope, artifact, sources, annotated_ast)
-    owned = require_complete_ordinal_ast_equivalence(annotated_projected, projected, anchors)
-    return complete, owned
+    indices = _owned_indices(root, scope, artifact, sources, anchors)
+    owned = require_complete_ordinal_ast_equivalence(
+        annotated_projected, projected, tuple(anchors[i] for i in indices)
+    )
+    return tuple(complete[i] for i in indices), owned
 
 
 def observe_html_hydration_ordinals(
@@ -242,11 +318,13 @@ def observe_html_hydration_ordinals(
     runtime: CitationRuntime,
     *,
     source: NativeSourceContext,
+    group: HTMLOrdinalGroup | None = None,
 ) -> dict[str, Any]:
-    """One own filtered and one original parser shared by all selected values."""
+    """One complete annotated body per loop, with a fresh original parser for every selected page."""
     owner = current_native_producer_operation()
     if (
         not isinstance(source, NativeSourceContext)
+        or (group is not None and type(group) is not HTMLOrdinalGroup)
         or type(artifact) is not NativeArtifact
         or artifact.format != "html"
         or type(runtime) is not CitationRuntime
@@ -337,42 +415,76 @@ def observe_html_hydration_ordinals(
     }
     if web is not None:
         attempt["web_projection"] = _web_ordinal_binding(web)
+    referenced: list[dict[str, str]] = []
     try:
         if selected:
-            annotated_bodies, anchors = annotate_manuscript_ordinals(bodies, tuple(selected))
+            if group is None:
+                annotated_bodies, all_anchors = annotate_manuscript_ordinals(bodies, tuple(selected))
+                shared = None
+            else:
+                annotated_bodies, all_anchors, shared = group.begin(
+                    reader, artifact, sources, selected, occurrences,
+                    scope=scope, run_id=owner.run_id, body=body, hydration=hydration, nomination=runtime.env,
+                )
             annotated = compose_html_ordinal_input(
                 annotated_bodies, frontmatter_count=frontmatter_count, boundary_bodies=bodies
             )
             if web is not None:
                 from infrastructure.reporting.native_html_mermaid_ordinals import transport_web_ordinal_markers
 
-                annotated = transport_web_ordinal_markers(annotated, anchors, web)
-            ranges = require_unannotated_parser_bytes(annotated, markdown.content, anchors)
-            local = runtime.freeze("html-ordinal-source.md", annotated)
-            local_args = [str(local), *arguments[1:]]
-            current_crossref = None
-            if crossref is not None:
-                local_args[local_args.index("--filter") + 1] = crossref
-                result, current_crossref = source_crossref_pandoc(
-                    runtime,
-                    scope,
-                    local_args,
-                    BODY_PURPOSE,
-                    output_format="json",
-                    input_paths=(local, *inputs[1:]),
-                    cwd=body_cwd,
-                )
+                annotated = transport_web_ordinal_markers(annotated, all_anchors, web)
+            complete_ranges = require_unannotated_parser_bytes(annotated, markdown.content, all_anchors)
+            indices = _owned_indices(reader.root, scope, artifact, sources, all_anchors)
+            anchors = tuple(all_anchors[i] for i in indices)
+            ranges = tuple(complete_ranges[i] for i in indices)
+            if shared is not None:
+                local = _held(shared["annotated_markdown"], reader).path
+                local_ast = _held(shared["annotated_ast"], reader).path
+                current_crossref = shared["crossref_filter"]
+                parser = shared["annotated_parser_tool"]
+                result = _held(parser, reader).json_object()
+                referenced.append(parser)
             else:
-                result = runtime.tool(
-                    "pandoc", local_args, BODY_PURPOSE, input_paths=(local, *inputs[1:]), cwd=body_cwd
-                )
-            owner.validate_tool(runtime.tools[-1], result, reader, run_id=owner.run_id)
-            attempt["annotated_parser_tool"] = runtime.tools[-1]
-            if any(result[key] != original_tool[key] for key in ("executable", "executable_sha256")):
-                raise ValueError("HTML annotated body changed the actual Source-selected parser bytes")
-            local_ast = runtime.freeze("html-ordinal-source.ast.json", result["stdout"].encode())
+                local = runtime.freeze("html-ordinal-source.md", annotated)
+                local_args = [str(local), *arguments[1:]]
+                current_crossref = None
+                if crossref is not None:
+                    local_args[local_args.index("--filter") + 1] = crossref
+                    result, current_crossref = source_crossref_pandoc(
+                        runtime,
+                        scope,
+                        local_args,
+                        BODY_PURPOSE,
+                        output_format="json",
+                        input_paths=(local, *inputs[1:]),
+                        cwd=body_cwd,
+                    )
+                else:
+                    result = runtime.tool(
+                        "pandoc", local_args, BODY_PURPOSE, input_paths=(local, *inputs[1:]), cwd=body_cwd
+                    )
+                parser = runtime.tools[-1]
+                local_ast = runtime.freeze("html-ordinal-source.ast.json", result["stdout"].encode())
+            owner.validate_tool(parser, result, reader, run_id=owner.run_id)
+            attempt["annotated_parser_tool"] = parser
+            expected_args = [str(local), *arguments[1:]]
+            if current_crossref is not None:
+                graph = parent_observation(current_crossref, reader)
+                wrapper = _held(parent_launcher_binding(graph), reader)
+                expected_args[expected_args.index("--filter") + 1] = str(wrapper.path)
+            if (
+                (current_crossref is None) != (crossref is None)
+                or reader.read(local.relative_to(reader.root).as_posix()).content != annotated
+                or reader.read(local_ast.relative_to(reader.root).as_posix()).content != result["stdout"].encode()
+                or result["command"][1:] != expected_args
+                or result["purpose"] != BODY_PURPOSE
+                or result["cwd"] != str(body_cwd)
+                or result["environment_digest"] != canonical_digest(expected_env)
+                or any(result[key] != original_tool[key] for key in ("executable", "executable_sha256"))
+            ):
+                raise ValueError("HTML annotated body changed its actual Source-selected parser inputs or output")
             positions, contract_positions = _contract_ordinal_positions(
-                reader.root, scope, artifact, sources, result["stdout"].encode(), ast.content, anchors
+                reader.root, scope, artifact, sources, result["stdout"].encode(), ast.content, all_anchors
             )
             raw_content = original_source_bytes(
                 semantic_owned_sources(
@@ -406,33 +518,14 @@ def observe_html_hydration_ordinals(
                     "annotated_original_markdown": _binding(reader.read(raw_local.relative_to(reader.root).as_posix())),
                     "annotated_original_ast": _binding(reader.read(raw_local_ast.relative_to(reader.root).as_posix())),
                     "crossref_filter": current_crossref,
-                    "occurrences": [
-                        {
-                            "hydration": token,
-                            "parser_byte_range": list(span),
-                            "parser_carrier_byte_range": [span[0] - len(anchor.prefix), span[1] + len(anchor.suffix)],
-                            "ast": position,
-                            "contract_ast": contract_position,
-                            "original_parser_byte_range": list(raw_span),
-                            "original_parser_carrier_byte_range": [
-                                raw_span[0] - len(anchor.prefix),
-                                raw_span[1] + len(anchor.suffix),
-                            ],
-                            "original_ast": raw_position,
-                        }
-                        for token, span, position, contract_position, raw_span, raw_position, anchor in zip(
-                            occurrences,
-                            ranges,
-                            positions,
-                            contract_positions,
-                            raw_ranges,
-                            raw_positions,
-                            anchors,
-                            strict=True,
-                        )
-                    ],
+                    "occurrences": _occurrences(
+                        occurrences, ranges, positions, contract_positions, raw_ranges, raw_positions, anchors
+                    ),
                 }
             )
+        attempt["tool_bindings"] = [*referenced, *runtime.tools]
+        if selected:
+            _require_annotated_tools(attempt, reader, shared=bool(referenced))
         owner.verify(reader, run_id=owner.run_id, deadline=owner.deadline)
         source.verify_correspondence(source.reference, reader.root, reader, owner.deadline)
         runtime.unchanged()
@@ -440,13 +533,12 @@ def observe_html_hydration_ordinals(
             raise ValueError("HTML ordinal complete Source/parser/native custody changed before closing")
         remaining(owner.deadline)
         attempt["comparison_completed"] = True
-        attempt["tool_bindings"] = list(runtime.tools)
         return {
             **attempt,
             "claim_boundary": "own HTML complete byte/AST ordinals; native whole-role predicates remain required",
         }
     except BaseException as error:
-        attempt["tool_bindings"] = list(runtime.tools)
+        attempt["tool_bindings"] = [*referenced, *runtime.tools]
         if not hasattr(error, "native_ordinal_attempt"):
             setattr(error, "native_ordinal_attempt", attempt)
         raise
@@ -462,6 +554,7 @@ def replay_html_hydration_ordinals(
     custody: dict[str, Any],
     run_id: str,
     html_source: dict[str, Any] | None = None,
+    group: HTMLOrdinalGroup | None = None,
 ) -> dict[str, Any]:
     """Read back both exact Original ASTs under genuine transported custody.
 
@@ -478,6 +571,8 @@ def replay_html_hydration_ordinals(
     scope = ordinal["scope"]
     if (
         scope not in operation.originals
+        or (group is not None and type(group) is not HTMLOrdinalGroup)
+        or operation.originals[scope].run_id != run_id
         or ordinal["run_id"] != run_id
         or ordinal["artifact_id"] != artifact.id
         or artifact.format != "html"
@@ -547,7 +642,10 @@ def replay_html_hydration_ordinals(
         CrossrefFilterReaderOperation(
             operation.source, body["crossref_filter"], reader, scope=scope, run_id=run_id, deadline=operation.deadline
         ).replay()
-        wrapper = _held(parent_launcher_binding(parent_observation(body["crossref_filter"], reader)), reader)
+        graph = parent_observation(body["crossref_filter"], reader)
+        if graph["parent_tool"] != ordinal["actual_parser_tool"]:
+            raise ValueError("HTML ordinal body filter belongs to a different original parser")
+        wrapper = _held(parent_launcher_binding(graph), reader)
         args.extend(["--filter", str(producer_path(custody, reader.root, wrapper.path))])
     for index, (_, data) in enumerate(bibliographies):
         bib = reader.read(
@@ -574,14 +672,23 @@ def replay_html_hydration_ordinals(
             raise ValueError("HTML ordinal absence claimed an unselected fresh parser")
     else:
         context_bodies = tuple(data for _, data in sources)
-        bodies, anchors = annotate_manuscript_ordinals(context_bodies, tuple(selected))
+        if group is None:
+            bodies, all_anchors = annotate_manuscript_ordinals(context_bodies, tuple(selected))
+            shared = None
+        else:
+            bodies, all_anchors, shared = group.begin(
+                reader, artifact, sources, selected, tokens,
+                scope=scope, run_id=run_id, body=body, hydration=hydration, nomination=custody, retained=ordinal,
+            )
+        indices = _owned_indices(reader.root, scope, artifact, sources, all_anchors)
+        anchors = tuple(all_anchors[i] for i in indices)
         annotated = compose_html_ordinal_input(
             bodies, frontmatter_count=_frontmatter_count(reader, scope), boundary_bodies=context_bodies
         )
         if web is not None:
             from infrastructure.reporting.native_html_mermaid_ordinals import transport_web_ordinal_markers
 
-            annotated = transport_web_ordinal_markers(annotated, anchors, web)
+            annotated = transport_web_ordinal_markers(annotated, all_anchors, web)
         raw_annotated = original_source_bytes(
             semantic_owned_sources(
                 reader.root,
@@ -590,7 +697,8 @@ def replay_html_hydration_ordinals(
                 tuple((path, data) for (path, _), data in zip(sources, bodies, strict=True)),
             )
         )
-        ranges = require_unannotated_parser_bytes(annotated, markdown.content, anchors)
+        complete_ranges = require_unannotated_parser_bytes(annotated, markdown.content, all_anchors)
+        ranges = tuple(complete_ranges[i] for i in indices)
         raw_ranges = require_unannotated_parser_bytes(raw_annotated, raw_markdown.content, anchors)
         local, local_ast = _held(ordinal["annotated_markdown"], reader), _held(ordinal["annotated_ast"], reader)
         raw_local, raw_local_ast = (
@@ -627,32 +735,14 @@ def replay_html_hydration_ordinals(
                 annotated_tool[key] != actual[key] or original_tool[key] != raw_actual[key]
                 for key in ("executable", "executable_sha256")
             )
-            or ordinal["annotated_parser_tool"] not in ordinal["tool_bindings"]
-            or ordinal["annotated_original_tool"] not in ordinal["tool_bindings"]
         ):
             raise ValueError("HTML annotated readback changed genuine ToolAPI/parser identity")
+        _require_annotated_tools(ordinal, reader, shared=shared is not None)
         positions, contract_positions = _contract_ordinal_positions(
-            reader.root, scope, artifact, sources, local_ast.content, ast.content, anchors
+            reader.root, scope, artifact, sources, local_ast.content, ast.content, all_anchors
         )
         raw_positions = require_complete_ordinal_ast_equivalence(raw_local_ast.content, raw_ast.content, anchors)
-        expected = [
-            {
-                "hydration": token,
-                "parser_byte_range": list(span),
-                "parser_carrier_byte_range": [span[0] - len(anchor.prefix), span[1] + len(anchor.suffix)],
-                "ast": position,
-                "contract_ast": contract_position,
-                "original_parser_byte_range": list(raw_span),
-                "original_parser_carrier_byte_range": [
-                    raw_span[0] - len(anchor.prefix),
-                    raw_span[1] + len(anchor.suffix),
-                ],
-                "original_ast": raw_position,
-            }
-            for token, span, position, contract_position, raw_span, raw_position, anchor in zip(
-                tokens, ranges, positions, contract_positions, raw_ranges, raw_positions, anchors, strict=True
-            )
-        ]
+        expected = _occurrences(tokens, ranges, positions, contract_positions, raw_ranges, raw_positions, anchors)
         if ordinal["occurrences"] != expected:
             raise ValueError("HTML ordinal readback changed/omitted/reordered actual complete occurrence sites")
     operation.verify(reader)

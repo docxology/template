@@ -7,6 +7,8 @@ existing phase collector. No receipt creates a native owner or pass.
 
 from __future__ import annotations
 
+import json
+import os
 from typing import Any
 
 import yaml
@@ -17,6 +19,7 @@ from infrastructure.rendering._pdf_combined_markdown import preprocess_combined_
 from infrastructure.rendering._pdf_title_page_config import _rendering_options
 from infrastructure.rendering.manuscript_hydration_replay import combine_held_pdf_sections
 from infrastructure.rendering.manuscript_ordinal_anchors import (
+    OrdinalAnchor,
     annotate_manuscript_ordinals,
     require_complete_ordinal_ast_equivalence,
     require_unannotated_parser_bytes,
@@ -25,9 +28,9 @@ from infrastructure.reporting.native_code_native_endpoints import office_native_
 from infrastructure.reporting.native_format_acceptance_contracts import NativeArtifact
 from infrastructure.reporting.native_format_acceptance_evidence import _file, _tool
 from infrastructure.reporting.native_format_pdf_source import pdf_source_inputs
-from infrastructure.reporting.native_format_semantic_source import semantic_owned_sources
+from infrastructure.reporting.native_format_semantic_source import semantic_owned_sources, semantic_source_index
 from infrastructure.reporting.native_projection_lineage import has_projection_assets, projected_assets
-from infrastructure.reporting.native_hydration_lineage import row_tokens
+from infrastructure.reporting.native_hydration_lineage import Site, row_tokens
 from infrastructure.reporting.native_hydration_reconstruction import _pdf_body, replay_native_pdf_recomposition
 from infrastructure.reporting.native_office_hydration_ordinals import observe_office_hydration_ordinals
 from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime
@@ -173,6 +176,140 @@ def _endpoints(
     return result
 
 
+class HTMLOrdinalGroup:
+    """One ordered manuscript parse within one live locations loop.
+
+    An index must finish both native comparisons before a section can read its
+    annotated body. Only immutable global bindings cross the page boundary.
+    Original, Current and the independent reader each construct their own group.
+    """
+
+    def __init__(self, reader: SnapshotReader, scope: str, run_id: str, deadline: float):
+        self._reader = reader
+        self._producer = reader.native_producer_operation
+        self._operation = reader.native_operation
+        self._control = reader.native_control_operation
+        self._owner = self._producer if self._producer is not None else self._operation
+        self._source = self._owner.source
+        self._identity = (os.getpid(), reader.root, scope, run_id, deadline)
+        self._active: NativeArtifact | None = None
+        self._closed = False
+        self._seen: set[str] = set()
+        self._record: bytes | None = None
+        self._marked: tuple[bytes, ...] = ()
+        self._anchors: tuple[OrdinalAnchor, ...] = ()
+        self._sites: tuple[Site, ...] = ()
+        self._tokens: tuple[str, ...] = ()
+        self._inputs = ""
+
+    def _check(self, reader: SnapshotReader) -> None:
+        pid, root, scope, run_id, deadline = self._identity
+        remaining(deadline)
+        if (
+            self._closed
+            or pid != os.getpid()
+            or reader is not self._reader
+            or reader.root != root
+            or reader.native_operation is not self._operation
+            or reader.native_producer_operation is not self._producer
+            or reader.native_control_operation is not self._control
+            or self._owner.source is not self._source
+            or self._owner.deadline != deadline
+            or self._producer is not None
+            and (current_native_producer_operation() is not self._producer or self._producer.run_id != run_id)
+            or self._producer is None
+            and self._operation.originals[scope].run_id != run_id
+        ):
+            raise ValueError("HTML ordinal group changed its actual owner, stage, reader or deadline")
+
+    @staticmethod
+    def _bindings(ordinal: dict[str, Any]) -> bytes:
+        roles = ("annotated_markdown", "annotated_ast", "annotated_parser_tool", "crossref_filter")
+        return json.dumps({key: ordinal[key] for key in roles}, sort_keys=True, allow_nan=False).encode()
+
+    def begin(
+        self,
+        reader: SnapshotReader,
+        artifact: NativeArtifact,
+        sources: tuple[tuple[str, bytes], ...],
+        selected: list[Site],
+        tokens: list[dict[str, Any]],
+        *,
+        scope: str,
+        run_id: str,
+        body: dict[str, Any],
+        hydration: dict[str, Any],
+        nomination: dict[str, Any],
+        retained: dict[str, Any] | None = None,
+    ) -> tuple[tuple[bytes, ...], tuple[OrdinalAnchor, ...], dict[str, Any] | None]:
+        self._check(reader)
+        if (
+            (scope, run_id) != self._identity[2:4]
+            or (retained is None) != (self._producer is not None)
+            or self._active is not None
+            or artifact.id in self._seen
+            or artifact.format != "html"
+            or not selected
+        ):
+            raise ValueError("HTML ordinal page changed its original role, scope or selection")
+        self._active = artifact
+        roles = ("schema_version", "source", "ast", "tool", "filters", "bibliographies", "crossref_filter")
+        inputs = canonical_digest(
+            [
+                hydration["content_digest"],
+                [_binding(reader.read(path)) for path, _ in sources],
+                {name: body[name] for name in roles},
+                body.get("web_projection", {}).get("writer"),
+                nomination,
+            ]
+        )
+        index = semantic_source_index(reader.root, scope, artifact, sources)
+        token_digests = tuple(canonical_digest(item) for item in tokens)
+        if self._record is None:
+            if artifact.id != "manuscript:html" or index is not None:
+                raise ValueError("HTML ordinal sections require the actual completed manuscript first")
+            self._sites, self._tokens, self._inputs = tuple(selected), token_digests, inputs
+            self._marked, self._anchors = annotate_manuscript_ordinals(
+                tuple(data for _, data in sources), self._sites
+            )
+            return self._marked, self._anchors, None
+        owned = tuple(i for i, site in enumerate(self._sites) if site[0] == index)
+        if (
+            index is None
+            or self._inputs != inputs
+            or tuple(self._sites[i] for i in owned) != tuple(selected)
+            or tuple(self._tokens[i] for i in owned) != token_digests
+            or retained is not None and self._bindings(retained) != self._record
+            or not reader.unchanged()
+        ):
+            raise ValueError("HTML ordinal page changed the manuscript parser, inputs or exact owned occurrences")
+        remaining(self._identity[-1])
+        return self._marked, self._anchors, json.loads(self._record)
+
+    def complete(self, reader: SnapshotReader, artifact: NativeArtifact, ordinal: dict[str, Any]) -> None:
+        self._check(reader)
+        if (
+            self._active is not artifact
+            or ordinal["artifact_id"] != artifact.id
+            or ordinal["comparison_completed"] is not True
+        ):
+            raise ValueError("HTML ordinal group received an incomplete or substituted page")
+        record = self._bindings(ordinal)
+        if self._record is not None and self._record != record:
+            raise ValueError("HTML ordinal page used another annotated body")
+        self._record = record
+        self._seen.add(artifact.id)
+        self._active = None
+
+    def finish(self) -> None:
+        self._check(self._reader)
+        if self._active is not None or (self._seen and not self._reader.unchanged()):
+            raise ValueError("HTML ordinal pages did not close over their unchanged parser evidence")
+        self._closed = True
+        self._record = None
+        self._marked = ()
+
+
 def observe_code_native_locations(
     source: NativeSourceContext,
     reader: SnapshotReader,
@@ -198,6 +335,7 @@ def observe_code_native_locations(
     if any(analysis[name] != hydration[name] for name in ("scope", "source_binding", "pipeline_run_id", "plan_digest")):
         raise ValueError("selected native locations changed its complete actual Source graph join")
     owner.verify(reader, run_id=owner.run_id, deadline=deadline)
+    html_group = HTMLOrdinalGroup(reader, scope, owner.run_id, deadline)
     rows = []
     for index, (artifact, observer, pdf) in enumerate(artifacts):
         inputs = _inputs(artifact, observer, reader, scope)
@@ -255,7 +393,14 @@ def observe_code_native_locations(
                 from infrastructure.reporting.native_html_hydration_ordinals import observe_html_hydration_ordinals
 
                 ordinal = observe_html_hydration_ordinals(
-                    scope, artifact, observer["semantic_source"], hydration, reader, runtime, source=source
+                    scope,
+                    artifact,
+                    observer["semantic_source"],
+                    hydration,
+                    reader,
+                    runtime,
+                    source=source,
+                    group=html_group,
                 )
             else:
                 raise ValueError("selected Code artifact has no own-format complete ordinal adapter")
@@ -268,7 +413,10 @@ def observe_code_native_locations(
             row["ordinal_observation"] = ordinal
             row["occurrences"] = _endpoints(artifact, ordinal, observer, pdf, reader)
             runtime.unchanged()
+            if artifact.format == "html":
+                html_group.complete(reader, artifact, ordinal)
         rows.append(row)
+    html_group.finish()
     if len({row["artifact_id"] for row in rows}) != len(rows):
         raise ValueError("selected native locations repeated its complete artifact roster")
     owner.verify(reader, run_id=owner.run_id, deadline=deadline)
@@ -329,6 +477,7 @@ def replay_code_native_locations(
         or [row["artifact_id"] for row in capture["artifacts"]] != [artifact.id for artifact, _, _ in artifacts]
     ):
         raise ValueError("selected Original native locations changed its actual Source/run/complete artifact roster")
+    html_group = HTMLOrdinalGroup(reader, scope, original.run_id, operation.deadline)
     for retained, (artifact, observer, pdf) in zip(capture["artifacts"], artifacts, strict=True):
         inputs = _inputs(artifact, observer, reader, scope)
         selected, selectors = _selected(hydration, inputs)
@@ -364,11 +513,18 @@ def replay_code_native_locations(
                 custody=custody,
                 run_id=original.run_id,
                 html_source=observer["semantic_source"],
+                group=html_group,
             )
-            if checked != ordinal or retained["occurrences"] != _endpoints(artifact, checked, observer, pdf, reader):
+            if (
+                retained["dotted_variables"] is not None
+                or checked != ordinal
+                or [item["hydration"] for item in checked["occurrences"]] != selected
+                or retained["occurrences"] != _endpoints(artifact, checked, observer, pdf, reader)
+            ):
                 raise ValueError(
                     "selected Original HTML endpoints changed its complete actual own Source/parser/native join"
                 )
+            html_group.complete(reader, artifact, checked)
             continue
         annotated = _held(ordinal["annotated_markdown"], reader)
         ast = _held(ordinal["annotated_ast"], reader)
@@ -485,6 +641,7 @@ def replay_code_native_locations(
             raise ValueError(
                 "selected Original native locations differ from complete actual Source/parser/native reconstruction"
             )
+    html_group.finish()
     operation.verify(reader)
     if not reader.unchanged():
         raise ValueError("selected Original native locations changed before closing custody")

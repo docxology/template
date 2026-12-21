@@ -9,6 +9,7 @@ import shutil
 import subprocess
 from html.parser import HTMLParser
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -180,11 +181,11 @@ def test_real_mermaid_writer_keeps_complete_hydration_ordinals_and_raw_original(
         == [1, 2]
     )
     assert diagram.raster_uri.encode() in actual_ast
-    first = hydration.output.index(b"Readers]")
-    last = first + len(b"Readers")
+    start = hydration.output.index(b"Readers]")
+    stop = start + len(b"Readers")
     marked, anchors = annotate_manuscript_ordinals(
         bodies,
-        ((1, 1, "DSL", first, last, hashlib.sha256(hydration.output[first:last]).hexdigest()),),
+        ((1, 1, "DSL", start, stop, hashlib.sha256(hydration.output[start:stop]).hexdigest()),),
     )
     with pytest.raises(ValueError, match="ordinal carrier intersects a projected Mermaid"):
         transport_web_ordinal_markers(compose_html_ordinal_input(marked, boundary_bodies=bodies), anchors, web)
@@ -366,7 +367,7 @@ def test_real_source_projection_retains_owned_definitions_and_global_reference_v
         "artifact_id": artifact.id,
         "source_inputs": [{**entries[1], "bytes": len(bodies[1])}],
     }
-    source = {
+    source: dict[str, Any] = {
         "source_admission": {"consumption": selection},
         "source_bytes": entries,
         "projected_ast_sha256": hashlib.sha256(projected).hexdigest(),
@@ -441,6 +442,29 @@ def test_real_table_ordinals_follow_owned_projection_not_repeated_values(tmp_pat
     with pytest.raises(ValueError):
         _contract_ordinal_positions(tmp_path, scope, other, tuple(sources), annotated, actual, anchors)
 
+    # One simultaneous parse keeps both identities even for identical columns,
+    # labels, values and authored ordinals. Only this page's marker is owned.
+    joined, all_anchors = annotate_manuscript_ordinals(
+        bodies,
+        tuple((i, 1, "TABLE", first, first + len(b"a | 7"), hashlib.sha256(b"a | 7").hexdigest()) for i in (0, 1)),
+    )
+    combined = compose_html_ordinal_input(joined, boundary_bodies=bodies)
+    spans = require_unannotated_parser_bytes(combined, compose_html_ordinal_input(bodies), all_anchors)
+    assert spans[0] != spans[1] and all_anchors[owned_index].start != anchors[0].start
+    both = subprocess.run(arguments, input=combined, capture_output=True, check=True).stdout
+    positions = require_complete_ordinal_ast_equivalence(both, actual, all_anchors)
+    assert [row["input_index"] for row in positions] == [0, 1]
+    full_page, local_page = _contract_ordinal_positions(
+        tmp_path, scope, artifact, tuple(sources), both, actual, all_anchors
+    )
+    assert full_page == (positions[owned_index],) == full
+    assert local_page == owned
+    assert _contract_ordinal_positions(tmp_path, scope, other, tuple(sources), both, actual, all_anchors)[0] == (
+        positions[1 - owned_index],
+    )
+    with pytest.raises(ValueError):
+        _contract_ordinal_positions(tmp_path, scope, artifact, tuple(sources), both, actual, anchors)
+
     for defect in ("missing", "changed", "reordered"):
         damaged_pair = []
         for original_ast in (annotated, actual):
@@ -460,7 +484,9 @@ def test_real_table_ordinals_follow_owned_projection_not_repeated_values(tmp_pat
                 damaged["blocks"][left], damaged["blocks"][right] = damaged["blocks"][right], damaged["blocks"][left]
             damaged_pair.append(json.dumps(damaged).encode())
         with pytest.raises((ValueError, RenderingError)):
-            _contract_ordinal_positions(tmp_path, scope, artifact, tuple(sources), *damaged_pair, anchors)
+            _contract_ordinal_positions(
+                tmp_path, scope, artifact, tuple(sources), damaged_pair[0], damaged_pair[1], anchors
+            )
 
 
 def test_modern_figure_caption_has_own_visible_source_run_and_no_alt_relabel() -> None:
@@ -472,7 +498,10 @@ def test_modern_figure_caption_has_own_visible_source_run_and_no_alt_relabel() -
 
 
 def test_figure_math_and_code_keep_existing_role_predicates() -> None:
-    caption = [{"t": "Math", "c": [{"t": "InlineMath"}, "x+1"]}, {"t": "Code", "c": [["", [], []], "run"]}]
+    caption: list[dict] = [
+        {"t": "Math", "c": [{"t": "InlineMath"}, "x+1"]},
+        {"t": "Code", "c": [["", [], []], "run"]},
+    ]
     result = compile_source_character_runs(_ast([_figure(caption)]))
     assert [row["text"] for row in result["runs"]] == ["run"]
     assert any("MathJax shaping/contours" in value for value in result["blockers"])
