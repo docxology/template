@@ -90,7 +90,7 @@ def _target(path: Path, label: object) -> Path:
         or (target.is_relative_to("/usr/lib") and re.fullmatch(r"lib[^/]+\.so(?:\.[\w.-]+)?", target.name))
         or (target.is_relative_to("/usr/share/java") and target.suffix == ".jar")
     ):
-        raise ValueError(f"LibreOffice alias outside the admitted installation or library selection: {path} -> {target}")
+        raise ValueError(f"LibreOffice alias outside admitted targets: {path} -> {target}")
     return target
 
 

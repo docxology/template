@@ -63,15 +63,16 @@ def test_actual_deep_owner_cannot_be_moved_back_into_smoke_or_omitted() -> None:
     ):
         changed = (module,)
         assert module not in infrastructure_files(ROOT)
+        shards = infrastructure_shards(ROOT, changed)
         plan = {
             "changed_paths": changed,
-            "infra_shards": infrastructure_shards(ROOT, changed),
+            "infra_shards": shards,
             "contract_modules": list(changed),
         }
         validate_plan(ROOT, plan)
         assert not any(module in shard for shard in plan["infra_shards"])
         plan["contract_modules"] = []
-        plan["infra_shards"][0].append(changed[0])
+        shards[0].append(changed[0])
         with pytest.raises(ValueError, match="deep contract selection"):
             validate_plan(ROOT, plan)
 
