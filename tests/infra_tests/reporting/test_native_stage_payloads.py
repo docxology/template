@@ -328,8 +328,11 @@ def test_code_joins_read_only_the_actual_stage_sdk_source_frame(tmp_path: Path, 
         raw_bytes += len(raw)
         return writer.retain(raw)
 
-    rows = []
-    data = {"raw_hook": retain((sdk / "core/bytecode_audit.py").read_bytes()), "implementation_bytes": retain(b"{}")}
+    rows: list[dict[str, Any]] = []
+    data: dict[str, Any] = {
+        "raw_hook": retain((sdk / "core/bytecode_audit.py").read_bytes()),
+        "implementation_bytes": retain(b"{}"),
+    }
     for module in (CAPTURE, SDK_MODULE):
         actual = sdk / module
         body = actual.read_bytes()
