@@ -344,7 +344,7 @@ def _closure(
             or reader.native_control_operation is not owner
             or reader.native_operation is not operation
             or reader.native_producer_operation is not None
-            or json.dumps((binding,tool),sort_keys=True,allow_nan=False) not in roster
+            or json.dumps((binding, tool), sort_keys=True, allow_nan=False) not in roster
         ):
             raise ValueError("native control tool differs from the authenticated child roster")
 
@@ -363,7 +363,7 @@ def _fixture_tools(
     if len(requests) not in (1, 2):
         raise ValueError("a native fixture requires one producer or an exact tool pair")
     checked = []
-    for binding,name,purpose,arguments in requests:
+    for binding, name, purpose, arguments in requests:
         selected, tool = _tool_data(binding, reader, run_id, name, purpose, arguments, 0)
         check_member(selected, tool)
         checked.append(tool)
@@ -382,7 +382,7 @@ def _fixture_raster(
 ) -> None:
     from infrastructure.reporting.native_format_acceptance_evidence import _check_raster_pages, _raster_requests
 
-    requests = _raster_requests({"raster":raster}, snapshot, 0, leaf, reader, custody)
+    requests = _raster_requests({"raster": raster}, snapshot, 0, leaf, reader, custody)
     checked = _fixture_tools(reader, run_id, check_member, *requests)
     _check_raster_pages(raster, snapshot, 0, leaf, reader, versions, checked)
 
@@ -505,20 +505,25 @@ def _office(
                 if retained.content != (directory / "native-overlay.png").read_bytes():
                     raise ValueError("DOCX producer overlay input differs from source-owned exact pixels")
             _fixture_tools(
-                reader,run_id,check_member,(raw["producer_artifact"],
-                "pandoc",
-                "docx-control-producer",
-                [
-                    str(producer_path(custody, reader.root, original_source.path)),
-                    "--standalone",
-                    "-o",
-                    str(producer_path(custody, reader.root, fixture.path)),
-                ],
-            ))
+                reader,
+                run_id,
+                check_member,
+                (
+                    raw["producer_artifact"],
+                    "pandoc",
+                    "docx-control-producer",
+                    [
+                        str(producer_path(custody, reader.root, original_source.path)),
+                        "--standalone",
+                        "-o",
+                        str(producer_path(custody, reader.root, fixture.path)),
+                    ],
+                ),
+            )
     pdf, requests = _office_requests(reader.root, leaf, fixture, layout["conversion"], reader, custody)
-    checked = _fixture_tools(reader,run_id,check_member,*requests)
-    _check_office_runtime(layout["conversion"],reader,run_id,checked)
-    _fixture_raster(layout["raster"],pdf,leaf,reader,run_id,versions,custody,check_member)
+    checked = _fixture_tools(reader, run_id, check_member, *requests)
+    _check_office_runtime(layout["conversion"], reader, run_id, checked)
+    _fixture_raster(layout["raster"], pdf, leaf, reader, run_id, versions, custody, check_member)
     pixels = _pixels(layout["raster"], reader)
     if kind == "docx":
         if contract is None or layout["observation"] != (

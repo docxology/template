@@ -52,7 +52,11 @@ class _ControlRole:
     def parent_sdk_modules(self) -> tuple[str, ...]:
         """Bind the enclosing process to its actual launcher, independently of the child's Code."""
         module = self.launcher_module or self.worker
-        shared = ("reporting/native_fixture_control.py",) if self.worker in (SLIDE_WORKER, BROWSER_WORKER, SEMANTIC_BROWSER_WORKER) else ()
+        shared = (
+            ("reporting/native_fixture_control.py",)
+            if self.worker in (SLIDE_WORKER, BROWSER_WORKER, SEMANTIC_BROWSER_WORKER)
+            else ()
+        )
         return (
             module.removeprefix("infrastructure.").replace(".", "/") + ".py",
             "reporting/native_source_provider_bootstrap.py",

@@ -42,8 +42,12 @@ def replay_office_conversion(
 
 
 def _office_requests(
-    root: Path, directory: Path, original: ArtifactSnapshot, raw: dict[str, Any],
-    reader: SnapshotReader, custody: dict[str, str],
+    root: Path,
+    directory: Path,
+    original: ArtifactSnapshot,
+    raw: dict[str, Any],
+    reader: SnapshotReader,
+    custody: dict[str, str],
 ) -> tuple[ArtifactSnapshot, tuple[_ToolRequest, _ToolRequest]]:
     """Derive Writer or Impress argv from the exact original Office input."""
     from infrastructure.reporting.native_format_acceptance_evidence import _file
@@ -83,7 +87,10 @@ def _office_requests(
 
 
 def _check_office_runtime(
-    raw: dict[str, Any], reader: SnapshotReader, run_id: str, checked: tuple[dict[str, Any], ...],
+    raw: dict[str, Any],
+    reader: SnapshotReader,
+    run_id: str,
+    checked: tuple[dict[str, Any], ...],
 ) -> None:
     """Match both authenticated tool events to the retained operating system runtime."""
     from infrastructure.project.native_linux_office_custody import LAUNCHER, replay_linux_office_runtime
