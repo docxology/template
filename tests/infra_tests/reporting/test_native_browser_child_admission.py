@@ -21,7 +21,8 @@ from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
 @pytest.mark.parametrize("role", [BasicBrowserControlReaderOperation, SemanticBrowserControlReaderOperation])
 def test_retained_role_fields_cannot_mint_actual_original_child_source(tmp_path: Path, role: type) -> None:
-    source_data = {"schema_version": role.schema, "run_id": "0" * 32, "scope": "templates/template_code_project"}
+    role_schema = vars(role)["schema"]
+    source_data = {"schema_version": role_schema, "run_id": "0" * 32, "scope": "templates/template_code_project"}
     with pytest.raises(ValueError, match="genuine unwrapped enclosing Source"):
         role(
             source_data,
@@ -34,7 +35,7 @@ def test_retained_role_fields_cannot_mint_actual_original_child_source(tmp_path:
     semantic = role is SemanticBrowserControlReaderOperation
     kind = "html_semantic" if semantic else "html"
     selected, roster = _producer_role(kind)
-    assert selected.schema == role.schema
+    assert selected.schema == role_schema
     assert next(iter(roster.items())) == ("baseline", None)
     assert _control_leaf(kind, 0, "baseline") == (
         "browser-semantic-baseline" if semantic else "browser-control-baseline"

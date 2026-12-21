@@ -91,6 +91,11 @@ def _check_linux_office_installation(tmp_path: Path) -> None:
     for name in ("main.xcd", "writer.xcd", "impress.xcd"):
         (registry / name).write_bytes(name.encode())
         (config / "registry" / name).symlink_to(os.path.relpath(registry / name, config / "registry"))
+    examples = image / "usr/share/doc/libreoffice-common/examples"
+    examples.mkdir(parents=True)
+    for sample in ("oo-ldap.xcd.sample", "oo-ad-ldap.xcd.sample"):
+        (examples / sample).write_bytes(sample.encode())
+        (config / "registry" / sample).symlink_to("/usr/share/doc/libreoffice-common/examples/" + sample)
     shared.write_bytes(b"external library")
     alias = program / "libexample.so"
     alias.symlink_to(os.path.relpath(shared, program))
@@ -115,12 +120,17 @@ def _check_linux_office_installation(tmp_path: Path) -> None:
     altered["digest"] = _digest({key: value for key, value in altered.items() if key != "digest"})
     with pytest.raises(ValueError, match="alias"):
         validate_linux_office_runtime(altered, altered, executable_sha256=sha)
-    for member in (shared, program / "soffice.bin", registry / "writer.xcd"):
+    assert "/usr/share/doc/libreoffice-common/examples/oo-ldap.xcd.sample" in paths
+    for member in (shared, program / "soffice.bin", registry / "writer.xcd", examples / "oo-ldap.xcd.sample"):
         member.write_bytes(b"changed member")
         changed = _observe_installation(image, deadline=deadline)
         with pytest.raises(ValueError, match="changed"):
             validate_linux_office_runtime(after, changed, executable_sha256=sha)
         after = changed
+    alias.unlink()
+    alias.symlink_to("/usr/share/doc/libreoffice-common/examples/oo-ldap.xcd.sample")
+    with pytest.raises(ValueError, match="outside"):
+        _observe_installation(image, deadline=deadline)
     alias.unlink()
     alias.symlink_to("/usr/share/unselected")
     with pytest.raises(ValueError, match="outside"):

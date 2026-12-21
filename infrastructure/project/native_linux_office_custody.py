@@ -86,6 +86,13 @@ def _target(path: Path, label: object) -> Path:
         raise ValueError("LibreOffice alias has an ambiguous parent step")
     if not (
         _office_tree(target)
+        # Ubuntu ships exactly these two registry samples as links to its
+        # package documentation. Hold and hash each file, never the doc tree.
+        or (
+            path.parent == _CONFIG / "registry"
+            and path.name in {"oo-ad-ldap.xcd.sample", "oo-ldap.xcd.sample"}
+            and target == Path("/usr/share/doc/libreoffice-common/examples") / path.name
+        )
         or target in {_NOMINATION, Path("/usr/bin/libreoffice")}
         or (target.is_relative_to("/usr/lib") and re.fullmatch(r"lib[^/]+\.so(?:\.[\w.-]+)?", target.name))
         or (target.is_relative_to("/usr/share/java") and target.suffix == ".jar")
