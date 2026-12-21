@@ -35,28 +35,33 @@ from infrastructure.reporting.native_format_portable_custody import validate_exe
 from infrastructure.reporting.native_tool_producer import current_native_producer_operation
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader, json_object_from_bytes
 
-SELECTION_SCHEMA = "template-native-linux-calibre-selection-v2"
+SELECTION_SCHEMA = "template-native-linux-calibre-selection-v3"
+ALIAS_LAYERS = 4
 PLATFORM = "offscreen"
 ENVIRONMENT = {"QT_QPA_PLATFORM": PLATFORM}
 DISCOVERY = """import json, sys
 from pathlib import Path
 import calibre
+from calibre.constants import plugins_loc
 from qt.core import QLibraryInfo
 module = sys.modules[QLibraryInfo.__module__]
-print(json.dumps({"schema_version":"template-calibre-embedded-layout-v1",
+print(json.dumps({"schema_version":"template-calibre-embedded-layout-v2",
 "platform":sys.platform,
 "interpreter":str(Path(sys.executable).resolve(strict=True)),
 "calibre_module":str(Path(calibre.__file__).resolve(strict=True)),
+"calibre_plugin":str((Path(plugins_loc) / "libheadless.so").resolve(strict=True)),
 "qt_module":str(Path(module.__file__).resolve(strict=True)),
 "qt_libraries":str(Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.LibrariesPath)).resolve(strict=True)),
 "qt_plugins":str(Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.PluginsPath)).resolve(strict=True))},sort_keys=True))"""
-# Start a real offscreen application. PyQt does not expose Qt's plugin
+# Use the same platform override as ebook-convert. PyQt does not expose plugin
 # metadata API. Resolve the platform loader against this process's mappings
 # and the package-owned candidates. Conversion has its own required trace.
 PLUGIN_DISCOVERY = """import json
 from pathlib import Path
 from qt.core import QGuiApplication, QPluginLoader
-app = QGuiApplication.instance() or QGuiApplication(["calibre-platform"])
+from calibre.gui2 import ensure_app
+ensure_app(headless=True)
+app = QGuiApplication.instance()
 paths = json.loads(%s)
 mapped = set()
 with open("/proc/self/maps", encoding="utf-8") as mappings:
@@ -67,7 +72,7 @@ with open("/proc/self/maps", encoding="utf-8") as mappings:
 selected = []
 for name in paths:
     path = Path(name)
-    if path.parent.name != "platforms" or name not in mapped:
+    if name not in mapped:
         continue
     loader = QPluginLoader(name)
     if loader.fileName() and Path(loader.fileName()).resolve(strict=True) == path:
@@ -181,15 +186,66 @@ def _packages(output: str, ownership: dict[str, set[str]], prefix: str) -> list[
     return [packages[name] for name in names]
 
 
+def _installed_alias(member: str) -> str | None:
+    """Nominate dependencies only. The held package observation rechecks every link."""
+    path = Path(member)
+    return str(path.resolve(strict=True)) if path.is_symlink() else None
+
+
+def _package_closure(
+    packages: list[dict[str, Any]],
+    prefix: str,
+    tool: Callable[[str, list[str], str], dict[str, Any]],
+    alias_target: Callable[[str], str | None],
+) -> list[dict[str, Any]]:
+    """Include the complete owners of external alias targets, one batch per layer."""
+    selected = {row["package"]: row for row in packages}
+    layer = packages
+    for depth in range(ALIAS_LAYERS + 1):
+        members = {member for row in selected.values() for member in row["members"]}
+        if len(selected) > 256 or len(members) > MAX_FILES:
+            raise ValueError("Calibre selected alias package inventory is unbounded")
+        labels = sorted(
+            {
+                target
+                for row in layer
+                for member in row["members"]
+                if (target := alias_target(member)) is not None and target not in members
+            }
+        )
+        if not labels:
+            return [selected[name] for name in sorted(selected)]
+        for label in labels:
+            canonical_linux_member(label)
+            if "\\" in label:
+                raise ValueError("Calibre alias package search contains a pattern escape")
+        if depth == ALIAS_LAYERS or sum(len(name.encode()) + 1 for name in labels) > 65536:
+            raise ValueError("Calibre package dependency query exceeded its bounds")
+        search = tool("dpkg-query", ["--search", *labels], "linux-calibre-alias-owners")
+        lines = search["stdout"].splitlines()
+        if len(lines) != len(labels) or not search["stdout"].endswith("\n") or "\r" in search["stdout"]:
+            raise ValueError("Calibre package search omitted an alias target")
+        owners = {label: {_owner(line, label)} for label, line in zip(labels, lines, strict=True)}
+        names = _package_names(owners)
+        if selected.keys() & set(names):
+            raise ValueError("Calibre package query omitted a previously selected member")
+        args = ["--show", "--showformat=" + PACKAGE_FILES_FORMAT, *names]
+        inventory = tool("dpkg-query", args, "linux-calibre-alias-packages")
+        layer = _packages(inventory["stdout"], owners, prefix)
+        selected.update({row["package"]: row for row in layer})
+    raise ValueError("Calibre package dependency depth exceeded")
+
+
 def _selected_packages(
     roles: dict[str, str],
     nominations: dict[str, str],
     prefix: str,
+    plugin: str,
     tool: Callable[[str, list[str], str], dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """Reconstruct the two bounded queries from the independently held role labels."""
+    """Read the entry points and Qt plugin tree in a single pair of queries."""
     keys = ("launcher", "debug_launcher", "package_query", "interpreter", "calibre_module", "qt_module")
-    labels = sorted({*(roles[key] for key in keys), *nominations.values()})
+    labels = sorted({plugin, *(roles[key] for key in keys), *nominations.values()})
     for label in (*labels, prefix):
         canonical_linux_member(label)
         if "\\" in label:
@@ -203,8 +259,8 @@ def _selected_packages(
 
 def _layout(output: str) -> dict[str, str]:
     value = json_object_from_bytes(output.encode())
-    fields = {"platform", "interpreter", "calibre_module", "qt_module", "qt_libraries", "qt_plugins"}
-    if set(value) != {"schema_version", *fields} or value["schema_version"] != "template-calibre-embedded-layout-v1":
+    fields = {"platform", "interpreter", "calibre_module", "calibre_plugin", "qt_module", "qt_libraries", "qt_plugins"}
+    if set(value) != {"schema_version", *fields} or value["schema_version"] != "template-calibre-embedded-layout-v2":
         raise ValueError("Calibre embedded Python/Qt discovery schema differs")
     if value["platform"] != "linux":
         raise ValueError("Calibre embedded discovery requires genuine Linux execution")
@@ -214,16 +270,16 @@ def _layout(output: str) -> dict[str, str]:
 
 
 def _plugin_command(packages: list[dict[str, Any]], layout: dict[str, str]) -> tuple[str, list[str]]:
-    directory = Path(layout["qt_plugins"])
+    directory = Path(layout["qt_plugins"]) / "platforms"
     candidates = sorted(
         {
             path
             for package in packages
             for path in package["members"]
-            if Path(path).is_relative_to(directory) and Path(path).suffix == ".so"
+            if path == layout["calibre_plugin"] or (Path(path).parent == directory and Path(path).suffix == ".so")
         }
     )
-    if not candidates or len(candidates) > 4096:
+    if layout["calibre_plugin"] not in candidates or len(candidates) > 4096:
         raise ValueError("Calibre Qt discovery requires a bounded package-owned candidate roster")
     encoded = json.dumps(candidates, separators=(",", ":"))
     if len(encoded.encode()) > 128 * 1024:
@@ -236,12 +292,12 @@ def _plugin(output: str, candidates: list[str]) -> str:
     if (
         set(value) != {"schema_version", "platform", "plugins"}
         or value["schema_version"] != "template-calibre-qt-platform-selection-v1"
-        or value["platform"] != PLATFORM
+        or value["platform"] != "headless"
         or not isinstance(value["plugins"], list)
         or len(value["plugins"]) != 1
         or value["plugins"][0] not in candidates
     ):
-        raise ValueError("Calibre requires one actual package-owned Qt offscreen plugin")
+        raise ValueError("Calibre requires one actual package-owned Calibre headless plugin")
     plugin = value["plugins"][0]
     if not isinstance(plugin, str):
         raise ValueError("Calibre selected package-owned Qt plugin must be a canonical string label")
@@ -321,11 +377,14 @@ def observe_linux_calibre_runtime(
 
     layout = _layout(execute("calibre-debug", ["-c", DISCOVERY], "linux-calibre-embedded-layout")["stdout"])
     roles = {**launchers, **{name: layout[name] for name in ("interpreter", "calibre_module", "qt_module")}}
-    packages = _selected_packages(roles, nominations, layout["qt_plugins"], execute)
+    packages = _selected_packages(roles, nominations, layout["qt_plugins"], layout["calibre_plugin"], execute)
+    packages = _package_closure(packages, layout["qt_plugins"], execute, _installed_alias)
     command, candidates = _plugin_command(packages, layout)
     roles["platform_plugin"] = _plugin(
         execute("calibre-debug", ["-c", command], "linux-calibre-qt-platform")["stdout"], candidates
     )
+    if roles["platform_plugin"] != layout["calibre_plugin"]:
+        raise ValueError("Calibre loaded a different platform plugin")
     runtime = observe_linux_calibre_packages(packages, roles, deadline=deadline)
     # Initial discovery supplies no body/loaded authority. Repeat embedded and
     # plugin selection only after the complete selected package bytes are held.
@@ -398,8 +457,8 @@ def replay_linux_calibre_runtime(
     for label in nominations.values():
         canonical_linux_member(label)
     bindings = selection["tools"]
-    if not isinstance(bindings, list) or len(bindings) != 6:
-        raise ValueError("Linux Calibre requires two package queries and four embedded probes")
+    if not isinstance(bindings, list) or len(bindings) not in range(6, 7 + 2 * ALIAS_LAYERS, 2):
+        raise ValueError("Linux Calibre requires paired package queries and four embedded probes")
     index = 0
     executed: list[dict[str, Any]] = []
 
@@ -452,7 +511,9 @@ def replay_linux_calibre_runtime(
     for name in ("interpreter", "calibre_module", "qt_module"):
         if runtime["roles"][name] != layout[name]:
             raise ValueError("Calibre actual interpreter/module role differs from signed discovery")
-    packages = _selected_packages(runtime["roles"], nominations, layout["qt_plugins"], tool)
+    packages = _selected_packages(runtime["roles"], nominations, layout["qt_plugins"], layout["calibre_plugin"], tool)
+    aliases = {row["path"]: row["target"] for row in runtime["files"] if row["kind"] == "alias"}
+    packages = _package_closure(packages, layout["qt_plugins"], tool, aliases.get)
     command, candidates = _plugin_command(packages, layout)
     plugin = _plugin(tool("calibre-debug", ["-c", command], "linux-calibre-qt-platform")["stdout"], candidates)
     if (
@@ -468,7 +529,12 @@ def replay_linux_calibre_runtime(
         "nomination"
     ] != {"tool": "ebook-convert", "path": nominations["ebook-convert"], "resolved_path": reader_tool["executable"]}:
         raise ValueError("Calibre reader launcher differs from independently discovered actual nomination")
-    if index != len(bindings) or packages != runtime["packages"] or plugin != runtime["roles"]["platform_plugin"]:
+    if (
+        index != len(bindings)
+        or packages != runtime["packages"]
+        or plugin != runtime["roles"]["platform_plugin"]
+        or plugin != layout["calibre_plugin"]
+    ):
         raise ValueError("Calibre package/plugin discovery roster differs from retained custody")
     row = next(r for r in runtime["files"] if r["path"] == reader_tool["executable"])
     if row.get("sha256") != reader_tool["executable_sha256"]:

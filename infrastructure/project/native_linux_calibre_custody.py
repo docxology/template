@@ -18,7 +18,8 @@ from infrastructure.project.native_reader_runtime_custody import MAX_BYTES, MAX_
 from infrastructure.project.public_reference_git import remaining
 
 SCHEMA = "template-native-linux-calibre-package-runtime-v1"
-POLICY = "debian-owned-calibre-embedded-qt-offscreen-v1"
+POLICY = "debian-owned-calibre-embedded-qt-headless-v2"
+QT_LOGGING = "qt.core.plugin.factoryloader.debug=false;qt.core.plugin.loader.debug=false;qt.core.library.debug=true"
 ROLE_NAMES = {
     "launcher",
     "debug_launcher",

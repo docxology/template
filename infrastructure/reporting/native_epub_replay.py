@@ -10,6 +10,7 @@ from pathlib import PurePosixPath
 from collections.abc import Callable
 from typing import Any
 
+from infrastructure.project.native_linux_calibre_custody import POLICY as LINUX_CALIBRE_POLICY, QT_LOGGING
 from infrastructure.reporting.native_format_acceptance_checks import parse_native_bytes
 from infrastructure.reporting.native_format_acceptance_contracts import TOOL_FIELDS, TOOL_SCHEMA
 from infrastructure.reporting.native_format_portable_custody import validate_executable_observation
@@ -55,7 +56,7 @@ def replay_epub_conversion(
         if linux_calibre
         else "template-native-epub-reader-environment-v2",
         **(
-            {"QT_QPA_PLATFORM": "offscreen", "calibre_policy": "debian-owned-calibre-embedded-qt-offscreen-v1"}
+            {"QT_QPA_PLATFORM": "offscreen", "calibre_policy": LINUX_CALIBRE_POLICY}
             if linux_calibre
             else {}
         ),
@@ -64,7 +65,9 @@ def replay_epub_conversion(
         "CALIBRE_CACHE_DIRECTORY": producer_path(directory + "/calibre-cache"),
         "QTWEBENGINE_CHROMIUM_FLAGS": "--disable-gpu",
         "QT_DEBUG_PLUGINS": "1",
-        "QT_LOGGING_RULES": "qt.core.plugin.factoryloader.debug=false;qt.core.plugin.loader.debug=false",
+        "QT_LOGGING_RULES": QT_LOGGING
+        if linux_calibre
+        else "qt.core.plugin.factoryloader.debug=false;qt.core.plugin.loader.debug=false",
     }:
         raise ValueError("portable EPUB reader environment differs from exact source-owned software rendering")
     engine = raw["engine"]

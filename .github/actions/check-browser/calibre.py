@@ -12,6 +12,7 @@ from uuid import uuid4
 import pytest
 
 from infrastructure.project.native_linux_calibre_custody import (
+    QT_LOGGING,
     observe_linux_calibre_packages,
     validate_linux_calibre_packages,
 )
@@ -31,10 +32,12 @@ from infrastructure.reporting.native_linux_calibre_runtime import (
     DISCOVERY,
     PACKAGE_FORMAT,
     _checked_tool,
+    _installed_alias,
     _layout,
     _owner,
     _ownership,
     _package,
+    _package_closure,
     _package_tool_bytes,
     _packages,
     _plugin,
@@ -54,7 +57,7 @@ def _environment(tmp_path: Path, directory: Path) -> dict[str, str]:
         CALIBRE_CACHE_DIRECTORY=str(directory / "cache"),
         QTWEBENGINE_CHROMIUM_FLAGS="--disable-gpu",
         QT_DEBUG_PLUGINS="1",
-        QT_LOGGING_RULES="qt.core.plugin.factoryloader.debug=false;qt.core.plugin.loader.debug=false",
+        QT_LOGGING_RULES=QT_LOGGING,
     )
     for key in (
         "QTWEBENGINE_DISABLE_SANDBOX",
@@ -111,9 +114,9 @@ def test_packaged_calibre_discovery(tmp_path: Path) -> None:
         **{key: layout[key] for key in ("interpreter", "calibre_module", "qt_module")},
     }
     prefix = layout["qt_plugins"]
-    packages = _selected_packages(roles, nominations, prefix, run)
+    packages = _selected_packages(roles, nominations, prefix, layout["calibre_plugin"], run)
     assert [row["tool"] for row in records] == ["calibre-debug", "dpkg-query", "dpkg-query"]
-    labels = sorted({*roles.values(), *nominations.values()})
+    labels = sorted({layout["calibre_plugin"], *roles.values(), *nominations.values()})
     owners = {_owner(query("--search", label), label) for label in labels}
     owners.update(_plugin_owners(query("--search", prefix + "/*"), prefix))
     assert packages == [
@@ -133,41 +136,39 @@ def test_packaged_calibre_discovery(tmp_path: Path) -> None:
         with pytest.raises(ValueError):
             _packages(invalid, ownership, prefix)
 
-    command, candidates = _plugin_command(packages, layout)
-    selected = _plugin(run("calibre-debug", ["-c", command], "linux-calibre-qt-platform")["stdout"], candidates)
-    roles["platform_plugin"] = selected
+    expanded = _package_closure(packages, prefix, run, _installed_alias)
     members = {Path(item) for package in packages for item in package["members"]}
-    missing = [
-        (str(path), str(path.resolve()))
-        for path in sorted(members)
-        if path.is_symlink() and path.resolve() not in members
+    for _ in range(4):
+        missing = {str(p.resolve(strict=True)) for p in members if p.is_symlink() and p.resolve() not in members}
+        if not missing:
+            break
+        additional = {_owner(query("--search", label), label) for label in sorted(missing)}
+        assert not additional & owners
+        owners.update(additional)
+        for owner in sorted(additional):
+            members.update(Path(path) for path in query("--listfiles", owner).splitlines())
+    assert expanded == [
+        _package(query("--show", "--showformat=" + PACKAGE_FORMAT, name), query("--listfiles", name), name)
+        for name in sorted(owners)
     ]
-    if missing:
-        print("Outside package targets", len(missing), sorted({dest for _, dest in missing})[:32])
-        # Report the next complete owner set before the production check refuses it.
-        for depth in range(4):
-            targets = sorted({dest for _, dest in missing})
-            extra = {_owner(query("--search", label), label) for label in targets}
-            print("Additional owners", depth, sorted(extra))
-            for owner in sorted(extra):
-                members.update(Path(path) for path in query("--listfiles", owner).splitlines())
-            missing = [
-                (str(p), str(p.resolve())) for p in sorted(members) if p.is_symlink() and p.resolve() not in members
-            ]
-            print("Remaining targets", len(missing), sorted({dest for _, dest in missing})[:8])
-            if not missing:
-                break
-    runtime = observe_linux_calibre_packages(packages, roles, deadline=deadline)
+    print("Verified package owners", len(owners), "members", len(members), "queries", len(records) - 1)
+    command, candidates = _plugin_command(expanded, layout)
+    selected = _plugin(run("calibre-debug", ["-c", command], "linux-calibre-qt-platform")["stdout"], candidates)
+    assert selected == layout["calibre_plugin"]
+    roles["platform_plugin"] = selected
+    runtime = observe_linux_calibre_packages(expanded, roles, deadline=deadline)
     source, target = directory / "input.epub", directory / "reader.pdf"
     source.write_bytes(epub_control_bytes("baseline")[0])
     converted = run("ebook-convert", [str(source), str(target), "--disable-font-rescaling"], "epub-reader-conversion")
     assert target.read_bytes().startswith(b"%PDF")
     require_linux_calibre_plugin_trace(runtime, converted["stderr"])
+    with pytest.raises(ValueError, match="trace"):
+        require_linux_calibre_plugin_trace(runtime, converted["stderr"].replace(selected, "/different.so"))
 
     assert _layout(run("calibre-debug", ["-c", DISCOVERY], "linux-calibre-bound-layout")["stdout"]) == layout
     repeated = run("calibre-debug", ["-c", command], "linux-calibre-bound-platform")
     assert _plugin(repeated["stdout"], candidates) == selected
-    validate_linux_calibre_packages(runtime, observe_linux_calibre_packages(packages, roles, deadline=deadline))
+    validate_linux_calibre_packages(runtime, observe_linux_calibre_packages(expanded, roles, deadline=deadline))
     _package_tool_bytes(runtime, [item for item in records if item["tool"] != "ebook-convert"])
     assert reader.unchanged()
 
@@ -181,8 +182,6 @@ def test_packaged_epub_layout(tmp_path: Path, name: str) -> None:
     deadline = time.monotonic() + 210
     run_id = uuid4().hex
     reader = SnapshotReader(tmp_path)
-    if name == "baseline":
-        env["QT_LOGGING_RULES"] += ";qt.core.library.debug=true"
     content, chapters = epub_control_bytes(name)
     source, target = directory / "input.epub", directory / "reader.pdf"
     source.write_bytes(content)
@@ -199,11 +198,7 @@ def test_packaged_epub_layout(tmp_path: Path, name: str) -> None:
     tool = reader.read(result["artifact"]["path"]).json_object()
     assert tool["exit_code"] == tool["original_exit_code"] == 0, tool["stderr"][-1200:]
     if name == "baseline":
-        for channel in ("stdout", "stderr"):
-            lines = tool[channel].splitlines()
-            print("Reader stream", channel, len(tool[channel]), (tool["raw_" + channel] or {}).get("bytes"))
-            print("Qt platform loading evidence", [s[:250] for s in lines if "platforms/" in s or "offscreen" in s][:6])
-            print("Library load format", [s[:230] for s in lines if "loaded" in s][:3])
+        print("Qt platform loading evidence", [s[:230] for s in tool["stderr"].splitlines() if "headless" in s][:4])
     pdf = reader.read(target.relative_to(tmp_path).as_posix())
     raster = audit_pdf_raster(
         tmp_path,
