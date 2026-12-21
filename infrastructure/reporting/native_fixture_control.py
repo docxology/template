@@ -1,4 +1,4 @@
-"""Supervise and replay the basic PDF, Office, EPUB and projection fixtures.
+"""Supervise browser, slide, PDF, Office, EPUB and projection fixtures.
 
 Each baseline or mutant gets a fresh audited SDK process. Its enclosing owner
 holds the actual exit. Only that child's sealed observation can nominate its
@@ -29,7 +29,11 @@ from infrastructure.reporting.native_format_acceptance_contracts import (
     native_deadline_guard,
     native_environment,
 )
-from infrastructure.reporting.native_print_child_custody import FIXTURE_ROLE, FixtureControlReaderOperation
+from infrastructure.reporting.native_print_child_custody import (
+    FIXTURE_ROLE,
+    FixtureControlReaderOperation,
+    _ControlRole,
+)
 from infrastructure.reporting.native_source_provider_bootstrap import format_selected_sdk_native_bootstrap
 from infrastructure.reporting.native_tool_producer import current_native_producer_operation, native_producer_operation
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
@@ -57,6 +61,35 @@ def _roster(kind: str) -> dict[str, str | None]:
 
         return PROJECTION_CONTROL_CODES
     raise ValueError("unknown native fixture roster")
+
+
+def _producer_role(kind: str) -> tuple[_ControlRole, dict[str, str | None]]:
+    """Select a fixed launch and roster without widening the basic fixture worker."""
+    if kind in {"html", "html_semantic"}:
+        from infrastructure.reporting.native_format_browser_child import _role
+
+        return _role(kind == "html_semantic")
+    if kind == "slide_source":
+        from infrastructure.reporting.native_print_child_custody import _SLIDE_ROLE
+        from infrastructure.reporting.native_slide_controls import SLIDE_CONTROL_CODES
+
+        return _SLIDE_ROLE, SLIDE_CONTROL_CODES
+    return FIXTURE_ROLE, _roster(kind)
+
+
+def _child_deadline(deadline: float) -> float:
+    """Budget the complete child, including its separately bounded native tools."""
+    return min(deadline, time.monotonic() + 600.0)
+
+
+def _control_leaf(kind: str, ordinal: int, name: str) -> str:
+    if kind == "html":
+        return f"browser-control-{name}"
+    if kind == "html_semantic":
+        return f"browser-semantic-{name}"
+    if kind == "slide_source":
+        return f"slide-source-control-{ordinal}"
+    return f"{kind}-control-{ordinal}"
 
 
 def _check_arguments(kind: str, arguments: list[str]) -> None:
@@ -99,6 +132,20 @@ def _check_observation(kind: str, name: str, finding: str | None, spec: dict[str
     code = raw["exit_code" if kind == "pdf" else "oracle_exit_code"]
     if raw["name"] != name or type(code) is not int or code != spec["expected_exit"]:
         raise ValueError("fixture observation differs from its original signed outcome")
+    if kind in {"html", "html_semantic"}:
+        if kind == "html":
+            from infrastructure.reporting.native_format_browser_oracles import require_browser_control_result
+
+            schema = "template-native-browser-valid-control-v1"
+            result = require_browser_control_result(name, raw["observation"])
+        else:
+            from infrastructure.reporting.native_format_browser_semantic_controls import require_semantic_control_result
+
+            schema = "template-native-browser-semantic-control-v1"
+            result = require_semantic_control_result(name, raw["observation"])
+        if raw["schema_version"] != schema or raw["run_id"] != spec["run_id"] or result != code:
+            raise ValueError("browser fixture differs from its sealed native diagnostic")
+        return
     if kind == "pdf":
         from infrastructure.reporting.native_format_pdf_oracles import (
             PDF_CONTROL_SCHEMA,
@@ -122,7 +169,9 @@ def _check_observation(kind: str, name: str, finding: str | None, spec: dict[str
         if spec["epub_arguments"][1::2] != [engine["jar"], engine["java"], str(frozen)]:
             raise ValueError("EPUB fixture differs from its actual original validator or consumed bundle")
         observations = [raw["spine"], raw["layout"]]
-    elif kind == "projection":
+    elif kind in {"projection", "slide_source"}:
+        if kind == "slide_source" and raw["schema_version"] != "template-native-slide-source-valid-control-v1":
+            raise ValueError("slide observation belongs to a different native role")
         observations = [raw["observation"]]
     else:
         if raw["kind"] != kind:
@@ -149,9 +198,13 @@ def _fixture_data(
     raw: dict[str, Any],
     original_deadline: float,
 ) -> None:
-    _check_arguments(kind, spec["epub_arguments"])
+    role, _ = _producer_role(kind)
+    if role is FIXTURE_ROLE:
+        _check_arguments(kind, spec["epub_arguments"])
+        if spec["kind"] != kind:
+            raise ValueError("fixture belongs to a different original format")
     if (
-        spec["kind"] != kind
+        spec["schema_version"] != role.schema
         or spec["expected_exit"] != int(finding is not None)
         or spec["directory"] != leaf.relative_to(reader.root).as_posix()
         or spec["implementation"]["path"] != (leaf / "implementation.json").relative_to(reader.root).as_posix()
@@ -179,7 +232,11 @@ def _verify_produced_fixture(
 
     owner = current_native_producer_operation()
     source = owner.source if owner is not None else None
-    name, finding = tuple(_roster(kind).items())[ordinal]
+    role, roster = _producer_role(kind)
+    selected = tuple(roster.items())
+    if type(ordinal) is not int or not 0 <= ordinal < len(selected):
+        raise ValueError("invalid producer control ordinal")
+    name, finding = selected[ordinal]
     if (
         owner is None
         or source is None
@@ -188,7 +245,7 @@ def _verify_produced_fixture(
         or parent.native_control_operation is not None
         or owner.deadline != deadline
         or owner.run_id != run_id
-        or leaf.name != f"{kind}-control-{ordinal}"
+        or leaf.name != _control_leaf(kind, ordinal, name)
         or item["name"] != name
         or set(item)
         != {"name", "artifact", "process_artifact", "specification_artifact", "closure_artifact", "original_exit_code"}
@@ -208,7 +265,7 @@ def _verify_produced_fixture(
             scope=scope,
             run_id=run_id,
             deadline=deadline,
-            role=FIXTURE_ROLE,
+            role=role,
             process_path=process_file.path,
             process=process,
             source_record=json.loads(source._descriptor_data(scope, deadline=deadline)),
@@ -216,6 +273,7 @@ def _verify_produced_fixture(
             original_deadline=deadline,
         )
         _fixture_data(parent, leaf, kind, name, finding, spec, native, observed.json_object(), deadline)
+    closing_role, closing_roster = _producer_role(kind)
     if (
         current_native_producer_operation() is not owner
         or owner.source is not source
@@ -226,7 +284,8 @@ def _verify_produced_fixture(
         or parent.native_operation is not None
         or parent.native_control_operation is not None
         or json.dumps(item, sort_keys=True, allow_nan=False) != frozen
-        or tuple(_roster(kind).items())[ordinal] != (name, finding)
+        or closing_role is not role
+        or tuple(closing_roster.items()) != selected
         or not parent.unchanged()
     ):
         raise ValueError("fixture changed during its closing producer and original tool checks")
@@ -307,11 +366,55 @@ def supervise_fixture_controls(
     verified: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """Run every baseline and mutant under the original worker's live ToolAPI."""
-    roster = _roster(kind)
+    _roster(kind)  # Only the original fixture worker's own formats are admitted here.
+    return _supervise_controls(
+        root,
+        directory,
+        scope,
+        kind,
+        env=env,
+        deadline=deadline,
+        run_id=run_id,
+        interpreter=interpreter,
+        epubcheck_jar=epubcheck_jar,
+        java_executable=java_executable,
+        frozen_epub_engine=frozen_epub_engine,
+        verified=verified,
+    )
+
+
+def _supervise_controls(
+    root: Path,
+    directory: Path,
+    scope: str,
+    kind: str,
+    *,
+    env: dict[str, str],
+    deadline: float,
+    run_id: str,
+    interpreter: Path,
+    epubcheck_jar: Path | None = None,
+    java_executable: Path | None = None,
+    frozen_epub_engine: Path | None = None,
+    verified: list[dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
+    """Launch only the Source-selected role. Authenticate each sealed result before progressing."""
+    role, roster = _producer_role(kind)
+    selected_roster = tuple(roster.items())
     owner = current_native_producer_operation()
-    if owner is None or owner.run_id != run_id or owner.deadline != deadline:
+    if (
+        owner is None
+        or owner.source.bindings.current_root != root
+        or owner.run_id != run_id
+        or owner.deadline != deadline
+    ):
+        if kind == "slide_source":
+            raise ValueError("slide controls require this actual live Source/tool owner and unchanged clock")
+        if kind in {"html", "html_semantic"}:
+            raise ValueError("browser controls require the actual original live Source owner/run/clock")
         raise ValueError("native fixtures require the original live Source owner, run and clock")
-    owner.verify(SnapshotReader(root), run_id=run_id, deadline=deadline)
+    parent = SnapshotReader(root, native_producer_operation=owner, operation_deadline=deadline)
+    owner.verify(parent, run_id=run_id, deadline=deadline)
     source = owner.source
     selected = json.loads(source.bindings.expected_implementation_bytes)
     runtime = selected["runtime_environment"]
@@ -333,12 +436,10 @@ def supervise_fixture_controls(
     if verified is not None and (type(verified) is not list or verified):
         raise ValueError("native fixture prefix must be empty on entry")
     records = verified if verified is not None else []
-    for ordinal, (name, finding) in enumerate(roster.items()):
+    for ordinal, (name, finding) in enumerate(selected_roster):
         remaining(deadline)
-        # A child may need several separately bounded native tool phases.
-        child_deadline = min(deadline, time.monotonic() + 600.0)
-        parent = SnapshotReader(root, native_producer_operation=owner, operation_deadline=deadline)
-        leaf = directory / f"{kind}-control-{ordinal}"
+        child_deadline = _child_deadline(deadline)
+        leaf = directory / _control_leaf(kind, ordinal, name)
         create_private_native_directory(root, leaf)
         create_private_native_directory(root, leaf / "closure")
         identity = (leaf / "closure").stat()
@@ -352,10 +453,9 @@ def supervise_fixture_controls(
             root,
             leaf / "specification.json",
             {
-                "schema_version": FIXTURE_ROLE.schema,
+                "schema_version": role.schema,
                 "scope": scope,
-                "kind": kind,
-                "epub_arguments": arguments,
+                **({"kind": kind, "epub_arguments": arguments} if role is FIXTURE_ROLE else {}),
                 "name": name,
                 "run_id": run_id,
                 "directory": leaf.relative_to(root).as_posix(),
@@ -369,6 +469,11 @@ def supervise_fixture_controls(
                 "closure_identity": [identity.st_dev, identity.st_ino],
             },
         )
+        # descriptor() checked Source. Recheck the parent observations held
+        # across earlier controls before this child can start.
+        current_role, current_roster = _producer_role(kind)
+        if current_role is not role or tuple(current_roster.items()) != selected_roster or not parent.unchanged():
+            raise ValueError("producer inputs changed before launching the next control")
         bootstrap = format_selected_sdk_native_bootstrap(
             hook,
             source.bindings.selected_sdk_package_root,
@@ -378,7 +483,7 @@ def supervise_fixture_controls(
             leaf / "closure",
             (identity.st_dev, identity.st_ino),
             child_deadline,
-            required_worker_module=FIXTURE_ROLE.worker,
+            required_worker_module=role.worker,
         )
         process = native_tool_record(
             root,
@@ -405,10 +510,10 @@ def supervise_fixture_controls(
             deadline=child_deadline,
             phase_deadline=child_deadline,
             run_id=run_id,
-            purpose=FIXTURE_ROLE.purpose,
+            purpose=role.purpose,
             preserve_nominated_launcher=True,
         )
-        if process["original_exit_code"] == 75:
+        if role is FIXTURE_ROLE and process["original_exit_code"] == 75:
             raise NativeToolUnavailable(f"actual {kind} fixture {name} requires its native engine")
         if process["exit_code"] != expected or process["original_exit_code"] != expected:
             raise ValueError(f"actual {kind} fixture {name} did not preserve its intended native exit")
@@ -423,6 +528,9 @@ def supervise_fixture_controls(
             "original_exit_code": process["original_exit_code"],
         }
         _verify_produced_fixture(item, parent, leaf, scope, kind, ordinal, run_id=run_id, deadline=deadline)
+        closing_role, closing_roster = _producer_role(kind)
+        if closing_role is not role or tuple(closing_roster.items()) != selected_roster:
+            raise ValueError("producer roster changed while running a control")
         # Retain only records whose complete closing checks also succeeded.
         records.append(item)
     return records
