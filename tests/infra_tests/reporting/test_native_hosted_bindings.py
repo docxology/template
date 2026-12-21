@@ -347,6 +347,157 @@ def test_native_cdn_coordinates_bind_the_retained_mirror_and_original_archives(t
         _collect(reader, scope, receipt["path"], deadline=deadline)
 
 
+def test_native_cdn_shared_slots_have_one_physical_census_and_independent_observations(tmp_path: Path) -> None:
+    from infrastructure.reporting.native_format_browser_assets import compile_browser_assets, stage_browser_assets
+    from infrastructure.reporting.native_format_browser_cdn import CDN_DIRECTORY, cdn_member_bytes, stage_cdn_responses
+    from infrastructure.reporting.native_format_browser_driver import _offline_responses
+    from tests.infra_tests.project.test_native_dependency_preparation import original_assets
+
+    root = tmp_path.resolve()
+    deadline = time.monotonic() + 30
+    original_assets(root)
+    native = root / "output/readiness/native"
+    shared = root / CDN_DIRECTORY
+    page = shared.parent / "document.html"
+    script = '<script src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js"></script>'
+    page.write_text(script)
+    cells, held, executions, maps = {}, {}, [], []
+    identities = []
+    for scope, role in (
+        ("templates/template_code_project", "observer-0004"),
+        ("templates/template_active_inference", "browser-semantic-baseline/observation"),
+    ):
+        cells[scope] = native / scope
+        directory = cells[scope] / role
+        source, reader = SnapshotReader(root), SnapshotReader(root)
+        contract = compile_browser_assets(root, source.read(page.relative_to(root).as_posix()), source)
+        rows = contract["cdn_assets"]
+        archives = {row["archive"]["path"]: row["archive"]["sha256"] for row in rows}
+        assert contract["archive_only"] == sorted(archives)
+        assets = stage_browser_assets(directory / "mirror", contract, source, reader)
+        assert [item["consumed"] for item in assets] == contract["assets"]
+        mapping, consumed = stage_cdn_responses(directory, rows, source, reader)
+        maps.append(mapping)
+        assert not (directory / "mirror").exists()
+        slots = {(CDN_DIRECTORY / f"{i:04d}").as_posix(): row["sha256"] for i, row in enumerate(rows)}
+        assert {item["consumed"]["path"]: item["consumed"]["sha256"] for item in consumed} == slots
+        identities.append([reader.read(label).identity for label in slots])
+        admission = {"root": str(shared), "map_sha256": mapping.sha256}
+        assert _offline_responses(directory, mapping.path, shared, admission, deadline=deadline) == {
+            row["url"]: cdn_member_bytes(row, source) for row in rows
+        }
+        for strict in (False, True):
+            assert artifact_graph_paths(
+                root, mapping.relative, SnapshotReader(root), deadline=deadline, strict_bindings=strict
+            ) == {mapping.relative: mapping.sha256, **slots}
+        executions.append(
+            write_json(
+                root,
+                cells[scope] / "native-execution.json",
+                {
+                    "asset_contract": contract,
+                    "consumed_assets": assets,
+                    "cdn_map": {"path": mapping.relative, "sha256": mapping.sha256},
+                    "consumed_cdn": consumed,
+                },
+            )
+        )
+        assert source.unchanged()
+        held[scope] = held_native_bindings(reader, deadline=deadline)
+    assert maps[0].path != maps[1].path and maps[0].content == maps[1].content
+    assert identities[0] == identities[1] and identities[0][0] != identities[0][1]
+    receipt = write_json(root, native / "receipt.json", {"originals": executions})
+    census = native_hosted_bindings(
+        root,
+        root / "output/readiness/transport",
+        cells=cells,
+        held_bindings=held,
+        deliverables={},
+        receipt=SnapshotReader(root).read(receipt["path"]),
+        deadline=deadline,
+    )
+    assert {name: digest for name, (digest, _) in census.items()} == artifact_graph_paths(
+        root, receipt["path"], SnapshotReader(root), deadline=deadline
+    )
+    assert {key for key in census if "/native-cdn/" in key or key.endswith(".tgz")} == slots.keys() | archives.keys()
+
+    # Explicit local requests still receive a byte-identical page mirror.
+    direct = shared.parent / "local.html"
+    direct.write_text(script + '<object data="mathjax-4.0.0.tgz"></object>')
+    source = SnapshotReader(root)
+    contract = compile_browser_assets(root, source.read(direct.relative_to(root).as_posix()), source)
+    mirror = native / "local/mirror"
+    stage_browser_assets(mirror, contract, source, SnapshotReader(root))
+    assert list(mirror.rglob("*.tgz")) == [mirror / CDN_DIRECTORY.parent / "mathjax-4.0.0.tgz"]
+
+
+def test_native_cdn_rejects_missing_wrong_stale_and_substituted_slots(tmp_path: Path) -> None:
+    from infrastructure.reporting.native_format_browser_cdn import CDN_DIRECTORY, compile_cdn_assets, stage_cdn_responses
+    from infrastructure.reporting.native_format_browser_driver import _offline_responses
+    from tests.infra_tests.project.test_native_dependency_preparation import original_assets
+
+    root = tmp_path.resolve()
+    original_assets(root)
+    source = SnapshotReader(root)
+    rows = compile_cdn_assets(source)
+    shared = root / CDN_DIRECTORY
+    directory = root / "output/readiness/native/templates/template_code_project/observer-0004"
+    deadline = time.monotonic() + 30
+    reader = SnapshotReader(root)
+    mapping, _ = stage_cdn_responses(directory, rows, source, reader)
+    admission = {"root": str(shared), "map_sha256": mapping.sha256}
+
+    def load() -> dict[str, bytes]:
+        return _offline_responses(directory, mapping.path, shared, admission, deadline=deadline)
+
+    first, second = shared / "0000", shared / "0001"
+    body, untouched = first.read_bytes(), second.stat().st_ino
+    first.unlink()
+    with pytest.raises(ValueError, match="omitted"):
+        load()
+    with pytest.raises(FileNotFoundError):
+        artifact_graph_paths(root, mapping.relative, SnapshotReader(root), deadline=deadline)
+    assert not reader.unchanged()
+    next_attempt = directory.with_name("observer-0005")
+    stage_cdn_responses(next_attempt, rows, source, SnapshotReader(root))
+    assert first.read_bytes() == body and second.stat().st_ino == untouched
+    assert load()[rows[0]["url"]] == body
+    first.write_bytes(second.read_bytes())
+    with pytest.raises(ValueError, match="differs"):
+        stage_cdn_responses(next_attempt, rows, source, SnapshotReader(root))
+    assert first.read_bytes() != body
+    with pytest.raises(ValueError, match="differ"):
+        load()
+    with pytest.raises(ValueError, match="differ"):
+        artifact_graph_paths(root, mapping.relative, SnapshotReader(root), deadline=deadline)
+    first.unlink()
+    first.symlink_to(second)
+    with pytest.raises(ValueError, match="symlink"):
+        stage_cdn_responses(next_attempt, rows, source, SnapshotReader(root))
+    with pytest.raises(ValueError, match="unexpected"):
+        load()
+    first.unlink()
+    first.write_bytes(body)
+    extra = shared / "0002"
+    extra.write_bytes(body)
+    with pytest.raises(ValueError, match="unexpected"):
+        stage_cdn_responses(next_attempt, rows, source, SnapshotReader(root))
+    with pytest.raises(ValueError, match="unexpected"):
+        load()
+    extra.unlink()
+    for wrong in ("native-cdn/0001", f"{CDN_DIRECTORY}/0000", f"{CDN_DIRECTORY}/../0001"):
+        changed = mapping.json_object()
+        changed[rows[1]["url"]]["path"] = wrong
+        mapping.path.write_bytes(json.dumps(changed, sort_keys=True).encode())
+        with pytest.raises(ValueError, match="mapping changed"):
+            load()
+        with pytest.raises(ValueError, match="coordinate"):
+            artifact_graph_paths(root, mapping.relative, SnapshotReader(root), deadline=deadline)
+        altered = {**admission, "map_sha256": hashlib.sha256(mapping.path.read_bytes()).hexdigest()}
+        with pytest.raises(ValueError, match="slot"):
+            _offline_responses(directory, mapping.path, shared, altered, deadline=deadline)
+
+
 def test_graph_refuses_ambiguous_members_conflicts_and_out_of_scope_paths(tmp_path: Path) -> None:
     root = tmp_path.resolve()
     scope = "templates/template_code_project"

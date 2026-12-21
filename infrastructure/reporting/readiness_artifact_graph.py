@@ -119,18 +119,20 @@ def _browser_cdn_mirror(root: Path, owner: Path) -> Path | None:
 
 
 def _browser_cdn_links(mirror: Path, mapping: object, deadline: float) -> Iterator[tuple[str, str, None]]:
-    """Rebase sorted URL slots to the same retained children as consumed_cdn."""
-    from infrastructure.reporting.native_format_browser_cdn import PACKAGES
+    """Preserve exact shared paths or rebase a complete legacy mirror map."""
+    from infrastructure.reporting.native_format_browser_cdn import CDN_DIRECTORY, PACKAGES
     from infrastructure.reporting.native_hosted_transport_archive import _hash, _path
 
     if not isinstance(mapping, dict) or not 0 < len(mapping) <= 3000:
         raise ValueError("browser CDN mapping is absent or exceeds its response census")
     if list(mapping) != sorted(mapping):
         raise ValueError("browser CDN mapping differs from its original sorted URL order")
+    first = next(iter(mapping.values()))
+    shared = isinstance(first, dict) and first.get("path") == (CDN_DIRECTORY / "0000").as_posix()
     for ordinal, (url, row) in enumerate(mapping.items()):
         remaining(deadline)
         member = next((url[len(prefix) :] for _, prefix in PACKAGES.values() if url.startswith(prefix)), None)
-        label = f"native-cdn/{ordinal:04d}"
+        label = (CDN_DIRECTORY / f"{ordinal:04d}").as_posix() if shared else f"native-cdn/{ordinal:04d}"
         if (
             not member
             or member == "."
@@ -141,7 +143,8 @@ def _browser_cdn_links(mirror: Path, mapping: object, deadline: float) -> Iterat
         ):
             raise ValueError("browser CDN URL or mirror coordinate differs from its exact response slot")
         _path(member)
-        yield (mirror / label).as_posix(), _hash(row["sha256"]), None
+        target = label if shared else (mirror / label).as_posix()
+        yield target, _hash(row["sha256"]), None
 
 
 def artifact_references(
@@ -190,6 +193,12 @@ def artifact_references(
         if mirror is not None:
             yield from _browser_cdn_links(mirror, payload, deadline)
             return
+        if (
+            owner.is_relative_to(root / "output/readiness")
+            and isinstance(payload, dict)
+            and any(url.startswith("https://cdn.jsdelivr.net/") for url in payload)
+        ):
+            raise ValueError("browser CDN map outside public evidence observer scope")
     yield from walk(payload if strict_bindings else _original_gate(payload, root, owner))
 
 

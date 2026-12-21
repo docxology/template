@@ -27,6 +27,8 @@ from infrastructure.core.files.secure_write import (
     read_bytes_confined,
 )
 from infrastructure.core.pipeline.fingerprints import canonical_digest
+from infrastructure.reporting.native_format_browser_assets import compile_browser_assets, stage_browser_assets
+from infrastructure.reporting.native_format_browser_cdn import CDN_DIRECTORY, stage_cdn_responses, validate_cdn_requests
 from infrastructure.reporting.native_format_html_child_custody import (
     html_child_custodian,
 )
@@ -406,10 +408,6 @@ def audit_browser_html(
     if artifact:
         if artifact.content != html_bytes:
             raise ValueError("browser source bytes differ from admitted artifact")
-        from infrastructure.reporting.native_format_browser_assets import (
-            compile_browser_assets,
-        )
-
         original = source_reader.read(artifact.relative)
         if original.content != html_bytes:
             raise ValueError("browser original artifact changed before admission")
@@ -446,47 +444,16 @@ def audit_browser_html(
         )
 
         font_observer = bind_html_font_driver(root, directory, reader, deadline=deadline)
-    consumed_assets = []
-    for binding in asset_contract["assets"]:
-        snapshot = source_reader.read(binding["path"])
-        target = mirror / snapshot.relative
-        target.parent.mkdir(parents=True, exist_ok=True)
-        atomic_write_bytes_confined(root, target, snapshot.content, mode=0o600)
-        consumed = reader.read(target.relative_to(root).as_posix())
-        consumed_assets.append(
-            {
-                "source": binding,
-                "consumed": {"path": consumed.relative, "sha256": consumed.sha256},
-            }
-        )
-    cdn_map = directory / "cdn-map.json"
-    cdn_bindings = []
+    consumed_assets = stage_browser_assets(mirror, asset_contract, source_reader, reader)
+    cdn_map = None
+    cdn_bindings: list[dict[str, Any]] = []
     if asset_contract.get("cdn_assets"):
-        from infrastructure.reporting.native_format_browser_cdn import cdn_member_bytes
-
-        mapping = {}
-        for index, row in enumerate(asset_contract["cdn_assets"]):
-            target = mirror / f"native-cdn/{index:04d}"
-            target.parent.mkdir(parents=True, exist_ok=True)
-            atomic_write_bytes_confined(root, target, cdn_member_bytes(row, source_reader), mode=0o600)
-            mapping[row["url"]] = {
-                "path": target.relative_to(mirror).as_posix(),
-                "sha256": row["sha256"],
-            }
-            copy = reader.read(target.relative_to(root).as_posix())
-            cdn_bindings.append(
-                {
-                    "url": row["url"],
-                    "consumed": {"path": copy.relative, "sha256": copy.sha256},
-                }
-            )
-        atomic_write_bytes_confined(root, cdn_map, json.dumps(mapping, sort_keys=True).encode(), mode=0o600)
-        reader.read(cdn_map.relative_to(root).as_posix())
+        cdn_map, cdn_bindings = stage_cdn_responses(directory, asset_contract["cdn_assets"], source_reader, reader)
     tools: list[dict[str, Any]] = []
     viewports = []
     for width in BROWSER_POLICY["widths_px"]:
         profile = directory / f"profile-{width}"
-        if profile.exists():
+        if profile.exists() or profile.is_symlink():
             raise ValueError("native browser must not reuse a profile")
         result_path = directory / f"browser-result-{width}.json"
         args = [
@@ -515,9 +482,11 @@ def audit_browser_html(
                     str(directory / "native_format_html_platform_font_dom.py"),
                 ]
             )
-        if cdn_bindings:
-            args.extend(["--cdn-map", str(cdn_map)])
-        with html_child_custodian(directory, directory, deadline=deadline, artifact_root=root):
+        if cdn_map is not None:
+            args.extend(["--cdn-map", str(cdn_map.path), "--cdn-root", str(root / CDN_DIRECTORY)])
+        with html_child_custodian(
+            directory, directory, deadline=deadline, artifact_root=root, cdn_map=cdn_map
+        ) as child:
             record = native_tool_record(
                 root,
                 directory,
@@ -541,12 +510,14 @@ def audit_browser_html(
         driver = reader.read(result_path.relative_to(root).as_posix()).json_object()
         if driver["browser_original_exit"] != 0:
             raise ValueError("native browser did not exit successfully")
+        validate_cdn_requests(driver, asset_contract.get("cdn_assets", []))
         if font_observer is not None:
             from infrastructure.reporting.native_format_html_font_driver_adapter import (
                 replay_html_font_driver,
             )
 
             replay_html_font_driver(root, directory, reader, font_observer, driver, deadline=deadline)
+        child.retire_profile(driver)
         dom = driver["dom"]
         result = inspect_browser_dom(dom, contract, metadata_source)
         screenshot = result_path.with_suffix(".png")
@@ -637,7 +608,11 @@ def audit_browser_html(
         "deadline_monotonic": deadline,
         "asset_contract": asset_contract,
         "consumed_assets": consumed_assets,
-        **({"consumed_cdn": cdn_bindings} if cdn_bindings else {}),
+        **(
+            {"cdn_map": {"path": cdn_map.relative, "sha256": cdn_map.sha256}, "consumed_cdn": cdn_bindings}
+            if cdn_map is not None
+            else {}
+        ),
         "tools": tools,
         "viewports": viewports,
         "findings": findings,

@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlsplit
 
+from infrastructure.core.files.secure_write import atomic_write_bytes_confined
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
 
@@ -58,9 +59,6 @@ def compile_browser_assets(root: Path, artifact: ArtifactSnapshot, reader: Snaps
             from infrastructure.reporting.native_format_browser_cdn import compile_cdn_assets
 
             cdn_assets = compile_cdn_assets(reader)
-            for row in cdn_assets:
-                archive = reader.read(row["archive"]["path"])
-                snapshots[archive.relative] = archive
             continue
         if parsed.scheme or parsed.netloc or parsed.path.startswith("/"):
             blockers.append(f"external/absolute browser resource: {value}")
@@ -122,6 +120,11 @@ def compile_browser_assets(root: Path, artifact: ArtifactSnapshot, reader: Snaps
         ]
         if "sha384-" + base64.b64encode(hashlib.sha384(loader.content).digest()).decode() != MATHJAX_INTEGRITY:
             raise ValueError("browser MathJax loader differs from reviewed source SRI")
+    # An archive read solely to authenticate responses is an input, never a
+    # loopback resource. Keep explicit local references in the page mirror.
+    archive_only = sorted({row["archive"]["path"] for row in cdn_assets}.difference(snapshots))
+    for relative in archive_only:
+        snapshots[relative] = reader.read(relative)
     if len(snapshots) > 3000 or sum(len(item.content) for item in snapshots.values()) > 96 * 1024 * 1024:
         raise ValueError("browser resource closure exceeds its finite budget")
     return {
@@ -132,8 +135,28 @@ def compile_browser_assets(root: Path, artifact: ArtifactSnapshot, reader: Snaps
             for item in sorted(snapshots.values(), key=lambda item: item.relative)
         ],
         "blockers": sorted(set(blockers)),
-        **({"cdn_assets": cdn_assets} if cdn_assets else {}),
+        **({"cdn_assets": cdn_assets, "archive_only": archive_only} if cdn_assets else {}),
     }
+
+
+def stage_browser_assets(
+    mirror: Path, contract: dict[str, Any], source: SnapshotReader, reader: SnapshotReader
+) -> list[dict[str, Any]]:
+    """Keep original archive bindings and mirror only actual page resources."""
+    consumed_assets = []
+    for binding in contract["assets"]:
+        snapshot = source.read(binding["path"])
+        target = snapshot.path
+        if snapshot.relative not in contract.get("archive_only", ()):
+            target = mirror / snapshot.relative
+            atomic_write_bytes_confined(reader.root, target, snapshot.content, mode=0o600)
+        consumed = reader.read(target.relative_to(reader.root).as_posix())
+        if consumed.content != snapshot.content or consumed.sha256 != binding["sha256"]:
+            raise ValueError("browser asset bytes changed during staging")
+        consumed_assets.append(
+            {"source": binding, "consumed": {"path": consumed.relative, "sha256": consumed.sha256}}
+        )
+    return consumed_assets
 
 
 def _css_urls(text: str) -> list[str]:

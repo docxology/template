@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 from collections.abc import Callable
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
+from infrastructure.reporting.native_format_browser_cdn import CDN_DIRECTORY, cdn_member_bytes, validate_cdn_requests
 from infrastructure.reporting.native_format_content_contracts import NativeContentContract
 from infrastructure.reporting.native_format_portable_custody import producer_path, validate_executable_observation
 from infrastructure.reporting.native_format_html_child_custody import validate_retained_html_child
@@ -122,29 +123,40 @@ def replay_browser_observation(
             raise ValueError("browser consumed asset source identity differs")
         original = _file(expected, reader)
         copy = _file(item.get("consumed"), reader)
-        if copy.path != mirror / original.relative or copy.content != original.content:
+        location = original.path if original.relative in assets.get("archive_only", ()) else mirror / original.relative
+        if copy.path != location or copy.content != original.content:
             raise ValueError("browser asset mirror is not byte-identical")
     cdn: list[dict[str, Any]] = assets.get("cdn_assets", [])
     if cdn:
         import json
-        from infrastructure.reporting.native_format_browser_cdn import cdn_member_bytes
 
         consumed_cdn = raw.get("consumed_cdn")
         if not isinstance(consumed_cdn, list) or len(consumed_cdn) != len(cdn):
             raise ValueError("browser omitted its complete authenticated CDN response closure")
         mapping = {}
+        members = []
         for index, (row, binding) in enumerate(zip(cdn, consumed_cdn, strict=True)):
-            member = _file(binding["consumed"], reader)
+            label = (CDN_DIRECTORY / f"{index:04d}").as_posix()
+            member = reader.read(label, max_bytes=8 * 1024 * 1024)
+            expected_binding = {"path": label, "sha256": row["sha256"]}
             if (
-                binding["url"] != row["url"]
-                or member.path != mirror / f"native-cdn/{index:04d}"
+                binding != {"url": row["url"], "consumed": expected_binding}
+                or member.path != root / label
+                or member.sha256 != row["sha256"]
                 or member.content != cdn_member_bytes(row, reader)
             ):
                 raise ValueError("browser CDN response differs from lock-authenticated archive member")
-            mapping[row["url"]] = {"path": member.path.relative_to(mirror).as_posix(), "sha256": member.sha256}
-        cdn_map = reader.read((directory / "cdn-map.json").relative_to(root).as_posix())
-        if cdn_map.content != json.dumps(mapping, sort_keys=True).encode():
+            members.append(member)
+            mapping[row["url"]] = expected_binding
+        reader.hold_exact_directory(members[0], *members[1:])
+        cdn_map = _file(raw.get("cdn_map"), reader)
+        if (
+            cdn_map.path != directory / "cdn-map.json"
+            or cdn_map.content != json.dumps(mapping, sort_keys=True).encode()
+        ):
             raise ValueError("browser exact CDN URL mapping differs")
+    elif "cdn_map" in raw or "consumed_cdn" in raw:
+        raise ValueError("browser has no admitted CDN response closure")
     viewports = raw.get("viewports")
     tools = raw.get("tools")
     if not isinstance(viewports, list) or not isinstance(tools, list) or len(viewports) != 2 or len(tools) != 2:
@@ -185,15 +197,15 @@ def replay_browser_observation(
         elif raw.get("font_observer") is not None:
             raise ValueError("unadmitted browser acquired an unexplained font witness")
         if cdn:
-            args.extend(["--cdn-map", str(producer_path(custody, root, directory / "cdn-map.json"))])
-            expected_responses = {row["url"]: row["sha256"] for row in cdn}
-            fulfilled = result.get("fulfilled_cdn")
-            if (
-                not isinstance(fulfilled, list)
-                or not fulfilled
-                or any(item.get("sha256") != expected_responses.get(item.get("url")) for item in fulfilled)
-            ):
-                raise ValueError("actual browser CDN fulfilment differs from authenticated mapped bytes")
+            args.extend(
+                [
+                    "--cdn-map",
+                    str(producer_path(custody, root, directory / "cdn-map.json")),
+                    "--cdn-root",
+                    str(producer_path(custody, root, root / CDN_DIRECTORY)),
+                ]
+            )
+        validate_cdn_requests(result, cdn)
         commands.append((tool.get("artifact"), runtime["executable"], f"browser-cdp-{width}", args))
 
     # Fidelity replay launches a live observer between widths. Keep those admissions separate.
