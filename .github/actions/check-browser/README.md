@@ -89,3 +89,12 @@ verifies the archived render and original process evidence.
 - Keep the export name `CHROME_EXECUTABLE_PATH`; the rendering and publication
   readers resolve it by that name.
 - Run `actionlint` after edits and keep the sibling README/AGENTS pair current.
+
+## Linux reader diagnostics
+
+The `office` diagnostic in the platform workflow runs `office.py` and
+`calibre.py` separately from Chrome. The former checks Writer and Impress
+controls against the installed converters. The latter compares the two
+batched package queries with individual queries, then checks the Calibre
+and Qt files selected by the live tools. Use the full profile and leave
+the diagnostic input empty for qualification.

@@ -116,7 +116,7 @@ jobs:
   office-diagnostic:
     if: inputs.profile == 'full' && inputs.diagnostic == 'office'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -129,9 +129,10 @@ jobs:
         run: |
           set -euo pipefail
           uv sync --locked --group dev --group installed-build --group rendering
-          sudo -n apt-get -o Acquire::Retries=2 update
-          sudo -n apt-get -o Acquire::Retries=2 install -y --no-install-recommends \
-            libreoffice-writer libreoffice-calc libreoffice-impress zbar-tools poppler-utils
+          apt_script=.github/actions/setup-acceptance-documents/ubuntu_archive_apt.sh
+          bash "$apt_script" update
+          bash "$apt_script" install -y --no-install-recommends \
+            libreoffice-writer libreoffice-calc libreoffice-impress calibre dpkg zbar-tools poppler-utils
       - name: Record links selected by the packaged reader
         run: |
           set -euo pipefail
@@ -143,10 +144,12 @@ jobs:
               find "$tree" -type l -printf '%p -> %l\n' | LC_ALL=C sort | sed -n '1,120p'
             fi
           done
-      - name: Check Writer and Impress conversions and retained Linux runtimes
+      - name: Check Writer and Impress conversions and compare Calibre package queries
+        env:
+          QT_QPA_PLATFORM: offscreen
         run: |
           .venv/bin/python -B -m pytest --no-cov -q -rs --tb=short --durations=5 --timeout=240 \
-            .github/actions/check-browser/office.py
+            .github/actions/check-browser/office.py .github/actions/check-browser/calibre.py
 
   root-original:
     if: inputs.profile == 'full' && (inputs.diagnostic == '' || inputs.diagnostic == 'root' || inputs.diagnostic == 'root-regressions')
