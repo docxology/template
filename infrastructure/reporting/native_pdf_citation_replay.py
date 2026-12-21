@@ -339,7 +339,13 @@ def inspect_natbib_citations(
                     continue
                 box = [float(char[key]) for key in ("x0", "top", "x1", "bottom")]
                 size = float(char["size"])
-                if not all(math.isfinite(n) for n in (*box, size)) or box[0] >= box[2] or box[1] >= box[3] or size <= 0:
+                if not all(math.isfinite(n) for n in (*box, size)) or box[0] > box[2] or box[1] >= box[3] or size <= 0:
+                    raise ValueError("actual citation glyph has invalid geometry/font metrics")
+                # XeTeX paints nonspacing math accents with zero advance. Keep their
+                # text and owner indices so a citation cannot match across an accent.
+                if box[0] == box[2] and not (
+                    char["adv"] == 0 and all(unicodedata.category(c) == "Mn" for c in char["text"])
+                ):
                     raise ValueError("actual citation glyph has invalid geometry/font metrics")
                 owners.extend([len(glyphs)] * len(text))
                 chars.extend(text)
@@ -433,6 +439,8 @@ def inspect_natbib_citations(
                 if glyph["page"] != number:
                     continue
                 budget(deadline)
+                if glyph["box_pt"][0] == glyph["box_pt"][2]:
+                    raise ValueError("selected citation glyph has no independent horizontal bounds")
                 row = {"glyph_index": index, **glyph}
                 if glyph["font_pt"] < PDF_POLICY["min_supported_font_pt"]:
                     findings.append({"code": "citation.layout.font", "glyph_index": index})

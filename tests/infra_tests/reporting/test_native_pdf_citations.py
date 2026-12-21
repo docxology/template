@@ -188,7 +188,8 @@ def test_independent_complete_source_pdf_against_reference(cohort):
     target = CitationRuntime(
         root, base / "source-target", env=arguments["env"], deadline=deadline, run_id="native-citations"
     )
-    source = target.freeze("source.md", SOURCE)
+    # A nonspacing math accent outside the citations must not invalidate their bounds.
+    source = target.freeze("source.md", SOURCE + rb"Equation: $\tilde{f}(x) = f(x)$." + b"\n")
     target.freeze("references.bib", BIB)
     tex = target.tool(
         "pandoc",
