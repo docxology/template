@@ -48,6 +48,12 @@ report. A measured file with no executed branches still counts toward
 the 60% threshold. The reader reconstructs the report from the original
 per-file branch records, including those with no hits.
 
+The supervisor subtracts admission time before it launches the selected
+interpreter. The census and each subsequent lane use the remaining time
+from that same launch, including interpreter startup. Readback checks the
+launch command, the census cap, each case timeout and sequential elapsed
+time. Parallel chunks in a lane count once for the lane's wall time.
+
 The hosted full Root observation gives each platform and Python combination
 up to four hours for the whole cohort. The Python 3.15 workers in
 [run 50597463063](https://github.com/docxology/template/actions/runs/50597463063)

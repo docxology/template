@@ -461,8 +461,8 @@ def prepare_source_crossref_pair(
             )
         archive_path = Path(archive_root) / "template-acceptance-document-archives" / pin["asset"]
         slots = (directory / "slot-0", directory / "slot-1")
-        for slot in slots:
-            create_private_native_directory(root, slot)
+        for slot_directory in slots:
+            create_private_native_directory(root, slot_directory)
         preobserved_archives[:] = _observe_crossref_provider_archives(
             owner.source,
             tuple(slot / "provider-archive" for slot in slots),

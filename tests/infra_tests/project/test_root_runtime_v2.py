@@ -111,6 +111,10 @@ def test_original_selected_interpreter_collects_once_and_retains_every_required_
     lane = _json(reader.read(core["bundle_artifact"]["path"]))
     lane_spec = _json(reader.read(lane["spec_artifact"]["path"]))
     assert set(actual["launch_offsets_seconds"]) == {"census", "core"}
+    assert actual["launch_budget_seconds"] == native["launch_budget_seconds"] < parent["timeout_seconds"]
+    assert str(actual["launched_monotonic"]) in native["command"]
+    assert actual["launch_offsets_seconds"]["census"] > 0
+    assert lane_spec["timeout_seconds"] == int(native["launch_budget_seconds"] - actual["launch_offsets_seconds"]["core"])
     end = _child_end(reader, parent, actual, "census", census_bundle, census_spec, 0.0)
     with pytest.raises(ValueError, match="remaining parent budget"):
         _child_end(reader, dict(parent, census_timeout_seconds=1), actual, "census", census_bundle, census_spec, 0.0)
@@ -121,6 +125,9 @@ def test_original_selected_interpreter_collects_once_and_retains_every_required_
     with pytest.raises(ValueError, match="launches overlap"):
         overlap = {**actual["launch_offsets_seconds"], "core": 0.0}
         _child_end(reader, parent, dict(actual, launch_offsets_seconds=overlap), "core", lane, lane_spec, end)
+    with pytest.raises(ValueError, match="parent deadline"):
+        oversized = {**actual["launch_offsets_seconds"], "core": 10**400}
+        _child_end(reader, parent, dict(actual, launch_offsets_seconds=oversized), "core", lane, lane_spec, end)
     with pytest.raises(ValueError, match="recorded parent duration"):
         _child_end(reader, parent, dict(actual, duration_seconds=end), "core", lane, lane_spec, end)
 
@@ -613,7 +620,7 @@ def test_real_blocked_unit_then_original_executed_guard_failure_precedes_unavail
     binding = write(root, root / spec["directory"] / "runtime-spec.json", spec, _root_identity(root))
     source = root / "tests/test_owned.py"
     saved = source.read_bytes()
-    from infrastructure.core.execution_boundary import build_bounded_env, run_bounded_subprocess
+    from infrastructure.core.execution_boundary import BoundedSubprocessResult, build_bounded_env, run_bounded_subprocess
     from infrastructure.core.implementation_custody import bytecode_audit_bootstrap
 
     implementation = Path(__file__).resolve().parents[3]
@@ -652,7 +659,7 @@ raise SystemExit(code)
     environment = build_bounded_env()
     environment.update(SOURCE_DATE_EPOCH="0", TEMPLATE_BUILD_EPOCH_SOURCE="explicit-owned-control")
     try:
-        process = lane_controls._epoch_call(
+        process: object = lane_controls._epoch_call(
             run_bounded_subprocess,
             [
                 sys.executable,
@@ -672,6 +679,7 @@ raise SystemExit(code)
             env=environment,
             timeout=720,
         )
+        assert isinstance(process, BoundedSubprocessResult)
         assert process.returncode == 1 and not process.timed_out, process
         observed = json.loads(observation.read_bytes())
         assert observed["exit_code"] == 1 and observed["seen"] and observed["source_changed"]

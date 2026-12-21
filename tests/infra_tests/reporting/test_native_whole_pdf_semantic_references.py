@@ -10,6 +10,7 @@ import hashlib
 import json
 import time
 from dataclasses import replace
+from typing import Any
 
 import pytest
 
@@ -214,7 +215,7 @@ def test_control_selector_requires_every_glyph_of_each_complete_source_occurrenc
             {**row, "citation_reference_id": f"citation:{index:06d}"} for index, row in enumerate(plan.occurrences, 1)
         ),
     )
-    observation = {
+    observation: dict[str, Any] = {
         "matches": [
             {"occurrence_id": "citation:000001", "glyph_indices": [0, 1]},
             {"occurrence_id": "citation:000002", "glyph_indices": [2, 3]},

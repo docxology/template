@@ -259,8 +259,9 @@ def test_html_split_pages_bind_one_immutable_parse_per_reader_and_require_every_
         HTMLParseCohort((index, section, section), tmp_path)
     reader = SnapshotReader(tmp_path)
     deadline = time.monotonic() + 60
-    first_directory = tmp_path / "observer-0000"
-    first_directory.mkdir()
+    attempt = tmp_path / "output/readiness/attempt"
+    first_directory = attempt / "observer-0000"
+    first_directory.mkdir(parents=True)
     source = first_directory / "semantic-source.md"
     snapshot = _parser_snapshot(reader, source, b"# Intro\n\n-2", shared=False)
     binding = {"path": snapshot.relative, "sha256": snapshot.sha256}
@@ -282,14 +283,14 @@ def test_html_split_pages_bind_one_immutable_parse_per_reader_and_require_every_
         args: dict[str, Any] = dict(run_id="run", deadline=deadline, env={"PATH": "/bin"}, custody={"root": "original"})
         return group.begin(
             tmp_path,
-            tmp_path / f"observer-{ordinal:04d}",
+            attempt / f"observer-{ordinal:04d}",
             "templates/template_code",
             roster[ordinal],
             reader,
             **{**args, **overrides},
         )
 
-    group = HTMLParseCohort(roster, tmp_path)
+    group = HTMLParseCohort(roster, attempt)
     with pytest.raises(ValueError, match="ordered"):
         begin(group, 1)
     with pytest.raises(TimeoutError):
@@ -336,7 +337,7 @@ def test_html_split_pages_bind_one_immutable_parse_per_reader_and_require_every_
     with pytest.raises(ValueError, match="ordered"):
         begin(group, 0)
     for role, field in (("body", "ast"), ("body", "tool"), ("body", "filters"), ("source_metadata", "config_custody")):
-        other = HTMLParseCohort(roster, tmp_path)
+        other = HTMLParseCohort(roster, attempt)
         start = begin(other, 0)
         assert start.replay is not first.replay
         start.retain_current_body(data)

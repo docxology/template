@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 import time
 from dataclasses import asdict
@@ -45,8 +46,10 @@ def precedence(codes: list[int]) -> int:
     )
 
 
-def coordinate(root: Path, spec_path: Path, expected_hash: str) -> int:
-    started = time.monotonic()
+def coordinate(
+    root: Path, spec_path: Path, expected_hash: str, *, launch: tuple[float, int] | None = None
+) -> int:
+    entered = time.monotonic()
     try:
         reader = SnapshotReader(root)
         snapshot = reader.read(spec_path.relative_to(root).as_posix())
@@ -59,13 +62,24 @@ def coordinate(root: Path, spec_path: Path, expected_hash: str) -> int:
     except (OSError, ValueError, TypeError, KeyError) as error:
         raise _AdmissionError("Root runtime source-owned admission refused") from error
     identity = spec["root_identity"]
-    deadline = started + spec["timeout_seconds"]
+    # The CLI must charge interpreter startup and admission to the selected
+    # worker's actual grant. A direct in-process call owns its own start.
+    started, granted = (entered, spec["timeout_seconds"]) if launch is None else launch
+    if (
+        type(started) is not float
+        or not math.isfinite(started)
+        or not 0 < started <= entered
+        or type(granted) is not int
+        or not 1 <= granted <= spec["timeout_seconds"]
+    ):
+        raise _AdmissionError("Root worker clock exceeds its supervisor grant")
+    deadline = started + granted
     launch_offsets: dict[str, float] = {}
 
     def launch_budget(name: str) -> int:
         # Use the same sample for the grant and its independent readback.
         elapsed = time.monotonic() - started
-        budget = remaining(spec["timeout_seconds"], elapsed)
+        budget = remaining(granted, elapsed)
         launch_offsets[name] = elapsed
         return budget
 
@@ -243,6 +257,8 @@ def coordinate(root: Path, spec_path: Path, expected_hash: str) -> int:
             "optional_external": optional_external,
             "units": records,
             "coverage_artifact": coverage_binding,
+            "launched_monotonic": started,
+            "launch_budget_seconds": granted,
             "launch_offsets_seconds": launch_offsets,
             "exit_code": code,
             "duration_seconds": time.monotonic() - started,
@@ -258,11 +274,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--spec", type=Path, required=True)
     parser.add_argument("--spec-sha256", required=True)
+    parser.add_argument("--launched-monotonic", type=float, required=True)
+    parser.add_argument("--launch-budget", type=int, required=True)
     args = parser.parse_args(argv)
     if len(args.spec_sha256) != 64 or any(char not in "0123456789abcdef" for char in args.spec_sha256):
         parser.error("Root runtime original specification needs exact SHA-256")
     try:
-        return coordinate(args.root.resolve(strict=True), args.spec.absolute(), args.spec_sha256)
+        return coordinate(
+            args.root.resolve(strict=True),
+            args.spec.absolute(),
+            args.spec_sha256,
+            launch=(args.launched_monotonic, args.launch_budget),
+        )
     except MissingRootCasePolicy:
         return 75
     except _AdmissionError:

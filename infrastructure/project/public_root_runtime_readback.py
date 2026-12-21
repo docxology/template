@@ -37,12 +37,13 @@ def _child_end(
     previous_end: float,
 ) -> float:
     """Reconstruct sequential parent grants from the original launch samples."""
+    granted = result["launch_budget_seconds"]
     offset = result["launch_offsets_seconds"][name]
     # Only the two subtraction/addition comparisons allow microsecond rounding.
     # The integer grant must match exactly, including at a whole-second boundary.
-    if not _within_deadline(offset, parent["timeout_seconds"]) or offset + 1e-6 < previous_end:
+    if not _within_deadline(offset, granted) or offset + 1e-6 < previous_end:
         raise ValueError("Root runtime child launches overlap or exceed the parent deadline")
-    budget = math.floor(parent["timeout_seconds"] - offset)
+    budget = math.floor(granted - offset)
     if name == "census":
         budget = min(budget, parent["census_timeout_seconds"])
     elif child["test_timeout_seconds"] != parent["test_timeout_seconds"]:
@@ -79,7 +80,17 @@ def read_runtime_cohort(reader: SnapshotReader, bundle: object, *, origin: Any =
     native_snapshot = _artifact(reader, bundle["process_artifact"])
     result_snapshot = _artifact(reader, bundle["result_artifact"])
     native, result = _json(native_snapshot), _json(result_snapshot)
-    _zero(native, worker_command(Path(sys.executable), reader.root, snapshot, origin=origin))
+    _zero(
+        native,
+        worker_command(
+            Path(sys.executable),
+            reader.root,
+            snapshot,
+            launched=result.get("launched_monotonic"),
+            budget=native.get("launch_budget_seconds"),
+            origin=origin,
+        ),
+    )
     if (
         set(native)
         != {
@@ -132,6 +143,8 @@ def read_runtime_cohort(reader: SnapshotReader, bundle: object, *, origin: Any =
             "optional_external",
             "units",
             "coverage_artifact",
+            "launched_monotonic",
+            "launch_budget_seconds",
             "launch_offsets_seconds",
             "exit_code",
             "duration_seconds",
@@ -157,8 +170,10 @@ def read_runtime_cohort(reader: SnapshotReader, bundle: object, *, origin: Any =
         or type(result["exit_code"]) is not int
         or result["exit_code"] != 0
         or result["diagnostic"] != ""
+        or type(result["launch_budget_seconds"]) is not int
+        or result["launch_budget_seconds"] != native["launch_budget_seconds"]
         or not _within_deadline(result["duration_seconds"], native["launch_budget_seconds"])
-        or result["duration_seconds"] > native["duration_seconds"] - native["admission_duration_seconds"]
+        or result["duration_seconds"] > native["duration_seconds"] - native["admission_duration_seconds"] + 1e-6
     ):
         raise ValueError("Root runtime original source, native boundary or finite timeline is incompatible")
     census_snapshot = _artifact(reader, result["census_bundle_artifact"])

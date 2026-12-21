@@ -30,8 +30,8 @@ def _within_deadline(value: object, timeout: int) -> bool:
     return (
         isinstance(value, (int, float))
         and type(value) in (int, float)
-        and math.isfinite(value)
         and 0 <= value < timeout
+        and math.isfinite(value)
     )
 
 

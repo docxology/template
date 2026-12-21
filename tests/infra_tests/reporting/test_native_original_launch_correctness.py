@@ -330,7 +330,7 @@ def test_source_crossref_pandoc_defers_pair_deadline_until_after_archive_observa
     pair_sig = inspect.signature(native_crossref_pair.prepare_source_crossref_pair)
     assert pair_sig.parameters["deadline"].default is None
     pair_src = inspect.getsource(native_crossref_pair.prepare_source_crossref_pair)
-    archive_idx = pair_src.index("observe_crossref_provider_archive(")
+    archive_idx = pair_src.index("_observe_crossref_provider_archives(")
     deadline_idx = pair_src.index("pair_deadline =")
     assert archive_idx < deadline_idx
 
@@ -384,6 +384,7 @@ def test_paired_filter_leg_accepts_transport_order_but_refuses_changed_commitmen
         "deadline_monotonic": deadline,
         "caller_deadline_monotonic": deadline,
         "crossref": {"archive_sha256": "d" * 64},
+        "provider_archive": None,
         "expected_exit": 0,
         "output_format": "latex",
         "implementation": implementation,

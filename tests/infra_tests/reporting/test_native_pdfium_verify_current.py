@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import importlib
 import importlib.machinery
+import inspect
 import json
 import os
 import shutil
@@ -94,7 +95,7 @@ class _VerifyObservation:
     def __init__(self, provider: NativePDFiumProvider, control: str = "positive") -> None:
         self.provider = provider
         self.control = control
-        self.guard_code = source_module.NativeSourceContext._correspondence_guard.__wrapped__.__code__
+        self.guard_code = inspect.unwrap(source_module.NativeSourceContext._correspondence_guard).__code__
         self.verify_code = NativePDFiumProvider.verify_current.__code__
         self.guard_frames: list[FrameType] = []
         self.events: list[str] = []

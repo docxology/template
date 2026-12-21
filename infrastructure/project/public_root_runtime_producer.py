@@ -91,7 +91,6 @@ def produce_runtime_cohort(
     )
     snapshot = _artifact(reader, binding)
     spec = _json(snapshot)
-    command = worker_command(interpreter.absolute(), root, snapshot)
     env = build_bounded_env(cell_environment(interpreter.absolute(), directory, repo_root=root))
     env = apply_execution_policy(env, root, mode=mode)
     if mode == "live":
@@ -108,10 +107,12 @@ def produce_runtime_cohort(
                         env[key] = os.environ[key]
     if not reader.unchanged() or _root_identity(root) != identity:
         raise ValueError("Root runtime admission source or original physical directory changed")
-    admission_duration = time.monotonic() - started
+    launched = time.monotonic()
+    admission_duration = launched - started
     limit = math.floor(timeout_seconds - admission_duration)
     if limit < 1:
         raise TimeoutError("Root runtime whole deadline exhausted before selected worker launch")
+    command = worker_command(interpreter.absolute(), root, snapshot, launched=launched, budget=limit)
     observed = run_with_policy(
         command,
         cwd=root,

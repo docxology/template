@@ -15,7 +15,11 @@ from typing import Any
 from uuid import uuid4
 
 from infrastructure.project.public_reference_git import remaining
-from infrastructure.reporting.native_format_joint_source import NativeReaderOperation, _reader_operation, require_native_operation
+from infrastructure.reporting.native_format_joint_source import (
+    NativeReaderOperation,
+    _reader_operation,
+    require_native_operation,
+)
 from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime, file_observation
 from infrastructure.reporting.native_tool_producer import NativeProducerOperation, current_native_producer_operation
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader

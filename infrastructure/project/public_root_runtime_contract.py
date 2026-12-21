@@ -31,7 +31,18 @@ _RUNTIME_KEYS = frozenset(
 )
 
 
-def worker_command(interpreter: Path, root: Path, spec: ArtifactSnapshot, *, origin: Any = None) -> tuple[str, ...]:
+def worker_command(
+    interpreter: Path,
+    root: Path,
+    spec: ArtifactSnapshot,
+    *,
+    launched: float,
+    budget: int,
+    origin: Any = None,
+) -> tuple[str, ...]:
+    """Reconstruct the supervisor's exact clock transfer even after portable transport."""
+    if type(launched) is not float or not math.isfinite(launched) or launched <= 0 or type(budget) is not int or budget < 1:
+        raise ValueError("Root worker needs a finite supervisor launch clock")
     launch = (
         (lambda module, *args: origin.bootstrap(root, module, *args))
         if origin
@@ -45,6 +56,10 @@ def worker_command(interpreter: Path, root: Path, spec: ArtifactSnapshot, *, ori
         str(spec.path),
         "--spec-sha256",
         spec.sha256,
+        "--launched-monotonic",
+        repr(launched),
+        "--launch-budget",
+        str(budget),
     )
 
 

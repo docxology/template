@@ -8,6 +8,7 @@ import tarfile
 import time
 from io import BytesIO
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -259,7 +260,7 @@ def test_crossref_input_copies_are_single_use_and_cannot_authorize_a_loader(tmp_
 
 def test_receipt_or_version_data_cannot_create_original_provider_custody(tmp_path):
     reader = SnapshotReader(tmp_path)
-    receipt = {"kind": "nix-source-build", "version": "v0.3.25a", "build": {"compiler": "ghc-9.8.4"}}
+    receipt: Any = {"kind": "nix-source-build", "version": "v0.3.25a", "build": {"compiler": "ghc-9.8.4"}}
     with pytest.raises(ValueError, match="actual live Source/SDK owner"):
         observe_crossref_provider_archive(
             receipt,
@@ -283,10 +284,12 @@ def test_receipt_or_version_data_cannot_create_original_provider_custody(tmp_pat
 
 def test_record_pointers_cannot_create_external_replay_or_renderer_authority(tmp_path):
     reader = SnapshotReader(tmp_path)
+    missing: Any = None
+    untrusted: Any = object()
     binding = {"path": "untrusted.json", "sha256": "0" * 64}
     with pytest.raises(ValueError):
         replay_crossref_provider_archive(
-            None,
+            missing,
             binding,
             binding,
             reader,
@@ -296,7 +299,7 @@ def test_record_pointers_cannot_create_external_replay_or_renderer_authority(tmp
             deadline=time.monotonic() + 5,
         )
     with pytest.raises(ValueError, match="concrete genuine renderer"):
-        replay_stage_crossref_provider_archive(object(), binding, binding, reader)
+        replay_stage_crossref_provider_archive(untrusted, binding, binding, reader)
 
 
 def _source_record():
