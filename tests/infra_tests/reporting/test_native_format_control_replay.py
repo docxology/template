@@ -17,7 +17,9 @@ from infrastructure.project.public_acceptance_evidence import write_json
 from infrastructure.reporting.native_format_acceptance_checks import native_tool_record, parse_native_bytes
 from infrastructure.reporting.native_format_control_replay import (
     SCHEMA,
+    _check_fixture,
     _closure,
+    _current_fixture,
     _office_members,
     validate_format_controls,
 )
@@ -127,10 +129,12 @@ def test_changed_custody_diagnostic_rejection_needs_original_launch_custody(tmp_
 
 
 def test_source_suite_cannot_be_missing_duplicate_unknown_or_bare_pass(tmp_path: Path) -> None:
+    from infrastructure.reporting.native_office_observer import OFFICE_CONTROL_CODES
+
     directory = tmp_path / "output/readiness/controls"
     directory.mkdir(parents=True)
     kwargs = {
-        "run_id": "actual",
+        "run_id": "a" * 32,
         "custody": {},
         "runtime": {},
         "versions": {},
@@ -146,6 +150,39 @@ def test_source_suite_cannot_be_missing_duplicate_unknown_or_bare_pass(tmp_path:
     ):
         with pytest.raises(ValueError):
             validate_format_controls(raw, ("docx",), SnapshotReader(tmp_path), directory, **kwargs)
+
+    # A complete legacy roster cannot stand in for a sealed child. Even all
+    # six artifact fields do not let a bare reader mint launch authority.
+    binding = write_json(tmp_path, directory / "observation.json", {"status": "pass"})
+    records = [
+        {
+            "name": name,
+            "process_artifact": binding,
+            "artifact": binding,
+            "original_exit_code": int(code is not None),
+        }
+        for name, code in OFFICE_CONTROL_CODES.items()
+    ]
+    for roster, error, reason in (
+        ([{**record, "kind": "docx"} for record in records], ValueError, "malformed native control fields"),
+        (
+            [{**record, "specification_artifact": binding, "closure_artifact": binding} for record in records],
+            ProjectionSourceUnsupported,
+            UNADMITTED,
+        ),
+    ):
+        with pytest.raises(error, match=reason):
+            validate_format_controls(
+                {"schema_version": SCHEMA, "docx": roster},
+                ("docx",),
+                SnapshotReader(tmp_path),
+                directory,
+                scope="templates/template_template",
+                **kwargs,
+            )
+    with pytest.raises(ValueError, match="current reader's live Source owner"):
+        with _current_fixture(SnapshotReader(tmp_path), time.monotonic() + 20):
+            pytest.fail("unadmitted control reconstruction")
 
 
 def test_office_exact_member_identity_preserves_content_changes() -> None:
@@ -174,12 +211,39 @@ def test_actual_pandoc_deterministic_clock_preserves_every_docx_member(tmp_path:
         )
         assert tool is not None and tool["exit_code"] == tool["original_exit_code"] == 0
         assert contract is not None and not pages
+        reader = SnapshotReader(root)
+        retained = reader.read(tool["artifact"]["path"])
+        assert retained.path == directory / "docx-control-producer.json"
+        assert retained.json_object()["owner_pid"] == os.getpid()
+        specification = {
+            "kind": "docx",
+            "name": "baseline",
+            "directory": directory.relative_to(root).as_posix(),
+            "expected_exit": 0,
+            "epub_arguments": [],
+        }
+        raw = {
+            "kind": "docx",
+            "schema_version": "template-native-office-valid-control-v1",
+            "name": "baseline",
+            "expected_code": None,
+        }
+        with pytest.raises(ValueError, match="exact artifact binding"):
+            _check_fixture(tool, raw, specification, "docx", "baseline", None, reader, {})
+        raw["producer_artifact"] = tool["artifact"]
+        _check_fixture(tool, raw, specification, "docx", "baseline", None, reader, {})
+        with pytest.raises(ValueError, match="another original child"):
+            _check_fixture(
+                tool, raw, {**specification, "directory": "another-child"}, "docx", "baseline", None, reader, {}
+            )
+        with pytest.raises(ProjectionSourceUnsupported, match=UNADMITTED):
+            _closure(raw, reader, directory, name)
         observed.append(_office_members(content))
     assert observed[0] == observed[1]
     assert b"2023-11-14T22:13:20Z" in observed[0]["docProps/core.xml"]
 
 
-def test_all_epub_source_fixtures_have_exact_deterministic_archive_bytes() -> None:
+def test_all_epub_source_fixtures_have_exact_deterministic_archive_bytes(tmp_path: Path) -> None:
     from infrastructure.reporting.native_epub_observer import EPUB_CONTROL_CODES, epub_control_bytes
 
     for name in EPUB_CONTROL_CODES:
@@ -190,3 +254,40 @@ def test_all_epub_source_fixtures_have_exact_deterministic_archive_bytes() -> No
         with zipfile.ZipFile(BytesIO(first)) as archive:
             assert all(info.date_time == (2020, 1, 1, 0, 0, 0) for info in archive.infolist())
     assert epub_control_bytes("changed-number")[0] != epub_control_bytes("baseline")[0]
+
+    arguments = [
+        "--epubcheck-jar",
+        "/engine/check.jar",
+        "--java-executable",
+        "/runtime/bin/java",
+        "--frozen-engine",
+        "/producer/output/readiness/controls/epubcheck-engine",
+    ]
+    specification = {"kind": "epub", "name": "baseline", "expected_exit": 0, "epub_arguments": arguments}
+    payload = {
+        "schema_version": "template-native-epub-valid-control-v1",
+        "name": "baseline",
+        "expected_code": None,
+        "conversion": {
+            "engine": {"jar": arguments[1], "java": arguments[3]},
+            "consumed_jar": {"path": "output/readiness/controls/epubcheck-engine/check.jar"},
+        },
+    }
+    reader = SnapshotReader(tmp_path)
+    _check_fixture(
+        {"original_exit_code": 0}, payload, specification, "epub", "baseline", None, reader, {"root": "/producer"}
+    )
+    for index in (1, 3, 5):
+        changed = arguments.copy()
+        changed[index] += "-stale"
+        with pytest.raises(ValueError, match="original engine arguments differ"):
+            _check_fixture(
+                {"original_exit_code": 0},
+                payload,
+                {**specification, "epub_arguments": changed},
+                "epub",
+                "baseline",
+                None,
+                reader,
+                {"root": "/producer"},
+            )

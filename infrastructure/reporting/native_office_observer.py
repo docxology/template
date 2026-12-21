@@ -350,9 +350,11 @@ def run_office_control(
     root: Path, directory: Path, kind: str, name: str, *, env: dict[str, str], deadline: float, run_id: str
 ) -> dict[str, Any]:
     """Generate actual valid Office packages and test real native conversion mutants."""
-    _, source_contract, projection_pages, _ = reconstruct_office_control_fixture(
+    _, source_contract, projection_pages, producer = reconstruct_office_control_fixture(
         root, directory, kind, name, env=env, deadline=deadline, run_id=run_id
     )
+    if (kind == "docx") != (producer is not None):
+        raise ValueError("only DOCX controls require the original Pandoc producer receipt")
     original = directory / f"fixture.{kind}"
     codes = OFFICE_CONTROL_CODES if kind == "docx" else PPTX_CONTROL_CODES
     reader = SnapshotReader(root)
@@ -383,6 +385,7 @@ def run_office_control(
         "kind": kind,
         "name": name,
         "expected_code": expected,
+        **({"producer_artifact": producer["artifact"]} if producer is not None else {}),
         "parser": parsed,
         "layout": result,
         "oracle_exit_code": 0 if expected is None else 1,
