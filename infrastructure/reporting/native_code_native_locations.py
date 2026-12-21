@@ -217,7 +217,7 @@ class HTMLOrdinalGroup:
             or self._owner.source is not self._source
             or self._owner.deadline != deadline
             or producer is not None
-            and (current_native_producer_operation() is not producer or producer.run_id != run_id)
+            and (producer.run_id != run_id or current_native_producer_operation() is not producer)
             or producer is None
             and self._operation.originals[scope].run_id != run_id
         ):

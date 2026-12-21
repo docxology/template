@@ -259,6 +259,15 @@
       "effect": "mutating"
     },
     {
+      "module": "infrastructure.core.testing.root_regressions",
+      "invocation": "python -m infrastructure.core.testing.root_regressions",
+      "source_path": "infrastructure/core/testing/root_regressions.py",
+      "purpose": "Repeat the four interrupted Root modules from run 91 and the portable coverage replay.",
+      "subcommands": [],
+      "exports": [],
+      "effect": "mutating"
+    },
+    {
       "module": "infrastructure.doctor",
       "invocation": "python -m infrastructure.doctor",
       "source_path": "infrastructure/doctor/cli.py",
@@ -1108,6 +1117,15 @@
       "effect": "mutating"
     },
     {
+      "module": "infrastructure.reporting.native_fixture_control",
+      "invocation": "python -m infrastructure.reporting.native_fixture_control",
+      "source_path": "infrastructure/reporting/native_fixture_control.py",
+      "purpose": "Supervise and replay the basic PDF, Office, EPUB and projection fixtures.",
+      "subcommands": [],
+      "exports": [],
+      "effect": "mutating"
+    },
+    {
       "module": "infrastructure.reporting.native_format_acceptance",
       "invocation": "python -m infrastructure.reporting.native_format_acceptance",
       "source_path": "infrastructure/reporting/native_format_acceptance.py",
@@ -1375,6 +1393,24 @@
       "invocation": "python -m infrastructure.reporting.required_acceptance_aggregate",
       "source_path": "infrastructure/reporting/required_acceptance_aggregate.py",
       "purpose": "Combine original required evidence; publish only independently passed candidates.",
+      "subcommands": [],
+      "exports": [],
+      "effect": "mutating"
+    },
+    {
+      "module": "infrastructure.reporting.root_job_outcome",
+      "invocation": "python -m infrastructure.reporting.root_job_outcome",
+      "source_path": "infrastructure/reporting/root_job_outcome.py",
+      "purpose": "Check one hosted Root command after preserving its original audit and process record.",
+      "subcommands": [],
+      "exports": [],
+      "effect": "mutating"
+    },
+    {
+      "module": "infrastructure.reporting.root_matrix_diagnostic",
+      "invocation": "python -m infrastructure.reporting.root_matrix_diagnostic",
+      "source_path": "infrastructure/reporting/root_matrix_diagnostic.py",
+      "purpose": "Report the four Root results without producing any qualification receipt.",
       "subcommands": [],
       "exports": [],
       "effect": "mutating"

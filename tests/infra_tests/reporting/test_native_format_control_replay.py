@@ -9,6 +9,7 @@ import sys
 import time
 from io import BytesIO
 from pathlib import Path
+from typing import Any
 import zipfile
 
 import pytest
@@ -133,7 +134,7 @@ def test_source_suite_cannot_be_missing_duplicate_unknown_or_bare_pass(tmp_path:
 
     directory = tmp_path / "output/readiness/controls"
     directory.mkdir(parents=True)
-    kwargs = {
+    kwargs: dict[str, Any] = {
         "run_id": "a" * 32,
         "custody": {},
         "runtime": {},

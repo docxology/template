@@ -94,9 +94,7 @@ def _epub_arguments(
     return ["--epubcheck-jar", engine["jar"], "--java-executable", engine["java"], "--frozen-engine", str(frozen)]
 
 
-def _check_observation(
-    kind: str, name: str, finding: str | None, spec: dict[str, Any], raw: dict[str, Any]
-) -> None:
+def _check_observation(kind: str, name: str, finding: str | None, spec: dict[str, Any], raw: dict[str, Any]) -> None:
     """A setup error or a different native diagnosis cannot satisfy a negative."""
     code = raw["exit_code" if kind == "pdf" else "oracle_exit_code"]
     if raw["name"] != name or type(code) is not int or code != spec["expected_exit"]:
@@ -166,8 +164,9 @@ def replay_fixture(
     leaf = directory / f"{kind}-control-{ordinal}"
     operation = reader.native_operation
     producer = reader.native_producer_operation
-    if operation is None and producer is not None and producer is current_native_producer_operation():
-        source = producer.source
+    live = current_native_producer_operation()
+    if operation is None and live is not None and producer is live:
+        source = live.source
     else:
         # context.child opens the full original Source guard over this exact parent.
         source = _reader_operation(reader).source
@@ -339,9 +338,7 @@ def supervise_fixture_controls(
     return records
 
 
-def _execute(
-    root: Path, leaf: Path, spec: dict[str, Any], *, run_id: str, deadline: float
-) -> int:
+def _execute(root: Path, leaf: Path, spec: dict[str, Any], *, run_id: str, deadline: float) -> int:
     kind, name = spec["kind"], spec["name"]
     output = leaf / _OBSERVATION
     if kind == "pdf":

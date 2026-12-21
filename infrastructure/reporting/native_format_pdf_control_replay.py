@@ -70,7 +70,9 @@ def replay_pdf_controls(
         if row.get("observation") != parse_native_bytes("pdf", snapshot.content):
             raise ValueError("valid-PDF control did not actually parse successfully")
         if reader.native_operation is None:
-            raise ProjectionSourceUnsupported("PDF fixtures require externally admitted source and original launch custody")
+            raise ProjectionSourceUnsupported(
+                "PDF fixtures require externally admitted source and original launch custody"
+            )
         with replay_fixture(
             control,
             reader,

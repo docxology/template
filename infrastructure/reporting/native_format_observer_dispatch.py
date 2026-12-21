@@ -391,7 +391,7 @@ def observe_format_controls(
             semantic=True,
             scope=scope,
         )
-    fixtures = [kind for kind in ("docx", "epub") if kind in formats]
+    fixtures: list[str] = [kind for kind in ("docx", "epub") if kind in formats]
     if "slides" in formats or "pptx" in formats:
         fixtures.extend(("projection", "pptx"))
     if fixtures:

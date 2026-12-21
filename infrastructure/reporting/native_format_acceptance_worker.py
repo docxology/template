@@ -420,7 +420,14 @@ def _run_native_worker(
                 from infrastructure.reporting.native_fixture_control import supervise_fixture_controls
 
                 raw["pdf_negative_controls"] = supervise_fixture_controls(
-                    root, directory, scope, "pdf", env=env, deadline=deadline, run_id=run_id, interpreter=Path(sys.executable)
+                    root,
+                    directory,
+                    scope,
+                    "pdf",
+                    env=env,
+                    deadline=deadline,
+                    run_id=run_id,
+                    interpreter=Path(sys.executable),
                 )
             selected_tools = specification.get("observer_tools", {})
             from infrastructure.reporting.native_projection_source_dispatch import projection_control_formats
