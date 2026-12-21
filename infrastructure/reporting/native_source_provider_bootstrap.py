@@ -284,8 +284,22 @@ def retain_selected_sdk_execution_closure(
         if not any(row["source_path"] == worker_path and row["runs"] for row in executions):
             raise ValueError("selected SDK closure lacks actual selected native worker execution")
         if stage_payloads is not None:
-            value["payload_bundle"] = stage_payloads.publish(closure_directory, closure_directory_identity)
-            retained_bindings.append(value["payload_bundle"])
+            if required_worker_module in _CONTROL_WORKERS:
+                # The launcher's root supplies only the portable label. The physical
+                # destination is derived from the independently held closure. Help
+                # invocations have no Source root and run in their own directory.
+                if len(sys.argv) > 2 and sys.argv[1] == "--root":
+                    root_label = Path(sys.argv[2])
+                elif sys.argv[1:] in (["--help"], ["-h"]):
+                    root_label = Path.cwd()
+                else:
+                    raise ValueError("selected SDK control lacks its original root argument")
+                value["payload_bundle"] = stage_payloads.publish_control(
+                    root_label, closure_directory, closure_directory_identity
+                )
+            else:
+                value["payload_bundle"] = stage_payloads.publish(closure_directory, closure_directory_identity)
+                retained_bindings.append(value["payload_bundle"])
         # These closing checks occur while the original prefix still exists.
         verify_implementation_custody(implementation, fresh_pycache_prefix=prefix)
         for root in roots:
@@ -295,6 +309,8 @@ def retain_selected_sdk_execution_closure(
             raise ValueError("selected SDK execution closure changed during retention")
         if source_file_bytes(implementation_binding_path) != implementation_bytes:
             raise ValueError("selected SDK closure input changed during retention")
+        if stage_payloads is not None and required_worker_module in _CONTROL_WORKERS:
+            stage_payloads.verify_control(closure_directory, closure_directory_identity)
         for binding in retained_bindings:
             remaining(deadline)
             retained = read_bytes_confined(

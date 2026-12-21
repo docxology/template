@@ -12,7 +12,13 @@ from typing import Any
 import pytest
 
 from infrastructure.core.bytecode_audit import MAX_CACHE_BYTES, canonical_code
-from infrastructure.reporting.native_stage_payloads import STAGE_PAYLOAD_FILE, StagePayloadReader, StagePayloadWriter
+from infrastructure.reporting.native_stage_payloads import (
+    CONTROL_CLOSURE_SCHEMA,
+    STAGE_PAYLOAD_FILE,
+    StagePayloadReader,
+    StagePayloadWriter,
+    open_child_payloads,
+)
 from infrastructure.reporting.readiness_artifact_graph import artifact_graph_paths
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
@@ -24,6 +30,173 @@ def _binding(body: bytes) -> dict[str, Any]:
 def _identity(directory: Path) -> tuple[int, int]:
     info = directory.stat()
     return info.st_dev, info.st_ino
+
+
+def _control_data(root: Path, group: Path, name: str, deadline: float) -> tuple[Path, dict[str, Any]]:
+    """Exercise the storage DATA boundary using real SDK bytes. No OS authority is supplied."""
+    directory = group / name / "closure"
+    directory.mkdir(parents=True)
+    sdk = Path(__file__).resolve().parents[3] / "infrastructure"
+    hook = (sdk / "core/bytecode_audit.py").read_bytes()
+    implementation = (sdk / "reporting/native_stage_payloads.py").read_bytes()
+    writer = StagePayloadWriter(deadline=deadline)
+    raw: dict[str, Any] = {
+        "schema_version": CONTROL_CLOSURE_SCHEMA,
+        "status": "pass",
+        "worker_outcome": {},
+        "native_os_exit_authority": "original external process guardian only",
+        "selected_sdk_package_root": str(sdk),
+        "original_operation_deadline": deadline,
+        "hook_sha256": hashlib.sha256(hook).hexdigest(),
+        "implementation_input": {},
+        "executions": [],
+        "errors": [],
+        "prefix": name,
+        "source_roots": [str(sdk)],
+        "runtime": {},
+        "raw_hook": writer.retain(hook),
+        "implementation_bytes": writer.retain(implementation),
+        "retained_payload_bytes": len(hook) + len(implementation),
+    }
+    identity = _identity(directory)
+    raw["payload_bundle"] = writer.publish_control(root, directory, identity)
+    writer.verify_control(directory, identity)
+    receipt = directory / "receipt.json"
+    receipt.write_text(json.dumps(raw))
+    return receipt, raw
+
+
+def test_control_payloads_share_exact_bytes_across_separate_receipts(tmp_path: Path) -> None:
+    from infrastructure.reporting.native_hosted_bindings import held_native_bindings, native_hosted_bindings
+
+    root = tmp_path.resolve()
+    scope = "templates/template_newspaper"
+    group = root / "output/readiness/native" / scope
+    deadline = time.monotonic() + 30
+    first, original = _control_data(root, group, "pdf-control-0", deadline)
+    binding = original["payload_bundle"]
+    target = root / binding["path"]
+    assert target == group / ("control-payload-" + binding["sha256"]) / STAGE_PAYLOAD_FILE
+    before = target.stat()
+    second, mutant = _control_data(root, group, "pdf-control-1", deadline)
+    after = target.stat()
+    assert before.st_ino == after.st_ino and before.st_ctime_ns == after.st_ctime_ns
+    assert binding == mutant["payload_bundle"] and first.read_bytes() != second.read_bytes()
+    assert list(group.rglob(STAGE_PAYLOAD_FILE)) == [target]
+    reader = SnapshotReader(root)
+    for path in (first, second):
+        assert list(path.parent.iterdir()) == [path]
+        receipt = reader.read(path.relative_to(root).as_posix())
+        raw = receipt.json_object()
+        bundle, body = open_child_payloads(
+            receipt, raw, reader, deadline=deadline, expected_schema=CONTROL_CLOSURE_SCHEMA
+        )
+        assert body.path == target and body.sha256 == binding["sha256"]
+        with pytest.raises(ValueError, match="offset"):
+            bundle.read(raw["implementation_bytes"])
+        assert hashlib.sha256(bundle.read(raw["raw_hook"])).hexdigest() == raw["hook_sha256"]
+        assert bundle.read(raw["implementation_bytes"]) == (
+            Path(raw["selected_sdk_package_root"]) / "reporting/native_stage_payloads.py"
+        ).read_bytes()
+        bundle.finish()
+        for strict in (False, True):
+            assert artifact_graph_paths(
+                root, receipt.relative, SnapshotReader(root), deadline=deadline, strict_bindings=strict
+            ) == {receipt.relative: receipt.sha256, body.relative: body.sha256}
+    held = held_native_bindings(reader, deadline=deadline)
+    census = native_hosted_bindings(
+        root,
+        root / "output/readiness/native-transport",
+        cells={scope: group},
+        held_bindings={scope: held},
+        deliverables={},
+        receipt=reader.read(first.relative_to(root).as_posix()),
+        deadline=deadline,
+    )
+    assert len(census) == 3 and census == held
+    duplicate = target.with_name("same-bytes")
+    duplicate.write_bytes(target.read_bytes())
+    duplicate.replace(target)
+    assert not reader.unchanged()
+    with pytest.raises(ValueError, match="disagree"):
+        open_child_payloads(receipt, raw, reader, deadline=deadline, expected_schema=CONTROL_CLOSURE_SCHEMA)
+
+    # A late, byte-identical replacement cannot be sealed by a pending producer either.
+    private = group / "pending" / "closure"
+    private.mkdir(parents=True)
+    writer = StagePayloadWriter(deadline=deadline)
+    writer.retain(b"pending SDK bytes")
+    identity = _identity(private)
+    pending = root / writer.publish_control(root, private, identity)["path"]
+    with pytest.raises(ValueError, match="fresh writer"):
+        writer.publish_control(root, private, identity)
+    copy = pending.with_name("copy")
+    copy.write_bytes(pending.read_bytes())
+    copy.replace(pending)
+    with pytest.raises(ValueError, match="before sealing"):
+        writer.verify_control(private, identity)
+
+
+def test_control_payloads_refuse_substitution_and_foreign_coordinates(tmp_path: Path) -> None:
+    root = tmp_path.resolve()
+    group = root / "output/readiness/native/templates/template_newspaper"
+    deadline = time.monotonic() + 30
+    path, raw = _control_data(root, group, "pdf-control-0", deadline)
+    binding = raw["payload_bundle"]
+    target = root / binding["path"]
+    payload = target.read_bytes()
+
+    def reopen(data: dict[str, Any]) -> None:
+        reader = SnapshotReader(root)
+        held = reader.read(path.relative_to(root).as_posix())
+        open_child_payloads(held, data, reader, deadline=deadline, expected_schema=CONTROL_CLOSURE_SCHEMA)
+
+    _, foreign = _control_data(root, group.with_name("template_template"), "pdf-control-0", deadline)
+    for wrong in [STAGE_PAYLOAD_FILE, foreign["payload_bundle"]["path"], "../" + binding["path"], str(target)]:
+        with pytest.raises(ValueError, match="another group"):
+            reopen(dict(raw, payload_bundle=dict(binding, path=wrong)))
+    with pytest.raises(ValueError, match="canonical"):
+        reopen(dict(raw, payload_bundle=dict(binding, sha256="../" + binding["sha256"])))
+    with pytest.raises(ValueError, match="size"):
+        reopen(dict(raw, retained_payload_bytes=MAX_CACHE_BYTES))
+    for extra in (path.parent / STAGE_PAYLOAD_FILE, target.with_name("extra.bin")):
+        extra.write_bytes(payload)
+        with pytest.raises(ValueError, match="unexpected"):
+            reopen(raw)
+        extra.unlink()
+    target.write_bytes(b"corrupt")
+    with pytest.raises(ValueError, match="differs"):
+        _control_data(root, group, "pdf-control-1", deadline)
+    assert target.read_bytes() == b"corrupt"
+    with pytest.raises(ValueError, match="size"):
+        reopen(raw)
+    target.unlink()
+    with pytest.raises(ValueError, match="single member"):
+        _control_data(root, group, "pdf-control-2", deadline)
+    with pytest.raises(FileNotFoundError):
+        reopen(raw)
+    original = group / "foreign.bin"
+    original.write_bytes(payload)
+    target.symlink_to(original)
+    with pytest.raises(ValueError, match="symlink"):
+        reopen(raw)
+    with pytest.raises(ValueError, match="regular file"):
+        _control_data(root, group, "pdf-control-3", deadline)
+    target.unlink()
+    target.hardlink_to(original)
+    with pytest.raises(ValueError, match="aliases"):
+        reopen(raw)
+    target.unlink()
+    original.rename(target)
+    reopen(raw)
+    slot = target.parent
+    moved = slot.with_name("moved")
+    slot.rename(moved)
+    slot.symlink_to(moved, target_is_directory=True)
+    with pytest.raises(ValueError, match="symlink"):
+        reopen(raw)
+    with pytest.raises(ValueError, match="symlink"):
+        _control_data(root, group, "pdf-control-4", deadline)
 
 
 def test_stage_payload_frames_round_trip_under_one_parent_relative_artifact(tmp_path: Path) -> None:

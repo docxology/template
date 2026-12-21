@@ -276,7 +276,8 @@ def _closure(
     ):
         raise ValueError("native source control child lacks actual selected worker/Source/project executions")
     bundle.finish()
-    reader.hold_exact_directory(selected, body)
+    reader.hold_exact_directory(selected)
+    reader.hold_exact_directory(body)
     if raw["worker_outcome"] != {
         "kind": "raised",
         "class": "SystemExit",
