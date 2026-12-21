@@ -59,9 +59,17 @@ class _WheelObservation:
             source_module.inventory.__code__: "git",
             source_module.NativeSourceContext._verify_current_source.__code__: "current",
         }
+        self.observed_code_ids = {
+            id(code) for code in (*self.direct_codes, self.guard_code, wheel_module.inspect_pdfium_locked_wheel.__code__)
+        }
 
     def __call__(self, frame: FrameType, event: str, argument: Any) -> None:
+        # Limit frame inspection to the observed handles on real Python calls and returns.
+        if event != "call" and (event != "return" or argument is None):
+            return
         code = frame.f_code
+        if id(code) not in self.observed_code_ids:
+            return
         parent = frame.f_back
         parent_code = None if parent is None else parent.f_code
         if event == "call":
@@ -75,7 +83,6 @@ class _WheelObservation:
             elif code is wheel_module.inspect_pdfium_locked_wheel.__code__:
                 self.events.append("parser")
                 self.deadlines.append(frame.f_locals["deadline"])
-        if event != "return" or argument is None:
             return
         if code is source_module.inventory.__code__ and parent_code is self.guard_code:
             self.git_returns += 1
