@@ -109,6 +109,7 @@ MUTATING_OPERATIONS: frozenset[str] = frozenset(
         "infrastructure.reporting.native_epub_observer",
         "infrastructure.reporting.native_epub_preparation",
         "infrastructure.reporting.native_failed_transport",
+        "infrastructure.reporting.native_fixture_control",
         "infrastructure.reporting.native_format_acceptance",
         "infrastructure.reporting.native_format_acceptance_worker",
         "infrastructure.reporting.native_format_browser_driver",

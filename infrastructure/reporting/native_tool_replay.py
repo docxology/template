@@ -175,6 +175,7 @@ def authenticate_original_native_artifact(
 
         from infrastructure.reporting.native_print_child_custody import (
             BasicBrowserControlReaderOperation,
+            FixtureControlReaderOperation,
             OfficeScientificControlReaderOperation,
             PrintControlReaderOperation,
             SemanticBrowserControlReaderOperation,
@@ -191,6 +192,7 @@ def authenticate_original_native_artifact(
                 PitchControlReaderOperation,
                 OfficeNestedReaderOperation,
                 BasicBrowserControlReaderOperation,
+                FixtureControlReaderOperation,
                 OfficeScientificControlReaderOperation,
                 PrintControlReaderOperation,
                 SemanticBrowserControlReaderOperation,
@@ -208,6 +210,7 @@ def authenticate_original_native_artifact(
                 PitchControlReaderOperation,
                 OfficeNestedReaderOperation,
                 BasicBrowserControlReaderOperation,
+                FixtureControlReaderOperation,
                 OfficeScientificControlReaderOperation,
                 PrintControlReaderOperation,
                 SemanticBrowserControlReaderOperation,
