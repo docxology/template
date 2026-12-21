@@ -46,9 +46,7 @@ def precedence(codes: list[int]) -> int:
     )
 
 
-def coordinate(
-    root: Path, spec_path: Path, expected_hash: str, *, launch: tuple[float, int] | None = None
-) -> int:
+def coordinate(root: Path, spec_path: Path, expected_hash: str, *, launch: tuple[float, int] | None = None) -> int:
     entered = time.monotonic()
     try:
         reader = SnapshotReader(root)

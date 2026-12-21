@@ -269,9 +269,7 @@ class HTMLOrdinalGroup:
             if artifact.id != "manuscript:html" or index is not None:
                 raise ValueError("HTML ordinal sections require the actual completed manuscript first")
             self._sites, self._tokens, self._inputs = tuple(selected), token_digests, inputs
-            self._marked, self._anchors = annotate_manuscript_ordinals(
-                tuple(data for _, data in sources), self._sites
-            )
+            self._marked, self._anchors = annotate_manuscript_ordinals(tuple(data for _, data in sources), self._sites)
             return self._marked, self._anchors, None
         owned = tuple(i for i, site in enumerate(self._sites) if site[0] == index)
         if (
@@ -279,7 +277,8 @@ class HTMLOrdinalGroup:
             or self._inputs != inputs
             or tuple(self._sites[i] for i in owned) != tuple(selected)
             or tuple(self._tokens[i] for i in owned) != token_digests
-            or retained is not None and self._bindings(retained) != self._record
+            or retained is not None
+            and self._bindings(retained) != self._record
             or not reader.unchanged()
         ):
             raise ValueError("HTML ordinal page changed the manuscript parser, inputs or exact owned occurrences")

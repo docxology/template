@@ -114,7 +114,9 @@ def test_original_selected_interpreter_collects_once_and_retains_every_required_
     assert actual["launch_budget_seconds"] == native["launch_budget_seconds"] < parent["timeout_seconds"]
     assert str(actual["launched_monotonic"]) in native["command"]
     assert actual["launch_offsets_seconds"]["census"] > 0
-    assert lane_spec["timeout_seconds"] == int(native["launch_budget_seconds"] - actual["launch_offsets_seconds"]["core"])
+    assert lane_spec["timeout_seconds"] == int(
+        native["launch_budget_seconds"] - actual["launch_offsets_seconds"]["core"]
+    )
     end = _child_end(reader, parent, actual, "census", census_bundle, census_spec, 0.0)
     with pytest.raises(ValueError, match="remaining parent budget"):
         _child_end(reader, dict(parent, census_timeout_seconds=1), actual, "census", census_bundle, census_spec, 0.0)
@@ -620,7 +622,11 @@ def test_real_blocked_unit_then_original_executed_guard_failure_precedes_unavail
     binding = write(root, root / spec["directory"] / "runtime-spec.json", spec, _root_identity(root))
     source = root / "tests/test_owned.py"
     saved = source.read_bytes()
-    from infrastructure.core.execution_boundary import BoundedSubprocessResult, build_bounded_env, run_bounded_subprocess
+    from infrastructure.core.execution_boundary import (
+        BoundedSubprocessResult,
+        build_bounded_env,
+        run_bounded_subprocess,
+    )
     from infrastructure.core.implementation_custody import bytecode_audit_bootstrap
 
     implementation = Path(__file__).resolve().parents[3]

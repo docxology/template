@@ -41,7 +41,13 @@ def worker_command(
     origin: Any = None,
 ) -> tuple[str, ...]:
     """Reconstruct the supervisor's exact clock transfer even after portable transport."""
-    if type(launched) is not float or not math.isfinite(launched) or launched <= 0 or type(budget) is not int or budget < 1:
+    if (
+        type(launched) is not float
+        or not math.isfinite(launched)
+        or launched <= 0
+        or type(budget) is not int
+        or budget < 1
+    ):
         raise ValueError("Root worker needs a finite supervisor launch clock")
     launch = (
         (lambda module, *args: origin.bootstrap(root, module, *args))

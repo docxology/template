@@ -234,9 +234,7 @@ def _owned_indices(
     return indices
 
 
-def _require_annotated_tools(
-    ordinal: dict[str, Any], reader: SnapshotReader, *, shared: bool
-) -> None:
+def _require_annotated_tools(ordinal: dict[str, Any], reader: SnapshotReader, *, shared: bool) -> None:
     """Bind exact tool roles, including the two Linux compiler calls and the baseline."""
     parser = ordinal["annotated_parser_tool"]
     original = ordinal["annotated_original_tool"]
@@ -303,9 +301,7 @@ def _contract_ordinal_positions(
     projected = semantic_contract_ast(root, scope, artifact, sources, actual_ast)
     annotated_projected = semantic_contract_ast(root, scope, artifact, sources, annotated_ast)
     indices = _owned_indices(root, scope, artifact, sources, anchors)
-    owned = require_complete_ordinal_ast_equivalence(
-        annotated_projected, projected, tuple(anchors[i] for i in indices)
-    )
+    owned = require_complete_ordinal_ast_equivalence(annotated_projected, projected, tuple(anchors[i] for i in indices))
     return tuple(complete[i] for i in indices), owned
 
 
@@ -423,8 +419,16 @@ def observe_html_hydration_ordinals(
                 shared = None
             else:
                 annotated_bodies, all_anchors, shared = group.begin(
-                    reader, artifact, sources, selected, occurrences,
-                    scope=scope, run_id=owner.run_id, body=body, hydration=hydration, nomination=runtime.env,
+                    reader,
+                    artifact,
+                    sources,
+                    selected,
+                    occurrences,
+                    scope=scope,
+                    run_id=owner.run_id,
+                    body=body,
+                    hydration=hydration,
+                    nomination=runtime.env,
                 )
             annotated = compose_html_ordinal_input(
                 annotated_bodies, frontmatter_count=frontmatter_count, boundary_bodies=bodies
@@ -677,8 +681,17 @@ def replay_html_hydration_ordinals(
             shared = None
         else:
             bodies, all_anchors, shared = group.begin(
-                reader, artifact, sources, selected, tokens,
-                scope=scope, run_id=run_id, body=body, hydration=hydration, nomination=custody, retained=ordinal,
+                reader,
+                artifact,
+                sources,
+                selected,
+                tokens,
+                scope=scope,
+                run_id=run_id,
+                body=body,
+                hydration=hydration,
+                nomination=custody,
+                retained=ordinal,
             )
         indices = _owned_indices(reader.root, scope, artifact, sources, all_anchors)
         anchors = tuple(all_anchors[i] for i in indices)
