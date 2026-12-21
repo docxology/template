@@ -292,3 +292,91 @@ def test_all_epub_source_fixtures_have_exact_deterministic_archive_bytes(tmp_pat
                 reader,
                 {"root": "/producer"},
             )
+
+
+def test_child_file_identity_and_directory_stay_held_through_later_controls(tmp_path: Path) -> None:
+    """Derived filenames need the same lasting custody as explicit JSON links."""
+    from infrastructure.reporting.native_hosted_bindings import held_native_bindings
+
+    directory = tmp_path / "output/readiness/controls/docx-control-0"
+    directory.mkdir(parents=True)
+    fixture = directory / "fixture.md"
+    fixture.write_text("Measured offset −2 mV.\n")
+    label = fixture.relative_to(tmp_path).as_posix()
+    child = SnapshotReader(tmp_path)
+    captured = child.read(label)
+    child.hold_exact_directory(captured)
+    parent = SnapshotReader(tmp_path)
+    parent.retain_child_snapshots(child)
+    assert held_native_bindings(parent, deadline=time.monotonic() + 10)[label] == (
+        captured.sha256, len(captured.content)
+    )
+    assert parent.native_operation is None and parent.native_control_operation is None
+    (directory / "unexpected.md").write_text("extra input\n")
+    assert not parent.unchanged()
+    (directory / "unexpected.md").unlink()
+    child = SnapshotReader(tmp_path)
+    child.read(label)
+    parent = SnapshotReader(tmp_path)
+    parent.retain_child_snapshots(child)
+    replacement = tmp_path / "replacement"
+    replacement.write_bytes(fixture.read_bytes())
+    replacement.replace(fixture)
+    assert not parent.unchanged()
+    with pytest.raises(ValueError, match="changed or foreign"):
+        parent.retain_child_snapshots(child)
+    another = SnapshotReader(tmp_path)
+    another.read(label)
+    with pytest.raises(ValueError, match="disagree"):
+        parent.retain_child_snapshots(another)
+
+
+def test_epub_shared_jar_and_linux_runtime_have_distinct_confined_roles(tmp_path: Path) -> None:
+    """Exercise transport coordinates only. A bundle cannot grant tool custody."""
+    import hashlib
+    from infrastructure.project.native_linux_calibre_custody import SCHEMA as LINUX_CALIBRE
+    from infrastructure.reporting.native_format_acceptance_contracts import shared_epub_engine_label
+
+    run_id = "a" * 32
+    scope = "templates/template_template"
+    directory = Path("output/readiness/original") / scope
+    leaf = tmp_path / directory / "epub-control-0"
+    leaf.mkdir(parents=True)
+    label = "output/readiness/original/epubcheck-engine"
+    assert shared_epub_engine_label(directory, scope, label) == label
+    with pytest.raises(ValueError, match="different Original directory"):
+        shared_epub_engine_label(directory, scope, label.replace("original", "other"))
+    jar = tmp_path / label / "check.jar"
+    jar.parent.mkdir()
+    with zipfile.ZipFile(jar, "w") as archive:
+        archive.writestr("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\r\n\r\n")
+    digest = hashlib.sha256(jar.read_bytes()).hexdigest()
+    main = {"path": jar.relative_to(tmp_path).as_posix(), "sha256": digest}
+    inventory = [{"category": "epubcheck-bundle", "path": jar.name, "sha256": digest, "bytes": jar.stat().st_size}]
+    manifest = tmp_path / "output/readiness/native-reader-runtimes" / run_id / f"{digest}.json"
+    manifest.parent.mkdir(parents=True)
+    runtime = write_json(tmp_path, manifest, {"schema_version": LINUX_CALIBRE, "digest": digest})
+    conversion: dict[str, Any] = {
+        "schema_version": "template-native-epub-reader-v3",
+        "engine": {"jar": "/engine/check.jar", "files": inventory},
+        "consumed_jar": main,
+        "consumed_jars": [dict(main)],
+        "reader_runtime_before": runtime,
+        "reader_runtime_after": dict(runtime),
+    }
+    from infrastructure.reporting.native_format_control_replay import _shared_fixture_members
+
+    raw = {"schema_version": "template-native-epub-valid-control-v1", "conversion": conversion}
+    reader = SnapshotReader(tmp_path)
+    assert len(_shared_fixture_members(raw, reader, run_id, label)) == 4
+    assert set(reader.snapshots) == {jar, manifest} and reader.unchanged()
+    with pytest.raises(ValueError, match="another platform, format or run"):
+        _shared_fixture_members(raw, reader, "b" * 32, label)
+    with pytest.raises(ValueError, match="bundle roster"):
+        _shared_fixture_members(raw, reader, run_id, label.replace("original", "other"))
+    changed = {**raw, "conversion": {**conversion, "consumed_jars": [main, main]}}
+    with pytest.raises(ValueError, match="bundle roster"):
+        _shared_fixture_members(changed, reader, run_id, label)
+    jar.write_bytes(b"changed")
+    with pytest.raises(ValueError, match="bytes differ"):
+        _shared_fixture_members(raw, SnapshotReader(tmp_path), run_id, label)

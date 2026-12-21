@@ -405,6 +405,22 @@ class SnapshotReader:
         if self._closed_directories.setdefault(directory, current) != current:
             raise ValueError("held artifact directory changed after admission")
 
+    def retain_child_snapshots(self, child: SnapshotReader) -> None:
+        """Retain a closed child’s observations under this reader's later physical checks.
+
+        No operation or authorization is inherited. Repeated observations must
+        agree on the exact file identity, bytes and closed directory membership.
+        """
+        if child is self or child.root != self.root or not child.unchanged():
+            raise ValueError("cannot retain a changed or foreign child snapshot")
+        if any(self.snapshots.get(path, item) != item for path, item in child.snapshots.items()) or any(
+            self._closed_directories.get(path, item) != item for path, item in child._closed_directories.items()
+        ):
+            raise ValueError("child observations disagree with the enclosing snapshot")
+        for path, snapshot in child.snapshots.items():
+            self.snapshots.setdefault(path, snapshot)
+        self._closed_directories.update(child._closed_directories)
+
     def unchanged(self) -> bool:
         """Check every held identity and digest through fresh, closing-checked directories.
 

@@ -259,6 +259,18 @@ def create_private_native_directory(root: Path, directory: Path) -> None:
         _close_all(opened)
 
 
+def shared_epub_engine_label(directory: Path, scope: str, label: object) -> str:
+    """Bind the sibling EPUBCheck bundle to this exact evidence attempt and public scope."""
+    parts = Path(scope).parts
+    if not parts or len(directory.parts) <= len(parts) or directory.parts[-len(parts) :] != parts:
+        raise ValueError("Current observer specification directory differs from its held Original scope")
+    base = directory.parents[len(parts) - 1]
+    expected = (base / "epubcheck-engine").as_posix()
+    if not base.is_relative_to("output/readiness") or ".." in base.parts or label != expected:
+        raise ValueError("Current observer engine label belongs to a different Original directory")
+    return expected
+
+
 def original_observer_paths(root: Path, specification: dict[str, Any]) -> dict[str, Path | None]:
     """Resolve the already validated Original worker's EPUB inputs in its own tree."""
     tools = specification.get("observer_tools", {})

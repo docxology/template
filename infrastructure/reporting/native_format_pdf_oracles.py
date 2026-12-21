@@ -27,7 +27,7 @@ from infrastructure.reporting.native_format_content_contracts import (
 )
 
 PDF_ORACLE_SCHEMA = "template-native-pdf-content-observation-v1"
-PDF_CONTROL_SCHEMA = "template-native-pdf-valid-control-v1"
+PDF_CONTROL_SCHEMA = "template-native-pdf-valid-control-v2"
 PDF_POLICY: dict[str, Any] = {
     "schema_version": PDF_ORACLE_SCHEMA,
     "dpi": 150,
@@ -744,6 +744,15 @@ def _match_words(
 
 def pdf_control_contract() -> NativeContentContract:
     return content_contract_from_bytes("invented-control:pdf", (("invented-public-control.md", CONTROL_SOURCE),))
+
+
+def pdf_control_payload() -> dict[str, Any]:
+    """Name the literal fixture text without declaring a repository file binding."""
+    contract = pdf_control_contract()
+    return {
+        **contract.to_dict(),
+        "sources": [{"label": label, "sha256": digest} for label, digest in contract.sources],
+    }
 
 
 def pdf_control_bytes(name: str) -> bytes:

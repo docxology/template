@@ -184,6 +184,7 @@ def validate_native_controls(
         deadline=replay_deadline,
         env=replay_env,
         original_deadline=specification["deadline_monotonic"],
+        frozen_epub_engine=specification.get("observer_tools", {}).get("frozen_epub_engine"),
     )
     checked_suites.update(format_results)
     if "html" in requirement.formats:

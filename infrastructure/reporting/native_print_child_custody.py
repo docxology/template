@@ -20,7 +20,7 @@ from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_office_cache_structure import verify_office_execution_cache
 from infrastructure.reporting.native_source_external_admission import NativeSourceContext
 from infrastructure.reporting.native_source_provider_bootstrap import FIXTURE_CONTROL_WORKER_MODULE
-from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
 CHILD_SCHEMA = "template-source-owned-print-child-v1"
 WORKER = "infrastructure.reporting.native_print_artifact_controls"
@@ -288,6 +288,139 @@ def _closure(
     return raw
 
 
+def _child_record_data(
+    item: dict[str, Any],
+    reader: SnapshotReader,
+    *,
+    source: NativeSourceContext,
+    scope: str,
+    run_id: str,
+    deadline: float,
+    role: _ControlRole,
+    process_path: Path,
+    process: dict[str, Any],
+    source_record: dict[str, Any],
+    parent_pid: int,
+    original_deadline: float,
+) -> tuple[dict[str, Any], dict[str, Any], ArtifactSnapshot, dict[str, Any]]:
+    """Compare retained bytes inside the caller's independently authenticated parent boundary."""
+    from infrastructure.reporting.native_format_acceptance_evidence import _file
+    from infrastructure.reporting.native_source_provider_bootstrap import format_selected_sdk_native_bootstrap
+
+    specification = _file(item["specification_artifact"], reader)
+    spec = specification.json_object()
+    if (
+        set(spec)
+        != {
+            "schema_version",
+            "scope",
+            "name",
+            "run_id",
+            "directory",
+            "source",
+            "implementation",
+            "expected_exit",
+            "parent_pid",
+            "parent_platform",
+            "deadline_monotonic",
+            "caller_deadline_monotonic",
+            "closure_identity",
+        }
+        | role.extra_specification_fields
+        or spec["schema_version"] != role.schema
+        or spec["scope"] != scope
+        or spec["name"] != item["name"]
+        or type(spec["expected_exit"]) is not int
+        or spec["expected_exit"] not in {0, 1}
+        or type(spec["parent_pid"]) is not int
+        or spec["parent_pid"] <= 0
+        or spec["run_id"] != run_id
+        or spec["source"] != source_record
+        or spec["parent_pid"] != parent_pid
+        or not spec["deadline_monotonic"] <= spec["caller_deadline_monotonic"] <= original_deadline
+        or spec["caller_deadline_monotonic"] != original_deadline
+        or process.get("owner_pid") != parent_pid
+        or process.get("caller_deadline_monotonic") != spec["deadline_monotonic"]
+        or item["original_exit_code"] != spec["expected_exit"]
+        or type(item["original_exit_code"]) is not int
+        or process.get("original_exit_code") != spec["expected_exit"]
+        or process.get("exit_code") != spec["expected_exit"]
+    ):
+        raise ValueError("native source control child Source/role/original-clock custody differs")
+    leaf = reader.root / spec["directory"]
+    if specification.path != leaf / "specification.json" or process_path != leaf / f"{role.purpose}.json":
+        raise ValueError("native source control child input/process belongs to another attempt")
+    sdk, mirror = Path(source_record["selected_sdk"]["package_root"]), Path(source_record["current_mirror"]["root"])
+    implementation = _file(spec["implementation"], reader)
+    runtime = json.loads(implementation.content).get("runtime_environment", {})
+    # The executable nomination is the admitted VENV launcher; ToolAPI also
+    # checks its independently observed resolved physical body and OS identity.
+    native = _file(process["native_process_artifact"], reader).json_object()
+    nomination = native["nomination"]["path"]
+    if native.get("launcher_preserved") is not True or native["nomination"]["resolved_path"] != runtime.get(
+        "python_executable"
+    ):
+        raise ValueError(
+            "native source control child actual launcher differs from the admitted selected interpreter"
+        )
+    hook = source.current_source_reader.read("infrastructure/core/bytecode_audit.py").content
+    bootstrap = format_selected_sdk_native_bootstrap(
+        hook,
+        sdk,
+        (mirror / "projects" / scope / "src",) if role.project_code else (),
+        mirror / spec["implementation"]["path"],
+        spec["implementation"]["sha256"],
+        mirror / spec["directory"] / "closure",
+        tuple(spec["closure_identity"]),
+        spec["deadline_monotonic"],
+        required_worker_module=role.worker,
+    )
+    command = [
+        nomination,
+        "-I",
+        "-c",
+        bootstrap,
+        "--root",
+        str(mirror),
+        "--specification",
+        specification.relative,
+        "--specification-sha256",
+        specification.sha256,
+        "--implementation-sha256",
+        implementation.sha256,
+        "--deadline",
+        repr(spec["deadline_monotonic"]),
+        "--run-id",
+        run_id,
+    ]
+    if (
+        process["command"] != command
+        or process.get("purpose") != role.purpose
+        or implementation.sha256 != spec["implementation"]["sha256"]
+    ):
+        raise ValueError("native source control child differs from its actual prelaunch selected-SDK command")
+    observation = _file(item["artifact"], reader)
+    closure = _file(item["closure_artifact"], reader)
+    if observation.path != leaf / "control-observation.json":
+        raise ValueError("native source control child result belongs to another attempt")
+    stdout = _file(
+        {"path": process["raw_stdout"]["path"], "sha256": process["raw_stdout"]["sha256"]}, reader
+    ).content.decode("utf-8", errors="strict")
+    seals = [
+        line
+        for line in stdout.splitlines()
+        if line.startswith((role.observation_seal + " ", role.closure_seal + " "))
+    ]
+    if seals != [
+        f"{role.observation_seal} {specification.sha256} {observation.sha256} "
+        f"{run_id} {spec['expected_exit']}",
+        f"{role.closure_seal} {closure.sha256}",
+    ]:
+        raise ValueError("native source control child observation/Code lacks original raw-stdout terminal seals")
+    audited = _closure(source, spec, item["closure_artifact"], reader, deadline=deadline, role=role)
+    return spec, native, observation, audited
+
+
 class _SourceControlReaderOperation:
     """Fresh current Source plus genuine enclosing parent; control records are DATA."""
 
@@ -322,7 +455,6 @@ class _SourceControlReaderOperation:
             authenticate_original_native_artifact,
             validate_native_tool_data,
         )
-        from infrastructure.reporting.native_source_provider_bootstrap import format_selected_sdk_native_bootstrap
 
         role = _role(self)
         self.verify(reader)
@@ -364,117 +496,20 @@ class _SourceControlReaderOperation:
                 original_deadline=completion.original_deadline,
                 original_completion=completion.observed_completion,
             )
-        specification = _file(item["specification_artifact"], reader)
-        spec = specification.json_object()
-        if (
-            set(spec)
-            != {
-                "schema_version",
-                "scope",
-                "name",
-                "run_id",
-                "directory",
-                "source",
-                "implementation",
-                "expected_exit",
-                "parent_pid",
-                "parent_platform",
-                "deadline_monotonic",
-                "caller_deadline_monotonic",
-                "closure_identity",
-            }
-            | role.extra_specification_fields
-            or spec["schema_version"] != role.schema
-            or spec["scope"] != self.scope
-            or spec["name"] != item["name"]
-            or type(spec["expected_exit"]) is not int
-            or spec["expected_exit"] not in {0, 1}
-            or type(spec["parent_pid"]) is not int
-            or spec["parent_pid"] <= 0
-            or spec["run_id"] != self.run_id
-            or spec["source"] != source_record
-            or spec["parent_pid"] != parent_pid
-            or not spec["deadline_monotonic"] <= spec["caller_deadline_monotonic"] <= completion.original_deadline
-            or spec["caller_deadline_monotonic"] != completion.original_deadline
-            or process.get("owner_pid") != parent_pid
-            or process.get("caller_deadline_monotonic") != spec["deadline_monotonic"]
-            or item["original_exit_code"] != spec["expected_exit"]
-            or type(item["original_exit_code"]) is not int
-            or process.get("original_exit_code") != spec["expected_exit"]
-            or process.get("exit_code") != spec["expected_exit"]
-        ):
-            raise ValueError("native source control child Source/role/original-clock custody differs")
-        leaf = reader.root / spec["directory"]
-        if specification.path != leaf / "specification.json" or process_file.path != leaf / f"{role.purpose}.json":
-            raise ValueError("native source control child input/process belongs to another attempt")
-        sdk, mirror = Path(source_record["selected_sdk"]["package_root"]), Path(source_record["current_mirror"]["root"])
-        implementation = _file(spec["implementation"], reader)
-        runtime = json.loads(implementation.content).get("runtime_environment", {})
-        # The executable nomination is the admitted VENV launcher; ToolAPI also
-        # checks its independently observed resolved physical body and OS identity.
-        native = _file(process["native_process_artifact"], reader).json_object()
-        nomination = native["nomination"]["path"]
-        if native.get("launcher_preserved") is not True or native["nomination"]["resolved_path"] != runtime.get(
-            "python_executable"
-        ):
-            raise ValueError(
-                "native source control child actual launcher differs from the admitted selected interpreter"
-            )
-        hook = self.source.current_source_reader.read("infrastructure/core/bytecode_audit.py").content
-        bootstrap = format_selected_sdk_native_bootstrap(
-            hook,
-            sdk,
-            (mirror / "projects" / self.scope / "src",) if role.project_code else (),
-            mirror / spec["implementation"]["path"],
-            spec["implementation"]["sha256"],
-            mirror / spec["directory"] / "closure",
-            tuple(spec["closure_identity"]),
-            spec["deadline_monotonic"],
-            required_worker_module=role.worker,
+        spec, native, observation, audited = _child_record_data(
+            item,
+            reader,
+            source=self.source,
+            scope=self.scope,
+            run_id=self.run_id,
+            deadline=self.deadline,
+            role=role,
+            process_path=process_file.path,
+            process=process,
+            source_record=source_record,
+            parent_pid=parent_pid,
+            original_deadline=completion.original_deadline,
         )
-        command = [
-            nomination,
-            "-I",
-            "-c",
-            bootstrap,
-            "--root",
-            str(mirror),
-            "--specification",
-            specification.relative,
-            "--specification-sha256",
-            specification.sha256,
-            "--implementation-sha256",
-            implementation.sha256,
-            "--deadline",
-            repr(spec["deadline_monotonic"]),
-            "--run-id",
-            self.run_id,
-        ]
-        if (
-            process["command"] != command
-            or process.get("purpose") != role.purpose
-            or implementation.sha256 != spec["implementation"]["sha256"]
-        ):
-            raise ValueError("native source control child differs from its actual prelaunch selected-SDK command")
-        observation = _file(item["artifact"], reader)
-        closure = _file(item["closure_artifact"], reader)
-        if observation.path != leaf / "control-observation.json":
-            raise ValueError("native source control child result belongs to another attempt")
-        stdout = _file(
-            {"path": process["raw_stdout"]["path"], "sha256": process["raw_stdout"]["sha256"]}, reader
-        ).content.decode("utf-8", errors="strict")
-        seals = [
-            line
-            for line in stdout.splitlines()
-            if line.startswith((role.observation_seal + " ", role.closure_seal + " "))
-        ]
-        if seals != [
-            f"{role.observation_seal} {specification.sha256} {observation.sha256} "
-            f"{self.run_id} {spec['expected_exit']}",
-            f"{role.closure_seal} {closure.sha256}",
-        ]:
-            raise ValueError("native source control child observation/Code lacks original raw-stdout terminal seals")
-        audited = _closure(self.source, spec, item["closure_artifact"], reader, deadline=self.deadline, role=role)
         self.verify(reader)
         # The parent event above is genuine. Nested ToolAPI operations belong to
         # this actual child's PID, bounded phase and authenticated OS completion.

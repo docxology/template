@@ -173,7 +173,9 @@ def _projection_pixels(
                 page["qr"].pop("runtime_artifact", None)
     if left != right:
         raise ValueError("independent projected control geometry/decoded pixels differ")
-    return independent
+    # The independent QR scratch has been retired. Only the verified Original
+    # contains durable links to its authenticated decoder and runtime.
+    return copy.deepcopy(recorded)
 
 
 def _validate_control_candidate_run_diagnostic(raw: dict[str, Any], run_id: str) -> None:
@@ -182,8 +184,62 @@ def _validate_control_candidate_run_diagnostic(raw: dict[str, Any], run_id: str)
         raise ValueError("native control tool run or custody diagnostic changed")
 
 
+def _shared_fixture_members(
+    raw: object, reader: SnapshotReader, run_id: str, frozen_epub_engine: str | None
+) -> tuple[object, ...]:
+    """Read only the named shared members of the signed conversion.
+
+    The identity of each returned field is used only to exclude that field
+    from the generic leaf walk. Conversion replay still independently checks
+    the entire engine, runtime, package inventory and native commands.
+    """
+    from infrastructure.project.native_linux_calibre_custody import SCHEMA as CALIBRE
+    from infrastructure.project.native_reader_runtime_custody import SCHEMA as APP
+    from infrastructure.reporting.native_format_acceptance_evidence import _file
+
+    if not isinstance(raw, dict):
+        return ()
+    original = raw.get("schema_version")
+    shared: list[object] = []
+    if original == "template-native-epub-valid-control-v1":
+        conversion = raw["conversion"]
+        runtime_schemas = {CALIBRE} if conversion["schema_version"] == "template-native-epub-reader-v3" else {APP}
+        engine = conversion["engine"]
+        rows = [row for row in engine["files"] if row["category"] == "epubcheck-bundle"]
+        if not rows or not frozen_epub_engine:
+            raise ValueError("EPUB fixture lacks the original frozen bundle")
+        base = Path(frozen_epub_engine)
+        bindings = [{"path": (base / row["path"]).as_posix(), "sha256": row["sha256"]} for row in rows]
+        main = conversion["consumed_jar"]
+        if (
+            conversion["consumed_jars"] != bindings
+            or main not in bindings
+            or main["path"] != (base / Path(engine["jar"]).name).as_posix()
+        ):
+            raise ValueError("EPUB fixture differs from the exact shared bundle roster")
+        for row, binding in zip(rows, bindings, strict=True):
+            snapshot = _file(binding, reader)
+            if not snapshot.path.is_relative_to(reader.root / base) or len(snapshot.content) != row["bytes"]:
+                raise ValueError("EPUB fixture escaped or changed its shared bundle")
+        shared.extend((main, conversion["consumed_jars"]))
+    elif original == "template-native-office-valid-control-v1" and "layout" in raw:
+        conversion = raw["layout"]["conversion"]
+        runtime_schemas = {APP, "template-native-linux-office-runtime-v1"}
+    else:
+        return ()
+    for key in ("reader_runtime_before", "reader_runtime_after"):
+        binding = conversion[key]
+        snapshot = _file(binding, reader)
+        manifest = snapshot.json_object()
+        expected = reader.root / "output/readiness/native-reader-runtimes" / run_id / f"{manifest.get('digest')}.json"
+        if snapshot.path != expected or manifest.get("schema_version") not in runtime_schemas:
+            raise ValueError("native fixture shared runtime belongs to another platform, format or run")
+        shared.append(binding)
+    return tuple(shared)
+
+
 def _closure(
-    raw: object, reader: SnapshotReader, directory: Path, run_id: str
+    raw: object, reader: SnapshotReader, directory: Path, run_id: str, *, frozen_epub_engine: str | None = None
 ) -> Callable[[dict[str, Any], dict[str, Any]], None]:
     """Admit every retained binding and verify the child's tool roster together."""
     from infrastructure.reporting.native_format_acceptance_contracts import (
@@ -216,7 +272,11 @@ def _closure(
         ),
     }
 
+    shared_members = _shared_fixture_members(raw, reader, run_id, frozen_epub_engine)
+
     def visit(value: object, binding: dict[str, str] | None = None) -> None:
+        if any(value is field for field in shared_members):
+            return
         if isinstance(value, list):
             for item in value:
                 visit(item)
@@ -247,13 +307,7 @@ def _closure(
         if set(value) == {"path", "sha256"}:
             snapshot = _file(value, reader)
             if not snapshot.path.is_relative_to(directory):
-                shared = reader.root / "output/readiness/native-reader-runtimes" / run_id
-                manifest = snapshot.json_object()
-                if (
-                    snapshot.path != shared / f"{manifest.get('digest')}.json"
-                    or manifest.get("schema_version") != "template-native-reader-runtime-v1"
-                ):
-                    raise ValueError("native control binding escaped original confined control closure")
+                raise ValueError("native control binding escaped original confined control closure")
             if snapshot.relative not in seen and snapshot.path.suffix == ".json":
                 seen.add(snapshot.relative)
                 visit(snapshot.json_object(), value)
@@ -460,6 +514,7 @@ def validate_format_controls(
     deadline: float,
     env: dict[str, str],
     original_deadline: float,
+    frozen_epub_engine: str | None = None,
 ) -> dict[str, Any]:
     """Replay complete ordered source suites, independently from original process exits."""
     from infrastructure.reporting.native_format_acceptance_evidence import _file, _raster
@@ -534,6 +589,11 @@ def validate_format_controls(
             raise ValueError("incomplete, duplicated, unknown or reordered native control suite")
         if scope is None:
             raise ValueError("native control replay requires the exact enclosing public Source scope")
+        frozen = None
+        if kind == "epub":
+            from infrastructure.reporting.native_format_acceptance_contracts import shared_epub_engine_label
+
+            frozen = shared_epub_engine_label(directory.relative_to(reader.root), scope, frozen_epub_engine)
         checked: list[dict[str, Any]] = []
         for ordinal, (item, (name, code)) in enumerate(zip(records, codes.items(), strict=True)):
             _keys(
@@ -560,7 +620,7 @@ def validate_format_controls(
                 original_deadline=original_deadline,
             ) as (child, raw, specification):
                 _check_fixture(item, raw, specification, kind, name, code, child, custody)
-                authenticate_tool = _closure(raw, child, directory, run_id)
+                authenticate_tool = _closure(raw, child, leaf, run_id, frozen_epub_engine=frozen)
                 if kind in {"docx", "pptx"}:
                     fresh_observation = _office(
                         kind,

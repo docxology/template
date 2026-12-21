@@ -100,10 +100,15 @@ def _check_observation(kind: str, name: str, finding: str | None, spec: dict[str
     if raw["name"] != name or type(code) is not int or code != spec["expected_exit"]:
         raise ValueError("fixture observation differs from its original signed outcome")
     if kind == "pdf":
-        from infrastructure.reporting.native_format_pdf_oracles import PDF_CONTROL_SCHEMA, require_pdf_control_result
+        from infrastructure.reporting.native_format_pdf_oracles import (
+            PDF_CONTROL_SCHEMA,
+            pdf_control_payload,
+            require_pdf_control_result,
+        )
 
         if (
             raw["schema_version"] != PDF_CONTROL_SCHEMA
+            or raw["content_contract"] != pdf_control_payload()
             or raw["run_id"] != spec["run_id"]
             or require_pdf_control_result(name, raw["pdf_content"]) != code
         ):
@@ -131,6 +136,77 @@ def _check_observation(kind: str, name: str, finding: str | None, spec: dict[str
         or (finding is not None and (finding not in codes or not any(o["status"] == "fail" for o in observations)))
     ):
         raise ValueError("native fixture did not reach the intended source or layout diagnostic")
+
+
+def _fixture_data(
+    reader: SnapshotReader,
+    leaf: Path,
+    kind: str,
+    name: str,
+    finding: str | None,
+    spec: dict[str, Any],
+    native: dict[str, Any],
+    raw: dict[str, Any],
+    original_deadline: float,
+) -> None:
+    _check_arguments(kind, spec["epub_arguments"])
+    if (
+        spec["kind"] != kind
+        or spec["expected_exit"] != int(finding is not None)
+        or spec["directory"] != leaf.relative_to(reader.root).as_posix()
+        or spec["implementation"]["path"] != (leaf / "implementation.json").relative_to(reader.root).as_posix()
+        or spec["caller_deadline_monotonic"] != original_deadline
+        or spec["deadline_monotonic"] != native["original_deadline_monotonic"]
+    ):
+        raise ValueError("fixture differs from its original format, directory, roster or clock")
+    _check_observation(kind, name, finding, spec, raw)
+
+
+def _verify_produced_fixture(
+    item: dict[str, Any], parent: SnapshotReader, leaf: Path, scope: str, kind: str, ordinal: int,
+    *, run_id: str, deadline: float,
+) -> None:
+    """Check one completed child in one interval. No launch or replay can borrow it."""
+    from infrastructure.reporting.native_format_acceptance_evidence import _file
+    from infrastructure.reporting.native_print_child_custody import _child_record_data
+
+    owner = current_native_producer_operation()
+    source = owner.source if owner is not None else None
+    name, finding = tuple(_roster(kind).items())[ordinal]
+    if (
+        owner is None or source is None or parent.native_producer_operation is not owner
+        or parent.native_operation is not None or parent.native_control_operation is not None
+        or owner.deadline != deadline or owner.run_id != run_id
+        or leaf.name != f"{kind}-control-{ordinal}" or item["name"] != name
+        or set(item) != {"name", "artifact", "process_artifact", "specification_artifact", "closure_artifact", "original_exit_code"}
+    ):
+        raise ValueError("fixture child requires its live original producer, role, run and clock")
+    registry = owner._tools
+    tools = tuple(registry.items())
+    frozen = json.dumps(item, sort_keys=True, allow_nan=False)
+    with owner._verification_guard(parent, run_id=run_id, deadline=deadline):
+        process_file = _file(item["process_artifact"], parent)
+        process = process_file.json_object()
+        owner._validate_tool_data(item["process_artifact"], process, parent, run_id=run_id)
+        spec, native, observed, _ = _child_record_data(
+            item, parent, source=source, scope=scope, run_id=run_id, deadline=deadline, role=FIXTURE_ROLE,
+            process_path=process_file.path, process=process,
+            source_record=json.loads(source._descriptor_data(scope, deadline=deadline)),
+            parent_pid=owner.owner_pid, original_deadline=deadline,
+        )
+        _fixture_data(parent, leaf, kind, name, finding, spec, native, observed.json_object(), deadline)
+    if (
+        current_native_producer_operation() is not owner
+        or owner.source is not source or owner._tools is not registry
+        or len(registry) != len(tools) or any(registry.get(key) is not value for key, value in tools)
+        or parent.native_producer_operation is not owner
+        or parent.native_operation is not None or parent.native_control_operation is not None
+        or json.dumps(item, sort_keys=True, allow_nan=False) != frozen
+        or tuple(_roster(kind).items())[ordinal] != (name, finding)
+        or not parent.unchanged()
+    ):
+        raise ValueError("fixture changed during its closing producer and original tool checks")
+    remaining(deadline)
 
 
 @contextmanager
@@ -162,14 +238,11 @@ def replay_fixture(
     if not isinstance(item, dict) or item.get("name") != name:
         raise ValueError("native fixture control was omitted, swapped or reordered")
     leaf = directory / f"{kind}-control-{ordinal}"
-    operation = reader.native_operation
+    # The signed producer closes its own child separately. Only the external
+    # reader can authenticate the original and open the nested tool graph.
+    operation = _reader_operation(reader)
+    source = operation.source
     producer = reader.native_producer_operation
-    live = current_native_producer_operation()
-    if operation is None and live is not None and producer is live:
-        source = live.source
-    else:
-        # context.child opens the full original Source guard over this exact parent.
-        source = _reader_operation(reader).source
     context = FixtureControlReaderOperation(source, reader, [item], scope=scope, run_id=run_id, deadline=deadline)
     child = SnapshotReader(
         reader.root, native_operation=operation, native_control_operation=context, operation_deadline=deadline
@@ -177,18 +250,8 @@ def replay_fixture(
     try:
         authority = context.child(item, child)
         spec = authority["specification"]
-        _check_arguments(kind, spec["epub_arguments"])
-        if (
-            spec["kind"] != kind
-            or spec["expected_exit"] != int(finding is not None)
-            or spec["directory"] != leaf.relative_to(reader.root).as_posix()
-            or spec["implementation"]["path"] != (leaf / "implementation.json").relative_to(reader.root).as_posix()
-            or spec["caller_deadline_monotonic"] != original_deadline
-            or spec["deadline_monotonic"] != authority["process"]["original_deadline_monotonic"]
-        ):
-            raise ValueError("fixture differs from its original format, directory, roster or clock")
         raw = authority["event"].json_object()
-        _check_observation(kind, name, finding, spec, raw)
+        _fixture_data(reader, leaf, kind, name, finding, spec, authority["process"], raw, original_deadline)
         yield child, raw, spec
         if (
             child.native_control_operation is not context
@@ -199,6 +262,7 @@ def replay_fixture(
         ):
             raise ValueError("native fixture reader lost its actual original owner")
         context.verify(child)
+        reader.retain_child_snapshots(child)
     finally:
         child.native_control_operation = None
 
@@ -216,6 +280,7 @@ def supervise_fixture_controls(
     epubcheck_jar: Path | None = None,
     java_executable: Path | None = None,
     frozen_epub_engine: Path | None = None,
+    verified: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """Run every baseline and mutant under the original worker's live ToolAPI."""
     roster = _roster(kind)
@@ -241,7 +306,9 @@ def supervise_fixture_controls(
     hook = source.current_source_reader.read("infrastructure/core/bytecode_audit.py").content
     if hashlib.sha256(hook).hexdigest() != selected["files"]["infrastructure/core/bytecode_audit.py"]:
         raise ValueError("fixture child audit hook differs from the admitted installed SDK")
-    records = []
+    if verified is not None and (type(verified) is not list or verified):
+        raise ValueError("native fixture prefix must be empty on entry")
+    records = verified if verified is not None else []
     for ordinal, (name, finding) in enumerate(roster.items()):
         remaining(deadline)
         # A child may need several separately bounded native tool phases.
@@ -331,10 +398,9 @@ def supervise_fixture_controls(
             "closure_artifact": {"path": closure.relative, "sha256": closure.sha256},
             "original_exit_code": process["original_exit_code"],
         }
-        with replay_fixture(
-            item, parent, directory, scope, kind, ordinal, run_id=run_id, deadline=deadline, original_deadline=deadline
-        ):
-            records.append(item)
+        _verify_produced_fixture(item, parent, leaf, scope, kind, ordinal, run_id=run_id, deadline=deadline)
+        # Retain only records whose complete closing checks also succeeded.
+        records.append(item)
     return records
 
 

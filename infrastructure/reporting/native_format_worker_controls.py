@@ -25,6 +25,7 @@ from infrastructure.reporting.native_format_pdf_oracles import (
     inspect_pdf_content,
     pdf_control_bytes,
     pdf_control_contract,
+    pdf_control_payload,
     require_pdf_control_result,
 )
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
@@ -183,7 +184,7 @@ def run_pdf_oracle_control(root: Path, output: Path, name: str, nonce: str, dead
             "run_id": nonce,
             "name": name,
             "exit_code": code,
-            "content_contract": contract.to_dict(),
+            "content_contract": pdf_control_payload(),
             "pdf_content": oracle,
             "artifact": {
                 "id": "invented-control:pdf",

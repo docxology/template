@@ -419,11 +419,12 @@ def _run_native_worker(
             if any(artifact.format == "pdf" for artifact in contract):
                 from infrastructure.reporting.native_fixture_control import supervise_fixture_controls
 
-                raw["pdf_negative_controls"] = supervise_fixture_controls(
+                supervise_fixture_controls(
                     root,
                     directory,
                     scope,
                     "pdf",
+                    verified=raw["pdf_negative_controls"],
                     env=env,
                     deadline=deadline,
                     run_id=run_id,

@@ -13,6 +13,7 @@ from infrastructure.reporting.native_format_pdf_oracles import (
     PDF_CONTROL_SCHEMA,
     inspect_pdf_content,
     pdf_control_contract,
+    pdf_control_payload,
     pdf_control_bytes,
     require_pdf_control_result,
 )
@@ -57,7 +58,7 @@ def replay_pdf_controls(
             observed.get("schema_version") != PDF_CONTROL_SCHEMA
             or observed.get("run_id") != nonce
             or observed.get("name") != name
-            or observed.get("content_contract") != contract.to_dict()
+            or observed.get("content_contract") != pdf_control_payload()
         ):
             raise ValueError("valid-PDF control contract/run/name changed")
         row = observed.get("artifact")

@@ -195,15 +195,9 @@ def _current_tool_selection(
             raise ValueError("Current EPUB nominees must preserve the pinned pair/absence and actual caller Paths")
     label = selected["frozen_epub_engine"]
     if label is not None:
-        # Original places its specification in <evidence>/<scope>/spec.json,
-        # and freezes exactly one bundle at <evidence>/epubcheck-engine.
-        directory = Path(specification["directory"])
-        parts = len(Path(scope).parts)
-        if len(directory.parts) <= parts or directory.parts[-parts:] != Path(scope).parts:
-            raise ValueError("Current observer specification directory differs from its held Original scope")
-        base = directory.parents[parts - 1]
-        if not base.is_relative_to("output/readiness") or label != (base / "epubcheck-engine").as_posix():
-            raise ValueError("Current observer engine label belongs to a different Original directory")
+        from infrastructure.reporting.native_format_acceptance_contracts import shared_epub_engine_label
+
+        label = shared_epub_engine_label(Path(specification["directory"]), scope, label)
     return {
         "epubcheck_jar": epubcheck_jar,
         "java_executable": java_executable,
