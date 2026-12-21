@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from infrastructure.reporting.native_format_acceptance_evidence import _ToolRequest
     from infrastructure.reporting.native_format_current_pandoc import CurrentPandocReader
     from infrastructure.reporting.native_html_crossref import HTMLFilterReplay
     from infrastructure.reporting.native_html_parse_cohort import HTMLParsePage
@@ -32,9 +33,20 @@ def replay_office_conversion(
     custody: dict[str, str],
 ) -> ArtifactSnapshot:
     """Replay exact Office input, conversion command and original PDF bytes."""
-    from infrastructure.project.native_linux_office_custody import LAUNCHER, replay_linux_office_runtime
-    from infrastructure.project.native_reader_runtime_custody import replay_retained_native_reader_runtime
-    from infrastructure.reporting.native_format_acceptance_evidence import _file, _tools
+    from infrastructure.reporting.native_format_acceptance_evidence import _tools
+
+    pdf, requests = _office_requests(root, directory, original, raw, reader, custody)
+    checked = _tools(reader, run_id, *requests)
+    _check_office_runtime(raw, reader, run_id, checked)
+    return pdf
+
+
+def _office_requests(
+    root: Path, directory: Path, original: ArtifactSnapshot, raw: dict[str, Any],
+    reader: SnapshotReader, custody: dict[str, str],
+) -> tuple[ArtifactSnapshot, tuple[_ToolRequest, _ToolRequest]]:
+    """Derive Writer or Impress argv from the exact original Office input."""
+    from infrastructure.reporting.native_format_acceptance_evidence import _file
     from infrastructure.reporting.native_format_acceptance_checks import parse_native_bytes
 
     kind = raw.get("kind")
@@ -64,12 +76,22 @@ def replay_office_conversion(
         str(producer_path(custody, root, directory)),
         str(producer_path(custody, root, consumed.path)),
     ]
-    version, conversion = _tools(
-        reader,
-        run_id,
+    return pdf, (
         (tools[0], "soffice", "office-version", ["--version"]),
         (tools[1], "soffice", "office-conversion", args),
     )
+
+
+def _check_office_runtime(
+    raw: dict[str, Any], reader: SnapshotReader, run_id: str, checked: tuple[dict[str, Any], ...],
+) -> None:
+    """Match both authenticated tool events to the retained operating system runtime."""
+    from infrastructure.project.native_linux_office_custody import LAUNCHER, replay_linux_office_runtime
+    from infrastructure.project.native_reader_runtime_custody import replay_retained_native_reader_runtime
+
+    from infrastructure.reporting.native_format_acceptance_evidence import _file
+
+    version, conversion = checked
     if any(version.get(key) != conversion.get(key) for key in ("executable", "executable_sha256")):
         raise ValueError("Office probe and conversion used different executable bytes")
     # Dispatch on the authenticated producer executable, independent of the replay host.
@@ -92,7 +114,6 @@ def replay_office_conversion(
             executable=conversion["executable"],
             executable_sha256=conversion["executable_sha256"],
         )
-    return pdf
 
 
 def _parse_current_body(

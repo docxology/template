@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import json
 import math
 import stat
 import tempfile
@@ -13,13 +14,18 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path, PurePosixPath
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from defusedxml.ElementTree import fromstring
 
 from infrastructure.reporting.native_format_acceptance_checks import parse_native_bytes
 from infrastructure.reporting.native_format_portable_custody import producer_path
-from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
+
+if TYPE_CHECKING:
+    from infrastructure.reporting.native_format_acceptance_evidence import _ToolRequest
+
+_CheckMember = Callable[[dict[str, Any], dict[str, Any]], None]
 
 SCHEMA = "template-native-observer-controls-v2"
 
@@ -240,7 +246,7 @@ def _shared_fixture_members(
 
 def _closure(
     raw: object, reader: SnapshotReader, directory: Path, run_id: str, *, frozen_epub_engine: str | None = None
-) -> Callable[[dict[str, Any], dict[str, Any]], None]:
+) -> _CheckMember:
     """Admit every retained binding and verify the child's tool roster together."""
     from infrastructure.reporting.native_format_acceptance_contracts import (
         TOOL_SCHEMA,
@@ -316,6 +322,7 @@ def _closure(
                 visit(item)
 
     owner = reader.native_control_operation
+    operation = reader.native_operation
     visit(raw)
     events = tuple(tools)
     if events:
@@ -325,13 +332,59 @@ def _closure(
     if reader.native_control_operation is not owner:
         raise ValueError("native control child owner changed while verifying nested tools")
 
+    # Use value copies. Reconstructed argv and freshly parsed tool records must
+    # match an exact pair in this one sealed child, including JSON scalar types.
+    roster = frozenset(json.dumps(event, sort_keys=True, allow_nan=False) for event in events)
+
     def authenticate(binding: dict[str, Any], tool: dict[str, Any]) -> None:
         # The EPUB reader reconstructs each argv separately. Bind those reads
         # back to this same authenticated child without reopening each launch.
-        if reader.native_control_operation is not owner or (binding, tool) not in events:
+        if (
+            owner is None
+            or reader.native_control_operation is not owner
+            or reader.native_operation is not operation
+            or reader.native_producer_operation is not None
+            or json.dumps((binding,tool),sort_keys=True,allow_nan=False) not in roster
+        ):
             raise ValueError("native control tool differs from the authenticated child roster")
 
     return authenticate
+
+
+def _fixture_tools(
+    reader: SnapshotReader,
+    run_id: str,
+    check_member: _CheckMember,
+    *requests: _ToolRequest,
+) -> tuple[dict[str, Any], ...]:
+    """Reconstruct required argv and match each result to the authenticated child."""
+    from infrastructure.reporting.native_format_acceptance_evidence import _tool_data
+
+    if len(requests) not in (1, 2):
+        raise ValueError("a native fixture requires one producer or an exact tool pair")
+    checked = []
+    for binding,name,purpose,arguments in requests:
+        selected, tool = _tool_data(binding, reader, run_id, name, purpose, arguments, 0)
+        check_member(selected, tool)
+        checked.append(tool)
+    return tuple(checked)
+
+
+def _fixture_raster(
+    raster: dict[str, Any],
+    snapshot: ArtifactSnapshot,
+    leaf: Path,
+    reader: SnapshotReader,
+    run_id: str,
+    versions: dict[str, dict[str, Any]],
+    custody: dict[str, str],
+    check_member: _CheckMember,
+) -> None:
+    from infrastructure.reporting.native_format_acceptance_evidence import _check_raster_pages, _raster_requests
+
+    requests = _raster_requests({"raster":raster}, snapshot, 0, leaf, reader, custody)
+    checked = _fixture_tools(reader, run_id, check_member, *requests)
+    _check_raster_pages(raster, snapshot, 0, leaf, reader, versions, checked)
 
 
 def _pixels(raster: dict[str, Any], reader: SnapshotReader) -> tuple[bytes, ...]:
@@ -376,9 +429,10 @@ def _office(
     versions: dict[str, dict[str, Any]],
     deadline: float,
     env: dict[str, str],
+    check_member: _CheckMember,
 ) -> dict[str, Any]:
-    from infrastructure.reporting.native_format_acceptance_evidence import _file, _raster, _tool
-    from infrastructure.reporting.native_format_observer_source_replay import replay_office_conversion
+    from infrastructure.reporting.native_format_acceptance_evidence import _file
+    from infrastructure.reporting.native_format_observer_source_replay import _check_office_runtime, _office_requests
     from infrastructure.reporting.native_format_pdf_oracles import inspect_pdf_content
     from infrastructure.reporting.native_office_observer import reconstruct_office_control_fixture
 
@@ -450,10 +504,8 @@ def _office(
                 retained = reader.read((leaf / "native-overlay.png").relative_to(reader.root).as_posix())
                 if retained.content != (directory / "native-overlay.png").read_bytes():
                     raise ValueError("DOCX producer overlay input differs from source-owned exact pixels")
-            _tool(
-                raw["producer_artifact"],
-                reader,
-                run_id,
+            _fixture_tools(
+                reader,run_id,check_member,(raw["producer_artifact"],
                 "pandoc",
                 "docx-control-producer",
                 [
@@ -462,20 +514,11 @@ def _office(
                     "-o",
                     str(producer_path(custody, reader.root, fixture.path)),
                 ],
-            )
-    pdf = replay_office_conversion(
-        reader.root, leaf, fixture, layout["conversion"], reader, run_id=run_id, custody=custody
-    )
-    _raster(
-        {"raster": layout["raster"], "observation": layout["conversion"]["observation"]},
-        pdf,
-        0,
-        leaf,
-        reader,
-        run_id,
-        versions,
-        custody,
-    )
+            ))
+    pdf, requests = _office_requests(reader.root, leaf, fixture, layout["conversion"], reader, custody)
+    checked = _fixture_tools(reader,run_id,check_member,*requests)
+    _check_office_runtime(layout["conversion"],reader,run_id,checked)
+    _fixture_raster(layout["raster"],pdf,leaf,reader,run_id,versions,custody,check_member)
     pixels = _pixels(layout["raster"], reader)
     if kind == "docx":
         if contract is None or layout["observation"] != (
@@ -517,7 +560,7 @@ def validate_format_controls(
     frozen_epub_engine: str | None = None,
 ) -> dict[str, Any]:
     """Replay complete ordered source suites, independently from original process exits."""
-    from infrastructure.reporting.native_format_acceptance_evidence import _file, _raster
+    from infrastructure.reporting.native_format_acceptance_evidence import _file
     from infrastructure.reporting.native_epub_observer import (
         EPUB_CONTROL_CODES,
         epub_control_bytes,
@@ -633,6 +676,7 @@ def validate_format_controls(
                         versions=versions,
                         deadline=deadline,
                         env=env,
+                        check_member=authenticate_tool,
                     )
                     _outcome(raw, [raw["layout"]["observation"]], code)
                 elif kind == "projection":
@@ -657,16 +701,7 @@ def validate_format_controls(
                         or raw["parser"] != parse_native_bytes("pdf", fixture)
                     ):
                         raise ValueError("projection mutant differs from exact source fixture/parser")
-                    _raster(
-                        {"raster": raw["raster"], "observation": raw["parser"]},
-                        source,
-                        0,
-                        leaf,
-                        child,
-                        run_id,
-                        versions,
-                        custody,
-                    )
+                    _fixture_raster(raw["raster"], source, leaf, child, run_id, versions, custody, authenticate_tool)
                     pixels = _pixels(raw["raster"], child)
                     fresh_observation = _projection_pixels(
                         fixture,
@@ -713,16 +748,7 @@ def validate_format_controls(
                         run_id=run_id,
                     )
                     pdf = _file(conversion["pdf"], child)
-                    _raster(
-                        {"raster": raw["raster"], "observation": conversion["observation"]},
-                        pdf,
-                        0,
-                        leaf,
-                        child,
-                        run_id,
-                        versions,
-                        custody,
-                    )
+                    _fixture_raster(raw["raster"], pdf, leaf, child, run_id, versions, custody, authenticate_tool)
                     pixels = _pixels(raw["raster"], child)
                     fresh_spine = inspect_epub_spine(fixture, chapters)
                     fresh_layout = inspect_epub_reader_layout(pdf.content, pixels, chapters, deadline=deadline)

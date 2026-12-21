@@ -199,6 +199,7 @@ def test_office_exact_member_identity_preserves_content_changes() -> None:
 
 
 def test_actual_pandoc_deterministic_clock_preserves_every_docx_member(tmp_path: Path) -> None:
+    from infrastructure.reporting.native_format_control_replay import _fixture_tools
     from infrastructure.reporting.native_office_observer import reconstruct_office_control_fixture
 
     env = {**os.environ, "SOURCE_DATE_EPOCH": "1700000000"}
@@ -239,6 +240,15 @@ def test_actual_pandoc_deterministic_clock_preserves_every_docx_member(tmp_path:
             )
         with pytest.raises(ProjectionSourceUnsupported, match=UNADMITTED):
             _closure(raw, reader, directory, name)
+        # A syntactically valid tool from this run still needs membership in
+        # this particular child's signed closure, even after reconstruction.
+        empty = _closure({}, reader, directory, name)
+        command = retained.json_object()["command"][1:]
+        request = (tool["artifact"], "pandoc", "docx-control-producer", command)
+        with pytest.raises(ValueError, match="authenticated child roster"):
+            _fixture_tools(reader, name, empty, request)
+        with pytest.raises(ValueError, match="command/run/outcome"):
+            _fixture_tools(reader, name, empty, (*request[:3], command[:-1]))
         observed.append(_office_members(content))
     assert observed[0] == observed[1]
     assert b"2023-11-14T22:13:20Z" in observed[0]["docProps/core.xml"]

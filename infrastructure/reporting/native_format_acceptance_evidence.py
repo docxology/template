@@ -277,8 +277,24 @@ def _raster(
     custody: dict[str, str],
 ) -> tuple[dict[str, Any], ...]:
     """Check every raster page and return the two original tools admitted in this read."""
-    from PIL import Image, ImageStat
+    requests = _raster_requests(row, snapshot, ordinal, directory, reader, custody)
+    checked = _tools(reader, nonce, *requests)
+    _check_raster_pages(row["raster"], snapshot, ordinal, directory, reader, versions, checked)
+    return checked
 
+
+_ToolRequest = tuple[object, str, str, list[str]]
+
+
+def _raster_requests(
+    row: dict[str, Any],
+    snapshot: ArtifactSnapshot,
+    ordinal: int,
+    directory: Path,
+    reader: SnapshotReader,
+    custody: dict[str, str],
+) -> tuple[_ToolRequest, _ToolRequest]:
+    """Derive both commands from the held PDF and its actual consumption path."""
     raw = row.get("raster")
     if not isinstance(raw, dict) or raw.get("dpi") != 150:
         raise ValueError("native PDF must have an actual complete 150-dpi raster observation")
@@ -288,9 +304,7 @@ def _raster(
     tools = _raster_bindings(raw)
     prefix = directory / f"raster-{ordinal:04d}"
     input_path = str(producer_path(custody, reader.root, consumed.path))
-    checked = _tools(
-        reader,
-        nonce,
+    return (
         (
             tools[0],
             "pdftoppm",
@@ -299,6 +313,21 @@ def _raster(
         ),
         (tools[1], "pdffonts", f"fonts-{ordinal:04d}", [input_path]),
     )
+
+
+def _check_raster_pages(
+    raw: dict[str, Any],
+    snapshot: ArtifactSnapshot,
+    ordinal: int,
+    directory: Path,
+    reader: SnapshotReader,
+    versions: dict[str, dict[str, Any]],
+    checked: tuple[dict[str, Any], ...],
+) -> None:
+    """Check pixel bodies and geometry against the independently verified tool pair."""
+    from PIL import Image, ImageStat
+
+    prefix = directory / f"raster-{ordinal:04d}"
     for name, tool in zip(("pdftoppm", "pdffonts"), checked, strict=True):
         if any(tool[key] != versions[name][key] for key in ("executable", "executable_sha256")):
             raise ValueError("native raster used a different tool from its actual version probe")
@@ -338,4 +367,3 @@ def _raster(
             expected = ((box[2] - box[0]) * 150 / 72, (box[3] - box[1]) * 150 / 72)
             if abs(image.width - expected[0]) > 2 or abs(image.height - expected[1]) > 2:
                 raise ValueError("native raster geometry differs from the actual PDF page")
-    return checked
