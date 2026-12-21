@@ -437,6 +437,7 @@ def _verify_produced_control(
 ) -> None:
     """Check one completed child in one interval. No launch or replay can borrow it."""
     from infrastructure.reporting.native_format_acceptance_evidence import _file
+    from infrastructure.reporting.native_stage_child import directory_identity
     from infrastructure.reporting.native_tool_producer import current_native_producer_operation
 
     owner = current_native_producer_operation()
@@ -497,6 +498,14 @@ def _verify_produced_control(
             or spec["implementation"]["path"] != (leaf / "implementation.json").relative_to(parent.root).as_posix()
         ):
             raise ValueError("native control child did not consume its original implementation")
+        # Only the live producer sees the supervisor's original filesystem.
+        identity = spec["closure_identity"]
+        if (
+            type(identity) is not list
+            or any(type(index) is not int for index in identity)
+            or directory_identity(leaf / "closure") != tuple(identity)
+        ):
+            raise ValueError("child closure directory differs from its original launch")
         if fixture is not None:
             _fixture_data(parent, leaf, kind, name, finding, spec, native, observed.json_object(), deadline)
     if fixture is not None:

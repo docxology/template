@@ -115,6 +115,8 @@ def supervise_pitch_controls(
         ]
         # The whole existing scope clock bounds this complete axis; each nested
         # tool still has its own real API cap. There is no fresh suite budget.
+        if not reader.unchanged():
+            raise ValueError("earlier control evidence changed before the next launch")
         process = native_tool_record(
             root,
             leaf,

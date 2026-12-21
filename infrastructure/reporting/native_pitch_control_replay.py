@@ -191,6 +191,7 @@ def replay_pitch_controls(
     records: object,
     reader: SnapshotReader,
     *,
+    current_stage_reader: SnapshotReader,
     current_source: NativeSourceContext,
     directory: Path,
     formats: tuple[str, ...],
@@ -266,6 +267,8 @@ def replay_pitch_controls(
     ):
         if root.is_relative_to(protected) or protected.is_relative_to(root):
             raise ValueError("Pitch fresh Current overlaps Original/Source/selected SDK")
+    if current_stage_reader.root != root or current_stage_reader.native_producer_operation is not owner:
+        raise ValueError("Pitch retention requires this Current stage owner and mirror")
     current_reader = SnapshotReader(root, native_producer_operation=owner)
     plan, _ = compile_pitch_control_plan(root, current_reader, formats=formats, deadline=deadline)
     if [row["name"] for row in records] != plan["active_controls"] or any(raw["plan"] != plan for raw, _ in held):
@@ -341,6 +344,7 @@ def replay_pitch_controls(
         )
     reader.retain_child_snapshots(controls)
     current_reader.retain_child_snapshots(fresh_reader)
+    current_stage_reader.retain_child_snapshots(current_reader)
     owner.verify(current_reader, run_id=owner.run_id, deadline=deadline)
     operation.verify(reader)
     if not reader.unchanged() or not current_reader.unchanged():
