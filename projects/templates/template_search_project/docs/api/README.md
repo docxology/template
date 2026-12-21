@@ -51,8 +51,8 @@ canonical source checkout for the hydration and render sequence below.
 | [`scripts/z_generate_manuscript_variables.py`](../../scripts/z_generate_manuscript_variables.py) | Read configuration and search diagnostics. Write `output/data/manuscript_variables.json` by default or use `--variables-output` to choose its path. Write hydrated inputs and the projected generated bibliography under `output/manuscript/`. |
 | [`scripts/zz_generate_review_report.py`](../../scripts/zz_generate_review_report.py) and [`scripts/zzz_build_dashboard.py`](../../scripts/zzz_build_dashboard.py) | Aggregate local review diagnostics and build a coverage dashboard from the generated corpus. The dashboard accepts `--aggregate` for explicit deep results. See the [artifact conventions](../output_conventions.md). |
 
-Run [Template Stage 03](https://github.com/docxology/template/blob/03f496acac8e12855fb5c5cc675428ff66f8f51a/scripts/pipeline/stage_03_render.py)
-and [Stage 04](https://github.com/docxology/template/blob/03f496acac8e12855fb5c5cc675428ff66f8f51a/scripts/pipeline/stage_04_validate.py)
+Run [manuscript rendering](https://github.com/docxology/template/blob/03f496acac8e12855fb5c5cc675428ff66f8f51a/scripts/pipeline/stage_03_render.py)
+and [output validation](https://github.com/docxology/template/blob/03f496acac8e12855fb5c5cc675428ff66f8f51a/scripts/pipeline/stage_04_validate.py)
 from the Template root with `--project templates/template_search_project`.
 Use the [render sequence](../rendering_pipeline.md) to prepare current resolved
 inputs, verify the admitted bibliography union, and locate the output reports.
