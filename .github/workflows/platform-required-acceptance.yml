@@ -133,6 +133,9 @@ jobs:
           bash "$apt_script" update
           bash "$apt_script" install -y --no-install-recommends \
             libreoffice-writer libreoffice-calc libreoffice-impress calibre dpkg zbar-tools poppler-utils
+          destination="$(mktemp -d "$RUNNER_TEMP/template-office.XXXXXX")/epubcheck"
+          .venv/bin/python scripts/shell/prepare_native_epubcheck.py --destination "$destination"
+          echo "TEMPLATE_NATIVE_EPUBCHECK=$destination/epubcheck-5.4.0/epubcheck.jar" >> "$GITHUB_ENV"
       - name: Record links selected by the packaged reader
         run: |
           set -euo pipefail
