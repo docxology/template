@@ -112,6 +112,29 @@ jobs:
             tests/infra_tests/rendering/test_web_mermaid_writer.py \
             tests/infra_tests/rendering/test_portable_mermaid_literal_fences.py
 
+  office-diagnostic:
+    if: inputs.profile == 'full' && inputs.diagnostic == 'browser'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-python-env
+      - name: Prepare the Linux document readers
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          set -euo pipefail
+          uv sync --locked --group dev --group installed-build --group rendering
+          sudo -n apt-get -o Acquire::Retries=2 update
+          sudo -n apt-get -o Acquire::Retries=2 install -y --no-install-recommends \
+            libreoffice-writer libreoffice-calc libreoffice-impress zbar-tools poppler-utils pandoc
+      - name: Check Writer and Impress conversions and retained Linux runtimes
+        run: |
+          .venv/bin/python -B -m pytest --no-cov -q -rs --tb=short --durations=5 --timeout=240 \
+            .github/actions/check-browser/office.py
+
   root-original:
     if: inputs.profile == 'full' && (inputs.diagnostic == '' || inputs.diagnostic == 'root' || inputs.diagnostic == 'root-regressions')
     needs: native-linux-documents

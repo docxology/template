@@ -394,7 +394,10 @@ def run_office_control(
         or (expected is None and observation["status"] != "pass")
         or (expected is not None and (observation["status"] != "fail" or expected not in findings))
     ):
-        raise ValueError("actual valid Office control did not produce intended source/layout result")
+        raise ValueError(
+            f"actual valid Office control did not produce intended source/layout result "
+            f"({kind}/{name}, expected {expected!r}, observed {sorted(findings)}, blockers {observation['blockers']})"
+        )
     return {
         "schema_version": "template-native-office-valid-control-v1",
         "kind": kind,

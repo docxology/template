@@ -172,7 +172,10 @@ def test_source_figure_geometry_matches_native_pdf_and_pptx(tmp_path: Path, dime
     for page in parsed.pages:
         writer.add_page(page)
     page = writer.pages[1]
-    references = page["/Resources"]["/XObject"]
+    resources = page["/Resources"]
+    assert isinstance(resources, DictionaryObject)
+    references = resources["/XObject"]
+    assert isinstance(references, DictionaryObject)
     form = DecodedStreamObject()
     form.set_data(b"")
     form.update(
@@ -189,7 +192,11 @@ def test_source_figure_geometry_matches_native_pdf_and_pptx(tmp_path: Path, dime
     assert inspect_embedded_figure(repeated.getvalue(), 2, contract)["findings"] == []
     # Drawing the extra occurrence is a real geometry failure, even though its
     # underlying image bytes and repeated resource inventory are unchanged.
-    image_name = next(iter(form["/Resources"]["/XObject"]))
+    nested = form["/Resources"]
+    assert isinstance(nested, DictionaryObject)
+    images = nested["/XObject"]
+    assert isinstance(images, DictionaryObject)
+    image_name = next(iter(images))
     form.set_data(f"{image_name} Do".encode())
     extra = DecodedStreamObject()
     extra.set_data(b"q /UnusedInventory Do Q")
@@ -200,7 +207,7 @@ def test_source_figure_geometry_matches_native_pdf_and_pptx(tmp_path: Path, dime
         "projection.figure.geometry"
     }
     native_pptx = render_pptx(deck, tmp_path / "figure.pptx")
-    picture = next(shape for shape in Presentation(native_pptx).slides[1].shapes if shape.shape_type == 13)
+    picture = next(shape for shape in Presentation(str(native_pptx)).slides[1].shapes if shape.shape_type == 13)
     left, top, right, bottom = contract.box_pt
     assert picture.left / 12700 == pytest.approx(left, abs=0.001)
     assert picture.top / 12700 == pytest.approx(top, abs=0.001)
