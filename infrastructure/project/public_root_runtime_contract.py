@@ -36,8 +36,8 @@ def worker_command(
     root: Path,
     spec: ArtifactSnapshot,
     *,
-    launched: float,
-    budget: int,
+    launched: object,
+    budget: object,
     origin: Any = None,
 ) -> tuple[str, ...]:
     """Reconstruct the supervisor's exact clock transfer even after portable transport."""

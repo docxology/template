@@ -238,7 +238,7 @@ def _require_annotated_tools(ordinal: dict[str, Any], reader: SnapshotReader, *,
     """Bind exact tool roles, including the two Linux compiler calls and the baseline."""
     parser = ordinal["annotated_parser_tool"]
     original = ordinal["annotated_original_tool"]
-    expected = []
+    expected: list[dict[str, str]] = []
     crossref = ordinal["crossref_filter"]
     if crossref is not None:
         if parent_observation(crossref, reader)["parent_tool"] != parser:

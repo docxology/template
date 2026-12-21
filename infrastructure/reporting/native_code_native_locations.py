@@ -204,6 +204,7 @@ class HTMLOrdinalGroup:
 
     def _check(self, reader: SnapshotReader) -> None:
         pid, root, scope, run_id, deadline = self._identity
+        producer = self._producer
         remaining(deadline)
         if (
             self._closed
@@ -215,9 +216,9 @@ class HTMLOrdinalGroup:
             or reader.native_control_operation is not self._control
             or self._owner.source is not self._source
             or self._owner.deadline != deadline
-            or self._producer is not None
-            and (current_native_producer_operation() is not self._producer or self._producer.run_id != run_id)
-            or self._producer is None
+            or producer is not None
+            and (current_native_producer_operation() is not producer or producer.run_id != run_id)
+            or producer is None
             and self._operation.originals[scope].run_id != run_id
         ):
             raise ValueError("HTML ordinal group changed its actual owner, stage, reader or deadline")
