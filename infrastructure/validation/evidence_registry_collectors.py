@@ -472,7 +472,9 @@ def _register_output_artifacts(
 def _iter_existing(root: Path, pattern: str) -> Iterable[Path]:
     if not root.exists():
         return ()
-    return root.rglob(pattern)
+    # Compact reports sample the first registered facts. Filesystem enumeration
+    # varies across runners, so order discovered inputs before registration.
+    return sorted(root.rglob(pattern))
 
 
 def _walk_json(payload: Any, prefix: str = "$") -> Iterable[tuple[str, Any]]:
