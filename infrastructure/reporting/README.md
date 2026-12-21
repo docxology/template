@@ -92,6 +92,16 @@ Acceptance evidence helpers keep scope selection separate from proof. `evidence_
 
 `native_cell_selection.py` names the primary index and shard prefix for one declared native cell without changing index filenames or shard members. `cell_selection` checks local admissibility only. The joined `union_selection` is the sole completeness assertion: every declared public scope appears exactly once, with nothing missing, duplicated or extra.
 
+For one public project, [`native_reader_matrix.py`](native_reader_matrix.py)
+replays the native format checks and ties the installed reader's result to
+the original evidence. For the full matrix,
+[`native_reader_collection.py`](native_reader_collection.py) authenticates
+each reader job and its upload against the same workflow attempt.
+
+Use [`sdk_release_reader.py`](sdk_release_reader.py) to check restored SDK
+installation, runtime, coverage, export and sandbox transfer evidence against
+the exact source revision. Scientific qualification runs separately.
+
 The reporting module provides reporting capabilities for pipeline execution, including:
 
 - Consolidated pipeline reports (JSON, HTML, Markdown)
