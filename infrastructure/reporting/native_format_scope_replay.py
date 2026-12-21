@@ -304,6 +304,7 @@ def replay_native_scope_evidence(
                 current_pitch = replay_pitch_controls(
                     raw["observer_controls"]["configured_pitch"],
                     reader,
+                    current_stage_reader=current_stage_reader,
                     current_source=current_source,
                     directory=current_directory / "configured-pitch-controls",
                     formats=requirement.formats,

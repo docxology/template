@@ -522,6 +522,8 @@ def supervise_office_scientific_controls(
             "--run-id",
             run_id,
         ]
+        if not parent_reader.unchanged():
+            raise ValueError("earlier control evidence changed before the next launch")
         process = native_tool_record(
             root,
             leaf,
