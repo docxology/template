@@ -15,7 +15,7 @@ on:
         required: false
       diagnostic:
         type: string
-        description: "Full profile only. Leave empty for qualification. For diagnostics enter root, root-regressions, browser or one template_* name."
+        description: "Full profile only. Leave empty for qualification. For diagnostics enter root, root-regressions, browser, office or one template_* name."
         default: ""
         required: false
 
@@ -114,7 +114,7 @@ jobs:
             tests/infra_tests/rendering/test_portable_mermaid_literal_fences.py
 
   office-diagnostic:
-    if: inputs.profile == 'full' && inputs.diagnostic == 'browser'
+    if: inputs.profile == 'full' && inputs.diagnostic == 'office'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -132,6 +132,17 @@ jobs:
           sudo -n apt-get -o Acquire::Retries=2 update
           sudo -n apt-get -o Acquire::Retries=2 install -y --no-install-recommends \
             libreoffice-writer libreoffice-calc libreoffice-impress zbar-tools poppler-utils
+      - name: Record links selected by the packaged reader
+        run: |
+          set -euo pipefail
+          # This inventory is diagnostic only. The observer independently opens
+          # every admitted target without following the operating system's links.
+          for tree in /usr/lib/libreoffice/program /usr/lib/libreoffice/share/.registry \
+            /etc/libreoffice/registry /usr/share/libreoffice/program; do
+            if [[ -d "$tree" ]]; then
+              find "$tree" -type l -printf '%p -> %l\n' | LC_ALL=C sort | sed -n '1,120p'
+            fi
+          done
       - name: Check Writer and Impress conversions and retained Linux runtimes
         run: |
           .venv/bin/python -B -m pytest --no-cov -q -rs --tb=short --durations=5 --timeout=240 \
@@ -1436,7 +1447,7 @@ jobs:
   # Current hosted acceptance uses the complete Source-owned sharded lane.
   # The roster-wide diagnostic job is outside complete.needs.
   native-plan:
-    if: inputs.profile == 'full' && vars.NATIVE_SHARDING_CELLS == 'true' && inputs.diagnostic != 'root' && inputs.diagnostic != 'root-regressions' && inputs.diagnostic != 'browser'
+    if: inputs.profile == 'full' && vars.NATIVE_SHARDING_CELLS == 'true' && inputs.diagnostic != 'root' && inputs.diagnostic != 'root-regressions' && inputs.diagnostic != 'browser' && inputs.diagnostic != 'office'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
@@ -1465,7 +1476,7 @@ jobs:
   native-linux-documents:
     name: Prepare a genuine same-run Linux document store for Search
     # SDK dispatches must reach the rejection step for every nonempty diagnostic.
-    if: inputs.profile == 'sdk-v1' || (inputs.diagnostic != 'browser' && (inputs.diagnostic != '' || vars.NATIVE_SHARDING_CELLS == 'true'))
+    if: inputs.profile == 'sdk-v1' || (inputs.diagnostic != 'browser' && inputs.diagnostic != 'office' && (inputs.diagnostic != '' || vars.NATIVE_SHARDING_CELLS == 'true'))
     runs-on: ubuntu-24.04
     # The genuine nix source-build fallback (substituter misses) measures up
     # to the 14400s preparation budget plus snapshot capture and upload, so

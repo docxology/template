@@ -274,6 +274,11 @@ uv run pytest --no-cov -q .github/actions/check-browser/pdf_scripts.py -k newspa
 
 ## Extending a native check
 
+Set `diagnostic` to `office` with the full profile to isolate Linux Writer and
+Impress. This runs all 13 DOCX and PPTX fixtures against the packaged readers
+and verifies the recorded installation before and after conversion. A missing
+library, stale receipt or unexpected diagnostic fails this job.
+
 For a quick check of Chrome on a long page, dispatch the full profile with
 `diagnostic` set to `browser`. Linux and macOS both run the native controls
 for text, images, mathematics, tables and links in the installed Chrome

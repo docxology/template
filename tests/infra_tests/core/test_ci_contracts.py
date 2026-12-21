@@ -322,13 +322,16 @@ def test_root_regressions_cannot_upload_as_an_original() -> None:
         assert not gate.get("continue-on-error")
         assert "$ROOT_JOB_RESULT" in gate["run"]
     assert jobs["browser-diagnostic"]["if"] == "inputs.profile == 'full' && inputs.diagnostic == 'browser'"
+    assert jobs["office-diagnostic"]["if"] == "inputs.profile == 'full' && inputs.diagnostic == 'office'"
     for name in ("native-plan", "native-linux-documents"):
         assert "inputs.diagnostic != 'browser'" in jobs[name]["if"]
+        assert "inputs.diagnostic != 'office'" in jobs[name]["if"]
     assert jobs["native-linux-documents"]["if"] == (
-        "inputs.profile == 'sdk-v1' || (inputs.diagnostic != 'browser' && "
+        "inputs.profile == 'sdk-v1' || (inputs.diagnostic != 'browser' && inputs.diagnostic != 'office' && "
         "(inputs.diagnostic != '' || vars.NATIVE_SHARDING_CELLS == 'true'))"
     )
     assert "browser-diagnostic" not in jobs["complete"]["needs"]
+    assert "office-diagnostic" not in jobs["complete"]["needs"]
 
 
 def test_readiness_action_creates_its_interpreter_before_deriving_cache_scopes() -> None:
