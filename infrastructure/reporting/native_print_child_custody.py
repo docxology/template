@@ -492,9 +492,10 @@ def _verify_produced_control(
             parent_pid=owner.owner_pid,
             original_deadline=deadline,
         )
-        if spec["directory"] != leaf.relative_to(parent.root).as_posix() or spec["implementation"]["path"] != (
-            leaf / "implementation.json"
-        ).relative_to(parent.root).as_posix():
+        if (
+            spec["directory"] != leaf.relative_to(parent.root).as_posix()
+            or spec["implementation"]["path"] != (leaf / "implementation.json").relative_to(parent.root).as_posix()
+        ):
             raise ValueError("native control child did not consume its original implementation")
         if fixture is not None:
             _fixture_data(parent, leaf, kind, name, finding, spec, native, observed.json_object(), deadline)

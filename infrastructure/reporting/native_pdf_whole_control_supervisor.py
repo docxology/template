@@ -169,7 +169,9 @@ def _child(
         "closure_artifact": {"path": closure.relative, "sha256": closure.sha256},
         "original_exit_code": expected,
     }
-    _verify_produced_control(item,reader,leaf,scope,_WHOLE_PDF_ROLE,control["identity"],run_id=run_id,deadline=deadline)
+    _verify_produced_control(
+        item, reader, leaf, scope, _WHOLE_PDF_ROLE, control["identity"], run_id=run_id, deadline=deadline
+    )
     actual = observed.json_object()
     if (
         actual["selected_control"] != control

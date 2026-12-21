@@ -363,7 +363,7 @@ def _supervise_controls(
     for ordinal, (name, finding) in enumerate(selected_roster):
         remaining(deadline)
         # A full EPUB replay discovers and binds the packaged reader twice.
-        child_deadline = min(deadline, time.monotonic() + 1800.0) if kind == 'epub' else _child_deadline(deadline)
+        child_deadline = min(deadline, time.monotonic() + 1800.0) if kind == "epub" else _child_deadline(deadline)
         leaf = directory / _control_leaf(kind, ordinal, name)
         create_private_native_directory(root, leaf)
         create_private_native_directory(root, leaf / "closure")
@@ -452,7 +452,9 @@ def _supervise_controls(
             "closure_artifact": {"path": closure.relative, "sha256": closure.sha256},
             "original_exit_code": process["original_exit_code"],
         }
-        _verify_produced_control(item, parent, leaf, scope, role, name, fixture=(kind,ordinal), run_id=run_id, deadline=deadline)
+        _verify_produced_control(
+            item, parent, leaf, scope, role, name, fixture=(kind, ordinal), run_id=run_id, deadline=deadline
+        )
         closing_role, closing_roster = _producer_role(kind)
         if closing_role is not role or tuple(closing_roster.items()) != selected_roster:
             raise ValueError("producer roster changed while running a control")

@@ -234,7 +234,12 @@ def supervise_print_controls(
     import hashlib
     import json
     from infrastructure.core.files.secure_write import atomic_write_bytes_confined
-    from infrastructure.reporting.native_print_child_custody import CHILD_SCHEMA, WORKER, _PRINT_ROLE, _verify_produced_control
+    from infrastructure.reporting.native_print_child_custody import (
+        CHILD_SCHEMA,
+        WORKER,
+        _PRINT_ROLE,
+        _verify_produced_control,
+    )
     from infrastructure.reporting.native_source_provider_bootstrap import format_selected_sdk_native_bootstrap
     from infrastructure.reporting.native_tool_producer import current_native_producer_operation
     from infrastructure.reporting.native_format_acceptance_checks import native_tool_record
@@ -338,7 +343,7 @@ def supervise_print_controls(
             "closure_artifact": {"path": closure.relative, "sha256": closure.sha256},
             "original_exit_code": expected,
         }
-        _verify_produced_control(item,parent_reader,leaf,scope,_PRINT_ROLE,name,run_id=run_id,deadline=deadline)
+        _verify_produced_control(item, parent_reader, leaf, scope, _PRINT_ROLE, name, run_id=run_id, deadline=deadline)
         records.append(item)
     return records
 

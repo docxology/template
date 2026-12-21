@@ -546,7 +546,9 @@ def supervise_office_scientific_controls(
             "closure_artifact": {"path": closure_receipt.relative, "sha256": closure_receipt.sha256},
             "original_exit_code": expected,
         }
-        _verify_produced_control(item,parent_reader,leaf,scope,_OFFICE_SCIENTIFIC_ROLE,name,run_id=run_id,deadline=deadline)
+        _verify_produced_control(
+            item, parent_reader, leaf, scope, _OFFICE_SCIENTIFIC_ROLE, name, run_id=run_id, deadline=deadline
+        )
         records.append(item)
     return records
 

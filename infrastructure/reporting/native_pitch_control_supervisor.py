@@ -139,7 +139,7 @@ def supervise_pitch_controls(
             "closure_artifact": {"path": closure.relative, "sha256": closure.sha256},
             "original_exit_code": expected,
         }
-        _verify_produced_control(item,reader,leaf,SCOPE,PITCH_ROLE,name,run_id=run_id,deadline=deadline)
+        _verify_produced_control(item, reader, leaf, SCOPE, PITCH_ROLE, name, run_id=run_id, deadline=deadline)
         actual = observation.json_object()
         if actual["plan"] != plan or actual["name"] != name or actual["oracle_exit_code"] != expected:
             raise ValueError("Pitch original child altered its whole Source selector or outcome")
