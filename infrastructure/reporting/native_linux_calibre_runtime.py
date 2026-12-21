@@ -23,6 +23,7 @@ from infrastructure.project.native_linux_calibre_custody import (
     observe_linux_calibre_packages,
     validate_linux_calibre_packages,
 )
+from infrastructure.project.native_reader_runtime_custody import MAX_FILES
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_format_acceptance_checks import NativeToolUnavailable, native_tool_record
 from infrastructure.reporting.native_format_acceptance_contracts import (
@@ -34,7 +35,7 @@ from infrastructure.reporting.native_format_portable_custody import validate_exe
 from infrastructure.reporting.native_tool_producer import current_native_producer_operation
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader, json_object_from_bytes
 
-SELECTION_SCHEMA = "template-native-linux-calibre-selection-v1"
+SELECTION_SCHEMA = "template-native-linux-calibre-selection-v2"
 PLATFORM = "offscreen"
 ENVIRONMENT = {"QT_QPA_PLATFORM": PLATFORM}
 DISCOVERY = """import json, sys
@@ -61,6 +62,9 @@ for name in paths:
         selected.append(str(Path(name).resolve(strict=True)))
 print(json.dumps({"schema_version":"template-calibre-qt-platform-selection-v1","platform":"offscreen","plugins":sorted(set(selected))},sort_keys=True))"""
 PACKAGE_FORMAT = "${binary:Package}\\t${Version}\\t${Architecture}\\t${Status}\\n"
+# dpkg prints one indented line per path. Repeat the package name at the
+# end so a truncated final file list cannot masquerade as a complete answer.
+PACKAGE_FILES_FORMAT = PACKAGE_FORMAT + "${db-fsys:Files}END\\t${binary:Package}\\n"
 
 
 def _owner(output: str, label: str) -> str:
@@ -73,24 +77,50 @@ def _owner(output: str, label: str) -> str:
     return name
 
 
-def _plugin_owners(output: str, prefix: str) -> list[str]:
+def _plugin_members(output: str, prefix: str) -> dict[str, set[str]]:
     """Read actual package ownership below Qt's own discovered plugin prefix."""
-    result: set[str] = set()
+    result: dict[str, set[str]] = {}
     directory = canonical_linux_member(prefix)
     for row in output.splitlines():
         if ": " not in row:
             raise ValueError("Calibre Qt plugin ownership output malformed")
         owners, label = row.split(": ", 1)
         member = canonical_linux_member(label)
-        if not member.is_relative_to(directory):
+        if member == directory or not member.is_relative_to(directory):
             raise ValueError("Calibre Qt package query escaped actual discovered plugin directory")
+        if label in result:
+            raise ValueError("Calibre Qt package query repeated a member")
+        result[label] = set()
         for name in owners.split(", "):
-            if re.fullmatch(r"[a-z0-9][a-z0-9+.-]*(?::[a-z0-9][a-z0-9-]*)?", name) is None:
+            if name in result[label] or re.fullmatch(r"[a-z0-9][a-z0-9+.-]*(?::[a-z0-9][a-z0-9-]*)?", name) is None:
                 raise ValueError("Calibre Qt plugin package owner malformed")
-            result.add(name)
+            result[label].add(name)
+    if not result or len(result) > MAX_FILES:
+        raise ValueError("Calibre Qt plugin member roster absent/unbounded")
+    return result
+
+
+def _package_names(ownership: dict[str, set[str]]) -> list[str]:
+    result = {name for owners in ownership.values() for name in owners}
     if not result or len(result) > 256:
         raise ValueError("Calibre Qt plugin owning-package roster absent/unbounded")
     return sorted(result)
+
+
+def _plugin_owners(output: str, prefix: str) -> list[str]:
+    return _package_names(_plugin_members(output, prefix))
+
+
+def _ownership(output: str, labels: list[str], prefix: str) -> dict[str, set[str]]:
+    """Match each exact search operand in order before parsing the final wildcard."""
+    rows = output.split("\n", len(labels))
+    if "\r" in output or not output.endswith("\n") or len(rows) != len(labels) + 1:
+        raise ValueError("Calibre package search omitted a role or plugin response")
+    result = {label: {_owner(row, label)} for label, row in zip(labels, rows[:-1], strict=True)}
+    plugins = _plugin_members(rows[-1], prefix)
+    if not labels or len(result) != len(labels) or result.keys() & plugins.keys():
+        raise ValueError("Calibre exact and plugin package searches overlap")
+    return result | plugins
 
 
 def _package(status: str, members: str, name: str) -> dict[str, Any]:
@@ -102,6 +132,60 @@ def _package(status: str, members: str, name: str) -> dict[str, Any]:
     for label in labels:
         canonical_linux_member(label)
     return {"package": name, "version": fields[1], "architecture": fields[2], "status": fields[3], "members": labels}
+
+
+def _packages(output: str, ownership: dict[str, set[str]], prefix: str) -> list[dict[str, Any]]:
+    """Parse complete frames and require both actual package queries to agree."""
+    names = _package_names(ownership)
+    rows = output.split("\n")
+    if rows.pop() or "\r" in output or len(rows) > MAX_FILES + 2 * len(names):
+        raise ValueError("Calibre package query is incomplete or exceeds the member bound")
+    packages: dict[str, dict[str, Any]] = {}
+    observed: dict[str, set[str]] = {}
+    start = 0
+    for index, row in enumerate(rows):
+        if not row.startswith("END\t"):
+            continue
+        name = row[4:]
+        members = rows[start + 1 : index]
+        if name not in names or name in packages or not members or any(not label.startswith(" /") for label in members):
+            raise ValueError("Calibre package frame is empty, malformed or unexpected")
+        package = _package(rows[start], "\n".join(label[1:] for label in members), name)
+        if (
+            len(package["members"]) != len(members)
+            or not package["version"]
+            or re.fullmatch(r"[a-z0-9][a-z0-9-]*", package["architecture"]) is None
+            or package["status"] != "install ok installed"
+        ):
+            raise ValueError("Calibre package status or filesystem member count differs")
+        for label in package["members"]:
+            if label in ownership or label.startswith(prefix + "/"):
+                observed.setdefault(label, set()).add(name)
+        packages[name] = package
+        start = index + 1
+    if start != len(rows) or sorted(packages) != names or observed != ownership:
+        raise ValueError("Calibre package files disagree with the complete ownership search")
+    return [packages[name] for name in names]
+
+
+def _selected_packages(
+    roles: dict[str, str],
+    nominations: dict[str, str],
+    prefix: str,
+    tool: Callable[[str, list[str], str], dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Reconstruct the two bounded queries from the independently held role labels."""
+    keys = ("launcher", "debug_launcher", "package_query", "interpreter", "calibre_module", "qt_module")
+    labels = sorted({*(roles[key] for key in keys), *nominations.values()})
+    for label in (*labels, prefix):
+        canonical_linux_member(label)
+        if "\\" in label:
+            raise ValueError("Calibre package search operand contains a pattern escape")
+    search = tool("dpkg-query", ["--search", *labels, prefix + "/*"], "linux-calibre-owners")
+    ownership = _ownership(search["stdout"], labels, prefix)
+    arguments = ["--show", "--showformat=" + PACKAGE_FILES_FORMAT, *_package_names(ownership)]
+    inventory = tool("dpkg-query", arguments, "linux-calibre-packages")
+    return _packages(inventory["stdout"], ownership, prefix)
 
 
 def _layout(output: str) -> dict[str, str]:
@@ -168,6 +252,7 @@ def observe_linux_calibre_runtime(
             "Linux Calibre discovery requires actual Linux and its live Source owner/offscreen selection"
         )
     owner.verify(reader, run_id=run_id, deadline=deadline)
+    check_owner = owner._owner_check(reader, run_id=run_id, deadline=deadline)
     if directory.exists() or directory.is_symlink():
         raise ValueError("Linux Calibre discovery requires one fresh owned evidence directory")
     create_private_native_directory(root, directory)
@@ -189,11 +274,15 @@ def observe_linux_calibre_runtime(
     executed: list[dict[str, Any]] = []
 
     def execute(name: str, arguments: list[str], purpose: str) -> dict[str, Any]:
-        remaining(deadline)
-        owner.verify(reader, run_id=run_id, deadline=deadline)
+        # ToolAPI checks the full Source before launch and again on retention.
+        # Check the enclosing owner, clock and our own earlier reads separately.
+        check_owner()
+        if not reader.unchanged():
+            raise ValueError("Linux Calibre discovery evidence changed before the next tool")
         result = native_tool_record(
             root, directory, name, arguments, env=env, deadline=deadline, run_id=run_id, purpose=purpose
         )
+        check_owner()
         binding = result["artifact"]
         tool = reader.read(binding["path"]).json_object()
         owner.validate_tool(binding, tool, reader, run_id=run_id)
@@ -219,29 +308,7 @@ def observe_linux_calibre_runtime(
 
     layout = _layout(execute("calibre-debug", ["-c", DISCOVERY], "linux-calibre-embedded-layout")["stdout"])
     roles = {**launchers, **{name: layout[name] for name in ("interpreter", "calibre_module", "qt_module")}}
-    # Query every exact selected role and the real Qt plugin directory. Its
-    # owning package supplies candidates; no guessed filesystem plugin name.
-    labels = sorted({*roles.values(), *nominations.values()})
-    owners = sorted(
-        {
-            _owner(execute("dpkg-query", ["--search", label], f"linux-calibre-owner-{index:02d}")["stdout"], label)
-            for index, label in enumerate(labels)
-        }
-    )
-    plugin_owners = _plugin_owners(
-        execute("dpkg-query", ["--search", layout["qt_plugins"] + "/*"], "linux-calibre-plugin-owners")["stdout"],
-        layout["qt_plugins"],
-    )
-    owners = sorted(set(owners) | set(plugin_owners))
-    if len(owners) > 256:
-        raise ValueError("Calibre selected package closure exceeds finite owner bound")
-    packages = []
-    for index, name in enumerate(owners):
-        status = execute(
-            "dpkg-query", ["--show", "--showformat=" + PACKAGE_FORMAT, name], f"linux-calibre-package-{index:02d}"
-        )["stdout"]
-        members = execute("dpkg-query", ["--listfiles", name], f"linux-calibre-files-{index:02d}")["stdout"]
-        packages.append(_package(status, members, name))
+    packages = _selected_packages(roles, nominations, layout["qt_plugins"], execute)
     command, candidates = _plugin_command(packages, layout)
     roles["platform_plugin"] = _plugin(
         execute("calibre-debug", ["-c", command], "linux-calibre-qt-platform")["stdout"], candidates
@@ -258,9 +325,11 @@ def observe_linux_calibre_runtime(
         raise ValueError("Calibre Qt platform changed after complete package admission")
     validate_linux_calibre_packages(runtime, observe_linux_calibre_packages(packages, roles, deadline=deadline))
     _package_tool_bytes(runtime, executed)
+    check_owner()
     owner.verify(reader, run_id=run_id, deadline=deadline)
     if not reader.unchanged():
         raise ValueError("Linux Calibre discovery evidence changed during real Source observation")
+    remaining(deadline)
     return {
         "schema_version": SELECTION_SCHEMA,
         "policy": POLICY,
@@ -316,8 +385,8 @@ def replay_linux_calibre_runtime(
     for label in nominations.values():
         canonical_linux_member(label)
     bindings = selection["tools"]
-    if not isinstance(bindings, list) or not 1 <= len(bindings) <= 1024:
-        raise ValueError("Linux Calibre discovery tool roster is absent/unbounded")
+    if not isinstance(bindings, list) or len(bindings) != 6:
+        raise ValueError("Linux Calibre requires two package queries and four embedded probes")
     index = 0
     executed: list[dict[str, Any]] = []
 
@@ -370,42 +439,7 @@ def replay_linux_calibre_runtime(
     for name in ("interpreter", "calibre_module", "qt_module"):
         if runtime["roles"][name] != layout[name]:
             raise ValueError("Calibre actual interpreter/module role differs from signed discovery")
-    labels = sorted(
-        {
-            *(
-                runtime["roles"][name]
-                for name in (
-                    "launcher",
-                    "debug_launcher",
-                    "package_query",
-                    "interpreter",
-                    "calibre_module",
-                    "qt_module",
-                )
-            ),
-            *nominations.values(),
-        }
-    )
-    owners = sorted(
-        {
-            _owner(tool("dpkg-query", ["--search", label], f"linux-calibre-owner-{ordinal:02d}")["stdout"], label)
-            for ordinal, label in enumerate(labels)
-        }
-    )
-    plugin_owners = _plugin_owners(
-        tool("dpkg-query", ["--search", layout["qt_plugins"] + "/*"], "linux-calibre-plugin-owners")["stdout"],
-        layout["qt_plugins"],
-    )
-    owners = sorted(set(owners) | set(plugin_owners))
-    if len(owners) > 256:
-        raise ValueError("Calibre selected package closure exceeds finite owner bound")
-    packages = []
-    for ordinal, name in enumerate(owners):
-        status = tool(
-            "dpkg-query", ["--show", "--showformat=" + PACKAGE_FORMAT, name], f"linux-calibre-package-{ordinal:02d}"
-        )["stdout"]
-        members = tool("dpkg-query", ["--listfiles", name], f"linux-calibre-files-{ordinal:02d}")["stdout"]
-        packages.append(_package(status, members, name))
+    packages = _selected_packages(runtime["roles"], nominations, layout["qt_plugins"], tool)
     command, candidates = _plugin_command(packages, layout)
     plugin = _plugin(tool("calibre-debug", ["-c", command], "linux-calibre-qt-platform")["stdout"], candidates)
     if (
