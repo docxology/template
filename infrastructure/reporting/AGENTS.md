@@ -623,14 +623,18 @@ after their executed Source audit closes; parents still verify the exact final
 cache inventory and bytes. Unit replay DATA cannot grant original native launch
 custody; post-admission tamper coverage remains a hosted native acceptance gate.
 
-Stage children and the eight print, slide, browser, semantic browser, office
-science, whole PDF, Crossref and Pitch controls each seal a single
-`payload-stage.bin` beside `receipt.json`. The caller selects the stage or
-control schema. The reader checks both files, consumes the hook, implementation,
-Source, Code and cache records in order, and checks the directory again at
-close. Each record has an exact compressed range, decoded length and SHA-256
-digest. Both stored and decoded totals include the receipt under the existing
-64 MiB limit. The enclosing worker and prepared SDK keep their separate formats.
+A stage child seals a private `payload-stage.bin` beside its `receipt.json`.
+Each print, slide, browser, semantic browser, fixture, Office science, whole
+PDF, Crossref or Pitch control seals a separate `closure/receipt.json`.
+A control stores the compressed body under
+`control-payload-<sha256>/payload-stage.bin` within its own group. A sibling
+can reuse identical bytes only after checking them against its own records.
+The reader derives that path from the signed receipt location and the digest.
+It checks the exact contents of both directories and verifies the hook,
+implementation, Source, Code and cache records in order. Every frame has an
+exact compressed range, decoded length and SHA-256 digest. Both stored and
+decoded totals include the receipt under the 64 MiB limit. The enclosing
+worker and prepared SDK keep their separate formats.
 
 `native_stage_child_completion.py` closes one actual fixed child after ToolAPI
 return under a fresh synchronous Source boundary. Private DATA validators keep
