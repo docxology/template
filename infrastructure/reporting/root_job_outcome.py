@@ -66,6 +66,12 @@ def _inventory(root: Path, host: str, minor: str) -> tuple[set[str], set[str]]:
     return {cell.id for cell in cells} | ROOT_SHARED_GATES, owned
 
 
+def require_foreign_blocked(gates: dict[str, Any], owned: set[str]) -> None:
+    """Hosted receipts must explicitly block every gate assigned to a different runner."""
+    if any(gates[key]["status"] != "blocked" for key in gates.keys() - owned):
+        raise ValueError("Root original reported a result for a gate assigned to another runner")
+
+
 def _require_original(
     receipt: dict[str, Any], process: dict[str, Any], expected: set[str], owned: set[str], command_exit: str
 ) -> None:
@@ -81,9 +87,9 @@ def _require_original(
         or counts["unknown"]
         or not counts["blocked"]
         or any(gates[key]["status"] != "pass" for key in owned)
-        or any(gates[key]["status"] != "blocked" for key in expected - owned)
     ):
         raise ValueError("Root command failed or did not complete its required cells")
+    require_foreign_blocked(gates, owned)
     if (
         process.get("schema_version") != "template-root-runtime-native-v3"
         or any(type(process.get(k)) is not int or process[k] != 0 for k in ("returncode", "original_returncode"))

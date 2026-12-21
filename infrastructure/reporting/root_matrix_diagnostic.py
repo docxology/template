@@ -11,7 +11,7 @@ from infrastructure.project.public_hosted_origin import ARTIFACTS, HostedReadbac
 from infrastructure.reporting.readiness_receipts import GateEvidence, source_fingerprint
 from infrastructure.reporting.release_readiness_profile import _gate, required_profile
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
-from infrastructure.reporting.required_acceptance_aggregate import merge_receipts, root_owned_projection
+from infrastructure.reporting.required_acceptance_aggregate import hosted_root_projection, merge_receipts
 
 
 def read_root_matrix(root: Path, context: HostedReadbackContext) -> tuple[GateEvidence, ...]:
@@ -29,7 +29,7 @@ def read_root_matrix(root: Path, context: HostedReadbackContext) -> tuple[GateEv
         for host, minor in ARTIFACTS.values()
     }
     entries = merge_receipts(
-        root_owned_projection(originals, selected),
+        hosted_root_projection(originals, selected),
         revision=context.head_sha,
         fingerprint=fingerprint,
         version=selected[0].platform_version,

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from infrastructure.project.public_root_case_admission import load_policy
-from infrastructure.project.public_root_case_units import required_cells
+from infrastructure.project.public_root_case_units import ROOT_SHARED_GATES, ROOT_SHARED_OWNER, required_cells
 from infrastructure.project.public_root_runtime_producer import read_selected_runtime
 from infrastructure.project.public_root_runtime_contract import runtime_projection
 from infrastructure.project.public_root_case_contract import _artifact, _json
@@ -66,6 +66,9 @@ def validate_root_cases(requirement: Requirement, details: dict[str, Any], reade
         actual = read_portable_runtime(
             reader, details.get("portable_root_artifact"), details.get("root_case_bundle_artifact")
         )
+        owner = actual["platform"], actual["runtime"]["python_version"]
+        if requirement.id in ROOT_SHARED_GATES and owner != ROOT_SHARED_OWNER:
+            raise ValueError("Root shared evidence came from a different host or Python minor")
     else:
         actual = read_selected_runtime(reader, details.get("root_case_bundle_artifact"))
         actual.pop("selected_snapshot_sha256", None)
