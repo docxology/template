@@ -74,6 +74,14 @@ CITATION_TOOL_FIELDS = TOOL_FIELDS | frozenset(
 HTML_TOOL_FIELDS = TOOL_FIELDS | frozenset({"html_python_source_closure", "html_python_source_closure_error"})
 WORKER_MODULE = "infrastructure.reporting.native_format_acceptance_worker"
 PROCESS_SCHEMA = "template-native-format-process-v3"
+OFFICE_CONTROL_PHASE_CEILING_SECONDS = 1800.0
+
+
+def office_control_phase_deadline(deadline: float, *, now: float) -> float:
+    """Bound preparation, supervised execution and evidence retention on one caller clock."""
+    if any(type(value) not in (int, float) or not math.isfinite(value) for value in (deadline, now)):
+        raise ValueError("Office control requires a finite caller deadline and start time")
+    return min(deadline, now + OFFICE_CONTROL_PHASE_CEILING_SECONDS)
 
 
 class NativeDeadlineUnavailable(RuntimeError):

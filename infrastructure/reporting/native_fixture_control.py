@@ -28,6 +28,7 @@ from infrastructure.reporting.native_format_acceptance_contracts import (
     create_private_native_directory,
     native_deadline_guard,
     native_environment,
+    office_control_phase_deadline,
 )
 from infrastructure.reporting.native_print_child_custody import (
     FIXTURE_ROLE,
@@ -363,7 +364,11 @@ def _supervise_controls(
     for ordinal, (name, finding) in enumerate(selected_roster):
         remaining(deadline)
         # A full EPUB replay discovers and binds the packaged reader twice.
-        child_deadline = min(deadline, time.monotonic() + 1800.0) if kind == "epub" else _child_deadline(deadline)
+        child_deadline = (
+            office_control_phase_deadline(deadline, now=time.monotonic())
+            if kind == "epub"
+            else _child_deadline(deadline)
+        )
         leaf = directory / _control_leaf(kind, ordinal, name)
         create_private_native_directory(root, leaf)
         create_private_native_directory(root, leaf / "closure")
