@@ -4,14 +4,18 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import json
+import os
 import tarfile
 from io import BytesIO
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+from infrastructure.core.files.secure_write import atomic_write_bytes_confined, hold_confined_directory
+from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
+CDN_DIRECTORY = Path("output/readiness/native-dependencies/native-cdn")
 PACKAGES = {
     "mathjax": ("mathjax-4.0.0.tgz", "https://cdn.jsdelivr.net/npm/mathjax@4.0.0/"),
     "@mathjax/mathjax-newcm-font": (
@@ -72,6 +76,8 @@ def compile_cdn_assets(reader: SnapshotReader) -> list[dict[str, Any]]:
                         "sha256": hashlib.sha256(content).hexdigest(),
                     }
                 )
+    if not results or len({row["url"] for row in results}) != len(results):
+        raise ValueError("offline CDN response URLs are absent or repeated")
     return sorted(results, key=lambda row: row["url"])
 
 
@@ -83,6 +89,79 @@ def cdn_member_bytes(row: dict[str, Any], reader: SnapshotReader) -> bytes:
     if hashlib.sha256(content).hexdigest() != row["sha256"]:
         raise ValueError("offline CDN response differs from independently authenticated member")
     return content
+
+
+def stage_cdn_responses(
+    directory: Path, rows: list[dict[str, Any]], source: SnapshotReader, reader: SnapshotReader
+) -> tuple[ArtifactSnapshot, list[dict[str, Any]]]:
+    """Share only the physical responses. Each observation holds every byte anew."""
+    root = reader.root
+    if root != source.root or not 0 < len(rows) <= 3000:
+        raise ValueError("offline CDN responses need one bounded original root")
+    identity = root.stat()
+    mapping: dict[str, dict[str, str]] = {}
+    members = []
+    with hold_confined_directory(
+        root, CDN_DIRECTORY, expected_root_identity=(identity.st_dev, identity.st_ino), create=True
+    ) as shared:
+        for ordinal, row in enumerate(rows):
+            content = cdn_member_bytes(row, source)
+            name = f"{ordinal:04d}"
+            # Never replace a held slot, even with identical bytes. A stale
+            # response must fail admission and remain available for inspection.
+            try:
+                fd = os.open(
+                    name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=shared.descriptor
+                )
+            except FileExistsError:
+                pass
+            else:
+                with os.fdopen(fd, "wb") as stream:
+                    stream.write(content)
+            member = reader.read((CDN_DIRECTORY / name).as_posix(), max_bytes=8 * 1024 * 1024)
+            if member.content != content or member.sha256 != row["sha256"]:
+                raise ValueError("shared CDN response differs from the lock-authenticated member")
+            members.append(member)
+            mapping[row["url"]] = {"path": member.relative, "sha256": member.sha256}
+        if not shared.matches_path() or len(mapping) != len(rows) or list(mapping) != sorted(mapping):
+            raise ValueError("shared CDN directory or sorted URL roster changed")
+        reader.hold_exact_directory(members[0], *members[1:])
+    path = directory / "cdn-map.json"
+    encoded = json.dumps(mapping, sort_keys=True).encode()
+    atomic_write_bytes_confined(root, path, encoded, mode=0o600)
+    held = reader.read(path.relative_to(root).as_posix())
+    if held.content != encoded:
+        raise ValueError("offline CDN URL mapping changed during staging")
+    return held, [{"url": url, "consumed": binding} for url, binding in mapping.items()]
+
+
+def validate_cdn_requests(result: dict[str, Any], rows: list[dict[str, Any]]) -> None:
+    """Compare every intercepted CDN request, including repeats, with its actual response."""
+    if not rows:
+        if "fulfilled_cdn" in result:
+            raise ValueError("browser has no admitted CDN responses")
+        return
+    expected = {row["url"]: row["sha256"] for row in rows}
+    events = result.get("events")
+    if not isinstance(events, list) or len(events) > 20000:
+        raise ValueError("browser omitted its bounded request events")
+    requested = []
+    for event in events:
+        if not isinstance(event, dict):
+            raise ValueError("browser request event is malformed")
+        if event.get("method") != "Fetch.requestPaused":
+            continue
+        params = event.get("params")
+        request = params.get("request") if isinstance(params, dict) else None
+        if not isinstance(request, dict) or not isinstance(request.get("url"), str):
+            raise ValueError("browser intercepted an unidentified request")
+        url = request["url"]
+        if url.startswith("https://cdn.jsdelivr.net/"):
+            if url not in expected or request.get("method") != "GET":
+                raise ValueError("browser requested an unadmitted CDN URL or method")
+            requested.append({"url": url, "sha256": expected[url]})
+    if not requested or result.get("fulfilled_cdn") != requested:
+        raise ValueError("actual browser CDN fulfilment differs from authenticated mapped bytes")
 
 
 @lru_cache(maxsize=2)

@@ -332,7 +332,7 @@ def observe_glyph_reference(
         reader.read(script_path.relative_to(root).as_posix()),
     )
     args = _browser_args(directory, chrome, width, deadline)
-    with html_child_custodian(directory, directory, deadline=deadline, artifact_root=root):
+    with html_child_custodian(directory, directory, deadline=deadline, artifact_root=root) as child:
         tool = native_tool_record(
             root,
             directory,
@@ -360,6 +360,7 @@ def observe_glyph_reference(
     replay_html_font_driver(root, directory, reader, font, result, deadline=deadline)
     if not reader.unchanged() or not sdk_reader.unchanged():
         raise ValueError("source-only reference original Source/SDK/native evidence changed")
+    child.retire_profile(result)
     evidence = {
         "source": binding(source),
         "script": binding(script),
