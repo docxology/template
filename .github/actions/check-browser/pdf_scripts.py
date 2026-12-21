@@ -493,7 +493,8 @@ def test_control_payloads_require_their_own_schema_and_exact_siblings(tmp_path: 
     from infrastructure.reporting.readiness_artifact_graph import artifact_graph_paths
     from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
-    root = tmp_path / "output/readiness/native/cell/closure"
+    group = tmp_path / "output/readiness/native"
+    root = group / "cell/closure"
     root.mkdir(parents=True)
     info = root.stat()
     deadline = time.monotonic() + 30
@@ -515,9 +516,10 @@ def test_control_payloads_require_their_own_schema_and_exact_siblings(tmp_path: 
         "raw_hook": writer.retain(hook),
         "implementation_bytes": writer.retain(implementation),
         "executions": [],
-        "payload_bundle": writer.publish(root, (info.st_dev, info.st_ino)),
+        "payload_bundle": writer.publish_control(tmp_path, root, (info.st_dev, info.st_ino)),
         "retained_payload_bytes": len(hook) + len(implementation),
     }
+    writer.verify_control(root, (info.st_dev, info.st_ino))
     target = root / "receipt.json"
     target.write_text(json.dumps(receipt), encoding="utf-8")
     reader = SnapshotReader(tmp_path)
@@ -526,7 +528,11 @@ def test_control_payloads_require_their_own_schema_and_exact_siblings(tmp_path: 
     with pytest.raises(ValueError, match="closure"):
         open_child_payloads(selected, raw, reader, deadline=deadline, expected_schema=STAGE_CLOSURE_SCHEMA)
     bundle, body = open_child_payloads(selected, raw, reader, deadline=deadline, expected_schema=CONTROL_CLOSURE_SCHEMA)
-    assert body.path == root / STAGE_PAYLOAD_FILE
+    assert body.path == group / ("control-payload-" + body.sha256) / STAGE_PAYLOAD_FILE
+    assert list(root.iterdir()) == [target]
+    old = {**raw, "payload_bundle": {**raw["payload_bundle"], "path": STAGE_PAYLOAD_FILE}}
+    with pytest.raises(ValueError, match="another group or path"):
+        open_child_payloads(selected, old, reader, deadline=deadline, expected_schema=CONTROL_CLOSURE_SCHEMA)
     assert artifact_graph_paths(tmp_path, selected.relative, reader, deadline=deadline) == {
         selected.relative: selected.sha256,
         body.relative: body.sha256,
