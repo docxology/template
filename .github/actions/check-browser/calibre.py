@@ -143,7 +143,20 @@ def test_packaged_calibre_discovery(tmp_path: Path) -> None:
         if path.is_symlink() and path.resolve() not in members
     ]
     if missing:
-        print("Links to check against the package inventory", len(missing), missing[:16])
+        print("Outside package targets", len(missing), sorted({dest for _, dest in missing})[:32])
+        # Report the next complete owner set before the production check refuses it.
+        for depth in range(4):
+            targets = sorted({dest for _, dest in missing})
+            extra = {_owner(query("--search", label), label) for label in targets}
+            print("Additional owners", depth, sorted(extra))
+            for owner in sorted(extra):
+                members.update(Path(path) for path in query("--listfiles", owner).splitlines())
+            missing = [
+                (str(p), str(p.resolve())) for p in sorted(members) if p.is_symlink() and p.resolve() not in members
+            ]
+            print("Remaining targets", len(missing), sorted({dest for _, dest in missing})[:8])
+            if not missing:
+                break
     runtime = observe_linux_calibre_packages(packages, roles, deadline=deadline)
     source, target = directory / "input.epub", directory / "reader.pdf"
     source.write_bytes(epub_control_bytes("baseline")[0])
@@ -168,6 +181,8 @@ def test_packaged_epub_layout(tmp_path: Path, name: str) -> None:
     deadline = time.monotonic() + 210
     run_id = uuid4().hex
     reader = SnapshotReader(tmp_path)
+    if name == "baseline":
+        env["QT_LOGGING_RULES"] += ";qt.core.library.debug=true"
     content, chapters = epub_control_bytes(name)
     source, target = directory / "input.epub", directory / "reader.pdf"
     source.write_bytes(content)
@@ -184,10 +199,11 @@ def test_packaged_epub_layout(tmp_path: Path, name: str) -> None:
     tool = reader.read(result["artifact"]["path"]).json_object()
     assert tool["exit_code"] == tool["original_exit_code"] == 0, tool["stderr"][-1200:]
     if name == "baseline":
-        print(
-            "Qt platform loading evidence",
-            [s for s in tool["stderr"].splitlines() if "platforms/" in s and "loaded" in s][:6],
-        )
+        for channel in ("stdout", "stderr"):
+            lines = tool[channel].splitlines()
+            print("Reader stream", channel, len(tool[channel]), (tool["raw_" + channel] or {}).get("bytes"))
+            print("Qt platform loading evidence", [s[:250] for s in lines if "platforms/" in s or "offscreen" in s][:6])
+            print("Library load format", [s[:230] for s in lines if "loaded" in s][:3])
     pdf = reader.read(target.relative_to(tmp_path).as_posix())
     raster = audit_pdf_raster(
         tmp_path,
