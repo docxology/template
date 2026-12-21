@@ -10,7 +10,10 @@ from typing import Any
 
 from infrastructure.core.files.secure_write import atomic_write_bytes_confined
 from infrastructure.reporting.native_format_acceptance_checks import native_tool_record, parse_native_bytes
-from infrastructure.reporting.native_format_acceptance_contracts import create_private_native_directory
+from infrastructure.reporting.native_format_acceptance_contracts import (
+    create_private_native_directory,
+    office_control_phase_deadline,
+)
 from infrastructure.reporting.native_office_content_witness import docx_bookmark_names, inspect_office_source_survival
 from infrastructure.reporting.native_office_reference import read_office_package_ast
 from infrastructure.reporting.native_office_reference_visual import (
@@ -458,7 +461,7 @@ def supervise_office_scientific_controls(
     records = []
     for ordinal, (name, required) in enumerate(CONTROL_CODES.items()):
         remaining(deadline)
-        child_deadline = min(deadline, time.monotonic() + 1800.0)
+        child_deadline = office_control_phase_deadline(deadline, now=time.monotonic())
         leaf = directory / f"{kind}-scientific-control-{ordinal:04d}"
         create_private_native_directory(root, leaf)
         create_private_native_directory(root, leaf / "closure")

@@ -1,9 +1,8 @@
 """Actual installed-SDK original four Office cells and Textbook seven controls.
 
-This is a thin Source-owned supervisor. Every child has its own original 120s
-phase inside the unchanged caller deadline; custody starts before its inputs
-and bootstrap are prepared and ends only after actual guardian cleanup and
-exact artifact retention. No tag, release or native command runs on import.
+Each child has one bounded phase within the caller's original deadline.
+Custody starts before input and bootstrap preparation and ends only after
+guardian cleanup and artifact retention. No native command runs on import.
 """
 
 from __future__ import annotations
@@ -22,6 +21,7 @@ from infrastructure.reporting.native_format_acceptance_checks import native_tool
 from infrastructure.reporting.native_format_acceptance_contracts import (
     create_private_native_directory,
     native_artifact_contract,
+    office_control_phase_deadline,
 )
 from infrastructure.reporting.native_office_control_custody import (
     SCHEMA,
@@ -153,7 +153,7 @@ def _supervise_office_cases(
         if (control in ("baseline", *CONTROL_CODES)) != isinstance(target, dict):
             raise ValueError("Office diagram case requires an exact census target and ordinary/census roles forbid it")
         # Admission, bootstrap, child, cleanup and final custody share this cap.
-        phase_deadline = min(deadline, time.monotonic() + 120.0)
+        phase_deadline = office_control_phase_deadline(deadline, now=time.monotonic())
         child = directory / f"original-{ordinal:02d}-{kind}-{control}"
         if child.exists() or child.is_symlink():
             raise ValueError("Office original child evidence directory must be fresh")
@@ -285,6 +285,7 @@ def _supervise_office_cases(
             list(command[1:]),
             env=env,
             deadline=phase_deadline,
+            phase_deadline=phase_deadline,
             run_id=source.bindings.run_id,
             purpose="office-original-child",
             preserve_nominated_launcher=True,
