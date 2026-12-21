@@ -22,6 +22,7 @@ from infrastructure.reporting.native_epub_observer import (
     inspect_epub_reader_layout,
     inspect_epub_spine,
 )
+from infrastructure.reporting.native_epub_replay import _require_epub_tool_paths
 from infrastructure.reporting.native_format_acceptance_checks import (
     audit_pdf_raster,
     native_tool_record,
@@ -88,6 +89,9 @@ def test_packaged_calibre_discovery(tmp_path: Path) -> None:
         record = reader.read(result["artifact"]["path"]).json_object()
         assert record["owner_pid"] == os.getpid() and record["exit_code"] == 0, record["stderr"][-1000:]
         _checked_tool(record, name, args, purpose, run_id)
+        _require_epub_tool_paths(directory.relative_to(tmp_path).as_posix(), result["artifact"], record)
+        with pytest.raises(ValueError, match="another conversion or discovery phase"):
+            _require_epub_tool_paths("output/readiness/calibre-after", result["artifact"], record)
         records.append(record)
         return record
 
