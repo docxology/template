@@ -354,8 +354,7 @@ def replay_office_full_source(
     from infrastructure.reporting.native_format_observer_source_replay import (
         replay_office_conversion,
     )
-    from infrastructure.reporting.native_epub_replay import replay_epub_conversion
-    from infrastructure.reporting.native_tool_replay import validate_original_native_tool
+    from infrastructure.reporting.native_epub_replay import replay_original_office_epub
     from infrastructure.reporting.native_office_content_witness import (
         inspect_office_source_survival,
     )
@@ -674,17 +673,15 @@ def replay_office_full_source(
                 custody=custody,
             )
         else:
-            replay_epub_conversion(
+            pdf = replay_original_office_epub(
+                leaf,
+                package,
                 native["conversion"],
-                package.content,
-                read_artifact=lambda binding: _file(binding, reader).content,
-                authenticate_tool=lambda binding, tool: validate_original_native_tool(
-                    binding, tool, reader, run_id=run_id
-                ),
-                producer_path=lambda relative: str(producer_path(custody, root, root / relative)),
+                reader,
                 run_id=run_id,
+                custody=custody,
+                deadline=deadline,
             )
-            pdf = _file(native["conversion"]["pdf"], reader)
         _raster(native, pdf, 0, leaf, reader, run_id, versions, custody)
         pdfs[name] = pdf.content
         pixels[name] = tuple(

@@ -435,6 +435,14 @@ def _checked_tool(tool: dict[str, Any], name: str, arguments: list[str], purpose
         validate_executable_observation(tool[field], tool["executable"], tool["executable_sha256"])
 
 
+def calibre_discovery_tools(selection: dict[str, Any]) -> list[dict[str, Any]]:
+    """Bound the discovery roster before either batch admission or command replay."""
+    bindings = selection["tools"]
+    if not isinstance(bindings, list) or len(bindings) not in range(6, 7 + 2 * ALIAS_LAYERS, 2):
+        raise ValueError("Linux Calibre requires paired package queries and four embedded probes")
+    return bindings
+
+
 def replay_linux_calibre_runtime(
     selection: dict[str, Any],
     before_binding: dict[str, str],
@@ -457,9 +465,7 @@ def replay_linux_calibre_runtime(
         raise ValueError("Linux Calibre requires complete actual tool nominations")
     for label in nominations.values():
         canonical_linux_member(label)
-    bindings = selection["tools"]
-    if not isinstance(bindings, list) or len(bindings) not in range(6, 7 + 2 * ALIAS_LAYERS, 2):
-        raise ValueError("Linux Calibre requires paired package queries and four embedded probes")
+    bindings = calibre_discovery_tools(selection)
     index = 0
     executed: list[dict[str, Any]] = []
 
