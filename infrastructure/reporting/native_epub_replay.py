@@ -53,8 +53,6 @@ def _original_epub_events(
     raw: dict[str, Any], directory: str, reader: SnapshotReader
 ) -> tuple[tuple[dict[str, Any], dict[str, Any]], ...]:
     """Read only this conversion's commands in portable replay order."""
-    from infrastructure.reporting.native_format_acceptance_evidence import _file
-
     primary = raw["tool_artifacts"]
     if not isinstance(primary, list) or len(primary) != len(_PURPOSES):
         raise ValueError("portable EPUB requires all actual version/validation/reader commands")
@@ -67,6 +65,15 @@ def _original_epub_events(
             groups.append((f"{directory}/calibre-{phase}", calibre_discovery_tools(selections[phase])))
     elif raw["schema_version"] != "template-native-epub-reader-v2" or "linux_calibre_selection" in raw:
         raise ValueError("unexpected original EPUB conversion schema or selection")
+    return _read_epub_commands(groups, reader)
+
+
+def _read_epub_commands(
+    groups: list[tuple[str, list[dict[str, Any]]]], reader: SnapshotReader
+) -> tuple[tuple[dict[str, Any], dict[str, Any]], ...]:
+    """Bind each tool to its own retained command and both stream paths."""
+    from infrastructure.reporting.native_format_acceptance_evidence import _file
+
     events = []
     for phase_directory, bindings in groups:
         for binding in bindings:

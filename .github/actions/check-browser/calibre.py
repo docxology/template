@@ -12,23 +12,19 @@ from uuid import uuid4
 import pytest
 
 from infrastructure.project.native_linux_calibre_custody import (
+    POLICY,
     QT_LOGGING,
     observe_linux_calibre_packages,
     validate_linux_calibre_packages,
 )
+from infrastructure.project.native_reader_runtime_custody import retain_native_reader_runtime
 from infrastructure.reporting.native_epub_observer import (
     EPUB_CONTROL_CODES,
     epub_control_bytes,
-    inspect_epub,
     inspect_epub_reader_layout,
     inspect_epub_spine,
 )
-from infrastructure.reporting.native_epub_replay import (
-    _original_epub_events,
-    _require_epub_tool_paths,
-    replay_epub_conversion,
-    replay_original_office_epub,
-)
+from infrastructure.reporting.native_epub_replay import _read_epub_commands, _require_epub_tool_paths
 from infrastructure.reporting.native_format_acceptance_checks import (
     audit_pdf_raster,
     native_tool_record,
@@ -39,6 +35,7 @@ from infrastructure.reporting.native_linux_calibre_runtime import (
     ALIAS_LAYERS,
     DISCOVERY,
     PACKAGE_FORMAT,
+    SELECTION_SCHEMA,
     _checked_tool,
     _installed_alias,
     _layout,
@@ -52,9 +49,10 @@ from infrastructure.reporting.native_linux_calibre_runtime import (
     _plugin_command,
     _plugin_owners,
     _selected_packages,
+    replay_linux_calibre_runtime,
     require_linux_calibre_plugin_trace,
 )
-from infrastructure.reporting.native_tool_replay import check_tool_batch
+from infrastructure.reporting.native_tool_replay import check_tool_batch, validate_original_native_tools
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
 
@@ -88,6 +86,7 @@ def test_packaged_calibre_discovery(tmp_path: Path) -> None:
     run_id = uuid4().hex
     reader = SnapshotReader(tmp_path)
     records: list[dict[str, Any]] = []
+    bindings: list[dict[str, Any]] = []
 
     def run(name: str, args: list[str], purpose: str) -> dict[str, Any]:
         result = native_tool_record(
@@ -99,6 +98,7 @@ def test_packaged_calibre_discovery(tmp_path: Path) -> None:
         _require_epub_tool_paths(directory.relative_to(tmp_path).as_posix(), result["artifact"], record)
         with pytest.raises(ValueError, match="another conversion or discovery phase"):
             _require_epub_tool_paths("output/readiness/calibre-after", result["artifact"], record)
+        bindings.append(result["artifact"])
         records.append(record)
         return record
 
@@ -170,6 +170,7 @@ def test_packaged_calibre_discovery(tmp_path: Path) -> None:
     assert selected == layout["calibre_plugin"]
     roles["platform_plugin"] = selected
     runtime = observe_linux_calibre_packages(expanded, roles, deadline=deadline)
+    before = retain_native_reader_runtime(tmp_path, runtime, run_id=run_id)
     source, target = directory / "input.epub", directory / "reader.pdf"
     source.write_bytes(epub_control_bytes("baseline")[0])
     converted = run("ebook-convert", [str(source), str(target), "--disable-font-rescaling"], "epub-reader-conversion")
@@ -181,8 +182,58 @@ def test_packaged_calibre_discovery(tmp_path: Path) -> None:
     assert _layout(run("calibre-debug", ["-c", DISCOVERY], "linux-calibre-bound-layout")["stdout"]) == layout
     repeated = run("calibre-debug", ["-c", command], "linux-calibre-bound-platform")
     assert _plugin(repeated["stdout"], candidates) == selected
-    validate_linux_calibre_packages(runtime, observe_linux_calibre_packages(expanded, roles, deadline=deadline))
+    current = observe_linux_calibre_packages(expanded, roles, deadline=deadline)
+    validate_linux_calibre_packages(runtime, current)
+    after = retain_native_reader_runtime(tmp_path, current, run_id=run_id)
     _package_tool_bytes(runtime, [item for item in records if item["tool"] != "ebook-convert"])
+
+    # This process owns real packaged commands. Only the installed reader can
+    # admit them as part of a separately observed original launch.
+    leaf = directory.relative_to(tmp_path).as_posix()
+    events = _read_epub_commands([(leaf, bindings)], reader)
+    check_tool_batch(events)
+    assert [tool for _, tool in events] == records
+    with pytest.raises(ValueError, match="original launch custody"):
+        validate_original_native_tools(events, reader, run_id=run_id)
+    with pytest.raises(ValueError, match="repeats"):
+        check_tool_batch((*events, events[0]))
+    with pytest.raises(ValueError, match="another conversion or discovery phase"):
+        _read_epub_commands([(leaf, bindings[:-1]), (f"{leaf}/calibre-after", bindings[-1:])], reader)
+    with pytest.raises(ValueError, match="differ from their binding"):
+        _read_epub_commands([(leaf, [{**bindings[0], "sha256": bindings[1]["sha256"]}])], reader)
+
+    discovery = [(binding, tool) for binding, tool in events if tool["tool"] != "ebook-convert"]
+    retained = {binding["path"]: (binding, tool) for binding, tool in discovery}
+
+    def check_command(binding: dict[str, Any], tool: dict[str, Any]) -> None:
+        assert (binding, tool) == retained[binding["path"]]
+        for channel in ("raw_stdout", "raw_stderr"):
+            stream = tool[channel]
+            assert reader.read(stream["path"]).sha256 == stream["sha256"]
+
+    def replay(tools: list[dict[str, Any]]) -> dict[str, Any]:
+        return replay_linux_calibre_runtime(
+            {
+                "schema_version": SELECTION_SCHEMA,
+                "policy": POLICY,
+                "nominations": nominations,
+                "layout": layout,
+                "tools": tools,
+            },
+            before,
+            after,
+            read_artifact=lambda binding: reader.read(binding["path"]).content,
+            authenticate_tool=check_command,
+            run_id=run_id,
+            reader_tool=converted,
+        )
+
+    roster = [binding for binding, _ in discovery]
+    assert replay(roster) == runtime
+    with pytest.raises(ValueError, match="paired package queries"):
+        replay(roster[:-1])
+    with pytest.raises(ValueError, match="actual discovery"):
+        replay([roster[1], roster[0], *roster[2:]])
     assert reader.unchanged()
 
 
@@ -230,59 +281,4 @@ def test_packaged_epub_layout(tmp_path: Path, name: str) -> None:
     codes = {item["code"] for item in spine["findings"] + layout["findings"]}
     assert not spine["blockers"] and not layout["blockers"]
     assert expected in codes if expected else not codes, (name, codes)
-    assert reader.unchanged()
-
-
-def test_packaged_conversion_receipts(tmp_path: Path) -> None:
-    """Replay real Linux commands in order, without claiming signed child authority."""
-    directory = tmp_path / "output/readiness/epub-batch"
-    directory.mkdir(parents=True)
-    leaf = directory.relative_to(tmp_path).as_posix()
-    source = directory / "fixture.epub"
-    source.write_bytes(epub_control_bytes("baseline")[0])
-    reader = SnapshotReader(tmp_path)
-    artifact = reader.read(f"{leaf}/fixture.epub")
-    deadline = time.monotonic() + 210
-    owner = uuid4().hex
-    raw = inspect_epub(
-        tmp_path,
-        directory,
-        artifact,
-        env=_environment(tmp_path, directory),
-        run_id=owner,
-        deadline=deadline,
-        epubcheck_jar=Path(os.environ["TEMPLATE_NATIVE_EPUBCHECK"]),
-        java_executable=Path(os.environ["JAVA_HOME"], "bin/java").resolve(strict=True),
-    )
-    assert raw["schema_version"] == "template-native-epub-reader-v3"
-    events = _original_epub_events(raw, leaf, reader)
-    check_tool_batch(events)
-    expected = iter(events)
-
-    def check_local_command(binding: dict[str, Any], tool: dict[str, Any]) -> None:
-        assert next(expected) == (binding, tool)
-        assert tool["owner_pid"] == os.getpid() and tool["run_id"] == owner
-        for key in ("native_process_artifact", "raw_stdout", "raw_stderr"):
-            retained = tool[key]
-            assert reader.read(retained["path"]).sha256 == retained["sha256"]
-
-    replay_epub_conversion(
-        raw,
-        artifact.content,
-        read_artifact=lambda binding: reader.read(binding["path"]).content,
-        authenticate_tool=check_local_command,
-        producer_path=lambda path: str(tmp_path / path),
-        run_id=owner,
-    )
-    assert next(expected, None) is None
-    with pytest.raises(ValueError, match="owner missing"):
-        replay_original_office_epub(directory, artifact, raw, reader, run_id=owner, custody={}, deadline=deadline)
-    with pytest.raises(ValueError, match="repeats"):
-        check_tool_batch((*events, events[0]))
-    with pytest.raises(ValueError, match="all actual"):
-        _original_epub_events({**raw, "tool_artifacts": raw["tool_artifacts"][:-1]}, leaf, reader)
-    phases = raw["linux_calibre_selection"]
-    swapped = {"before": phases["after"], "after": phases["before"]}
-    with pytest.raises(ValueError, match="another conversion or discovery phase"):
-        _original_epub_events({**raw, "linux_calibre_selection": swapped}, leaf, reader)
     assert reader.unchanged()
