@@ -18,9 +18,10 @@ from tests.infra_tests.orchestration._pipeline_fixture import scaffold_pipeline
 
 def test_default_core_banners_match_executed_plan(tmp_path: Path) -> None:
     scaffold_pipeline(tmp_path)
-    runner = PipelineRunner(tmp_path, stream=io.StringIO())
+    stream = io.StringIO()
+    runner = PipelineRunner(tmp_path, stream=stream)
     assert runner.run(PipelineInvocation("demo")) == 0
-    transcript = runner.stream.getvalue()
+    transcript = stream.getvalue()
     assert "CORE PIPELINE" in transcript and "Project Analysis" in transcript
     assert "Live Review" not in transcript
     assert (tmp_path / "process_order.log").read_text().splitlines() == ["demo:infra", "demo:analysis"]
@@ -28,25 +29,28 @@ def test_default_core_banners_match_executed_plan(tmp_path: Path) -> None:
 
 def test_explicit_live_mode_executes_live_stage(tmp_path: Path) -> None:
     scaffold_pipeline(tmp_path)
-    runner = PipelineRunner(tmp_path, stream=io.StringIO())
+    stream = io.StringIO()
+    runner = PipelineRunner(tmp_path, stream=stream)
     assert runner.run(PipelineInvocation("demo", mode="live")) == 0
-    assert "Live Review" in runner.stream.getvalue()
+    assert "Live Review" in stream.getvalue()
     assert (tmp_path / "projects/demo/output/data/live.json").is_file()
 
 
 def test_skip_infra_uses_selected_expected_set(tmp_path: Path) -> None:
     scaffold_pipeline(tmp_path)
-    runner = PipelineRunner(tmp_path, stream=io.StringIO())
+    stream = io.StringIO()
+    runner = PipelineRunner(tmp_path, stream=stream)
     assert runner.run(PipelineInvocation("demo", skip_infra=True)) == 0
-    assert "Infrastructure Tests" not in runner.stream.getvalue()
+    assert "Infrastructure Tests" not in stream.getvalue()
     assert (tmp_path / "process_order.log").read_text().splitlines() == ["demo:analysis"]
 
 
 def test_child_exit_two_cannot_report_complete(tmp_path: Path) -> None:
     scaffold_pipeline(tmp_path, ("fail",))
-    runner = PipelineRunner(tmp_path, stream=io.StringIO())
+    stream = io.StringIO()
+    runner = PipelineRunner(tmp_path, stream=stream)
     assert runner.run(PipelineInvocation("fail", skip_infra=True)) == 1
-    assert "PIPELINE FAILED" in runner.stream.getvalue()
+    assert "PIPELINE FAILED" in stream.getvalue()
 
 
 def test_invalid_mode_is_invocation_error(tmp_path: Path) -> None:
