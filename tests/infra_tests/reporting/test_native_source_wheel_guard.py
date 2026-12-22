@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import json
 import os
 import sys
@@ -47,7 +48,7 @@ class _WheelObservation:
     def __init__(self, source: source_module.NativeSourceContext, control: str) -> None:
         self.source = source
         self.control = control
-        self.guard_code = source_module.NativeSourceContext._correspondence_guard.__wrapped__.__code__
+        self.guard_code = inspect.unwrap(source_module.NativeSourceContext._correspondence_guard).__code__
         self.guard_frames: list[FrameType] = []
         self.events: list[str] = []
         self.deadlines: list[float] = []
@@ -60,7 +61,8 @@ class _WheelObservation:
             source_module.NativeSourceContext._verify_current_source.__code__: "current",
         }
         self.observed_code_ids = {
-            id(code) for code in (*self.direct_codes, self.guard_code, wheel_module.inspect_pdfium_locked_wheel.__code__)
+            id(code)
+            for code in (*self.direct_codes, self.guard_code, wheel_module.inspect_pdfium_locked_wheel.__code__)
         }
 
     def __call__(self, frame: FrameType, event: str, argument: Any) -> None:
