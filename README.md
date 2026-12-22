@@ -11,6 +11,14 @@ scientific fidelity and Root stress qualification remain separate. Review the
 [known limitations](docs/releases/v5.3.0.md#scope-and-known-limitations)
 before relying on a rendered document.
 
+The 5.3.0 SDK release was published on 2026-12-20 as the
+[v5.3.0 GitHub release](https://github.com/docxology/template/releases/tag/v5.3.0)
+and archived as [Zenodo version DOI 10.5281/zenodo.25434716](https://doi.org/10.5281/zenodo.25434716)
+under the [software series DOI 10.5281/zenodo.16903351](https://doi.org/10.5281/zenodo.16903351).
+Full scientific and Root stress qualification remain open in issues
+[#530](https://github.com/docxology/template/issues/530) and
+[#531](https://github.com/docxology/template/issues/531).
+
 <!-- Badges are qualitative; measured coverage and test counts drift — use `uv run pytest` and CI for ground truth. See docs/RUN_GUIDE.md. -->
 [![Build](https://img.shields.io/badge/build-docs%20%26%20CI-blue)](docs/RUN_GUIDE.md)
 [![Coverage](https://img.shields.io/badge/coverage-see%20RUN__GUIDE%20%26%20CI-blue)](docs/RUN_GUIDE.md)
@@ -18,7 +26,7 @@ before relying on a rendered document.
 [![Documentation](https://img.shields.io/badge/docs-documentation--index-lightgrey)](docs/documentation-index.md)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.19139090.svg)](https://doi.org/10.5281/zenodo.19139090)
 
-> **📄 Publication reference**: [*A template/ approach to Reproducible Generative Research: Architecture and Ergonomics from Configuration through Publication*](https://zenodo.org/records/19139090) — declared DOI: [10.5281/zenodo.19139090](https://doi.org/10.5281/zenodo.19139090). This reference does not establish availability of the prepared 5.3.0 release.
+> **📄 Publication reference**: [*A template/ approach to Reproducible Generative Research: Architecture and Ergonomics from Configuration through Publication*](https://zenodo.org/records/19139090) — declared DOI: [10.5281/zenodo.19139090](https://doi.org/10.5281/zenodo.19139090). This paper DOI is distinct from the software release DOIs: v5.3.0 is archived as version DOI [10.5281/zenodo.25434716](https://doi.org/10.5281/zenodo.25434716) under the software series DOI [10.5281/zenodo.16903351](https://doi.org/10.5281/zenodo.16903351).
 >
 > **Template Repository** - Click "Use this template" to create a research project with this structure
 

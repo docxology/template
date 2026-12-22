@@ -306,8 +306,10 @@ published and you need to decide whether to publish a new version.
 
 Zenodo groups the framework's [software releases](https://doi.org/10.5281/zenodo.16903351)
 under concept DOI `10.5281/zenodo.16903351`. Each archived release has its own
-version DOI. For example, [v5.0.0](https://doi.org/10.5281/zenodo.23955189)
-links to its matching GitHub tag.
+version DOI. For example, [v5.3.0](https://doi.org/10.5281/zenodo.25434716)
+links to the [v5.3.0 tag](https://github.com/docxology/template/tree/v5.3.0),
+and [v5.0.0](https://doi.org/10.5281/zenodo.23955189) links to its matching
+GitHub tag.
 
 1. Check what changed since the last release tag:
 
@@ -336,14 +338,18 @@ links to its matching GitHub tag.
    for the preferred article citation in `CITATION.cff`.
 
 4. Follow the [release boundary](../maintenance/release-boundary.md).
-   For 5.3.0, freeze the final source and outputs, require `CI Gate` on the
-   final `main` SHA and obtain a successful `sdk-v1` handoff for that commit.
-   Create the matching annotated tag, then manually dispatch `release.yml` with
-   the run ID, exact artifact ID and logical receipt SHA-256. The workflow
-   checks the draft and public asset downloads. The configured integration
-   archives the public release on Zenodo. Verify its tag and version DOI
-   before recording the archive. Investigate a missing record before
-   considering any separate deposit.
+   For the 5.3.0 release, the final source and outputs were frozen, `CI Gate`
+   passed on the final `main` SHA and a successful `sdk-v1` handoff was
+   recorded for that commit. The matching annotated tag was created and the
+   release published with its tag and version DOI verified. A future release
+   follows the same procedure: freeze the final source and outputs, require
+   `CI Gate` on the final `main` SHA and obtain a successful `sdk-v1` handoff
+   for that commit, create the matching annotated tag, then manually dispatch
+   `release.yml` with the run ID, exact artifact ID and logical receipt
+   SHA-256. The workflow checks the draft and public asset downloads. The
+   configured integration archives the public release on Zenodo. Verify its
+   tag and version DOI before recording the archive. Investigate a missing
+   record before considering any separate deposit.
 
 5. Verify both public surfaces after publishing:
 
