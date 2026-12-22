@@ -188,6 +188,17 @@
       "verified_by": "docxology"
     },
     {
+      "command": "`gh release view v5.3.0 --repo docxology/template`",
+      "health": "\ud83d\udfe1 SDK published; full scientific and Root qualification open (#530, #531)",
+      "id": "STATUS-ROOT-RELEASE-6",
+      "last_verified": "2026-12-22",
+      "mode": "manual",
+      "receipt": "docs/_generated/status_evidence.json",
+      "subsystem": "Root 5.3.0 SDK release",
+      "verification_scope": "Root 5.3.0 was published on 2026-12-20 as the [v5.3.0 GitHub release](https://github.com/docxology/template/releases/tag/v5.3.0) at annotated tag object `f353e3b3` (signed merge `bf588f76` of PR #532; CI run 50178072742 and `sdk-v1` acceptance run 50180756262 passed). All four public assets matched their published sizes and SHA-256 digests; Zenodo archived version DOI [10.5281/zenodo.25434716](https://doi.org/10.5281/zenodo.25434716) under series DOI [10.5281/zenodo.16903351](https://doi.org/10.5281/zenodo.16903351) with archive SHA-256 `74f8d9da`. Full scientific and Root stress qualification remain open in issues [#530](https://github.com/docxology/template/issues/530) and [#531](https://github.com/docxology/template/issues/531).",
+      "verified_by": "Agent session (post-publication verification)"
+    },
+    {
       "command": "`uv run python -m infrastructure.skills check`",
       "health": "\ud83d\udfe1 Platform 4 acceptance pending",
       "id": "STATUS-SKILLS-1",
@@ -234,5 +245,5 @@
   ],
   "schema_version": "template-status-evidence/v1",
   "source_path": "STATUS.md",
-  "source_sha256": "53931c6657abb801451f6a04bd902f69f3e7dc70b9fb6850ba78ad3b32c37630"
+  "source_sha256": "363b57a45d1fe90ceda3e6a60184067553c354206a3c1e4bfd7775e182f04eaf"
 }
