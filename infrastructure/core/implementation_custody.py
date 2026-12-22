@@ -19,6 +19,7 @@ import sys
 import sysconfig
 import time
 import tomllib
+from contextlib import ExitStack
 from email.parser import BytesParser, HeaderParser
 from importlib.metadata import Distribution, distributions
 from pathlib import Path, PurePosixPath
@@ -278,6 +279,34 @@ def _checkout_distribution_matches(selected: Distribution, package_root: Path, c
     return False
 
 
+def _record_file_digest(
+    parent: int,
+    leaf: str,
+    declared_hash: str,
+    declared_size: str,
+    *,
+    is_record: bool,
+    expected_bytes: bytes | None,
+) -> str:
+    """Observe one fresh RECORD member under its held physical parent."""
+    before = os.stat(leaf, dir_fd=parent, follow_symlinks=False)
+    raw = _regular_bytes_at(parent, leaf, expected=before)
+    if expected_bytes is not None and raw != expected_bytes:
+        raise ValueError("selected platform RECORD or METADATA changed during observation")
+    if not is_record and (not declared_hash or not declared_size):
+        raise ValueError("selected distribution file lacks exact RECORD hash/size custody")
+    if declared_size and (not declared_size.isdecimal() or int(declared_size) != len(raw)):
+        raise ValueError("installed platform file differs from its declared RECORD size")
+    digest = hashlib.sha256(raw).digest()
+    if declared_hash:
+        algorithm, separator, expected = declared_hash.partition("=")
+        if algorithm != "sha256" or not separator:
+            raise ValueError("selected platform RECORD requires SHA-256 file hashes")
+        if base64.urlsafe_b64encode(digest).decode().rstrip("=") != expected:
+            raise ValueError("installed platform file differs from its declared RECORD hash")
+    return digest.hex()
+
+
 def _distribution_custody(
     package_root: Path,
     *,
@@ -344,57 +373,65 @@ def _distribution_custody(
     site_root = Path(str(selected.locate_file(""))).absolute()
     scripts_root = Path(sysconfig.get_path("scripts")).absolute()
     module_files = frozenset(name + ".py" for name in public_modules)
-    for row in csv.reader(io.StringIO(record.decode("utf-8"))):
-        if (
-            len(row) != 3
-            or not row[0]
-            or row[0] in entries
-            or any(value in row[0] for value in ("\\", "\x00", "\n", "\r"))
-        ):
-            raise ValueError("selected platform RECORD has an invalid or duplicate row")
-        name, declared_hash, declared_size = row
-        relative = PurePosixPath(name)
-        if relative.is_absolute():
-            raise ValueError("selected platform RECORD cannot use absolute paths")
-        location = Path(os.path.abspath(str(selected.locate_file(name))))
-        in_package = location.is_relative_to(package_root)
-        in_metadata = location.is_relative_to(site_root / metadata_directory)
-        entrypoint = location.parent == scripts_root and location.name in entrypoints
-        public_module = location.parent == site_root and location.name in module_files
-        editable = (
-            not installed
-            and location.parent == site_root
-            and package.replace("-", "_") in location.name
-            and location.suffix in {".pth", ".py"}
-        )
-        if not (in_package or in_metadata or entrypoint or editable or public_module):
-            raise ValueError("selected platform RECORD escapes its public package/metadata/entrypoint scope")
-        entries[name] = [declared_hash, declared_size]
-        # Installers may append cache files with empty hash/size. Fresh owned
-        # bytecode prefixes ensure those caches cannot substitute for source.
-        if "__pycache__" in relative.parts and location.suffix == ".pyc":
-            continue
-        raw = _regular_bytes(location)
-        digest = hashlib.sha256(raw).digest()
-        actual_files[name] = digest.hex()
-        if name != record_name and (not declared_hash or not declared_size):
-            raise ValueError("selected distribution file lacks exact RECORD hash/size custody")
-        if declared_size and (not declared_size.isdecimal() or int(declared_size) != len(raw)):
-            raise ValueError("installed platform file differs from its declared RECORD size")
-        if declared_hash:
-            algorithm, separator, expected = declared_hash.partition("=")
-            if algorithm != "sha256" or not separator:
-                raise ValueError("selected platform RECORD requires SHA-256 file hashes")
-            actual = base64.urlsafe_b64encode(digest).decode().rstrip("=")
-            if actual != expected:
-                raise ValueError("installed platform file differs from its declared RECORD hash")
-        if in_package and location.suffix == ".py":
-            if not declared_hash or not declared_size:
-                raise ValueError("installed public Python source lacks exact RECORD custody")
-            source_files[location.relative_to(package_root).as_posix()] = actual_files[name]
-        if public_module:
-            companion_files[location.name] = actual_files[name]
-    if set(entries) != {str(path) for path in files}:
+    initial_bytes = {record_name: record, metadata_name: metadata}
+    directory: Path | None = None
+    parent: int | None = None
+    with ExitStack() as held:
+        for row in csv.reader(io.StringIO(record.decode("utf-8"))):
+            if (
+                len(row) != 3
+                or not row[0]
+                or row[0] in entries
+                or any(value in row[0] for value in ("\\", "\x00", "\n", "\r"))
+            ):
+                raise ValueError("selected platform RECORD has an invalid or duplicate row")
+            name, declared_hash, declared_size = row
+            relative = PurePosixPath(name)
+            if relative.is_absolute():
+                raise ValueError("selected platform RECORD cannot use absolute paths")
+            location = Path(os.path.abspath(str(selected.locate_file(name))))
+            in_package = location.is_relative_to(package_root)
+            in_metadata = location.is_relative_to(site_root / metadata_directory)
+            entrypoint = location.parent == scripts_root and location.name in entrypoints
+            public_module = location.parent == site_root and location.name in module_files
+            editable = (
+                not installed
+                and location.parent == site_root
+                and package.replace("-", "_") in location.name
+                and location.suffix in {".pth", ".py"}
+            )
+            if not (in_package or in_metadata or entrypoint or editable or public_module):
+                raise ValueError("selected platform RECORD escapes its public package/metadata/entrypoint scope")
+            if relative.as_posix() != name or (".." in relative.parts and os.path.relpath(location, site_root) != name):
+                raise ValueError("selected platform RECORD cannot alias a member path")
+            if len(entries) >= len(files) or name != str(files[len(entries)]):
+                raise ValueError("selected distribution file set or order differs from its RECORD")
+            entries[name] = [declared_hash, declared_size]
+            # Installers may append cache files with empty hash/size. Fresh owned
+            # bytecode prefixes ensure those caches cannot substitute for source.
+            if "__pycache__" in relative.parts and location.suffix == ".pyc":
+                continue
+            # Stream rows in RECORD order. Keep only one sibling run's ancestry,
+            # checking every binding on close even when we revisit a directory.
+            if directory != location.parent:
+                held.close()
+                parent = held.enter_context(anchored_parent(location))
+                directory = location.parent
+            if parent is None:
+                raise ValueError("implementation custody requires an existing regular file")
+            actual_files[name] = _record_file_digest(
+                parent,
+                location.name,
+                declared_hash,
+                declared_size,
+                is_record=name == record_name,
+                expected_bytes=initial_bytes.get(name),
+            )
+            if in_package and location.suffix == ".py":
+                source_files[location.relative_to(package_root).as_posix()] = actual_files[name]
+            if public_module:
+                companion_files[location.name] = actual_files[name]
+    if len(entries) != len(files) or metadata_name not in entries:
         raise ValueError("selected distribution file set differs from its RECORD")
     if installed:
         if not module_files.issubset(entries):
