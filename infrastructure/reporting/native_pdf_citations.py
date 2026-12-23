@@ -409,9 +409,7 @@ def observe_natbib_reference(
         preamble_path = runtime.freeze("preamble.md", preamble[1])
         preamble_text = extract_preamble(preamble_path)
         # TeX comments are inert; inspect only active preamble declarations.
-        active_preamble = "\n".join(
-            re.split(r"(?<!\\)%", line, maxsplit=1)[0] for line in preamble_text.splitlines()
-        )
+        active_preamble = "\n".join(re.split(r"(?<!\\)%", line, maxsplit=1)[0] for line in preamble_text.splitlines())
         # Such constructs require admitted external inputs or arbitrary native state.
         if dangerous.search(active_preamble):
             blockers += ("source citation preamble requires external/dynamic TeX scope admission",)

@@ -83,9 +83,7 @@ def inspect_pdf_positioned_math(
             return pixels.convert("L")
 
     nodes = scientific_math_from_ast(ast_bytes)
-    _, bindings, position_blockers = instrument_source_math_positions(
-        source_tex.decode(), nodes, ast_bytes=ast_bytes
-    )
+    _, bindings, position_blockers = instrument_source_math_positions(source_tex.decode(), nodes, ast_bytes=ast_bytes)
     if position_blockers or len(bindings) != len(nodes):
         return {
             "schema_version": SCHEMA,

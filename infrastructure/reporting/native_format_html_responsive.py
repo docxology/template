@@ -24,13 +24,22 @@ from infrastructure.reporting.native_format_html_source_metadata import remainin
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
 
-def require_same_source_pixels(actual: ArtifactSnapshot, admitted: ArtifactSnapshot, *, relative: str) -> None:
+def require_same_source_pixels(
+    actual: ArtifactSnapshot | bytes, admitted: ArtifactSnapshot | bytes, *, relative: str
+) -> None:
     """Allow lossless re-encoding while requiring identical decoded source pixels."""
     from PIL import Image
 
+    current_bytes = actual if isinstance(actual, bytes) else actual.content
+    original_bytes = admitted if isinstance(admitted, bytes) else admitted.content
     try:
-        with Image.open(BytesIO(actual.content)) as current, Image.open(BytesIO(admitted.content)) as original:
-            if current.size != original.size or current.convert("RGBA").tobytes() != original.convert("RGBA").tobytes():
+        with Image.open(BytesIO(current_bytes)) as current, Image.open(BytesIO(original_bytes)) as original:
+            if (
+                current.size != original.size
+                or current.width * current.height > MAX_RASTER_PIXELS
+                or original.width * original.height > MAX_RASTER_PIXELS
+                or current.convert("RGBA").tobytes() != original.convert("RGBA").tobytes()
+            ):
                 raise ValueError("Responsive figure differs from the admitted source pixels: " + relative)
     except (OSError, SyntaxError) as error:
         raise ValueError("Responsive figure is not a bounded decodable source raster: " + relative) from error
@@ -91,7 +100,7 @@ def reference_page(
         path = Path(os.path.normpath(str(artifact.path.parent / unquote(parsed.path))))
         relative = path.relative_to(reader.root).as_posix()
         actual = reader.read(relative)
-        require_same_source_pixels(actual, admitted.reference.read(relative), relative=relative)
+        require_same_source_pixels(actual.content, admitted.reference.read(relative), relative=relative)
         figure = reference_image(source, native, index, actual, color, dom["width"], web_comparison=web_comparison)
         if figure is None:
             continue

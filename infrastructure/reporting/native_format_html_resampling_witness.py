@@ -102,7 +102,7 @@ def inspect_admitted_resampling(
         path = Path(os.path.normpath(str(artifact.path.parent / unquote(parsed.path))))
         relative = path.relative_to(reader.root).as_posix()
         actual = reader.read(relative)
-        require_same_source_pixels(actual, admitted.reference.read(relative), relative=relative)
+        require_same_source_pixels(actual.content, admitted.reference.read(relative), relative=relative)
         kernel = inspect_integer_resampling(
             actual.content, identity, native, pixels, (255, 255, 255, 255), deadline=deadline
         )
