@@ -1,4 +1,4 @@
-"""Real subprocess contracts for the full-backup/restore shell pair."""
+"""Real subprocess contracts for the backup shell scripts and restore pair."""
 
 from __future__ import annotations
 
@@ -14,6 +14,8 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BACKUP_SCRIPT = REPO_ROOT / "scripts/shell/backup-full.sh"
 RESTORE_SCRIPT = REPO_ROOT / "scripts/shell/restore-test.sh"
+DAILY_SCRIPT = REPO_ROOT / "scripts/shell/backup-daily.sh"
+WEEKLY_SCRIPT = REPO_ROOT / "scripts/shell/backup-weekly.sh"
 RSYNC_AVAILABLE = shutil.which("rsync") is not None
 SYSTEM_PATH = "/usr/bin:/bin:/usr/sbin:/sbin"
 PORTABLE_TEST_PATH = SYSTEM_PATH if shutil.which("rsync", path=SYSTEM_PATH) else os.environ.get("PATH", "")
@@ -87,7 +89,7 @@ def _disposable_scripts_and_sources(tmp_path: Path) -> tuple[Path, Path, Path, P
     return backup_script, restore_script, home, outside
 
 
-@pytest.mark.parametrize("script", [BACKUP_SCRIPT, RESTORE_SCRIPT])
+@pytest.mark.parametrize("script", [BACKUP_SCRIPT, RESTORE_SCRIPT, DAILY_SCRIPT, WEEKLY_SCRIPT])
 def test_backup_restore_shell_syntax_is_valid(script: Path) -> None:
     result = subprocess.run(
         ["bash", "-n", str(script)],
@@ -99,6 +101,98 @@ def test_backup_restore_shell_syntax_is_valid(script: Path) -> None:
     )
 
     assert result.returncode == 0, result.stderr
+
+
+def _fake_rsync_bin(tmp_path: Path, *, exit_code: int) -> tuple[Path, Path]:
+    bin_dir = tmp_path / "fake bin"
+    bin_dir.mkdir()
+    marker = tmp_path / "rsync-invoked.txt"
+    rsync = bin_dir / "rsync"
+    rsync.write_text(
+        f'#!/bin/sh\nprintf "%s\\n" "$*" >> "${{FAKE_RSYNC_MARKER:-/dev/null}}"\nexit {exit_code}\n',
+        encoding="utf-8",
+    )
+    rsync.chmod(0o755)
+    return bin_dir, marker
+
+
+def _tier_env(home: Path, bin_dir: Path, log: Path, marker: Path) -> dict[str, str]:
+    env = os.environ.copy()
+    env["HOME"] = str(home)
+    env["PATH"] = f"{bin_dir}:{env.get('PATH', SYSTEM_PATH)}"
+    env["BACKUP_LOG"] = str(log)
+    env["FAKE_RSYNC_MARKER"] = str(marker)
+    return env
+
+
+@pytest.mark.parametrize(
+    ("script", "source_name"),
+    [(DAILY_SCRIPT, ".hermes"), (WEEKLY_SCRIPT, ".cache")],
+)
+def test_backup_tiers_log_rsync_failure_and_preserve_exit_code(tmp_path: Path, script: Path, source_name: str) -> None:
+    home = tmp_path / "home"
+    (home / ".hermes").mkdir(parents=True)
+    work = tmp_path / "work"
+    (work / ".cache").mkdir(parents=True)
+    bin_dir, marker = _fake_rsync_bin(tmp_path, exit_code=7)
+    log = tmp_path / "backup.log"
+    env = _tier_env(home, bin_dir, log, marker)
+
+    result = subprocess.run(
+        ["bash", str(script), "backup.example"],
+        cwd=work,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=30,
+    )
+
+    assert result.returncode == 7, (result.stdout, result.stderr)
+    assert "Backup failed with exit code 7" in result.stdout
+    logged = log.read_text(encoding="utf-8")
+    assert "Backup failed with exit code 7" in logged
+    assert f"{source_name}/" in marker.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("script", [DAILY_SCRIPT, WEEKLY_SCRIPT])
+@pytest.mark.parametrize(
+    "remote",
+    [
+        "--rsh=sh -c id",
+        "-oProxyCommand=bad",
+        "backup host",
+        "host:path",
+        "host/path",
+        "user@",
+        "@host",
+    ],
+)
+def test_backup_tiers_reject_option_shaped_or_malformed_remotes_before_rsync(
+    tmp_path: Path, script: Path, remote: str
+) -> None:
+    home = tmp_path / "home"
+    (home / ".hermes").mkdir(parents=True)
+    work = tmp_path / "work"
+    (work / ".cache").mkdir(parents=True)
+    bin_dir, marker = _fake_rsync_bin(tmp_path, exit_code=0)
+    log = tmp_path / "backup.log"
+    env = _tier_env(home, bin_dir, log, marker)
+
+    result = subprocess.run(
+        ["bash", str(script), remote],
+        cwd=work,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=30,
+    )
+
+    assert result.returncode == 2
+    assert "Invalid remote host" in result.stderr
+    assert not marker.exists()
+    assert not log.exists()
 
 
 @pytest.mark.skipif(not RSYNC_AVAILABLE, reason="rsync is required by the entry points")
