@@ -18,6 +18,7 @@ from .models import (
     ALPHAXIV_MCP_PROTOCOL_VERSION,
     AlphaXivConfig,
     AlphaXivUploadInstructions,
+    validate_alphaxiv_url,
 )
 
 
@@ -26,6 +27,15 @@ class AlphaXivError(RuntimeError):
 
 
 _URL_RE = re.compile(r"https?://[^\s'\"<>`]+")
+_MAX_RESPONSE_BYTES = 4 * 1024 * 1024
+_MAX_ERROR_BYTES = 32 * 1024
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req: Any, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> Any:
+        raise AlphaXivError(f"alphaXiv redirect HTTP {code} is not allowed")
+
+
 _FORM_RE = re.compile(r"-F\s+(?:\"([^\"]+)\"|'([^']+)'|([^\s]+))")
 _HEADER_RE = re.compile(r"-H\s+(?:\"([^\"]+)\"|'([^']+)'|([^\s]+))")
 
@@ -75,7 +85,7 @@ def _extract_text(payload: dict[str, Any]) -> str:
     return ""
 
 
-def parse_upload_instructions(text: str) -> AlphaXivUploadInstructions:
+def parse_upload_instructions(text: str, *, allow_loopback: bool = False) -> AlphaXivUploadInstructions:
     """Parse the curl command returned by alphaXiv's get_upload_instructions."""
     if not text.strip():
         raise AlphaXivError("alphaXiv get_upload_instructions returned no text")
@@ -88,6 +98,10 @@ def parse_upload_instructions(text: str) -> AlphaXivUploadInstructions:
         return sum(1 for token in ("upload", "pdf", "file", "asset") if token in lowered)
 
     upload_url = max(urls, key=_score)
+    try:
+        validate_alphaxiv_url(upload_url, allow_loopback=allow_loopback, label="alphaXiv upload URL")
+    except ValueError as exc:
+        raise AlphaXivError(str(exc)) from exc
     field_name = "file"
     fields: dict[str, str] = {}
     raw_body = "--data-binary" in text or re.search(r"(?:^|\s)-T\s", text) is not None
@@ -134,6 +148,7 @@ class AlphaXivClient:
         self._token = token
         self._initialized = False
         self._next_id = 1
+        self._opener = urllib.request.build_opener(_NoRedirect())
 
     def _headers(self) -> dict[str, str]:
         headers = {
@@ -146,12 +161,19 @@ class AlphaXivClient:
         return headers
 
     def _post_json(self, url: str, body: bytes, headers: dict[str, str], timeout: float) -> tuple[int, str, bytes]:
+        try:
+            validate_alphaxiv_url(url, allow_loopback=self.config.allow_loopback)
+        except ValueError as exc:
+            raise AlphaXivError(str(exc)) from exc
         request = urllib.request.Request(url, data=body, headers=headers, method="POST")
         try:
-            with urllib.request.urlopen(request, timeout=timeout) as response:  # nosec B310
-                return response.status, response.headers.get("Content-Type", ""), response.read()
+            with self._opener.open(request, timeout=timeout) as response:
+                raw = response.read(_MAX_RESPONSE_BYTES + 1)
+                if len(raw) > _MAX_RESPONSE_BYTES:
+                    raise AlphaXivError(f"alphaXiv response exceeded {_MAX_RESPONSE_BYTES // (1024 * 1024)} MiB limit")
+                return response.status, response.headers.get("Content-Type", ""), raw
         except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", "replace")[:300]
+            detail = exc.read(_MAX_ERROR_BYTES + 1).decode("utf-8", "replace")[:300]
             raise AlphaXivError(f"alphaXiv HTTP {exc.code}: {detail}") from exc
         except (urllib.error.URLError, OSError) as exc:
             raise AlphaXivError(f"alphaXiv transport error: {exc}") from exc
@@ -232,7 +254,7 @@ class AlphaXivClient:
             items = payload.get("content")
             if isinstance(items, list):
                 text = "\n".join(str(item.get("text", "")) for item in items if isinstance(item, dict))
-        return parse_upload_instructions(text)
+        return parse_upload_instructions(text, allow_loopback=self.config.allow_loopback)
 
     def upload_pdf(self, pdf_path: Any, instructions: AlphaXivUploadInstructions | None = None) -> str:
         """Upload a PDF to alphaXiv and return its ``pdfId``."""
