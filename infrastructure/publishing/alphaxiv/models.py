@@ -4,10 +4,26 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Any
+from urllib.parse import urlsplit
 
 ALPHAXIV_DEFAULT_ENDPOINT = "https://api.alphaxiv.org/mcp/v1"
 ALPHAXIV_MCP_PROTOCOL_VERSION = "2025-11-25"
 ALPHAXIV_MAX_PDF_BYTES = 50 * 1024 * 1024
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
+
+
+def validate_alphaxiv_url(url: str, *, allow_loopback: bool = False, label: str = "alphaXiv URL") -> str:
+    """Require HTTPS, with a narrowly scoped loopback exception for tests."""
+    if not isinstance(url, str) or not url or len(url) > 8192:
+        raise ValueError(f"{label} must be a bounded non-empty string")
+    parsed = urlsplit(url)
+    if not parsed.hostname or parsed.username is not None or parsed.password is not None or parsed.fragment:
+        raise ValueError(f"{label} has a missing host, credentials, or fragment")
+    if parsed.scheme == "https":
+        return url
+    if parsed.scheme == "http" and allow_loopback and parsed.hostname in _LOOPBACK_HOSTS:
+        return url
+    raise ValueError(f"{label} must use HTTPS; loopback HTTP is test-only")
 
 
 @dataclass(frozen=True)
@@ -36,6 +52,10 @@ class AlphaXivConfig:
     abstract: str | None = None
     authors: tuple[str, ...] | None = None
     max_pdf_bytes: int = ALPHAXIV_MAX_PDF_BYTES
+    allow_loopback: bool = False
+
+    def __post_init__(self) -> None:
+        validate_alphaxiv_url(self.endpoint, allow_loopback=self.allow_loopback, label="alphaXiv endpoint")
 
 
 @dataclass(frozen=True)

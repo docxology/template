@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 import sys
 from pathlib import Path
 
@@ -114,13 +115,63 @@ def test_unknown_stage_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
     assert "unknown stage" in capsys.readouterr().err
 
 
-def test_working_tree_changes_observes_real_files() -> None:
+def _tracked_repo(tmp_path: Path, files: dict[str, str]) -> Path:
+    root = tmp_path / "repo"
+    root.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    subprocess.run(["git", "config", "user.email", "fixture@example.com"], cwd=root, check=True)
+    subprocess.run(["git", "config", "user.name", "Fixture"], cwd=root, check=True)
+    for name, content in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+    subprocess.run(["git", "commit", "-qm", "fixture"], cwd=root, check=True)
+    return root
+
+
+def test_working_tree_changes_reports_relative_paths_for_real_changes() -> None:
     changed = working_tree_changes(ROOT)
     assert isinstance(changed, tuple)
-    assert all((ROOT / name).exists() for name in changed)
-    # This file is part of an edited working tree during development, but the
-    # helper must never invent paths that do not exist on disk.
-    assert all(not name.startswith("/") for name in changed)
+    assert all(not name.startswith("/") and ".." not in Path(name).parts for name in changed)
+
+
+def test_deleted_public_exemplar_selects_its_unit_command(tmp_path: Path) -> None:
+    root = _tracked_repo(tmp_path, {"projects/templates/template_formal/src/mod.py": "x = 1\n"})
+    (root / "projects/templates/template_formal/src/mod.py").unlink()
+
+    changed = working_tree_changes(root)
+
+    assert changed == ("projects/templates/template_formal/src/mod.py",)
+    assert stage_commands("unit", changed) == [
+        [
+            "uv",
+            "run",
+            "--no-sync",
+            "--offline",
+            "python",
+            "scripts/pipeline/stage_01_test.py",
+            "--project",
+            "templates/template_formal",
+        ]
+    ]
+
+
+def test_deleted_infrastructure_module_expands_infra_selection_to_its_test_owners(tmp_path: Path) -> None:
+    from infrastructure.core.testing.ci_contracts import combined_groups
+    from infrastructure.core.testing.local_gate import _infra_plan
+
+    module = "infrastructure/core/testing/local_gate.py"
+    root = _tracked_repo(tmp_path, {module: "VALUE = 1\n"})
+    (root / module).unlink()
+
+    changed = working_tree_changes(root)
+
+    assert changed == (module,)
+    baseline = {name for group in combined_groups(_infra_plan(())) for name in group}
+    selected = {name for group in combined_groups(_infra_plan(changed)) for name in group}
+    assert "tests/infra_tests/core/test_local_gate.py" in selected
+    assert "tests/infra_tests/core/test_local_gate.py" not in baseline
 
 
 def test_changed_guides_use_the_same_complete_documentation_roster_as_prs() -> None:

@@ -56,7 +56,7 @@ def _in_scope(changed: tuple[str, ...], scopes: list[str], *, suffix: str = "") 
 
 
 def working_tree_changes(root: Path = REPO_ROOT) -> tuple[str, ...]:
-    """Return staged, unstaged and untracked paths without touching the index."""
+    """Return staged, unstaged and untracked paths, including deletions, without touching the index."""
     git = shutil.which("git", path=os.defpath)
     if git is None:
         raise ValueError("git is required for --changed; rerun without it")
@@ -88,8 +88,6 @@ def working_tree_changes(root: Path = REPO_ROOT) -> tuple[str, ...]:
             if not raw:
                 continue
             name = raw.decode("utf-8", "surrogateescape")
-            if not (root / name).is_file() and not (root / name).is_dir():
-                continue
             paths.add(name)
     return tuple(sorted(paths))
 
