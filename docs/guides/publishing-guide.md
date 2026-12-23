@@ -252,7 +252,11 @@ config = build_alphaxiv_config(Path("projects/templates/template_code_project/ma
 adapter = AlphaXivAdapter(config)
 
 # Dry-run by default: checks PDF size, metadata and disclosure without network writes.
-print(adapter.publish(Path("projects/templates/template_code_project/output/pdf/template_code_project_combined.pdf")).status)
+print(
+    adapter.publish(
+        Path("projects/templates/template_code_project/output/pdf/template_code_project_combined.pdf")
+    ).status
+)
 
 # Real publish: uploads the PDF, calls publish_paper, and returns the alphaXiv URL/status.
 result = adapter.publish(pdf_path, dry_run=False)
