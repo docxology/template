@@ -11,6 +11,7 @@ Release receipt/pairing/workflow family, subpackaged out of the flat
 | `release_pairing.py` | Structural GitHub-Zenodo pairing validation (`validate_release_pairing`, checklist formatters) |
 | `release_workflow.py` | Unified GitHub + Zenodo + DOI + re-render orchestration (`run_release_workflow`, `ReleaseRequest`) |
 | `release_workflow_zenodo.py` | Reserve-first DOI phase + `publish_zenodo_for_release` (leaf of the release workflow) |
+| `release_workflow_alphaxiv.py` | alphaXiv publishing leaf for the unified release workflow (`publish_alphaxiv_for_release`) |
 | `release_cli.py` | Stable argument parser and credential-source resolution for `scripts/publish/publish_project_release.py` |
 
 ## Public API
