@@ -38,6 +38,50 @@ def test_projection_refuses_incomplete_native_pages() -> None:
         inspect_projection(stream.getvalue(), (), pages, deadline=time.monotonic() + 10)
 
 
+def test_office_image_ink_ignores_unused_resources_and_budgets_painted_images() -> None:
+    from PIL import Image
+    from pypdf import PdfReader, PdfWriter
+    from pypdf.generic import DecodedStreamObject, NameObject, NumberObject
+    from reportlab.lib.utils import ImageReader
+    from infrastructure.reporting.native_office_image_ink import inspect_office_native_images
+
+    png = BytesIO()
+    Image.new("RGB", (12, 8), (20, 40, 60)).save(png, format="PNG")
+    figure = png.getvalue()
+    stream = BytesIO()
+    canvas = Canvas(stream, pagesize=(200, 150), invariant=True, pageCompression=0)
+    canvas.drawImage(ImageReader(BytesIO(figure)), 20, 20, width=60, height=40)
+    canvas.save()
+
+    reader = PdfReader(BytesIO(stream.getvalue()))
+    writer = PdfWriter()
+    writer.add_page(reader.pages[0])
+    page = writer.pages[0]
+    resources = page["/Resources"]
+    xobjects = resources["/XObject"]
+    for index in range(2):
+        unused = DecodedStreamObject()
+        unused.set_data(b"")
+        unused.update(
+            {
+                NameObject("/Type"): NameObject("/XObject"),
+                NameObject("/Subtype"): NameObject("/Image"),
+                NameObject("/Width"): NumberObject(6000),
+                NameObject("/Height"): NumberObject(6000),
+                NameObject("/ColorSpace"): NameObject("/DeviceRGB"),
+                NameObject("/BitsPerComponent"): NumberObject(8),
+            }
+        )
+        xobjects[NameObject(f"/Unused{index}")] = writer._add_object(unused)
+    encoded = BytesIO()
+    writer.write(encoded)
+
+    observed = inspect_office_native_images(encoded.getvalue(), (figure,), deadline=time.monotonic() + 5)
+    assert observed["status"] == "observed"
+    assert len(observed["native_images"]) == 1
+    assert not observed["findings"]
+
+
 def test_native_office_unavailable_is_not_structural_success(tmp_path: Path) -> None:
     from infrastructure.reporting.native_format_acceptance_checks import NativeToolUnavailable, native_tool_record
 
