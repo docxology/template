@@ -1,7 +1,13 @@
 # Release boundary
 
-The root package metadata declares the **5.3.0** candidate. This minor
-preparation coordinates the Root SDK and all 25 canonical exemplar
+The root package metadata declares **5.3.0**, published on 2026-12-20 as the
+[v5.3.0 GitHub release](https://github.com/docxology/template/releases/tag/v5.3.0)
+and archived under [Zenodo version DOI 10.5281/zenodo.25434716](https://doi.org/10.5281/zenodo.25434716)
+in the [software series 10.5281/zenodo.16903351](https://doi.org/10.5281/zenodo.16903351).
+Full scientific and stress qualification remains open in issues
+[#530](https://github.com/docxology/template/issues/530) and
+[#531](https://github.com/docxology/template/issues/531).
+This minor release coordinates the Root SDK and all 25 canonical exemplar
 compatibility bindings while preserving each project's own versions,
 published identifiers and provider declarations. The
 [5.3.0 notes](../releases/v5.3.0.md) describe the changes to rendering,
@@ -76,12 +82,13 @@ an SDK receipt cannot establish full qualification. The
 [5.3.0 limitations](../releases/v5.3.0.md#scope-and-known-limitations)
 record the unresolved results from the earlier run.
 
-Preserve `v5.0.0`, `v5.0.1`, `v5.0.2` and all earlier tag identities, notes,
-artwork and original evidence. The retained `v5.0.2` tag receives no retroactive
-GitHub Release. A fresh authenticated GitHub observation on 2026-11-05 found
+Preserve `v5.0.0`, `v5.0.1`, `v5.0.2`, `v5.3.0` and all earlier tag identities,
+notes, artwork and original evidence. The retained `v5.0.2` tag receives no
+retroactive GitHub Release. A fresh authenticated GitHub observation on
+2026-11-05 found
 [5.0.0](https://github.com/docxology/template/releases/tag/v5.0.0) as the latest
-published GitHub Release and no GitHub Release at `v5.0.2`; that observation is
-separate from this candidate's unperformed acceptance.
+published GitHub Release and no GitHub Release at `v5.0.2`; that historical
+observation predates the 2026-12-20 publication of `v5.3.0` recorded below.
 
 Publication is create-only. The workflow checks every release page, including
 drafts, and compares the remote annotated tag object with the accepted
@@ -290,6 +297,38 @@ before the final Source freeze. The command creates no tag, release or acceptanc
    under [software concept DOI 10.5281/zenodo.16903351](https://doi.org/10.5281/zenodo.16903351).
    Confirm the new version DOI resolves to the record for that tag before
    reporting archival or refreshing publication records.
+
+### Published v5.3.0 SDK record (2026-12-20)
+
+- Annotated tag `v5.3.0` object `f353e3b3b7b7abb7088ec285ff5c11c7e2ab26da`
+  resolves to the signed merge commit
+  `bf588f76162b36a49b85047b1ec0847d3cc638a1` of PR #532 (tree
+  `ec0c45e062424da11c6ff6b8c4764574b48e443b`). GitHub reports the commit
+  signature verified. [CI run 50178072742](https://github.com/docxology/template/actions/runs/50178072742)
+  passed 37 jobs and `CI Gate`. [SDK acceptance run 50180756262](https://github.com/docxology/template/actions/runs/50180756262)
+  passed all 153 `sdk-v1` gates with artifact `17184824300` and logical receipt
+  SHA-256 `13c715f93829b95b06cf861d8a1a3e9149515e0fd859b2f936299e3d43825296`.
+- The [GitHub release](https://github.com/docxology/template/releases/tag/v5.3.0)
+  was published at `2026-12-20T01:18:22Z` with four verified assets: wheel
+  `a772ae6957638d56200b4aa62738b68d7f070a201f66e071d6646d7afac75d9f`,
+  source distribution `753b19d0280f405c07cbc155cd31e45364842ae005993b42898bb84ebe161356`,
+  asset manifest `8b02ec7c88863ffa680d8324d61f0ae373630baf56727039138e84ece33b9ca2`,
+  and overview image `7c83f4ab63497c7e618b865cc67f8c7ee2a399e14a3c1ff044a92b17d8464fef`.
+  [Release workflow run 50561377627](https://github.com/docxology/template/actions/runs/50561377627)
+  passed every verification step through the admitted-asset recheck; GitHub
+  denied draft creation by the Actions credential at the create step. The
+  maintainer publisher published the same sealed assets under the GitVault
+  repository lease and verified all four public assets afterwards.
+- Zenodo archived the release as record `25434716`, version DOI
+  [10.5281/zenodo.25434716](https://doi.org/10.5281/zenodo.25434716), under the
+  software series DOI [10.5281/zenodo.16903351](https://doi.org/10.5281/zenodo.16903351).
+  The record's archive is 188,310,480 bytes with SHA-256
+  `74f8d9da62ce7463340c2a24e96286b7c51f6b764a2b854f26a4862b71fd757d`
+  (MD5 `3811ab9e0760a18aaae80d52e6bbcebd`), and its 9,863 file entries matched
+  the tagged Git archive.
+- The release remains an SDK release. Full scientific and stress qualification
+  is unresolved in issues [#530](https://github.com/docxology/template/issues/530)
+  and [#531](https://github.com/docxology/template/issues/531).
 
 Final changelog metadata describes the intended release. It cannot prove that a
 tag, release or external publication exists. No release, tag, or external

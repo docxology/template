@@ -26,6 +26,8 @@ Pipelines · Manuscripts · Cryptographic Provenance · AI-Agent Collaboration
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.19139090.svg)](https://doi.org/10.5281/zenodo.19139090)
 
 > **📄 Published**: [*A template/ approach to Reproducible Generative Research: Architecture and Ergonomics from Configuration through Publication*](https://zenodo.org/records/19139090) — DOI: [10.5281/zenodo.19139090](https://doi.org/10.5281/zenodo.19139090)
+>
+> **📦 Software release v5.3.0**: [GitHub release](https://github.com/docxology/template/releases/tag/v5.3.0) · [Zenodo version DOI 10.5281/zenodo.25434716](https://doi.org/10.5281/zenodo.25434716) under [software series DOI 10.5281/zenodo.16903351](https://doi.org/10.5281/zenodo.16903351). Full scientific and stress qualification remains open in issues [#530](https://github.com/docxology/template/issues/530) and [#531](https://github.com/docxology/template/issues/531).
 
 [**🧭 Choose path**](#choose-your-path) · [**🤖 Agents**](#agent-automation-entry-point) · [**⚡ Quick Start**](#quick-start) · [**📐 Architecture**](#architecture) · [**🔄 Pipeline**](#pipeline) · [**🔒 Provenance**](#security-provenance) · [**📚 Docs**](#documentation-hub) · [**🔧 CI/CD**](#cicd)
 
