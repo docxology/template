@@ -39,7 +39,7 @@ Last published release: v1.0.2. Recorded publication links refer to that release
 
 Concept DOI: [10.5281/zenodo.20533669](https://doi.org/10.5281/zenodo.20533669) | Last published version DOI: [10.5281/zenodo.20931927](https://zenodo.org/records/20931927) | Repository: [docxology/template_autoscientists](https://github.com/docxology/template_autoscientists)
 
-Publishing surface — 20 platforms, 0 published for the intended release:
+Publishing surface — 21 platforms, 0 published for the intended release:
 
 | Platform | Tier | Status | Reference | Credentials |
 | --- | --- | --- | --- | --- |
@@ -55,6 +55,7 @@ Publishing surface — 20 platforms, 0 published for the intended release:
 | netlify | first-class | 📚 historical reference | [https://6a44401a17ba160047501e98--tranquil-kleicha-0c9203.netlify.app](https://6a44401a17ba160047501e98--tranquil-kleicha-0c9203.netlify.app) | `NETLIFY_AUTH_TOKEN` |
 | huggingface_hub | first-class | 📚 historical reference | [https://huggingface.co/datasets/ActiveInference/template_autoscientists](https://huggingface.co/datasets/ActiveInference/template_autoscientists) | `HUGGINGFACE_TOKEN`, `HF_TOKEN` |
 | osf | first-class | 📚 historical reference | [https://osf.io/6xcf5/](https://osf.io/6xcf5/) | `OSF_TOKEN` |
+| alphaxiv | first-class | ⚪ available | — | `ALPHAXIV_API_KEY`, `ALPHAXIV_TOKEN` |
 | amazon_kdp | documented | 🟡 planned | — | `AMAZON_KDP_EMAIL`, `AMAZON_KDP_PASSWORD` |
 | google_play_books | documented | 🟡 planned | — | `GOOGLE_PLAY_BOOKS_SERVICE_ACCOUNT_JSON` |
 | gumroad | documented | 🟡 planned | — | `GUMROAD_ACCESS_TOKEN` |

@@ -142,6 +142,15 @@ PLATFORM_REGISTRY: tuple[PlatformInfo, ...] = (
         env_vars=("OSF_TOKEN",),
         tags=("academic", "open-science"),
     ),
+    PlatformInfo(
+        name="alphaxiv",
+        tier=PublishingTier.FIRST_CLASS,
+        description="alphaXiv preprint publishing (AI Track) via the official MCP server, with versioned submissions",
+        adapter_module="infrastructure.publishing.alphaxiv.adapter",
+        adapter_class="AlphaXivAdapter",
+        env_vars=("ALPHAXIV_API_KEY", "ALPHAXIV_TOKEN"),
+        tags=("academic", "preprint", "ai-track"),
+    ),
     # ── DOCUMENTED tier: ebook retail + distribution channels ─────────────────
     PlatformInfo(
         name="amazon_kdp",

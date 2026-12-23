@@ -8,6 +8,7 @@ provider APIs, and probes are redirected to it via ``override_base``.
 from __future__ import annotations
 
 from pytest_httpserver import HTTPServer
+from werkzeug.wrappers import Response
 
 from infrastructure.publishing.credential_check import (
     PROBES,
@@ -102,6 +103,27 @@ def test_format_results_summarizes() -> None:
     text = format_results(results)
     assert "✅" in text and "❌" in text
     assert "1 passed, 1 failed" in text
+
+
+def test_alphaxiv_probe_posts_mcp_initialize(httpserver: HTTPServer) -> None:
+    seen: dict[str, str] = {}
+
+    def handler(request):
+        seen["auth"] = request.headers.get("Authorization", "")
+        seen["method"] = request.get_json()["method"]
+        body = '{"jsonrpc":"2.0","id":1,"result":{"serverInfo":{"name":"alphaXiv","version":"1"}}}'
+        return Response(f"event: message\ndata: {body}\n\n", content_type="text/event-stream")
+
+    httpserver.expect_request("/mcp/v1", method="POST").respond_with_handler(handler)
+    result = run_probe(
+        _probe("alphaxiv"),
+        env={"ALPHAXIV_API_KEY": "ax-key"},
+        override_base=httpserver.url_for("/"),
+    )
+    assert result.status == "pass"
+    assert result.identity == "alphaXiv"
+    assert result.env_var == "ALPHAXIV_API_KEY"
+    assert seen == {"auth": "Bearer ax-key", "method": "initialize"}
 
 
 def test_main_returns_zero_when_all_skipped(capsys) -> None:

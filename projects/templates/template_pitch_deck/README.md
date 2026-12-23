@@ -43,7 +43,7 @@ Archived DOI edition v1.0.0.
 
 Concept DOI: [10.5281/zenodo.21281509](https://doi.org/10.5281/zenodo.21281509) | Last published version DOI: [10.5281/zenodo.21281510](https://zenodo.org/records/21281510) | GitHub release [v1.0.2](https://github.com/docxology/template-pitch-deck/releases/tag/v1.0.2) | Repository: [docxology/template-pitch-deck](https://github.com/docxology/template-pitch-deck)
 
-Publishing surface — 20 platforms, 0 published for the intended release:
+Publishing surface — 21 platforms, 0 published for the intended release:
 
 | Platform | Tier | Status | Reference | Credentials |
 | --- | --- | --- | --- | --- |
@@ -59,6 +59,7 @@ Publishing surface — 20 platforms, 0 published for the intended release:
 | netlify | first-class | ⚪ available | — | `NETLIFY_AUTH_TOKEN` |
 | huggingface_hub | first-class | ⚪ available | — | `HUGGINGFACE_TOKEN`, `HF_TOKEN` |
 | osf | first-class | ⚪ available | — | `OSF_TOKEN` |
+| alphaxiv | first-class | ⚪ available | — | `ALPHAXIV_API_KEY`, `ALPHAXIV_TOKEN` |
 | amazon_kdp | documented | 🟡 planned | — | `AMAZON_KDP_EMAIL`, `AMAZON_KDP_PASSWORD` |
 | google_play_books | documented | 🟡 planned | — | `GOOGLE_PLAY_BOOKS_SERVICE_ACCOUNT_JSON` |
 | gumroad | documented | 🟡 planned | — | `GUMROAD_ACCESS_TOKEN` |

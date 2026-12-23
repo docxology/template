@@ -18,6 +18,7 @@
 | `zenodo/` | Zenodo Deposit API — `ZenodoClient`, `publish_to_zenodo`, `publish_new_version_to_zenodo`, `reserve_zenodo_deposition`, `publish_reserved_deposition_to_zenodo` |
 | `github/` | GitHub Releases — `create_github_release` |
 | `arxiv/` | arXiv tarball — `prepare_arxiv_submission` |
+| `alphaxiv/` | alphaXiv AI Track — `AlphaXivAdapter`, `AlphaXivConfig`, MCP client, versioned publishing via `new_version_of` |
 | `pypi/` | PyPI / TestPyPI distribution — `PyPIAdapter`, `run_pypi_release` |
 | `archival/providers.py` | IPFS (Pinata, Web3.Storage) and Software Heritage deposit providers |
 | `static_site/` | Static-site deploys — `GitHubPagesAdapter`, `CloudflarePagesAdapter`, `NetlifyAdapter` |
@@ -27,7 +28,7 @@
 | `status_report.py` | Compile the registry + `config.yaml` into a regenerable README publishing-status block |
 | `credential_check.py` | Read-only, non-destructive verification that publishing credentials authenticate |
 | `upload_runner.py` | Reusable multi-platform upload dispatch (`UploadTargets`, `select_jobs`, `run_uploads`) |
-| `release_workflow.py` | Unified GitHub + Zenodo + re-render orchestration |
+| `release_workflow.py`, `release/release_workflow_alphaxiv.py` | Unified GitHub + Zenodo (+ optional alphaXiv) + re-render orchestration |
 | `release_workflow_zenodo.py` | Reserve-first DOI phase and Zenodo publish paths |
 | Platform subpackages | Canonical clients and adapters; the package root exports its declared public API |
 | `executable_bundle.py` | Opt-in executable bundle (`bundle_project`) |
@@ -83,7 +84,7 @@ and `tags` (e.g. `archival`, `doi`, `static_site`). Filter with
 - **Citation Generation**: BibTeX from the CLI; BibTeX, APA, and MLA through Python helpers
 - **Publication Metadata**: Comprehensive metadata extraction
 - **Submission Preparation**: Checklist and package creation
-- **Platform registry**: 12 first-class platforms (`registry.py`) — single source of truth
+- **Platform registry**: 13 first-class platforms (`registry.py`) — single source of truth
 - **Platform publishing**: Zenodo, arXiv, GitHub Releases, PyPI/TestPyPI, IPFS, Software Heritage, HuggingFace Hub, OSF, static-site hosts
 - **Long-horizon archival**: Zenodo, Software Heritage, IPFS providers
 - **Status reporting**: Regenerable README publishing-status block (`status_report.py`)

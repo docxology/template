@@ -9,7 +9,10 @@ import os
 def build_release_parser() -> argparse.ArgumentParser:
     """Build the stable public CLI for project releases."""
     parser = argparse.ArgumentParser(
-        description="Publish a project release to GitHub and Zenodo, update DOI, and re-render.",
+        description=(
+            "Publish a project release to GitHub and Zenodo (optionally alphaXiv), "
+            "update DOI/alphaXiv identifiers, and re-render."
+        ),
     )
     parser.add_argument("--project", required=True, help="Project name under projects/")
     parser.add_argument("--tag", required=True, help="Git tag for the GitHub release")
@@ -34,7 +37,23 @@ def build_release_parser() -> argparse.ArgumentParser:
     parser.add_argument("--dry-run", action="store_true", help="Prepare bundle and receipt without API calls")
     parser.add_argument("--github-token", help="GitHub token (default: GITHUB_TOKEN)")
     parser.add_argument("--zenodo-token", help="Zenodo token (default: env-based)")
+    parser.add_argument(
+        "--alphaxiv",
+        action="store_true",
+        help="Also publish the release PDF to alphaXiv's AI Track (requires ALPHAXIV_API_KEY and ai_disclosure config)",
+    )
+    parser.add_argument("--alphaxiv-api-key", help="alphaXiv API key (default: ALPHAXIV_API_KEY / ALPHAXIV_TOKEN)")
+    parser.add_argument(
+        "--alphaxiv-new-version-of",
+        help="Existing alphaXiv paper URL or id to publish as a new version (default: publication.alphaxiv.paper_url)",
+    )
+    parser.add_argument("--alphaxiv-url-slug", help="Optional alphaXiv URL slug for a first release")
     return parser
+
+
+def resolve_alphaxiv_token(args: argparse.Namespace) -> str | None:
+    """Resolve an alphaXiv API key without exposing its value."""
+    return getattr(args, "alphaxiv_api_key", None) or os.getenv("ALPHAXIV_API_KEY") or os.getenv("ALPHAXIV_TOKEN")
 
 
 def resolve_zenodo_token(args: argparse.Namespace, sandbox: bool) -> str | None:

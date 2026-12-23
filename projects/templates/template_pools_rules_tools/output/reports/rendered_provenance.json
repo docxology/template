@@ -67,7 +67,7 @@
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "0b7b79c858421b73c327e856109c848538a8355274e4ad7ad5eba0b072184724",
+      "sha256": "000363a36b352b03477598030699c29b38083eddddce2a1a4829e5a7e9b195bd",
       "size_bytes": 12007
     }
   },
@@ -86,8 +86,8 @@
       "sha256": "f621cdeba63d1692ba19b5b3510a09598d03015b7cbb9b89b697fa48e8bd3a05"
     },
     "stage": {
-      "file_count": 1801,
-      "sha256": "b6d120b8cb32e77772877819feaaddca94015f0d32a23d8ca640add66d788aed"
+      "file_count": 1683,
+      "sha256": "80fe459ba0641588d235694f1eb7b8a255c7b969c5bd393796ad9588d9efe85d"
     }
   },
   "project": "templates/template_pools_rules_tools",

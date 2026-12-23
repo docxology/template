@@ -75,6 +75,35 @@ def upload_osf(targets: UploadTargets, commit: bool, env: Mapping[str, str]) -> 
     return {"status": receipt.status, "node_id": receipt.node_id, "url": receipt.url, "error": receipt.error}
 
 
+def upload_alphaxiv(targets: UploadTargets, commit: bool, env: Mapping[str, str]) -> dict[str, Any]:
+    """Publish the rendered PDF to alphaXiv's AI Track (versioned if prior URL recorded)."""
+    from infrastructure.publishing.alphaxiv import AlphaXivAdapter
+    from infrastructure.publishing.config_alphaxiv import build_alphaxiv_config
+    from infrastructure.publishing.metadata.metadata_from_config import publication_metadata_from_config
+
+    config_path = targets.project_root / "manuscript" / "config.yaml"
+    metadata = None
+    if config_path.exists():
+        try:
+            metadata = publication_metadata_from_config(config_path, allow_draft_abstract=True)
+        except Exception:  # noqa: BLE001 — metadata enrichment is optional for direct uploads
+            metadata = None
+    config = build_alphaxiv_config(
+        config_path if config_path.exists() else targets.project_root / "__missing__",
+        api_key=env.get("ALPHAXIV_API_KEY") or env.get("ALPHAXIV_TOKEN"),
+    )
+    adapter = AlphaXivAdapter(config, env=env)
+    receipt = adapter.publish(targets.pdf, dry_run=not commit, metadata=metadata)
+    return {
+        "status": receipt.status,
+        "action": receipt.action,
+        "url": receipt.url,
+        "paper_id": receipt.paper_id,
+        "new_version_of": receipt.new_version_of,
+        "error": receipt.error,
+    }
+
+
 def upload_testpypi(targets: UploadTargets, commit: bool, env: Mapping[str, str]) -> dict[str, Any]:
     """Upload testpypi to the remote service."""
     from infrastructure.publishing.pypi import run_pypi_release
@@ -169,6 +198,7 @@ OPTIONAL_UPLOADERS: dict[str, Uploader] = {
     "netlify": upload_netlify,
     "cloudflare": upload_cloudflare,
     "github_pages": upload_github_pages,
+    "alphaxiv": upload_alphaxiv,
 }
 
 
@@ -177,6 +207,7 @@ def select_jobs(
     only: list[str] | None = None,
     include_github: bool = False,
     include_static: bool = False,
+    include_alphaxiv: bool = False,
 ) -> dict[str, Uploader]:
     """Resolve the ordered uploader set for a run."""
     jobs: dict[str, Uploader] = dict(CORE_UPLOADERS)
@@ -186,6 +217,8 @@ def select_jobs(
         jobs["netlify"] = OPTIONAL_UPLOADERS["netlify"]
         jobs["cloudflare"] = OPTIONAL_UPLOADERS["cloudflare"]
         jobs["github_pages"] = OPTIONAL_UPLOADERS["github_pages"]
+    if include_alphaxiv:
+        jobs["alphaxiv"] = OPTIONAL_UPLOADERS["alphaxiv"]
     if only is not None:
         jobs = {name: fn for name, fn in jobs.items() if name in only}
     return jobs
@@ -267,6 +300,10 @@ def run_uploads(
         credential_sources: dict[str, str] = {}
         for job_name in sorted(jobs):
             credential_name = "github" if job_name == "github_pages" else job_name
+            if credential_name == "alphaxiv":
+                has_key = bool(environ.get("ALPHAXIV_API_KEY") or environ.get("ALPHAXIV_TOKEN"))
+                credential_sources["alphaxiv"] = "environment" if has_key else "missing"
+                continue
             credential_key = credential_keys.get(credential_name)
             if credential_key is not None:
                 credential_sources[credential_name] = "environment" if environ.get(credential_key) else "missing"
