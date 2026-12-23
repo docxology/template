@@ -105,6 +105,45 @@ def test_documentation_only_change_selects_nothing_and_says_why() -> None:
     assert not selection.widened
 
 
+@pytest.mark.parametrize(
+    "changed",
+    [
+        ("docs/guides/new-project-setup.md",),
+        ("README.md",),
+        ("AGENTS.md",),
+        ("CHANGELOG.md",),
+        ("TO-DO.md",),
+        ("infrastructure/core/testing/AGENTS.md",),
+        ("projects/templates/AGENTS.md",),
+        ("projects/templates/DESIGN.md",),
+    ],
+)
+def test_documentation_guides_select_nothing_with_a_documentation_only_reason(changed: tuple[str, ...]) -> None:
+    selection = gate.resolve_selection(all_public=True, changed=changed)
+    assert selection.projects == ()
+    assert "documentation-only" in selection.reason
+    assert not selection.widened
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [
+        (".github/pip-audit-ignore.txt",),
+        ("tests/fixtures/literature-client-challenge.txt",),
+        ("fonds/notes.txt",),
+        ("rules/notes.rst",),
+        ("tools/notes.txt",),
+        ("docs/manuscript/01_intro.md",),
+        ("docs/prompts/research.md",),
+    ],
+)
+def test_control_and_data_text_files_widen_to_the_whole_roster(changed: tuple[str, ...]) -> None:
+    selection = gate.resolve_selection(all_public=True, changed=changed)
+    assert selection.projects == tuple(sorted(PUBLIC_PROJECT_NAMES))
+    assert selection.widened
+    assert changed[0] in selection.reason
+
+
 def test_observed_empty_change_set_selects_nothing() -> None:
     selection = gate.resolve_selection(changed=())
     assert selection.projects == ()
@@ -375,6 +414,17 @@ def test_cli_refuses_to_call_a_documentation_only_change_an_audit(tmp_path: Path
     output = _dry_run_selection(repo)
     assert "selection: 0 project(s)" in output
     assert "documentation-only" in output
+
+
+def test_cli_widens_the_roster_for_a_github_control_text_file(tmp_path: Path) -> None:
+    repo = _baseline_repo(tmp_path)
+    control = repo / ".github" / "pip-audit-ignore.txt"
+    control.parent.mkdir()
+    control.write_text("# audit exemptions\n", encoding="utf-8")
+    output = _dry_run_selection(repo)
+    assert f"selection: {len(PUBLIC_PROJECT_NAMES)} project(s)" in output
+    assert "widened to the full roster" in output
+    assert ".github/pip-audit-ignore.txt" in output
 
 
 def test_cli_reports_an_empty_change_set_instead_of_auditing_nothing_silently(tmp_path: Path) -> None:

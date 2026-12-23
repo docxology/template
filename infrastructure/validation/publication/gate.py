@@ -20,9 +20,12 @@ evidence that cannot reach another project's publication output:
 * An exact public-exemplar path (``projects/templates/<name>/...``) selects that
   exemplar. A manuscript edit is an exemplar source edit, so project ownership
   is resolved before any documentation exemption.
-* A documentation path outside ``projects/``, ``infrastructure/`` and
-  ``scripts/`` (``docs/**``, root ``*.md``) cannot change rendered bytes; it
-  selects nothing and says so.
+* A documentation guide outside the exemplar trees (``docs/**`` guides
+  excluding ``docs/manuscript`` and ``docs/prompts``, root guides, shared
+  project-tree guides, and per-package ``AGENTS.md``/``README.md``/``DESIGN.md``)
+  cannot change rendered bytes; it selects nothing and says so. Control and
+  data inputs such as ``.github/pip-audit-ignore.txt`` or test fixtures are not
+  documentation and widen the selection.
 * Every other path — shared implementation, toolchain, control file, unknown
   top-level path, unknown or non-template project tree — widens the selection to
   the whole baseline roster. A rendered-provenance receipt binds every tracked
@@ -48,12 +51,11 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Literal
 
+from infrastructure.core.testing.ci_change_scope import documentation_only
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
 
 GateMode = Literal["blocking", "strict"]
 AUDIT_MODULE = "infrastructure.validation.cli"
-SHARED_IMPLEMENTATION_ROOTS = frozenset({"infrastructure", "scripts"})
-_DOCUMENTATION_SUFFIXES = frozenset({".md", ".rst", ".txt"})
 _SHARD = re.compile(r"^(?P<index>\d+)/(?P<count>[1-9]\d*)$")
 
 
@@ -119,11 +121,15 @@ def _exemplar_scope(path: str, roster: frozenset[str]) -> str | None:
 
 
 def _documentation_only(path: str) -> bool:
-    """Return whether a non-exemplar path is prose that cannot change output bytes."""
+    """Return whether a non-exemplar path is a guide that cannot change output bytes."""
     parts = PurePosixPath(path).parts
-    if not parts or parts[0] in {"projects", *SHARED_IMPLEMENTATION_ROOTS}:
+    if not parts:
         return False
-    return PurePosixPath(path).suffix.lower() in _DOCUMENTATION_SUFFIXES
+    if parts[0] == "projects":
+        # Shared project-tree guides are documentation; any path inside an
+        # unknown or non-template project tree still widens the selection.
+        return len(parts) <= 3 and parts[-1] in {"AGENTS.md", "README.md", "DESIGN.md"}
+    return documentation_only((path,))
 
 
 def publication_affected_projects(
