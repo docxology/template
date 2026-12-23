@@ -189,6 +189,7 @@ def test_end_to_end_mcp_publish_with_new_version(tmp_path: Path, httpserver: HTT
             endpoint=f"{base}/mcp/v1",
             ai_disclosure=DISCLOSURE,
             new_version_of="https://www.alphaxiv.org/abs/2611.00001",
+            allow_loopback=True,
         ),
         env={},
     )
@@ -243,7 +244,8 @@ def test_review_pending_and_rejected_statuses(tmp_path: Path, httpserver: HTTPSe
     httpserver.expect_request("/mcp/v1", method="POST").respond_with_handler(rpc)
     httpserver.expect_request("/upload/pdf", method="POST").respond_with_json({"pdfId": "pdf-2"})
     adapter = AlphaXivAdapter(
-        AlphaXivConfig(api_key="key", endpoint=f"{base}/mcp/v1", ai_disclosure=DISCLOSURE), env={}
+        AlphaXivConfig(api_key="key", endpoint=f"{base}/mcp/v1", ai_disclosure=DISCLOSURE, allow_loopback=True),
+        env={},
     )
     result = adapter.publish(
         pdf,
@@ -254,6 +256,77 @@ def test_review_pending_and_rejected_statuses(tmp_path: Path, httpserver: HTTPSe
     )
     assert result.status == "rejected"
     assert result.error is not None and "Duplicate" in result.error
+
+
+def test_non_https_endpoint_and_upload_url_are_rejected() -> None:
+    with pytest.raises(ValueError, match="HTTPS"):
+        AlphaXivConfig(api_key="x", endpoint="http://insecure.example/mcp")
+    with pytest.raises(AlphaXivError, match="HTTPS"):
+        parse_upload_instructions("curl -X POST http://insecure.example/upload -F file=@/tmp/a.pdf")
+    with pytest.raises(ValueError, match="HTTPS"):
+        AlphaXivConfig(api_key="x", endpoint="http://insecure.example/mcp", allow_loopback=True)
+
+    loopback = AlphaXivConfig(api_key="x", endpoint="http://127.0.0.1:8765/mcp", allow_loopback=True)
+    assert loopback.endpoint == "http://127.0.0.1:8765/mcp"
+    parsed = parse_upload_instructions(
+        "curl -X POST http://127.0.0.1:8765/upload -F file=@/tmp/a.pdf", allow_loopback=True
+    )
+    assert parsed.upload_url == "http://127.0.0.1:8765/upload"
+
+
+def test_cross_host_redirect_is_rejected_without_following(tmp_path: Path, httpserver: HTTPServer) -> None:
+    base = httpserver.url_for("/").rstrip("/")
+    pdf = _pdf(tmp_path)
+    httpserver.expect_request("/mcp/v1", method="POST").respond_with_response(
+        Response("", status=302, headers={"Location": "https://evil.example/steal"})
+    )
+    adapter = AlphaXivAdapter(
+        AlphaXivConfig(
+            api_key="ax-secret",
+            endpoint=f"{base}/mcp/v1",
+            ai_disclosure=DISCLOSURE,
+            allow_loopback=True,
+        ),
+        env={},
+    )
+    result = adapter.publish(pdf, dry_run=False, title="T", abstract="A", authors=["A"])
+    assert result.status == "error"
+    assert result.error is not None and "redirect" in result.error.lower()
+
+
+def test_response_and_error_bodies_are_bounded(tmp_path: Path, httpserver: HTTPServer) -> None:
+    base = httpserver.url_for("/").rstrip("/")
+    pdf = _pdf(tmp_path)
+    httpserver.expect_request("/mcp/huge", method="POST").respond_with_data(
+        b"x" * (4 * 1024 * 1024 + 1), content_type="application/json"
+    )
+    huge = AlphaXivAdapter(
+        AlphaXivConfig(
+            api_key="ax-secret",
+            endpoint=f"{base}/mcp/huge",
+            ai_disclosure=DISCLOSURE,
+            allow_loopback=True,
+        ),
+        env={},
+    ).publish(pdf, dry_run=False, title="T", abstract="A", authors=["A"])
+    assert huge.status == "error"
+    assert huge.error is not None and "exceeded" in huge.error
+
+    httpserver.expect_request("/mcp/error", method="POST").respond_with_data(
+        b"e" * (32 * 1024 * 4), status=500, content_type="text/plain"
+    )
+    failed = AlphaXivAdapter(
+        AlphaXivConfig(
+            api_key="ax-secret",
+            endpoint=f"{base}/mcp/error",
+            ai_disclosure=DISCLOSURE,
+            allow_loopback=True,
+        ),
+        env={},
+    ).publish(pdf, dry_run=False, title="T", abstract="A", authors=["A"])
+    assert failed.status == "error"
+    assert failed.error is not None and failed.error.startswith("alphaXiv HTTP 500: ")
+    assert len(failed.error) <= 400
 
 
 def test_config_state_roundtrip(tmp_path: Path) -> None:

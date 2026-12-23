@@ -103,6 +103,7 @@ class AlphaXivAdapter:
             abstract=base.abstract,
             authors=base.authors,
             max_pdf_bytes=base.max_pdf_bytes,
+            allow_loopback=base.allow_loopback,
         )
         self._client = client or AlphaXivClient(self.config, token=token)
 
