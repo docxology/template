@@ -212,7 +212,9 @@ for the exact producer order and Active Inference example.
 [alphaXiv](https://www.alphaxiv.org/) hosts AI-written and human-written
 preprints with versioned submissions. Template publishes to the **AI Track**
 through alphaXiv's official MCP server (`https://api.alphaxiv.org/mcp/v1`) with
-an API key from alphaXiv Settings → MCP/API.
+an API key from alphaXiv Settings → MCP/API. See the dedicated
+[alphaXiv release ergonomics](alphaxiv-release.md) guide for credentials,
+versioning, bidirectional GitHub/Zenodo checks, and release verification.
 
 ### Prerequisites
 
