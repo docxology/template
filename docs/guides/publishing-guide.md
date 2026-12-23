@@ -112,12 +112,14 @@ uv run python -m infrastructure.publishing.credential_check --only github zenodo
 ```
 
 The probe catalogue (`PROBES`) covers `github`, `huggingface_hub`, `osf`,
-`ipfs_pinata`, `zenodo`, `netlify`, `cloudflare_pages`, and the
+`alphaxiv`, `ipfs_pinata`, `zenodo`, `netlify`, `cloudflare_pages`, and the
 monetization-adjacent platforms `gumroad`, `leanpub`, and `stripe`. `pypi`
 reports `no-endpoint` — it has no read-only identity endpoint, so its token is
-only validated at upload time. Each result is `pass`, `fail`, `skipped` (no
-credential set), or `no-endpoint`. The CLI **exits non-zero if any present
-credential fails**, so it works as a pre-release gate.
+only validated at upload time. The `alphaxiv` probe performs the session-free
+MCP `initialize` handshake (read-only) to verify the API key. Each result is
+`pass`, `fail`, `skipped` (no credential set), or `no-endpoint`. The CLI
+**exits non-zero if any present credential fails**, so it works as a
+pre-release gate.
 
 Credential presence is machine-specific and volatile, so it deliberately lives
 in this opt-in operational check — never in a committed README. The durable,
@@ -205,6 +207,76 @@ for the exact producer order and Active Inference example.
 
 ---
 
+## alphaXiv (AI Track)
+
+[alphaXiv](https://www.alphaxiv.org/) hosts AI-written and human-written
+preprints with versioned submissions. Template publishes to the **AI Track**
+through alphaXiv's official MCP server (`https://api.alphaxiv.org/mcp/v1`) with
+an API key from alphaXiv Settings → MCP/API.
+
+### Prerequisites
+
+1. Generate an alphaXiv API key and set `ALPHAXIV_API_KEY` (or
+   `ALPHAXIV_TOKEN`), e.g. in the repo-root `.env`.
+2. The rendered PDF must be at most 50 MB.
+3. Declare an explicit AI-use disclosure in `manuscript/config.yaml`; alphaXiv
+   requires it for every `publish_paper` call:
+
+```yaml
+publication:
+  alphaxiv:
+    ai_disclosure:
+      stages:            # idea, literature, experiments, analysis, writing
+        idea: human
+        literature: mixed
+        experiments: ai
+        analysis: mixed
+        writing: mixed
+      tools:             # up to 10; may be empty only when every stage is human
+        - model: "gpt-5"
+          harness: "codex"
+          contribution: "Implemented and audited analyses"
+    url_slug: "my-paper-slug"    # optional, first release only
+    # paper_url / paper_id / latest_version are written after a successful publish
+```
+
+### Upload and versioning
+
+```python
+from pathlib import Path
+
+from infrastructure.publishing.alphaxiv import AlphaXivAdapter
+from infrastructure.publishing.config_alphaxiv import build_alphaxiv_config
+
+config = build_alphaxiv_config(Path("projects/templates/template_code_project/manuscript/config.yaml"))
+adapter = AlphaXivAdapter(config)
+
+# Dry-run by default: checks PDF size, metadata and disclosure without network writes.
+print(
+    adapter.publish(
+        Path("projects/templates/template_code_project/output/pdf/template_code_project_combined.pdf")
+    ).status
+)
+
+# Real publish: uploads the PDF, calls publish_paper, and returns the alphaXiv URL/status.
+result = adapter.publish(pdf_path, dry_run=False)
+```
+
+The adapter follows the MCP flow `initialize` → `get_upload_instructions` →
+multipart PDF upload (`pdfId`) → `publish_paper`. Returned statuses are
+`published`, `in_review` (accepted, awaiting alphaXiv screening), `rejected`,
+`errored`, `cancelled`, or `editing`; transport/preflight failures surface as
+`status="error"` with `.error` set. Nothing is raised on provider failure.
+
+On the next release, `build_alphaxiv_config()` automatically reads
+`publication.alphaxiv.paper_url` and passes `new_version_of`, so alphaXiv keeps
+earlier versions available (the analogue of Zenodo's concept/version DOIs).
+After a successful `--alphaxiv` unified release, `publish_project_release.py`
+writes `paper_url`, `paper_id`, and `latest_version` back to `config.yaml`, and
+`status_report.py` marks the alphaXiv row as published.
+
+---
+
 ## GitHub Releases
 
 ```python
@@ -246,6 +318,7 @@ ZENODO_PROD_TOKEN=...      # production Zenodo (used with --production)
 ZENODO_SANDBOX_TOKEN=...   # sandbox Zenodo (default)
 GITHUB_TOKEN=...           # or rely on `gh auth token` below
 GITHUB_REPO=owner/repo     # optional default for --repo
+ALPHAXIV_API_KEY=...       # optional: alphaXiv AI Track with --alphaxiv
 ```
 
 An explicit `export` or a `--zenodo-token` / `--github-token` flag always wins
@@ -284,7 +357,24 @@ uv run python scripts/publish/publish_project_release.py \
   --repo owner/template \
   --production \
   --reserve-doi-first
+
+# Also publish the same release PDF to alphaXiv's AI Track
+export ALPHAXIV_API_KEY=...
+uv run python scripts/publish/publish_project_release.py \
+  --project templates/template_code_project \
+  --tag v2.0.0 \
+  --repo owner/template \
+  --production \
+  --alphaxiv
 ```
+
+With `--alphaxiv`, the release receipt records status/url/paper id/action
+(`new_paper` or `new_version`). A first release uses no `new_version_of`; later
+releases automatically version from `publication.alphaxiv.paper_url`. If
+alphaXiv returns `in_review`, the receipt records that state and no URL is
+written until alphaXiv publishes; `rejected`/`errored` statuses fail the
+release after the core GitHub/Zenodo steps. `--alphaxiv-new-version-of` and
+`--alphaxiv-url-slug` override the config values.
 
 `--reserve-doi-first` creates the Zenodo draft first, asks Zenodo to reserve a
 version DOI, derives the concept DOI from the draft metadata, writes

@@ -26,6 +26,7 @@ from infrastructure.publishing.abstract_plaintext import (
     resolve_variables_path,
     zenodo_record_url_from_doi,
 )
+from infrastructure.publishing.config_alphaxiv import update_alphaxiv_state
 from infrastructure.publishing.config_doi import update_publication_after_zenodo_deposit
 from infrastructure.publishing.deposit_filename import build_deposit_filename
 from infrastructure.publishing.github.release import create_github_release
@@ -36,6 +37,7 @@ from infrastructure.publishing.metadata.metadata_from_config import (
 from infrastructure.publishing.models import PublicationMetadata
 from infrastructure.publishing.package import create_publication_package
 from infrastructure.publishing.preflight import resolve_publication_config_path
+from infrastructure.publishing.release.release_workflow_alphaxiv import publish_alphaxiv_for_release
 from infrastructure.publishing.release.release_workflow_zenodo import (
     publish_zenodo_for_release,
     run_reserve_doi_first_phase,
@@ -118,6 +120,11 @@ class ReleaseRequest:
     github_api_base_url: str = "https://api.github.com"
     zenodo_base_url: str | None = None
     github_target_commit: str | None = None
+    publish_alphaxiv: bool = False
+    alphaxiv_api_key: str | None = None
+    alphaxiv_new_version_of: str | None = None
+    alphaxiv_url_slug: str | None = None
+    alphaxiv_base_url: str | None = None
 
 
 @dataclass
@@ -146,6 +153,11 @@ class ReleaseResult:
     dry_run: bool = False
     errors: list[str] = field(default_factory=list)
     pdf_sha256: str | None = None
+    alphaxiv_status: str | None = None
+    alphaxiv_url: str | None = None
+    alphaxiv_paper_id: str | None = None
+    alphaxiv_action: str | None = None
+    alphaxiv_error: str | None = None
 
 
 def resolve_combined_pdf(repo_root: Path, project_name: str) -> Path | None:
@@ -448,6 +460,7 @@ def run_release_workflow(
     render_fn: RenderFn | None = None,
     zenodo_publisher: Callable[..., Any] = publish_zenodo_for_release,
     github_publisher: Callable[..., str | None] = run_github_release,
+    alphaxiv_publisher: Callable[..., Any] = publish_alphaxiv_for_release,
 ) -> ReleaseResult:
     """Execute Zenodo publish, GitHub release, DOI config update, and optional re-render."""
     validate_release_tag(request.tag)
@@ -588,6 +601,34 @@ def run_release_workflow(
                 raise
         _verify_bundle_hash("after github upload")
 
+    alphaxiv_result: Any = None
+    if request.publish_alphaxiv:
+        _verify_bundle_hash("alphaxiv upload")
+        try:
+            alphaxiv_result = alphaxiv_publisher(request, bundle, doi=doi, github_url=github_url)
+            if not request.dry_run:
+                alphaxiv_status = str(getattr(alphaxiv_result, "status", "error"))
+                if alphaxiv_status == "published":
+                    state_ref = getattr(alphaxiv_result, "url", None) or getattr(alphaxiv_result, "paper_id", None)
+                    if not state_ref:
+                        raise PublishingError("alphaXiv publish returned no paper URL or id")
+                    update_alphaxiv_state(
+                        config_path,
+                        paper_url=str(state_ref),
+                        paper_id=getattr(alphaxiv_result, "paper_id", None),
+                        version=request.tag,
+                        dry_run=False,
+                    )
+                elif alphaxiv_status != "in_review":
+                    raise PublishingError(
+                        getattr(alphaxiv_result, "error", None) or f"alphaXiv returned status {alphaxiv_status}"
+                    )
+        except (PublishingError, MetadataError) as exc:
+            errors.append(f"alphaxiv: {exc}")
+            if not request.dry_run:
+                raise
+        _verify_bundle_hash("after alphaxiv upload")
+
     if doi and doi != existing_doi and not request.reserve_doi_first:
         try:
             config_updated = update_publication_after_zenodo_deposit(
@@ -636,6 +677,18 @@ def run_release_workflow(
         "pdf_sha256": bundle.pdf_sha256,
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "errors": errors,
+        "alphaxiv": (
+            {
+                "status": getattr(alphaxiv_result, "status", None),
+                "url": getattr(alphaxiv_result, "url", None),
+                "paper_id": getattr(alphaxiv_result, "paper_id", None),
+                "action": getattr(alphaxiv_result, "action", None),
+                "new_version_of": getattr(alphaxiv_result, "new_version_of", None),
+                "error": getattr(alphaxiv_result, "error", None),
+            }
+            if alphaxiv_result is not None
+            else None
+        ),
     }
     _write_receipt(receipt_path, receipt)
 
@@ -651,4 +704,9 @@ def run_release_workflow(
         dry_run=request.dry_run,
         errors=errors,
         pdf_sha256=bundle.pdf_sha256,
+        alphaxiv_status=getattr(alphaxiv_result, "status", None) if alphaxiv_result is not None else None,
+        alphaxiv_url=getattr(alphaxiv_result, "url", None) if alphaxiv_result is not None else None,
+        alphaxiv_paper_id=getattr(alphaxiv_result, "paper_id", None) if alphaxiv_result is not None else None,
+        alphaxiv_action=getattr(alphaxiv_result, "action", None) if alphaxiv_result is not None else None,
+        alphaxiv_error=getattr(alphaxiv_result, "error", None) if alphaxiv_result is not None else None,
     )

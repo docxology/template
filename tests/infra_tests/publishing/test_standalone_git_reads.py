@@ -277,7 +277,9 @@ def test_actual_provider_metadata_cohort_refuses_changed_native_or_metadata_bind
     else:
         if fault == "missing-metadata":
             _fixture_git(repo, ["rm", "--cached", "--", "pyproject.toml"])
-            with (repo / ".git/info/exclude").open("a", encoding="utf-8") as stream:
+            exclude = repo / ".git/info/exclude"
+            exclude.parent.mkdir(parents=True, exist_ok=True)
+            with exclude.open("a", encoding="utf-8") as stream:
                 stream.write("\npyproject.toml\n")
         else:
             # Genuine Git supports its committed symlink body as a regular worktree
