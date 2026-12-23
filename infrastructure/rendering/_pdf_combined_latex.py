@@ -133,6 +133,69 @@ def fix_starred_section_nameref_labels(tex_content: str) -> tuple[str, int]:
     return "".join(out), fixes
 
 
+def postprocess_tex_body(
+    tex_content: str,
+    *,
+    figure_height_fraction: str = "0.50",
+    front_matter_figure_height_fraction: str | None = None,
+    log: bool = True,
+) -> str:
+    """Apply deterministic body rewrites shared by whole documents and raw fragments."""
+    # Fix broken math delimiters
+    try:
+        tex_content = fix_math_delimiters(tex_content)
+    except (re.error, TypeError, ValueError) as e:
+        if log:
+            logger.warning(f"Math delimiter fixing failed: {e}. Continuing with original LaTeX content.")
+            logger.debug(f"Math delimiter fixing error details: {type(e).__name__}: {e}")
+
+    # Sanitize Pandoc's auto-emitted \texorpdfstring bookmark arguments.
+    # When section titles contain math, Pandoc fills the bookmark arg with
+    # \textbackslash / \_ / {[} etc. that hyperref then tries to expand
+    # during the pdfstring serialize, which can blow the input stack
+    # ("TeX capacity exceeded, sorry [input stack size=10000]") on heavy
+    # math-laden headings and abort the build mid-section.
+    try:
+        tex_content, _ = sanitize_texorpdfstring(tex_content)
+    except (re.error, TypeError, ValueError) as e:
+        if log:
+            logger.warning(f"texorpdfstring sanitization failed: {e}. Continuing with original LaTeX content.")
+
+    # Remap unicode glyphs (✓, ≈, α, σ, ≪, …) that the active body/code
+    # fonts cannot render. Literal verbatim blocks are preserved; Pandoc
+    # Highlighting blocks receive an ASCII-safe code rewrite because their
+    # macro arguments are typeset through normal text fonts.
+    try:
+        tex_content = remap_prose_unicode(tex_content).content
+    except (re.error, TypeError, ValueError) as e:
+        if log:
+            logger.warning(f"Prose unicode remap failed: {e}. Continuing with original LaTeX content.")
+
+    try:
+        tex_content, texttt_replacements = make_long_texttt_breakable(tex_content)
+        if log and texttt_replacements:
+            logger.info("✓ Made %d long monospace path span(s) breakable", texttt_replacements)
+        tex_content, table_path_replacements = make_plain_table_paths_breakable(tex_content)
+        if log and table_path_replacements:
+            logger.info("✓ Made %d plain paragraph-table path span(s) breakable", table_path_replacements)
+        tex_content, literal_replacements = make_known_literals_breakable(tex_content)
+        if log and literal_replacements:
+            logger.info("✓ Made %d recurring long label(s) breakable", literal_replacements)
+    except (re.error, TypeError, ValueError) as e:
+        if log:
+            logger.warning(f"Breakable texttt postprocessing failed: {e}. Continuing with original LaTeX content.")
+
+    tex_content, graphics_replacements = constrain_includegraphics_textheight(
+        tex_content,
+        figure_height_fraction,
+        first_fraction=front_matter_figure_height_fraction,
+    )
+    if log and graphics_replacements:
+        logger.info("✓ Constrained %d Pandoc figure height bound(s)", graphics_replacements)
+
+    return _tighten_pandoc_longtable_rounding(tex_content)
+
+
 def postprocess_latex(
     tex_content: str,
     *,
@@ -233,54 +296,8 @@ def postprocess_latex(
     if hs_count:
         logger.info("✓ Normalised %d \\hypersetup block(s) to uniform red link colours", hs_count)
 
-    # Fix broken math delimiters
-    try:
-        tex_content = fix_math_delimiters(tex_content)
-    except (re.error, TypeError, ValueError) as e:
-        logger.warning(f"Math delimiter fixing failed: {e}. Continuing with original LaTeX content.")
-        logger.debug(f"Math delimiter fixing error details: {type(e).__name__}: {e}")
-
-    # Sanitize Pandoc's auto-emitted \texorpdfstring bookmark arguments.
-    # When section titles contain math, Pandoc fills the bookmark arg with
-    # \textbackslash / \_ / {[} etc. that hyperref then tries to expand
-    # during the pdfstring serialize, which can blow the input stack
-    # ("TeX capacity exceeded, sorry [input stack size=10000]") on heavy
-    # math-laden headings and abort the build mid-section.
-    try:
-        tex_content, _ = sanitize_texorpdfstring(tex_content)
-    except (re.error, TypeError, ValueError) as e:
-        logger.warning(f"texorpdfstring sanitization failed: {e}. Continuing with original LaTeX content.")
-
-    # Remap unicode glyphs (✓, ≈, α, σ, ≪, …) that the active body/code
-    # fonts cannot render. Literal verbatim blocks are preserved; Pandoc
-    # Highlighting blocks receive an ASCII-safe code rewrite because their
-    # macro arguments are typeset through normal text fonts.
-    try:
-        tex_content = remap_prose_unicode(tex_content).content
-    except (re.error, TypeError, ValueError) as e:
-        logger.warning(f"Prose unicode remap failed: {e}. Continuing with original LaTeX content.")
-
-    try:
-        tex_content, texttt_replacements = make_long_texttt_breakable(tex_content)
-        if texttt_replacements:
-            logger.info("✓ Made %d long monospace path span(s) breakable", texttt_replacements)
-        tex_content, table_path_replacements = make_plain_table_paths_breakable(tex_content)
-        if table_path_replacements:
-            logger.info("✓ Made %d plain paragraph-table path span(s) breakable", table_path_replacements)
-        tex_content, literal_replacements = make_known_literals_breakable(tex_content)
-        if literal_replacements:
-            logger.info("✓ Made %d recurring long label(s) breakable", literal_replacements)
-    except (re.error, TypeError, ValueError) as e:
-        logger.warning(f"Breakable texttt postprocessing failed: {e}. Continuing with original LaTeX content.")
-
-    tex_content, graphics_replacements = constrain_includegraphics_textheight(
+    return postprocess_tex_body(
         tex_content,
-        figure_height_fraction,
-        first_fraction=front_matter_figure_height_fraction,
+        figure_height_fraction=figure_height_fraction,
+        front_matter_figure_height_fraction=front_matter_figure_height_fraction,
     )
-    if graphics_replacements:
-        logger.info("✓ Constrained %d Pandoc figure height bound(s)", graphics_replacements)
-
-    tex_content = _tighten_pandoc_longtable_rounding(tex_content)
-
-    return tex_content
