@@ -7966,7 +7966,7 @@
     },
     {
       "path": "tests/infra_tests/core/test_test_runner_per_project.py",
-      "source_sha256": "caa2eef628afa4ff8995894797b1566015f056a19b06aba14a7264a9c8c9624b",
+      "source_sha256": "97944f2a3fc8fd45f9538a817378f85243b6b4416ab7683940b3517a7706b631",
       "families": [
         "tests/infra_tests/core/test_test_runner_per_project.py::test_allow_empty_requires_explicit_opt_in",
         "tests/infra_tests/core/test_test_runner_per_project.py::test_contains_tests_accepts_suffix_test_modules",
@@ -7985,7 +7985,7 @@
         "tests/infra_tests/core/test_test_runner_per_project.py::test_run_per_project_pytest_rejects_nested_outer_and_inner_concurrency",
         "tests/infra_tests/core/test_test_runner_per_project.py::test_skip_projects_excludes_named_project"
       ],
-      "family_observations_sha256": "858fc3e7dbfd58a58dfb909efac320edb95d09f513c844f656f283c212dde21c",
+      "family_observations_sha256": "c4d0ed48597679c31d5bdbad75e45e5b9491b60074c7160a4305297ebc9c7312",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -7995,23 +7995,23 @@
         {
           "line": 1,
           "path": "tests/infra_tests/core/test_test_runner_per_project.py",
-          "source_sha256": "caa2eef628afa4ff8995894797b1566015f056a19b06aba14a7264a9c8c9624b"
+          "source_sha256": "97944f2a3fc8fd45f9538a817378f85243b6b4416ab7683940b3517a7706b631"
         },
         {
           "line": 271,
           "path": "tests/infra_tests/core/test_test_runner_per_project.py",
-          "source_sha256": "caa2eef628afa4ff8995894797b1566015f056a19b06aba14a7264a9c8c9624b"
+          "source_sha256": "97944f2a3fc8fd45f9538a817378f85243b6b4416ab7683940b3517a7706b631"
         },
         {
           "line": 335,
           "path": "tests/infra_tests/core/test_test_runner_per_project.py",
-          "source_sha256": "caa2eef628afa4ff8995894797b1566015f056a19b06aba14a7264a9c8c9624b"
+          "source_sha256": "97944f2a3fc8fd45f9538a817378f85243b6b4416ab7683940b3517a7706b631"
         }
       ]
     },
     {
       "path": "tests/infra_tests/core/test_test_runner_receipts.py",
-      "source_sha256": "309078ea10b3f7a0d4ed93cb05bc269fa166ffaa185becae5d6a55404371e5e1",
+      "source_sha256": "bf0c2984f98ea37cba814702e7cdce2d405dbfb13d8f02086a2862b3d143ecc9",
       "families": [
         "tests/infra_tests/core/test_test_runner_receipts.py::test_declared_output_relpaths_tolerates_missing_or_malformed_manifest",
         "tests/infra_tests/core/test_test_runner_receipts.py::test_detached_project_writer_is_killed_before_receipt_finalization",
@@ -8024,7 +8024,7 @@
         "tests/infra_tests/core/test_test_runner_receipts.py::test_receipt_rejects_parent_output_drift_after_project_process_exits",
         "tests/infra_tests/core/test_test_runner_receipts.py::test_receipt_rejects_test_generated_output_drift"
       ],
-      "family_observations_sha256": "6c25bdd52ad6dc1fb18b799ce0a79d100e5ffb8ba4966af9ddb2269a0392a5c8",
+      "family_observations_sha256": "8b02176052e610cd3c4c0cb9dcca002435ec5df058a59b166458209df43a86ef",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -8034,7 +8034,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/core/test_test_runner_receipts.py",
-          "source_sha256": "309078ea10b3f7a0d4ed93cb05bc269fa166ffaa185becae5d6a55404371e5e1"
+          "source_sha256": "bf0c2984f98ea37cba814702e7cdce2d405dbfb13d8f02086a2862b3d143ecc9"
         }
       ]
     },
@@ -8443,7 +8443,7 @@
     },
     {
       "path": "tests/infra_tests/documentation/test_counts_coverage_measurement.py",
-      "source_sha256": "38e546782c5154fd7f34247a3e4f263a8dc53939275342bfb4690ea2c8ab939d",
+      "source_sha256": "ad432fa9cb6689f9feccaa69427bf7899b0b2a92dfb967f47b2d55b626c69161",
       "families": [
         "tests/infra_tests/documentation/test_counts_coverage_measurement.py::test_active_coverage_measurement_selects_only_the_chunked_verifier",
         "tests/infra_tests/documentation/test_counts_coverage_measurement.py::test_active_coverage_workspace_confines_mutation_and_cleans_after_subprocess",
@@ -8460,7 +8460,7 @@
         "tests/infra_tests/documentation/test_counts_coverage_measurement.py::test_coverage_measurement_starts_with_a_fresh_data_file",
         "tests/infra_tests/documentation/test_counts_coverage_measurement.py::test_coverage_timeout_overrides_are_public_and_drive_a_real_subprocess"
       ],
-      "family_observations_sha256": "edf6b90051ed62d9b43590c3f5d4b4968fd5de0f1ccec67393d774fe69365b3e",
+      "family_observations_sha256": "a7a08e187c9788476fa26586a6a6d823d8f52cdee443864a33b9d9355dffa145",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -8492,12 +8492,12 @@
         {
           "line": 1,
           "path": "tests/infra_tests/documentation/test_counts_coverage_measurement.py",
-          "source_sha256": "38e546782c5154fd7f34247a3e4f263a8dc53939275342bfb4690ea2c8ab939d"
+          "source_sha256": "ad432fa9cb6689f9feccaa69427bf7899b0b2a92dfb967f47b2d55b626c69161"
         },
         {
           "line": 51,
           "path": "tests/infra_tests/documentation/test_counts_coverage_measurement.py",
-          "source_sha256": "38e546782c5154fd7f34247a3e4f263a8dc53939275342bfb4690ea2c8ab939d"
+          "source_sha256": "ad432fa9cb6689f9feccaa69427bf7899b0b2a92dfb967f47b2d55b626c69161"
         }
       ]
     },
@@ -12666,7 +12666,7 @@
     },
     {
       "path": "tests/infra_tests/project/test_auxiliary_audited_bootstrap.py",
-      "source_sha256": "5689a56fbdb4274d3c98395390267b35ca814cda1926eeb0bdf314b2ff7cec93",
+      "source_sha256": "44d4c37e83d71840ba658d70dec2d55375eba02b5f0b0b05731212ad92dba7e2",
       "families": [
         "tests/infra_tests/project/test_auxiliary_audited_bootstrap.py::test_actual_bootstrap_refuses_unowned_or_reused_prefix",
         "tests/infra_tests/project/test_auxiliary_audited_bootstrap.py::test_audited_launch_refuses_changed_source_hook_before_executing",
@@ -12678,7 +12678,7 @@
         "tests/infra_tests/project/test_auxiliary_audited_bootstrap.py::test_real_worker_uses_private_preimport_audit_and_portable_exact_command",
         "tests/infra_tests/project/test_auxiliary_audited_bootstrap.py::test_zero_exit_with_failed_logical_validation_retains_original_facts"
       ],
-      "family_observations_sha256": "0e767afea42064b1a9817cc966070c2e7c4e2bc25497ad8642d19cebbb073542",
+      "family_observations_sha256": "10dcdcadef5129aa0ed37b6604b7fec30f3f53c37ed97fa6ade92a637988f0fa",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -12688,7 +12688,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/project/test_auxiliary_audited_bootstrap.py",
-          "source_sha256": "5689a56fbdb4274d3c98395390267b35ca814cda1926eeb0bdf314b2ff7cec93"
+          "source_sha256": "44d4c37e83d71840ba658d70dec2d55375eba02b5f0b0b05731212ad92dba7e2"
         }
       ]
     },
@@ -17203,6 +17203,55 @@
       ]
     },
     {
+      "path": "tests/infra_tests/publishing/test_alphaxiv_adapter.py",
+      "source_sha256": "a42197b81d906e059a785567ff0d05a2de1a91bc5b6aae8c769e7adb9e0680a4",
+      "families": [
+        "tests/infra_tests/publishing/test_alphaxiv_adapter.py::test_config_state_roundtrip",
+        "tests/infra_tests/publishing/test_alphaxiv_adapter.py::test_dry_run_defaults_and_records_version_action",
+        "tests/infra_tests/publishing/test_alphaxiv_adapter.py::test_end_to_end_mcp_publish_with_new_version",
+        "tests/infra_tests/publishing/test_alphaxiv_adapter.py::test_missing_token_and_disclosure_are_errors_not_exceptions",
+        "tests/infra_tests/publishing/test_alphaxiv_adapter.py::test_parse_upload_instructions",
+        "tests/infra_tests/publishing/test_alphaxiv_adapter.py::test_parse_upload_instructions_requires_url",
+        "tests/infra_tests/publishing/test_alphaxiv_adapter.py::test_review_pending_and_rejected_statuses",
+        "tests/infra_tests/publishing/test_alphaxiv_adapter.py::test_validate_ai_disclosure_accepts_valid_and_rejects_bad"
+      ],
+      "family_observations_sha256": "e02ce6547e973f7ae3b72d8819a256a7852d4d78d20d75fb822fd229c178d3fa",
+      "decision": {
+        "lane": "core",
+        "obligations": []
+      },
+      "exceptions": [],
+      "evidence": [
+        {
+          "line": 1,
+          "path": "tests/infra_tests/publishing/test_alphaxiv_adapter.py",
+          "source_sha256": "a42197b81d906e059a785567ff0d05a2de1a91bc5b6aae8c769e7adb9e0680a4"
+        }
+      ]
+    },
+    {
+      "path": "tests/infra_tests/publishing/test_alphaxiv_release_integration.py",
+      "source_sha256": "04a8400b90614bc5092823dc5df74e3a58030fd4753d79ca48f9dedb26616728",
+      "families": [
+        "tests/infra_tests/publishing/test_alphaxiv_release_integration.py::test_dry_run_release_includes_alphaxiv_status",
+        "tests/infra_tests/publishing/test_alphaxiv_release_integration.py::test_real_release_records_alphaxiv_state_and_versions_next_time",
+        "tests/infra_tests/publishing/test_alphaxiv_release_integration.py::test_upload_runner_select_jobs_and_alphaxiv_dry_run"
+      ],
+      "family_observations_sha256": "707f0388c72a15b547bedd0fbc73906efcce34f148a9196138a8ad1283b20343",
+      "decision": {
+        "lane": "core",
+        "obligations": []
+      },
+      "exceptions": [],
+      "evidence": [
+        {
+          "line": 1,
+          "path": "tests/infra_tests/publishing/test_alphaxiv_release_integration.py",
+          "source_sha256": "04a8400b90614bc5092823dc5df74e3a58030fd4753d79ca48f9dedb26616728"
+        }
+      ]
+    },
+    {
       "path": "tests/infra_tests/publishing/test_api.py",
       "source_sha256": "7e98b6ebd1c092f5cfb303db6f6dd6e66163a145f14e0c695990a1cc01fd528c",
       "families": [
@@ -17594,8 +17643,9 @@
     },
     {
       "path": "tests/infra_tests/publishing/test_credential_check.py",
-      "source_sha256": "e915f6d8deb09753d8218f780322e49d8da2b07ac6b82a142604ca11a5542db8",
+      "source_sha256": "6d8c0d76c5821f190a9e90d318dbafae2ab03ccd2cda2740a0800703ed6019ad",
       "families": [
+        "tests/infra_tests/publishing/test_credential_check.py::test_alphaxiv_probe_posts_mcp_initialize",
         "tests/infra_tests/publishing/test_credential_check.py::test_check_all_only_filter",
         "tests/infra_tests/publishing/test_credential_check.py::test_fail_on_401",
         "tests/infra_tests/publishing/test_credential_check.py::test_format_results_summarizes",
@@ -17606,7 +17656,7 @@
         "tests/infra_tests/publishing/test_credential_check.py::test_pypi_has_no_endpoint",
         "tests/infra_tests/publishing/test_credential_check.py::test_skipped_when_no_token"
       ],
-      "family_observations_sha256": "f6352ee85e5651afa1d4d4743e641dd5b107662283638f0916708e94e2112555",
+      "family_observations_sha256": "bd68160b1d2c95910442ff3e5b1a19858fe211c475c21ef00c7f58b30ae8f911",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -17616,7 +17666,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/publishing/test_credential_check.py",
-          "source_sha256": "e915f6d8deb09753d8218f780322e49d8da2b07ac6b82a142604ca11a5542db8"
+          "source_sha256": "6d8c0d76c5821f190a9e90d318dbafae2ab03ccd2cda2740a0800703ed6019ad"
         }
       ]
     },
@@ -18588,7 +18638,7 @@
     },
     {
       "path": "tests/infra_tests/publishing/test_registry.py",
-      "source_sha256": "7b42c5f5c124ba51fd4a70e392b9ee3476c2369004d0e6bd15841100200033e8",
+      "source_sha256": "38d87737b32bc833cfc9cefdb68a07d9e5e302530e5caf90ddaaac8b4d634218",
       "families": [
         "tests/infra_tests/publishing/test_registry.py::test_all_first_class_support_dry_run",
         "tests/infra_tests/publishing/test_registry.py::test_all_platforms_boolean_flags_are_bool",
@@ -18598,6 +18648,7 @@
         "tests/infra_tests/publishing/test_registry.py::test_all_platforms_have_non_empty_name",
         "tests/infra_tests/publishing/test_registry.py::test_all_platforms_have_valid_tier",
         "tests/infra_tests/publishing/test_registry.py::test_all_platforms_tags_are_tuples_of_strings",
+        "tests/infra_tests/publishing/test_registry.py::test_alphaxiv_is_first_class",
         "tests/infra_tests/publishing/test_registry.py::test_arxiv_platform_no_network",
         "tests/infra_tests/publishing/test_registry.py::test_documented_platforms_are_only_documented_tier",
         "tests/infra_tests/publishing/test_registry.py::test_documented_platforms_includes_expected",
@@ -18638,7 +18689,7 @@
         "tests/infra_tests/publishing/test_registry.py::test_software_heritage_no_required_env_vars",
         "tests/infra_tests/publishing/test_registry.py::test_zenodo_platform_info_fields"
       ],
-      "family_observations_sha256": "de43f0bb6ba3885f4bd16bdaae050bf31187180608b8e8416194ab9abfe5161c",
+      "family_observations_sha256": "dc918fc21f621c770341cb6b4b83c825b341fa8b41f50838baa66071de07aca8",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -18648,7 +18699,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/publishing/test_registry.py",
-          "source_sha256": "7b42c5f5c124ba51fd4a70e392b9ee3476c2369004d0e6bd15841100200033e8"
+          "source_sha256": "38d87737b32bc833cfc9cefdb68a07d9e5e302530e5caf90ddaaac8b4d634218"
         }
       ]
     },
@@ -19420,7 +19471,7 @@
     },
     {
       "path": "tests/infra_tests/publishing/test_standalone_git_reads.py",
-      "source_sha256": "c8df2663b29e66896b0a7d45c518569e9d7df988c5704b1ce3d7985de344885f",
+      "source_sha256": "c161bb158a7542d3518c8a4a952256ff27adf1cc90246b8c0f9412e984662839",
       "families": [
         "tests/infra_tests/publishing/test_standalone_git_reads.py::test_actual_clean_inventory_cohort_preserves_index_and_fsmonitor",
         "tests/infra_tests/publishing/test_standalone_git_reads.py::test_actual_clean_inventory_cohort_refuses_unadmitted_source",
@@ -19431,7 +19482,7 @@
         "tests/infra_tests/publishing/test_standalone_git_reads.py::test_actual_provider_metadata_cohort_refuses_changed_native_or_metadata_binding",
         "tests/infra_tests/publishing/test_standalone_git_reads.py::test_metadata_reads_disable_actual_fsmonitor_and_optional_index_writes"
       ],
-      "family_observations_sha256": "66272afda20dbd75d79933fb27693731887d76b7e8732bf6a8d15632ead52c4a",
+      "family_observations_sha256": "e8a0c34daa0c9d68258f9ea650e98524e246d8f30018fa577eacbc0decdac1f0",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -19443,7 +19494,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/publishing/test_standalone_git_reads.py",
-          "source_sha256": "c8df2663b29e66896b0a7d45c518569e9d7df988c5704b1ce3d7985de344885f"
+          "source_sha256": "c161bb158a7542d3518c8a4a952256ff27adf1cc90246b8c0f9412e984662839"
         }
       ]
     },
@@ -30104,7 +30155,7 @@
     },
     {
       "path": "tests/infra_tests/reporting/test_native_html_paint.py",
-      "source_sha256": "19c8af39edc3a85d7df0b82538d349fd796cbc76a39a7000c0d439681aafd065",
+      "source_sha256": "137dd9621bf8b9197f99c5645f25d80d8117abd654df4a503f85dc1ac218327f",
       "families": [
         "tests/infra_tests/reporting/test_native_html_paint.py::test_all_byte_alpha_pairs_preserve_rounding_and_pixel_order",
         "tests/infra_tests/reporting/test_native_html_paint.py::test_character_offsets_are_exact_across_repeated_mixed_unicode_runs",
@@ -30114,10 +30165,11 @@
         "tests/infra_tests/reporting/test_native_html_paint.py::test_numbered_edition_separates_navigation_and_retains_global_section_ordinals",
         "tests/infra_tests/reporting/test_native_html_paint.py::test_outline_regions_count_each_channel_and_reject_changed_or_duplicate_faces",
         "tests/infra_tests/reporting/test_native_html_paint.py::test_responsive_reference_requires_every_placement_and_detects_one_changed_sample",
+        "tests/infra_tests/reporting/test_native_html_paint.py::test_responsive_source_pixels_allow_lossless_reencoding_only",
         "tests/infra_tests/reporting/test_native_html_paint.py::test_runtime_requires_consistent_browser_and_renderer_code_on_both_sides_of_paint",
         "tests/infra_tests/reporting/test_native_html_paint.py::test_source_equation_requires_ordered_tex_matching_glyphs_and_visible_sign"
       ],
-      "family_observations_sha256": "ac9b35f9514fc3bd9ffd079b1a2c5f52536d5463ab373442a04c63bf02667f8a",
+      "family_observations_sha256": "dc717a75aebec1fa2eb44d1f61778a22bc2fac15aeb3d5555992c800c7c1485b",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -30196,54 +30248,54 @@
       ],
       "evidence": [
         {
-          "line": 226,
+          "line": 245,
           "path": "tests/infra_tests/reporting/test_native_html_paint.py",
-          "source_sha256": "19c8af39edc3a85d7df0b82538d349fd796cbc76a39a7000c0d439681aafd065"
+          "source_sha256": "137dd9621bf8b9197f99c5645f25d80d8117abd654df4a503f85dc1ac218327f"
         },
         {
           "line": 112,
           "path": "tests/infra_tests/reporting/test_native_html_paint.py",
-          "source_sha256": "19c8af39edc3a85d7df0b82538d349fd796cbc76a39a7000c0d439681aafd065"
+          "source_sha256": "137dd9621bf8b9197f99c5645f25d80d8117abd654df4a503f85dc1ac218327f"
         },
         {
-          "line": 240,
+          "line": 259,
           "path": "tests/infra_tests/reporting/test_native_html_paint.py",
-          "source_sha256": "19c8af39edc3a85d7df0b82538d349fd796cbc76a39a7000c0d439681aafd065"
+          "source_sha256": "137dd9621bf8b9197f99c5645f25d80d8117abd654df4a503f85dc1ac218327f"
         },
         {
-          "line": 304,
+          "line": 323,
           "path": "tests/infra_tests/reporting/test_native_html_paint.py",
-          "source_sha256": "19c8af39edc3a85d7df0b82538d349fd796cbc76a39a7000c0d439681aafd065"
+          "source_sha256": "137dd9621bf8b9197f99c5645f25d80d8117abd654df4a503f85dc1ac218327f"
         },
         {
-          "line": 320,
+          "line": 339,
           "path": "tests/infra_tests/reporting/test_native_html_paint.py",
-          "source_sha256": "19c8af39edc3a85d7df0b82538d349fd796cbc76a39a7000c0d439681aafd065"
+          "source_sha256": "137dd9621bf8b9197f99c5645f25d80d8117abd654df4a503f85dc1ac218327f"
         },
         {
           "line": 68,
           "path": "tests/infra_tests/reporting/test_native_html_paint.py",
-          "source_sha256": "19c8af39edc3a85d7df0b82538d349fd796cbc76a39a7000c0d439681aafd065"
+          "source_sha256": "137dd9621bf8b9197f99c5645f25d80d8117abd654df4a503f85dc1ac218327f"
         },
         {
           "line": 134,
           "path": "tests/infra_tests/reporting/test_native_html_paint.py",
-          "source_sha256": "19c8af39edc3a85d7df0b82538d349fd796cbc76a39a7000c0d439681aafd065"
+          "source_sha256": "137dd9621bf8b9197f99c5645f25d80d8117abd654df4a503f85dc1ac218327f"
         },
         {
-          "line": 284,
+          "line": 303,
           "path": "tests/infra_tests/reporting/test_native_html_paint.py",
-          "source_sha256": "19c8af39edc3a85d7df0b82538d349fd796cbc76a39a7000c0d439681aafd065"
+          "source_sha256": "137dd9621bf8b9197f99c5645f25d80d8117abd654df4a503f85dc1ac218327f"
         },
         {
           "line": 30,
           "path": "tests/infra_tests/reporting/test_native_html_paint.py",
-          "source_sha256": "19c8af39edc3a85d7df0b82538d349fd796cbc76a39a7000c0d439681aafd065"
+          "source_sha256": "137dd9621bf8b9197f99c5645f25d80d8117abd654df4a503f85dc1ac218327f"
         },
         {
           "line": 205,
           "path": "tests/infra_tests/reporting/test_native_html_paint.py",
-          "source_sha256": "19c8af39edc3a85d7df0b82538d349fd796cbc76a39a7000c0d439681aafd065"
+          "source_sha256": "137dd9621bf8b9197f99c5645f25d80d8117abd654df4a503f85dc1ac218327f"
         }
       ]
     },
@@ -31909,7 +31961,7 @@
     },
     {
       "path": "tests/infra_tests/reporting/test_native_pdf_citations.py",
-      "source_sha256": "d07dcdea98480f64390030f79a268424ac03bf10262b2785c9565cc2b1d0cdbf",
+      "source_sha256": "3787fc510f71debb12697f350b93b4e419a1f544aff38c9aa6c29b618376ce30",
       "families": [
         "tests/infra_tests/reporting/test_native_pdf_citations.py::test_complete_uncited_source_keeps_two_fresh_tex_chains_and_exact_aux_evidence",
         "tests/infra_tests/reporting/test_native_pdf_citations.py::test_current_reader_rebuild_after_destroyed_producer",
@@ -31920,7 +31972,7 @@
         "tests/infra_tests/reporting/test_native_pdf_citations.py::test_source_ast_raw_macro_and_mixed_crossref_blockers_are_preserved",
         "tests/infra_tests/reporting/test_native_pdf_citations.py::test_valid_actual_native_citation_controls"
       ],
-      "family_observations_sha256": "ac5f709e5e72f2c250a4e4df00d53bbe35c58c8f19b4368aea413ddfadb0bc93",
+      "family_observations_sha256": "594f55ce20732608f533b6f5ff1c66bebb670d543b160f8a531d1571f984f3ae",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -31960,12 +32012,12 @@
         {
           "line": 1,
           "path": "tests/infra_tests/reporting/test_native_pdf_citations.py",
-          "source_sha256": "d07dcdea98480f64390030f79a268424ac03bf10262b2785c9565cc2b1d0cdbf"
+          "source_sha256": "3787fc510f71debb12697f350b93b4e419a1f544aff38c9aa6c29b618376ce30"
         },
         {
           "line": 310,
           "path": "tests/infra_tests/reporting/test_native_pdf_citations.py",
-          "source_sha256": "d07dcdea98480f64390030f79a268424ac03bf10262b2785c9565cc2b1d0cdbf"
+          "source_sha256": "3787fc510f71debb12697f350b93b4e419a1f544aff38c9aa6c29b618376ce30"
         }
       ]
     },
@@ -32022,18 +32074,21 @@
     },
     {
       "path": "tests/infra_tests/reporting/test_native_pdf_literal_roles.py",
-      "source_sha256": "824995bb9a63f4fe27a2df129d1714e02cc4899f16e479858726969e52ad5d7c",
+      "source_sha256": "e3551fc4d7fed1c7b5799542c851e4f70fd8786f770831b8001b3f47bebaa72d",
       "families": [
         "tests/infra_tests/reporting/test_native_pdf_literal_roles.py::test_code_cannot_borrow_another_role_or_failed_native_reference",
+        "tests/infra_tests/reporting/test_native_pdf_literal_roles.py::test_destination_observation_reads_remote_file_target_without_opening",
         "tests/infra_tests/reporting/test_native_pdf_literal_roles.py::test_exact_literal_role_feeds_existing_full_occurrence_paint_control",
         "tests/infra_tests/reporting/test_native_pdf_literal_roles.py::test_exact_rich_caption_alias_retains_primary_math_and_original_paths",
+        "tests/infra_tests/reporting/test_native_pdf_literal_roles.py::test_glancing_next_line_annotation_is_not_claimed_or_rejected",
         "tests/infra_tests/reporting/test_native_pdf_literal_roles.py::test_inline_code_uses_exact_source_partition_among_equal_numbers",
         "tests/infra_tests/reporting/test_native_pdf_literal_roles.py::test_link_requires_exact_own_source_and_native_annotation",
+        "tests/infra_tests/reporting/test_native_pdf_literal_roles.py::test_relative_file_link_accepts_hyperref_remote_pdf_target",
         "tests/infra_tests/reporting/test_native_pdf_literal_roles.py::test_rich_caption_math_needs_actual_independent_native_position",
         "tests/infra_tests/reporting/test_native_pdf_literal_roles.py::test_unmatched_or_malformed_figure_never_gets_exact_alias",
         "tests/infra_tests/reporting/test_native_pdf_literal_roles.py::test_unseparable_inline_word_stays_unsupported"
       ],
-      "family_observations_sha256": "49d2680a82a1fb20925554b2f9073b10bc64a97ef1324eb9b45ec4eb31bdd414",
+      "family_observations_sha256": "12b7d3e249eba5f64547c4fcd78f0ed1d95f4c8e7b835dcad9b514ae464c0df2",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -32043,7 +32098,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/reporting/test_native_pdf_literal_roles.py",
-          "source_sha256": "824995bb9a63f4fe27a2df129d1714e02cc4899f16e479858726969e52ad5d7c"
+          "source_sha256": "e3551fc4d7fed1c7b5799542c851e4f70fd8786f770831b8001b3f47bebaa72d"
         }
       ]
     },
@@ -32519,7 +32574,7 @@
     },
     {
       "path": "tests/infra_tests/reporting/test_native_pdf_source_witness.py",
-      "source_sha256": "9657da96ee13dcda1a0c5ebd4e652e80566af9b068b85ba52cacb00888984fd3",
+      "source_sha256": "2f74eaad9236d1eceff86755b7a587b2785c58b54458e2e1ef03a3171c911b02",
       "families": [
         "tests/infra_tests/reporting/test_native_pdf_source_witness.py::test_actual_source_positioned_repeated_math_and_changed_equation",
         "tests/infra_tests/reporting/test_native_pdf_source_witness.py::test_actual_valid_pdf_native_source_controls",
@@ -32529,12 +32584,13 @@
         "tests/infra_tests/reporting/test_native_pdf_source_witness.py::test_frontmatter_is_bound_to_declared_literal_source",
         "tests/infra_tests/reporting/test_native_pdf_source_witness.py::test_original_parser_accounts_for_nested_math_citation_note_raw_and_cells",
         "tests/infra_tests/reporting/test_native_pdf_source_witness.py::test_portable_replay_rejects_removed_real_source_finding",
+        "tests/infra_tests/reporting/test_native_pdf_source_witness.py::test_raw_tex_duplicate_math_does_not_shadow_source_math_position",
         "tests/infra_tests/reporting/test_native_pdf_source_witness.py::test_source_json_duplicate_field_is_rejected",
         "tests/infra_tests/reporting/test_native_pdf_source_witness.py::test_source_pixels_without_original_caption_reference_remain_blocked",
         "tests/infra_tests/reporting/test_native_pdf_source_witness.py::test_tex_comments_and_verbatim_do_not_execute_embedded_commands",
         "tests/infra_tests/reporting/test_native_pdf_source_witness.py::test_unknown_tex_command_survives_even_if_reader_would_drop_it"
       ],
-      "family_observations_sha256": "df8c7f1941640f3f2706385c378ea897f26d364a3553b341cb837b244855a737",
+      "family_observations_sha256": "ffcf96bdfe21b7b912cd3323918f7ebedcf9e1d7c4ab3a86fda353cf9aac7c1e",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -32623,22 +32679,22 @@
         {
           "line": 1,
           "path": "tests/infra_tests/reporting/test_native_pdf_source_witness.py",
-          "source_sha256": "9657da96ee13dcda1a0c5ebd4e652e80566af9b068b85ba52cacb00888984fd3"
+          "source_sha256": "2f74eaad9236d1eceff86755b7a587b2785c58b54458e2e1ef03a3171c911b02"
         },
         {
-          "line": 272,
+          "line": 292,
           "path": "tests/infra_tests/reporting/test_native_pdf_source_witness.py",
-          "source_sha256": "9657da96ee13dcda1a0c5ebd4e652e80566af9b068b85ba52cacb00888984fd3"
+          "source_sha256": "2f74eaad9236d1eceff86755b7a587b2785c58b54458e2e1ef03a3171c911b02"
         },
         {
-          "line": 273,
+          "line": 293,
           "path": "tests/infra_tests/reporting/test_native_pdf_source_witness.py",
-          "source_sha256": "9657da96ee13dcda1a0c5ebd4e652e80566af9b068b85ba52cacb00888984fd3"
+          "source_sha256": "2f74eaad9236d1eceff86755b7a587b2785c58b54458e2e1ef03a3171c911b02"
         },
         {
-          "line": 282,
+          "line": 302,
           "path": "tests/infra_tests/reporting/test_native_pdf_source_witness.py",
-          "source_sha256": "9657da96ee13dcda1a0c5ebd4e652e80566af9b068b85ba52cacb00888984fd3"
+          "source_sha256": "2f74eaad9236d1eceff86755b7a587b2785c58b54458e2e1ef03a3171c911b02"
         }
       ]
     },
@@ -33326,15 +33382,16 @@
     },
     {
       "path": "tests/infra_tests/reporting/test_native_raster_bounds.py",
-      "source_sha256": "804adfcd29b2c8bc69b8e1a36f5705148bef2fad3bdb0ce724a2a83cc3826943",
+      "source_sha256": "f70a519e1cb3e807219ca35b46af710271c7b6c759cd6fabafc2070af8b1b0e7",
       "families": [
         "tests/infra_tests/reporting/test_native_raster_bounds.py::test_actual_raster_preserves_pixels_hash_and_variance",
         "tests/infra_tests/reporting/test_native_raster_bounds.py::test_compressed_large_header_refused_before_pixel_decoder",
         "tests/infra_tests/reporting/test_native_raster_bounds.py::test_impossible_page_geometry_refused_before_tools",
+        "tests/infra_tests/reporting/test_native_raster_bounds.py::test_raster_requires_at_least_one_inked_page_across_the_manifest",
         "tests/infra_tests/reporting/test_native_raster_bounds.py::test_sparse_aggregate_refused_before_snapshot",
         "tests/infra_tests/reporting/test_native_raster_bounds.py::test_sparse_file_refused_before_snapshot"
       ],
-      "family_observations_sha256": "c4f9239026428ca3e37c732d3f61b6f3758c3c66f60ed094b31bdbcbaad106a3",
+      "family_observations_sha256": "35342a176c5020a0a3b65f9a171b65850abf79ac8620fe88cbb46d9b5d2eec7d",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -33344,7 +33401,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/reporting/test_native_raster_bounds.py",
-          "source_sha256": "804adfcd29b2c8bc69b8e1a36f5705148bef2fad3bdb0ce724a2a83cc3826943"
+          "source_sha256": "f70a519e1cb3e807219ca35b46af710271c7b6c759cd6fabafc2070af8b1b0e7"
         }
       ]
     },
@@ -34986,14 +35043,14 @@
     },
     {
       "path": "tests/infra_tests/reporting/test_pdf_raw_natbib_source.py",
-      "source_sha256": "11161fcb8793964ccb7bb843c9f32474b68e6fd9bd2623429aa128b372a592fa",
+      "source_sha256": "b06568fb309d24e63f739439d7f7caaace43c4b424bd9b02cdf2b8056b6cca79",
       "families": [
         "tests/infra_tests/reporting/test_pdf_raw_natbib_source.py::test_genuine_changed_bibliographic_year_cannot_clear_source_citation",
         "tests/infra_tests/reporting/test_pdf_raw_natbib_source.py::test_genuine_raw_natbib_and_reader_citation_complete_source_positive",
         "tests/infra_tests/reporting/test_pdf_raw_natbib_source.py::test_raw_reference_source_command_substitution_is_rejected",
         "tests/infra_tests/reporting/test_pdf_raw_natbib_source.py::test_source_citation_looking_fragment_in_residual_raw_markup_stays_blocked"
       ],
-      "family_observations_sha256": "6c66c7ddaa8b6e6e09fc1a4dca9c86f66453f8f9a82819c32545175a0137e028",
+      "family_observations_sha256": "170793dbafbd6d36db4a5871c3c2a024ad46d9f1933adfe893f0725b8a554296",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -35010,7 +35067,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/reporting/test_pdf_raw_natbib_source.py",
-          "source_sha256": "11161fcb8793964ccb7bb843c9f32474b68e6fd9bd2623429aa128b372a592fa"
+          "source_sha256": "b06568fb309d24e63f739439d7f7caaace43c4b424bd9b02cdf2b8056b6cca79"
         }
       ]
     },
@@ -44604,7 +44661,7 @@
     },
     {
       "path": "tests/integration/test_environment_setup.py",
-      "source_sha256": "061806ba6e0ffcee4e65cfa286a68024da1b2ce5bec0a359ed8e8ae1e2500326",
+      "source_sha256": "45976d64314ba44c6b096d74d9e3530f61108803d6d9de38aeb0f7493443b258",
       "families": [
         "tests/integration/test_environment_setup.py::TestEnvironmentSetupIntegration::test_build_tool_detection",
         "tests/integration/test_environment_setup.py::TestEnvironmentSetupIntegration::test_complete_setup_with_uv",
@@ -44628,7 +44685,7 @@
         "tests/integration/test_environment_setup.py::TestEnvironmentSetupIntegration::test_uv_sync_validation",
         "tests/integration/test_environment_setup.py::TestEnvironmentSetupIntegration::test_validate_directory_structure"
       ],
-      "family_observations_sha256": "8f95c4e602459c8dad7c5aead10fb041d168716e9c81693e455b379124dec11e",
+      "family_observations_sha256": "b32425b5e2e6c79d9f8aa8ede1881661a41d7079f6b6daad32ab5285ee9bd8c4",
       "decision": {
         "lane": "core",
         "obligations": []
@@ -44638,7 +44695,7 @@
         {
           "line": 1,
           "path": "tests/integration/test_environment_setup.py",
-          "source_sha256": "061806ba6e0ffcee4e65cfa286a68024da1b2ce5bec0a359ed8e8ae1e2500326"
+          "source_sha256": "45976d64314ba44c6b096d74d9e3530f61108803d6d9de38aeb0f7493443b258"
         }
       ]
     },
