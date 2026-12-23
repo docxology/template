@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from typing import Any
+from urllib.parse import urlsplit
 
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_format_pdf_semantic_plan import PDFSemanticPlan
@@ -95,6 +96,15 @@ def _same_position(left: dict[str, Any], right: dict[str, Any]) -> bool:
     )
 
 
+def _uri_matches(observed: str, source: str) -> bool:
+    if observed == source:
+        return True
+    # Hyperref emits relative file links as GoToR actions and appends .pdf when
+    # the source target has no file extension (including a trailing slash).
+    parsed = urlsplit(source)
+    return not parsed.scheme and not parsed.netloc and not source.startswith("#") and observed == source + ".pdf"
+
+
 def _annotations(
     words: list[dict[str, Any]],
     links: list[dict[str, Any]],
@@ -118,15 +128,13 @@ def _annotations(
             # Hyperref's top padding on the next line can touch the bottom
             # of a descender. Ignore a glancing corner overlap from a different
             # nearby link; a genuine same-line overhang must cover at least
-            # half of the smaller box horizontally.
+            # half of the smaller box horizontally and remains separately
+            # owned by another verified Source link below this one.
             height = box[3] - box[1]
             horizontal = min(box[2], annotation[2]) - max(box[0], annotation[0])
-            if (
-                horizontal >= 0.5 * min(box[2] - box[0], annotation[2] - annotation[0])
-                and annotation[1] >= box[3] - 0.15 * height
-                and annotation[3] >= box[3] + height
-            ):
-                overhangs.add((link["page"], link["annotation_index"]))
+            if annotation[1] >= box[3] - 0.15 * height and annotation[3] >= box[3] + height:
+                if horizontal >= 0.5 * min(box[2] - box[0], annotation[2] - annotation[0]):
+                    overhangs.add((link["page"], link["annotation_index"]))
                 continue
             if (
                 not visible(link)
@@ -139,7 +147,7 @@ def _annotations(
             candidates.append(link)
         # Source identity + exact actual containing annotation chooses the
         # endpoint. A nearby annotation or repeated ambiguous box cannot.
-        if len(candidates) != 1 or candidates[0]["uri"] != uri:
+        if len(candidates) != 1 or not _uri_matches(candidates[0]["uri"], uri):
             return []
         if candidates[0] not in selected:
             selected.append(candidates[0])

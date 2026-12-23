@@ -127,13 +127,15 @@ def destination_observation(
         or data.get("F", 0) & (1 | 2 | 32 | 256)
     ):
         return None
-    raw = (
-        data.get("Dest")
-        if not action
-        else action.get("D")
-        if getattr(action.get("S"), "name", None) == "GoTo"
-        else None
-    )
+    action_name = getattr(action.get("S"), "name", None) if action else None
+    if action_name == "GoToR":
+        # Relative \href targets become remote-file actions. Record their exact
+        # ASCII target path; it is never opened.
+        target = action.get("F")
+        if not isinstance(target, bytes) or not target or not target.isascii() or any(byte == 0 for byte in target):
+            return None
+        return {"uri": target.decode("ascii")}
+    raw = data.get("Dest") if not action else action.get("D") if action_name == "GoTo" else None
     if not isinstance(raw, bytes) or not raw or not raw.isascii():
         return None
     return named_destination(document, raw, pages, cache)
