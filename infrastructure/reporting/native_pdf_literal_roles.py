@@ -116,10 +116,16 @@ def _annotations(
             if not intersects(box, annotation):
                 continue
             # Hyperref's top padding on the next line can touch the bottom
-            # of a descender. Require that exact annotation to be separately
-            # owned by another verified Source link below this one.
+            # of a descender. Ignore a glancing corner overlap from a different
+            # nearby link; a genuine same-line overhang must cover at least
+            # half of the smaller box horizontally.
             height = box[3] - box[1]
-            if annotation[1] >= box[3] - 0.15 * height and annotation[3] >= box[3] + height:
+            horizontal = min(box[2], annotation[2]) - max(box[0], annotation[0])
+            if (
+                horizontal >= 0.5 * min(box[2] - box[0], annotation[2] - annotation[0])
+                and annotation[1] >= box[3] - 0.15 * height
+                and annotation[3] >= box[3] + height
+            ):
                 overhangs.add((link["page"], link["annotation_index"]))
                 continue
             if (

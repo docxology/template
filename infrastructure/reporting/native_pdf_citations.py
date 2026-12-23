@@ -408,11 +408,15 @@ def observe_natbib_reference(
     if preamble:
         preamble_path = runtime.freeze("preamble.md", preamble[1])
         preamble_text = extract_preamble(preamble_path)
+        # TeX comments are inert; inspect only active preamble declarations.
+        active_preamble = "\n".join(
+            re.split(r"(?<!\\)%", line, maxsplit=1)[0] for line in preamble_text.splitlines()
+        )
         # Such constructs require admitted external inputs or arbitrary native state.
-        if dangerous.search(preamble_text):
+        if dangerous.search(active_preamble):
             blockers += ("source citation preamble requires external/dynamic TeX scope admission",)
             raise ValueError(blockers[-1])
-        if re.search(r"\\bibliographystyle\s*\{", preamble_text):
+        if re.search(r"\\bibliographystyle\s*\{", active_preamble):
             raise ValueError("additional source bibliography style needs an explicit independent style contract")
     if emitted.count(r"\begin{document}") != 1 or emitted.count(r"\end{document}") != 1:
         raise ValueError("actual Pandoc citation reference document boundary is invalid")

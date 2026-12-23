@@ -24,6 +24,18 @@ from infrastructure.reporting.native_format_html_source_metadata import remainin
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
 
+def require_same_source_pixels(actual: ArtifactSnapshot, admitted: ArtifactSnapshot, *, relative: str) -> None:
+    """Allow lossless re-encoding while requiring identical decoded source pixels."""
+    from PIL import Image
+
+    try:
+        with Image.open(BytesIO(actual.content)) as current, Image.open(BytesIO(admitted.content)) as original:
+            if current.size != original.size or current.convert("RGBA").tobytes() != original.convert("RGBA").tobytes():
+                raise ValueError("Responsive figure differs from the admitted source pixels: " + relative)
+    except (OSError, SyntaxError) as error:
+        raise ValueError("Responsive figure is not a bounded decodable source raster: " + relative) from error
+
+
 def reference_page(
     page: bytes,
     admitted: AdmittedHTMLSource,
@@ -79,8 +91,7 @@ def reference_page(
         path = Path(os.path.normpath(str(artifact.path.parent / unquote(parsed.path))))
         relative = path.relative_to(reader.root).as_posix()
         actual = reader.read(relative)
-        if actual.content != admitted.reference.read(relative):
-            raise ValueError("Responsive figure differs from the admitted source bytes")
+        require_same_source_pixels(actual, admitted.reference.read(relative), relative=relative)
         figure = reference_image(source, native, index, actual, color, dom["width"], web_comparison=web_comparison)
         if figure is None:
             continue

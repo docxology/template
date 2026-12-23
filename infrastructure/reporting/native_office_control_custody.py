@@ -89,10 +89,11 @@ def validate_office_control_code(
     validate_native_code_runtime(raw.get("runtime"))
     specification = json.loads(original.specification_bytes)
     provider_site = Path(specification["dependencies"]["pdfium_site"])
+    from infrastructure.reporting.native_office_pdfium_provider import PROVIDERS
+
     if raw.get("source_roots") != [
         str(original.sdk_root),
-        str(provider_site / "pypdfium2"),
-        str(provider_site / "pypdfium2_raw"),
+        *(str(provider_site / name) for name in PROVIDERS),
     ]:
         raise ValueError("Office original retained Code audit roots differ from prelaunch Source/provider nomination")
     prefix = Path(raw["prefix"])

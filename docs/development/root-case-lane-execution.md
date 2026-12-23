@@ -54,7 +54,9 @@ the same coordinator clock. Each launch receives only the remaining
 whole budget. Independent readback checks each original interval,
 duration, enclosing boundary, launch order and concurrency limit.
 Serial units remain serial. The CLI defaults to 7,200 seconds. The hosted
-full cohort requests the supported maximum of 14,400 seconds.
+full cohort requests 16,800 seconds so the complete selected inventory can
+finish on macOS within the workflow job budget; every lane still receives only
+its remaining whole budget.
 The Active workspace probes give the nested command 90 seconds and the parent
 120 seconds. Cold macOS runs exceeded the previous 30-second child limit
 during font discovery and pytest teardown. A failed first invocation remains

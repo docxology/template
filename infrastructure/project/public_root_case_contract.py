@@ -21,6 +21,10 @@ from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
 SPEC_SCHEMA = "template-root-census-spec-v2"
+# The four hosted Root combinations each run the complete selected inventory.
+# The measured macOS 3.15 core and external-fixture lanes can exceed four hours
+# in total while individual lanes remain below it.
+ROOT_MAX_BUDGET_SECONDS = 16800
 
 
 RECEIPT_SCHEMA = "template-root-census-receipt-v2"

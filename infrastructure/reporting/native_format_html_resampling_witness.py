@@ -12,6 +12,7 @@ from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.reporting.native_format_html_admitted_source import AdmittedHTMLSource
 from infrastructure.reporting.native_format_html_image_order import ordered_source_images
 from infrastructure.reporting.native_format_html_integer_resampling import inspect_integer_resampling
+from infrastructure.reporting.native_format_html_responsive import require_same_source_pixels
 from infrastructure.reporting.native_format_html_source_metadata import remaining_seconds
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
@@ -101,10 +102,10 @@ def inspect_admitted_resampling(
         path = Path(os.path.normpath(str(artifact.path.parent / unquote(parsed.path))))
         relative = path.relative_to(reader.root).as_posix()
         actual = reader.read(relative)
-        original = admitted.reference.read(relative)
-        if actual.content != original:
-            raise ValueError("figure kernel source differs from factory-admitted immutable original bytes")
-        kernel = inspect_integer_resampling(original, identity, native, pixels, (255, 255, 255, 255), deadline=deadline)
+        require_same_source_pixels(actual, admitted.reference.read(relative), relative=relative)
+        kernel = inspect_integer_resampling(
+            actual.content, identity, native, pixels, (255, 255, 255, 255), deadline=deadline
+        )
         findings.extend(kernel["findings"])
         blockers.extend(kernel["blockers"])
         rows.append(

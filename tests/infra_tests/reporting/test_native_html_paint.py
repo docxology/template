@@ -223,6 +223,25 @@ def test_source_equation_requires_ordered_tex_matching_glyphs_and_visible_sign()
         compare_equations(plan, {**reference, "inputs": ["+"]}, minus, minus, deadline=deadline)
 
 
+def test_responsive_source_pixels_allow_lossless_reencoding_only() -> None:
+    from types import SimpleNamespace
+
+    from infrastructure.reporting.native_format_html_responsive import require_same_source_pixels
+
+    original = _png((20, 0, 42))
+    page = Image.open(BytesIO(original)).convert("RGBA")
+    stream = BytesIO()
+    page.save(stream, format="PNG", optimize=True)
+    admitted = SimpleNamespace(content=original)
+    require_same_source_pixels(SimpleNamespace(content=stream.getvalue()), admitted, relative="figure.png")
+    altered = page.copy()
+    altered.putpixel((7, 7), (21, 0, 42))
+    changed = BytesIO()
+    altered.save(changed, format="PNG")
+    with pytest.raises(ValueError, match="admitted source pixels"):
+        require_same_source_pixels(SimpleNamespace(content=changed.getvalue()), admitted, relative="figure.png")
+
+
 def test_all_byte_alpha_pairs_preserve_rounding_and_pixel_order() -> None:
     pixel_data = bytearray()
     expected = bytearray()

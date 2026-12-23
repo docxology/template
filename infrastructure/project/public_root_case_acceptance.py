@@ -16,7 +16,7 @@ from infrastructure.project.public_acceptance_evidence import evidence_directory
 from infrastructure.project.public_acceptance_scope import RuntimeScope
 from infrastructure.project.public_capabilities import CANONICAL_CI_PYTHON_VERSIONS
 from infrastructure.project.public_root_case_admission import load_policy
-from infrastructure.project.public_root_case_contract import _artifact, _root_identity
+from infrastructure.project.public_root_case_contract import ROOT_MAX_BUDGET_SECONDS, _artifact, _root_identity
 from infrastructure.project.public_root_case_units import ROOT_SHARED_OWNER, declared_units, optional_external_records
 from infrastructure.project.public_root_runtime_producer import produce_runtime_cohort, read_selected_runtime
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
@@ -249,7 +249,10 @@ def run_root_case_acceptance(
     """
     if mode not in {"core", "live"} or set(interpreters) - set(CANONICAL_CI_PYTHON_VERSIONS):
         raise ValueError("Root v2 requires explicit core/live mode and only supported prepared interpreters")
-    if any(type(value) is not int or not 1 <= value <= 14400 for value in (timeout_seconds, test_timeout_seconds)):
+    if any(
+        type(value) is not int or not 1 <= value <= ROOT_MAX_BUDGET_SECONDS
+        for value in (timeout_seconds, test_timeout_seconds)
+    ):
         raise ValueError("Root runtime/case deadlines must be finite positive integers")
     if timeout_seconds <= 660:
         raise ValueError("Root runtime whole budget must exceed its canonical 660-second collection allowance")

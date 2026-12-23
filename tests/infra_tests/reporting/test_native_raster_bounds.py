@@ -54,6 +54,24 @@ def test_compressed_large_header_refused_before_pixel_decoder(tmp_path: Path) ->
         _read_pdf_rasters(SnapshotReader(tmp_path), [path], deadline=time.monotonic() + 5)
 
 
+def test_raster_requires_at_least_one_inked_page_across_the_manifest(tmp_path: Path) -> None:
+    from PIL import Image
+
+    directory = tmp_path / "output/readiness"
+    directory.mkdir(parents=True)
+    blank = directory / "page-1.png"
+    Image.new("RGB", (8, 4), "white").save(blank)
+    reader = SnapshotReader(tmp_path)
+    with pytest.raises(ValueError, match="blank/uniform"):
+        _read_pdf_rasters(reader, [blank], deadline=time.monotonic() + 5)
+    inked = directory / "page-2.png"
+    image = Image.new("RGB", (8, 4), "white")
+    image.putpixel((1, 2), (0, 0, 0))
+    image.save(inked)
+    rows = _read_pdf_rasters(reader, [blank, inked], deadline=time.monotonic() + 5)
+    assert [row["variance"] > 0 for row in rows] == [False, True]
+
+
 def test_actual_raster_preserves_pixels_hash_and_variance(tmp_path: Path) -> None:
     from PIL import Image
 

@@ -20,7 +20,7 @@ from infrastructure.project.public_acceptance_evidence import (
     evidence_directory,
 )
 from infrastructure.project.public_acceptance_scope import MissingRootCasePolicy
-from infrastructure.project.public_root_case_contract import _artifact, _json, _root_identity
+from infrastructure.project.public_root_case_contract import ROOT_MAX_BUDGET_SECONDS, _artifact, _json, _root_identity
 from infrastructure.project.public_root_lane_contract import (
     LAUNCH_SCHEMA,
     COORDINATOR_SCHEMA,
@@ -180,7 +180,10 @@ def produce_root_lane(
         or re.fullmatch("[a-z][a-z0-9:-]{0,80}", lane) is None
         or not isinstance(mode, str)
         or mode not in {"core", "live"}
-        or any(type(value) is not int or not 1 <= value <= 14400 for value in (timeout_seconds, test_timeout_seconds))
+        or any(
+            type(value) is not int or not 1 <= value <= ROOT_MAX_BUDGET_SECONDS
+            for value in (timeout_seconds, test_timeout_seconds)
+        )
     ):
         raise ValueError("Root lane requires exact declared selection, mode and finite integer deadlines")
     root = root.resolve(strict=True)

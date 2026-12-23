@@ -17,7 +17,7 @@ from infrastructure.core.subprocess_policy import SubprocessPolicy, run_with_pol
 from infrastructure.project.public_acceptance_evidence import cell_environment, evidence_directory
 from infrastructure.project.public_acceptance_scope import RuntimeScope
 from infrastructure.project.public_root_case_admission import load_policy
-from infrastructure.project.public_root_case_contract import _artifact, _json, _root_identity
+from infrastructure.project.public_root_case_contract import ROOT_MAX_BUDGET_SECONDS, _artifact, _json, _root_identity
 from infrastructure.project.public_root_case_units import declared_units
 from infrastructure.project.public_root_lane_contract import write
 from infrastructure.project.public_root_runtime_contract import (
@@ -51,7 +51,7 @@ def produce_runtime_cohort(
     if (
         mode not in {"core", "live"}
         or any(
-            type(value) is not int or not 1 <= value <= 14400
+            type(value) is not int or not 1 <= value <= ROOT_MAX_BUDGET_SECONDS
             for value in (timeout_seconds, census_timeout_seconds, test_timeout_seconds)
         )
         or not census_timeout_seconds < timeout_seconds

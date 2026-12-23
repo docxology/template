@@ -55,11 +55,13 @@ launch command, the census cap, each case timeout and sequential elapsed
 time. Parallel chunks in a lane count once for the lane's wall time.
 
 The hosted full Root observation gives each platform and Python combination
-up to four hours for the whole cohort. The Python 3.15 workers in
-[run 50597463063](https://github.com/docxology/template/actions/runs/50597463063)
-used the previous two hours before all cases, coverage and independent
-readback finished. Individual test deadlines still apply. The workflow
-reserves additional time for dependency setup, cleanup and evidence upload.
+up to 16,800 seconds (4 hours 40 minutes) for the whole cohort. The four
+host/minor cohorts now execute the complete 18,370-node case inventory; the
+measured macOS 3.15 core lane alone used 10,379 seconds and the external
+fixture lane can add over an hour, so the previous four-hour whole-cohort cap
+could not complete a green run. Individual test deadlines still apply. The
+workflow reserves additional time for dependency setup, cleanup and evidence
+upload.
 The PDFium expiry test starts a separate three-minute clock for the actual
 runtime admission after the checkout and installation complete.
 

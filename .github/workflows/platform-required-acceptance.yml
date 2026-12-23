@@ -166,7 +166,7 @@ jobs:
         runner: [ubuntu-24.04, macos-latest]
     runs-on: ${{ matrix.runner }}
     # Leave the earlier setup and archive margin outside the cohort clock.
-    timeout-minutes: ${{ inputs.diagnostic == 'root-regressions' && (matrix.host == 'linux' && 200 || 180) || (matrix.host == 'linux' && 320 || 300) }}
+    timeout-minutes: ${{ inputs.diagnostic == 'root-regressions' && (matrix.host == 'linux' && 200 || 180) || (matrix.host == 'linux' && 320 || 330) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -355,7 +355,7 @@ jobs:
           set -euo pipefail
           root_command=(.venv/bin/python -m infrastructure.project.public_acceptance_root
             --python "$MINOR=$PWD/.venv/bin/python" --mode live --hosted
-            --timeout 14400
+            --timeout 16800
             --evidence-dir "output/readiness/root-$HOST-$MINOR")
           if [ "$RUNNER_OS" = Linux ]; then
             root_command=(.venv/bin/python -m infrastructure.core.testing.ci_execution_user run

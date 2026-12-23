@@ -567,6 +567,11 @@ def compile_reference(
             xelatex(number)
             if uncited:
                 require_uncited_aux(runtime.read(auxiliary), databases)
+        # Production renders up to four LaTeX passes; a bibliography plus
+        # longtable/table-of-contents page numbering can require the fourth
+        # pass to converge even when the final log carries no rerun warning.
+        if not uncited:
+            xelatex(5)
         if uncited:
             if any(os.path.lexists(runtime.directory / name) for name in ("oracle.bbl", "oracle.blg")):
                 raise ValueError("citation-free reference contains unexpected BibTeX outputs")

@@ -172,7 +172,7 @@ def test_active_inference_coverage_measurement_has_scoped_ceiling() -> None:
 
     assert policy.policy_id == "coverage-measurement-active-inference"
     assert policy.timeout_seconds == override.timeout_seconds == DEFAULT_PROJECT_VERIFIER_TIMEOUT_SECONDS == 6900
-    assert policy.timeout_seconds < PIPELINE_STAGE_TIMEOUT_SECONDS == 7200
+    assert policy.timeout_seconds < PIPELINE_STAGE_TIMEOUT_SECONDS == 12000
     assert override.strategy_id == "state-isolated-chunked-coverage"
     assert override.uv_run_args[-2:] == ("--profile", "release")
 

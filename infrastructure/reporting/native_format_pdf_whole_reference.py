@@ -167,7 +167,9 @@ def observe_pdf_whole_reference(
         raise ValueError("complete-source reference AST differs from actual original source parsing")
     nodes = scientific_math_from_ast(ast_bytes)
     original_tex = SnapshotReader(root).read(projection["source_tex"]["path"]).content
-    instrumented, bindings, position_blockers = instrument_source_math_positions(original_tex.decode(), nodes)
+    instrumented, bindings, position_blockers = instrument_source_math_positions(
+        original_tex.decode(), nodes, ast_bytes=ast_bytes
+    )
     # Freezing closes only the writer operand. The enclosing Source witness
     # independently checks every image, raw occurrence and paint obligation.
     compile_gaps = projection["blockers"]

@@ -207,10 +207,12 @@ def build_source_shaped_scene(
     markup = "".join(line_markup(line) for line in lines)
     body = (
         f'<!doctype html><html><head><meta charset="utf-8"><style>'
-        f"html,body{{margin:0;padding:0;width:{width}px;height:{height}px;background:{body_color};overflow:visible}}"
+        f"html,body{{margin:0;padding:0;width:{width}px;height:{height}px;background:{body_color};overflow:visible;"
+        "text-rendering:optimizeLegibility}"
         "[data-source-line]{position:absolute;left:0;top:0;white-space:pre;font-kerning:normal;"
         "font-variant-ligatures:normal;font-synthesis:none;letter-spacing:normal;word-spacing:0px;"
-        "text-transform:none;text-shadow:none;direction:ltr;writing-mode:horizontal-tb;line-height:normal}"
+        "text-transform:none;text-shadow:none;text-rendering:optimizeLegibility;direction:ltr;"
+        "writing-mode:horizontal-tb;line-height:normal}"
         "i{display:inline-block;width:0;height:0;padding:0;margin:0;vertical-align:baseline}"
         f"</style><script>globalThis.__native_source_font_buffers={json.dumps(faces, separators=(',', ':'))};"
         f"</script>{head}</head><body>{''.join(backgrounds)}{markup}{equations}{task_markup(tasks)}</body></html>"
@@ -338,9 +340,12 @@ def inspect_source_shaped_ink(
                     raise ValueError("Source kerning context lost its final space cluster")
                 visible = visible[:-1]
             predicted = sum(g["x_advance_units"] for g in visible) * scale
+            # Per-character DOM boxes are snapped independently, while the
+            # line Range accumulates subpixel origins across its glyphs.
+            geometry_tolerance = max(2, expected_count) / 64
             if (
                 any(not math.isfinite(v) for v in (*actual["box"], *actual["baseline"]))
-                or any(abs(a - b) > 1 / 64 for a, b in zip(actual["box"], source["box"], strict=True))
+                or any(abs(a - b) > geometry_tolerance for a, b in zip(actual["box"], source["box"], strict=True))
                 or not _advance_matches(actual["box"][2], predicted, len(visible))
             ):
                 findings.append(

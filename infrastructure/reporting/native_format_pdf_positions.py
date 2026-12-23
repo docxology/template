@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import ExitStack
+import json
 import re
 from typing import Any
 from infrastructure.reporting.native_pdf_stream_bounds import preflight_pdf_streams
@@ -19,8 +20,49 @@ _POSITION_PREAMBLE = r"""
 """
 
 
+def _raw_tex_ranges(tex: str, ast_bytes: bytes | None) -> tuple[tuple[int, int], ...]:
+    """Locate raw TeX AST node source spans so identical raw math cannot shadow Math nodes."""
+    if ast_bytes is None:
+        return ()
+    document = json.loads(ast_bytes)
+    fragments: list[str] = []
+
+    def walk(value: Any) -> None:
+        if isinstance(value, dict):
+            if value.get("t") in {"RawInline", "RawBlock"}:
+                content = value.get("c")
+                if (
+                    isinstance(content, list)
+                    and len(content) == 2
+                    and content[0] in {"tex", "latex"}
+                    and isinstance(content[1], str)
+                    and content[1]
+                ):
+                    fragments.append(content[1])
+            for child in value.values():
+                walk(child)
+        elif isinstance(value, list):
+            for child in value:
+                walk(child)
+
+    walk(document.get("blocks"))
+    ranges: list[tuple[int, int]] = []
+    cursor = 0
+    for fragment in fragments:
+        start = tex.find(fragment, cursor)
+        if start >= 0:
+            end = start + len(fragment)
+            ranges.append((start, end))
+            cursor = end
+    return tuple(ranges)
+
+
+def _inside_ranges(start: int, end: int, ranges: tuple[tuple[int, int], ...]) -> bool:
+    return any(start < right and end > left for left, right in ranges)
+
+
 def instrument_source_math_positions(
-    tex: str, nodes: tuple[ScientificMath, ...]
+    tex: str, nodes: tuple[ScientificMath, ...], *, ast_bytes: bytes | None = None
 ) -> tuple[str, tuple[dict[str, Any], ...], tuple[str, ...]]:
     """Bind original Math nodes to exact source-owned writer fragments.
 
@@ -31,6 +73,7 @@ def instrument_source_math_positions(
         raise ValueError("source mathematical position inputs exceed their finite budgets")
     if tex.count(r"\begin{document}") != 1 or "NativeSourceMath" in tex:
         raise ValueError("source reference has an ambiguous reserved position boundary")
+    raw_ranges = _raw_tex_ranges(tex, ast_bytes)
     bindings = []
     blockers = []
     replacements = []
@@ -39,14 +82,16 @@ def instrument_source_math_positions(
         candidates = []
         wrapper = (r"\(" + node.source + r"\)") if node.mode == "InlineMath" else (r"\[" + node.source + r"\]")
         for match in re.finditer(re.escape(wrapper), tex):
-            if match.start() >= cursor:
-                candidates.append((match.start() + 2, match.end() - 2))
+            start, end = match.start() + 2, match.end() - 2
+            if match.start() >= cursor and not _inside_ranges(start, end, raw_ranges):
+                candidates.append((start, end))
         if node.mode == "DisplayMath":
             for match in re.finditer(r"\\begin\{equation\*?\}(.*?)\\end\{equation\*?\}", tex, re.DOTALL):
                 content = match.group(1)
                 if match.start() >= cursor and content.count(node.source) == 1:
                     start = match.start(1) + content.index(node.source)
-                    candidates.append((start, start + len(node.source)))
+                    if not _inside_ranges(start, start + len(node.source), raw_ranges):
+                        candidates.append((start, start + len(node.source)))
         candidates = sorted(set(candidates))
         if not candidates:
             blockers.append(f"{node.identity}: exact independently projected mathematical fragment is unresolved")

@@ -10,7 +10,7 @@ from typing import Any
 from infrastructure.project.public_acceptance_evidence import bootstrap_command, evidence_directory, runtime_identity
 from infrastructure.project.public_acceptance_scope import RuntimeScope
 from infrastructure.project.public_root_case_admission import load_policy
-from infrastructure.project.public_root_case_contract import _json, _root_identity
+from infrastructure.project.public_root_case_contract import ROOT_MAX_BUDGET_SECONDS, _json, _root_identity
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
 SPEC_SCHEMA = "template-root-runtime-launch-v3"
@@ -135,7 +135,7 @@ def selection(reader: SnapshotReader, snapshot: ArtifactSnapshot, *, origin: Any
         or any(type(value) is not int for value in spec["root_identity"])
         or spec["mode"] not in {"core", "live"}
         or any(
-            type(spec[key]) is not int or not 1 <= spec[key] <= 14400
+            type(spec[key]) is not int or not 1 <= spec[key] <= ROOT_MAX_BUDGET_SECONDS
             for key in ("timeout_seconds", "test_timeout_seconds", "census_timeout_seconds")
         )
         or spec["census_timeout_seconds"] > 3600

@@ -21,7 +21,7 @@ from infrastructure.project.public_root_case_admission import (
     admit_plan,
 )
 from infrastructure.project.public_root_case_units import RootCaseUnit, admitted_units
-from infrastructure.project.public_root_case_contract import _artifact, _json, _root_identity
+from infrastructure.project.public_root_case_contract import ROOT_MAX_BUDGET_SECONDS, _artifact, _json, _root_identity
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
 LAUNCH_SCHEMA = "template-root-lane-launch-v3"
@@ -241,7 +241,7 @@ def lane_spec(reader: SnapshotReader, snapshot: ArtifactSnapshot, *, origin: Any
         or type(spec["core_worker_limit"]) is not int
         or not 1 <= spec["core_worker_limit"] <= CORE_WORKERS
         or any(
-            type(spec[key]) is not int or not 1 <= spec[key] <= 14400
+            type(spec[key]) is not int or not 1 <= spec[key] <= ROOT_MAX_BUDGET_SECONDS
             for key in ("timeout_seconds", "test_timeout_seconds")
         )
     ):
