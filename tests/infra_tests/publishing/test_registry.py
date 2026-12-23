@@ -37,6 +37,7 @@ _EXPECTED_PLATFORMS = {
     "netlify",
     "huggingface_hub",
     "osf",
+    "alphaxiv",
 }
 
 
@@ -70,6 +71,7 @@ _FIRST_CLASS_NAMES = {
     "netlify",
     "huggingface_hub",
     "osf",
+    "alphaxiv",
 }
 
 
@@ -423,3 +425,12 @@ def test_osf_is_first_class() -> None:
     assert info.tier == PublishingTier.FIRST_CLASS
     assert info.adapter_class == "OSFAdapter"
     assert "OSF_TOKEN" in info.env_vars
+
+
+def test_alphaxiv_is_first_class() -> None:
+    """alphaXiv ships a live MCP adapter; must be FIRST_CLASS tier."""
+    info = get_platform("alphaxiv")
+    assert info.tier == PublishingTier.FIRST_CLASS
+    assert info.adapter_class == "AlphaXivAdapter"
+    assert "ALPHAXIV_API_KEY" in info.env_vars
+    assert "preprint" in info.tags

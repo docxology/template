@@ -12,9 +12,9 @@ standalone repository exist.
 | Need | Canonical tool |
 | --- | --- |
 | Render and validate the project | `scripts/runner/execute_pipeline.py`, `scripts/pipeline/stage_04_validate.py` |
-| Create a DOI-bearing Zenodo release and GitHub release | `scripts/publish/publish_project_release.py` |
+| Create a DOI-bearing Zenodo release and GitHub release (optionally alphaXiv) | `scripts/publish/publish_project_release.py` |
 | Record durable identifiers in project docs | `infrastructure.publishing.status_report` |
-| Publish optional mirrors | `scripts/publish/upload_template_project.py` |
+| Publish optional mirrors (IPFS, HuggingFace, OSF, TestPyPI, alphaXiv, static sites) | `scripts/publish/upload_template_project.py` |
 | Archive executable bundles | `scripts/runner/archive_publication.py` |
 | Export to the separate `docxology/publishing` repo | `scripts/publish/export_for_publishing.py` |
 
@@ -56,7 +56,14 @@ GITHUB_TOKEN=...
 GITHUB_REPO=docxology/template_code_project
 ZENODO_SANDBOX_TOKEN=...
 ZENODO_PROD_TOKEN=...
+ALPHAXIV_API_KEY=...   # optional: alphaXiv AI Track (Settings > MCP/API)
 ```
+
+For alphaXiv first-time publication, add an explicit AI-use disclosure under
+`publication.alphaxiv.ai_disclosure` (see
+[`publishing-guide.md`](publishing-guide.md#alphaxiv-ai-track)). Later
+releases reuse the recorded `publication.alphaxiv.paper_url` as
+`new_version_of`, so alphaXiv retains prior versions like Zenodo version DOIs.
 
 The release script loads the repo-root `.env` automatically. Command-line token
 flags and exported environment variables override `.env`.
@@ -295,6 +302,12 @@ uv run python scripts/publish/upload_template_project.py \
   --project template_code_project \
   --commit \
   --include-static
+
+# Optionally include alphaXiv AI Track (requires ALPHAXIV_API_KEY and ai_disclosure).
+uv run python scripts/publish/upload_template_project.py \
+  --project template_code_project \
+  --commit \
+  --only alphaxiv
 ```
 
 The generic uploader expects an already rendered project-local PDF at
@@ -311,8 +324,11 @@ The registry in `infrastructure.publishing.registry` has two tiers:
 | `documented` | Publication intent is documented, but no live adapter is shipped. |
 
 First-class platforms are Zenodo, GitHub Releases, arXiv tarball preparation,
-PyPI/TestPyPI, IPFS Pinata, IPFS Web3.Storage, Software Heritage, GitHub Pages,
-Cloudflare Pages, Netlify, HuggingFace Hub, and OSF.
+alphaXiv (AI Track), PyPI/TestPyPI, IPFS Pinata, IPFS Web3.Storage, Software
+Heritage, GitHub Pages, Cloudflare Pages, Netlify, HuggingFace Hub, and OSF.
+alphaXiv publishes through the official MCP server (`ALPHAXIV_API_KEY`, an
+explicit `ai_disclosure`, 50 MB PDF limit) and versions later releases with
+`new_version_of`.
 
 Documented ebook, print, retail, and payment targets are Amazon KDP, Google Play
 Books, Gumroad, Leanpub, Lulu, Draft2Digital, Stripe, and IngramSpark. Use

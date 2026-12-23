@@ -83,6 +83,11 @@ def main() -> int:
     parser.add_argument("--only", nargs="*", default=None)
     parser.add_argument("--include-github", action="store_true")
     parser.add_argument("--include-static", action="store_true")
+    parser.add_argument(
+        "--include-alphaxiv",
+        action="store_true",
+        help="Include alphaXiv AI Track publishing (requires ALPHAXIV_API_KEY and publication.alphaxiv.ai_disclosure)",
+    )
     args = parser.parse_args()
 
     ensure_dotenv_loaded(REPO / ".env")
@@ -94,7 +99,12 @@ def main() -> int:
         )
         return 1
 
-    jobs = select_jobs(only=args.only, include_github=args.include_github, include_static=args.include_static)
+    jobs = select_jobs(
+        only=args.only,
+        include_github=args.include_github,
+        include_static=args.include_static,
+        include_alphaxiv=args.include_alphaxiv,
+    )
     # Force GITHUB_REPO to this project's resolved repo -- a stale single-project
     # GITHUB_REPO left in .env from a prior session must never silently redirect
     # a github/github_pages upload to a different project's repository.

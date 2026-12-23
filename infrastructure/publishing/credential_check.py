@@ -46,6 +46,9 @@ class PlatformProbe:
     auth_header: str | None  # e.g. "Bearer {token}"; None when token is in the URL
     identity_path: tuple[str, ...]  # JSON key path to a public identity value
     note: str = ""
+    method: str = "GET"
+    body: str | None = None
+    extra_headers: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -125,6 +128,24 @@ PROBES: tuple[PlatformProbe, ...] = (
         note="No read-only identity endpoint; token validated at upload time.",
     ),
     PlatformProbe(
+        "alphaxiv",
+        ("ALPHAXIV_API_KEY", "ALPHAXIV_TOKEN"),
+        "https://api.alphaxiv.org/mcp/v1",
+        "Bearer {token}",
+        ("result", "serverInfo", "name"),
+        note="MCP initialize handshake (POST JSON-RPC, session-free Streamable HTTP).",
+        method="POST",
+        body=(
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":'
+            '{"protocolVersion":"2025-11-25","capabilities":{},'
+            '"clientInfo":{"name":"publishing-credential-check","version":"1.0"}}}'
+        ),
+        extra_headers=(
+            ("Content-Type", "application/json"),
+            ("Accept", "application/json, text/event-stream"),
+        ),
+    ),
+    PlatformProbe(
         "gumroad",
         ("GUMROAD_ACCESS_TOKEN",),
         "https://api.gumroad.com/v2/user",
@@ -169,20 +190,27 @@ def _dig(payload: Any, path: tuple[str, ...]) -> str | None:
     return None if cur is None else str(cur)
 
 
-def _http_get_json(url: str, headers: dict[str, str]) -> tuple[int, Any]:
+def _http_get_json(
+    url: str,
+    headers: dict[str, str],
+    *,
+    method: str = "GET",
+    body: str | None = None,
+) -> tuple[int, Any]:
     parts = urlsplit(url)
     localhost = parts.hostname in {"127.0.0.1", "::1", "localhost"}
     if parts.scheme != "https" and not (parts.scheme == "http" and localhost):
         return 0, {"_error": f"blocked unsupported credential probe URL scheme: {parts.scheme or '<missing>'}"}
 
-    request = urllib.request.Request(url, headers=headers)
+    data = body.encode("utf-8") if body is not None else None
+    request = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
         with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT) as resp:  # nosec B310
-            body = resp.read().decode("utf-8", "replace")
-            return resp.status, _try_json(body)
+            payload = resp.read().decode("utf-8", "replace")
+            return resp.status, _try_json(payload)
     except urllib.error.HTTPError as exc:
-        body = exc.read().decode("utf-8", "replace")
-        return exc.code, _try_json(body)
+        payload = exc.read().decode("utf-8", "replace")
+        return exc.code, _try_json(payload)
     except (urllib.error.URLError, OSError) as exc:
         return 0, {"_error": f"{type(exc).__name__}: {exc}"}
 
@@ -191,7 +219,23 @@ def _try_json(body: str) -> Any:
     try:
         return json.loads(body)
     except json.JSONDecodeError:
-        return {"_raw": body[:200]}
+        pass
+    if "data:" in body:
+        selected: Any = None
+        for block in body.split("\n\n"):
+            data_lines = [line[5:].lstrip() for line in block.splitlines() if line.startswith("data:")]
+            if not data_lines:
+                continue
+            payload = "\n".join(data_lines).strip()
+            if not payload or payload == "[DONE]":
+                continue
+            try:
+                selected = json.loads(payload)
+            except json.JSONDecodeError:
+                continue
+        if selected is not None:
+            return selected
+    return {"_raw": body[:200]}
 
 
 def _apply_url_override(url: str, override_base: str | None) -> str:
@@ -228,13 +272,20 @@ def run_probe(
     headers: dict[str, str] = {"User-Agent": "publishing-credential-check"}
     if probe.auth_header:
         headers["Authorization"] = probe.auth_header.format(token=token)
+    for header_name, header_value in probe.extra_headers:
+        headers[header_name] = header_value
 
-    http_status, payload = _http_get_json(url, headers)
-    if 200 <= http_status < 300:
+    http_status, payload = _http_get_json(url, headers, method=probe.method, body=probe.body)
+    rpc_error = isinstance(payload, Mapping) and isinstance(payload.get("error"), Mapping)
+    if 200 <= http_status < 300 and not rpc_error:
         return ProbeResult(probe.name, "pass", http_status, _identity_for(probe, payload), env_var, "ok")
     detail = ""
     if isinstance(payload, Mapping):
-        detail = str(payload.get("message") or payload.get("_error") or payload)[:160]
+        error_obj = payload.get("error")
+        if isinstance(error_obj, Mapping):
+            detail = str(error_obj.get("message") or error_obj)[:160]
+        else:
+            detail = str(payload.get("message") or payload.get("_error") or payload)[:160]
     return ProbeResult(probe.name, "fail", http_status, None, env_var, detail)
 
 
