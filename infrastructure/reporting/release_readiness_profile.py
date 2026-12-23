@@ -6,7 +6,7 @@ import fnmatch
 import re
 import tomllib
 import zipfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -114,7 +114,10 @@ def required_profile(
     from infrastructure.project.public_acceptance_scope import RuntimeScope
 
     files, tests = _python_scope(root, "root", metadata)
-    root_deliverables = RuntimeScope(root, "root").deliverables_identity()
+    from infrastructure.reporting.native_hosted_publication import publication_root
+
+    publication_path = publication_root(reader)
+    root_deliverables = RuntimeScope(publication_path, "root").deliverables_identity()
 
     def add(id_: str, kind: str, **kwargs: Any) -> None:
         requirements.append(
@@ -218,7 +221,7 @@ def required_profile(
                 version=project_version,
                 platform_version=version,
                 source_identity=project_source_identity(root, project),
-                deliverables_identity=deliverable_identity(root, project),
+                deliverables_identity=deliverable_identity(publication_path, project),
                 package=project_package,
                 source_files=source_files,
                 test_files=test_files,
@@ -231,7 +234,10 @@ def required_profile(
                     Requirement(f"{project}:coverage:{runtime}", "coverage", python_version=runtime, **common)
                 )
             for kind in ("pipeline", "formats", "domain", "installed", "export"):
-                requirements.append(Requirement(f"{project}:{kind}", kind, formats=formats, **common))
+                requirement = Requirement(f"{project}:{kind}", kind, formats=formats, **common)
+                if kind == "formats" and publication_path != root:
+                    requirement = replace(requirement, deliverables_identity=deliverable_identity(root, project))
+                requirements.append(requirement)
             for capability in capabilities:
                 requirements.append(
                     Requirement(f"{project}:live:{capability}", "live", capability=capability, **common)
@@ -369,7 +375,10 @@ def _gate(
 def collect_profile(root: Path, receipt_path: Path | None, reader: SnapshotReader) -> ReadinessEvidence:
     """Validate all required gates against one source/artifact observation."""
     try:
-        fingerprint = source_fingerprint(root)
+        from infrastructure.reporting.native_hosted_publication import publication_root
+
+        publication_path = publication_root(reader)
+        fingerprint = source_fingerprint(publication_path)
         requirements, faults = required_profile(root, reader, fingerprint)
     except (OSError, ValueError):
         return ReadinessEvidence(
@@ -406,6 +415,12 @@ def collect_profile(root: Path, receipt_path: Path | None, reader: SnapshotReade
             required_ids = {r.id for r in requirements}
             if set(entries) - required_ids:
                 raise ValueError("receipt contains unsupported acceptance gates")
+            matrix = getattr(reader.native_operation, "reader_matrix", None)
+            if matrix is not None or "native_reader_cells" in receipt:
+                from infrastructure.reporting.native_reader_collection import NativeReaderMatrix
+
+                if type(matrix) is not NativeReaderMatrix or receipt.get("native_reader_cells") != matrix.bindings():
+                    raise ValueError("receipt differs from the complete live reader matrix")
             if reader.hosted_origin is not None or "auxiliary_matrix_artifact" in receipt:
                 from infrastructure.project.auxiliary_matrix_validation import authenticate_matrix
 
@@ -426,7 +441,10 @@ def collect_profile(root: Path, receipt_path: Path | None, reader: SnapshotReade
         _gate(requirement, entries, reader, fingerprint, stage=stage) for requirement in requirements
     )
     try:
-        if source_fingerprint(root) != fingerprint or not reader.unchanged():
+        if publication_path != root:
+            operation = reader.native_operation
+            operation.publication.verify(root, operation, operation.source.reference.commit)
+        if source_fingerprint(publication_path) != fingerprint or not reader.unchanged():
             gates += (GateEvidence("snapshot", "fail", diagnostic="source or evidence changed during collection"),)
     except (OSError, ValueError):
         gates += (GateEvidence("snapshot", "fail", diagnostic="source or evidence custody changed during collection"),)

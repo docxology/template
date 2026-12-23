@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,99 +844,28 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="6" id="sec:methods_pymdp"><span
-class="header-section-number">6</span> pymdp simulation harness</h1>
+<h1 data-number="6" id="sec:methods_pymdp"><span class="header-section-number">6</span> pymdp simulation harness</h1>
 <!-- sheaf-track:prose -->
-<p><strong>Sophisticated inference (planning horizon).</strong> The
-pymdp method is a deterministic state-inference harness on a minimal
-T-maze (fig. <a href="#fig:tmaze_schematic">5</a>) with planning horizon
-<code>policy_len = 2</code>. The discrete-state framing follows finite
-POMDP active-inference treatments and sophisticated-inference analyses
-<span class="citation"
-data-cites="dacosta2020discrete smith2022tutorial friston2021sophisticated dacosta2023reward">(<a
-href="index.html#ref-dacosta2020discrete" role="doc-biblioref">Da Costa et al.
-2020</a>, <a href="index.html#ref-dacosta2023reward"
-role="doc-biblioref">2023</a>; <a href="index.html#ref-smith2022tutorial"
-role="doc-biblioref">Smith et al. 2022</a>; <a
-href="index.html#ref-friston2021sophisticated" role="doc-biblioref">Friston et al.
-2021</a>)</span>, and the implementation anchor is the pymdp software
-paper <span class="citation" data-cites="pymdp2024">(<a
-href="index.html#ref-pymdp2024" role="doc-biblioref">Heins et al.
-2022</a>)</span>. The default <code>state_inference</code> rollout
-writes the summary/trace artifacts used in sec. <a
-href="manuscript__12_results_si_tmaze.html#sec:results_si_tmaze">11</a>; mean belief entropy is 0.0000.</p>
-<p>The method keeps runtime, posterior, and extension evidence separate.
-<code>output/data/si_policy_comparison.json</code> compares
-<code>state_inference</code> and <code>policy_inference</code> over
-declared toy horizons and seeds without replacing the default rollout (4
-rows; complete-grid flag 1). Agent construction and backend warnings
-live in <code>output/reports/pymdp_runtime_diagnostics.json</code> (4
-constructions, 0 known third-party warnings, 0 unexpected warnings).
-Posterior rows live in
-<code>output/data/pymdp_policy_posterior_grid.json</code> and must
-remain normalized (<code>1</code>).</p>
-<p>Graph-world artifacts are deterministic extension outputs declared in
-<code>tracks.yaml</code> rather than new empirical claims.
-<code>simulate_si_graph_world.py</code> writes summary and trace
-artifacts for the finite graph path; the regenerated summary reports 4
-nodes, 4 steps, and goal-reached flag 1. The topology-trace extension
-records 4 toy topology traces with agreement flag 1.</p>
+<p><strong>Sophisticated inference (planning horizon).</strong> The pymdp method is a deterministic state-inference harness on a minimal T-maze (fig. <a href="#fig:tmaze_schematic">5</a>) with planning horizon <code>policy_len = 2</code>. The discrete-state framing follows finite POMDP active-inference treatments and sophisticated-inference analyses <span class="citation" data-cites="dacosta2020discrete smith2022tutorial friston2021sophisticated dacosta2023reward">(<a href="index.html#ref-dacosta2020discrete" role="doc-biblioref">Da Costa et al. 2020</a>, <a href="index.html#ref-dacosta2023reward" role="doc-biblioref">2023</a>; <a href="index.html#ref-smith2022tutorial" role="doc-biblioref">Smith et al. 2022</a>; <a href="index.html#ref-friston2021sophisticated" role="doc-biblioref">Friston et al. 2021</a>)</span>, and the implementation anchor is the pymdp software paper <span class="citation" data-cites="pymdp2024">(<a href="index.html#ref-pymdp2024" role="doc-biblioref">Heins et al. 2022</a>)</span>. The default <code>state_inference</code> rollout writes the summary/trace artifacts used in sec. <a href="manuscript__12_results_si_tmaze.html#sec:results_si_tmaze">11</a>; mean belief entropy is 0.0000.</p>
+<p>The method keeps runtime, posterior, and extension evidence separate. <code>output/data/si_policy_comparison.json</code> compares <code>state_inference</code> and <code>policy_inference</code> over declared toy horizons and seeds without replacing the default rollout (4 rows; complete-grid flag 1). Agent construction and backend warnings live in <code>output/reports/pymdp_runtime_diagnostics.json</code> (4 constructions, 0 known third-party warnings, 0 unexpected warnings). Posterior rows live in <code>output/data/pymdp_policy_posterior_grid.json</code> and must remain normalized (<code>1</code>).</p>
+<p>Graph-world artifacts are deterministic extension outputs declared in <code>tracks.yaml</code> rather than new empirical claims. <code>simulate_si_graph_world.py</code> writes summary and trace artifacts for the finite graph path; the regenerated summary reports 4 nodes, 4 steps, and goal-reached flag 1. The topology-trace extension records 4 toy topology traces with agreement flag 1.</p>
 <!-- sheaf-track:formalism -->
-<p>Given generative matrices <span
-class="math inline">\(A,B,C,D\)</span>, pymdp computes state beliefs
-<span class="math inline">\(q(s)\)</span> via variational inference
-(<code>infer_states</code>). The Agent is configured with planning
-horizon <span class="math inline">\(H =\)</span> 2, which defines the
-<strong>policy depth</strong> used when constructing candidate policies
-(logged as <code>num_policies</code> in the SI summary artifact; see
-sec. <a href="manuscript__12_results_si_tmaze.html#sec:results_si_tmaze">11</a>).</p>
-<p>The default harness records belief entropy per step; extending to
-full expected-free-energy policy selection (<code>infer_policies</code>)
-is documented as a follow-on track in sec. <a
-href="manuscript__15_discussion_outlook.html#sec:discussion_outlook">13</a>.</p>
+<p>Given generative matrices <span class="math inline">\(A,B,C,D\)</span>, pymdp computes state beliefs <span class="math inline">\(q(s)\)</span> via variational inference (<code>infer_states</code>). The Agent is configured with planning horizon <span class="math inline">\(H =\)</span> 2, which defines the <strong>policy depth</strong> used when constructing candidate policies (logged as <code>num_policies</code> in the SI summary artifact; see sec. <a href="manuscript__12_results_si_tmaze.html#sec:results_si_tmaze">11</a>).</p>
+<p>The default harness records belief entropy per step; extending to full expected-free-energy policy selection (<code>infer_policies</code>) is documented as a follow-on track in sec. <a href="manuscript__15_discussion_outlook.html#sec:discussion_outlook">13</a>.</p>
 <!-- sheaf-track:pymdp -->
-<p>SI artifacts (summary, trace, optional JSONL log) record step count,
-actions, observations, and belief entropy for sec. <a
-href="manuscript__12_results_si_tmaze.html#sec:results_si_tmaze">11</a>. Steps recorded: 2. Branching-time
-and variational formulations of active inference planning are treated
-here as related planning context <span class="citation"
-data-cites="champion2021branching nuijten2026efeplanning">(<a
-href="index.html#ref-champion2021branching" role="doc-biblioref">Champion et al.
-2021</a>; <a href="index.html#ref-nuijten2026efeplanning"
-role="doc-biblioref">Nuijten et al. 2026</a>)</span>; the live evidence
-remains the finite local artifacts <code>si_policy_grid.json</code>,
-<code>si_efe_terms.json</code>, and
-<code>model_checking_witnesses.json</code>, not a claim about scalable
-planning performance.</p>
+<p>SI artifacts (summary, trace, optional JSONL log) record step count, actions, observations, and belief entropy for sec. <a href="manuscript__12_results_si_tmaze.html#sec:results_si_tmaze">11</a>. Steps recorded: 2. Branching-time and variational formulations of active inference planning are treated here as related planning context <span class="citation" data-cites="champion2021branching nuijten2026efeplanning">(<a href="index.html#ref-champion2021branching" role="doc-biblioref">Champion et al. 2021</a>; <a href="index.html#ref-nuijten2026efeplanning" role="doc-biblioref">Nuijten et al. 2026</a>)</span>; the live evidence remains the finite local artifacts <code>si_policy_grid.json</code>, <code>si_efe_terms.json</code>, and <code>model_checking_witnesses.json</code>, not a claim about scalable planning performance.</p>
 <!-- sheaf-track:interop -->
-<p>The <code>interop</code> fragment treats the GNN files, JSON views,
-and ontology bindings as a round-trip contract rather than parallel
-documentation. <code>output/data/interop_roundtrip_report.json</code>
-records 2 deterministic checks; the manuscript only claims losslessness
-when <code>true</code> is true.</p>
-<p>The stricter lint artifacts are adjacent evidence, not new model
-claims: <code>output/data/gnn_roundtrip_report.json</code>,
-<code>output/reports/gnn_lint_report.json</code>,
-<code>output/data/ontology_alias_index.json</code>, and
-<code>output/data/ontology_profile_matrix.json</code> must agree before
-the interop row passes. A missing GNN variable, duplicate ontology
-alias, dropped JSON field, shape diff, or dtype diff is therefore a
-validation failure before rendering.</p>
+<p>The <code>interop</code> fragment treats the GNN files, JSON views, and ontology bindings as a round-trip contract rather than parallel documentation. <code>output/data/interop_roundtrip_report.json</code> records 2 deterministic checks; the manuscript only claims losslessness when <code>true</code> is true.</p>
+<p>The stricter lint artifacts are adjacent evidence, not new model claims: <code>output/data/gnn_roundtrip_report.json</code>, <code>output/reports/gnn_lint_report.json</code>, <code>output/data/ontology_alias_index.json</code>, and <code>output/data/ontology_profile_matrix.json</code> must agree before the interop row passes. A missing GNN variable, duplicate ontology alias, dropped JSON field, shape diff, or dtype diff is therefore a validation failure before rendering.</p>
 <!-- sheaf-track:visualization -->
 <figure id="fig:tmaze_schematic">
-<a class="figure-full-size-link" href="../figures/tmaze_schematic.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 5, T-maze generative model schematic (2-step policy horizon, state_inference mode)."><img src="../figures/tmaze_schematic.png" style="width:85.0%"
-data-fig-alt="Schematic of the minimal T-maze POMDP with start and goal states, discrete actions and observations, and planning horizon policy_len = 2."
-alt="Schematic of the minimal T-maze POMDP with start and goal states, discrete actions and observations, and planning horizon policy_len = 2." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 5: T-maze generative model
-schematic (2-step policy horizon, state_inference mode).</figcaption>
+<a class="figure-full-size-link" href="../figures/tmaze_schematic.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 5, T-maze generative model schematic (2-step policy horizon, state_inference mode)."><img src="../figures/tmaze_schematic.png" style="width:85.0%" data-fig-alt="Schematic of the minimal T-maze POMDP with start and goal states, discrete actions and observations, and planning horizon policy_len = 2." alt="Schematic of the minimal T-maze POMDP with start and goal states, discrete actions and observations, and planning horizon policy_len = 2." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 5: T-maze generative model schematic (2-step policy horizon, state_inference mode).</figcaption>
 </figure>
 <!-- sheaf-track:gnn -->
-<p>See <code>gnn/si_tmaze.gnn.md</code> for a GNN view of the T-maze
-hidden state, observation, and policy variables with ontology
-bindings.</p>
+<p>See <code>gnn/si_tmaze.gnn.md</code> for a GNN view of the T-maze hidden state, observation, and policy variables with ontology bindings.</p>
 <!-- sheaf-track:ontology -->
-<h3 data-number="6.0.1" id="ontology-bindings-2"><span
-class="header-section-number">6.0.1</span> Ontology bindings</h3>
+<h3 data-number="6.0.1" id="ontology-bindings-2"><span class="header-section-number">6.0.1</span> Ontology bindings</h3>
 <ul>
 <li><code>belief_entropy</code> → <strong>BeliefEntropy</strong></li>
 <li><code>loc</code> → <strong>HiddenState</strong></li>

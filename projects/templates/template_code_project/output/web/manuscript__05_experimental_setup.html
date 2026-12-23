@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,90 +844,43 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="6" id="sec:experimental_setup"><span
-class="header-section-number">6</span> Experimental Setup</h1>
-<p>The default experiment is a small deterministic scalar quadratic. The
-configuration and generated outputs supply the numeric values for this
-study.</p>
-<h2 data-number="6.1" id="problem-definition"><span
-class="header-section-number">6.1</span> Problem Definition</h2>
-<p>The optimization target is the quadratic objective function defined
-in eq. <a href="#eq:quadratic_objective">8</a>:</p>
+<h1 data-number="6" id="sec:experimental_setup"><span class="header-section-number">6</span> Experimental Setup</h1>
+<p>The default experiment is a small deterministic scalar quadratic. The configuration and generated outputs supply the numeric values for this study.</p>
+<h2 data-number="6.1" id="problem-definition"><span class="header-section-number">6.1</span> Problem Definition</h2>
+<p>The optimization target is the quadratic objective function defined in eq. <a href="#eq:quadratic_objective">8</a>:</p>
 <p><span id="eq:quadratic_objective"><span class="math display">\[
 f(x) = \frac{1}{2} x^T A x - b^T x
 \qquad{(8)}\]</span></span></p>
-<p>with <span class="math inline">\(A = [(1.0,)]\)</span> and <span
-class="math inline">\(b = [1.0]\)</span>, yielding the analytical
-optimum at <span class="math inline">\(x^* = 1.0\)</span> with <span
-class="math inline">\(f(x^*) = -0.5\)</span>.</p>
-<h2 data-number="6.2" id="parameter-space"><span
-class="header-section-number">6.2</span> Parameter Space</h2>
-<p>The experiment systematically varies the gradient descent step size
-across 4 values:</p>
+<p>with <span class="math inline">\(A = [(1.0,)]\)</span> and <span class="math inline">\(b = [1.0]\)</span>, yielding the analytical optimum at <span class="math inline">\(x^* = 1.0\)</span> with <span class="math inline">\(f(x^*) = -0.5\)</span>.</p>
+<h2 data-number="6.2" id="parameter-space"><span class="header-section-number">6.2</span> Parameter Space</h2>
+<p>The experiment systematically varies the gradient descent step size across 4 values:</p>
 <ul>
-<li><span class="math inline">\(\alpha = 0.25\)</span>
-(conservative)</li>
-<li><span class="math inline">\(\alpha = 1.0\)</span>
-(near-optimal)</li>
+<li><span class="math inline">\(\alpha = 0.25\)</span> (conservative)</li>
+<li><span class="math inline">\(\alpha = 1.0\)</span> (near-optimal)</li>
 <li><span class="math inline">\(\alpha = 1.5\)</span> (aggressive)</li>
-<li><span class="math inline">\(\alpha = 2.5\)</span> (divergent
-(expected unstable for H = I))</li>
+<li><span class="math inline">\(\alpha = 2.5\)</span> (divergent (expected unstable for H = I))</li>
 </ul>
-<p>The configured step-size comparison starts from the initial point
-<span class="math inline">\(x_0 = 0.0\)</span> and uses a convergence
-tolerance of <span class="math inline">\(\|{\nabla f}\| &lt;
-10^{-8}\)</span> with a maximum iteration limit of <span
-class="math inline">\(N_{\max} = 80\)</span>.</p>
-<h2 data-number="6.3" id="numerical-stability-grid"><span
-class="header-section-number">6.3</span> Numerical Stability Grid</h2>
-<p>To validate robustness, the optimizer is exercised across a grid of 3
-starting points and 3 step sizes, producing 9 total evaluations. This
-finite sweep measures sensitivity to the selected initial points and
-step sizes; it does not establish convergence outside the contractive
-region or before every iteration cap. The stability metric is computed
-for the <code>quadratic_function</code> objective via
-<code>infrastructure.scientific.stability.check_numerical_stability()</code>.</p>
-<h2 data-number="6.4" id="dimensional-scaling"><span
-class="header-section-number">6.4</span> Dimensional Scaling</h2>
-<p>Performance benchmarking spans problem dimensions <span
-class="math inline">\(d \in \{1, 2, 5\}\)</span>, from the scalar case
-(<span class="math inline">\(d = 1\)</span>) to moderate dimensionality
-(<span class="math inline">\(d = 5\)</span>), using identity-Hessian
-quadratics to isolate algorithmic scaling from problem conditioning
-effects. The tracked
-<code>output/reports/performance_benchmark.json</code> records fixed
-inputs, exact objective values, and validation checks. Wall-clock timing
-is retained only as a runtime diagnostic because host load and hardware
-make microsecond values unsuitable as pinned reproducibility claims.</p>
-<h2 data-number="6.5" id="computational-environment"><span
-class="header-section-number">6.5</span> Computational Environment</h2>
+<p>The configured step-size comparison starts from the initial point <span class="math inline">\(x_0 = 0.0\)</span> and uses a convergence tolerance of <span class="math inline">\(\|{\nabla f}\| &lt; 10^{-8}\)</span> with a maximum iteration limit of <span class="math inline">\(N_{\max} = 80\)</span>.</p>
+<h2 data-number="6.3" id="numerical-stability-grid"><span class="header-section-number">6.3</span> Numerical Stability Grid</h2>
+<p>To validate robustness, the optimizer is exercised across a grid of 3 starting points and 3 step sizes, producing 9 total evaluations. This finite sweep measures sensitivity to the selected initial points and step sizes; it does not establish convergence outside the contractive region or before every iteration cap. The stability metric is computed for the <code>quadratic_function</code> objective via <code>infrastructure.scientific.stability.check_numerical_stability()</code>.</p>
+<h2 data-number="6.4" id="dimensional-scaling"><span class="header-section-number">6.4</span> Dimensional Scaling</h2>
+<p>Performance benchmarking spans problem dimensions <span class="math inline">\(d \in \{1, 2, 5\}\)</span>, from the scalar case (<span class="math inline">\(d = 1\)</span>) to moderate dimensionality (<span class="math inline">\(d = 5\)</span>), using identity-Hessian quadratics to isolate algorithmic scaling from problem conditioning effects. The tracked <code>output/reports/performance_benchmark.json</code> records fixed inputs, exact objective values, and validation checks. Wall-clock timing is retained only as a runtime diagnostic because host load and hardware make microsecond values unsuitable as pinned reproducibility claims.</p>
+<h2 data-number="6.5" id="computational-environment"><span class="header-section-number">6.5</span> Computational Environment</h2>
 <ul>
 <li><strong>Python</strong>: 3.14.10</li>
 <li><strong>NumPy</strong>: 2.5.5</li>
 <li><strong>Platform</strong>: Linux x86_64</li>
-<li><strong>Generated</strong>: 2026-12-17T08:15:04Z</li>
+<li><strong>Generated</strong>: 2026-12-21T01:03:42Z</li>
 </ul>
-<h2 data-number="6.6" id="pipeline-ordering"><span
-class="header-section-number">6.6</span> Pipeline ordering</h2>
-<p>Typical <code>template_code_project</code> analysis order (see
-<code>scripts/pipeline/stage_02_analysis.py</code> discovery) is:</p>
+<h2 data-number="6.6" id="pipeline-ordering"><span class="header-section-number">6.6</span> Pipeline ordering</h2>
+<p>Typical <code>template_code_project</code> analysis order (see <code>scripts/pipeline/stage_02_analysis.py</code> discovery) is:</p>
 <ol type="1">
-<li><code>optimization_analysis.py</code> — writes
-<code>output/data/optimization_results.csv</code>,
-<code>output/figures/*.png</code>, and JSON reports under
-<code>output/reports/</code>.</li>
-<li><code>z_generate_manuscript_variables.py</code> — reads the CSV and
-YAML, emits <code>output/data/manuscript_variables.json</code>, and
-writes substituted copies to <code>output/manuscript/</code> for
-rendering.</li>
-<li><code>generate_api_docs.py</code> — refreshes API markdown consumed
-by documentation targets.</li>
+<li><code>optimization_analysis.py</code> — writes <code>output/data/optimization_results.csv</code>, <code>output/figures/*.png</code>, and JSON reports under <code>output/reports/</code>.</li>
+<li><code>z_generate_manuscript_variables.py</code> — reads the CSV and YAML, emits <code>output/data/manuscript_variables.json</code>, and writes substituted copies to <code>output/manuscript/</code> for rendering.</li>
+<li><code>generate_api_docs.py</code> — refreshes API markdown consumed by documentation targets.</li>
 </ol>
-<p>PDF compilation then reads from <code>output/manuscript/</code> so
-that figure paths and numeric tables match the analysis that just
-completed.</p>
-<h2 data-number="6.7" id="relation-to-figures"><span
-class="header-section-number">6.7</span> Relation to figures</h2>
+<p>PDF compilation then reads from <code>output/manuscript/</code> so that figure paths and numeric tables match the analysis that just completed.</p>
+<h2 data-number="6.7" id="relation-to-figures"><span class="header-section-number">6.7</span> Relation to figures</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 52%" />
@@ -923,41 +895,31 @@ class="header-section-number">6.7</span> Relation to figures</h2>
 <tbody>
 <tr>
 <td>Convergence trajectories</td>
-<td><code>experiment.step_sizes</code>, <code>initial_point</code>,
-<code>tolerance</code>, <code>max_iterations</code></td>
+<td><code>experiment.step_sizes</code>, <code>initial_point</code>, <code>tolerance</code>, <code>max_iterations</code></td>
 </tr>
 <tr>
 <td>Step-size sensitivity</td>
-<td>Stable step sizes in
-<code>src/template_code_project/core/sweeps.py</code> and the configured
-iteration cap</td>
+<td>Stable step sizes in <code>src/template_code_project/core/sweeps.py</code> and the configured iteration cap</td>
 </tr>
 <tr>
 <td>Convergence rate</td>
-<td>Same trajectories as above; tolerance line uses
-<code>convergence_tolerance</code></td>
+<td>Same trajectories as above; tolerance line uses <code>convergence_tolerance</code></td>
 </tr>
 <tr>
 <td>Complexity diagnostic</td>
-<td>Iteration counts and objective errors from the configured sweep,
-plus theoretical curves</td>
+<td>Iteration counts and objective errors from the configured sweep, plus theoretical curves</td>
 </tr>
 <tr>
 <td>Stability heatmap</td>
-<td><code>stability_starting_points</code> <span
-class="math inline">\(\times\)</span>
-<code>stability_step_sizes</code></td>
+<td><code>stability_starting_points</code> <span class="math inline">\(\times\)</span> <code>stability_step_sizes</code></td>
 </tr>
 <tr>
 <td>Dimensional benchmark</td>
-<td><code>benchmark_dimensions</code>, fixed <span
-class="math inline">\(\alpha=0.1\)</span>, internal tol <span
-class="math inline">\(10^{-10}\)</span></td>
+<td><code>benchmark_dimensions</code>, fixed <span class="math inline">\(\alpha=0.1\)</span>, internal tol <span class="math inline">\(10^{-10}\)</span></td>
 </tr>
 </tbody>
 </table></div>
-<p>This table is descriptive documentation only; it is not executed as
-code during the build.</p>
+<p>This table is descriptive documentation only; it is not executed as code during the build.</p>
 </main>
 </body>
 </html>

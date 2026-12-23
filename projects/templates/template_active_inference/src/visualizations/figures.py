@@ -284,7 +284,7 @@ FIGURE_GENERATORS: dict[str, Callable[[Path], Path | None]] = {
     "si_belief_entropy_curve": figure_si_belief_entropy_curve,
     "si_obs_action_trace": figure_si_obs_action_trace,
     "si_tmaze_actions": figure_si_tmaze_actions,
-    "sheaf_layers_overview": figure_sheaf_layers_overview,
+    "sheaf_layers_overview": lambda root: figure_sheaf_layers_overview(root, force=True),
     "sheaf_coverage_heatmap": figure_sheaf_coverage_heatmap,
     "invariant_dashboard": figure_invariant_dashboard,
     "tmaze_schematic": figure_tmaze_schematic,

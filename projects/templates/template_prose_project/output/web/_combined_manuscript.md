@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-0cba95f322ac235f166abdf5b24b53c937b9608542413d668c8b4e59311d0c08-0-start-->
+<!--template-web-source-22fc30a36e9733e12b5457d140925308c336da2570c9d5ca3ca0e06af7e40cb7-0-start-->
 ```
 
 ```{=latex}
@@ -10,19 +10,16 @@
 \scriptsize
 ```
 
-```{=latex}
-\section*{BEGINNING OF TRANSMISSION}\label{beginning-of-transmission}
-```
+# BEGINNING OF TRANSMISSION {#beginning-of-transmission .unnumbered .unlisted}
 
 **State:** unpublished / pending pairing
 
 **Pairing:** pending — unresolved:
-- ✗ GitHub release URL: `pending`
-- ✗ PDF SHA-256: `pending`
 
-```{=latex}
-\subsubsection*{Release metadata}
-```
+- GitHub release URL: `pending`
+- PDF SHA-256: `pending`
+
+### Release metadata {.unnumbered .unlisted}
 
 | Field | Value |
 | --- | --- |
@@ -34,9 +31,7 @@
 | SHA-256 | pending |
 | SHA-512 | pending |
 
-```{=latex}
-\subsubsection*{How to verify}
-```
+### How to verify {.unnumbered .unlisted}
 
 - Scan **Integrity** QR and compare the embedded SHA-256 prefix to the table above.
 - Scan **Zenodo** / **GitHub** QR codes and confirm they resolve to this release pairing.
@@ -59,7 +54,7 @@ Structured manifest: `../data/transmission_manifest.json`
 <!-- BEGINNING OF TRANSMISSION -->
 
 ```{=html}
-<!--template-web-source-0cba95f322ac235f166abdf5b24b53c937b9608542413d668c8b4e59311d0c08-0-end-->
+<!--template-web-source-22fc30a36e9733e12b5457d140925308c336da2570c9d5ca3ca0e06af7e40cb7-0-end-->
 ```
 
 
@@ -69,7 +64,7 @@ Structured manifest: `../data/transmission_manifest.json`
 
 
 ```{=html}
-<!--template-web-source-0cba95f322ac235f166abdf5b24b53c937b9608542413d668c8b4e59311d0c08-1-start-->
+<!--template-web-source-22fc30a36e9733e12b5457d140925308c336da2570c9d5ca3ca0e06af7e40cb7-1-start-->
 ```
 
 # Abstract {#sec:abstract}
@@ -85,7 +80,7 @@ The contribution is methodological and architectural: a *generic, reusable* pros
 **Keywords:** prose analysis, readability, editorial review, reproducible manuscript review, scientific infrastructure
 
 ```{=html}
-<!--template-web-source-0cba95f322ac235f166abdf5b24b53c937b9608542413d668c8b4e59311d0c08-1-end-->
+<!--template-web-source-22fc30a36e9733e12b5457d140925308c336da2570c9d5ca3ca0e06af7e40cb7-1-end-->
 ```
 
 
@@ -95,7 +90,7 @@ The contribution is methodological and architectural: a *generic, reusable* pros
 
 
 ```{=html}
-<!--template-web-source-0cba95f322ac235f166abdf5b24b53c937b9608542413d668c8b4e59311d0c08-2-start-->
+<!--template-web-source-22fc30a36e9733e12b5457d140925308c336da2570c9d5ca3ca0e06af7e40cb7-2-start-->
 ```
 
 # Introduction {#sec:introduction}
@@ -109,7 +104,7 @@ The architecture is simple. `manuscript/config.yaml` defines policy: target grad
 The remainder of this paper documents the methodology ([@sec:methodology]), the run-time results on the bundled manuscript ([@sec:results]), and the architectural lessons drawn from wiring prose analysis through the template pipeline ([@sec:conclusion]).
 
 ```{=html}
-<!--template-web-source-0cba95f322ac235f166abdf5b24b53c937b9608542413d668c8b4e59311d0c08-2-end-->
+<!--template-web-source-22fc30a36e9733e12b5457d140925308c336da2570c9d5ca3ca0e06af7e40cb7-2-end-->
 ```
 
 
@@ -119,7 +114,7 @@ The remainder of this paper documents the methodology ([@sec:methodology]), the 
 
 
 ```{=html}
-<!--template-web-source-0cba95f322ac235f166abdf5b24b53c937b9608542413d668c8b4e59311d0c08-3-start-->
+<!--template-web-source-22fc30a36e9733e12b5457d140925308c336da2570c9d5ca3ca0e06af7e40cb7-3-start-->
 ```
 
 # Methodology {#sec:methodology}
@@ -197,7 +192,7 @@ stages always see a fresh review):
 * `manuscript/references.bib` is **not** modified by this pipeline — the prose project does not generate citations, only validates them.
 
 ```{=html}
-<!--template-web-source-0cba95f322ac235f166abdf5b24b53c937b9608542413d668c8b4e59311d0c08-3-end-->
+<!--template-web-source-22fc30a36e9733e12b5457d140925308c336da2570c9d5ca3ca0e06af7e40cb7-3-end-->
 ```
 
 
@@ -207,7 +202,7 @@ stages always see a fresh review):
 
 
 ```{=html}
-<!--template-web-source-0cba95f322ac235f166abdf5b24b53c937b9608542413d668c8b4e59311d0c08-4-start-->
+<!--template-web-source-22fc30a36e9733e12b5457d140925308c336da2570c9d5ca3ca0e06af7e40cb7-4-start-->
 ```
 
 # Results {#sec:results}
@@ -239,7 +234,7 @@ The figures in `output/figures/` are colour-blind-safe (Wong 2011 palette) [@won
 The full pass/fail summary lands in `output/review_report.md`, which is itself a Markdown file rendered alongside the manuscript by Pandoc — i.e. the project reports on itself in the same compilation step that produces the manuscript PDF.
 
 ```{=html}
-<!--template-web-source-0cba95f322ac235f166abdf5b24b53c937b9608542413d668c8b4e59311d0c08-4-end-->
+<!--template-web-source-22fc30a36e9733e12b5457d140925308c336da2570c9d5ca3ca0e06af7e40cb7-4-end-->
 ```
 
 
@@ -249,7 +244,7 @@ The full pass/fail summary lands in `output/review_report.md`, which is itself a
 
 
 ```{=html}
-<!--template-web-source-0cba95f322ac235f166abdf5b24b53c937b9608542413d668c8b4e59311d0c08-5-start-->
+<!--template-web-source-22fc30a36e9733e12b5457d140925308c336da2570c9d5ca3ca0e06af7e40cb7-5-start-->
 ```
 
 # Conclusion {#sec:conclusion}
@@ -272,7 +267,7 @@ Three concrete extensions follow naturally:
 3. **LLM-assisted rewriting** — pipe long sentences and passive candidates into `infrastructure.llm` for suggested rewrites, using the same `seed=42, temperature=0.0` reproducibility contract as optional LLM stages in the template pipeline.
 
 ```{=html}
-<!--template-web-source-0cba95f322ac235f166abdf5b24b53c937b9608542413d668c8b4e59311d0c08-5-end-->
+<!--template-web-source-22fc30a36e9733e12b5457d140925308c336da2570c9d5ca3ca0e06af7e40cb7-5-end-->
 ```
 
 
@@ -282,7 +277,7 @@ Three concrete extensions follow naturally:
 
 
 ```{=html}
-<!--template-web-source-0cba95f322ac235f166abdf5b24b53c937b9608542413d668c8b4e59311d0c08-6-start-->
+<!--template-web-source-22fc30a36e9733e12b5457d140925308c336da2570c9d5ca3ca0e06af7e40cb7-6-start-->
 ```
 
 # Pipeline Internals {#sec:pipeline_internals}
@@ -383,7 +378,7 @@ classDiagram
 ```
 
 ```{=html}
-<!--template-web-source-0cba95f322ac235f166abdf5b24b53c937b9608542413d668c8b4e59311d0c08-6-end-->
+<!--template-web-source-22fc30a36e9733e12b5457d140925308c336da2570c9d5ca3ca0e06af7e40cb7-6-end-->
 ```
 
 
@@ -393,7 +388,7 @@ classDiagram
 
 
 ```{=html}
-<!--template-web-source-0cba95f322ac235f166abdf5b24b53c937b9608542413d668c8b4e59311d0c08-7-start-->
+<!--template-web-source-22fc30a36e9733e12b5457d140925308c336da2570c9d5ca3ca0e06af7e40cb7-7-start-->
 ```
 
 # Reproducibility {#sec:reproducibility}
@@ -432,7 +427,7 @@ The diff should be empty. If it is not, the pipeline has acquired non-determinis
 | Manuscript variables | yes | derived from the deterministic JSON report |
 
 ```{=html}
-<!--template-web-source-0cba95f322ac235f166abdf5b24b53c937b9608542413d668c8b4e59311d0c08-7-end-->
+<!--template-web-source-22fc30a36e9733e12b5457d140925308c336da2570c9d5ca3ca0e06af7e40cb7-7-end-->
 ```
 
 
@@ -442,7 +437,7 @@ The diff should be empty. If it is not, the pipeline has acquired non-determinis
 
 
 ```{=html}
-<!--template-web-source-0cba95f322ac235f166abdf5b24b53c937b9608542413d668c8b4e59311d0c08-8-start-->
+<!--template-web-source-22fc30a36e9733e12b5457d140925308c336da2570c9d5ca3ca0e06af7e40cb7-8-start-->
 ```
 
 # References {#sec:references}
@@ -459,7 +454,7 @@ uv run python -m infrastructure.reference.citation.cli validate \
 ```
 
 ```{=html}
-<!--template-web-source-0cba95f322ac235f166abdf5b24b53c937b9608542413d668c8b4e59311d0c08-8-end-->
+<!--template-web-source-22fc30a36e9733e12b5457d140925308c336da2570c9d5ca3ca0e06af7e40cb7-8-end-->
 ```
 
 
@@ -469,7 +464,7 @@ uv run python -m infrastructure.reference.citation.cli validate \
 
 
 ```{=html}
-<!--template-web-source-0cba95f322ac235f166abdf5b24b53c937b9608542413d668c8b4e59311d0c08-9-start-->
+<!--template-web-source-22fc30a36e9733e12b5457d140925308c336da2570c9d5ca3ca0e06af7e40cb7-9-start-->
 ```
 
 ```{=latex}
@@ -482,9 +477,7 @@ uv run python -m infrastructure.reference.citation.cli validate \
 \scriptsize
 ```
 
-```{=latex}
-\section*{END OF TRANSMISSION}\label{end-of-transmission}
-```
+# END OF TRANSMISSION {#end-of-transmission .unnumbered .unlisted}
 
 **Release:** v0.5.0 · DOI `10.5281/zenodo.20417104` · SHA-256 `pending…` · pairing pending
 
@@ -500,5 +493,5 @@ uv run python -m infrastructure.reference.citation.cli validate \
 <!-- END OF TRANSMISSION -->
 
 ```{=html}
-<!--template-web-source-0cba95f322ac235f166abdf5b24b53c937b9608542413d668c8b4e59311d0c08-9-end-->
+<!--template-web-source-22fc30a36e9733e12b5457d140925308c336da2570c9d5ca3ca0e06af7e40cb7-9-end-->
 ```

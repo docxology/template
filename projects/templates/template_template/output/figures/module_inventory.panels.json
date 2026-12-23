@@ -3,26 +3,26 @@
   "panels": [
     {
       "src": "../output/figures/module_inventory_panel_01.png",
-      "alt": "Infrastructure inventory, largest first: reporting: 437 Python files, [ARS]; core: 206 Python files, [ARS]; rendering: 135 Python files, [ARS]; project: 127 Python files, [ARS]; publishing: 91 Python files, [ARS]; validation: 91 Python files, [ARS]",
-      "sha256": "3486efc8c4e89ffb4f91ff76c5c72772eb5c3087c529c435cff653478d4b52c9",
+      "alt": "Infrastructure inventory, largest first: reporting: 490 Python files, [ARS]; core: 209 Python files, [ARS]; rendering: 135 Python files, [ARS]; project: 129 Python files, [ARS]; publishing: 92 Python files, [ARS]; validation: 91 Python files, [ARS]",
+      "sha256": "b394b596d08cd239224e24e63072195d2b8835b66e0ec607d2010383d56e945d",
       "minimum_label_px": 94.44444444444434
     },
     {
       "src": "../output/figures/module_inventory_panel_02.png",
       "alt": "Infrastructure inventory, largest first: search: 77 Python files, [ARS]; llm: 57 Python files, [ARS]; documentation: 23 Python files, [ARS]; reference: 16 Python files, [ARS]; steganography: 15 Python files, [ARS]; doctor: 14 Python files, [ARS]",
-      "sha256": "3f05ba37da8ce3731d6366e5bf9898d1dceb7ec3c03f414553f04a38699ffcaa",
+      "sha256": "f4aac8842bb35eea35e3ee4277803dd048c2b262e7285d1e1c2ab35078397f06",
       "minimum_label_px": 94.44444444444434
     },
     {
       "src": "../output/figures/module_inventory_panel_03.png",
       "alt": "Infrastructure inventory, largest first: orchestration: 14 Python files, [ARS]; autoresearch: 11 Python files, [ARS]; methods: 10 Python files, [ARS]; sia: 10 Python files, [ARS]; prose: 9 Python files, [ARS]; provenance: 9 Python files, [ARS]",
-      "sha256": "05f24606b3517b0a2f7ec268390d5d047a3039fd896bc6f25cadd809c83f7495",
+      "sha256": "22105cabee171a1b5c1589136755bb4408a1f0de0475468a60aa712d917f1a20",
       "minimum_label_px": 94.44444444444434
     },
     {
       "src": "../output/figures/module_inventory_panel_04.png",
       "alt": "Infrastructure inventory, largest first: skills: 8 Python files, [ARS]; fonds: 6 Python files, [ARS]; rules: 6 Python files, [ARS]; tools: 6 Python files, [ARS]; transmission: 6 Python files, [ARS]; formal_contracts: 5 Python files, [ARS]",
-      "sha256": "ec7842bd480333d968fddc37554df12ed4234124cd774c50856c2236bd518b29",
+      "sha256": "9585041ec1608a4dd51aa6372d1ccf4172d9403426965f239e4e27494865db48",
       "minimum_label_px": 94.44444444444434
     },
     {

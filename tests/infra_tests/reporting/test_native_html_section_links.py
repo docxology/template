@@ -344,6 +344,66 @@ def _placement_dom(hrefs: list[str], labels: list[str]) -> dict[str, Any]:
     }
 
 
+def test_repository_routes_bind_held_files_and_each_painted_occurrence(tmp_path: Path) -> None:
+    import hashlib
+
+    from infrastructure.reporting.native_html_section_links import link_placements
+
+    _inputs(tmp_path)
+    code = "https://github.com/example/public"
+    (tmp_path / "CITATION.cff").write_text(f"repository-code: {code}\n")
+    path = "docs/_generated/COUNTS.md"
+    (tmp_path / path).parent.mkdir(parents=True)
+    (tmp_path / path).write_bytes(b"published counts")
+    bib = PROJECT + "/manuscript/references.bib"
+    (tmp_path / bib).write_bytes(b"bibliography")
+    raw = ("../../../../" + path + "?view=1#counts", "references.bib", "references.bib")
+    expected = [code + "/blob/main/" + item for item in (path + "?view=1#counts", bib, bib)]
+    contract = _bind(SnapshotReader(tmp_path), _ast(links=raw))
+    assert [url for _, url in contract.link_sources] == list(raw)
+    assert [row[1] for row in contract.repository_links] == expected
+    assert contract.to_dict()["repository_links"][0][2:] == [path, hashlib.sha256(b"published counts").hexdigest()]
+    assert not inspect_section_links(contract, expected)
+    required: set[int] = set()
+    assert not link_placements(contract, _placement_dom(expected, ["link"] * 3), required)
+    assert required == {0, 1, 2}
+    for altered in (expected[:-1], expected[::-1], list(raw), [expected[0].replace("main", "other"), *expected[1:]]):
+        assert inspect_section_links(contract, altered)
+    assert link_placements(contract, _placement_dom(expected, ["link", "wrong", "link"]), set())
+    (tmp_path / bib).write_bytes(b"new bibliography")
+    assert _bind(SnapshotReader(tmp_path), _ast(links=raw)).repository_links != contract.repository_links
+    (tmp_path / bib).unlink()
+    with pytest.raises(ValueError, match="unambiguous"):
+        _bind(SnapshotReader(tmp_path), _ast(links=raw))
+
+
+def test_hydrated_page_owns_generated_data_and_retains_authored_bibliography(tmp_path: Path) -> None:
+    _inputs(tmp_path)
+    root = tmp_path / PROJECT
+    (tmp_path / "CITATION.cff").write_text("repository-code: https://github.com/example/public\n")
+    sources = tuple((name.replace("/manuscript/", "/output/manuscript/"), body) for name, body in SOURCES)
+    for folder in ("output/manuscript", "manuscript", "output/data", "data"):
+        directory = root / folder
+        directory.mkdir(parents=True, exist_ok=True)
+        filename = "references.bib" if folder.endswith("manuscript") else "ml_task_results.json"
+        (directory / filename).write_text(folder)
+    for name, body in (*sources, *SOURCES):
+        (tmp_path / name).write_bytes(body)
+    links = ("../data/ml_task_results.json", "references.bib")
+    ast = _ast(links=links)
+    projected = semantic_contract_ast(tmp_path, SCOPE, PAGE, sources, ast)
+    contract = semantic_content_contract_from_ast(PAGE.id, sources, projected)
+    bound = bind_section_links(
+        contract, PAGE, SCOPE, sources, ast, SnapshotReader(tmp_path), deadline=time.monotonic() + 10
+    )
+    routes = bound.repository_links
+    assert [row[2] for row in routes] == [
+        PROJECT + "/output/data/ml_task_results.json",
+        PROJECT + "/manuscript/references.bib",
+    ]
+    assert routes[0][1] == "https://github.com/example/public/blob/main/" + routes[0][2]
+
+
 def test_fragment_placement_belongs_to_visible_interactive_text(tmp_path: Path) -> None:
     from infrastructure.reporting.native_html_section_links import link_placements
 

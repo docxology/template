@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A Meta-Project Demonstrating Fonds, Rules, and Tools Integration in Research Software" />
-  <title>Pools, Rules, and Tools: A Template-Integrated Resource
-Architecture</title>
+  <title>Pools, Rules, and Tools: A Template-Integrated Resource Architecture</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,49 +844,18 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="3" id="introduction"><span
-class="header-section-number">3</span> Introduction</h1>
-<h2 data-number="3.1" id="motivation"><span
-class="header-section-number">3.1</span> Motivation</h2>
-<p>Modern research software repositories increasingly adopt monorepo
-designs in which multiple projects share a common set of curated
-resources. A monorepo consolidates source code, documentation, datasets,
-and governance artefacts under one version-controlled root, enabling
-atomic cross-project changes and a single source of truth for shared
-data <span class="citation" data-cites="Fowler2002patterns">(<a
-href="index.html#ref-Fowler2002patterns" role="doc-biblioref">Fowler
-2002</a>)</span>. The practical benefit is significant: a bibliography
-updated once in <code>fonds/templates/template_bibliography/</code> is
-immediately available to every project that discovers it at runtime,
-without any per-project copy.</p>
-<p>Three categories of shared resource appear consistently across
-research template repositories:</p>
+<h1 data-number="3" id="introduction"><span class="header-section-number">3</span> Introduction</h1>
+<h2 data-number="3.1" id="motivation"><span class="header-section-number">3.1</span> Motivation</h2>
+<p>Modern research software repositories increasingly adopt monorepo designs in which multiple projects share a common set of curated resources. A monorepo consolidates source code, documentation, datasets, and governance artefacts under one version-controlled root, enabling atomic cross-project changes and a single source of truth for shared data <span class="citation" data-cites="Fowler2002patterns">(<a href="index.html#ref-Fowler2002patterns" role="doc-biblioref">Fowler 2002</a>)</span>. The practical benefit is significant: a bibliography updated once in <code>fonds/templates/template_bibliography/</code> is immediately available to every project that discovers it at runtime, without any per-project copy.</p>
+<p>Three categories of shared resource appear consistently across research template repositories:</p>
 <ol type="1">
-<li><strong>Data pools (fonds)</strong>: curated reference sets —
-bibliographies, contact registries, dataset catalogues — that projects
-query but must never mutate.</li>
-<li><strong>Governance rules</strong>: machine-readable constraint
-schemas and human-readable style guidelines that projects load to
-validate their own outputs.</li>
-<li><strong>Executable tools</strong>: script-based entry points that
-projects invoke to run computations, validate artefacts, or call
-external agents.</li>
+<li><strong>Data pools (fonds)</strong>: curated reference sets — bibliographies, contact registries, dataset catalogues — that projects query but must never mutate.</li>
+<li><strong>Governance rules</strong>: machine-readable constraint schemas and human-readable style guidelines that projects load to validate their own outputs.</li>
+<li><strong>Executable tools</strong>: script-based entry points that projects invoke to run computations, validate artefacts, or call external agents.</li>
 </ol>
-<p>Without a canonical integration pattern for consuming these
-resources, projects face a dilemma: they can hard-code discovery paths
-(creating fragile, repo-root-sensitive logic) or skip resource
-consumption entirely (forfeiting the monorepo’s collaborative benefits).
-Neither outcome is acceptable in a public, forkable template repository
-intended to demonstrate best practices <span class="citation"
-data-cites="Wilson2014best">(<a href="index.html#ref-Wilson2014best"
-role="doc-biblioref">Wilson et al. 2014</a>)</span>.</p>
-<h2 data-number="3.2" id="contribution"><span
-class="header-section-number">3.2</span> Contribution</h2>
-<p>This paper introduces <code>template_pools_rules_tools</code>, a
-<strong>meta-project exemplar</strong> that resolves this dilemma with a
-four-module architecture (fig. <a href="#fig:architecture">1</a>). Each
-module handles one resource category plus a fourth orchestration
-module:</p>
+<p>Without a canonical integration pattern for consuming these resources, projects face a dilemma: they can hard-code discovery paths (creating fragile, repo-root-sensitive logic) or skip resource consumption entirely (forfeiting the monorepo’s collaborative benefits). Neither outcome is acceptable in a public, forkable template repository intended to demonstrate best practices <span class="citation" data-cites="Wilson2014best">(<a href="index.html#ref-Wilson2014best" role="doc-biblioref">Wilson et al. 2014</a>)</span>.</p>
+<h2 data-number="3.2" id="contribution"><span class="header-section-number">3.2</span> Contribution</h2>
+<p>This paper introduces <code>template_pools_rules_tools</code>, a <strong>meta-project exemplar</strong> that resolves this dilemma with a four-module architecture (fig. <a href="#fig:architecture">1</a>). Each module handles one resource category plus a fourth orchestration module:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 33%" />
@@ -906,89 +893,24 @@ module:</p>
 </tbody>
 </table></div>
 <figure id="fig:architecture">
-<a class="figure-full-size-link" href="../figures/architecture_overview.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Three-layer resource architecture of template_pools_rules_tools."><img src="../figures/architecture_overview.png" style="width:90.0%"
-alt="Diagram showing fonds, rules, and tools feeding a shared integration layer." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 1: Three-layer resource
-architecture of template_pools_rules_tools. Fonds (left) provide
-read-only data pools; Rules (centre) provide governance constraints;
-Tools (right) provide executable entry points. The Integration layer
-(bottom) orchestrates all three.</figcaption>
+<a class="figure-full-size-link" href="../figures/architecture_overview.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Three-layer resource architecture of template_pools_rules_tools."><img src="../figures/architecture_overview.png" style="width:90.0%" alt="Diagram showing fonds, rules, and tools feeding a shared integration layer." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 1: Three-layer resource architecture of template_pools_rules_tools. Fonds (left) provide read-only data pools; Rules (centre) provide governance constraints; Tools (right) provide executable entry points. The Integration layer (bottom) orchestrates all three.</figcaption>
 </figure>
 <p>The architecture obeys three design invariants:</p>
 <ul>
-<li><strong>Read-only resource access</strong>: no module writes to
-<code>fonds/</code>, <code>rules/</code>, or <code>tools/</code>. The
-Layer Contract in <code>AGENTS.md</code> enforces this at code-review
-time.</li>
-<li><strong>Repo-root-relative discovery</strong>: all path resolution
-uses <code>pathlib.Path(__file__).resolve().parents[N]</code> so that
-scripts work from any working directory.</li>
-<li><strong>Graceful degradation</strong>: every reader checks file
-existence before parsing and catches <code>yaml.YAMLError</code> around
-the parse itself, logging a warning and returning a safe empty value
-either way. The pipeline never raises on a missing or malformed
-resource.</li>
+<li><strong>Read-only resource access</strong>: no module writes to <code>fonds/</code>, <code>rules/</code>, or <code>tools/</code>. The Layer Contract in <code>AGENTS.md</code> enforces this at code-review time.</li>
+<li><strong>Repo-root-relative discovery</strong>: all path resolution uses <code>pathlib.Path(__file__).resolve().parents[N]</code> so that scripts work from any working directory.</li>
+<li><strong>Graceful degradation</strong>: every reader checks file existence before parsing and catches <code>yaml.YAMLError</code> around the parse itself, logging a warning and returning a safe empty value either way. The pipeline never raises on a missing or malformed resource.</li>
 </ul>
-<h2 data-number="3.3" id="related-work-and-alternative-designs"><span
-class="header-section-number">3.3</span> Related Work and Alternative
-Designs</h2>
-<p>Three broad alternatives to the fonds/rules/tools pattern are common
-in research-software monorepos, and each has a known failure mode this
-design deliberately avoids.</p>
-<p><strong>Shared library packages.</strong> A monorepo could publish
-its bibliography, contacts, and datasets as an installable Python
-package (<code>pip install monorepo-shared-data</code>) rather than a
-filesystem convention. This works well for stable, versioned data but
-reintroduces a packaging and release cycle for data that changes far
-more often than code — every bibliography update would require a version
-bump and a re-install across every consuming project, which is precisely
-the coordination overhead a monorepo is meant to eliminate.</p>
-<p><strong>Symlink-based sharing.</strong> Projects could symlink
-directly into a shared resource directory rather than discovering it at
-runtime through a reader module. This avoids the reader module’s
-implementation cost but loses the schema-validation and
-graceful-degradation layers: a symlinked file that is malformed YAML
-fails wherever it is read, with no structured <code>status</code> the
-pipeline can act on, and no compatibility check against the manifest’s
-<code>version</code> field.</p>
-<p><strong>Environment-variable configuration.</strong> Resource
-locations could be injected via environment variables
-(<code>FONDS_ROOT</code>, <code>RULES_ROOT</code>) rather than resolved
-relative to the repository root. This is the standard twelve-factor-app
-pattern for services, but it is a poor fit for a forkable template
-repository: a contributor who clones the repository and runs a script
-expects it to work without any environment setup, and environment
-variables are precisely the kind of implicit, undocumented dependency
-that a public exemplar should not require.</p>
-<p>The manifest-and-reader pattern adopted here — versioned typed
-manifests, repo-root-relative discovery, and graceful degradation — sits
-between these alternatives: no packaging overhead, structured
-validation, and zero required environment configuration. fig. <a
-href="manuscript__06_integration.html#fig:pipelineflow">6</a> shows how this pattern integrates into
-the project’s script pipeline end-to-end.</p>
-<h2 data-number="3.4" id="paper-organisation"><span
-class="header-section-number">3.4</span> Paper Organisation</h2>
-<p>The remainder of this paper is structured as follows. sec. <a
-href="manuscript__03_pools.html#sec:pools">4</a> describes the fond layer and the
-<code>fonds_reader</code> module, including the fond schema taxonomy
-(fig. <a href="manuscript__03_pools.html#fig:taxonomy">2</a>). sec. <a href="manuscript__04_rules.html#sec:rules">5</a>
-describes the rules layer and the <code>rules_applier</code> module,
-including the soft/strong rule hierarchy (fig. <a
-href="manuscript__04_rules.html#fig:rulehier">3</a>). sec. <a href="manuscript__05_tools.html#sec:tools">6</a> describes
-the tool layer and the <code>tools_invoker</code> module, including the
-tool invocation contract (fig. <a href="manuscript__05_tools.html#fig:toolcontract">4</a>).
-sec. <a href="manuscript__06_integration.html#sec:integration">7</a> presents the unified integration
-pipeline, the manuscript variable token system, the three-level
-resilience design (fig. <a href="manuscript__06_integration.html#fig:resilience">8</a>), and the script
-pipeline (fig. <a href="manuscript__06_integration.html#fig:pipelineflow">6</a>). sec. <a
-href="manuscript__07_conclusion.html#sec:conclusion">8</a> summarises key findings, limitations, and
-future directions.</p>
-<p>The architecture overview in fig. <a href="#fig:architecture">1</a>
-provides a visual map of these relationships. Runtime statistics
-collected during integration are visualised in fig. <a
-href="manuscript__06_integration.html#fig:counts">5</a>, and the corresponding per-component
-pass/partial/missing states are shown in fig. <a
-href="manuscript__06_integration.html#fig:pipeline">7</a>.</p>
+<h2 data-number="3.3" id="related-work-and-alternative-designs"><span class="header-section-number">3.3</span> Related Work and Alternative Designs</h2>
+<p>Three broad alternatives to the fonds/rules/tools pattern are common in research-software monorepos, and each has a known failure mode this design deliberately avoids.</p>
+<p><strong>Shared library packages.</strong> A monorepo could publish its bibliography, contacts, and datasets as an installable Python package (<code>pip install monorepo-shared-data</code>) rather than a filesystem convention. This works well for stable, versioned data but reintroduces a packaging and release cycle for data that changes far more often than code — every bibliography update would require a version bump and a re-install across every consuming project, which is precisely the coordination overhead a monorepo is meant to eliminate.</p>
+<p><strong>Symlink-based sharing.</strong> Projects could symlink directly into a shared resource directory rather than discovering it at runtime through a reader module. This avoids the reader module’s implementation cost but loses the schema-validation and graceful-degradation layers: a symlinked file that is malformed YAML fails wherever it is read, with no structured <code>status</code> the pipeline can act on, and no compatibility check against the manifest’s <code>version</code> field.</p>
+<p><strong>Environment-variable configuration.</strong> Resource locations could be injected via environment variables (<code>FONDS_ROOT</code>, <code>RULES_ROOT</code>) rather than resolved relative to the repository root. This is the standard twelve-factor-app pattern for services, but it is a poor fit for a forkable template repository: a contributor who clones the repository and runs a script expects it to work without any environment setup, and environment variables are precisely the kind of implicit, undocumented dependency that a public exemplar should not require.</p>
+<p>The manifest-and-reader pattern adopted here — versioned typed manifests, repo-root-relative discovery, and graceful degradation — sits between these alternatives: no packaging overhead, structured validation, and zero required environment configuration. fig. <a href="manuscript__06_integration.html#fig:pipelineflow">6</a> shows how this pattern integrates into the project’s script pipeline end-to-end.</p>
+<h2 data-number="3.4" id="paper-organisation"><span class="header-section-number">3.4</span> Paper Organisation</h2>
+<p>The remainder of this paper is structured as follows. sec. <a href="manuscript__03_pools.html#sec:pools">4</a> describes the fond layer and the <code>fonds_reader</code> module, including the fond schema taxonomy (fig. <a href="manuscript__03_pools.html#fig:taxonomy">2</a>). sec. <a href="manuscript__04_rules.html#sec:rules">5</a> describes the rules layer and the <code>rules_applier</code> module, including the soft/strong rule hierarchy (fig. <a href="manuscript__04_rules.html#fig:rulehier">3</a>). sec. <a href="manuscript__05_tools.html#sec:tools">6</a> describes the tool layer and the <code>tools_invoker</code> module, including the tool invocation contract (fig. <a href="manuscript__05_tools.html#fig:toolcontract">4</a>). sec. <a href="manuscript__06_integration.html#sec:integration">7</a> presents the unified integration pipeline, the manuscript variable token system, the three-level resilience design (fig. <a href="manuscript__06_integration.html#fig:resilience">8</a>), and the script pipeline (fig. <a href="manuscript__06_integration.html#fig:pipelineflow">6</a>). sec. <a href="manuscript__07_conclusion.html#sec:conclusion">8</a> summarises key findings, limitations, and future directions.</p>
+<p>The architecture overview in fig. <a href="#fig:architecture">1</a> provides a visual map of these relationships. Runtime statistics collected during integration are visualised in fig. <a href="manuscript__06_integration.html#fig:counts">5</a>, and the corresponding per-component pass/partial/missing states are shown in fig. <a href="manuscript__06_integration.html#fig:pipeline">7</a>.</p>
 </main>
 </body>
 </html>

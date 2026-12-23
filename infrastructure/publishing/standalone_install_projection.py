@@ -270,16 +270,14 @@ def _expected(
     return manifest, edits
 
 
-def project_standalone_installation(
+def _write_admitted_projection(
     original: Path,
     destination: Path,
     *,
     root_provider: GitInstallProvider,
     meta_provider: GitInstallProvider | None = None,
 ) -> dict[str, Any]:
-    """Create a fresh projected tree; preserve the pristine schema-2 source and manifest."""
-    original = original.absolute()
-    destination = destination.absolute()
+    """Write a candidate from real providers. Independent verification follows at the caller."""
     if destination.exists() or destination.is_symlink():
         raise ValueError("installation projection destination must be fresh and absent")
     if ".." in destination.parts or destination.parent.resolve(strict=True) != destination.parent:
@@ -292,8 +290,28 @@ def project_standalone_installation(
             destination, destination / name, content, mode=manifest["projected_files"][name]["mode"]
         )
     atomic_write_bytes_confined(destination, destination / PROJECTION_NAME, _json(manifest))
-    validate_standalone_installation(original, destination, root_provider=root_provider, meta_provider=meta_provider)
     return manifest
+
+
+def project_standalone_installation(
+    original: Path,
+    destination: Path,
+    *,
+    root_provider: GitInstallProvider,
+    meta_provider: GitInstallProvider | None = None,
+) -> dict[str, Any]:
+    """Create a fresh projection and verify it against a second independent provider read."""
+    original = original.absolute()
+    destination = destination.absolute()
+    written = _write_admitted_projection(
+        original, destination, root_provider=root_provider, meta_provider=meta_provider
+    )
+    verified = validate_standalone_installation(
+        original, destination, root_provider=root_provider, meta_provider=meta_provider
+    )
+    if verified != written:
+        raise ValueError("installation projection changed between writing and independent verification")
+    return verified
 
 
 def validate_standalone_installation(

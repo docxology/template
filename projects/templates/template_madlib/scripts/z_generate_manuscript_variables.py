@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -12,14 +14,22 @@ for candidate in (PROJECT_ROOT, PROJECT_ROOT / "src", REPO_ROOT):
         sys.path.insert(0, text)
 
 from infrastructure.rendering.manuscript_injection import write_resolved_manuscript_tree
-from template_madlib.analysis import generate_artifacts
+from template_madlib.artifact_writers import StaleArtifactsError
 from template_madlib.manuscript_variables import generate_variables, save_variables
 
 
 def main() -> int:
     """CLI entry point."""
-    generate_artifacts(PROJECT_ROOT)
-    variables = generate_variables(PROJECT_ROOT)
+    try:
+        variables = generate_variables(PROJECT_ROOT, verify_artifacts=True)
+    except StaleArtifactsError as exc:
+        producer = PROJECT_ROOT / "scripts" / "01_generate_madlib_artifacts.py"
+        if os.environ.get("PIPELINE_RUN_ID"):
+            print(f"{exc}. Run {producer.name} before hydration.", file=sys.stderr)
+            return 1
+        # A standalone render also sets PROJECT_DIR, but has no analysis run.
+        subprocess.run([sys.executable, str(producer)], check=True)
+        variables = generate_variables(PROJECT_ROOT, verify_artifacts=True)
     out_path = PROJECT_ROOT / "output" / "data" / "manuscript_variables.json"
     save_variables(variables, out_path)
     write_resolved_manuscript_tree(PROJECT_ROOT, variables)

@@ -7,11 +7,13 @@ the independently verified same-run artifact byte inventory.
 
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 import re
 import sys
+from weakref import ref
 
 from infrastructure.core.implementation_custody import (
     capture_implementation_custody,
@@ -26,12 +28,13 @@ from infrastructure.project.public_root_case_contract import (
     _runtime_locations,
     _fresh_prefix,
 )
-from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
 SCHEMA = "template-root-portable-observation-v1"
 
 
 def _providers(cases: list[dict[str, Any]], locations: dict[str, str]) -> dict[str, str]:
+    """Check each distinct provider file afresh within this single observation."""
     origins: dict[str, str] = {}
 
     def walk(value: object) -> None:
@@ -44,17 +47,16 @@ def _providers(cases: list[dict[str, Any]], locations: dict[str, str]) -> dict[s
                     or any(p in {"", ".", ".."} for p in relative.split("/"))
                 ):
                     raise ValueError("portable provider path is not confined")
+                identity = scope + ":" + relative
+                if identity in origins:
+                    if origins[identity] != expected:
+                        raise ValueError("original provider has contradictory bytes")
+                    return
                 choices = ("purelib", "platlib") if scope == "runtime-site" else ("stdlib",)
-                observed = {
-                    source_file_digest(Path(locations[key]) / relative)
-                    for key in choices
-                    if (Path(locations[key]) / relative).is_file()
-                }
+                paths = {Path(locations[key]) / relative for key in choices}
+                observed = {source_file_digest(path) for path in paths if path.is_file()}
                 if expected not in observed:
                     raise ValueError("original selected provider changed")
-                identity = scope + ":" + relative
-                if identity in origins and origins[identity] != expected:
-                    raise ValueError("original provider has contradictory bytes")
                 origins[identity] = expected
             for item in value.values():
                 walk(item)
@@ -141,20 +143,39 @@ def _parameter_string_pair(document: dict[str, Any], location: tuple[str | int, 
     return False
 
 
+@dataclass(frozen=True)
+class PortableClosure:
+    """Hold only the exact immutable graph members, never a hosted verdict."""
+
+    members: tuple[ArtifactSnapshot, ...]
+
+    def bindings(self, reader: SnapshotReader) -> list[dict[str, str]]:
+        result = []
+        for member in self.members:
+            if reader.snapshots.get(member.path) is not member:
+                raise ValueError("portable graph lost an original held snapshot")
+            if member.relative.startswith("output/readiness/"):
+                result.append({"path": member.relative, "sha256": member.sha256})
+        return result
+
+
 def evidence_bindings(reader: SnapshotReader, roots: list[dict[str, str]]) -> list[dict[str, str]]:
     """Retain complete original closure; every byte must share one fixed owner."""
-    found: dict[str, str] = {}
+    return portable_closure(reader, roots).bindings(reader)
+
+
+def portable_closure(reader: SnapshotReader, roots: list[dict[str, str]]) -> PortableClosure:
+    """Decode all bound documents once, including compressed census and lane evidence."""
+    found: dict[str, ArtifactSnapshot] = {}
 
     def visit(binding: dict[str, str]) -> None:
         held = _artifact(reader, binding)
-        if not held.relative.startswith("output/readiness/"):
-            return
         if held.relative in found:
-            if found[held.relative] != held.sha256:
+            if found[held.relative] is not held:
                 raise ValueError("portable closure has contradictory bytes")
             return
-        found[held.relative] = held.sha256
-        if held.relative.endswith(".json"):
+        found[held.relative] = held
+        if held.relative.startswith("output/readiness/") and held.relative.endswith(".json"):
             from infrastructure.project.public_root_case_contract import RECEIPT_SCHEMA
             from infrastructure.project.public_root_lane_contract import CHUNK_SCHEMA
 
@@ -181,7 +202,7 @@ def evidence_bindings(reader: SnapshotReader, roots: list[dict[str, str]]) -> li
 
     for binding in roots:
         visit(binding)
-    return [{"path": path, "sha256": digest} for path, digest in sorted(found.items())]
+    return PortableClosure(tuple(found[path] for path in sorted(found)))
 
 
 def _verify_portable_implementation(reader: SnapshotReader, original_files: dict[str, str]) -> None:
@@ -207,10 +228,32 @@ def _verify_portable_implementation(reader: SnapshotReader, original_files: dict
         raise ValueError("portable implementation inventory differs from current exact authored source")
 
 
+class PortableCohort:
+    """Keep one successful lane and coverage reconstruction private to a snapshot."""
+
+    def __init__(self, reader: SnapshotReader, bundle_binding: dict[str, str], context: OriginContext) -> None:
+        from infrastructure.project.public_root_runtime_readback import read_runtime_cohort
+
+        self._reader = ref(reader)
+        self._context = deepcopy(context)
+        bundle = _json(_artifact(reader, bundle_binding))
+        self._result = read_runtime_cohort(reader, bundle, origin=self._context)
+        self._spec = _artifact(reader, bundle["spec_artifact"])
+        if not reader.unchanged():
+            raise ValueError("portable Root source or original bytes changed")
+
+    def read(self, reader: SnapshotReader) -> dict[str, Any]:
+        """Recheck Source, deliverables, policy and all held physical bytes before reuse."""
+        from infrastructure.project.public_root_runtime_contract import selection
+
+        if self._reader() is not reader:
+            raise ValueError("portable Root cohort requires the original reader")
+        selection(reader, self._spec, origin=self._context)
+        return deepcopy(self._result)
+
+
 def read_portable_runtime(reader: SnapshotReader, proof_binding: object, bundle_binding: object) -> dict[str, Any]:
     """Verify trusted hosted origin, then independently reconstruct original evidence."""
-    from infrastructure.project.public_root_runtime_readback import read_runtime_cohort
-
     proof = _json(_artifact(reader, proof_binding))
     bundle = _json(_artifact(reader, bundle_binding))
     if (
@@ -222,8 +265,7 @@ def read_portable_runtime(reader: SnapshotReader, proof_binding: object, bundle_
         raise ValueError("portable Root original before/after custody differs")
     if not isinstance(proof_binding, dict) or not isinstance(bundle_binding, dict):
         raise ValueError("portable Root requires exact original bound observations")
-    bindings = evidence_bindings(reader, [proof_binding, bundle_binding])
-    origin = reader.hosted_root_authorization.authorize(reader, bindings)
+    origin = reader.hosted_root_authorization.authorize_cohort(reader, proof_binding, bundle_binding)
     raw = proof["before"]
     names = {
         "root",
@@ -281,7 +323,4 @@ def read_portable_runtime(reader: SnapshotReader, proof_binding: object, bundle_
         Path(raw["implementation_root"]),
         raw["provider_files"],
     )
-    actual = read_runtime_cohort(reader, bundle, origin=context)
-    if not reader.unchanged():
-        raise ValueError("portable Root source or original bytes changed")
-    return actual
+    return reader.hosted_root_authorization._read_cohort(reader, origin, proof_binding, bundle_binding, context)

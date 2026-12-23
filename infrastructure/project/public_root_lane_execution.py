@@ -14,9 +14,8 @@ from infrastructure.project.public_root_case_admission import RootCaseAdmission
 from infrastructure.project.public_root_case_units import RootCaseUnit
 from infrastructure.project.public_root_lane_contract import (
     PROCESS_SCHEMA,
-    chunk_workers,
+    chunk_plan,
     environment,
-    groups,
     lane_command,
     write,
 )
@@ -135,8 +134,7 @@ def execute_chunks(
     Each guarded child retains its own pytest, coverage and evidence directory.
     A failed observation stops new launches, without discarding a running sibling.
     """
-    pieces = groups(selected)
-    workers = chunk_workers(selected)
+    workers, pieces = chunk_plan(selected, root=root, core_worker_limit=spec["core_worker_limit"])
     code = 0
 
     def prepare(index: int) -> tuple[tuple[str, ...], dict[str, str]]:

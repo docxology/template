@@ -19,7 +19,8 @@ from infrastructure.project._hosted_protocol import (
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
 from infrastructure.publishing.release_acceptance import ARTIFACT_NAME, validate_hosted_handoff
-from infrastructure.reporting.native_hosted_original_custody import NativeHostedArtifactCustodian
+from infrastructure.reporting.native_hosted_original_custody import NativeHostedArtifactCustodian, NativeHostedCellUnion
+from infrastructure.reporting.native_reader_collection import NativeReaderMatrix
 from infrastructure.reporting.native_hosted_transport_archive import (
     MAX_CHUNK,
     MAX_MEMBERS,
@@ -41,6 +42,7 @@ def collect_required_candidate(
     source: NativeSourceContext,
     native_custodian: NativeHostedArtifactCustodian,
     *,
+    reader_matrix: NativeReaderMatrix | None,
     directory: Path,
     repository: str,
     run_id: int,
@@ -61,6 +63,14 @@ def collect_required_candidate(
     if deadline != native_custodian.deadline:
         raise ValueError("candidate collection cannot reset the genuine original reader clock")
     native_custodian.verify_source(source, scope=PUBLIC_PROJECT_NAMES[0])
+    if isinstance(native_custodian, NativeHostedCellUnion) or reader_matrix is not None:
+        if (
+            type(reader_matrix) is not NativeReaderMatrix
+            or reader_matrix.source is not source
+            or reader_matrix.custodian is not native_custodian
+        ):
+            raise ValueError("candidate handoff requires its own live reader matrix")
+        reader_matrix.bindings()
     head = source.reference.commit
     _hash(receipt_sha256)
     root = source.bindings.current_root
@@ -207,7 +217,7 @@ def collect_required_candidate(
             atomic_write_bytes_confined(root, path, content, mode=0o600)
             chunks[digest] = path
     used: set[str] = set()
-    paths: set[str] = set()
+    paths: dict[str, str] = {}
     retained_identities: dict[Path, tuple[int, ...]] = {}
     total = 0
     for row in files:
@@ -248,7 +258,9 @@ def collect_required_candidate(
         if not retained.unchanged():
             raise ValueError("candidate file changed during authenticated extraction")
         retained_identities[destination] = _file_identity(destination)
-        paths.add(label)
+        paths[label] = digest
+    if reader_matrix is not None:
+        reader_matrix.require_candidate_files(native_custodian, paths)
     if used != set(chunks) or index["receipt"]["path"] not in paths:
         raise ValueError("candidate membership is incomplete or contains unowned chunks")
     native_custodian.verify_source(source, scope=PUBLIC_PROJECT_NAMES[0])

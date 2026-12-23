@@ -159,20 +159,24 @@ def observe_loader_persistent_rx_control(runtime: CitationRuntime, scope: str) -
     create_private_native_directory(runtime.root, directory)
     deadline = min(runtime.deadline, time.monotonic() + NATIVE_OBSERVATION_CEILING_SECONDS)
     observer = NativeLoaderObservation(compiled, directory, purpose="loader-control-drift", deadline=deadline)
-    if before != file_observation(executable):
-        raise ValueError("real clean/drift fixture executions changed the actual Source compiler output")
-    outcomes: list[dict[str, Any]] = []
-    result = run_native_tool_process(
-        runtime.directory,
-        str(executable),
-        ["drift"],
-        cwd=runtime.directory,
-        env=runtime.env,
-        deadline=deadline,
-        purpose="loader-control-drift",
-        loader=observer,
-        observed_processes=outcomes,
-    )
+    try:
+        if before != file_observation(executable):
+            raise ValueError("real clean/drift fixture executions changed the actual Source compiler output")
+        outcomes: list[dict[str, Any]] = []
+        result = run_native_tool_process(
+            runtime.directory,
+            str(executable),
+            ["drift"],
+            cwd=runtime.directory,
+            env=runtime.env,
+            deadline=deadline,
+            purpose="loader-control-drift",
+            loader=observer,
+            observed_processes=outcomes,
+        )
+    finally:
+        # Preparation may fail before the process supervisor owns cleanup.
+        observer.abort()
     _refusal(result, owner_pid=owner.owner_pid, command=[str(executable), "drift"], caller_deadline=runtime.deadline)
     if outcomes != [{key: result[key] for key in _OUTCOME_FIELDS}]:
         raise ValueError("negative control lost the independently reaped supervisor OS outcome sink")

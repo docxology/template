@@ -28,8 +28,8 @@ Across 5 heterogeneous primitive domains
 - dynamics
 - statistics
 - signal
-- graph), 578 tests exercise both fixed ground-truth
-checks and Hypothesis-driven property invariants at 91.88% combined
+- graph), 579 tests exercise both fixed ground-truth
+checks and Hypothesis-driven property invariants at 91.77% combined
 statement and branch coverage, with an explicit negative control per domain distinguishing the
 real kernel from a deliberately-wrong one.
 
@@ -46,19 +46,21 @@ flowchart LR
 ### Grammar product space
 
 ```mermaid
-%% noqa: docs-lint — {{...}} tokens are manuscript-variable placeholders
-%% (src/template_autopoiesis/manuscript/manuscript_variables.py) injected at render time, not literal mermaid
 flowchart TB
-    A[primitive_domain: 5] --> EP[Effective product: 45 cells]
-    T[track: 3] --> EP
-    S[section_set: 3] --> EP
-    EP --> TP[Total product: 360 cells]
-    R[3 reserved slots, 2 options each] --> TP
+    A[Primitive domain] --> EP[Distinct project content]
+    T[Analysis track] --> EP
+    S[Section set] --> EP
+    EP --> TP[All configurations]
+    R[Reserved slot choices] --> TP
 ```
+
+The domain, track and section choices yield 45 distinct
+projects. Counting each combination of reserved options separately gives
+360 configurations.
 
 - **Domain count**: 5
 - **Effective product size**: 45
 - **Total product size**: 360
 - **Reserved slots**: 3 (`figure_profile, qr_profile, integrity_profile`)
 - **Grammar hash**: `a1f3e428cf1fb3e3`
-- **Tests**: 578 · **Coverage**: 91.88%
+- **Tests**: 579 · **Coverage**: 91.77%

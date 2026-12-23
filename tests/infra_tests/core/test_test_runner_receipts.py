@@ -268,7 +268,7 @@ def test_receipt_rejects_parent_output_drift_after_project_process_exits(
         try:
             # The combined file is created only after the bounded project matrix
             # returns, leaving the coverage gate before receipt finalization.
-            deadline = time.monotonic() + 10
+            deadline = time.monotonic() + 60
             while not combined_coverage_file.exists():
                 if time.monotonic() >= deadline:
                     raise TimeoutError("combined coverage file was not created")

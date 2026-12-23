@@ -7,10 +7,11 @@ import json
 import hashlib
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from infrastructure.reporting.native_format_semantic_equations import (
     CrossrefContext,
+    NumberedDisplay,
     owns_numbered_displays,
     prove_numbered_displays,
 )
@@ -26,6 +27,9 @@ from infrastructure.rendering._pandoc_filters import (
     FORMALISM_LABEL_PREFIXES,
     PANDOC_CROSSREF_PREFIXES,
 )
+
+if TYPE_CHECKING:
+    from infrastructure.reporting.native_web_mermaid_comparison import WebComparison
 
 _ORIGINAL_SCHEMA = "template-html-original-source-observation-v1"
 _WEB_ORIGINAL_SCHEMA = "template-html-original-source-observation-web-v2"
@@ -50,6 +54,7 @@ def inspect_original_source(
     projected: SemanticContentContract,
     *,
     web_comparison_ast: bytes | None = None,
+    web_context: WebComparison | None = None,
     crossref: CrossrefContext | None = None,
     html_registry: ArtifactSnapshot | None = None,
 ) -> dict[str, Any]:
@@ -58,17 +63,23 @@ def inspect_original_source(
     Bibliographic display syntax has a separate identity obligation. It is
     omitted only from this comparison text view; the unmodified original AST
     ledger and citation records are retained and independently reconstructed.
-    Raw and unknown source nodes always retain their unsupported obligations.
+    Unknown constructs and unproved compound transformations remain blocked.
     """
     original = semantic_content_contract_from_ast(artifact_id, sources, original_ast, html_registry=html_registry)
     document = copy.deepcopy(json.loads(original_ast if web_comparison_ast is None else web_comparison_ast))
 
     findings: list[dict[str, Any]] = []
-    equations: dict[str, str] = {}
-    if crossref is not None and web_comparison_ast is None and owns_numbered_displays(artifact_id, sources):
+    equations: dict[str, NumberedDisplay] = {}
+    if crossref is not None and owns_numbered_displays(artifact_id, sources):
         if artifact_id != projected.artifact_id:
             raise ValueError("numbered display belongs to a different semantic artifact")
         proof = prove_numbered_displays(document, sources, projected, crossref)
+        if web_comparison_ast is not None and proof:
+            # A diagram replacement must not invent a display or change the
+            # equation at an original occurrence. Prove both parses separately.
+            authored = prove_numbered_displays(json.loads(original_ast), sources, projected, crossref)
+            if proof != authored:
+                proof = None
         if proof is None:
             findings.append({"code": "html.original.equation"})
         else:
@@ -111,11 +122,22 @@ def inspect_original_source(
             findings.append({"code": "html.original.content", "block_index": index})
         else:
             cursor = position + len(tokens)
-    projected_math = [tex for _, tex in projected.mathematical_sources]
+    projected_math = list(projected.mathematical_sources)
     cursor = 0
     for source_id, tex in original.mathematical_sources:
-        tex = equations.get(source_id, tex)
-        position = next((i for i in range(cursor, len(projected_math)) if projected_math[i] == tex), None)
+        display = equations.get(source_id)
+        position = next(
+            (
+                i
+                for i in range(cursor, len(projected_math))
+                if (
+                    projected_math[i] == (display["projected_id"], display["tex"])
+                    if display is not None
+                    else projected_math[i][1] == tex
+                )
+            ),
+            None,
+        )
         if position is None:
             findings.append({"code": "html.original.math", "source_id": source_id})
         else:
@@ -216,8 +238,19 @@ def inspect_original_source(
         else:
             link_cursor = position + 1
     blockers = [f"original-source: {blocker}" for blocker in original.blockers]
+    from infrastructure.reporting.native_format_semantic_statements import statement_texts
+
     if web_comparison_ast is not None:
         blockers.extend(f"original-web-comparison: {blocker}" for blocker in comparison.blockers)
+    if statement_texts(sources) or (crossref is not None and statement_texts(crossref[0])):
+        from infrastructure.reporting.native_format_semantic_statement_projection import prove_statement_projection
+
+        if web_comparison_ast is not None and (web_context is None or crossref is None):
+            blockers.append("original-web-comparison: joint statement and diagram placement requires a witness")
+        elif projected.artifact_id != artifact_id or not prove_statement_projection(
+            sources, original_ast, projected, crossref, web_comparison_ast, web_context
+        ):
+            findings.append({"code": "html.original.statement"})
     return {
         "schema_version": (
             "template-html-original-source-survival-v1"
@@ -229,6 +262,7 @@ def inspect_original_source(
             if web_comparison_ast is not None
             else {}
         ),
+        **({"numbered_displays": equations} if equations else {}),
         "contract": original.to_dict(),
         "findings": findings,
         "blockers": blockers,
@@ -259,6 +293,7 @@ def observe_original_source(
     deadline: float,
     run_id: str,
     web_comparison_ast: bytes | None = None,
+    web_context: WebComparison | None = None,
     crossref: CrossrefContext | None = None,
     html_registry: ArtifactSnapshot | None = None,
 ) -> tuple[SemanticContentContract, dict[str, Any]]:
@@ -287,6 +322,7 @@ def observe_original_source(
         ast,
         projected,
         web_comparison_ast=web_comparison_ast,
+        web_context=web_context,
         crossref=crossref,
         html_registry=html_registry,
     )
@@ -321,6 +357,7 @@ def replay_original_source(
     env: dict[str, str],
     deadline: float,
     web_comparison_ast: bytes | None = None,
+    web_context: WebComparison | None = None,
     crossref: CrossrefContext | None = None,
     html_registry: ArtifactSnapshot | None = None,
 ) -> SemanticContentContract:
@@ -354,6 +391,7 @@ def replay_original_source(
         ast.content,
         projected,
         web_comparison_ast=web_comparison_ast,
+        web_context=web_context,
         crossref=crossref,
         html_registry=html_registry,
     )
@@ -367,6 +405,7 @@ def replay_original_source(
             process["stdout"].encode(),
             projected,
             web_comparison_ast=web_comparison_ast,
+            web_context=web_context,
             crossref=crossref,
             html_registry=html_registry,
         )

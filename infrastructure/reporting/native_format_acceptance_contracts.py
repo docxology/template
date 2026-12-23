@@ -74,6 +74,14 @@ CITATION_TOOL_FIELDS = TOOL_FIELDS | frozenset(
 HTML_TOOL_FIELDS = TOOL_FIELDS | frozenset({"html_python_source_closure", "html_python_source_closure_error"})
 WORKER_MODULE = "infrastructure.reporting.native_format_acceptance_worker"
 PROCESS_SCHEMA = "template-native-format-process-v3"
+OFFICE_CONTROL_PHASE_CEILING_SECONDS = 1800.0
+
+
+def office_control_phase_deadline(deadline: float, *, now: float) -> float:
+    """Bound preparation, supervised execution and evidence retention on one caller clock."""
+    if any(type(value) not in (int, float) or not math.isfinite(value) for value in (deadline, now)):
+        raise ValueError("Office control requires a finite caller deadline and start time")
+    return min(deadline, now + OFFICE_CONTROL_PHASE_CEILING_SECONDS)
 
 
 class NativeDeadlineUnavailable(RuntimeError):
@@ -257,6 +265,28 @@ def create_private_native_directory(root: Path, directory: Path) -> None:
         if child >= 0:
             os.close(child)
         _close_all(opened)
+
+
+def shared_epub_engine_label(directory: Path, scope: str, label: object) -> str:
+    """Bind the sibling EPUBCheck bundle to this exact evidence attempt and public scope."""
+    parts = Path(scope).parts
+    if not parts or len(directory.parts) <= len(parts) or directory.parts[-len(parts) :] != parts:
+        raise ValueError("Current observer specification directory differs from its held Original scope")
+    base = directory.parents[len(parts) - 1]
+    expected = (base / "epubcheck-engine").as_posix()
+    if not base.is_relative_to("output/readiness") or ".." in base.parts or label != expected:
+        raise ValueError("Current observer engine label belongs to a different Original directory")
+    return expected
+
+
+def original_observer_paths(root: Path, specification: dict[str, Any]) -> dict[str, Path | None]:
+    """Resolve the already validated Original worker's EPUB inputs in its own tree."""
+    tools = specification.get("observer_tools", {})
+    return {
+        "epubcheck_jar": Path(tools["epubcheck_jar"]) if tools.get("epubcheck_jar") else None,
+        "java_executable": Path(tools["java_executable"]) if tools.get("java_executable") else None,
+        "frozen_epub_engine": root / tools["frozen_epub_engine"] if tools.get("frozen_epub_engine") else None,
+    }
 
 
 def validate_native_specification(specification: dict[str, Any]) -> None:

@@ -102,7 +102,7 @@
           "file_count": 10,
           "largest_file": "source-web-fonts.js",
           "largest_file_path": "web/assets/source-web-fonts.js",
-          "size_mb": "2.03"
+          "size_mb": "2.04"
         }
       },
       "file_counts": {
@@ -233,7 +233,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 2.03
+            "size_mb": 2.04
           }
         },
         "inventory_mode": "stable-shippable-output-v1",
@@ -243,7 +243,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 2.4305458068847656
+      "total_size_mb": 2.4337034225463867
     },
     "figures": {
       "files": 5,
@@ -286,12 +286,12 @@
         },
         "web": {
           "files": 10,
-          "size_bytes": 2133370
+          "size_bytes": 2136681
         }
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 47,
-      "total_size_bytes": 2548612
+      "total_size_bytes": 2551923
     }
   },
   "recommendations": [],
@@ -302,11 +302,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-23T02:27:59Z",
+  "timestamp": "2026-12-23T19:54:21Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "0ce0016cd576ac224fdbee8870d3e22275b02a12730029fb627f9de9486e1cbc",
+      "sha256": "0f3e0abc0d8ecf99cd684182328c9df61ac313c43d3342d7b7edd755084acc11",
       "size_bytes": 15248
     },
     "combined_manuscript": {
@@ -364,15 +364,15 @@
       },
       "output": {
         "file_count": 47,
-        "sha256": "6b4f293423667abfb0997c824e4c8afb6be3c2c7bab3d194dcd216af8af3930b"
+        "sha256": "b278dc0e3f1c3c36ceed324b1d98e673b3cc4a6b1e2bfd5c9996e93edb6ad770"
       },
       "source": {
         "file_count": 56,
         "sha256": "5ec1f7584ee54c5d0a34f851e53bf8f04f6439437371908e227309da3a6e80ae"
       },
       "stage": {
-        "file_count": 1683,
-        "sha256": "80fe459ba0641588d235694f1eb7b8a255c7b969c5bd393796ad9588d9efe85d"
+        "file_count": 1865,
+        "sha256": "71b15134e85961922ed0f5c3878c8a904878cf8e580ae3f55a0281c4db91b598"
       }
     },
     "project": "templates/template_sia",

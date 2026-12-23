@@ -16,7 +16,7 @@ from infrastructure.project.public_hosted_origin import collect_hosted_origin
 from infrastructure.project.auxiliary_print_hosted import collect_auxiliary_print_original
 from infrastructure.project.auxiliary_matrix_hosted import AuxiliaryMatrixHostedContext, collect_auxiliary_matrix
 from infrastructure.project.public_reference_git import remaining
-from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
+from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES, public_cell_scope
 from infrastructure.reporting.native_authenticated_original_launch import admit_authenticated_native_originals
 from infrastructure.reporting.native_format_current_orchestration import (
     _prepare_current_root,
@@ -24,10 +24,7 @@ from infrastructure.reporting.native_format_current_orchestration import (
     validate_current_destination,
 )
 from infrastructure.reporting.native_current_reader_inputs import NativeCurrentAnalysisInputs
-from infrastructure.reporting.native_format_acceptance_contracts import (
-    create_private_native_directory,
-    validate_native_specification,
-)
+from infrastructure.reporting.native_format_acceptance_contracts import create_private_native_directory
 from infrastructure.reporting.native_format_joint_source import (
     NativeReaderOperation,
     NativeSDKSelection,
@@ -66,7 +63,16 @@ def _assignments(values: list[str], *, pair: bool) -> dict[object, str]:
 
 
 def _main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    from infrastructure.reporting._native_hosted_launch import validate_reader_cell_options
+    from infrastructure.reporting.native_reader_matrix import ReaderCellCapture, read_native_reader_cell
+    from infrastructure.reporting.native_reader_collection import collect_reader_matrix
+
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    try:
+        validate_reader_cell_options(sys.argv[1:] if argv is None else argv)
+    except ValueError as error:
+        parser.error(str(error))
+    parser.add_argument("--reader-cell")
     parser.add_argument("--repo-root", type=Path, required=True)
     parser.add_argument("--revision", required=True)
     parser.add_argument("--current-analysis-root", type=Path, required=True)
@@ -76,11 +82,7 @@ def _main(argv: list[str] | None = None) -> int:
     parser.add_argument("--implementation-input", type=Path, required=True)
     parser.add_argument("--implementation-sha256", required=True)
     parser.add_argument("--provider-wheel", action="append", default=[])
-    parser.add_argument(
-        "--matrix-cell",
-        help="shard the Current side to one declared public exemplar while keeping every provider nomination",
-    )
-    parser.add_argument("--native-cell-union", action="store_true")
+    parser.add_argument("--native-cell-union", action="store_true", help="read every authenticated native matrix cell")
     parser.add_argument("--pdfium-site", type=Path, required=True)
     parser.add_argument("--pdfium-wheel", type=Path, required=True)
     parser.add_argument("--office-font-file", action="append", default=[], type=Path)
@@ -99,8 +101,6 @@ def _main(argv: list[str] | None = None) -> int:
     parser.add_argument("--acceptance-artifact-id", type=int)
     parser.add_argument("--acceptance-receipt-sha256")
     args = parser.parse_args(argv)
-    if args.native_cell_union and args.matrix_cell:
-        parser.error("native cell union cannot also select one matrix cell")
     if not 0 < args.timeout <= 14400 or not 0 < args.operation_started_monotonic < time.monotonic():
         parser.error("reader requires its actual already-started outer Source clock")
     if bool(args.epubcheck_jar) != bool(args.java_executable):
@@ -119,6 +119,7 @@ def _main(argv: list[str] | None = None) -> int:
     }
     try:
         remaining(deadline)
+        scope_selection = public_cell_scope(args.reader_cell) if args.reader_cell is not None else None
         raw = read_bytes_confined(args.implementation_input.parent, args.implementation_input, max_bytes=64 * 1024**2)
         if hashlib.sha256(raw).hexdigest() != args.implementation_sha256:
             raise ValueError("reader selected SDK input differs from its actual parent-held digest")
@@ -153,6 +154,9 @@ def _main(argv: list[str] | None = None) -> int:
             args.mermaid_chrome_executable,
         )
         fonts = NativeOfficeReaderSelection(mermaid, tuple(args.office_font_file))
+        from infrastructure.reporting.native_hosted_publication import NativeHostedPublication, require_pristine_mirror
+
+        require_pristine_mirror(source, deadline)
         if args.native_cell_union:
             custodian = collect_native_hosted_cell_union(
                 source,
@@ -170,99 +174,98 @@ def _main(argv: list[str] | None = None) -> int:
                 run_id=args.run_id,
                 head_sha=args.revision,
                 deadline=deadline,
-                cell=args.matrix_cell or None,
+                cell=args.reader_cell,
             )
         originals = admit_authenticated_native_originals(
-            custodian, source, current_pdfium_providers=providers, deadline=deadline
+            custodian, source, current_pdfium_providers=providers, deadline=deadline, reader_cell=args.reader_cell
         )
-        preparation_directory = root / "output/readiness" / f"native-current-preparation-{run}"
-        create_private_native_directory(root, preparation_directory)
-        attempts.update({"directory": preparation_directory, "original_provider_bindings": provider_bindings})
-        current_source, current_wheels = _prepare_current_root(
-            source, sdk, args.current_analysis_root, attempts, wheels
-        )
-        # Admit every Current scope before its first Core or reader import.
-        current_selections = tuple((scope, selection) for scope in originals)
-        current_providers = admit_full_worker_pdfium_providers(current_source, current_selections, deadline=deadline)
-        current_runtimes = admit_pdfium_runtimes(current_source, current_selections, deadline=deadline)
-        original_operation = NativeReaderOperation(source, deadline, originals, providers, fonts, runtimes)
-        original_reader = SnapshotReader(root, native_operation=original_operation)
-        from infrastructure.reporting.release_readiness_profile import required_profile
-        from infrastructure.reporting.readiness_receipts import source_fingerprint
-        from infrastructure.reporting.native_current_epub_engine_data import prepare_current_epub_observer_tools
+        publication = NativeHostedPublication(source, custodian, deadline)
+        if args.native_cell_union:
+            matrix = collect_reader_matrix(
+                source,
+                custodian,
+                repository=args.repository,
+                run_id=args.run_id,
+                revision=args.revision,
+                deadline=deadline,
+            )
+            operation = NativeReaderOperation(
+                source,
+                deadline,
+                originals,
+                providers,
+                fonts,
+                runtimes,
+                publication=publication,
+                reader_matrix=matrix,
+            )
+        else:
+            preparation_directory = root / "output/readiness" / f"native-current-preparation-{run}"
+            create_private_native_directory(root, preparation_directory)
+            attempts.update({"directory": preparation_directory, "original_provider_bindings": provider_bindings})
+            current_source, current_wheels = _prepare_current_root(
+                source, sdk, args.current_analysis_root, attempts, wheels
+            )
+            # Admit every Current scope before its first Core or reader import.
+            current_selections = tuple((scope, selection) for scope in originals)
+            current_providers = admit_full_worker_pdfium_providers(
+                current_source, current_selections, deadline=deadline
+            )
+            current_runtimes = admit_pdfium_runtimes(current_source, current_selections, deadline=deadline)
+            original_operation = NativeReaderOperation(source, deadline, originals, providers, fonts, runtimes)
+            original_reader = SnapshotReader(root, native_operation=original_operation)
+            from infrastructure.reporting.release_readiness_profile import required_profile
+            from infrastructure.reporting.readiness_receipts import source_fingerprint
+            from infrastructure.reporting.native_current_epub_engine_data import prepare_hosted_observer_tools
 
-        profile, faults = required_profile(root, original_reader, source_fingerprint(root))
-        if faults:
-            raise ValueError("Current observer preparation lacks the complete admitted Source profile")
-        epub_scopes = [row.scope for row in profile if row.kind == "formats" and "epub" in row.formats]
-        if epub_scopes:
-            completed_epub = [scope for scope in epub_scopes if scope in originals]
-            if not completed_epub:
-                raise ValueError("Current shared EPUB input preparation lacks a genuinely completed selected Original")
-            current_tools = prepare_current_epub_observer_tools(
-                completed_epub[0],
+            profile, faults = required_profile(root, original_reader, source_fingerprint(root))
+            if faults:
+                raise ValueError("Current observer preparation lacks the complete admitted Source profile")
+            current_tools = prepare_hosted_observer_tools(
                 original_reader,
                 current_source,
+                {row.scope: row.formats for row in profile if row.kind == "formats" and row.scope in originals},
                 epubcheck_jar=args.epubcheck_jar,
                 java_executable=args.java_executable,
             )
-        else:
-            # This is whole Source-selection absence, never a missing receipt
-            # promoted to an engine or native completion.
-            original = next(iter(originals.values()))
-            specification_file = original_reader.read(original.specification_relative)
-            if specification_file.sha256 != original.specification_sha256:
-                raise ValueError("unused Current observer selection changed its held Original specification")
-            specification = specification_file.json_object()
-            validate_native_specification(specification)
-            tools = specification.get(
-                "observer_tools", dict.fromkeys(("epubcheck_jar", "java_executable", "frozen_epub_engine"))
+            current_directories = {}
+            for scope in originals:
+                directory = (
+                    current_source.bindings.current_root
+                    / "output/readiness"
+                    / f"native-current-{current_source.bindings.run_id}"
+                    / scope
+                )
+                create_private_native_directory(current_source.bindings.current_root, directory)
+                current_directories[scope] = directory
+            current_inputs = NativeCurrentAnalysisInputs(
+                current_source,
+                deadline,
+                current_directories,
+                current_wheels,
+                pdfium_providers=current_providers,
+                pdfium_runtimes=current_runtimes,
+                office_font_files=fonts.font_files,
+                observer_tools=current_tools,
+                failure_observations=attempts["current_failures"],
+                domain_failure_observations=attempts["current_domain_failures"],
             )
-            if (
-                specification["run_id"] != original.run_id
-                or tools["epubcheck_jar"] != (None if args.epubcheck_jar is None else str(args.epubcheck_jar))
-                or tools["java_executable"] != (None if args.java_executable is None else str(args.java_executable))
-            ):
-                raise ValueError("unused Current observer nominees differ from the caller's actual Source selection")
-            label = tools["frozen_epub_engine"]
-            current_tools = {
-                "epubcheck_jar": args.epubcheck_jar,
-                "java_executable": args.java_executable,
-                "frozen_epub_engine": None if label is None else current_source.bindings.current_root / label,
-            }
-        current_directories = {}
-        for scope in originals:
-            directory = (
-                current_source.bindings.current_root
-                / "output/readiness"
-                / f"native-current-{current_source.bindings.run_id}"
-                / scope
+            operation = NativeReaderOperation(
+                source,
+                deadline,
+                originals,
+                providers,
+                fonts,
+                runtimes,
+                SourceImageDecodeBudget(MAX_SOURCE_IMAGE_OCCURRENCES),
+                current_analysis=current_inputs,
+                publication=publication,
+                reader_capture=ReaderCellCapture(scope_selection) if scope_selection is not None else None,
             )
-            create_private_native_directory(current_source.bindings.current_root, directory)
-            current_directories[scope] = directory
-        current_inputs = NativeCurrentAnalysisInputs(
-            current_source,
-            deadline,
-            current_directories,
-            current_wheels,
-            pdfium_providers=current_providers,
-            pdfium_runtimes=current_runtimes,
-            office_font_files=fonts.font_files,
-            observer_tools=current_tools,
-            failure_observations=attempts["current_failures"],
-            domain_failure_observations=attempts["current_domain_failures"],
-        )
-        operation = NativeReaderOperation(
-            source,
-            deadline,
-            originals,
-            providers,
-            fonts,
-            runtimes,
-            SourceImageDecodeBudget(MAX_SOURCE_IMAGE_OCCURRENCES),
-            current_analysis=current_inputs,
-        )
         operation.verify(SnapshotReader(root))
+        if scope_selection is not None:
+            read_native_reader_cell(operation, args.reader_cell)
+            return int(preserve_current_attempts({"exit_code": 0}, attempts)["exit_code"])
         handoff = args.acceptance_artifact_id is not None or args.acceptance_receipt_sha256 is not None
         if handoff:
             if args.acceptance_artifact_id is None or args.acceptance_receipt_sha256 is None or args.stage_bundle:
@@ -272,6 +275,7 @@ def _main(argv: list[str] | None = None) -> int:
             binding = collect_required_candidate(
                 source,
                 custodian,
+                reader_matrix=operation.reader_matrix,
                 directory=root / "output/readiness/candidate-hosted-origin",
                 repository=args.repository,
                 run_id=args.run_id,
@@ -308,7 +312,9 @@ def _main(argv: list[str] | None = None) -> int:
         from infrastructure.reporting.readiness_receipts import source_fingerprint
         from infrastructure.project.auxiliary_matrix_plan import matrix_plan, receipt_path
 
-        profile, faults = required_profile(root, SnapshotReader(root), source_fingerprint(root))
+        profile, faults = required_profile(
+            root, SnapshotReader(root, native_operation=operation), source.reference.source_identity
+        )
         if faults:
             raise ValueError("hosted auxiliary reader requires the complete current Source profile")
         original_matrix = collect_auxiliary_matrix(
@@ -327,8 +333,7 @@ def _main(argv: list[str] | None = None) -> int:
         receipts = [*args.receipt, *(binding["path"] for binding in custodian.native_receipt_bindings())]
         if len(set(receipts)) != len(receipts):
             raise ValueError("reader refuses duplicate native/common original receipt ownership")
-        # Current and per-format Office owners are opened serially by the
-        # existing complete validator, never inside a hosted-wide producer.
+        # Complete acceptance and handoff both re-collect the same live proof set.
         if handoff:
             state = validate_candidate_handoff(
                 root,

@@ -52,7 +52,12 @@ def validate_runtime_cases(
     root, scope = reader.root, requirement.scope
     if scope == "root":
         raise ValueError("Root evidence requires its complete case-policy reader")
-    resolved = RuntimeScope(root, scope)
+
+    # The installed reader lives in a different mirror. Its bytes are read
+    # locally, but the genuine Linux producer commands name the original checkout.
+    resolved = RuntimeScope.for_publication(reader, scope)
+    published = resolved.root
+    command_root = published if published != root else None
     if not requirement.test_files:
         raise ValueError("a source-owned public runtime cell and full test selection are required")
     run_id, cases, processes = (
@@ -91,7 +96,11 @@ def validate_runtime_cases(
     providers = details.get("dependency_providers", {})
     if not isinstance(providers, dict):
         raise ValueError("runtime provider declaration is invalid")
-    audit_roots = runtime_provider_roots(root, providers, Path(executable))
+    if command_root is not None and Path(executable) != command_root / "output/runtime-envs" / minor / "bin/python":
+        raise ValueError("hosted runtime interpreter differs from the nominated Linux matrix")
+    audit_roots = runtime_provider_roots(
+        root, providers, Path(executable), hosted_minor=minor if command_root is not None else None
+    )
     cell_snap = _artifact(details.get("cell_artifact"), reader)
     cell_spec_snap = _artifact(details.get("cell_spec_artifact"), reader)
     cell_process = _artifact(details.get("cell_process_artifact"), reader).json_object()
@@ -117,7 +126,7 @@ def validate_runtime_cases(
         or cell.get("source_identity_after") != source
         or cell.get("deliverables_identity_after") != deliverables
         or cell.get("spec_artifact") != details["cell_spec_artifact"]
-        or cell_spec.get("root") != str(root)
+        or cell_spec.get("root") != str(published)
         or cell_spec.get("directory") != directory.relative_to(root).as_posix()
         or cell_process.get("run_id") != run_id
         or cell_process.get("spec_artifact") != details["cell_spec_artifact"]
@@ -134,12 +143,13 @@ def validate_runtime_cases(
             root,
             "infrastructure.project.public_acceptance_worker",
             "--root",
-            str(root),
+            str(published),
             "--spec",
-            str(cell_spec_snap.path),
+            str(published / cell_spec_snap.relative),
             "--spec-sha256",
             cell_spec_snap.sha256,
             audit_roots=audit_roots,
+            command_root=command_root,
         ),
         cell=True,
     )
@@ -170,7 +180,7 @@ def validate_runtime_cases(
         if (
             spec_snap.path != directory / (stem + "-spec.json")
             or spec.get("schema_version") != PYTEST_SPEC_SCHEMA
-            or spec.get("root") != str(root)
+            or spec.get("root") != str(published)
             or spec.get("scope") != scope
             or spec.get("run_id") != run_id
             or spec.get("directory") != directory.relative_to(root).as_posix()
@@ -228,6 +238,7 @@ def validate_runtime_cases(
                 collect=index == 0,
                 test_timeout=cell_spec["test_timeout_seconds"],
                 audit_roots=audit_roots,
+                command_root=command_root,
             ),
         )
     return receipts

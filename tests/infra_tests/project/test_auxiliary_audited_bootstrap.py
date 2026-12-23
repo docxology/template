@@ -219,7 +219,8 @@ def test_real_failed_child_without_complete_facts_preserves_os_outcome(
         [sys.executable, "-I", "-c", body, str(inner / "facts.json"), content or "absent", mode],
         tmp_path,
         inner / "execution",
-        time.monotonic() + (1 if mode == "timeout" else 15),
+        time.monotonic() + 15,
+        execution_timeout_seconds=1 if mode == "timeout" else None,
     )
     assert process["timed_out"] is (mode == "timeout")
     assert process["exit_code"] == (-9 if mode == "timeout" else -2 if mode == "interrupt" else 7)

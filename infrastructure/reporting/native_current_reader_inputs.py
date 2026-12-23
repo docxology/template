@@ -25,6 +25,24 @@ if TYPE_CHECKING:
     from infrastructure.reporting.native_office_diagram_runtime import PDFiumRuntimeAdmission
 
 
+def _freeze_observer_tools(
+    tools: Mapping[str, Mapping[str, Path | None]], scopes: set[str]
+) -> Mapping[str, Mapping[str, Path | None]]:
+    """Copy both map levels so caller mutations cannot exchange cell nominations."""
+    if not isinstance(tools, Mapping) or set(tools) != scopes:
+        raise ValueError("Current observer tools require exactly the nominated scopes")
+    result = {}
+    for scope, selected in tools.items():
+        if not isinstance(selected, Mapping) or set(selected) != {
+            "epubcheck_jar",
+            "java_executable",
+            "frozen_epub_engine",
+        }:
+            raise ValueError("Current observer tools require a complete selection for every Original")
+        result[scope] = types.MappingProxyType(dict(selected))
+    return types.MappingProxyType(result)
+
+
 @dataclass(frozen=True)
 class NativeCurrentAnalysisInputs:
     """Already admitted distinct Current Source and its fixed per-scope data."""
@@ -38,7 +56,7 @@ class NativeCurrentAnalysisInputs:
     pdfium_providers: Mapping[str, NativePDFiumProvider] | None = field(default=None, kw_only=True, repr=False)
     pdfium_runtimes: Mapping[str, PDFiumRuntimeAdmission] | None = field(default=None, kw_only=True, repr=False)
     office_font_files: tuple[Path, ...] | None = field(default=None, kw_only=True, repr=False)
-    observer_tools: Mapping[str, Path | None] | None = field(default=None, kw_only=True, repr=False)
+    observer_tools: Mapping[str, Mapping[str, Path | None]] | None = field(default=None, kw_only=True, repr=False)
     _directory_identities: Mapping[str, tuple[int, int]] = field(init=False, repr=False)
     _wheel_reader: SnapshotReader = field(init=False, repr=False)
 
@@ -46,41 +64,9 @@ class NativeCurrentAnalysisInputs:
         self, scope: str
     ) -> tuple[NativePDFiumProvider, PDFiumRuntimeAdmission, tuple[Path, ...], Mapping[str, Path | None]]:
         """Return held typed nominations only; no path/JSON creates an owner."""
-        from infrastructure.reporting.native_full_worker_pdfium import NativePDFiumProvider
-        from infrastructure.reporting.native_office_diagram_runtime import PDFiumRuntimeAdmission
+        from infrastructure.reporting.native_current_nomination_batch import checked_current_nominees
 
-        providers, runtimes, fonts, tools = (
-            self.pdfium_providers,
-            self.pdfium_runtimes,
-            self.office_font_files,
-            self.observer_tools,
-        )
-        if (
-            not isinstance(providers, Mapping)
-            or not isinstance(runtimes, Mapping)
-            or set(providers) != set(self.scope_directories)
-            or set(runtimes) != set(providers)
-            or not isinstance(fonts, tuple)
-            or not isinstance(tools, Mapping)
-            or set(tools) != {"epubcheck_jar", "java_executable", "frozen_epub_engine"}
-        ):
-            raise ValueError("Current native inputs lack their complete preimport held typed nomination maps")
-        provider, runtime = providers[scope], runtimes[scope]
-        if (
-            not isinstance(provider, NativePDFiumProvider)
-            or not isinstance(runtime, PDFiumRuntimeAdmission)
-            or provider.source is not self.source
-            or runtime.source is not self.source
-            or provider.scope != scope
-            or runtime.scope != scope
-            or provider.deadline != self.deadline
-            or runtime.deadline != self.deadline
-            or runtime.site != provider.selection.site
-            or runtime.wheel != provider.selection.wheel
-            or any(not isinstance(path, Path) for path in fonts)
-            or any(path is not None and not isinstance(path, Path) for path in tools.values())
-        ):
-            raise ValueError("Current typed runtime nominees differ from their actual Source/scope/clock")
+        provider, runtime, fonts, tools = checked_current_nominees(self, scope)
         provider.verify_current(deadline=self.deadline)
         runtime.verify()
         return provider, runtime, fonts, tools
@@ -146,7 +132,9 @@ class NativeCurrentAnalysisInputs:
         object.__setattr__(self, "provider_wheels", types.MappingProxyType(wheels))
         object.__setattr__(self, "_directory_identities", types.MappingProxyType(identities))
         object.__setattr__(self, "_wheel_reader", wheel_reader)
-        for name in ("pdfium_providers", "pdfium_runtimes", "observer_tools"):
+        if self.observer_tools is not None:
+            object.__setattr__(self, "observer_tools", _freeze_observer_tools(self.observer_tools, set(directories)))
+        for name in ("pdfium_providers", "pdfium_runtimes"):
             value = getattr(self, name)
             if isinstance(value, Mapping):
                 object.__setattr__(self, name, types.MappingProxyType(dict(value)))

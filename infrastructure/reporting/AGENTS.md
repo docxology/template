@@ -225,7 +225,7 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_crossref_replay.py` | Typed portable replay of a genuine externally held Pandoc filter child. |
 | `native_crossref_worker.py` | Actual Source-audited Pandoc filter child; stdout contains only filter JSON. |
 | `native_current_artifact_join.py` | Observe the actual artifacts of the already executed fresh Current Core. |
-| `native_current_epub_engine_data.py` | Retain the one selected EPUBCheck bundle in the separate Current root. |
+| `native_current_epub_engine_data.py` | Retain each selected EPUBCheck bundle in the separate Current root. |
 | `native_current_nomination_batch.py` | Fixed Current nomination batch with opening/middle/final Source observations and every member's original checks. |
 | `native_current_reader_inputs.py` | Immutable Current execution nominations held by the actual native reader. |
 | `native_dependency_preparation.py` | Finite official npm asset preparation, bound to exact source lock integrity. |
@@ -238,7 +238,10 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_epub_preparation.py` | Prepare the pinned official EPUBCheck bundle in a fresh owned directory. |
 | `native_epub_replay.py` | Portable replay of retained EPUB validator and reader execution custody. |
 | `native_epub_source_spine.py` | Ordered EPUB reference parity subordinate to independent source survival. |
+| `native_execution_lineage.py` | Join successful analysis and rendering commands to the exact bytes each manuscript consumed. |
 | `native_failed_transport.py` | Bounded preservation of failed cold-launch evidence, without acceptance. |
+| `native_figure_production.py` | Identify the writer and scientific inputs for each selected project figure. |
+| `native_fixture_control.py` | Supervise PDF, Office, projection and EPUB fixtures and authenticate each child before replaying its tools. |
 | `native_format_acceptance.py` | Supervised fresh native rendering; incomplete visual acceptance stays blocked. |
 | `native_format_acceptance_checks.py` | Strict native byte parsers and actual bounded PDF tool observations. |
 | `native_format_acceptance_contracts.py` | Source-owned native artifact obligations, separate from existing-file discovery. |
@@ -272,20 +275,26 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_format_html_darwin_image_custody.py` | Observe actual loaded Darwin framework code without inventing absent files. |
 | `native_format_html_fidelity_components.py` | Observer/portable-reader adapters for original HTML fidelity components. |
 | `native_format_html_fidelity_observer.py` | Actual HTML fidelity producer and independent portable component hooks. |
+| `native_format_html_figure_controls.py` | Validate the link, focus, target and filename for each full-size figure. |
 | `native_format_html_font_driver_adapter.py` | Exact source-helper byte binding for copied standalone browser drivers. |
 | `native_format_html_font_provider.py` | Source-owned finite platform font providers, reconstructed by each reader. |
 | `native_format_html_font_witness.py` | Current-reader font bytes and full contours from a genuine local probe. |
 | `native_format_html_glyph_contours.py` | Original character occurrences and independent admitted-font glyph contours. |
 | `native_format_html_glyph_reference.py` | Source-only glyph scenes and complete independently rendered ink comparison. |
 | `native_format_html_image_alt.py` | Occurrence-complete original image alternatives and observed native alt. |
+| `native_format_html_image_layout.py` | Resolve Pandoc image dimensions against the published stylesheet. |
+| `native_format_html_image_order.py` | Match every visible image to its original position, role and description. |
 | `native_format_html_integer_resampling.py` | Source-only exact nearest-neighbor kernel at integral pixelated placement. |
 | `native_format_html_linux_font_probe.py` | Actual Linux Fontconfig face resolution and FreeType Unicode glyph mapping. |
 | `native_format_html_local_paint.py` | Localized native character, math-leaf and complete unit-image paint checks. |
+| `native_format_html_math_paint.py` | Typeset original TeX independently and compare equation glyphs and ink. |
 | `native_format_html_metadata.py` | Config byte custody and literal HTML metadata placement witnesses. |
 | `native_format_html_platform_font_dom.py` | Actual CDP platform-font usage, without candidate DOM mutation. |
 | `native_format_html_platform_font_probe.py` | Actual Darwin/Linux font-file resolution and source-codepoint glyph observations. |
+| `native_format_html_reference_lines.py` | Measure each word in its original line and reconcile the physical font count for the line. |
 | `native_format_html_reference_runtime.py` | Fresh source-only glyph native launches and portable byte/command custody. |
 | `native_format_html_resampling_witness.py` | Conditional source-declared figure kernel without candidate-derived pixels. |
+| `native_format_html_responsive.py` | Repaint responsive original images independently at each viewport. |
 | `native_format_html_shaped_scene.py` | Complete Source contextual runs rendered from exact physical font buffers. |
 | `native_format_html_source_adapter.py` | Producer and portable reader adapters for body plus separate config metadata. |
 | `native_format_html_source_metadata.py` | Separate, source-owned config custody for genuine HTML metadata observation. |
@@ -293,6 +302,8 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_format_html_source_styles.py` | Compile the actual Source web stylesheet and original AST text ancestry. |
 | `native_format_html_style_calibration.py` | Actual independent Source writer/UA style expectations, never candidate px. |
 | `native_format_html_table_witness.py` | Complete table attribute custody and finite alignment/caption witnesses. |
+| `native_format_html_task_controls.py` | Verify task labels, checked state, disabled interaction and painted controls. |
+| `native_format_html_text_edition.py` | Resolve heading numbers and navigation from the complete Pandoc edition. |
 | `native_format_joint_source.py` | Live external native inputs and original launch custody, separate from JSON. |
 | `native_format_math_anchors.py` | Exact source prose anchors for independently observed mathematical occurrences. |
 | `native_format_observer_dispatch.py` | Actual native observer dispatch; unsupported source projections stay blocked. |
@@ -304,6 +315,7 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_format_pdf_control_replay.py` | Existing literal PDF controls, with freshly checked complete return DATA. |
 | `native_format_pdf_figure_positions.py` | Bind original caption identities and figure positions to source-only output. |
 | `native_format_pdf_frontmatter.py` | Independent declared frontmatter text obligations from original YAML bytes. |
+| `native_format_pdf_layout_roles.py` | Map print layout commands to independently located PDF content. |
 | `native_format_pdf_math.py` | Independent source algebra and anchored native PDF equation observations. |
 | `native_format_pdf_mermaid_source.py` | Bounded independent current Mermaid source semantics, never writer parity. |
 | `native_format_pdf_note_paint.py` | Original literal Note bodies, source-only counters and actual anchor paint. |
@@ -332,21 +344,30 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_format_semantic_ast.py` | Bounded source-only Pandoc occurrence and scientific structure compilation. |
 | `native_format_semantic_equations.py` | Prove the default numbered-display transformation of a complete HTML edition. |
 | `native_format_semantic_original.py` | Retained pre-transform source semantics and independent survival obligations. |
+| `native_format_semantic_print.py` | Identify print annotations and structural commands in the manuscript syntax tree. |
 | `native_format_semantic_source.py` | Actual bounded source parsing for independent HTML semantic obligations. |
+| `native_format_semantic_statement_projection.py` | Match statement positions and roles across the original and projected pages. |
+| `native_format_semantic_statements.py` | Read the wording, markup and labels of supported TeX statements. |
 | `native_format_tex_reference.py` | Bounded actual XeTeX references with explicit backend and dependency custody. |
 | `native_format_worker_controls.py` | Existing worker parser/PDF controls under the original exact worker CLI role. |
 | `native_full_worker_pdfium.py` | Source-owned PDFium preimport selection and held original/reader Code inputs. |
 | `native_full_worker_pdfium_replay.py` | Authenticate the actual full-worker PDFium namespace/Code/image event. |
+| `native_hosted_bindings.py` | Collect the consumed artifacts and original deliverables needed for independent replay. |
+| `native_hosted_handoff.py` | Preserve supervised launch identities and deadlines while Current runs. |
 | `native_hosted_original_custody.py` | Live exact-run authenticated collection of Source-owned native artifact bytes. |
 | `native_hosted_original_producer.py` | Deterministic bounded transport of genuinely supervised native originals. |
+| `native_hosted_publication.py` | Check the clean publication and authenticate every changed file in the native mirror. |
 | `native_hosted_reader.py` | Cold installed Source reader with actual authenticated original custody. |
 | `native_hosted_transport_archive.py` | Closed Source-native archive bounds and confined member decoding. |
 | `native_html_crossref.py` | Bind each live parser comparison to its own authenticated original filter invocation. |
 | `native_html_hydration_ordinals.py` | Own HTML hydration ordinals in genuine body and original-source parsers. |
+| `native_html_math_ordinals.py` | Reconcile equation occurrences before and after cross-reference resolution. |
 | `native_html_mermaid_ordinals.py` | Carry exact ordinal markers through a verified Web Mermaid substitution. |
 | `native_html_metadata_ownership.py` | Assign projected metadata to the exact config, command and typed Crossref defaults. |
+| `native_html_parse_cohort.py` | Bind the global body and config parses to one ordered set of manuscript and section observations. |
 | `native_html_registry.py` | Compare labeled and decorative image occurrences with the held figure registry and native page. |
 | `native_html_section_links.py` | Resolve split HTML fragments from typed source anchors and check the held edition. |
+| `native_hydration_lineage.py` | Trace generated manuscript values to the original inputs and their locations. |
 | `native_hydration_reconstruction.py` | Actual Source/SDK-bound hydration and combined-byte reconstruction. |
 | `native_installed_custody_capture.py` | Observe the real cold installed SDK against its separately admitted wheel. |
 | `native_installed_invocation.py` | Cold installed SDK capture/controller invocation under the original clock. |
@@ -356,6 +377,7 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_original_progress.py` | Fixed public phase, PID and original remaining-time diagnostics; no execution or custody authority. |
 | `native_worker_startup_diagnostics.py` | Source-owned inline startup and owner-scoped fixed execution setup boundaries through the same bounded sink; not active-callee stacks, execution acceptance or cleanup authority. |
 | `native_linux_calibre_runtime.py` | Actual Source-selected Linux Calibre package/embedded-Qt observations. |
+| `native_literature_inputs.py` | Match Literature variable reads to earlier analysis writes and committed offline data. |
 | `native_loader_build.py` | Compile the one Source-owned Linux auditor through the actual native ToolAPI. |
 | `native_loader_compilation_replay.py` | Exact compiler/header/body DATA reconstruction under enclosing Tool custody. |
 | `native_loader_helper_memory.py` | Observe only the Source auditor's actual RX bytes in the consuming child. |
@@ -370,6 +392,12 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_mermaid_batch_all_sources.py` | Actual complete Source fence observation and explicitly nominated fresh reader. |
 | `native_mermaid_batch_source_reference.py` | Genuine ordered Source122 artifacts and independently owned batch readers. |
 | `native_mermaid_font_bodies.py` | Live independently nominated Source font bodies, separate from OS shaping. |
+| `native_mermaid_glyph_enclosures.py` | Verify the position and bounds of painted diagram labels. |
+| `native_mermaid_office_obligations.py` | Check Office diagram sources, producer runtimes and visibility in the document. |
+| `native_mermaid_paint_runtime.py` | Check the Node and Chrome processes and the libraries they loaded for diagram rendering. |
+| `native_mermaid_placement.py` | Match each Mermaid production to independently verified document placements. |
+| `native_mermaid_production_output.py` | Compare the signed child output, request and font use to the actual published image. |
+| `native_mermaid_production_roles.py` | Reconstruct which diagram writers ran and which source occurrences they consumed. |
 | `native_mermaid_production_tool.py` | Retain actual Mermaid production launches inside the existing fixed stage. |
 | `native_mermaid_runtime_custody.py` | Original Mermaid/Node runtime bytes and exact observed platform-font faces. |
 | `native_mermaid_runtime_selection.py` | Source-pinned npm Mermaid selection under a genuine live Source owner. |
@@ -386,6 +414,7 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_mermaid_svg_ink_enclosures.py` | Independent finite original SVG primitive/stroke/marker enclosures. |
 | `native_mermaid_svg_paint.py` | Fresh SVG-only Chromium paint and actual glyph/font/process observations. |
 | `native_mermaid_svg_topology.py` | Independent original-source graph witnesses for all five Mermaid families. |
+| `native_newspaper_graphics.py` | Match each configured newspaper image to the generated PNG and its PDF drawing operation. |
 | `native_newspaper_source.py` | Configured newspaper print checks against source and actual native rasters. |
 | `native_office_cache_structure.py` | Compare retained cache Code as bounded DATA, never construct cached Code. |
 | `native_office_content_witness.py` | Independent source-to-native-package witnesses for complete Office bodies. |
@@ -442,17 +471,27 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_oracle_phase_residuals.py` | Typed phase residual DATA after genuine Original/Current native checks. |
 | `native_oracle_selected_lineage.py` | Classify actual selected lineage; universal coverage limits remain advisory. |
 | `native_original_supervisor.py` | Actual Source-owned original native worker supervision and terminal custody. |
+| `native_pdf_annotations.py` | Locate visible PDF links and compare the actual page actions and destinations. |
 | `native_pdf_candidate_raster.py` | Reuse the actual complete candidate raster from the enclosing native run. |
 | `native_pdf_citation_replay.py` | Current-reader citation regeneration and exact native glyph/ink observations. |
 | `native_pdf_citation_runtime.py` | Finite real citation tools and observed TeX dependency custody. |
 | `native_pdf_citations.py` | Independent source-only natbib/plainnat citation references for scientific PDFs. |
 | `native_pdf_cmap_bounds.py` | Bound actual CMap range expansion before native font-map construction. |
+| `native_pdf_crossref_roles.py` | Match resolved PDF cross-references to their printed labels and destinations. |
+| `native_pdf_equation_ink.py` | Compare rigid equation components and independent printed ink on the original pixel grid. |
+| `native_pdf_glossary_links.py` | Match glossary links to their printed headings, numbering, destinations and any wrapped link text. |
+| `native_pdf_horizontal_rules.py` | Match each authored separator to a continuous printed line between adjacent content blocks. |
 | `native_pdf_hydration_ordinals.py` | One annotated Source parser under the existing live Original/Current owner. |
 | `native_pdf_index_bounds.py` | Admit exact classic or compressed PDF indexes before native decoding. |
 | `native_pdf_literal_roles.py` | Exact Source Code/Link roles in existing complete PDF native observations. |
+| `native_pdf_math_trace.py` | Verify the XeTeX shipout marker sequence and derive the position-only backend input. |
 | `native_pdf_stream_bounds.py` | Bounded indexed-PDF admission before unbounded native stream parsing. |
 | `native_pdf_stream_decode.py` | Finite supported PDF stream decoders used before native page parsing. |
-| `native_pdf_reference_figures.py` | Freeze Source-selected PNGs and verify both reference compilers consumed their exact bytes. |
+| `native_pdf_whole_batches.py` | Group disjoint PDF mutations and retain the original process result for each batch. |
+| `native_pdf_reference_cover.py` | Verify the title-page artwork selected by the project configuration and stage it for the independent TeX build. |
+| `native_pdf_reference_figures.py` | Resolve the writer's ordered image operands and verify both reference compilers consumed the selected bytes. |
+| `native_pdf_script_glyphs.py` | Locate superscripts, subscripts and footnote markers in the physical PDF. |
+| `native_pdf_script_roles.py` | Bind script position, footnote markers and note bodies to their authored roles. |
 | `native_pdf_whole_cohort.py` | Complete native PDF cohort observation and genuine current reproduction. |
 | `native_pdf_whole_control_effect.py` | Actual native effects of complete Source-selected whole-PDF controls. |
 | `native_pdf_whole_control_replay.py` | Independent whole-PDF control replay under genuine original Source custody. |
@@ -498,21 +537,28 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_project_domain.py` | Actual declared project suites inside the genuine native Source owner. |
 | `native_projection_checks.py` | Actual per-page projected glyph checks, retaining unsupported visual gates. |
 | `native_projection_contracts.py` | Ordered deck obligations compiled from a source-reconstructed deck model. |
+| `native_projection_lineage.py` | Rebuild image inventories for slides, pitch decks and configured print editions. |
 | `native_projection_source_dispatch.py` | Admitted manuscript projection and complete Pitch source companions. |
 | `native_projection_source_replay.py` | Independent admitted manuscript and complete Pitch companion readback. |
 | `native_qr_runtime.py` | Observe the actual linked QR core; portable receipts retain hashes, never binaries. |
-| `native_readiness_input_copy.py` | Copy declared Source/common DATA into the owner-controlled full-Git mirror. |
+| `native_readiness_input_copy.py` | Copy declared source and common evidence into the reader mirror. Keep the sandbox upload receipt and its single downloaded Root ZIP together for independent verification. |
 | `native_renderer_section_roster.py` | Read complete Source-selected section rosters under actual paired Stage roles. |
 | `native_renderer_source_call.py` | Retain the actual combined PDF/HTML Pandoc command under the fixed stage owner. |
 | `native_renderer_stage_replay.py` | Read actual Original/Current combined renderers from one Core run each. |
 | `native_scientific_reference_replay.py` | Independent portable reconstruction of retained source-only TeX references. |
 | `native_scientific_reference_reproduction.py` | Fresh reader-local source compilation; original XDV never substitutes for ink. |
 | `native_selected_manuscript_transforms.py` | Fixed Source manuscript transformations, never execution or native authority. |
+| `native_sia_metrics.py` | Recompute the SIA manuscript table, sample counts and signed metric change from the run summary read by the variable writer. |
+| `native_pdf_numeric_glyphs.py` | Check that rasterized numeric characters retain visible ink in their own glyph boxes. |
 | `native_slide_assets.py` | Exact source-owned Beamer figure resolution and private reference inputs. |
 | `native_slide_checks.py` | Actual every-occurrence slide ink and every-page native layout observations. |
 | `native_slide_control_adapter.py` | Actual Source-owned slide children and independently authenticated readback. |
 | `native_slide_controls.py` | Actual baseline/later-page generic slide source/font/clipping/pixel controls. |
+| `native_slide_hydration_ordinals.py` | Locate each hydrated slide value in the resolved source and native page. |
+| `native_slide_layout.py` | Compare the frame layout and graphics of the authored slide deck with its marked source probe. |
+| `native_slide_links.py` | Resolve slide annotations to their actual target page, view, coordinates and visibility. |
 | `native_slide_observer.py` | Source-aware complete manuscript projection adapter for native dispatch. |
+| `native_slide_paint_probe.py` | Match slide objects in reading order without shifting the original page coordinates. |
 | `native_slide_raw_source.py` | Finite exact lexical witnesses for the configured raw slide source forms. |
 | `native_slide_reference.py` | Bounded actual source-only Beamer references with complete source custody. |
 | `native_slide_replay.py` | Independent portable current-source manuscript slide reference readback. |
@@ -542,11 +588,13 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_tool_producer.py` | Process-local Source-admitted producer custody, separate from portable readback. |
 | `native_validation_failure.py` | Record bounded diagnostics from the actual Stage 04 validation child, reject stale reports, and preserve the original exit status. |
 | `native_tool_replay.py` | Portable native tool readback authenticated by live original launch custody. |
+| `native_transmission_lineage.py` | Reconstruct the paired transmission pages from the original publication inputs. |
 | `native_web_mermaid_comparison.py` | Hold and independently replay the authored comparison AST for Web Mermaid. |
 | `native_web_mermaid_projection.py` | Independently reconstruct the exact declared Web writer bytes from held Stage data. |
 | `native_web_mermaid_semantic_source.py` | Authenticate the projected Web operand for independent HTML observers. |
 | `native_web_mermaid_source_call.py` | Hold the two fixed Web Mermaid Pandoc readers under native Stage custody. |
 | `native_workflow_transport.py` | Validate bounded transport DATA for the Source-declared upload steps. |
+| `native_writer_census.py` | Match configured print and pitch inputs to the pages each writer produced. |
 | `readiness_receipts.py` | Source-bound acceptance profiles; receipts do not establish execution provenance. |
 | `release_readiness_artifacts.py` | Native archive structure and exact public source/export parity. |
 | `release_readiness_collectors.py` | Informational local snapshots; acceptance authority comes from the required profile. |
@@ -560,6 +608,8 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `required_acceptance_aggregate.py` | Combine original required evidence; publish only independently passed candidates. |
 | `required_candidate_collection.py` | Actually authenticate the exact completed candidate and every bounded shard. |
 | `required_candidate_transport.py` | Source-owned bounded shards for the complete independently passed candidate. |
+| `root_job_outcome.py` | Check original process exits, the complete case inventory and the required results for the current host and Python version. |
+| `root_matrix_diagnostic.py` | Report the Root case, policy and coverage checks independently of scientific verification. |
 
 
 ## Native reference custody
@@ -573,12 +623,18 @@ after their executed Source audit closes; parents still verify the exact final
 cache inventory and bytes. Unit replay DATA cannot grant original native launch
 custody; post-admission tamper coverage remains a hosted native acceptance gate.
 
-Each native stage child seals a single `payload-stage.bin` beside its receipt.
-The stage reader checks the complete file binding and consumes the hook,
-implementation, Source, Code and cache records in order. Every record has
-an exact compressed range, decoded length and SHA-256 digest. Both stored
-and decoded totals include the receipt under the existing 64 MiB limit.
-Other worker roles retain their own closure format.
+A stage child seals a private `payload-stage.bin` beside its `receipt.json`.
+Each print, slide, browser, semantic browser, fixture, Office science, whole
+PDF, Crossref or Pitch control seals a separate `closure/receipt.json`.
+A control stores the compressed body under
+`control-payload-<sha256>/payload-stage.bin` within its own group. A sibling
+can reuse identical bytes only after checking them against its own records.
+The reader derives that path from the signed receipt location and the digest.
+It checks the exact contents of both directories and verifies the hook,
+implementation, Source, Code and cache records in order. Every frame has an
+exact compressed range, decoded length and SHA-256 digest. Both stored and
+decoded totals include the receipt under the 64 MiB limit. The enclosing
+worker and prepared SDK keep their separate formats.
 
 `native_stage_child_completion.py` closes one actual fixed child after ToolAPI
 return under a fresh synchronous Source boundary. Private DATA validators keep

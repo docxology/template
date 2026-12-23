@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Ablatable Mechanisms and Measurable Noise-Robustness under a Matched Experiment Budget" />
-  <title>A Deterministic Testbed for Self-Organizing Agent-Team
-Coordination</title>
+  <title>A Deterministic Testbed for Self-Organizing Agent-Team Coordination</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,34 +844,15 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="4" id="sec:results"><span
-class="header-section-number">4</span> Results</h1>
-<p>All numbers below are produced by the analysis scripts in
-<code>scripts/</code> and written to <code>output/data/</code> as
-machine-readable JSON alongside the figures. They are deterministic:
-re-running the scripts reproduces them exactly. The budget is fixed at
-<span class="math inline">\(60\)</span> experiments for every
-configuration.</p>
-<h2 data-number="4.1" id="matched-budget-comparison"><span
-class="header-section-number">4.1</span> Matched-budget comparison</h2>
-<p>fig. <a href="#fig:comparison">1</a> plots the champion trajectory of
-the coordinated three-team configuration against the single-thread
-baseline over the shared <span
-class="math inline">\(60\)</span>-experiment budget. The two curves
-track each other and converge to the same value.</p>
+<h1 data-number="4" id="sec:results"><span class="header-section-number">4</span> Results</h1>
+<p>All numbers below are produced by the analysis scripts in <code>scripts/</code> and written to <code>output/data/</code> as machine-readable JSON alongside the figures. They are deterministic: re-running the scripts reproduces them exactly. The budget is fixed at <span class="math inline">\(60\)</span> experiments for every configuration.</p>
+<h2 data-number="4.1" id="matched-budget-comparison"><span class="header-section-number">4.1</span> Matched-budget comparison</h2>
+<p>fig. <a href="#fig:comparison">1</a> plots the champion trajectory of the coordinated three-team configuration against the single-thread baseline over the shared <span class="math inline">\(60\)</span>-experiment budget. The two curves track each other and converge to the same value.</p>
 <figure id="fig:comparison">
-<a class="figure-full-size-link" href="../figures/search_comparison.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Champion metric (higher is better) versus experiment index"><img src="../figures/search_comparison.png"
-alt="Champion-metric trajectories under a matched sequential experiment budget. The solid coordinated-teams line contains 36 points, starting at -8.6627 and ending at 0.0012; The dashed single-thread baseline line contains 60 points, starting at -8.6627 and ending at 0.0012. Values are reported noisy champion metrics; line length can reflect early stopping and does not encode wall-clock speed." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 1: Champion metric (higher is
-better) versus experiment index for coordinated teams (solid) and the
-single-thread baseline (dashed) under a matched experiment budget.
-Coordinated teams partition the same sequential budget as the baseline
-rather than adding parallel compute, so this is a robustness/efficiency
-comparison, not a speedup. Produced by
-<code>run_search_comparison.py</code>.</figcaption>
+<a class="figure-full-size-link" href="../figures/search_comparison.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Champion metric (higher is better) versus experiment index"><img src="../figures/search_comparison.png" alt="Champion-metric trajectories under a matched sequential experiment budget. The solid coordinated-teams line contains 36 points, starting at -8.6627 and ending at 0.0012; The dashed single-thread baseline line contains 60 points, starting at -8.6627 and ending at 0.0012. Values are reported noisy champion metrics; line length can reflect early stopping and does not encode wall-clock speed." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 1: Champion metric (higher is better) versus experiment index for coordinated teams (solid) and the single-thread baseline (dashed) under a matched experiment budget. Coordinated teams partition the same sequential budget as the baseline rather than adding parallel compute, so this is a robustness/efficiency comparison, not a speedup. Produced by <code>run_search_comparison.py</code>.</figcaption>
 </figure>
-<p>The summary in <code>output/data/search_comparison.json</code>
-reports the decisive quantities:</p>
+<p>The summary in <code>output/data/search_comparison.json</code> reports the decisive quantities:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table style="width:100%;" data-responsive-table="true">
 <colgroup>
 <col style="width: 16%" />
@@ -892,44 +891,13 @@ reports the decisive quantities:</p>
 </tr>
 </tbody>
 </table></div>
-<p>Both configurations reach the <strong>same clean ground-truth
-optimum</strong> (<span class="math inline">\(0.0000\)</span>, the
-global peak), and the clean-metric advantage of coordination over the
-baseline is exactly <span class="math inline">\(0.0000\)</span>. This is
-the honest headline: under a matched sequential budget, splitting the
-work into coordinated teams does <strong>not</strong> beat the undivided
-baseline on solution quality. If anything it is slightly <em>slower</em>
-to first reach the optimum — the coordinated run gets there at
-experiment <span class="math inline">\(16\)</span> versus the baseline’s
-<span class="math inline">\(12\)</span>, because partitioning four axes
-across three teams interleaves the descent. We make no speedup claim,
-because the testbed is constructed so that none would be honest.</p>
-<p>What the coordinated configuration <em>does</em> gain is
-<strong>search hygiene</strong>: it retires exhausted directions and
-stops, using only <span class="math inline">\(36\)</span> of the <span
-class="math inline">\(60\)</span> experiments with zero redundant
-re-probes, whereas the baseline — which runs without the dead-end
-registry — spends the full budget and wastes <span
-class="math inline">\(36\)</span> experiments re-testing directions
-already known to fail. The coordination machinery changes <em>how</em>
-the budget is spent, not how good the final answer is.</p>
-<h2 data-number="4.2" id="per-mechanism-ablation"><span
-class="header-section-number">4.2</span> Per-mechanism ablation</h2>
-<p>The testbed separates two distinct, independently measurable benefits
-— noise robustness and search hygiene — from the mechanisms that do not
-move the needle on this objective. fig. <a href="#fig:ablation">2</a>
-and fig. <a href="#fig:ablation_efficiency">3</a>, drawn from
-<code>output/data/ablation.json</code>, switch off one mechanism at a
-time starting from the full coordinated configuration.</p>
+<p>Both configurations reach the <strong>same clean ground-truth optimum</strong> (<span class="math inline">\(0.0000\)</span>, the global peak), and the clean-metric advantage of coordination over the baseline is exactly <span class="math inline">\(0.0000\)</span>. This is the honest headline: under a matched sequential budget, splitting the work into coordinated teams does <strong>not</strong> beat the undivided baseline on solution quality. If anything it is slightly <em>slower</em> to first reach the optimum — the coordinated run gets there at experiment <span class="math inline">\(16\)</span> versus the baseline’s <span class="math inline">\(12\)</span>, because partitioning four axes across three teams interleaves the descent. We make no speedup claim, because the testbed is constructed so that none would be honest.</p>
+<p>What the coordinated configuration <em>does</em> gain is <strong>search hygiene</strong>: it retires exhausted directions and stops, using only <span class="math inline">\(36\)</span> of the <span class="math inline">\(60\)</span> experiments with zero redundant re-probes, whereas the baseline — which runs without the dead-end registry — spends the full budget and wastes <span class="math inline">\(36\)</span> experiments re-testing directions already known to fail. The coordination machinery changes <em>how</em> the budget is spent, not how good the final answer is.</p>
+<h2 data-number="4.2" id="per-mechanism-ablation"><span class="header-section-number">4.2</span> Per-mechanism ablation</h2>
+<p>The testbed separates two distinct, independently measurable benefits — noise robustness and search hygiene — from the mechanisms that do not move the needle on this objective. fig. <a href="#fig:ablation">2</a> and fig. <a href="#fig:ablation_efficiency">3</a>, drawn from <code>output/data/ablation.json</code>, switch off one mechanism at a time starting from the full coordinated configuration.</p>
 <figure id="fig:ablation">
-<a class="figure-full-size-link" href="../figures/ablation.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Reported versus clean (ground-truth) champion metric"><img src="../figures/ablation.png"
-alt="Paired horizontal bars compare final reported and clean metrics for 5 configurations: full coordination: reported 0.0012, clean 0.0000; no confirmation: reported 0.0156, clean 0.0000; no dead-end registry: reported 0.0012, clean 0.0000; no effect-size ranking: reported 0.0012, clean 0.0000; no reorganization: reported 0.0012, clean 0.0000. The largest absolute reported-minus-clean gap is 0.0156 for no confirmation. These are outcomes on this synthetic objective, not evidence of general agent performance." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 2: Reported versus clean
-(ground-truth) champion metric for the full configuration and each
-single-mechanism ablation. A reported-greater-than-clean gap is accepted
-noise. Removing noise-band confirmation inflates the gap roughly
-thirteenfold while the clean metric is unchanged. Produced by
-<code>run_ablation.py</code>.</figcaption>
+<a class="figure-full-size-link" href="../figures/ablation.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Reported versus clean (ground-truth) champion metric"><img src="../figures/ablation.png" alt="Paired horizontal bars compare final reported and clean metrics for 5 configurations: full coordination: reported 0.0012, clean 0.0000; no confirmation: reported 0.0156, clean 0.0000; no dead-end registry: reported 0.0012, clean 0.0000; no effect-size ranking: reported 0.0012, clean 0.0000; no reorganization: reported 0.0012, clean 0.0000. The largest absolute reported-minus-clean gap is 0.0156 for no confirmation. These are outcomes on this synthetic objective, not evidence of general agent performance." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 2: Reported versus clean (ground-truth) champion metric for the full configuration and each single-mechanism ablation. A reported-greater-than-clean gap is accepted noise. Removing noise-band confirmation inflates the gap roughly thirteenfold while the clean metric is unchanged. Produced by <code>run_ablation.py</code>.</figcaption>
 </figure>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table style="width:100%;" data-responsive-table="true">
 <colgroup>
@@ -993,74 +961,20 @@ thirteenfold while the clean metric is unchanged. Produced by
 </tr>
 </tbody>
 </table></div>
-<p><strong>Confirmation is the load-bearing mechanism for
-honesty.</strong> Removing noise-band confirmation leaves the clean
-metric untouched (the search still lands on the optimum) but inflates
-the <em>reported</em> metric from <span
-class="math inline">\(0.00121\)</span> to <span
-class="math inline">\(0.01565\)</span> — a roughly <span
-class="math inline">\(13\times\)</span> increase in accepted noise.
-Without confirmation the search promotes a champion whose reported value
-overstates its true value by an order of magnitude more; with
-confirmation the reported metric stays close to the truth. This is
-exactly the failure mode noise-band confirmation is designed to prevent,
-and the testbed measures its size.</p>
-<p><strong>The dead-end registry is the load-bearing mechanism for
-efficiency.</strong> fig. <a href="#fig:ablation_efficiency">3</a> shows
-that removing it is the only ablation that changes the experiment budget
-profile: the registry-consulting proposer otherwise never re-probes a
-retired direction (redundant re-probes <span class="math inline">\(=
-0\)</span>) and halts at <span class="math inline">\(36\)</span>
-experiments once every direction is exhausted, while the no-registry
-configuration burns all <span class="math inline">\(60\)</span>
-experiments and wastes <span class="math inline">\(36\)</span> of them
-re-testing known dead ends. Crucially, this hygiene gain leaves the
-clean metric <strong>unchanged</strong> at <span
-class="math inline">\(0.0000\)</span> — the registry buys a leaner
-search, not a better answer.</p>
+<p><strong>Confirmation is the load-bearing mechanism for honesty.</strong> Removing noise-band confirmation leaves the clean metric untouched (the search still lands on the optimum) but inflates the <em>reported</em> metric from <span class="math inline">\(0.00121\)</span> to <span class="math inline">\(0.01565\)</span> — a roughly <span class="math inline">\(13\times\)</span> increase in accepted noise. Without confirmation the search promotes a champion whose reported value overstates its true value by an order of magnitude more; with confirmation the reported metric stays close to the truth. This is exactly the failure mode noise-band confirmation is designed to prevent, and the testbed measures its size.</p>
+<p><strong>The dead-end registry is the load-bearing mechanism for efficiency.</strong> fig. <a href="#fig:ablation_efficiency">3</a> shows that removing it is the only ablation that changes the experiment budget profile: the registry-consulting proposer otherwise never re-probes a retired direction (redundant re-probes <span class="math inline">\(= 0\)</span>) and halts at <span class="math inline">\(36\)</span> experiments once every direction is exhausted, while the no-registry configuration burns all <span class="math inline">\(60\)</span> experiments and wastes <span class="math inline">\(36\)</span> of them re-testing known dead ends. Crucially, this hygiene gain leaves the clean metric <strong>unchanged</strong> at <span class="math inline">\(0.0000\)</span> — the registry buys a leaner search, not a better answer.</p>
 <figure id="fig:ablation_efficiency">
-<a class="figure-full-size-link" href="../figures/ablation_efficiency.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Experiments used and redundant re-probes of retired directions per configuration."><img src="../figures/ablation_efficiency.png"
-alt="Paired horizontal bars compare sequential experiment use and redundant re-probes for 5 configurations: full coordination: 36 used, 0 redundant; no confirmation: 36 used, 0 redundant; no dead-end registry: 60 used, 36 redundant; no effect-size ranking: 36 used, 0 redundant; no reorganization: 36 used, 0 redundant. The largest redundant count is 36 for no dead-end registry. Counts do not encode parallel throughput or wall-clock timing." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 3: Experiments used and redundant
-re-probes of retired directions per configuration. Only the
-dead-end-registry ablation changes the profile: without the registry the
-search wastes <span class="math inline">\(36\)</span> experiments
-re-exploring known-dead directions and never halts early. Produced by
-<code>run_ablation.py</code>.</figcaption>
+<a class="figure-full-size-link" href="../figures/ablation_efficiency.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Experiments used and redundant re-probes of retired directions per configuration."><img src="../figures/ablation_efficiency.png" alt="Paired horizontal bars compare sequential experiment use and redundant re-probes for 5 configurations: full coordination: 36 used, 0 redundant; no confirmation: 36 used, 0 redundant; no dead-end registry: 60 used, 36 redundant; no effect-size ranking: 36 used, 0 redundant; no reorganization: 36 used, 0 redundant. The largest redundant count is 36 for no dead-end registry. Counts do not encode parallel throughput or wall-clock timing." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 3: Experiments used and redundant re-probes of retired directions per configuration. Only the dead-end-registry ablation changes the profile: without the registry the search wastes <span class="math inline">\(36\)</span> experiments re-exploring known-dead directions and never halts early. Produced by <code>run_ablation.py</code>.</figcaption>
 </figure>
-<p><strong>Effect-size ranking and reorganization do not move any metric
-here.</strong> Removing either leaves the reported metric, clean metric,
-experiments used, and redundant re-probes all unchanged. On this small,
-separable objective with a deterministic proposer, those two mechanisms
-reshape the <em>order</em> in which directions are tried without
-changing the destination, the noise, or the efficiency within the
-budget. We report this plainly rather than dressing it up: both are
-correctly implemented and independently tested, but their benefit is
-about exploration bookkeeping on harder or more deceptive landscapes,
-not about measurable gains on this testbed.</p>
-<h2 data-number="4.3" id="what-the-numbers-say"><span
-class="header-section-number">4.3</span> What the numbers say</h2>
+<p><strong>Effect-size ranking and reorganization do not move any metric here.</strong> Removing either leaves the reported metric, clean metric, experiments used, and redundant re-probes all unchanged. On this small, separable objective with a deterministic proposer, those two mechanisms reshape the <em>order</em> in which directions are tried without changing the destination, the noise, or the efficiency within the budget. We report this plainly rather than dressing it up: both are correctly implemented and independently tested, but their benefit is about exploration bookkeeping on harder or more deceptive landscapes, not about measurable gains on this testbed.</p>
+<h2 data-number="4.3" id="what-the-numbers-say"><span class="header-section-number">4.3</span> What the numbers say</h2>
 <p>Four honest conclusions follow directly from the data:</p>
 <ol type="1">
-<li>Under a matched budget, coordinated teams neither beat nor lose to
-the single-thread baseline on clean solution quality (advantage <span
-class="math inline">\(= 0.0000\)</span>), and partitioning is in fact
-marginally slower to first reach the optimum (<span
-class="math inline">\(16\)</span> vs <span
-class="math inline">\(12\)</span> experiments).</li>
-<li>Noise-band confirmation delivers a measurable, reproducible
-robustness benefit: a <span class="math inline">\(\sim 13\times\)</span>
-reduction in accepted noise (<span class="math inline">\(0.01565 \to
-0.00121\)</span> reported-vs-clean gap).</li>
-<li>The dead-end registry delivers a measurable efficiency benefit:
-redundant re-probes fall from <span class="math inline">\(36\)</span> to
-<span class="math inline">\(0\)</span> and the search halts at <span
-class="math inline">\(36\)</span> rather than <span
-class="math inline">\(60\)</span> experiments — with the clean answer
-unchanged.</li>
-<li>Effect-size ranking and reorganization are correctly implemented and
-ablatable, but do not by themselves change any measured quantity on this
-objective — a result we report rather than obscure.</li>
+<li>Under a matched budget, coordinated teams neither beat nor lose to the single-thread baseline on clean solution quality (advantage <span class="math inline">\(= 0.0000\)</span>), and partitioning is in fact marginally slower to first reach the optimum (<span class="math inline">\(16\)</span> vs <span class="math inline">\(12\)</span> experiments).</li>
+<li>Noise-band confirmation delivers a measurable, reproducible robustness benefit: a <span class="math inline">\(\sim 13\times\)</span> reduction in accepted noise (<span class="math inline">\(0.01565 \to 0.00121\)</span> reported-vs-clean gap).</li>
+<li>The dead-end registry delivers a measurable efficiency benefit: redundant re-probes fall from <span class="math inline">\(36\)</span> to <span class="math inline">\(0\)</span> and the search halts at <span class="math inline">\(36\)</span> rather than <span class="math inline">\(60\)</span> experiments — with the clean answer unchanged.</li>
+<li>Effect-size ranking and reorganization are correctly implemented and ablatable, but do not by themselves change any measured quantity on this objective — a result we report rather than obscure.</li>
 </ol>
 </main>
 </body>

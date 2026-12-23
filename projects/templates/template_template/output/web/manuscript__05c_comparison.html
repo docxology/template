@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Architecture and Ergonomics from Configuration through Publication" />
-  <title>A template/ approach to Reproducible Generative
-Research</title>
+  <title>A template/ approach to Reproducible Generative Research</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,61 +844,16 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="5" id="discussion"><span
-class="header-section-number">5</span> Discussion</h1>
-<h2 data-number="5.1" id="comparison-to-existing-tools"><span
-class="header-section-number">5.1</span> Comparison to Existing
-Tools</h2>
-<p>The matrix in sec. <a href="manuscript__08f_appendix_matrix.html#sec:matrix">7.1</a> records which
-capabilities each tool provides. Consider a workflow that computes a
-result on a cluster and publishes it in a paper. Nextflow can schedule
-the computation and record workflow lineage <span class="citation"
-data-cites="ditommaso2017nextflow">(<a href="index.html#ref-ditommaso2017nextflow"
-role="doc-biblioref">Di Tommaso et al. 2017</a>)</span>. DVC can track
-the resulting data by content <span class="citation"
-data-cites="iterative2024dvc">(<a href="index.html#ref-iterative2024dvc"
-role="doc-biblioref">Iterative, Inc. 2024</a>)</span>. Quarto can render
-a document that describes the result <span class="citation"
-data-cites="allaire2024quarto">(<a href="index.html#ref-allaire2024quarto"
-role="doc-biblioref">Allaire et al. 2024</a>)</span>. A reader still
-needs to know which data file supplied the value in a particular
-sentence.</p>
-<p>In this example, the metric name links the sentence to a field in the
-analysis output. The definition of that field lives in the source. A
-change to the counting rule can affect every document that uses it.
-Reviewing the definition alongside the measurements in sec. <a
-href="manuscript__04_results.html#sec:results">4</a> helps distinguish a change in the software
-from a change in how we measured it.</p>
-<h2 data-number="5.2" id="the-zero-mock-tradeoff"><span
-class="header-section-number">5.2</span> The Zero-Mock Tradeoff</h2>
-<p>The project tests exercise the metrics script in a temporary project
-and inspect its output files. This catches errors in path handling and
-data exchange that an isolated calculation could miss. Running the
-document converters adds dependencies and work. A focused check can
-compare the count with the filesystem first. A publication run must also
-check the rendered pages, where a long identifier can obscure an
-adjacent value.</p>
-<h2 data-number="5.3" id="security-and-provenance"><span
-class="header-section-number">5.3</span> Security and Provenance</h2>
-<p>A cryptographic digest lets a reader compare a file with a trusted
-reference copy. A visible watermark serves a different purpose. The
-secure configuration illustrates the effect of opacity with a subtle
-mark at 0.02 and a strong mark at 0.30. Neither the digest nor the mark
-establishes that the analysis used an appropriate definition.</p>
-<h2 data-number="5.4" id="conclusion"><span
-class="header-section-number">5.4</span> Conclusion</h2>
-<p>The review at RDA Virtual Plenary 24 <span class="citation"
-data-cites="honeyman2024fair4rs">(<a href="index.html#ref-honeyman2024fair4rs"
-role="doc-biblioref">Honeyman et al. 2024</a>)</span> considered how to
-make reproducibility explicit in research software guidance. Work on
-practical guidance for the 17 FAIR4RS principles <span class="citation"
-data-cites="resa2024actionable">(<a href="index.html#ref-resa2024actionable"
-role="doc-biblioref">Research Software Alliance 2024</a>)</span> raises
-a useful question for this case study. What can a reader verify with the
-released materials? Here a reader can inspect a package marker, rerun
-the inventory and compare the reported counts. Applying the same
-approach to a scientific claim requires specifying the observation, the
-computation and the expected agreement for that claim.</p>
+<h1 data-number="5" id="discussion"><span class="header-section-number">5</span> Discussion</h1>
+<h2 data-number="5.1" id="comparison-to-existing-tools"><span class="header-section-number">5.1</span> Comparison to Existing Tools</h2>
+<p>The matrix in sec. <a href="manuscript__08f_appendix_matrix.html#sec:matrix">7.1</a> records which capabilities each tool provides. Consider a workflow that computes a result on a cluster and publishes it in a paper. Nextflow can schedule the computation and record workflow lineage <span class="citation" data-cites="ditommaso2017nextflow">(<a href="index.html#ref-ditommaso2017nextflow" role="doc-biblioref">Di Tommaso et al. 2017</a>)</span>. DVC can track the resulting data by content <span class="citation" data-cites="iterative2024dvc">(<a href="index.html#ref-iterative2024dvc" role="doc-biblioref">Iterative, Inc. 2024</a>)</span>. Quarto can render a document that describes the result <span class="citation" data-cites="allaire2024quarto">(<a href="index.html#ref-allaire2024quarto" role="doc-biblioref">Allaire et al. 2024</a>)</span>. A reader still needs to know which data file supplied the value in a particular sentence.</p>
+<p>In this example, the metric name links the sentence to a field in the analysis output. The definition of that field lives in the source. A change to the counting rule can affect every document that uses it. Reviewing the definition alongside the measurements in sec. <a href="manuscript__04_results.html#sec:results">4</a> helps distinguish a change in the software from a change in how we measured it.</p>
+<h2 data-number="5.2" id="the-zero-mock-tradeoff"><span class="header-section-number">5.2</span> The Zero-Mock Tradeoff</h2>
+<p>The project tests exercise the metrics script in a temporary project and inspect its output files. This catches errors in path handling and data exchange that an isolated calculation could miss. Running the document converters adds dependencies and work. A focused check can compare the count with the filesystem first. A publication run must also check the rendered pages, where a long identifier can obscure an adjacent value.</p>
+<h2 data-number="5.3" id="security-and-provenance"><span class="header-section-number">5.3</span> Security and Provenance</h2>
+<p>A cryptographic digest lets a reader compare a file with a trusted reference copy. A visible watermark serves a different purpose. The secure configuration illustrates the effect of opacity with a subtle mark at 0.02 and a strong mark at 0.30. Neither the digest nor the mark establishes that the analysis used an appropriate definition.</p>
+<h2 data-number="5.4" id="conclusion"><span class="header-section-number">5.4</span> Conclusion</h2>
+<p>The review at RDA Virtual Plenary 24 <span class="citation" data-cites="honeyman2024fair4rs">(<a href="index.html#ref-honeyman2024fair4rs" role="doc-biblioref">Honeyman et al. 2024</a>)</span> considered how to make reproducibility explicit in research software guidance. Work on practical guidance for the 17 FAIR4RS principles <span class="citation" data-cites="resa2024actionable">(<a href="index.html#ref-resa2024actionable" role="doc-biblioref">Research Software Alliance 2024</a>)</span> raises a useful question for this case study. What can a reader verify with the released materials? Here a reader can inspect a package marker, rerun the inventory and compare the reported counts. Applying the same approach to a scientific claim requires specifying the observation, the computation and the expected agreement for that claim.</p>
 </main>
 </body>
 </html>

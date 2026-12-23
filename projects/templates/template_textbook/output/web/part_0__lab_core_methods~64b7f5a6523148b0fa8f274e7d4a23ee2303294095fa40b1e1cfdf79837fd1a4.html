@@ -258,7 +258,6 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
-  
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
 window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,66 +844,28 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="20" id="sec:lab_part_0_core_methods"><span
-class="header-section-number">20</span> Lab — Core Methods and
-Tools</h1>
+<h1 data-number="20" id="sec:lab_part_0_core_methods"><span class="header-section-number">20</span> Lab — Core Methods and Tools</h1>
 <!-- chapter-metadata-badge -->
 <blockquote>
-<p>Guided lab · Materials: Python environment, notebook or terminal, and
-a written observation record</p>
+<p>Guided lab · Materials: Python environment, notebook or terminal, and a written observation record</p>
 </blockquote>
-<h2 data-number="20.1" id="objectives-1"><span
-class="header-section-number">20.1</span> Objectives</h2>
-<p>Execute <code>textbook.models.linear_fit</code> with the declared
-inputs, compare its output with an independently worked expectation, and
-explain which part of the chapter’s claim the result checks. Record
-transformations and run an exact arithmetic control before analyzing
-unfamiliar data.</p>
-<h2 data-number="20.2" id="background-1"><span
-class="header-section-number">20.2</span> Background</h2>
-<p>Linked chapter: sec. <a href="part_0__core_methods~9d01107ee0512668bcd434280c2165a0647b210d8854be86e9403c748a1e3461.html#sec:part_0_core_methods">5</a>. Two
-classmates calculate a calibration line from the same spreadsheet and
-obtain different slopes. One silently removes a row; the other changes a
-unit. Their mathematics may be sound, but their methods are different. A
-useful workflow exposes both choices before either result appears in a
-figure. The values below are instructional inputs. No experiment on
-people, organisms or services is being reported. The exercise checks
-mathematical behavior under the model’s assumptions rather than
-supplying evidence that the scenario is real.</p>
-<h2 data-number="20.3" id="procedure-1"><span
-class="header-section-number">20.3</span> Procedure</h2>
+<h2 data-number="20.1" id="objectives-1"><span class="header-section-number">20.1</span> Objectives</h2>
+<p>Execute <code>textbook.models.linear_fit</code> with the declared inputs, compare its output with an independently worked expectation, and explain which part of the chapter’s claim the result checks. Record transformations and run an exact arithmetic control before analyzing unfamiliar data.</p>
+<h2 data-number="20.2" id="background-1"><span class="header-section-number">20.2</span> Background</h2>
+<p>Linked chapter: sec. <a href="part_0__core_methods~9d01107ee0512668bcd434280c2165a0647b210d8854be86e9403c748a1e3461.html#sec:part_0_core_methods">5</a>. Two classmates calculate a calibration line from the same spreadsheet and obtain different slopes. One silently removes a row; the other changes a unit. Their mathematics may be sound, but their methods are different. A useful workflow exposes both choices before either result appears in a figure. The values below are instructional inputs. No experiment on people, organisms or services is being reported. The exercise checks mathematical behavior under the model’s assumptions rather than supplying evidence that the scenario is real.</p>
+<h2 data-number="20.3" id="procedure-1"><span class="header-section-number">20.3</span> Procedure</h2>
 <ol type="1">
-<li>Write the input quantities, units and assumptions from tbl. <a
-href="part_0__core_methods~9d01107ee0512668bcd434280c2165a0647b210d8854be86e9403c748a1e3461.html#tbl:part_0_core_methods_parameters">2</a>.</li>
-<li>Before running code, predict one boundary value and one interior
-value using eq. <a href="part_0__core_methods~9d01107ee0512668bcd434280c2165a0647b210d8854be86e9403c748a1e3461.html#eq:part_0_core_methods_model">2</a>. Keep the
-prediction even if it proves incorrect.</li>
-<li>Run the workflow below in a fresh interpreter. Preserve the command
-and output.</li>
-<li>Change one allowed input or parameter and explain which qualitative
-feature should change. Run again as a separately recorded
-comparison.</li>
-<li>Try one invalid or degenerate case from the function’s documented
-contract; record whether it is rejected or handled by an explicit
-convention.</li>
+<li>Write the input quantities, units and assumptions from tbl. <a href="part_0__core_methods~9d01107ee0512668bcd434280c2165a0647b210d8854be86e9403c748a1e3461.html#tbl:part_0_core_methods_parameters">2</a>.</li>
+<li>Before running code, predict one boundary value and one interior value using eq. <a href="part_0__core_methods~9d01107ee0512668bcd434280c2165a0647b210d8854be86e9403c748a1e3461.html#eq:part_0_core_methods_model">2</a>. Keep the prediction even if it proves incorrect.</li>
+<li>Run the workflow below in a fresh interpreter. Preserve the command and output.</li>
+<li>Change one allowed input or parameter and explain which qualitative feature should change. Run again as a separately recorded comparison.</li>
+<li>Try one invalid or degenerate case from the function’s documented contract; record whether it is rejected or handled by an explicit convention.</li>
 </ol>
-<h2 data-number="20.4" id="analysis-1"><span
-class="header-section-number">20.4</span> Analysis</h2>
-<p>The four deliberately constructed pairs lie on <span
-class="math inline">\(y=2x+1\)</span>. The slope is two output units per
-input unit, the intercept is one output unit and every residual is zero,
-so the reported coefficient of determination is one. The exact fit is an
-arithmetic control for the implementation; it supplies no evidence about
-an unobserved real-world mechanism.</p>
-<p>Check both the value and its interpretation. A discrepancy in
-arithmetic should lead you to inspect units, input order and the
-declared convention. Agreement on these synthetic inputs establishes a
-limited computational result; it does not establish the opening
-scenario’s observation rule or empirical adequacy.</p>
-<h2 data-number="20.5" id="computational-workflow-1"><span
-class="header-section-number">20.5</span> Computational Workflow</h2>
-<div class="sourceCode" id="cb14"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<h2 data-number="20.4" id="analysis-1"><span class="header-section-number">20.4</span> Analysis</h2>
+<p>The four deliberately constructed pairs lie on <span class="math inline">\(y=2x+1\)</span>. The slope is two output units per input unit, the intercept is one output unit and every residual is zero, so the reported coefficient of determination is one. The exact fit is an arithmetic control for the implementation; it supplies no evidence about an unobserved real-world mechanism.</p>
+<p>Check both the value and its interpretation. A discrepancy in arithmetic should lead you to inspect units, input order and the declared convention. Agreement on these synthetic inputs establishes a limited computational result; it does not establish the opening scenario’s observation rule or empirical adequacy.</p>
+<h2 data-number="20.5" id="computational-workflow-1"><span class="header-section-number">20.5</span> Computational Workflow</h2>
+<div class="sourceCode" id="cb14"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook.models <span class="im">import</span> linear_fit</span>
 <span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">1.0</span>, <span class="fl">2.0</span>, <span class="fl">3.0</span>])</span>
@@ -895,32 +875,15 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a h
 <span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.isclose(fit.intercept, <span class="fl">1.0</span>)</span>
 <span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.allclose(fit.predict(x), y)</span>
 <span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(fit)</span></code></pre></div>
-<p>The code calls the shared model implementation and asserts
-independently known properties. Add the changed-input result to the same
-record without overwriting the first one. If an assertion fails,
-preserve the failing inputs and exception before changing the
-computation.</p>
-<h2 data-number="20.6" id="reflection-1"><span
-class="header-section-number">20.6</span> Reflection</h2>
+<p>The code calls the shared model implementation and asserts independently known properties. Add the changed-input result to the same record without overwriting the first one. If an assertion fails, preserve the failing inputs and exception before changing the computation.</p>
+<h2 data-number="20.6" id="reflection-1"><span class="header-section-number">20.6</span> Reflection</h2>
 <ul>
-<li>What is a negative control? Explain your answer before consulting
-the question bank.</li>
+<li>What is a negative control? Explain your answer before consulting the question bank.</li>
 <li>How can one implementation and an independent oracle coexist?</li>
-<li>Which observation, not included in this synthetic exercise, would be
-needed to decide whether the model is useful for a real instance of the
-scenario?</li>
+<li>Which observation, not included in this synthetic exercise, would be needed to decide whether the model is useful for a real instance of the scenario?</li>
 </ul>
-<h2 data-number="20.7" id="worked-solution-1"><span
-class="header-section-number">20.7</span> Worked Solution</h2>
-<p>A designed case expected to fail a specific contract, such as unequal
-input lengths. Production callers share one tested helper, while
-controls derive expected answers separately. The code’s assertions give
-the expected numerical control. The changed-input comparison should
-identify what changed and what was held fixed, while the boundary case
-should be tied to the documented input domain. A real evaluation would
-need an observation protocol, actual data and a comparison capable of
-challenging the model rather than another copy of its constructed
-example.</p>
+<h2 data-number="20.7" id="worked-solution-1"><span class="header-section-number">20.7</span> Worked Solution</h2>
+<p>A designed case expected to fail a specific contract, such as unequal input lengths. Production callers share one tested helper, while controls derive expected answers separately. The code’s assertions give the expected numerical control. The changed-input comparison should identify what changed and what was held fixed, while the boundary case should be tied to the documented input domain. A real evaluation would need an observation protocol, actual data and a comparison capable of challenging the model rather than another copy of its constructed example.</p>
 </main>
 </body>
 </html>

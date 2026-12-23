@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A FAIR-style exemplar for dataset papers" />
-  <title>Data Descriptor Template: Schema, Provenance, and Release
-Readiness</title>
+  <title>Data Descriptor Template: Schema, Provenance, and Release Readiness</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,53 +844,23 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="7" id="sec:usage"><span
-class="header-section-number">7</span> Usage notes</h1>
-<h2 data-number="7.1" id="regenerating-the-artifacts"><span
-class="header-section-number">7.1</span> Regenerating the artifacts</h2>
-<p>From the monorepo root, regenerate the figures and the release-review
-artifacts:</p>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_data_descriptor/scripts/generate_figures.py</span>
+<h1 data-number="7" id="sec:usage"><span class="header-section-number">7</span> Usage notes</h1>
+<h2 data-number="7.1" id="regenerating-the-artifacts"><span class="header-section-number">7.1</span> Regenerating the artifacts</h2>
+<p>From the monorepo root, regenerate the figures and the release-review artifacts:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_data_descriptor/scripts/generate_figures.py</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_data_descriptor/scripts/generate_release_artifacts.py</span></code></pre></div>
-<p>The first writes the five figures under <code>output/figures/</code>;
-the second writes the descriptor readiness report, field-constraint
-summary, and metadata-only release manifest under
-<code>output/reports/</code>. Both are thin orchestrators: all
-computation lives in the tested <code>src/data_descriptor/</code>
-package.</p>
-<h2 data-number="7.2" id="forking-in-a-real-dataset"><span
-class="header-section-number">7.2</span> Forking in a real dataset</h2>
+<p>The first writes the five figures under <code>output/figures/</code>; the second writes the descriptor readiness report, field-constraint summary, and metadata-only release manifest under <code>output/reports/</code>. Both are thin orchestrators: all computation lives in the tested <code>src/data_descriptor/</code> package.</p>
+<h2 data-number="7.2" id="forking-in-a-real-dataset"><span class="header-section-number">7.2</span> Forking in a real dataset</h2>
 <p>To adapt this template to a real dataset:</p>
 <ol type="1">
-<li>Replace the fixture files under <code>data/fixtures/</code> with
-your data files (or, for restricted data, leave them out and publish
-descriptor + checksums only).</li>
-<li>Edit <code>data/example_descriptor.json</code>: update
-<code>name</code>, <code>license</code>, the <code>files</code>
-inventory (path, media type, sha256 checksum, row count), the
-<code>fields</code> data dictionary, <code>primary_key</code>, and the
-<code>provenance</code> chain.</li>
-<li>Recompute each file’s checksum and row count and record them in the
-descriptor. For present files, <code>verify_descriptor_files()</code>
-will confirm the descriptor matches the bytes; a mismatch fails the test
-suite.</li>
-<li>Extend field constraints (patterns, enumerations, numeric bounds,
-units) before publishing real data, and keep the provenance chain honest
-— cite real tools, versions, and operators.</li>
+<li>Replace the fixture files under <code>data/fixtures/</code> with your data files (or, for restricted data, leave them out and publish descriptor + checksums only).</li>
+<li>Edit <code>data/example_descriptor.json</code>: update <code>name</code>, <code>license</code>, the <code>files</code> inventory (path, media type, sha256 checksum, row count), the <code>fields</code> data dictionary, <code>primary_key</code>, and the <code>provenance</code> chain.</li>
+<li>Recompute each file’s checksum and row count and record them in the descriptor. For present files, <code>verify_descriptor_files()</code> will confirm the descriptor matches the bytes; a mismatch fails the test suite.</li>
+<li>Extend field constraints (patterns, enumerations, numeric bounds, units) before publishing real data, and keep the provenance chain honest — cite real tools, versions, and operators.</li>
 </ol>
-<p>Use <code>scripts/audit/copy_exemplar.py</code> from the monorepo to
-fork the template cleanly, and keep <code>domain_profile.yaml</code> and
-<code>experiment_plan.yaml</code> aligned with your dataset.</p>
-<h2 data-number="7.3" id="boundaries-and-claims"><span
-class="header-section-number">7.3</span> Boundaries and claims</h2>
-<p>This is a template with a synthetic demonstration dataset. Its claims
-are limited to dataset structure, schema completeness, provenance depth,
-license state, byte-level integrity, and release readiness — never to
-any empirical effect in the data. When you fork it, keep that
-discipline: a data descriptor earns trust by describing a dataset
-precisely and verifiably, not by over-claiming what the dataset
-shows.</p>
+<p>Use <code>scripts/audit/copy_exemplar.py</code> from the monorepo to fork the template cleanly, and keep <code>domain_profile.yaml</code> and <code>experiment_plan.yaml</code> aligned with your dataset.</p>
+<h2 data-number="7.3" id="boundaries-and-claims"><span class="header-section-number">7.3</span> Boundaries and claims</h2>
+<p>This is a template with a synthetic demonstration dataset. Its claims are limited to dataset structure, schema completeness, provenance depth, license state, byte-level integrity, and release readiness — never to any empirical effect in the data. When you fork it, keep that discipline: a data descriptor earns trust by describing a dataset precisely and verifiably, not by over-claiming what the dataset shows.</p>
 </main>
 </body>
 </html>

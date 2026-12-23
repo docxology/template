@@ -24,6 +24,7 @@ from infrastructure.reporting.native_format_html_glyph_contours import (
     contour_paint_bounds,
     map_source_character_runs,
 )
+from infrastructure.reporting.native_format_html_math_paint import MATH_REFERENCE
 from infrastructure.reporting.native_format_html_source_metadata import (
     remaining_seconds,
 )
@@ -44,22 +45,43 @@ addEventListener('load',async()=>{
   consumed.push({family:entry.family,weight:entry.weight,style:entry.style,sha256:digest,bytes:raw.byteLength});
  }
  await document.fonts.ready;
+ /*MATH_REFERENCE*/
  const rows=[],nodes=[];
  for(const e of document.querySelectorAll('[data-source-glyph]')){
   const n=e.firstChild,r=document.createRange();r.selectNodeContents(n);
   const target=JSON.parse(e.getAttribute('data-target')),b=r.getBoundingClientRect();
   e.style.left=(target[0]-b.x)+'px';e.style.top=(target[1]-b.y)+'px';
-  const q=r.getBoundingClientRect(),baseline=e.querySelector('i').getBoundingClientRect();
-  rows.push({source_id:e.getAttribute('data-source-glyph'),text:n.textContent,
-    box:[q.x,q.y,q.width,q.height],baseline:[q.x,baseline.y]});nodes.push(n);
+  const y=e.querySelector('i').getBoundingClientRect().y;
+  const measure=(source_id,text)=>{
+   const q=r.getBoundingClientRect();
+   return {source_id,text,box:[q.x,q.y,q.width,q.height],baseline:[q.x,y]};
+  };
+  if(e.hasAttribute('data-source-line')){
+   const segments=[];
+   let start=0;
+   for(const [id,size,space] of JSON.parse(e.getAttribute('data-source-line'))){
+    const end=start+size, text=n.data.slice(start,end);
+    if(space&&!text.endsWith(' '))throw Error('Missing Source kerning context');
+    r.setStart(n,start);r.setEnd(n,end-Number(space));
+    segments.push(measure(id,text));start=end;
+   }
+   if(start!==n.length)throw Error('Incomplete Source line');
+   rows.push({text:n.data,segments});
+  }else rows.push(measure(e.getAttribute('data-source-glyph'),n.data));
+  nodes.push(n);
  }
  globalThis.__native_glyph_text_nodes=nodes;
+ const responsive_images=[...document.querySelectorAll('img[data-native-figure]')].map(e=>{
+  const b=e.getBoundingClientRect();
+  return {index:Number(e.dataset.nativeFigure),natural:[e.naturalWidth,e.naturalHeight],
+   box:[b.x,b.y,b.width,b.height],complete:e.complete};
+ });
  const data={ready:document.readyState,width:innerWidth,height:document.documentElement.scrollHeight,
-  text:rows,source_font_buffers:consumed};
+  text:rows,source_font_buffers:consumed,responsive_images,equationPaint};
  const out=document.createElement('pre');out.id='native-browser-observation';out.hidden=true;
  out.textContent=JSON.stringify(data);document.body.append(out);
 });
-"""
+""".replace("/*MATH_REFERENCE*/", MATH_REFERENCE)
 
 
 def platform_font_request(source: dict[str, Any], dom: dict[str, Any], *, deadline: float) -> dict[str, Any]:

@@ -14,6 +14,7 @@ Technical guide for `docs/architecture/adrs/` — lightweight, numbered decision
 | `003-multi-format-rendering-and-toggles.md` | Multi-format rendering and per-format toggles |
 | `004-zero-mock-testing-policy.md` | Zero-mock testing policy |
 | `005-decision-memory-and-adversarial-validation.md` | Decision memory and adversarial validation discipline |
+| `006-independent-publication-verification.md` | Boundaries between analysis, rendering, installed verification and diagnostics |
 
 ## Key Conventions
 

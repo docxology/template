@@ -4,10 +4,12 @@
 Writes ``output/data/test_coverage_summary.json`` so
 ``z_generate_manuscript_variables.py`` can report the manuscript's TEST_COUNT
 and COVERAGE_PCT tokens from an actual measurement instead of a hardcoded
-literal, and ``output/data/coverage_full.json`` (the raw per-module report) so
+literal, and ``output/data/coverage_full.json`` (the portable per-module report) so
 ``01_generate_manuscript_assets.py::fig_coverage_by_module`` can plot real,
 per-module coverage. Runs first in ``manuscript/config.yaml``'s
 ``analysis.scripts`` allowlist so both downstream consumers see fresh data.
+The plotting copy omits the collection timestamp and uses project-relative
+source paths. The original test measurement and its raw artifacts stay intact.
 """
 
 from __future__ import annotations

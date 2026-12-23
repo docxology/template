@@ -10,8 +10,13 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from infrastructure.core.execution_boundary import build_bounded_env
 from infrastructure.core.implementation_custody import bytecode_audit_bootstrap
+
+# Both the 30 s cache control and the 90 s audited export run under this timer.
+pytestmark = pytest.mark.timeout(150)
 
 
 def _fixture(tmp_path: Path) -> tuple[Path, Path]:

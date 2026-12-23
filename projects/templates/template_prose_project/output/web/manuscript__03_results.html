@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Readability, structural, and citation-density gating for research manuscripts" />
-  <title>Editorial Quality at Scale: A Reproducible Prose-Review
-Pipeline</title>
+  <title>Editorial Quality at Scale: A Reproducible Prose-Review Pipeline</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,76 +844,29 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="4" id="sec:results"><span
-class="header-section-number">4</span> Results</h1>
-<p>After running <code>scripts/run_prose_pipeline.py</code> with the
-bundled <code>manuscript/config.yaml</code> and the manuscript described
-in this paper, the project produces the following on-disk artefacts:</p>
+<h1 data-number="4" id="sec:results"><span class="header-section-number">4</span> Results</h1>
+<p>After running <code>scripts/run_prose_pipeline.py</code> with the bundled <code>manuscript/config.yaml</code> and the manuscript described in this paper, the project produces the following on-disk artefacts:</p>
 <ul>
-<li><code>output/manuscript_report.json</code> — the raw
-<code>ManuscriptReport</code> JSON.</li>
-<li><code>output/checks.json</code> — one <code>CheckResult</code> per
-configured check.</li>
-<li><code>output/review_report.md</code> — the assembled markdown review
-report.</li>
-<li><code>output/figures/section_word_counts.png</code> — per-file word
-counts.</li>
-<li><code>output/figures/readability_metrics.png</code> — Flesch /
-Flesch-Kincaid / Gunning Fog per file.</li>
-<li><code>output/figures/citation_density.png</code> — citations per
-1000 words per file.</li>
-<li><code>output/data/manuscript_variables.json</code> — substitution
-variables for the abstract.</li>
+<li><code>output/manuscript_report.json</code> — the raw <code>ManuscriptReport</code> JSON.</li>
+<li><code>output/checks.json</code> — one <code>CheckResult</code> per configured check.</li>
+<li><code>output/review_report.md</code> — the assembled markdown review report.</li>
+<li><code>output/figures/section_word_counts.png</code> — per-file word counts.</li>
+<li><code>output/figures/readability_metrics.png</code> — Flesch / Flesch-Kincaid / Gunning Fog per file.</li>
+<li><code>output/figures/citation_density.png</code> — citations per 1000 words per file.</li>
+<li><code>output/data/manuscript_variables.json</code> — substitution variables for the abstract.</li>
 </ul>
-<p>By design the three figures are <strong>standalone CI/diagnostic
-artefacts</strong>, not embedded manuscript images: this is a
-prose-review template, so its own rendered PDF deliberately contains no
-figure floats and runs cleanly through the very prose gate it documents.
-A fork that wants figures inside the manuscript should add real markdown
-image references to one of the produced figures (for example
-<code>output/figures/section_word_counts.png</code>,
-<code>output/figures/readability_metrics.png</code>, or
-<code>output/figures/citation_density.png</code>) after those files
-exist.</p>
-<p>Because the pipeline does not consult any external service, every
-artefact is reproducible from the manuscript text +
-<code>config.yaml</code> alone. A second run on the same inputs produces
-byte-identical JSON (modulo timestamp metadata in any caches the project
-later adds).</p>
-<p>The pass/fail status of each configured check is recorded in
-<code>output/checks.json</code>. With the bundled configuration:</p>
+<p>By design the three figures are <strong>standalone CI/diagnostic artefacts</strong>, not embedded manuscript images: this is a prose-review template, so its own rendered PDF deliberately contains no figure floats and runs cleanly through the very prose gate it documents. A fork that wants figures inside the manuscript should add real markdown image references to one of the produced figures (for example <code>output/figures/section_word_counts.png</code>, <code>output/figures/readability_metrics.png</code>, or <code>output/figures/citation_density.png</code>) after those files exist.</p>
+<p>Because the pipeline does not consult any external service, every artefact is reproducible from the manuscript text + <code>config.yaml</code> alone. A second run on the same inputs produces byte-identical JSON (modulo timestamp metadata in any caches the project later adds).</p>
+<p>The pass/fail status of each configured check is recorded in <code>output/checks.json</code>. With the bundled configuration:</p>
 <ul>
-<li><strong><code>grade_level_in_band</code></strong> — the weighted
-average FKGL across this manuscript is reported in the
-<code>output/checks.json</code> <code>details.value</code> field. The
-default band <code>10.0–18.0</code> is intentionally generous; tighten
-it for editorial review of public-facing material.</li>
-<li><strong><code>citation_density_above_floor</code></strong> —
-citations per 1000 words must meet
-<code>prose.citation_density_min_per_1000</code>. The bundled config
-sets the floor to <code>0.0</code> (disabled) so the run is green out of
-the box; researchers should raise it to match the publication
-target.</li>
-<li><strong><code>no_skipped_heading_levels</code></strong> — every file
-in this manuscript uses contiguous heading levels.</li>
-<li><strong><code>every_file_has_h1</code></strong> — every prose file
-starts with an H1.</li>
-<li><strong><code>bibliography_consistency</code></strong> — every
-<code>[@key]</code> in the prose resolves against
-<code>manuscript/references.bib</code>.</li>
+<li><strong><code>grade_level_in_band</code></strong> — the weighted average FKGL across this manuscript is reported in the <code>output/checks.json</code> <code>details.value</code> field. The default band <code>10.0–18.0</code> is intentionally generous; tighten it for editorial review of public-facing material.</li>
+<li><strong><code>citation_density_above_floor</code></strong> — citations per 1000 words must meet <code>prose.citation_density_min_per_1000</code>. The bundled config sets the floor to <code>0.0</code> (disabled) so the run is green out of the box; researchers should raise it to match the publication target.</li>
+<li><strong><code>no_skipped_heading_levels</code></strong> — every file in this manuscript uses contiguous heading levels.</li>
+<li><strong><code>every_file_has_h1</code></strong> — every prose file starts with an H1.</li>
+<li><strong><code>bibliography_consistency</code></strong> — every <code>[@key]</code> in the prose resolves against <code>manuscript/references.bib</code>.</li>
 </ul>
-<p>The figures in <code>output/figures/</code> are colour-blind-safe
-(Wong 2011 palette) <span class="citation"
-data-cites="wong2011points">(<a href="index.html#ref-wong2011points"
-role="doc-biblioref">Wong 2011</a>)</span>, 300 dpi, and PNG-only for
-archival stability. They are referenced in sec. <a
-href="manuscript__05_pipeline_internals.html#sec:pipeline_internals">6</a> where we walk through the on-disk
-artefact set in full.</p>
-<p>The full pass/fail summary lands in
-<code>output/review_report.md</code>, which is itself a Markdown file
-rendered alongside the manuscript by Pandoc — i.e. the project reports
-on itself in the same compilation step that produces the manuscript
-PDF.</p>
+<p>The figures in <code>output/figures/</code> are colour-blind-safe (Wong 2011 palette) <span class="citation" data-cites="wong2011points">(<a href="index.html#ref-wong2011points" role="doc-biblioref">Wong 2011</a>)</span>, 300 dpi, and PNG-only for archival stability. They are referenced in sec. <a href="manuscript__05_pipeline_internals.html#sec:pipeline_internals">6</a> where we walk through the on-disk artefact set in full.</p>
+<p>The full pass/fail summary lands in <code>output/review_report.md</code>, which is itself a Markdown file rendered alongside the manuscript by Pandoc — i.e. the project reports on itself in the same compilation step that produces the manuscript PDF.</p>
 </main>
 </body>
 </html>

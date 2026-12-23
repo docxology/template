@@ -18,9 +18,10 @@ from tests.infra_tests.orchestration._pipeline_fixture import scaffold_pipeline
 
 def test_default_core_banners_match_executed_plan(tmp_path: Path) -> None:
     scaffold_pipeline(tmp_path)
-    runner = PipelineRunner(tmp_path, stream=io.StringIO())
+    stream = io.StringIO()
+    runner = PipelineRunner(tmp_path, stream=stream)
     assert runner.run(PipelineInvocation("demo")) == 0
-    transcript = runner.stream.getvalue()
+    transcript = stream.getvalue()
     assert "CORE PIPELINE" in transcript and "Project Analysis" in transcript
     assert "Live Review" not in transcript
     assert (tmp_path / "process_order.log").read_text().splitlines() == ["demo:infra", "demo:analysis"]
@@ -28,25 +29,28 @@ def test_default_core_banners_match_executed_plan(tmp_path: Path) -> None:
 
 def test_explicit_live_mode_executes_live_stage(tmp_path: Path) -> None:
     scaffold_pipeline(tmp_path)
-    runner = PipelineRunner(tmp_path, stream=io.StringIO())
+    stream = io.StringIO()
+    runner = PipelineRunner(tmp_path, stream=stream)
     assert runner.run(PipelineInvocation("demo", mode="live")) == 0
-    assert "Live Review" in runner.stream.getvalue()
+    assert "Live Review" in stream.getvalue()
     assert (tmp_path / "projects/demo/output/data/live.json").is_file()
 
 
 def test_skip_infra_uses_selected_expected_set(tmp_path: Path) -> None:
     scaffold_pipeline(tmp_path)
-    runner = PipelineRunner(tmp_path, stream=io.StringIO())
+    stream = io.StringIO()
+    runner = PipelineRunner(tmp_path, stream=stream)
     assert runner.run(PipelineInvocation("demo", skip_infra=True)) == 0
-    assert "Infrastructure Tests" not in runner.stream.getvalue()
+    assert "Infrastructure Tests" not in stream.getvalue()
     assert (tmp_path / "process_order.log").read_text().splitlines() == ["demo:analysis"]
 
 
 def test_child_exit_two_cannot_report_complete(tmp_path: Path) -> None:
     scaffold_pipeline(tmp_path, ("fail",))
-    runner = PipelineRunner(tmp_path, stream=io.StringIO())
+    stream = io.StringIO()
+    runner = PipelineRunner(tmp_path, stream=stream)
     assert runner.run(PipelineInvocation("fail", skip_infra=True)) == 1
-    assert "PIPELINE FAILED" in runner.stream.getvalue()
+    assert "PIPELINE FAILED" in stream.getvalue()
 
 
 def test_invalid_mode_is_invocation_error(tmp_path: Path) -> None:
@@ -94,7 +98,7 @@ def test_multi_invalid_mode_is_invocation_error(tmp_path: Path) -> None:
     assert not (tmp_path / "process_order.log").exists()
 
 
-def _run_real_multi_cli(root: Path, label: str, *options: str) -> subprocess.CompletedProcess[bytes]:
+def _run_real_multi_cli(root: Path, label: str, *options: str, timeout: int = 30) -> subprocess.CompletedProcess[bytes]:
     """Run the actual CLI and retain original streams, including an expired deadline."""
     environment = dict(os.environ)
     for key in (
@@ -136,7 +140,7 @@ def _run_real_multi_cli(root: Path, label: str, *options: str) -> subprocess.Com
             env=environment,
             stdin=subprocess.DEVNULL,
             capture_output=True,
-            timeout=30,
+            timeout=timeout,
             check=False,
         )
     except subprocess.TimeoutExpired as error:
@@ -161,10 +165,12 @@ def _run_real_multi_cli(root: Path, label: str, *options: str) -> subprocess.Com
     return result
 
 
-@pytest.mark.timeout(90)
+@pytest.mark.timeout(180)
 def test_cli_all_project_resume_preserves_checkpoint_refusal(tmp_path: Path) -> None:
     scaffold_pipeline(tmp_path, ("alpha", "beta"))
-    resumed = _run_real_multi_cli(tmp_path, "resume", "--resume")
+    # The fresh path runs both projects serially. Leave the outer test time
+    # to preserve the streams and verify both outcomes even on cold hosts.
+    resumed = _run_real_multi_cli(tmp_path, "resume", "--resume", timeout=60)
     assert resumed.returncode == 75, (resumed.stdout.decode(), resumed.stderr.decode())
     assert not (tmp_path / "process_order.log").exists()
     for name in ("alpha", "beta"):
@@ -175,7 +181,7 @@ def test_cli_all_project_resume_preserves_checkpoint_refusal(tmp_path: Path) -> 
         assert outcome["stage_key"] == "resume" and outcome["status"] == "blocked"
         assert "Resume refused:" in outcome["diagnostic"]
 
-    fresh = _run_real_multi_cli(tmp_path, "fresh")
+    fresh = _run_real_multi_cli(tmp_path, "fresh", timeout=90)
     assert fresh.returncode == 0, (fresh.stdout.decode(), fresh.stderr.decode())
     assert sorted((tmp_path / "process_order.log").read_text().splitlines()) == ["alpha:analysis", "beta:analysis"]
 

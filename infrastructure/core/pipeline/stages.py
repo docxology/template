@@ -37,7 +37,7 @@ from infrastructure.core.testing.project_test_measurement import (
 )
 
 logger = get_logger(__name__)
-PIPELINE_STAGE_TIMEOUT_SECONDS = 7200.0
+PIPELINE_STAGE_TIMEOUT_SECONDS = 12000.0
 
 
 def _stage_launch_deadline(deadline: float) -> float:

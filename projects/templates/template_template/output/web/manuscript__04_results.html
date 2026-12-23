@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Architecture and Ergonomics from Configuration through Publication" />
-  <title>A template/ approach to Reproducible Generative
-Research</title>
+  <title>A template/ approach to Reproducible Generative Research</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,14 +844,9 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="4" id="sec:results"><span
-class="header-section-number">4</span> Results</h1>
-<h2 data-number="4.1" id="multi-project-pipeline-execution"><span
-class="header-section-number">4.1</span> Multi-Project Pipeline
-Execution</h2>
-<p>The table counts test functions in three example projects. All three
-use the same 8 core stages. One parameterized function can supply
-several test cases, so a test runner may report a larger number.</p>
+<h1 data-number="4" id="sec:results"><span class="header-section-number">4</span> Results</h1>
+<h2 data-number="4.1" id="multi-project-pipeline-execution"><span class="header-section-number">4.1</span> Multi-Project Pipeline Execution</h2>
+<p>The table counts test functions in three example projects. All three use the same 8 core stages. One parameterized function can supply several test cases, so a test runner may report a larger number.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <thead>
 <tr>
@@ -856,54 +869,26 @@ several test cases, so a test runner may report a larger number.</p>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="4.2" id="reading-the-inventory"><span
-class="header-section-number">4.2</span> Reading the inventory</h2>
-<p>The architecture diagram fig. <a
-href="#fig:template-architecture">1</a> connects the infrastructure
-inventory to the projects that use it. The letters A, R and S mark the
-presence of agent instructions, a README and a skill guide.</p>
+<h2 data-number="4.2" id="reading-the-inventory"><span class="header-section-number">4.2</span> Reading the inventory</h2>
+<p>The architecture diagram fig. <a href="#fig:template-architecture">1</a> connects the infrastructure inventory to the projects that use it. The letters A, R and S mark the presence of agent instructions, a README and a skill guide.</p>
 <figure id="fig:template-architecture">
-<a class="figure-full-size-link" href="../figures/architecture_overview.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Shared infrastructure and the projects that use it."><img src="../figures/architecture_overview.png"
-data-slide-manifest="../output/figures/architecture_overview.panels.json"
-alt="Infrastructure module cards appear above public-project cards, joined by a pipeline arrow. Each card records the corresponding file counts and documentation badges." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 1: Shared infrastructure and the
-projects that use it.</figcaption>
+<a class="figure-full-size-link" href="../figures/architecture_overview.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Shared infrastructure and the projects that use it."><img src="../figures/architecture_overview.png" data-slide-manifest="../output/figures/architecture_overview.panels.json" alt="Infrastructure module cards appear above public-project cards, joined by a pipeline arrow. Each card records the corresponding file counts and documentation badges." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 1: Shared infrastructure and the projects that use it.</figcaption>
 </figure>
-<p>The stage diagram fig. <a href="#fig:template-pipeline-flow">2</a>
-shows which tags a reader can use to select a subset of stages. The file
-counts in fig. <a href="#fig:template-module-inventory">3</a> help
-locate large packages for closer inspection.</p>
+<p>The stage diagram fig. <a href="#fig:template-pipeline-flow">2</a> shows which tags a reader can use to select a subset of stages. The file counts in fig. <a href="#fig:template-module-inventory">3</a> help locate large packages for closer inspection.</p>
 <figure id="fig:template-pipeline-flow">
-<a class="figure-full-size-link" href="../figures/pipeline_stages.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Pipeline stages in declaration order with their selection tags."><img src="../figures/pipeline_stages.png"
-data-slide-manifest="../output/figures/pipeline_stages.panels.json"
-alt="Pipeline stage cards list every YAML declaration in reading order, with stage numbers, complete names and tags. Their order describes declarations rather than a dependency chain." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 2: Pipeline stages in declaration
-order with their selection tags.</figcaption>
+<a class="figure-full-size-link" href="../figures/pipeline_stages.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Pipeline stages in declaration order with their selection tags."><img src="../figures/pipeline_stages.png" data-slide-manifest="../output/figures/pipeline_stages.panels.json" alt="Pipeline stage cards list every YAML declaration in reading order, with stage numbers, complete names and tags. Their order describes declarations rather than a dependency chain." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 2: Pipeline stages in declaration order with their selection tags.</figcaption>
 </figure>
 <figure id="fig:template-module-inventory">
-<a class="figure-full-size-link" href="../figures/module_inventory.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Infrastructure directories ranked by Python file count."><img src="../figures/module_inventory.png"
-style="height: auto !important;;height:210mm"
-data-slide-manifest="../output/figures/module_inventory.panels.json"
-alt="A horizontal bar chart compares Python file counts across infrastructure modules, with the largest modules first and smaller modules forming a long tail." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 3: Infrastructure directories
-ranked by Python file count.</figcaption>
+<a class="figure-full-size-link" href="../figures/module_inventory.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Infrastructure directories ranked by Python file count."><img src="../figures/module_inventory.png" style="height: auto !important;;height:210mm" data-slide-manifest="../output/figures/module_inventory.panels.json" alt="A horizontal bar chart compares Python file counts across infrastructure modules, with the largest modules first and smaller modules forming a long tail." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 3: Infrastructure directories ranked by Python file count.</figcaption>
 </figure>
-<h2 data-number="4.3" id="sec:comparison"><span
-class="header-section-number">4.3</span> Comparative Feature
-Analysis</h2>
-<p>The heatmap fig. <a href="#fig:template-comparative-matrix">4</a>
-compares 14 capabilities across ten tools. Yellow marks partial support
-or a feature supplied by a plugin. For instance, workflow lineage can
-identify the job that produced a data file while leaving the connection
-to a published sentence unspecified. The tables in sec. <a
-href="manuscript__08f_appendix_matrix.html#sec:matrix">7.1</a> give the ratings and explain these
-distinctions.</p>
+<h2 data-number="4.3" id="sec:comparison"><span class="header-section-number">4.3</span> Comparative Feature Analysis</h2>
+<p>The heatmap fig. <a href="#fig:template-comparative-matrix">4</a> compares 14 capabilities across ten tools. Yellow marks partial support or a feature supplied by a plugin. For instance, workflow lineage can identify the job that produced a data file while leaving the connection to a published sentence unspecified. The tables in sec. <a href="manuscript__08f_appendix_matrix.html#sec:matrix">7.1</a> give the ratings and explain these distinctions.</p>
 <figure id="fig:template-comparative-matrix">
-<a class="figure-full-size-link" href="../figures/comparative_feature_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 4, Green indicates native support, yellow partial support and red an absent capability."><img src="../figures/comparative_feature_matrix.png"
-data-slide-manifest="../output/figures/comparative_feature_matrix.panels.json"
-alt="A heatmap compares tools across core pipeline, quality and security, and ecosystem capabilities. Each cell distinguishes full, partial or plugin-hosted, and unavailable support." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 4: Green indicates native support,
-yellow partial support and red an absent capability.</figcaption>
+<a class="figure-full-size-link" href="../figures/comparative_feature_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 4, Green indicates native support, yellow partial support and red an absent capability."><img src="../figures/comparative_feature_matrix.png" data-slide-manifest="../output/figures/comparative_feature_matrix.panels.json" alt="A heatmap compares tools across core pipeline, quality and security, and ecosystem capabilities. Each cell distinguishes full, partial or plugin-hosted, and unavailable support." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 4: Green indicates native support, yellow partial support and red an absent capability.</figcaption>
 </figure>
 </main>
 </body>

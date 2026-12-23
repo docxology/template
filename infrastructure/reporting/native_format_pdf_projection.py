@@ -21,6 +21,8 @@ import yaml
 from infrastructure.core.files.secure_write import atomic_write_bytes_confined, read_bytes_confined
 from infrastructure.reporting.native_format_acceptance_checks import NativeToolUnavailable, native_tool_record
 from infrastructure.reporting.native_format_pdf_source import PDFSourceInputs
+from infrastructure.reporting.native_pdf_reference_cover import cover_commands, stage_pdf_cover, verify_staged_cover
+from infrastructure.reporting.native_pdf_reference_figures import project_pdf_figure_paths
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
 _LUA_NAMES = ("formalism.lua", "_table_header_breaks.lua")
@@ -113,6 +115,7 @@ def verify_pdf_projection_data(
         if snapshot.content != data:
             raise ValueError("PDF projection frozen input differs from admitted Source")
         selected.append({"path": snapshot.relative, "sha256": snapshot.sha256})
+    verify_staged_cover(inputs, projection["cover_input"], relative / "source", reader)
     if projection["markdown"] != selected[-1]:
         raise ValueError("PDF projection Markdown belongs to a different attempt")
     expected_filters = []
@@ -202,6 +205,39 @@ def verify_pdf_projection_data(
             raise ValueError("PDF projection lacks its exact qualified raw TeX output")
 
 
+def project_pdf_preamble(
+    text: str,
+    source_dir: Path,
+    inputs: PDFSourceInputs,
+    reader: SnapshotReader,
+    *,
+    source_scope: str | None,
+    link_color: str | None,
+    deadline: float,
+) -> tuple[str, dict[str, str] | None, bool]:
+    """Follow the combined renderer's figure correction and title injection order."""
+    from infrastructure.rendering._pdf_combined_preamble import inject_latex_preamble
+    from infrastructure.rendering._pdf_title_page import generate_title_page_body
+    from infrastructure.transmission.transmission_bookends import transmission_bookends_enabled
+
+    text = project_pdf_figure_paths(text, source_dir, source_dir.parent, deadline=deadline)
+    cover = stage_pdf_cover(source_dir, source_scope, inputs, reader)
+    bookends = transmission_bookends_enabled(source_dir / "config.yaml")
+    text = inject_latex_preamble(
+        text,
+        source_dir,
+        skip_title_page=bookends,
+        link_color=link_color,
+    )
+    if cover is not None:
+        generated, private = cover_commands(inputs, cover, source_dir)
+        title = generate_title_page_body(source_dir).strip()
+        if title.count(generated) != 1 or text.count(title) != 1 or text.count(generated) != 1:
+            raise ValueError("PDF cover is missing from its exact generated title")
+        text = text.replace(generated, private, 1)
+    return text, cover, bookends
+
+
 def observe_pdf_source_projection(
     root: Path,
     directory: Path,
@@ -221,10 +257,8 @@ def observe_pdf_source_projection(
     from infrastructure.rendering._pdf_combined_bibliography import inject_bibliography
     from infrastructure.rendering._pdf_combined_latex import fix_starred_section_nameref_labels, postprocess_latex
     from infrastructure.rendering._pdf_combined_pandoc import build_pandoc_tex_command
-    from infrastructure.rendering._pdf_combined_preamble import inject_latex_preamble
     from infrastructure.rendering._pdf_title_page_config import _rendering_options
     from infrastructure.rendering.config import RenderingConfig
-    from infrastructure.transmission.transmission_bookends import transmission_bookends_enabled
 
     started = time.monotonic()
     phase = pdf_reference_phase_deadline(
@@ -302,7 +336,7 @@ def observe_pdf_source_projection(
         )
         custody_blockers = ["source PDF projection has no genuine nested Crossref child-role nomination"]
     else:
-        from infrastructure.reporting.native_crossref_filter import BLOCKERS
+        from infrastructure.reporting.native_crossref_pair import parent_observation
         from infrastructure.reporting.native_crossref_pandoc import source_crossref_pandoc
         from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime
 
@@ -322,7 +356,7 @@ def observe_pdf_source_projection(
             "exit_code": actual["exit_code"],
             "original_exit_code": actual["original_exit_code"],
         }
-        custody_blockers = list(BLOCKERS)
+        custody_blockers = list(parent_observation(crossref_filter, SnapshotReader(root))["blockers"])
     receipt = json.loads(SnapshotReader(root).read(process["artifact"]["path"]).content)
     version_receipt = json.loads(SnapshotReader(root).read(version["artifact"]["path"]).content)
     if any(row["original_exit_code"] != 0 or row["exit_code"] != 0 for row in (receipt, version_receipt)):
@@ -337,12 +371,14 @@ def observe_pdf_source_projection(
         figure_height_fraction=options["figure_height_fraction"],
         front_matter_figure_height_fraction=options["front_matter_figure_height_fraction"],
     )
-    bookends = transmission_bookends_enabled(source_dir / "config.yaml")
-    text = inject_latex_preamble(
+    text, cover, bookends = project_pdf_preamble(
         text,
         source_dir,
-        skip_title_page=bookends,
+        inputs,
+        output_reader,
+        source_scope=source_scope,
         link_color=rendering.link_color,
+        deadline=phase,
     )
     text = inject_bibliography(
         text,
@@ -370,6 +406,7 @@ def observe_pdf_source_projection(
     projection = {
         "schema_version": "template-native-source-pdf-projection-v2",
         "source_scope": source_scope,
+        "cover_input": cover,
         "crossref_filter": crossref_filter,
         "custody_blockers": custody_blockers,
         "pandoc_arguments": receipt["command"][1:],

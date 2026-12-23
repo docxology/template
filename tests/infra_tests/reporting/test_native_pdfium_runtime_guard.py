@@ -337,7 +337,10 @@ def _child_control(payload: dict[str, Any]) -> None:
         fresh_pycache_prefix=prefix,
     )
     control = payload["control"]
-    runtime_deadline = deadline - 15 if control == "deadline" else deadline
+    # Exercise a real expired admission without waiting out the entire
+    # checkout, installation and audit budget. The child still has time
+    # to report the refusal and verify that neither guard ran after expiry.
+    runtime_deadline = min(deadline - 15, time.monotonic() + 180) if control == "deadline" else deadline
     runtime = runtime_module.admit_pdfium_runtime(
         source, scope=SCOPE, site=site, wheel=Path(payload["wheel"]), deadline=runtime_deadline
     )
@@ -358,8 +361,8 @@ def _child_control(payload: dict[str, Any]) -> None:
         result.update(_loaded_control(runtime, control))
     elif control == "deadline":
         remaining(runtime_deadline)
-        while time.monotonic() <= runtime_deadline:
-            time.sleep(min(0.05, max(0.001, runtime_deadline - time.monotonic())))
+        time.sleep(max(0.0, runtime_deadline - time.monotonic()))
+        assert runtime_deadline <= time.monotonic() < deadline
         with pytest.raises(TimeoutError) as failure:
             observation.verify()
         assert not observation.events and not observation.guard_frames

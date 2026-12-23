@@ -1,0 +1,353 @@
+"""Exact codepoint attribution and native pixel error thresholds."""
+
+from __future__ import annotations
+
+from io import BytesIO
+import json
+import time
+from typing import Any
+
+from PIL import Image
+import pytest
+
+from infrastructure.core.pipeline.fingerprints import canonical_digest
+from infrastructure.reporting.native_format_browser_figures import _premultiplied
+from infrastructure.reporting.native_format_browser_runtime import validate_capture_layout
+from infrastructure.reporting.native_format_browser_oracles import _browser_tokens
+from infrastructure.reporting.native_format_html_column_allocation import (
+    compile_column_allocation,
+    inspect_column_allocation,
+)
+from infrastructure.reporting.native_format_html_responsive import compare_paint
+from infrastructure.reporting.native_format_html_table_witness import inspect_table_columns
+from infrastructure.reporting.native_format_html_glyph_contours import (
+    compile_source_character_runs,
+    map_source_character_runs,
+)
+from infrastructure.reporting.native_format_html_shaped_scene import inspect_source_shaped_ink
+
+
+def test_runtime_requires_consistent_browser_and_renderer_code_on_both_sides_of_paint() -> None:
+    from infrastructure.reporting.native_format_browser_runtime import checked_paint_images
+
+    binary = "/opt/google/chrome/chrome"
+    library = "/usr/lib/libfontconfig.so.1"
+    runtime = {"executable": binary, "digest": "1" * 64}
+    digest = "2" * 64
+    snapshot = {
+        "schema_version": "template-linux-browser-images-v1",
+        "application": runtime["digest"],
+        "executable": binary,
+        "roles": {"browser": [binary], "renderer": [binary, library]},
+        "modules": {binary: {"sha256": digest, "bytes": 59}, library: {"sha256": "3" * 64, "bytes": 17}},
+    }
+    pair = {"before": snapshot, "after": snapshot}
+    assert checked_paint_images(pair, runtime, digest)["browser"] == digest
+    for field in ("before", "after"):
+        absent = {**pair, field: {"unavailable": "missing consumer"}}
+        assert "unavailable" in checked_paint_images(absent, runtime, digest)
+        changed = {**pair, field: {**snapshot, "modules": {}}}
+        assert "unavailable" in checked_paint_images(changed, runtime, digest)
+    with pytest.raises(ValueError, match="selected browser"):
+        checked_paint_images(pair, runtime, "4" * 64)
+    altered = {**snapshot, "roles": {"browser": [binary, library]}}
+    with pytest.raises(ValueError, match="selected browser"):
+        checked_paint_images({"before": altered, "after": altered}, runtime, digest)
+
+
+def _source(text: list[str]) -> dict[str, Any]:
+    paragraph = {"t": "Para", "c": [{"t": "Str", "c": word} for word in text]}
+    return compile_source_character_runs(json.dumps({"blocks": [paragraph], "meta": {}}).encode())
+
+
+def _dom(text: str) -> dict[str, Any]:
+    characters = [{"character": ch, "boxes": [[i, 2, 1, 3]]} for i, ch in enumerate(text)]
+    return {"text": [{"text": text, "characters": characters}]}
+
+
+def test_numbered_edition_separates_navigation_and_retains_global_section_ordinals() -> None:
+    from infrastructure.rendering._web_source_context import project_source_context_ast, source_context_tokens
+    from infrastructure.reporting.native_format_html_text_edition import resolve_text_edition
+
+    bodies = (b"# First", b"# Second")
+    blocks: list[dict[str, Any]] = []
+    for label, (start, end) in zip(("First", "Second"), source_context_tokens(bodies), strict=True):
+        blocks.extend(
+            [
+                {"t": "RawBlock", "c": ["html", f"<!--{start}-->"]},
+                {"t": "Header", "c": [1, [label.lower(), [], []], [{"t": "Str", "c": label}]]},
+                {"t": "RawBlock", "c": ["html", f"<!--{end}-->"]},
+            ]
+        )
+    raw = json.dumps({"blocks": blocks, "meta": {}}).encode()
+    index = project_source_context_ast(raw, bodies)
+    section = project_source_context_ast(raw, bodies, 1)
+    edition = resolve_text_edition(raw, bodies, None, index)
+    source = compile_source_character_runs(index, edition=edition)
+    other = compile_source_character_runs(section, edition=resolve_text_edition(raw, bodies, 1, section))
+    assert [row["text"] for row in other["runs"]] == ["2", "Second"]
+    with pytest.raises(ValueError, match="different source page"):
+        resolve_text_edition(raw, bodies, 1, index)
+    with pytest.raises(ValueError, match="selected semantic edition"):
+        compile_source_character_runs(section, edition=edition)
+    skip = dict(
+        _dom("Skip to main content")["text"][0], glyph_flow="skip-link", hidden=False, boxes=[[2, -40, 120, 16]]
+    )
+    contents = dict(_dom("1 First 2 Second")["text"][0], glyph_flow="contents")
+    body = _dom("1 First 2 Second")["text"][0]
+    dom = {
+        "text": [skip, contents, body],
+        "skip_link": {"target": "main-content", "keyboard": True, "unique": True},
+    }
+    result = map_source_character_runs(source, dom)
+    assert not result["findings"] and not result["blockers"]
+    assert result["navigation"]["index"] == 0
+    body.update(_dom("1 First 3 Second")["text"][0])
+    assert map_source_character_runs(source, dom)["findings"]
+    skip.update(_dom("Unrelated title")["text"][0])
+    with pytest.raises(ValueError, match="skip link"):
+        map_source_character_runs(source, dom)
+
+
+def test_character_offsets_are_exact_across_repeated_mixed_unicode_runs() -> None:
+    source = _source(["−2", "e\u0301", "🗺", "−2"])
+    dom = _dom("−2 e\u0301 🗺 −2")
+    result = map_source_character_runs(source, dom)
+    assert not result["findings"]
+    assert [row["character_index"] for row in result["characters"]] == [0, 1, 3, 4, 6, 8, 9]
+    assert not any("lack original" in reason for reason in result["blockers"])
+    wrong = map_source_character_runs(source, _dom("+2 e\u0301 🗺 −2"))
+    assert wrong["findings"] and any("lack original" in reason for reason in wrong["blockers"])
+    dom["text"][0]["characters"] = [{"character": dom["text"][0]["text"], "boxes": []}]
+    with pytest.raises(ValueError, match="one codepoint"):
+        map_source_character_runs(source, dom)
+
+
+def _png(rgb: tuple[int, int, int]) -> bytes:
+    page = Image.new("RGB", (24, 16), "white")
+    page.putpixel((7, 7), rgb)
+    stream = BytesIO()
+    page.save(stream, format="PNG")
+    return stream.getvalue()
+
+
+def test_outline_regions_count_each_channel_and_reject_changed_or_duplicate_faces() -> None:
+    font = "TestFace"
+    outlines = [{"glyph_id": 1, "bounds_units": [0, 0, 4, 4]}]
+    glyph = {"glyph_id": 1, "x_offset_units": 0, "y_offset_units": 0, "x_advance_units": 4, "y_advance_units": 0}
+    box = [6, 6, 4, 4]
+    run = {
+        "source_id": "word",
+        "character": "x",
+        "font_sha256": "f" * 64,
+        "postscript_name": font,
+        "box": box,
+        "font_px": 10,
+        "shaped_run": {"units_per_em": 10, "glyphs": [glyph]},
+        "source_background": "#ffffff",
+    }
+    face = {"postscript_name": font, "glyphs": outlines}
+    runtime = {"browser": "a" * 64, "application": "b" * 64, "image_digest": "c" * 64}
+    scene: dict[str, Any] = {
+        "paint_runtime": runtime,
+        "width": 24,
+        "height": 16,
+        "glyphs": [run],
+        "findings": [],
+        "blockers": [],
+        "font_buffers": [],
+        "complete_outlines": [face],
+    }
+    row = {
+        "source_id": "word",
+        "text": "x",
+        "platform_fonts": [{"postScriptName": font, "glyphCount": 1, "isCustomFont": True}],
+        "box": box,
+        "baseline": [6, 10],
+    }
+    dom: dict[str, Any] = {
+        "source_font_buffers": [],
+        "ready": "complete",
+        "width": 24,
+        "text": [row],
+        "paint_runtime": runtime,
+    }
+    deadline = time.monotonic() + 5
+
+    def inspect(image: bytes) -> dict[str, Any]:
+        bound = {**scene, "digest": canonical_digest(scene)}
+        return inspect_source_shaped_ink(bound, dom, _png((20, 0, 42)), image, deadline=deadline)
+
+    passed = inspect(_png((18, 2, 44)))
+    assert passed["status"] == "pass"
+    observation = passed["glyphs"][0]
+    assert observation["complete_shaped_outlines_digest"] == canonical_digest(outlines)
+    assert observation["pixels_compared"] == 64
+    assert observation["source_reference_ink_pixels"] == 1
+    dom["paint_runtime"] = {**runtime, "image_digest": "d" * 64}
+    assert inspect(_png((20, 0, 42)))["status"] == "blocked"
+    dom["paint_runtime"] = runtime
+    row["platform_fonts"][0]["glyphCount"] = 2
+    assert inspect(_png((20, 0, 42)))["status"] == "fail"
+    row["platform_fonts"][0]["glyphCount"] = 1
+    glyph["x_advance_units"] = 3
+    assert inspect(_png((20, 0, 42)))["status"] == "fail"
+    glyph["x_advance_units"] = 4
+    for color in ((17, 0, 42), (20, 3, 42), (20, 0, 45)):
+        failed = inspect(_png(color))
+        assert failed["status"] == "fail"
+        assert failed["glyphs"][0]["pixels_over_error_2"] == 1
+    scene["complete_outlines"].append(face)
+    with pytest.raises(ValueError, match="ambiguous"):
+        inspect(_png((20, 0, 42)))
+
+
+def test_source_equation_requires_ordered_tex_matching_glyphs_and_visible_sign() -> None:
+    from infrastructure.reporting.native_format_html_math_paint import compare_equations
+
+    deadline = time.monotonic() + 5
+    box = [0, 0, 14, 12]
+    minus = Image.new("RGB", (14, 12), "white")
+    minus.paste("black", (1, 5, 13, 7))
+    plus = minus.copy()
+    plus.paste("black", (6, 1, 8, 11))
+    row = {"box": box, "display": False, "glyphs": [["mjx-c", "mjx-c2212", "−", box]]}
+    plan = [{"source_id": "ordinal-0", "tex": "-", "placement": row}]
+    reference = {"inputs": ["-"], "rows": [row], "errors": 0}
+    good, failures = compare_equations(plan, reference, minus, minus, deadline=deadline)
+    assert not failures and good[0]["max_error"] == 0
+    assert compare_equations(plan, reference, minus, plus, deadline=deadline)[1][0]["code"] == "html.math.source-ink"
+    wrong = {**reference, "rows": [{**row, "glyphs": [["mjx-c", "mjx-c2B", "+", box]]}]}
+    assert compare_equations(plan, wrong, minus, minus, deadline=deadline)[1][0]["code"] == "html.math.source-outlines"
+    with pytest.raises(ValueError, match="ordered equation"):
+        compare_equations(plan, {**reference, "inputs": ["+"]}, minus, minus, deadline=deadline)
+
+
+def test_responsive_source_pixels_allow_lossless_reencoding_only() -> None:
+    from types import SimpleNamespace
+
+    from infrastructure.reporting.native_format_html_responsive import require_same_source_pixels
+
+    original = _png((20, 0, 42))
+    page = Image.open(BytesIO(original)).convert("RGBA")
+    stream = BytesIO()
+    page.save(stream, format="PNG", optimize=True)
+    admitted = SimpleNamespace(content=original)
+    require_same_source_pixels(SimpleNamespace(content=stream.getvalue()), admitted, relative="figure.png")
+    altered = page.copy()
+    altered.putpixel((7, 7), (21, 0, 42))
+    changed = BytesIO()
+    altered.save(changed, format="PNG")
+    with pytest.raises(ValueError, match="admitted source pixels"):
+        require_same_source_pixels(SimpleNamespace(content=changed.getvalue()), admitted, relative="figure.png")
+
+
+def test_all_byte_alpha_pairs_preserve_rounding_and_pixel_order() -> None:
+    pixel_data = bytearray()
+    expected = bytearray()
+    for alpha in range(256):
+        for sample in range(256):
+            colors = (sample, 255 - sample, sample // 2)
+            pixel_data.extend((*colors, alpha))
+            expected.extend(round(channel * alpha / 255) for channel in colors)
+            expected.append(alpha)
+    source = Image.frombytes("RGBA", (256, 256), bytes(pixel_data))
+    assert _premultiplied(source) == expected
+
+
+@pytest.mark.parametrize("implicit", [True, False])
+def test_fixed_columns_replay_declarations_and_check_every_cell(implicit: bool) -> None:
+    widths = [None, None] if implicit else [0.5651, 0.4349]
+    source = {
+        "source_id": "table1",
+        "column_specs": [{"width": width} for width in widths],
+        "rows": [{"cells": [{"row_span": 1, "col_span": 1}] * 2}],
+    }
+    edges = {
+        "display": "table",
+        "min_width": "0px",
+        "max_width": "none",
+        "borders": [0] * 4,
+        "padding": [0] * 4,
+        "box_sizing": "border-box",
+        "direction": "ltr",
+        "writing_mode": "horizontal-tb",
+        "transform": "none",
+    }
+    cell = {**edges, "display": "table-cell", "padding": [8] * 4}
+    columns = [
+        {"style_width": "56%", "box": [0, 0, 112, 30]},
+        {"style_width": "43%", "box": [112, 0, 86, 30]},
+    ]
+    boxes = [[0, 0, 99, 30], [99, 0, 99, 30]] if implicit else [c["box"] for c in columns]
+    cells = [{"allocation": cell, "box": list(box), "row_span": 1, "col_span": 1} for box in boxes]
+    actual = {
+        "box": [0, 0, 198, 30],
+        "colgroup": [] if implicit else columns,
+        "rows": [{"cells": cells}],
+        "allocation": {**edges, "table_layout": "fixed", "border_collapse": "separate", "border_spacing": "0px"},
+    }
+    deadline = time.monotonic() + 5
+    plan = compile_column_allocation(source, source, deadline=deadline)
+    assert inspect_column_allocation(plan, actual, deadline=deadline)["status"] == "pass"
+    assert not inspect_table_columns(source, actual)["findings"]
+    if not implicit:
+        columns[0]["style_width"] = "57%"
+        assert inspect_table_columns(source, actual)["findings"][0]["code"] == "html.table.column-width"
+    cells[1]["box"][0] += 1
+    assert inspect_column_allocation(plan, actual, deadline=deadline)["status"] == "fail"
+    cell["padding"] = [0, 30, 0, 0]
+    assert inspect_column_allocation(plan, actual, deadline=deadline)["blockers"]
+
+
+def test_responsive_reference_requires_every_placement_and_detects_one_changed_sample() -> None:
+    # Two occurrences of a single original file must each survive comparison.
+    rows = [{"index": i, "box": [i * 12, 0, 12, 16], "natural": [24, 32], "complete": True} for i in range(2)]
+    placements = {
+        i: {"source_id": f"figure:{i}", "box": row["box"], "natural": row["natural"]} for i, row in enumerate(rows)
+    }
+    deadline = time.monotonic() + 5
+    ref = _png((0, 0, 0))
+    results = compare_paint(placements, {"responsive_images": rows}, ref, _png((3, 0, 0)), deadline=deadline)
+    assert results[0]["kernel"]["pixels_over_error_2"] == 1
+    assert results[0]["kernel"]["findings"][0]["code"] == "html.figure.localized-paint"
+    assert results[1]["kernel"]["pixels_over_error_2"] == 0
+    for wrong in (rows[:1], rows[::-1], rows * 2):
+        with pytest.raises(ValueError, match="census"):
+            compare_paint(placements, {"responsive_images": wrong}, ref, ref, deadline=deadline)
+    rows[1]["natural"] = [12, 16]
+    with pytest.raises(ValueError, match="decode"):
+        compare_paint(placements, {"responsive_images": rows}, ref, ref, deadline=deadline)
+
+
+def test_inline_suffix_retains_both_native_owners_and_signs() -> None:
+    rows: list[dict[str, Any]] = [
+        {"text": "Step"},
+        {"text": "s: −", "joined": True},
+        {"text": "2", "joined": True},
+        {"text": "mV", "joined": False},
+        {"text": "3", "math_owner": True},
+        {"text": "x", "joined": True},
+    ]
+    assert _browser_tokens(rows) == (["Steps", ":", "−", "2", "mV", "x"], [[0, 1], [1], [1], [2], [3], [5]])
+    for field, value in (("joined", False), ("text", " s: −"), ("footnote_id", "fn1")):
+        split = [rows[0], {**rows[1], field: value}]
+        assert _browser_tokens(split)[0][0] == "Step"
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+def test_layout_matches_full_width_pixels_before_and_after_capture(width: int) -> None:
+    def metrics(w: int, h: int) -> dict[str, Any]:
+        return {
+            "cssLayoutViewport": {"pageX": 0, "pageY": 0, "clientWidth": w, "clientHeight": 900},
+            "cssContentSize": {"width": w, "height": h},
+        }
+
+    current = metrics(width, 2357)
+    validate_capture_layout({"before": current, "after": current}, width, 2357)
+    for wrong in (metrics(width - 15, 2357), metrics(width, 2356), metrics(width, 2305), {}):
+        for original, final in ((wrong, current), (current, wrong)):
+            with pytest.raises(ValueError, match="layout"):
+                validate_capture_layout({"before": original, "after": final}, width, 2357)
+    with pytest.raises(ValueError, match="layout"):
+        validate_capture_layout({"before": current}, width, 2357)

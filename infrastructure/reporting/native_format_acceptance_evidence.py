@@ -9,11 +9,12 @@ acceptance orchestration that consumes these observations lives in
 
 from __future__ import annotations
 
+import json
 import math
 import re
 from io import BytesIO
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from infrastructure.core.pipeline.outcomes import RunResult, StageOutcome, StageStatus
 from infrastructure.core.pipeline.plan import compile_execution_plan
@@ -34,7 +35,7 @@ from infrastructure.reporting.native_format_portable_custody import (
 from infrastructure.reporting.native_format_portable_source import native_source_content_identity
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
-__all__ = ["_file", "_pipeline", "_process", "_raster", "_tool"]
+__all__ = ["_file", "_pipeline", "_process", "_raster", "_reference_rasters", "_tool", "_tools"]
 
 
 def _file(binding: object, reader: SnapshotReader) -> ArtifactSnapshot:
@@ -70,7 +71,62 @@ def _tool(
     arguments: list[str],
     code: int = 0,
 ) -> dict[str, Any]:
-    raw = _file(binding, reader).json_object()
+    return _tools(reader, nonce, (binding, name, purpose, arguments), code=code)[0]
+
+
+def _tools(
+    reader: SnapshotReader,
+    nonce: str,
+    *requests: tuple[object, str, str, list[str]],
+    code: int = 0,
+) -> tuple[dict[str, Any], ...]:
+    """Authenticate one tool, one raster pair or one version roster before returning any data."""
+    if len(requests) not in (1, 2, 4):
+        raise ValueError("native tool replay requires a fixed nonempty roster")
+    producer = reader.native_producer_operation
+    control = reader.native_control_operation
+    original = reader.native_operation
+
+    def check_owners() -> None:
+        if (
+            reader.native_producer_operation is not producer
+            or reader.native_control_operation is not control
+            or reader.native_operation is not original
+        ):
+            raise ValueError("native tool reader owner changed during replay")
+
+    # Finish all artifact reads before opening either owner's Source checks.
+    # A control still authenticates every event against its own original.
+    events = tuple(
+        _tool_data(binding, reader, nonce, name, purpose, arguments, code)
+        for binding, name, purpose, arguments in requests
+    )
+    check_owners()
+    if producer is not None:
+        from infrastructure.reporting.native_tool_producer import validate_live_native_tools
+
+        validate_live_native_tools(events, reader, run_id=nonce)
+    else:
+        from infrastructure.reporting.native_tool_replay import validate_original_native_tools
+
+        validate_original_native_tools(events, reader, run_id=nonce)
+    check_owners()
+    return tuple(raw for _, raw in events)
+
+
+def _tool_data(
+    binding: object,
+    reader: SnapshotReader,
+    nonce: str,
+    name: str,
+    purpose: str,
+    arguments: list[str],
+    code: int,
+) -> tuple[dict[str, str], dict[str, Any]]:
+    if not isinstance(binding, dict):
+        raise ValueError("native evidence requires an exact artifact binding")
+    selected = dict(binding)
+    raw = _file(selected, reader).json_object()
     executable = raw.get("executable")
     if not isinstance(executable, str) or not Path(executable).is_absolute():
         raise ValueError("native tool identity is not an actual absolute executable")
@@ -110,19 +166,7 @@ def _tool(
         raise ValueError("actual Source-nominated launcher differs from original Popen custody")
     for key in ("executable_observation_before", "executable_observation_after"):
         validate_executable_observation(raw.get(key), executable, raw.get("executable_sha256"))
-    from infrastructure.reporting.native_tool_replay import (
-        validate_original_native_tool,
-    )
-
-    if reader.native_producer_operation is not None:
-        from infrastructure.reporting.native_tool_producer import (
-            validate_live_native_tool,
-        )
-
-        validate_live_native_tool(binding, raw, reader, run_id=nonce)
-    else:
-        validate_original_native_tool(binding, raw, reader, run_id=nonce)
-    return raw
+    return selected, raw
 
 
 def _pipeline(raw: dict[str, Any], scope: str, reader: SnapshotReader, custody: dict[str, Any]) -> RunResult:
@@ -201,6 +245,27 @@ def _pipeline(raw: dict[str, Any], scope: str, reader: SnapshotReader, custody: 
     return result
 
 
+def _raster_bindings(raster: dict[str, Any]) -> list[dict[str, str]]:
+    tools = raster.get("tool_artifacts")
+    if not isinstance(tools, list) or len(tools) != 2:
+        raise ValueError("native raster/font tools were not both executed")
+    return tools
+
+
+def _reference_rasters(
+    raster: dict[str, Any],
+    read_artifact: Callable[[dict[str, str]], bytes],
+    validate_original_tool: Callable[[dict[str, Any]], None],
+) -> tuple[bytes, ...]:
+    """Reopen the flat raster bindings and match both records to the admitted original tools."""
+    for binding, name in zip(_raster_bindings(raster), ("pdftoppm", "pdffonts"), strict=True):
+        tool = json.loads(read_artifact(binding))
+        if not isinstance(tool, dict) or tool.get("tool") != name:
+            raise ValueError("native reference raster tool differs from its ordered role")
+        validate_original_tool(tool)
+    return tuple(read_artifact({"path": row["path"], "sha256": row["sha256"]}) for row in raster["rasters"])
+
+
 def _raster(
     row: dict[str, Any],
     snapshot: ArtifactSnapshot,
@@ -210,40 +275,60 @@ def _raster(
     nonce: str,
     versions: dict[str, dict[str, Any]],
     custody: dict[str, str],
-) -> None:
-    from PIL import Image, ImageStat
+) -> tuple[dict[str, Any], ...]:
+    """Check every raster page and return the two original tools admitted in this read."""
+    requests = _raster_requests(row, snapshot, ordinal, directory, reader, custody)
+    checked = _tools(reader, nonce, *requests)
+    _check_raster_pages(row["raster"], snapshot, ordinal, directory, reader, versions, checked)
+    return checked
 
+
+_ToolRequest = tuple[object, str, str, list[str]]
+
+
+def _raster_requests(
+    row: dict[str, Any],
+    snapshot: ArtifactSnapshot,
+    ordinal: int,
+    directory: Path,
+    reader: SnapshotReader,
+    custody: dict[str, str],
+) -> tuple[_ToolRequest, _ToolRequest]:
+    """Derive both commands from the held PDF and its actual consumption path."""
     raw = row.get("raster")
     if not isinstance(raw, dict) or raw.get("dpi") != 150:
         raise ValueError("native PDF must have an actual complete 150-dpi raster observation")
     consumed = _file(raw.get("input_artifact"), reader)
     if consumed.path != directory / f"input-{ordinal:04d}.pdf" or consumed.content != snapshot.content:
         raise ValueError("native tools consumed different input bytes from the admitted PDF")
-    tools = raw.get("tool_artifacts")
-    if not isinstance(tools, list) or len(tools) != 2:
-        raise ValueError("native raster/font tools were not both executed")
+    tools = _raster_bindings(raw)
     prefix = directory / f"raster-{ordinal:04d}"
-    for index, (name, arguments, purpose) in enumerate(
+    input_path = str(producer_path(custody, reader.root, consumed.path))
+    return (
         (
-            (
-                "pdftoppm",
-                [
-                    "-r",
-                    "150",
-                    "-png",
-                    str(producer_path(custody, reader.root, consumed.path)),
-                    str(producer_path(custody, reader.root, prefix)),
-                ],
-                f"raster-{ordinal:04d}",
-            ),
-            (
-                "pdffonts",
-                [str(producer_path(custody, reader.root, consumed.path))],
-                f"fonts-{ordinal:04d}",
-            ),
-        )
-    ):
-        tool = _tool(tools[index], reader, nonce, name, purpose, arguments)
+            tools[0],
+            "pdftoppm",
+            f"raster-{ordinal:04d}",
+            ["-r", "150", "-png", input_path, str(producer_path(custody, reader.root, prefix))],
+        ),
+        (tools[1], "pdffonts", f"fonts-{ordinal:04d}", [input_path]),
+    )
+
+
+def _check_raster_pages(
+    raw: dict[str, Any],
+    snapshot: ArtifactSnapshot,
+    ordinal: int,
+    directory: Path,
+    reader: SnapshotReader,
+    versions: dict[str, dict[str, Any]],
+    checked: tuple[dict[str, Any], ...],
+) -> None:
+    """Check pixel bodies and geometry against the independently verified tool pair."""
+    from PIL import Image, ImageStat
+
+    prefix = directory / f"raster-{ordinal:04d}"
+    for name, tool in zip(("pdftoppm", "pdffonts"), checked, strict=True):
         if any(tool[key] != versions[name][key] for key in ("executable", "executable_sha256")):
             raise ValueError("native raster used a different tool from its actual version probe")
     rows = raw.get("rasters")

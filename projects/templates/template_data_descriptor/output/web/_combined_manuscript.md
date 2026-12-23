@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-0-start-->
+<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-0-start-->
 ```
 
 # Abstract
@@ -22,7 +22,7 @@ demonstration dataset: it makes no scientific claim about the data, only about
 how to describe and release a dataset responsibly.
 
 ```{=html}
-<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-0-end-->
+<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-0-end-->
 ```
 
 
@@ -32,7 +32,7 @@ how to describe and release a dataset responsibly.
 
 
 ```{=html}
-<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-1-start-->
+<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-1-start-->
 ```
 
 # Introduction {#sec:introduction}
@@ -76,7 +76,7 @@ binds the descriptor to the bytes it names ([@sec:quality]), and close with
 usage and forking notes ([@sec:usage]).
 
 ```{=html}
-<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-1-end-->
+<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-1-end-->
 ```
 
 
@@ -86,7 +86,7 @@ usage and forking notes ([@sec:usage]).
 
 
 ```{=html}
-<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-2-start-->
+<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-2-start-->
 ```
 
 # Data description {#sec:data}
@@ -127,7 +127,7 @@ bytes are public and small, so they are shipped alongside the descriptor and use
 to demonstrate end-to-end verification.
 
 ```{=html}
-<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-2-end-->
+<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-2-end-->
 ```
 
 
@@ -137,7 +137,7 @@ to demonstrate end-to-end verification.
 
 
 ```{=html}
-<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-3-start-->
+<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-3-start-->
 ```
 
 # Schema and data dictionary {#sec:schema}
@@ -185,7 +185,7 @@ shipped descriptor none of these fire — the data dictionary above is complete,
 the readiness score is unpenalised (see [@sec:quality]).
 
 ```{=html}
-<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-3-end-->
+<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-3-end-->
 ```
 
 
@@ -195,7 +195,7 @@ the readiness score is unpenalised (see [@sec:quality]).
 
 
 ```{=html}
-<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-4-start-->
+<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-4-start-->
 ```
 
 # Provenance {#sec:provenance}
@@ -236,7 +236,7 @@ way they require. For a real dataset, these steps would cite concrete tools,
 versions, and operators rather than the template’s synthetic agents.
 
 ```{=html}
-<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-4-end-->
+<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-4-end-->
 ```
 
 
@@ -246,7 +246,7 @@ versions, and operators rather than the template’s synthetic agents.
 
 
 ```{=html}
-<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-5-start-->
+<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-5-start-->
 ```
 
 # Quality validation {#sec:quality}
@@ -272,7 +272,7 @@ several errors and warnings.
 
 ![Quality gate: validation findings by severity for the clean fixture descriptor (left, zero findings) versus a deliberately-broken demonstration copy (right). The demonstration perturbation is clearly named in code and never treated as real data — it exists only to prove the gate reacts. Counts come from `severity_counts()`.](../output/figures/quality_gate.png){#fig:quality_gate}
 
-## Descriptor↔file verification
+## Checking the descriptor against its files
 
 A checksum is only meaningful if something checks it. `verify_descriptor_files()`
 recomputes the sha256 digest and data-row count of every declared file that is
@@ -286,7 +286,7 @@ is what makes the metadata-only release boundary honest.
 both files verify, declared and actual row counts agree, and each recomputed
 checksum matches its declaration, so the readiness score is unpenalised.
 
-![Descriptor↔file verification: declared versus recomputed row counts and checksum agreement per file, from `verify_descriptor_files()`. Both shipped fixture files verify against their bytes on disk; the title reports the descriptor’s readiness score. If a fixture file were edited without updating the descriptor, the corresponding row would flip to a mismatch status and the test suite would fail.](../output/figures/checksum_verification.png){#fig:checksum_verification}
+![The chart compares declared and recomputed row counts and shows whether each checksum matches, using `verify_descriptor_files()`. Both fixture files match the descriptor. The title reports its readiness score. Editing a file without updating the descriptor would mark its row as a mismatch and fail the test suite.](../output/figures/checksum_verification.png){#fig:checksum_verification}
 
 ## Machine-readable release manifest
 
@@ -308,7 +308,7 @@ an integration test that runs the figure script end to end and asserts real PNGs
 are written. Coverage exceeds the 90% project gate with no mocks.
 
 ```{=html}
-<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-5-end-->
+<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-5-end-->
 ```
 
 
@@ -318,7 +318,7 @@ are written. Coverage exceeds the 90% project gate with no mocks.
 
 
 ```{=html}
-<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-6-start-->
+<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-6-start-->
 ```
 
 # Usage notes {#sec:usage}
@@ -367,7 +367,7 @@ describing a dataset precisely and verifiably, not by over-claiming what the
 dataset shows.
 
 ```{=html}
-<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-6-end-->
+<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-6-end-->
 ```
 
 
@@ -377,7 +377,7 @@ dataset shows.
 
 
 ```{=html}
-<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-7-start-->
+<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-7-start-->
 ```
 
 # References {#sec:references}
@@ -399,5 +399,5 @@ uv run python -m infrastructure.reference.citation.cli validate \
 ```
 
 ```{=html}
-<!--template-web-source-c27c4ca4e3c183308cfb5e98d6453f189b1151925f8b3234b4116b657fbf65b6-7-end-->
+<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-7-end-->
 ```

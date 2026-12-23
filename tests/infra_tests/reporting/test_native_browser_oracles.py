@@ -19,9 +19,6 @@ from infrastructure.reporting.native_format_observer_dispatch import (
 )
 from infrastructure.reporting.native_format_browser_oracles import (
     BROWSER_CONTROL_CODES,
-    audit_browser_html,
-    browser_control_bytes,
-    browser_control_contract,
     require_browser_control_result,
 )
 from tests.infra_tests.reporting._audited_browser_child import audited_browser_control
@@ -72,21 +69,102 @@ def test_configured_native_browser_preserves_actual_selection_and_refuses_missin
 
 
 def test_unaudited_parent_cannot_hold_html_child_custody(tmp_path: Path) -> None:
-    """A pytest worker never installed the preimport audit, so it cannot launch."""
+    """Keep the negative parent unaudited even inside the audited Root worker."""
     directory = tmp_path / "output" / "readiness" / "evidence"
     directory.mkdir(mode=0o700, parents=True)
-    with pytest.raises(ValueError, match="actually preimport-audited SDK package"):
-        audit_browser_html(
-            tmp_path,
-            directory,
-            browser_control_bytes("baseline"),
-            browser_control_contract(),
-            chrome=_chrome(),
-            env=build_bounded_env(),
-            deadline=time.monotonic() + 30,
-            run_id="c" * 32,
-        )
+    script = """
+import sys, time
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from infrastructure.core.execution_boundary import build_bounded_env
+from infrastructure.reporting.native_format_browser_oracles import (
+    audit_browser_html, browser_control_bytes, browser_control_contract,
+)
+try:
+    audit_browser_html(
+        Path.cwd(), Path(sys.argv[2]), browser_control_bytes("baseline"), browser_control_contract(),
+        chrome=sys.argv[3], env=build_bounded_env(), deadline=time.monotonic() + 30, run_id="c" * 32,
+    )
+except ValueError as error:
+    if "actually preimport-audited SDK package" not in str(error):
+        raise
+else:
+    raise AssertionError("unaudited parent launched a browser control")
+"""
+    result = subprocess.run(
+        [sys.executable, "-I", "-B", "-c", script, str(Path(__file__).resolve().parents[3]), str(directory), _chrome()],
+        cwd=tmp_path,
+        env=build_bounded_env(),
+        capture_output=True,
+        text=True,
+        timeout=40,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
     assert not list(directory.glob("browser-result-*"))
+
+
+@pytest.mark.timeout(180)
+def test_browser_per_node_paint_across_viewports(tmp_path: Path) -> None:
+    """A long document must not reflow between native DOM and painted pixels."""
+    from infrastructure.rendering._web_font_assets import source_web_font_script
+    from infrastructure.reporting import native_format_browser_driver as driver
+    from infrastructure.reporting.native_format_browser_oracles import (
+        OBSERVER_SCRIPT,
+        _browser_tokens,
+        inspect_browser_pixels,
+    )
+    from infrastructure.reporting.native_format_html_browser_extensions import extend_browser_observer_script
+
+    root = tmp_path / "assets"
+    root.mkdir()
+    source = root / "test.html"
+    source.write_text(
+        '<!doctype html><meta charset="utf-8"><style>'
+        'body{font:20px "Liberation Serif";max-width:32em;margin:0 auto}'
+        'code{font:20px "Liberation Mono"}p{margin:2em 1em}</style>'
+        + source_web_font_script()
+        + "<p>Results after <code>Step</code>s with <strong>changes</strong> of −2 mV.</p>" * 24
+    )
+    script = tmp_path / "observer.js"
+    extended = extend_browser_observer_script(OBSERVER_SCRIPT)
+    script.write_text(extended.removeprefix("\n<script>\n").removesuffix("\n</script>\n"))
+    chrome = Path(native_chrome(build_bounded_env()))
+    deadline = time.monotonic() + 165
+    for width in (390, 1280):
+        output = tmp_path / f"result-{width}.json"
+        result = driver.observe(
+            chrome,
+            source,
+            tmp_path / f"profile-{width}",
+            width,
+            output,
+            deadline=deadline,
+            observer_script=script,
+            asset_root=root,
+            platform_font_observer=Path(driver.__file__).with_name("native_format_html_platform_font_dom.py"),
+        )
+        dom = result["dom"]
+        from infrastructure.reporting.native_format_browser_runtime import checked_paint_images
+
+        assert (
+            checked_paint_images(result["paint_images"], result["runtime_observation_before"], result["browser_sha256"])
+            == dom["paint_runtime"]
+        )
+        rows = dom["text"]
+        assert dom["height"] > 900 and dom["scroll_width"] == width and len(rows) == 120
+        tokens, owners = _browser_tokens(rows)
+        assert tokens.count("Steps") == tokens.count("−") == 24
+        assert owners[tokens.index("Steps")] == [1, 2]
+        assert [f["postScriptName"] for row in rows[:5] for f in row["platform_fonts"]] == [
+            "LiberationSerif",
+            "LiberationMono",
+            "LiberationSerif",
+            "LiberationSerif-Bold",
+            "LiberationSerif",
+        ]
+        pixels = inspect_browser_pixels(dom, output.with_suffix(".png").read_bytes(), list(range(len(rows))))
+        assert not pixels["findings"], pixels["findings"][:3]
 
 
 @pytest.mark.timeout(240)

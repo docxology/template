@@ -216,8 +216,7 @@ def load_gold_refinement_config(
     config_path = root / "manuscript" / "config.yaml"
     if not config_path.exists():
         return _default_config()
-    with config_path.open("r") as f:
-        data = yaml.safe_load(f) or {}
+    data = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
     gr_block = data.get("gold_refinement", {})
     if not gr_block:
         return _default_config()

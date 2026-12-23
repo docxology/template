@@ -159,6 +159,7 @@ def html_combined_command(
         str(output),
         "--standalone",
         f"--mathjax={mathjax}",
+        "--wrap=none",
         "--toc",
         "--toc-depth=3",
         "--number-sections",

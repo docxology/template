@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 import stat
 import tempfile
@@ -306,22 +305,21 @@ def _write_contract_artifacts(root: Path) -> dict[str, Path]:
     # Semantic snapshots write status, crosswalk and dependency data. Bind
     # replay and contract records after those current bytes, as the standalone
     # semantic refresh does, rather than relying on an earlier sheaf pass.
-    from roadmap_tracks.sheaf_tracks import CANONICAL_ARTIFACTS, build_artifact_contract_index, build_replay_matrix
+    from roadmap_tracks.sheaf_tracks import (
+        CANONICAL_ARTIFACTS,
+        build_artifact_contract_index,
+        build_artifact_provenance,
+        build_replay_matrix,
+    )
+    from template_active_inference.json_io import write_json
 
-    replay_path = root / CANONICAL_ARTIFACTS["replay_matrix"]
-    replay_path.parent.mkdir(parents=True, exist_ok=True)
-    replay_path.write_text(
-        json.dumps(build_replay_matrix(root), indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
+    # Release attestation is a supplemental output. Each semantic snapshot
+    # needs its current hash before deriving status and manuscript variables.
+    result["provenance"] = write_json(root / CANONICAL_ARTIFACTS["provenance"], build_artifact_provenance(root))
+    result["replay_matrix"] = write_json(root / CANONICAL_ARTIFACTS["replay_matrix"], build_replay_matrix(root))
+    result["artifact_contract_index"] = write_json(
+        root / CANONICAL_ARTIFACTS["artifact_contract_index"], build_artifact_contract_index(root)
     )
-    result["replay_matrix"] = replay_path
-    contract_path = root / CANONICAL_ARTIFACTS["artifact_contract_index"]
-    contract_path.parent.mkdir(parents=True, exist_ok=True)
-    contract_path.write_text(
-        json.dumps(build_artifact_contract_index(root), indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
-    result["artifact_contract_index"] = contract_path
     return result
 
 
@@ -431,6 +429,7 @@ def _write_fixed_point_pass(root: Path, *, require_analysis_outputs: bool) -> di
 
 def _write_final_validation_pass(root: Path, *, require_analysis_outputs: bool) -> dict[str, Path]:
     """Refresh self-referential reports and write the certificate from the final live state."""
+    from manuscript.sheaf.semantic_certificate import write_semantic_gluing_certificate
     from roadmap_tracks.supplemental import write_supplemental_artifacts
 
     paths: dict[str, Path] = {}
@@ -454,14 +453,8 @@ def _write_final_validation_pass(root: Path, *, require_analysis_outputs: bool) 
     # instead of oscillating between passes.
     paths.update(_write_contract_artifacts(root))
     paths.update(_write_semantic_core(root))
-    from roadmap_tracks.supplemental import write_supplemental_artifacts as _wsup
-
-    paths.update(_wsup(root))
+    paths.update(write_supplemental_artifacts(root))
     paths.update(_write_contract_artifacts(root))
-    # Only the certificate is hash-cycle-excluded. Rebuild it from the final
-    # live contract state without rewriting status/crosswalk/dependency inputs.
-    from manuscript.sheaf.semantic_certificate import write_semantic_gluing_certificate
-
     paths["certificate"] = write_semantic_gluing_certificate(
         root, output_path=root / "output" / "data" / "sheaf_gluing_certificate.json"
     )
@@ -499,11 +492,12 @@ def run_semantic_fixed_point(
     previous: str | None = None
     final_issues: list[str] = []
     from manuscript.compilation_io import stage_compiled_text
+    from template_active_inference.yaml_io import hold_yaml_inputs
 
     for _ in range(max_passes):
         # Intermediate live reports can change a generated section A -> B -> A.
         # Keep those candidates as DATA until this generation pass is complete.
-        with stage_compiled_text(root / "manuscript") as compiled:
+        with hold_yaml_inputs(root), stage_compiled_text(root / "manuscript") as compiled:
             paths.update(_write_fixed_point_pass(root, require_analysis_outputs=require_analysis_outputs))
             paths.update(_write_final_validation_pass(root, require_analysis_outputs=require_analysis_outputs))
         source_changed = compiled.publish()
@@ -512,7 +506,7 @@ def run_semantic_fixed_point(
             # Reports produced before publication bind the previous Source.
             # Refresh through the existing real builders, then require their
             # final composition to agree with the actual published Source.
-            with stage_compiled_text(root / "manuscript") as refreshed:
+            with hold_yaml_inputs(root), stage_compiled_text(root / "manuscript") as refreshed:
                 paths.update(_write_final_validation_pass(root, require_analysis_outputs=require_analysis_outputs))
             compiled_matches = refreshed.matches_current()
         current = _fingerprint(root)

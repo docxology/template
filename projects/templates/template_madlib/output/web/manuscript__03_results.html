@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A public exemplar for source-owned lexical composition" />
-  <title>Template Madlib: Deterministic Token Injection for Conditional
-IMRAD Manuscripts</title>
+  <title>Template Madlib: Deterministic Token Injection for Conditional IMRAD Manuscripts</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -320,8 +319,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -373,7 +371,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -400,7 +399,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -471,7 +470,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -506,12 +505,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -548,6 +553,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -563,7 +574,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -583,7 +598,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -593,7 +608,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -615,8 +634,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -694,8 +713,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -717,7 +735,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -761,56 +779,24 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="4"
-id="results-provenance-density-and-resolved-manuscript-surface"><span
-class="header-section-number">4</span> Results: Provenance, Density, and
-Resolved Manuscript Surface</h1>
-<p>The generated plan enables 11 of 11 manuscript sections and fills 40
-token choice(s). Category density is adjectives: 2, artifacts: 8,
-audiences: 4, constraints: 3, failures: 3, measures: 6, methods: 1,
-nouns: 5, qualities: 3, verbs: 5. The result figures are generated from
-the same token plan that writes the inventory table, so visual and
-tabular claims share one source.</p>
-<p>The configured results moves are report token density, show resolved
-section coverage, bind every manuscript token to provenance, and connect
-the figure and inventory to the same plan. The important result is
-therefore not a surprising word choice; it is the survival of
-traceability through a complete render path. Each token row records the
-variable, category, selected value, section, and config pointer that
-produced it.</p>
-<p>The resolved manuscript also demonstrates the intended failure
-boundary. If a manuscript placeholder is added without a corresponding
-variable, the project test suite detects it. If a figure is referenced
-without registry support, the output validator reports it. If a
-generated number lacks evidence support, the evidence registry gate
-reports it before the copied output stage packages deliverables.</p>
-<p>Visualization is enabled for configured_field_matrix,
-section_configuration_heatmap, field_origin_summary,
-token_injection_flow, section_token_allocation, provenance_trace_map,
-quality_gate_matrix. The configured-field figures are generated from the
-same explicit/default path inventory written to JSON; the pipeline,
-allocation, provenance, and gate figures are generated from the same
-token plan and QA schema.</p>
+<h1 data-number="4" id="results-provenance-density-and-resolved-manuscript-surface"><span class="header-section-number">4</span> Results: Provenance, Density, and Resolved Manuscript Surface</h1>
+<p>The generated plan enables 11 of 11 manuscript sections and fills 40 token choice(s). Category density is adjectives: 2, artifacts: 8, audiences: 4, constraints: 3, failures: 3, measures: 6, methods: 1, nouns: 5, qualities: 3, verbs: 5. The result figures are generated from the same token plan that writes the inventory table, so visual and tabular claims share one source.</p>
+<p>The configured results moves are report token density, show resolved section coverage, bind every manuscript token to provenance, and connect the figure and inventory to the same plan. The important result is therefore not a surprising word choice; it is the survival of traceability through a complete render path. Each token row records the variable, category, selected value, section, and config pointer that produced it.</p>
+<p>The resolved manuscript also demonstrates the intended failure boundary. If a manuscript placeholder is added without a corresponding variable, the project test suite detects it. If a figure is referenced without registry support, the output validator reports it. If a generated number lacks evidence support, the evidence registry gate reports it before the copied output stage packages deliverables.</p>
+<p>Visualization is enabled for configured_field_matrix, section_configuration_heatmap, field_origin_summary, token_injection_flow, section_token_allocation, provenance_trace_map, quality_gate_matrix. The configured-field figures are generated from the same explicit/default path inventory written to JSON; the pipeline, allocation, provenance, and gate figures are generated from the same token plan and QA schema.</p>
 <figure id="fig:token-density">
-<a class="figure-full-size-link" href="../figures/token_density.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Token category density"><img src="../figures/token_density.png"
-alt="10 horizontal bars encode selected token choices by lexicon category: methods: 1; adjectives: 2; constraints: 3; failures: 3; qualities: 3; audiences: 4; nouns: 5; verbs: 5; measures: 6; artifacts: 8. Counts come from the seeded token plan; they are not vocabulary-size or prose-quality scores." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 2: Token category
-density</figcaption>
+<a class="figure-full-size-link" href="../figures/token_density.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Token category density"><img src="../figures/token_density.png" alt="10 horizontal bars encode selected token choices by lexicon category: methods: 1; adjectives: 2; constraints: 3; failures: 3; qualities: 3; audiences: 4; nouns: 5; verbs: 5; measures: 6; artifacts: 8. Counts come from the seeded token plan; they are not vocabulary-size or prose-quality scores." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 2: Token category density</figcaption>
 </figure>
 <figure id="fig:section-token-allocation">
-<a class="figure-full-size-link" href="../figures/section_token_allocation.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Section token allocation"><img src="../figures/section_token_allocation.png"
-alt="11 horizontal bars encode selected token choices and section enablement: abstract: 3 (enabled); introduction: 8 (enabled); methods: 6 (enabled); results: 5 (enabled); discussion: 3 (enabled); configuration: 1 (enabled); evaluation: 5 (enabled); reproducibility: 2 (enabled); limitations: 3 (enabled); scope: 2 (enabled); authoring_contract: 2 (enabled). Muted rows are disabled; allocation counts do not measure prose quality." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 3: Section token
-allocation</figcaption>
+<a class="figure-full-size-link" href="../figures/section_token_allocation.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Section token allocation"><img src="../figures/section_token_allocation.png" alt="11 horizontal bars encode selected token choices and section enablement: abstract: 3 (enabled); introduction: 8 (enabled); methods: 6 (enabled); results: 5 (enabled); discussion: 3 (enabled); configuration: 1 (enabled); evaluation: 5 (enabled); reproducibility: 2 (enabled); limitations: 3 (enabled); scope: 2 (enabled); authoring_contract: 2 (enabled). Muted rows are disabled; allocation counts do not measure prose quality." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 3: Section token allocation</figcaption>
 </figure>
 <figure id="fig:provenance-trace-map">
-<a class="figure-full-size-link" href="../figures/provenance_trace_map.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 4, Provenance trace map"><img src="../figures/provenance_trace_map.png"
-alt="Heatmap crossing 11 manuscript sections with 10 lexicon categories. 40 token choices occupy 22 nonzero cells; the largest cell count is 4 at introduction/nouns, introduction/verbs. Cell counts trace generated choices and do not validate the truth of substituted prose." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 4: Provenance trace
-map</figcaption>
+<a class="figure-full-size-link" href="../figures/provenance_trace_map.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 4, Provenance trace map"><img src="../figures/provenance_trace_map.png" alt="Heatmap crossing 11 manuscript sections with 10 lexicon categories. 40 token choices occupy 22 nonzero cells; the largest cell count is 4 at introduction/nouns, introduction/verbs. Cell counts trace generated choices and do not validate the truth of substituted prose." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 4: Provenance trace map</figcaption>
 </figure>
-<h2 data-number="4.1" id="token-inventory"><span
-class="header-section-number">4.1</span> Token Inventory</h2>
+<h2 data-number="4.1" id="token-inventory"><span class="header-section-number">4.1</span> Token Inventory</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 20%" />
@@ -1111,8 +1097,7 @@ class="header-section-number">4.1</span> Token Inventory</h2>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="4.2" id="provenance-matrix"><span
-class="header-section-number">4.2</span> Provenance Matrix</h2>
+<h2 data-number="4.2" id="provenance-matrix"><span class="header-section-number">4.2</span> Provenance Matrix</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 30%" />
@@ -1129,79 +1114,57 @@ class="header-section-number">4.2</span> Provenance Matrix</h2>
 <tbody>
 <tr>
 <td>Abstract</td>
-<td style="text-align: right;"><code>STUDY_ADJECTIVE</code>,
-<code>STUDY_NOUN</code>, <code>STUDY_VERB</code></td>
+<td style="text-align: right;"><code>STUDY_ADJECTIVE</code>, <code>STUDY_NOUN</code>, <code>STUDY_VERB</code></td>
 <td>adjectives, nouns, verbs</td>
 </tr>
 <tr>
 <td>Introduction: Lexicon as Data and Manuscript as Build Artifact</td>
-<td style="text-align: right;"><code>INTRO_NOUNS_1</code>,
-<code>INTRO_NOUNS_2</code>, <code>INTRO_NOUNS_3</code>,
-<code>INTRO_NOUNS_4</code>, <code>INTRO_VERBS_1</code>,
-<code>INTRO_VERBS_2</code>, <code>INTRO_VERBS_3</code>,
-<code>INTRO_VERBS_4</code></td>
+<td style="text-align: right;"><code>INTRO_NOUNS_1</code>, <code>INTRO_NOUNS_2</code>, <code>INTRO_NOUNS_3</code>, <code>INTRO_NOUNS_4</code>, <code>INTRO_VERBS_1</code>, <code>INTRO_VERBS_2</code>, <code>INTRO_VERBS_3</code>, <code>INTRO_VERBS_4</code></td>
 <td>nouns, verbs</td>
 </tr>
 <tr>
-<td>Methods: Source-Owned Token Injection and Conditional IMRAD
-Assembly</td>
-<td style="text-align: right;"><code>METHOD_NAME</code>,
-<code>METHOD_CONSTRAINT</code>, <code>METHOD_ARTIFACT_1</code>,
-<code>METHOD_ARTIFACT_2</code>, <code>METHOD_QUALITY_1</code>,
-<code>METHOD_QUALITY_2</code></td>
+<td>Methods: Source-Owned Token Injection and Conditional IMRAD Assembly</td>
+<td style="text-align: right;"><code>METHOD_NAME</code>, <code>METHOD_CONSTRAINT</code>, <code>METHOD_ARTIFACT_1</code>, <code>METHOD_ARTIFACT_2</code>, <code>METHOD_QUALITY_1</code>, <code>METHOD_QUALITY_2</code></td>
 <td>artifacts, constraints, methods, qualities</td>
 </tr>
 <tr>
 <td>Results: Provenance, Density, and Resolved Manuscript Surface</td>
-<td style="text-align: right;"><code>RESULT_MEASURE_1</code>,
-<code>RESULT_MEASURE_2</code>, <code>RESULT_MEASURE_3</code>,
-<code>RESULT_ARTIFACT_1</code>, <code>RESULT_ARTIFACT_2</code></td>
+<td style="text-align: right;"><code>RESULT_MEASURE_1</code>, <code>RESULT_MEASURE_2</code>, <code>RESULT_MEASURE_3</code>, <code>RESULT_ARTIFACT_1</code>, <code>RESULT_ARTIFACT_2</code></td>
 <td>artifacts, measures</td>
 </tr>
 <tr>
 <td>Discussion: Accountability Boundaries for Generated Prose</td>
-<td style="text-align: right;"><code>DISCUSSION_ADJECTIVE</code>,
-<code>DISCUSSION_AUDIENCE_1</code>,
-<code>DISCUSSION_AUDIENCE_2</code></td>
+<td style="text-align: right;"><code>DISCUSSION_ADJECTIVE</code>, <code>DISCUSSION_AUDIENCE_1</code>, <code>DISCUSSION_AUDIENCE_2</code></td>
 <td>adjectives, audiences</td>
 </tr>
 <tr>
-<td>Configuration: Schema-Controlled Lexicon, Slots, and Narrative
-Moves</td>
+<td>Configuration: Schema-Controlled Lexicon, Slots, and Narrative Moves</td>
 <td style="text-align: right;"><code>CONFIG_CONSTRAINT</code></td>
 <td>constraints</td>
 </tr>
 <tr>
 <td>Evaluation: Gate Criteria, QA Probes, and Failure Discovery</td>
-<td style="text-align: right;"><code>EVALUATION_MEASURE_1</code>,
-<code>EVALUATION_MEASURE_2</code>, <code>EVALUATION_MEASURE_3</code>,
-<code>EVALUATION_ARTIFACT_1</code>,
-<code>EVALUATION_ARTIFACT_2</code></td>
+<td style="text-align: right;"><code>EVALUATION_MEASURE_1</code>, <code>EVALUATION_MEASURE_2</code>, <code>EVALUATION_MEASURE_3</code>, <code>EVALUATION_ARTIFACT_1</code>, <code>EVALUATION_ARTIFACT_2</code></td>
 <td>artifacts, measures</td>
 </tr>
 <tr>
 <td>Reproducibility: Seeded Regeneration and Artifact Trace</td>
-<td style="text-align: right;"><code>REPRODUCIBILITY_ARTIFACT_1</code>,
-<code>REPRODUCIBILITY_ARTIFACT_2</code></td>
+<td style="text-align: right;"><code>REPRODUCIBILITY_ARTIFACT_1</code>, <code>REPRODUCIBILITY_ARTIFACT_2</code></td>
 <td>artifacts</td>
 </tr>
 <tr>
 <td>Limitations: Non-Claims, Misuse Modes, and Human Review</td>
-<td style="text-align: right;"><code>LIMITATION_FAILURE_1</code>,
-<code>LIMITATION_FAILURE_2</code>,
-<code>LIMITATION_FAILURE_3</code></td>
+<td style="text-align: right;"><code>LIMITATION_FAILURE_1</code>, <code>LIMITATION_FAILURE_2</code>, <code>LIMITATION_FAILURE_3</code></td>
 <td>failures</td>
 </tr>
 <tr>
 <td>Scope: Related Generators and Responsible Forking</td>
-<td style="text-align: right;"><code>SCOPE_CONSTRAINT</code>,
-<code>SCOPE_AUDIENCE</code></td>
+<td style="text-align: right;"><code>SCOPE_CONSTRAINT</code>, <code>SCOPE_AUDIENCE</code></td>
 <td>audiences, constraints</td>
 </tr>
 <tr>
 <td>Authoring Contract: Human Review and Forking Obligations</td>
-<td style="text-align: right;"><code>AUTHORING_AUDIENCE</code>,
-<code>AUTHORING_QUALITY</code></td>
+<td style="text-align: right;"><code>AUTHORING_AUDIENCE</code>, <code>AUTHORING_QUALITY</code></td>
 <td>audiences, qualities</td>
 </tr>
 </tbody>

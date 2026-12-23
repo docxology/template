@@ -281,7 +281,10 @@ def analyze_manuscript(
             a sentence is flagged as long. Forwarded to
             :func:`analyze_files`.
     """
-    files = read_manuscript_dir(manuscript_dir)
+    from infrastructure.core.analysis_read_custody import measure_manuscript_inputs
+
+    with measure_manuscript_inputs():
+        files = read_manuscript_dir(manuscript_dir)
     return analyze_files(files, long_sentence_threshold=long_sentence_threshold)
 
 

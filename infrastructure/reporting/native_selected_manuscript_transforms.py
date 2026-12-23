@@ -26,6 +26,7 @@ from infrastructure.rendering._pdf_mermaid import (
     inline_mermaid_figure_markdown,
 )
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
+from infrastructure.transmission.transmission_models import TransmissionContext
 from infrastructure.transmission.transmission_bookends import (
     BEGIN_FILENAME,
     END_FILENAME,
@@ -230,20 +231,18 @@ def reconstruct_project_authored_hydration(
         for match in template_matches:
             groups = match.groupdict()
             key = groups.get("named") or groups.get("braced")
-            replacement = (
-                "$"
-                if groups.get("escaped") is not None
-                else flat.get(key, match.group())
-                if key is not None
-                else match.group()
-            )
+            # safe_substitute leaves a missing named field unaltered. Resolve
+            # each authored field before substitution, keeping $$ literal.
+            if key is not None and key not in flat:
+                raise ValueError("custom authored hydration is unresolved: " + key)
+            replacement = "$" if groups.get("escaped") is not None else flat[key] if key is not None else match.group()
             size += len(replacement.encode()) - len(match.group().encode())
             template_edits.append((match.start(), match.end(), replacement))
         if size > 64 * 1024 * 1024:
             raise ValueError("custom hydration exceeds its complete expanded byte ceiling")
         resolved = Template(text).safe_substitute(flat)
         replacement_passes.append(template_edits)
-        unresolved = re.findall(r"\$\{([_a-zA-Z][_a-zA-Z0-9]*)\}", resolved)
+        unresolved = []
         algorithm = "Source-template-numbered-chapter-dollar-metrics-v1"
         tokens = [match.groupdict() for match in template_matches]
     else:
@@ -320,6 +319,10 @@ def reconstruct_project_authored_hydration(
                 "precision": match.group(2) if scope == "templates/template_active_inference" else None,
             }
         )
+        if scope == "templates/template_template":
+            field = match.group("named") or match.group("braced")
+            if field is not None:
+                details["metric_sha256"] = hashlib.sha256(flat[field].encode()).hexdigest()
         tokens.append(
             {
                 "ordinal": ordinal,
@@ -342,12 +345,10 @@ def reconstruct_project_authored_hydration(
     }
 
 
-def reconstruct_transmission_bookend(
-    config: ArtifactSnapshot, ledger: ArtifactSnapshot | None, filename: str
-) -> tuple[bytes, dict[str, Any]]:
-    """Reconstruct the exact selected generated boundary without native IO."""
-    if filename not in {BEGIN_FILENAME, END_FILENAME}:
-        raise ValueError("transmission reconstruction accepts only the two Source boundary names")
+def transmission_inputs(
+    config: ArtifactSnapshot, ledger: ArtifactSnapshot | None
+) -> tuple[dict[str, Any], TransmissionContext]:
+    """Resolve the held publication inputs without consulting a neighboring run."""
     raw = yaml.safe_load(config.content)
     if not isinstance(raw, dict):
         raise ValueError("transmission reconstruction needs its complete actual config mapping")
@@ -369,6 +370,16 @@ def reconstruct_transmission_bookend(
     )
     if context is None:
         raise ValueError("selected transmission boundary is disabled by its actual Source config")
+    return raw, context
+
+
+def reconstruct_transmission_bookend(
+    config: ArtifactSnapshot, ledger: ArtifactSnapshot | None, filename: str
+) -> tuple[bytes, dict[str, Any]]:
+    """Reconstruct the exact selected generated boundary without native IO."""
+    if filename not in {BEGIN_FILENAME, END_FILENAME}:
+        raise ValueError("transmission reconstruction accepts only the two Source boundary names")
+    _, context = transmission_inputs(config, ledger)
     content = render_transmission_markdown(context, boundary="begin" if filename == BEGIN_FILENAME else "end").encode()
     return content, {
         "algorithm": "Source-transmission-config-ledger-context-and-boundary-v1",
@@ -418,6 +429,7 @@ def reconstruct_inline_mermaid_source(
             "source_start_byte": len(text[: match.start()].encode()),
             "source_end_byte": len(text[: match.end()].encode()),
             "raw_source_sha256": hashlib.sha256(raw.encode()).hexdigest(),
+            "raw_fence_body_sha256": hashlib.sha256(match.group("source").encode()).hexdigest(),
             "normal_source_sha256": hashlib.sha256(normal.encode()).hexdigest(),
             "production_stem": stem,
         }

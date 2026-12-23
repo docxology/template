@@ -32,6 +32,12 @@ surface so the executable release script remains a thin orchestrator.
 `root_release_contract.py` rejects root-repository release tags that do not
 match both the root package version and a released changelog heading.
 
+Use [`sdk_release.py`](sdk_release.py) for the hosted SDK release handoff.
+On `main`, it checks the CI Gate for the exact commit and seals the SDK
+evidence and strict publication audits in a receipt. At the release tag,
+it authenticates the workflow run and artifact, then rebuilds the receipt
+and requires an exact match.
+
 For a release operator's path through standalone GitHub mirrors, real Zenodo DOI
 minting, optional mirrors, and archival handoff, start with
 [Template `docs/guides/publication-runbook.md`](https://github.com/docxology/template/blob/main/docs/guides/publication-runbook.md).

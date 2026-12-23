@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-0-start-->
+<!--template-web-source-4958f812aa54b6f4a692981c48cef346984bc0f3e94954883fb8b092b78dfc63-0-start-->
 ```
 
 ## Abstract
@@ -32,8 +32,8 @@ Across 5 heterogeneous primitive domains
 - dynamics
 - statistics
 - signal
-- graph), 578 tests exercise both fixed ground-truth
-checks and Hypothesis-driven property invariants at 91.88% combined
+- graph), 579 tests exercise both fixed ground-truth
+checks and Hypothesis-driven property invariants at 91.77% combined
 statement and branch coverage, with an explicit negative control per domain distinguishing the
 real kernel from a deliberately-wrong one.
 
@@ -50,25 +50,27 @@ flowchart LR
 ### Grammar product space
 
 ```mermaid
-%% noqa: docs-lint — {{...}} tokens are manuscript-variable placeholders
-%% (src/template_autopoiesis/manuscript/manuscript_variables.py) injected at render time, not literal mermaid
 flowchart TB
-    A[primitive_domain: 5] --> EP[Effective product: 45 cells]
-    T[track: 3] --> EP
-    S[section_set: 3] --> EP
-    EP --> TP[Total product: 360 cells]
-    R[3 reserved slots, 2 options each] --> TP
+    A[Primitive domain] --> EP[Distinct project content]
+    T[Analysis track] --> EP
+    S[Section set] --> EP
+    EP --> TP[All configurations]
+    R[Reserved slot choices] --> TP
 ```
+
+The domain, track and section choices yield 45 distinct
+projects. Counting each combination of reserved options separately gives
+360 configurations.
 
 - **Domain count**: 5
 - **Effective product size**: 45
 - **Total product size**: 360
 - **Reserved slots**: 3 (`figure_profile, qr_profile, integrity_profile`)
 - **Grammar hash**: `a1f3e428cf1fb3e3`
-- **Tests**: 578 · **Coverage**: 91.88%
+- **Tests**: 579 · **Coverage**: 91.77%
 
 ```{=html}
-<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-0-end-->
+<!--template-web-source-4958f812aa54b6f4a692981c48cef346984bc0f3e94954883fb8b092b78dfc63-0-end-->
 ```
 
 
@@ -78,7 +80,7 @@ flowchart TB
 
 
 ```{=html}
-<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-1-start-->
+<!--template-web-source-4958f812aa54b6f4a692981c48cef346984bc0f3e94954883fb8b092b78dfc63-1-start-->
 ```
 
 ## Introduction
@@ -275,7 +277,7 @@ identically — a requirement enforced by the property tests, not merely
 claimed by this paragraph.
 
 ```{=html}
-<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-1-end-->
+<!--template-web-source-4958f812aa54b6f4a692981c48cef346984bc0f3e94954883fb8b092b78dfc63-1-end-->
 ```
 
 
@@ -285,7 +287,7 @@ claimed by this paragraph.
 
 
 ```{=html}
-<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-2-start-->
+<!--template-web-source-4958f812aa54b6f4a692981c48cef346984bc0f3e94954883fb8b092b78dfc63-2-start-->
 ```
 
 ## Methods
@@ -587,7 +589,7 @@ rather than implying the profile already gates behavior, is the same
 honesty discipline the project asks of its own manuscript elsewhere.
 
 ```{=html}
-<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-2-end-->
+<!--template-web-source-4958f812aa54b6f4a692981c48cef346984bc0f3e94954883fb8b092b78dfc63-2-end-->
 ```
 
 
@@ -597,7 +599,7 @@ honesty discipline the project asks of its own manuscript elsewhere.
 
 
 ```{=html}
-<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-3-start-->
+<!--template-web-source-4958f812aa54b6f4a692981c48cef346984bc0f3e94954883fb8b092b78dfc63-3-start-->
 ```
 
 ## Results
@@ -808,8 +810,8 @@ Each child project:
 
 ### Test results
 
-- **Test count**: 578
-- **Coverage**: 91.88%
+- **Test count**: 579
+- **Coverage**: 91.77%
 - **Grammar hash**: `a1f3e428cf1fb3e3`
 
 Both the test count and coverage percentage above are produced by
@@ -828,9 +830,9 @@ runtime qualification and may report a different percentage. The standalone
 measurement does not itself establish that qualification. There is no fallback
 literal: an incomplete measurement cannot produce a successful current summary.
 
-![Per-module combined statement and branch coverage from the same measurement that produces 578/91.88 above. Red bars identify modules below the 90% aggregate-gate reference line; the aggregate pass does not imply every module meets that level.](../figures/fig_coverage_by_module.png){#fig:coverage_by_module width=90% fig-alt="Horizontal bars show measured combined statement and branch coverage per module; red bars identify values below the 90% aggregate-gate reference line."}
+![Per-module combined statement and branch coverage from the same measurement that produces 579/91.77 above. Red bars identify modules below the 90% aggregate-gate reference line; the aggregate pass does not imply every module meets that level.](../figures/fig_coverage_by_module.png){#fig:coverage_by_module width=90% fig-alt="Horizontal bars show measured combined statement and branch coverage per module; red bars identify values below the 90% aggregate-gate reference line."}
 
-The aggregate 91.88% is a mean weighted by statement and branch
+The aggregate 91.77% is a mean weighted by statement and branch
 count, not a uniform floor — [@fig:coverage_by_module] shows the real spread.
 The 90% gate applies to the aggregate, not separately to each module. Exact
 module values are deliberately read from [@fig:coverage_by_module], rather
@@ -845,7 +847,7 @@ changes, and [@fig:coverage_by_module] should be regenerated (`stage_02_analysis
 rather than trusted from a prior render whenever that question matters.
 
 ```{=html}
-<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-3-end-->
+<!--template-web-source-4958f812aa54b6f4a692981c48cef346984bc0f3e94954883fb8b092b78dfc63-3-end-->
 ```
 
 
@@ -855,7 +857,7 @@ rather than trusted from a prior render whenever that question matters.
 
 
 ```{=html}
-<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-4-start-->
+<!--template-web-source-4958f812aa54b6f4a692981c48cef346984bc0f3e94954883fb8b092b78dfc63-4-start-->
 ```
 
 ## Honesty Contract
@@ -867,7 +869,7 @@ obvious temptation: assert a capability in prose without checking whether the
 capability exists.  The abstract of this manuscript survived exactly this
 failure once — a hand-written test-count and coverage line that no
 generator step had computed — and was corrected by replacing the literal
-numbers with `578` / `91.88` tokens filled in at render
+numbers with `579` / `91.77` tokens filled in at render
 time by `scripts/02_measure_test_coverage.py`.  `src/template_autopoiesis/core/honesty.py` exists to
 make that class of failure structurally harder: every load-bearing claim in
 this manuscript must resolve to a named function in a named file, and a
@@ -990,7 +992,7 @@ Two honesty points about this scanner, stated plainly rather than left
 implicit. First, it is a fixed lexical denylist, not a semantic checker — it
 will not catch a false quantitative claim phrased without one of those seven
 tokens (the stale test-count incident described above would not have tripped it;
-that failure mode is closed instead by the `578` token
+that failure mode is closed instead by the `579` token
 substitution, a separate mechanism). Second, `unsupported_claims` *is*
 enforced, but only on one of the two paths through this module:
 `HonestyManifest.all_passed` is a conjunction over `evidence`,
@@ -1078,7 +1080,7 @@ modest: the mechanism by which this manuscript's claims are kept from
 silently diverging from the source code that is supposed to back them.
 
 ```{=html}
-<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-4-end-->
+<!--template-web-source-4958f812aa54b6f4a692981c48cef346984bc0f3e94954883fb8b092b78dfc63-4-end-->
 ```
 
 
@@ -1088,15 +1090,15 @@ silently diverging from the source code that is supposed to back them.
 
 
 ```{=html}
-<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-5-start-->
+<!--template-web-source-4958f812aa54b6f4a692981c48cef346984bc0f3e94954883fb8b092b78dfc63-5-start-->
 ```
 
 ## Reproducibility
 
 Reproducibility is not a claim this manuscript makes about itself; it is a
 property the code enforces on every run. Every number that appears below the
-Determinism heading — a1f3e428cf1fb3e3, 42, 578,
-91.88 — is a token substituted at render time by
+Determinism heading — a1f3e428cf1fb3e3, 42, 579,
+91.77 — is a token substituted at render time by
 `src/template_autopoiesis/manuscript/manuscript_variables.py::generate_variables()` from a live grammar load
 and a genuine current pytest measurement consumed or produced by
 `src/template_autopoiesis/manuscript/manuscript_variables.py::measure_test_summary()`.
@@ -1305,7 +1307,7 @@ again; standalone analysis produces a fresh measurement. The full per-module
 report and aggregate tokens remain tied to that one original run.
 
 ```{=html}
-<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-5-end-->
+<!--template-web-source-4958f812aa54b6f4a692981c48cef346984bc0f3e94954883fb8b092b78dfc63-5-end-->
 ```
 
 
@@ -1315,14 +1317,14 @@ report and aggregate tokens remain tied to that one original run.
 
 
 ```{=html}
-<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-6-start-->
+<!--template-web-source-4958f812aa54b6f4a692981c48cef346984bc0f3e94954883fb8b092b78dfc63-6-start-->
 ```
 
 ## Limitations
 
 This section states what the exemplar does *not* do, alongside what it does.
 Coverage and test-count figures are not restated as literal numbers here —
-those live only in the `578` / `91.88` tokens, resolved
+those live only in the `579` / `91.77` tokens, resolved
 at render time from a live measurement
 (`src/template_autopoiesis/manuscript/manuscript_variables.py::measure_test_summary`), not hand-typed.
 
@@ -1406,7 +1408,7 @@ function, not that one.
 
 ### Coverage is uneven across modules
 
-The aggregate 91.88% combines covered statements and branch exits
+The aggregate 91.77% combines covered statements and branch exits
 across the measured source inventory. Passing the configured 90% aggregate gate
 (`--cov-fail-under=90`) does not establish a 90% floor for every module.
 [@fig:coverage_by_module] preserves the per-module spread and marks values below
@@ -1461,7 +1463,7 @@ section that relies on it rather than listing citations independent of the
 bibliography.
 
 ```{=html}
-<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-6-end-->
+<!--template-web-source-4958f812aa54b6f4a692981c48cef346984bc0f3e94954883fb8b092b78dfc63-6-end-->
 ```
 
 
@@ -1471,7 +1473,7 @@ bibliography.
 
 
 ```{=html}
-<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-7-start-->
+<!--template-web-source-4958f812aa54b6f4a692981c48cef346984bc0f3e94954883fb8b092b78dfc63-7-start-->
 ```
 
 ## References
@@ -1514,5 +1516,5 @@ that a bare bibliography entry doesn't carry:
   is a direct, if much smaller-scale, application of that idea.
 
 ```{=html}
-<!--template-web-source-a2ee27695fcab7f7f2fa8a617cf019e3765749619d7e8dc71c8e465ed017c357-7-end-->
+<!--template-web-source-4958f812aa54b6f4a692981c48cef346984bc0f3e94954883fb8b092b78dfc63-7-end-->
 ```

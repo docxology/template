@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 
 # Pandoc frame titles can wrap across source lines and contain nested formatting
 # such as ``\texttt{...}`` or ``\texorpdfstring{...}{...}``. A lazy ``.*?``
@@ -60,7 +61,7 @@ def _brace_delta(line: str) -> int:
     return delta
 
 
-def _split_frame_body(body: str, *, paragraph_threshold: int = 900) -> str:
+def _split_frame_body(body: str, *, paragraph_threshold: int = 900, measure: Callable[[str], str] | None = None) -> str:
     """Split safe top-level blocks inside one Beamer ``allowframebreaks`` frame.
 
     Pandoc emits figures and longtables as unbreakable environments. A frame can
@@ -69,7 +70,8 @@ def _split_frame_body(body: str, *, paragraph_threshold: int = 900) -> str:
     frame segment is dense enough; it never inserts a break inside a list,
     theorem, equation, figure, or table environment.
     """
-    source_lines = body.splitlines(keepends=True)
+    output_lines = body.splitlines(keepends=True)
+    source_lines = [measure(line) for line in output_lines] if measure else output_lines
     output: list[str] = []
     environment_stack: list[str] = []
     segment_length = 0
@@ -104,7 +106,7 @@ def _split_frame_body(body: str, *, paragraph_threshold: int = 900) -> str:
         if not environment_stack and stripped.startswith(r"{\def\LTcaptype"):
             if segment_has_content:
                 _append_framebreak(output)
-            output.append(line)
+            output.append(output_lines[index])
             segment_length = 0
             segment_has_content = False
             table_wrapper_open = True
@@ -135,7 +137,7 @@ def _split_frame_body(body: str, *, paragraph_threshold: int = 900) -> str:
                         isolate_ended = True
                         segment_length = 0
                         segment_has_content = False
-            output.append(line)
+            output.append(output_lines[index])
             tex_group_depth = max(0, tex_group_depth + tex_group_delta)
             continue
 
@@ -152,7 +154,7 @@ def _split_frame_body(body: str, *, paragraph_threshold: int = 900) -> str:
             segment_has_content = False
             isolate_ended = False
 
-        output.append(line)
+        output.append(output_lines[index])
         if environment_stack:
             segment_length += len(line)
             segment_has_content = True
@@ -218,8 +220,8 @@ def _split_frame_body(body: str, *, paragraph_threshold: int = 900) -> str:
     return re.sub(r"\n\\par\n\\framebreak\n[ \t\r\n]*$", "\n", "".join(output))
 
 
-def split_long_slide_frames(tex_content: str) -> tuple[str, int]:
-    """Split dense generated Beamer frames into independently sized frames."""
+def split_long_slide_frames(tex_content: str, *, measure: Callable[[str], str] | None = None) -> tuple[str, int]:
+    """Split frames using original line lengths even with non-painting instrumentation."""
     changed = 0
 
     def replace_frame(match: re.Match[str]) -> str:
@@ -234,7 +236,7 @@ def split_long_slide_frames(tex_content: str) -> tuple[str, int]:
         # one piece below; additionally strip allowframebreaks so Beamer does
         # not re-typeset the frame.
         has_verbatim = bool(re.search(r"\\begin\{(?:lstlisting|verbatim|lstinputlisting)\}", body))
-        updated = _split_frame_body(body)
+        updated = _split_frame_body(body, measure=measure)
         if updated != body:
             changed += 1
         segments = updated.split(_FRAMEBREAK_MARKER)

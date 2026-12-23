@@ -29,6 +29,9 @@ from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
 if TYPE_CHECKING:
     from infrastructure.reporting.native_crossref_pair import SourceCrossrefPair
+    from infrastructure.reporting.native_format_joint_source import NativeReaderOperation
+    from infrastructure.reporting.native_source_external_admission import NativeSourceContext
+    from infrastructure.reporting.native_stage_child_custody import NativeStageChildReaderOperation
 
 SCHEMA = "template-native-tool-loader-qualification-v4"
 _FIELDS = frozenset(
@@ -191,18 +194,23 @@ def qualify_native_loader_tool(
         deadline = crossref_pair.deadline
         if observer.compiled is not compiled or observer.purpose != purpose or observer.deadline != deadline:
             raise ValueError("filtered native qualification substituted its concrete predeclared parent observer")
-    observed = runtime.tool(
-        name,
-        list(arguments),
-        purpose,
-        input_paths=inputs,
-        stdin_path=stdin_path,
-        cwd=cwd,
-        loader=observer,
-        phase_deadline=deadline,
-        _crossref_pair=crossref_pair,
-        while_live=None if crossref_pair is None else lambda live: crossref_pair.observe(1, live),
-    )
+    try:
+        observed = runtime.tool(
+            name,
+            list(arguments),
+            purpose,
+            input_paths=inputs,
+            stdin_path=stdin_path,
+            cwd=cwd,
+            loader=observer,
+            phase_deadline=deadline,
+            _crossref_pair=crossref_pair,
+            while_live=None if crossref_pair is None else lambda live: crossref_pair.observe(1, live),
+        )
+    finally:
+        # Preparation may fail before the process supervisor owns cleanup.
+        if crossref_pair is None:
+            observer.abort()
     observed_binding = runtime.tools[-1]
     if crossref_pair is not None:
         crossref_pair.finish(1, observed_binding)
@@ -252,11 +260,15 @@ def replay_native_loader_qualification(
     binding: dict[str, str], reader: SnapshotReader, *, run_id: str
 ) -> dict[str, Any]:
     """Authenticate originals before reconstructing bodies, maps and parity."""
-    from infrastructure.reporting.native_format_joint_source import require_native_operation
-    from infrastructure.reporting.native_loader_replay import MODULES, _bound, replay_native_loader_original
-    from infrastructure.reporting.native_tool_replay import validate_original_native_tool
+    pair, _ = _original_loader_pair(binding, reader, run_id=run_id)
+    return pair
 
-    operation = require_native_operation(reader)
+
+def _pair_record(
+    binding: dict[str, str], reader: SnapshotReader, source: NativeSourceContext, *, run_id: str
+) -> dict[str, Any]:
+    from infrastructure.reporting.native_loader_replay import _bound
+
     raw = _bound(binding, reader).json_object()
     if not isinstance(raw, dict):
         raise ValueError("loader qualification must be a retained JSON object")
@@ -264,21 +276,84 @@ def replay_native_loader_qualification(
         set(raw) != _FIELDS
         or raw["schema_version"] != SCHEMA
         or raw["run_id"] != run_id
-        or raw["source_binding"] != [operation.source.reference.commit, operation.source.reference.source_identity]
+        or raw["source_binding"] != [source.reference.commit, source.reference.source_identity]
         or raw["noninterference"] != "exact-actual-command-input-output-and-signed-os-result"
         or raw["scope_limit"] != "this-original-argument-input-output-and-host-cohort"
         or raw["environment_scope"] != "exact-source-selected-before-independent-guardian-and-loader-injections"
     ):
         raise ValueError("loader pair differs from its exact Source/original run/schema/cohort")
-    baseline, observed = (_bound(raw[key], reader).json_object() for key in ("baseline_tool", "observed_tool"))
-    for key, tool in (("baseline_tool", baseline), ("observed_tool", observed)):
-        validate_original_native_tool(raw[key], tool, reader, run_id=run_id, required_sdk_modules=MODULES)
+    return raw
+
+
+def _pair_tools(
+    raw: dict[str, Any],
+    reader: SnapshotReader,
+    *,
+    operation: NativeReaderOperation | None,
+    stage_owner: NativeStageChildReaderOperation | None = None,
+    child_authority: dict[str, Any] | None = None,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Check both events and the loader against the same held parent or filter child."""
+    from infrastructure.reporting.native_crossref_replay import CrossrefFilterReaderOperation
+    from infrastructure.reporting.native_loader_replay import MODULES, _bound, _verify_original_loader_source
+    from infrastructure.reporting.native_tool_replay import (
+        _authenticate_execution_artifacts,
+        _validate_original_event,
+        authenticate_original_native_artifact,
+        check_tool_batch,
+    )
+
+    run_id = raw["run_id"]
+    control = reader.native_control_operation
+
+    def tool_event(link: dict[str, str]) -> dict[str, Any]:
+        if reader.native_control_operation is not control:
+            raise ValueError("loader pair changed its original control owner")
+        if child_authority is None:
+            return authenticate_original_native_artifact(link, reader, run_id=run_id, required_sdk_modules=MODULES)
+        if type(control) is not CrossrefFilterReaderOperation:
+            raise ValueError("loader pair lost its actual Crossref child")
+        return control._child_event(child_authority, link, reader, run_id=run_id, required_sdk_modules=MODULES)
+
+    links = raw["baseline_tool"], raw["observed_tool"]
+    baseline, observed = (_bound(link, reader).json_object() for link in links)
+    check_tool_batch(((links[0], baseline), (links[1], observed)))
+    if control is None and child_authority is None:
+        baseline_event, observed_event = _authenticate_execution_artifacts(
+            links, reader, run_id=run_id, required_sdk_modules=MODULES
+        )
+    else:
+        baseline_event, observed_event = (tool_event(link) for link in links)
+    lifecycle = None
+    for key, tool, event in (("baseline_tool", baseline, baseline_event), ("observed_tool", observed, observed_event)):
+        record = _validate_original_event(event, tool, reader)
+        if key == "observed_tool":
+            lifecycle = record
+        elif record is not None:
+            raise ValueError("loader baseline unexpectedly used an instrumented process")
+        if reader.native_control_operation is not control:
+            raise ValueError("loader pair changed its original control owner")
         if (
             tool["tool"] != raw["tool"]
             or tool["purpose"] != ("baseline-" if key == "baseline_tool" else "") + raw["purpose"]
         ):
             raise ValueError("loader pair substituted an actual original Source-selected tool role")
-    lifecycle = replay_native_loader_original(raw["observed_tool"], reader, run_id=run_id)
+    if lifecycle is None:
+        raise ValueError("loader pair lacks actual observed callbacks")
+    if lifecycle["run_id"] != run_id or lifecycle["purpose"] != observed["purpose"]:
+        raise ValueError("loader callbacks belong to another original run or tool role")
+    if operation is not None:
+        _verify_original_loader_source(observed_event, lifecycle, reader, operation, run_id=run_id)
+    elif stage_owner is not None:
+        from infrastructure.reporting.native_stage_loader_replay import _verify_current_loader_source
+
+        _verify_current_loader_source(observed_event, lifecycle, reader, stage_owner)
+    else:
+        raise ValueError("loader pair lacks an authenticated Original or live Current Stage")
+    if stage_owner is not None or child_authority is not None:
+        compiler = _bound(lifecycle["compiler"], reader).json_object()
+        for key in ("compiler_header_selection", "compiler"):
+            tool_event(compiler[key])
     if (
         lifecycle["compiler"] != raw["compiler"]
         or raw["loader_lifecycle"]
@@ -286,31 +361,14 @@ def replay_native_loader_qualification(
     ):
         raise ValueError("loader pair substituted its actual compiler/callback cohort")
     _compare(baseline, observed, reader)
-    if raw["crossref_filters"] is not None:
-        from infrastructure.reporting.native_crossref_replay import CrossrefFilterReaderOperation
-        from infrastructure.reporting.native_crossref_pair import LEG_SCHEMA
+    return baseline, observed
 
-        filters = raw["crossref_filters"]
-        if raw["tool"] != "pandoc" or not isinstance(filters, list) or len(filters) != 2:
-            raise ValueError("filtered parent qualification lacks exactly two actual original filter children")
-        declarations = []
-        for slot, (binding, parent_binding) in enumerate(
-            zip(filters, (raw["baseline_tool"], raw["observed_tool"]), strict=True)
-        ):
-            leg = _bound(binding, reader).json_object()
-            if (
-                leg.get("schema_version") != LEG_SCHEMA
-                or leg.get("parent_tool") != parent_binding
-                or leg.get("pair_invocation", {}).get("slot") != slot
-            ):
-                raise ValueError("filtered qualification substituted its original baseline/observed child ordinal")
-            spec = _bound(leg["specification"], reader).json_object()
-            CrossrefFilterReaderOperation(
-                operation.source, binding, reader, scope=spec["scope"], run_id=run_id, deadline=operation.deadline
-            ).replay()
-            declarations.append(leg["pair_invocation"]["declaration"])
-        if declarations[0] != declarations[1]:
-            raise ValueError("filtered parent qualification changed its single immutable two-invocation declaration")
+
+def _pair_selection(
+    raw: dict[str, Any], baseline: dict[str, Any], observed: dict[str, Any], reader: SnapshotReader
+) -> None:
+    from infrastructure.reporting.native_loader_replay import _bound
+
     for item in raw["selected_inputs"]:
         body = _bound(item, reader)
         for tool in (baseline, observed):
@@ -334,8 +392,60 @@ def replay_native_loader_qualification(
         ):
             raise ValueError("loader pair actual selected output labels/complete bytes differ")
         labels.add(left["original_label"])
+
+
+def _original_loader_pair(
+    binding: dict[str, str],
+    reader: SnapshotReader,
+    *,
+    run_id: str,
+    parent_scope: str | None = None,
+    child_authority: dict[str, Any] | None = None,
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    """Return the observed payload only after both real legs and all selected files close."""
+    from infrastructure.reporting.native_format_joint_source import require_native_operation
+    from infrastructure.reporting.native_loader_replay import _bound
+
+    operation = require_native_operation(reader)
+    if child_authority is not None:
+        retained = child_authority["child_observation"]["loader_qualifications"]
+        if not isinstance(retained, list) or binding not in retained:
+            raise ValueError("loader qualification differs from its actual Crossref child")
+    raw = _pair_record(binding, reader, operation.source, run_id=run_id)
+    baseline, observed = _pair_tools(raw, reader, operation=operation, child_authority=child_authority)
+    observed_child = None
+    if raw["crossref_filters"] is not None:
+        from infrastructure.reporting.native_crossref_replay import CrossrefFilterReaderOperation
+        from infrastructure.reporting.native_crossref_pair import LEG_SCHEMA
+
+        filters = raw["crossref_filters"]
+        if child_authority is not None or raw["tool"] != "pandoc" or not isinstance(filters, list) or len(filters) != 2:
+            raise ValueError("filtered parent qualification lacks exactly two actual original filter children")
+        declarations = []
+        for slot, (leg_binding, parent_binding) in enumerate(
+            zip(filters, (raw["baseline_tool"], raw["observed_tool"]), strict=True)
+        ):
+            leg = _bound(leg_binding, reader).json_object()
+            if (
+                leg.get("schema_version") != LEG_SCHEMA
+                or leg.get("parent_tool") != parent_binding
+                or leg.get("pair_invocation", {}).get("slot") != slot
+            ):
+                raise ValueError("filtered qualification substituted its original baseline/observed child ordinal")
+            spec = _bound(leg["specification"], reader).json_object()
+            if parent_scope is not None and spec["scope"] != parent_scope:
+                raise ValueError("filtered qualification substituted its original scope")
+            child = CrossrefFilterReaderOperation(
+                operation.source, leg_binding, reader, scope=spec["scope"], run_id=run_id, deadline=operation.deadline
+            ).replay()
+            if slot == 1:
+                observed_child = child
+            declarations.append(leg["pair_invocation"]["declaration"])
+        if declarations[0] != declarations[1]:
+            raise ValueError("filtered parent qualification changed its single immutable two-invocation declaration")
+    _pair_selection(raw, baseline, observed, reader)
     operation.verify(reader)
-    return raw
+    return raw, observed_child
 
 
 def reproduce_native_loader_qualification(

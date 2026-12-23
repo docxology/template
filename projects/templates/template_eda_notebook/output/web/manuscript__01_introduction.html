@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Notebook-to-Tested-Source Extraction for Computational Research" />
-  <title>Exploratory Data Analysis: A Reproducible Notebook
-Template</title>
+  <title>Exploratory Data Analysis: A Reproducible Notebook Template</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,94 +844,33 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="2" id="sec:introduction"><span
-class="header-section-number">2</span> Introduction</h1>
-<p>This <code>template_eda_notebook</code> serves as the
-exploratory-data-analysis exemplar for the <a
-href="https://github.com/docxology/template">Research Project
-Template</a> ecosystem, demonstrating how a computational notebook can
-stay reproducible by delegating every computation to a fully-tested
-library. The prose, the labelled figures, and the summary table are all
-produced through an auditable custody chain: a deterministic dataset,
-tested functions in <code>src/template_eda_notebook/eda/</code>, a thin
-analysis script, and multi-format rendering.</p>
-<h2 data-number="2.1" id="why-exploratory-data-analysis"><span
-class="header-section-number">2.1</span> Why exploratory data
-analysis</h2>
-<p>EDA — the work of getting to know a dataset before committing to a
-model — is where most research projects actually begin: load the data,
-see how much is missing, look at distributions, and check which
-variables move together. It is fast and interactive by nature, which is
-exactly why it tends to live in notebooks. The hazard is that the
-interactive convenience of a notebook cell is also a trap: a one-off
-<code>df.groupby(...).mean()</code> becomes load-bearing, never gets a
-test, and silently disagrees with the figure two cells down after the
-data changes.</p>
-<h2 data-number="2.2"
-id="the-notebook---tested-src-extraction-workflow"><span
-class="header-section-number">2.2</span> The notebook -&gt; tested src
-extraction workflow</h2>
-<p>This exemplar teaches one discipline: <strong>explore in a cell, then
-extract to a tested library the moment a computation matters.</strong>
-Concretely:</p>
+<h1 data-number="2" id="sec:introduction"><span class="header-section-number">2</span> Introduction</h1>
+<p>This <code>template_eda_notebook</code> serves as the exploratory-data-analysis exemplar for the <a href="https://github.com/docxology/template">Research Project Template</a> ecosystem, demonstrating how a computational notebook can stay reproducible by delegating every computation to a fully-tested library. The prose, the labelled figures, and the summary table are all produced through an auditable custody chain: a deterministic dataset, tested functions in <code>src/template_eda_notebook/eda/</code>, a thin analysis script, and multi-format rendering.</p>
+<h2 data-number="2.1" id="why-exploratory-data-analysis"><span class="header-section-number">2.1</span> Why exploratory data analysis</h2>
+<p>EDA — the work of getting to know a dataset before committing to a model — is where most research projects actually begin: load the data, see how much is missing, look at distributions, and check which variables move together. It is fast and interactive by nature, which is exactly why it tends to live in notebooks. The hazard is that the interactive convenience of a notebook cell is also a trap: a one-off <code>df.groupby(...).mean()</code> becomes load-bearing, never gets a test, and silently disagrees with the figure two cells down after the data changes.</p>
+<h2 data-number="2.2" id="the-notebook---tested-src-extraction-workflow"><span class="header-section-number">2.2</span> The notebook -&gt; tested src extraction workflow</h2>
+<p>This exemplar teaches one discipline: <strong>explore in a cell, then extract to a tested library the moment a computation matters.</strong> Concretely:</p>
 <ol type="1">
-<li>The walkthrough notebook
-(<code>notebooks/eda_walkthrough.ipynb</code>) imports from
-<code>src</code> and calls tested functions; it contains no business
-logic of its own.</li>
-<li>Each analytical step — loading, cleaning, summarizing, correlating,
-preparing figure data — is a typed, documented function in
-<code>src/template_eda_notebook/eda/</code> with a test that asserts an
-exact numeric property.</li>
-<li>A thin script (<code>scripts/eda_analysis.py</code>) runs the same
-pipeline headless and writes the figures and a summary CSV to
-<code>output/</code>.</li>
+<li>The walkthrough notebook (<code>notebooks/eda_walkthrough.ipynb</code>) imports from <code>src</code> and calls tested functions; it contains no business logic of its own.</li>
+<li>Each analytical step — loading, cleaning, summarizing, correlating, preparing figure data — is a typed, documented function in <code>src/template_eda_notebook/eda/</code> with a test that asserts an exact numeric property.</li>
+<li>A thin script (<code>scripts/eda_analysis.py</code>) runs the same pipeline headless and writes the figures and a summary CSV to <code>output/</code>.</li>
 </ol>
-<h2 data-number="2.3" id="template-architecture-context"><span
-class="header-section-number">2.3</span> Template architecture
-context</h2>
+<h2 data-number="2.3" id="template-architecture-context"><span class="header-section-number">2.3</span> Template architecture context</h2>
 <p>The project sits on the repository’s three pillars:</p>
 <ol type="1">
-<li><strong><code>src/template_eda_notebook/eda/</code>
-library</strong>: pure pandas/numpy data transforms — no plotting, no
-file I/O, no <code>infrastructure</code> imports. This purity is what
-makes the library forkable and trivially testable.</li>
-<li><strong><code>tests/</code> framework</strong>: a zero-mock suite
-that exercises the library against the shipped CSV and tiny real frames,
-plus a structural check that the notebook’s imports bind to the
-library’s public surface.</li>
-<li><strong><code>docs/</code> knowledge base</strong>: architectural
-guidelines, the testing philosophy, and the operational rules that
-govern agents editing this tree.</li>
+<li><strong><code>src/template_eda_notebook/eda/</code> library</strong>: pure pandas/numpy data transforms — no plotting, no file I/O, no <code>infrastructure</code> imports. This purity is what makes the library forkable and trivially testable.</li>
+<li><strong><code>tests/</code> framework</strong>: a zero-mock suite that exercises the library against the shipped CSV and tiny real frames, plus a structural check that the notebook’s imports bind to the library’s public surface.</li>
+<li><strong><code>docs/</code> knowledge base</strong>: architectural guidelines, the testing philosophy, and the operational rules that govern agents editing this tree.</li>
 </ol>
-<h2 data-number="2.4" id="the-dataset"><span
-class="header-section-number">2.4</span> The dataset</h2>
-<p>We analyze a small synthetic cohort of subject measurements — height
-(cm), weight (kg), and resting heart rate (bpm) across three groups. The
-dataset is a static, committed fixture — the same file on every run — so
-every statistic in sec. <a href="manuscript__03_results.html#sec:results">4</a> is reproducible.
-The data is shaped so that weight depends positively on height (a
-strong, easy-to-see correlation) while resting heart rate is only weakly
-related, and a few cells are left blank to exercise the missing-data
-path honestly.</p>
-<h2 data-number="2.5" id="readers-guide-to-the-manuscript"><span
-class="header-section-number">2.5</span> Reader’s guide to the
-manuscript</h2>
+<h2 data-number="2.4" id="the-dataset"><span class="header-section-number">2.4</span> The dataset</h2>
+<p>We analyze a small synthetic cohort of subject measurements — height (cm), weight (kg), and resting heart rate (bpm) across three groups. The dataset is a static, committed fixture — the same file on every run — so every statistic in sec. <a href="manuscript__03_results.html#sec:results">4</a> is reproducible. The data is shaped so that weight depends positively on height (a strong, easy-to-see correlation) while resting heart rate is only weakly related, and a few cells are left blank to exercise the missing-data path honestly.</p>
+<h2 data-number="2.5" id="readers-guide-to-the-manuscript"><span class="header-section-number">2.5</span> Reader’s guide to the manuscript</h2>
 <ul>
-<li><strong>sec. <a href="manuscript__02_methodology.html#sec:methodology">3</a></strong> ties each EDA
-step to its function in
-<code>src/template_eda_notebook/eda/</code>.</li>
-<li><strong>sec. <a href="manuscript__03_results.html#sec:results">4</a></strong> is
-figure-centric: each panel names the figure-data preparer that produced
-it.</li>
-<li><strong>sec. <a href="manuscript__05_experimental_setup.html#sec:experimental_setup">6</a></strong> lists
-the dataset schema and software environment.</li>
-<li><strong>sec. <a href="manuscript__06_reproducibility.html#sec:reproducibility">7</a></strong> records
-the artifact inventory and the exact commands to regenerate
-everything.</li>
-<li><strong>sec. <a href="manuscript__07_scope_and_related_work.html#sec:scope">8</a></strong> states scope and
-related literature so the exemplar is not mistaken for a general-purpose
-EDA toolkit.</li>
+<li><strong>sec. <a href="manuscript__02_methodology.html#sec:methodology">3</a></strong> ties each EDA step to its function in <code>src/template_eda_notebook/eda/</code>.</li>
+<li><strong>sec. <a href="manuscript__03_results.html#sec:results">4</a></strong> is figure-centric: each panel names the figure-data preparer that produced it.</li>
+<li><strong>sec. <a href="manuscript__05_experimental_setup.html#sec:experimental_setup">6</a></strong> lists the dataset schema and software environment.</li>
+<li><strong>sec. <a href="manuscript__06_reproducibility.html#sec:reproducibility">7</a></strong> records the artifact inventory and the exact commands to regenerate everything.</li>
+<li><strong>sec. <a href="manuscript__07_scope_and_related_work.html#sec:scope">8</a></strong> states scope and related literature so the exemplar is not mistaken for a general-purpose EDA toolkit.</li>
 </ul>
 </main>
 </body>

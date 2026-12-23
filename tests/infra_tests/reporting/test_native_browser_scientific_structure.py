@@ -366,6 +366,43 @@ def test_numbered_equations_require_an_exact_source_owned_crossref_projection(tm
                 inspect_original_source(artifact, owned, original, projected, crossref=(sources, changed))
 
 
+def test_numbered_equation_with_web_projection_keeps_theorem_math_and_original_sign(tmp_path: Path) -> None:
+    from infrastructure.rendering._web_markdown_preprocess import html_theorem_blocks
+    from infrastructure.rendering._web_source_context import compose_web_source_context, project_source_context_ast
+
+    assert shutil.which("pandoc-crossref"), "numbered display proof needs actual pandoc-crossref"
+    text = (
+        "\\begin{definition}[Risk]\nFor \\(x > 0\\) take the negative score.\n\\end{definition}\n\n"
+        "The score follows.\n\n$$\ny=-x\n$$ {#eq:risk}\n\nThe sign is negative.\n\nSee [@eq:risk].\n"
+    )
+    bodies = (text.encode(),)
+    sources = (("manuscript/score.md", bodies[0]),)
+    source = tmp_path / "score.md"
+    source.write_bytes(bodies[0])
+    original = _parse(source)
+    source.write_text(compose_web_source_context((html_theorem_blocks(text).encode(),), boundary_bodies=bodies))
+    filtered = _parse_projected(source)
+
+    def check(authored: bytes, comparison: bytes, raw: bytes) -> dict[str, Any]:
+        selected = project_source_context_ast(raw, bodies)
+        contract = semantic_content_contract_from_ast("manuscript:html", sources, selected)
+        return inspect_original_source(
+            "manuscript:html", sources, authored, contract, web_comparison_ast=comparison, crossref=(sources, raw)
+        )
+
+    result = check(original, original, filtered)
+    assert not result["findings"], result["findings"]
+    assert result["blockers"], "numbering proof cannot discharge the unsupported raw theorem"
+    wrong_sign = original.replace(b"y=-x", b"y=+x")
+    for changed in (
+        check(wrong_sign, original, filtered),
+        check(original, wrong_sign, filtered),
+        check(original, original, filtered.replace(b"x > 0", b"x < 0")),
+        check(original, original, filtered.replace(b"y=-x", b"y=+x")),
+    ):
+        assert "html.original.equation" in {item["code"] for item in changed["findings"]}
+
+
 def test_original_source_preserves_authored_figures_and_resolved_crossreferences(tmp_path: Path) -> None:
     sources, original, _, projected = _survival_fixture(SURVIVAL_SOURCE, tmp_path)
     # The projection keeps the authored `../output/figures/` form; the writer's

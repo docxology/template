@@ -8,9 +8,9 @@ A **rule set** in the template repository is a directory under `rules/<scope>/<n
 
 ```
 <name>/
-├── rules.yaml       — manifest (type, scope, version, rule_kinds)
-├── soft/            — Markdown guideline files (human-readable, prompt-like)
-└── strong/          — YAML constraint schemas (machine-enforceable)
+|-- rules.yaml       — manifest (type, scope, version, rule_kinds)
+|-- soft/            — Markdown guideline files (human-readable, prompt-like)
++-- strong/          — YAML constraint schemas (machine-enforceable)
 ```
 
 This two-tier architecture reflects the distinction between *guidance* (which humans follow approximately) and *constraints* (which pipelines enforce precisely) — a distinction also recognised in enterprise application architecture [@Fowler2002patterns]. @fig:rulehier shows both template rule sets split into their soft and strong branches: each branch is independently discoverable, so a consumer that only cares about machine-enforceable constraints never has to parse guideline prose, and vice versa.

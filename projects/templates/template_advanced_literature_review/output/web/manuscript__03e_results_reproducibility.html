@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Synthetic Fixture Exemplar with Source-Aware Retrieval and Optional LLM Analysis" />
-  <title>A Reproducible Multi-Phase Literature-Review Pipeline for
-Exoplanet Atmospheres</title>
+  <title>A Reproducible Multi-Phase Literature-Review Pipeline for Exoplanet Atmospheres</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,23 +844,11 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="15" id="results-reproducibility-assessment"><span
-class="header-section-number">15</span> Results: Reproducibility
-Assessment</h1>
-<p>An optional, <strong>LLM-gated</strong> stage decomposes each paper’s
-described pipeline into a workflow graph of source, method, experiment,
-and sink steps, rates how reproducible each step is from the paper’s own
-text, and combines a content score with a structural graph-coverage
-score into one composite reproducibility score per paper (geometric
-mean, so a paper cannot buy a high score by being strong on one axis
-alone). Across 0 scored papers the mean composite score is pending, with
-0 papers falling below the configured low-score threshold.</p>
-<h2 data-number="15.1" id="low-scoring-papers"><span
-class="header-section-number">15.1</span> Low-Scoring Papers</h2>
-<p>Table 8 lists the papers with the lowest composite reproducibility
-scores, alongside their content and structural component scores.</p>
-<p><strong>Table 8. Low-scoring papers by composite reproducibility
-score.</strong></p>
+<h1 data-number="15" id="results-reproducibility-assessment"><span class="header-section-number">15</span> Results: Reproducibility Assessment</h1>
+<p>An optional, <strong>LLM-gated</strong> stage decomposes each paper’s described pipeline into a workflow graph of source, method, experiment, and sink steps, rates how reproducible each step is from the paper’s own text, and combines a content score with a structural graph-coverage score into one composite reproducibility score per paper (geometric mean, so a paper cannot buy a high score by being strong on one axis alone). Across 0 scored papers the mean composite score is pending, with 0 papers falling below the configured low-score threshold.</p>
+<h2 data-number="15.1" id="low-scoring-papers"><span class="header-section-number">15.1</span> Low-Scoring Papers</h2>
+<p>Table 8 lists the papers with the lowest composite reproducibility scores, alongside their content and structural component scores.</p>
+<p><strong>Table 8. Low-scoring papers by composite reproducibility score.</strong></p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <thead>
 <tr>
@@ -855,27 +861,10 @@ score.</strong></p>
 <tbody>
 </tbody>
 </table></div>
-<h2 data-number="15.2" id="gating-and-defaults-1"><span
-class="header-section-number">15.2</span> Gating and Defaults</h2>
-<p>This stage is optional and gated by full-text availability. With no
-fulltext available and no language model configured, the stage is
-skipped and the reproducibility aggregates read <em>pending</em> — the
-same graceful-degradation convention used by the knowledge-graph
-assertion-extraction stage (see <a
-href="manuscript__02d_methods_knowledge_graph.html"><code>02d_methods_knowledge_graph.md</code></a>).
-When fulltext is available and a language model is explicitly
-configured, the mean score, low-score count, and per-paper table are
-populated from extracted workflow graphs. The default fixture run does
-not imply that this optional model-backed assessment has occurred.</p>
-<h2 data-number="15.3" id="interpretation"><span
-class="header-section-number">15.3</span> Interpretation</h2>
-<p>A low composite score can reflect either weak content (the paper’s
-own text does not describe its sources, methods, experiments, or outputs
-in enough detail to rate highly) or weak structure (the described steps
-do not chain into a coherent source-to-sink pipeline, or reference steps
-that were never themselves described). The two axes are reported
-separately in Table 8 precisely so a low composite score can be
-diagnosed rather than treated as a single undifferentiated verdict.</p>
+<h2 data-number="15.2" id="gating-and-defaults-1"><span class="header-section-number">15.2</span> Gating and Defaults</h2>
+<p>This stage is optional and gated by full-text availability. With no fulltext available and no language model configured, the stage is skipped and the reproducibility aggregates read <em>pending</em> — the same graceful-degradation convention used by the knowledge-graph assertion-extraction stage (see <a href="manuscript__02d_methods_knowledge_graph.html"><code>02d_methods_knowledge_graph.md</code></a>). When fulltext is available and a language model is explicitly configured, the mean score, low-score count, and per-paper table are populated from extracted workflow graphs. The default fixture run does not imply that this optional model-backed assessment has occurred.</p>
+<h2 data-number="15.3" id="interpretation"><span class="header-section-number">15.3</span> Interpretation</h2>
+<p>A low composite score can reflect either weak content (the paper’s own text does not describe its sources, methods, experiments, or outputs in enough detail to rate highly) or weak structure (the described steps do not chain into a coherent source-to-sink pipeline, or reference steps that were never themselves described). The two axes are reported separately in Table 8 precisely so a low composite score can be diagnosed rather than treated as a single undifferentiated verdict.</p>
 </main>
 </body>
 </html>

@@ -38,7 +38,7 @@ def observe_whole_pdf_worker(
     from infrastructure.reporting.native_pdf_whole_diagnostics import whole_pdf_diagnostics
     from infrastructure.reporting.native_format_acceptance_evidence import _file
 
-    raw["whole_pdf_cohort"] = observe_whole_pdf_cohort(
+    raw["whole_pdf_cohort"], reference = observe_whole_pdf_cohort(
         root,
         directory / "whole-pdf-cohort",
         scope,
@@ -63,6 +63,7 @@ def observe_whole_pdf_worker(
         directory / "whole-pdf-source-controls",
         scope,
         formats,
+        cohort=reference,
         pipeline_run_id=pipeline_run_id,
         plan_digest=plan_digest,
         interpreter=Path(sys.executable),

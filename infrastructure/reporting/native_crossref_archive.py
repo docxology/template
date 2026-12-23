@@ -74,6 +74,10 @@ def _source_pin(
     source: NativeSourceContext, reader: SnapshotReader, host: dict[str, str], *, deadline: float
 ) -> tuple[bytes, dict[str, Any]]:
     source.verify_correspondence(source.reference, reader.root, reader, deadline)
+    return _source_pin_data(source, host)
+
+
+def _source_pin_data(source: NativeSourceContext, host: dict[str, str]) -> tuple[bytes, dict[str, Any]]:
     held = source.current_source_reader.read(PIN_SOURCE)
     if source.reference.read(PIN_SOURCE) != held.content:
         raise ValueError("Crossref provider pin source differs from independently admitted original/current Source")
@@ -167,59 +171,110 @@ def observe_crossref_provider_archive(
     The caller supplies only locations. Genuine current Source selects the
     platform, provider, build pins and exact body; actual physical bytes must match.
     """
+    return _observe_crossref_provider_archives(
+        source, (directory,), archive_path, executable, reader, deadline=deadline, phase_deadline=phase_deadline
+    )[0]
+
+
+def _observe_crossref_provider_archives(
+    source: NativeSourceContext,
+    directories: tuple[Path, ...],
+    archive_path: Path,
+    executable: Path,
+    reader: SnapshotReader,
+    *,
+    deadline: float,
+    phase_deadline: float | None,
+) -> tuple[dict[str, str], ...]:
+    """Bracket one provider or both fixed Linux slots before either real launch."""
     owner = current_native_producer_operation()
     if owner is None or owner.source is not source or owner.deadline != deadline:
         raise ValueError("Crossref provider archive requires its actual live Source/SDK owner and unchanged clock")
     phase = _archive_deadline(deadline, phase_deadline)
     host = {"system": platform.system(), "machine": platform.machine()}
-    with owner._verification_guard(reader, run_id=owner.run_id, deadline=deadline):
-        held_pin = source.current_source_reader.read(PIN_SOURCE)
-        if source.reference.read(PIN_SOURCE) != held_pin.content:
-            raise ValueError("Crossref provider pin source differs from independently admitted original/current Source")
-        pin_source, pin = held_pin.content, select_document_tool(held_pin.content, host, "crossref")
+    if len(directories) != 1 and (
+        len(directories) != 2
+        or host["system"] != "Linux"
+        or directories != tuple(directories[0].parent.parent / f"slot-{i}" / "provider-archive" for i in range(2))
+    ):
+        raise ValueError("Crossref archive observation requires one provider or the two ordered Linux slots")
+    receipts = []
+    previous = None
+    with owner._verification_guard(reader, run_id=owner.run_id, deadline=phase):
+        for directory in directories:
+            remaining(phase)
+            pin_source, pin = _source_pin_data(source, host)
+            files = _retain_archive_files(
+                directory, archive_path, executable, reader, pin_source=pin_source, pin=pin, deadline=phase
+            )
+            identity = (files["archive_observation"], files["executable_observation"])
+            if previous is not None and previous != identity:
+                raise ValueError("Crossref provider changed physical archive or executable between the paired slots")
+            previous = identity
+            record = {
+                "schema_version": SCHEMA,
+                "run_id": owner.run_id,
+                "host": host,
+                "pin": pin,
+                "pin_source_path": PIN_SOURCE,
+                **files,
+                "source_binding": [source.reference.commit, source.reference.source_identity],
+            }
+            binding = write_json(reader.root, directory / "archive-admission.json", record)
+            if _file(binding, reader).json_object() != record:
+                raise ValueError("Crossref provider admission differs from its retained slot")
+            receipts.append(binding)
     remaining(phase)
-    raw_archive, archive_observation = _physical(archive_path, max_bytes=MAX_ARCHIVE_BYTES, deadline=phase)
-    raw_executable, executable_observation = _physical(executable, max_bytes=MAX_EXECUTABLE_BYTES, deadline=phase)
-    member, body = provider_archive_member(raw_archive, pin, deadline=phase)
+    return tuple(receipts)
+
+
+def _retain_archive_files(
+    directory: Path,
+    archive_path: Path,
+    executable: Path,
+    reader: SnapshotReader,
+    *,
+    pin_source: bytes,
+    pin: dict[str, Any],
+    deadline: float,
+) -> dict[str, Any]:
+    """Read both physical inputs afresh and retain a distinct copy for this slot."""
+    remaining(deadline)
+    raw_archive, archive_observation = _physical(archive_path, max_bytes=MAX_ARCHIVE_BYTES, deadline=deadline)
+    raw_executable, executable_observation = _physical(executable, max_bytes=MAX_EXECUTABLE_BYTES, deadline=deadline)
+    member, body = provider_archive_member(raw_archive, pin, deadline=deadline)
     if raw_executable != body or executable_observation["identity"]["st_mode"] & 0o111 == 0:
         raise ValueError("actual installed Crossref executable differs from the Source-pinned provider member")
-    root = source.bindings.current_root
+    root = reader.root
     create_private_native_directory(root, directory)
     bindings = {}
     # Retain the complete provider compressed archive, which contains the actual
     # member. Replay extracts that body itself; a duplicate large executable
     # artifact is unnecessary and exceeds the ordinary 64 MiB snapshot ceiling.
     for label, content in (("pin_source", pin_source), ("archive", raw_archive)):
-        remaining(phase)
+        remaining(deadline)
         target = directory / (label + ".bin")
         atomic_write_bytes_confined(root, target, content, mode=0o600)
         held = reader.read(target.relative_to(root).as_posix())
+        if held.content != content:
+            raise ValueError("Crossref provider retained bytes differ from their exact input")
         bindings[label] = {"path": held.relative, "sha256": held.sha256}
     # Keep the before and closing original physical reads, not only copied bytes.
-    if _physical(archive_path, max_bytes=MAX_ARCHIVE_BYTES, deadline=phase) != (
+    if _physical(archive_path, max_bytes=MAX_ARCHIVE_BYTES, deadline=deadline) != (
         raw_archive,
         archive_observation,
-    ) or _physical(executable, max_bytes=MAX_EXECUTABLE_BYTES, deadline=phase) != (
+    ) or _physical(executable, max_bytes=MAX_EXECUTABLE_BYTES, deadline=deadline) != (
         raw_executable,
         executable_observation,
     ):
         raise ValueError("Crossref provider archive or installed body changed before original binding")
-    record = {
-        "schema_version": SCHEMA,
-        "run_id": owner.run_id,
-        "host": host,
-        "pin": pin,
-        "pin_source_path": PIN_SOURCE,
+    remaining(deadline)
+    return {
         "bindings": bindings,
         "member": member,
         "archive_observation": archive_observation,
         "executable_observation": executable_observation,
-        "source_binding": [source.reference.commit, source.reference.source_identity],
     }
-    binding = write_json(root, directory / "archive-admission.json", record)
-    owner.verify(reader, run_id=owner.run_id, deadline=deadline)
-    remaining(phase)
-    return binding
 
 
 def replay_crossref_provider_archive(
@@ -242,6 +297,31 @@ def replay_crossref_provider_archive(
     the retained compressed archive itself and compares its complete member to
     the genuine original executed body. Current execution nominates its archive.
     """
+    return _original_crossref_archive(
+        source,
+        binding,
+        tool_binding,
+        reader,
+        tool_reader=tool_reader,
+        scope=scope,
+        run_id=run_id,
+        deadline=deadline,
+        child=None,
+    )
+
+
+def _original_crossref_archive(
+    source: NativeSourceContext,
+    binding: dict[str, str],
+    tool_binding: dict[str, str],
+    reader: SnapshotReader,
+    *,
+    tool_reader: SnapshotReader,
+    scope: str,
+    run_id: str,
+    deadline: float,
+    child: dict[str, Any] | None,
+) -> dict[str, Any]:
     from infrastructure.reporting.native_crossref_replay import CrossrefFilterReaderOperation
 
     operation = require_native_operation(reader)
@@ -269,7 +349,12 @@ def replay_crossref_provider_archive(
             "reporting/native_document_provider_contracts.py",
         ),
     )
-    tool_authority = authenticate_original_native_artifact(
+    if child is None:
+        child = control._child()
+    if child["specification"]["provider_archive"] != binding:
+        raise ValueError("provider archive differs from its authenticated Crossref specification")
+    tool_authority = control._child_event(
+        child,
         tool_binding,
         tool_reader,
         run_id=run_id,
@@ -280,6 +365,25 @@ def replay_crossref_provider_archive(
     if original is None or original.run_id != run_id:
         raise ValueError("Crossref provider archive belongs to another externally held original scope/run")
     host = reader.read(original.process_relative).json_object()["host_before"]
+    result = _archive_data(source, raw, tool_binding, tool_authority, reader, host, run_id=run_id, deadline=deadline)
+    operation.verify(reader)
+    control.verify()
+    remaining(deadline)
+    return result
+
+
+def _archive_data(
+    source: NativeSourceContext,
+    raw: dict[str, Any],
+    tool_binding: dict[str, str],
+    tool_authority: dict[str, Any],
+    reader: SnapshotReader,
+    host: dict[str, Any],
+    *,
+    run_id: str,
+    deadline: float,
+) -> dict[str, Any]:
+    """Extract the actual retained member and compare one authenticated tool and host."""
     pin_source, pin = _source_pin(source, reader, host, deadline=deadline)
     _validate_record(
         raw,
@@ -333,8 +437,6 @@ def replay_crossref_provider_archive(
         or archive_observation["bytes"] != len(archive.content)
     ):
         raise ValueError("Crossref provider original physical identity differs from its real prelaunch archive/body")
-    operation.verify(reader)
-    control.verify()
     remaining(deadline)
     return {
         "schema_version": SCHEMA,

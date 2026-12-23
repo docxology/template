@@ -258,7 +258,6 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
-  
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
 window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,27 +844,14 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="44" id="sec:appendix_notation"><span
-class="header-section-number">44</span> Appendix B — Notation and
-Symbols</h1>
+<h1 data-number="44" id="sec:appendix_notation"><span class="header-section-number">44</span> Appendix B — Notation and Symbols</h1>
 <!-- chapter-metadata-badge -->
 <blockquote>
-<p>Reference appendix · Symbol and unit conventions for the worked
-models.</p>
+<p>Reference appendix · Symbol and unit conventions for the worked models.</p>
 </blockquote>
-<p>A symbol acquires meaning from its definition, units, and domain. The
-same letter can represent different quantities in different models; a
-local parameter table therefore governs the chapter in which it appears.
-These conventions summarize the computational examples rather than
-imposing a universal scientific vocabulary.</p>
-<h2 data-number="44.1" id="conventions"><span
-class="header-section-number">44.1</span> Conventions</h2>
-<p>Scalars are italic; vectors and arrays are collections of scalar
-observations. Subscript zero denotes an initial value. A hat denotes a
-prediction. Time is nonnegative in the examples. SI units are used when
-a physical unit is declared; otherwise time and response units are
-explicitly illustrative. Counts have a unit of counted entities even
-when their numeric representation is dimensionless.</p>
+<p>A symbol acquires meaning from its definition, units, and domain. The same letter can represent different quantities in different models; a local parameter table therefore governs the chapter in which it appears. These conventions summarize the computational examples rather than imposing a universal scientific vocabulary.</p>
+<h2 data-number="44.1" id="conventions"><span class="header-section-number">44.1</span> Conventions</h2>
+<p>Scalars are italic; vectors and arrays are collections of scalar observations. Subscript zero denotes an initial value. A hat denotes a prediction. Time is nonnegative in the examples. SI units are used when a physical unit is declared; otherwise time and response units are explicitly illustrative. Counts have a unit of counted entities even when their numeric representation is dimensionless.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 25%" />
@@ -921,29 +926,25 @@ when their numeric representation is dimensionless.</p>
 <td><span class="math inline">\(x_i,y_i\)</span></td>
 <td>paired observations</td>
 <td>input, response</td>
-<td>Index <span class="math inline">\(i\)</span> identifies the same
-pair.</td>
+<td>Index <span class="math inline">\(i\)</span> identifies the same pair.</td>
 </tr>
 <tr>
 <td><span class="math inline">\(m,b\)</span></td>
 <td>line slope and intercept</td>
 <td>response/input, response</td>
-<td>Prediction is <span class="math inline">\(\widehat
-y=mx+b\)</span>.</td>
+<td>Prediction is <span class="math inline">\(\widehat y=mx+b\)</span>.</td>
 </tr>
 <tr>
 <td><span class="math inline">\(\overline x,\sigma\)</span></td>
 <td>mean and population spread</td>
 <td>data units</td>
-<td>Statistics helper uses denominator <span
-class="math inline">\(n\)</span>.</td>
+<td>Statistics helper uses denominator <span class="math inline">\(n\)</span>.</td>
 </tr>
 <tr>
 <td><span class="math inline">\(s\)</span></td>
 <td>sample spread</td>
 <td>data units</td>
-<td>Uses denominator <span class="math inline">\(n-1\)</span>, when
-defined.</td>
+<td>Uses denominator <span class="math inline">\(n-1\)</span>, when defined.</td>
 </tr>
 <tr>
 <td><span class="math inline">\(e,u,k\)</span></td>
@@ -965,37 +966,12 @@ defined.</td>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="44.2" id="a-dimensional-check"><span
-class="header-section-number">44.2</span> A dimensional check</h2>
-<p>The exponent in <span class="math inline">\(e^{-rt}\)</span> must be
-dimensionless, so <span class="math inline">\(r\)</span> has
-inverse-time units. If <span class="math inline">\(r=0.7\)</span> per
-day and <span class="math inline">\(t=2\)</span> days, then <span
-class="math inline">\(rt=1.4\)</span>. Replacing days with hours changes
-the numeric rate to <span class="math inline">\(0.7/24\)</span> per hour
-while preserving the product at <span
-class="math inline">\(t=48\)</span> hours. Keeping the old rate with the
-new time would change the model rather than its notation.</p>
-<p>In <span class="math inline">\(v=V_{\max}x/(K_m+x)\)</span>, the
-denominator sums quantities with the same input unit. Their ratio is
-dimensionless, and the result has the response unit of <span
-class="math inline">\(V_{\max}\)</span>. In a line, the intercept
-retains response units while the slope converts input increments into
-response increments. Normalize deliberately: removing units from a
-representation does not remove them from the interpretation.</p>
-<h2 data-number="44.3" id="distinguish-indices-and-parameters"><span
-class="header-section-number">44.3</span> Distinguish indices and
-parameters</h2>
-<p>An index enumerates observations; a parameter specifies a model. The
-six rows in the case-study fixture are not six independent estimates of
-a physical law. Their condition labels and supplied error magnitudes
-remain part of the record. A change in an observation requires a new
-computation, while a change in an assumed parameter requires a new
-scenario. Both changes should be documented before comparing
-results.</p>
-<p>See sec. <a href="appendices__appendix_math_review~e88e4d89ce517f5707e608a35d66cea174069ffd484838b087fb2679c357b731.html#sec:appendix_math_review">45</a> for numerical
-examples and sec. <a href="appendices__appendix_formalisms~8462c6813caa796a8d6c9f05a62985c9070910c5efb94c56146873b8477147b8.html#sec:appendix_formalisms">46</a> for
-mathematical domains.</p>
+<h2 data-number="44.2" id="a-dimensional-check"><span class="header-section-number">44.2</span> A dimensional check</h2>
+<p>The exponent in <span class="math inline">\(e^{-rt}\)</span> must be dimensionless, so <span class="math inline">\(r\)</span> has inverse-time units. If <span class="math inline">\(r=0.7\)</span> per day and <span class="math inline">\(t=2\)</span> days, then <span class="math inline">\(rt=1.4\)</span>. Replacing days with hours changes the numeric rate to <span class="math inline">\(0.7/24\)</span> per hour while preserving the product at <span class="math inline">\(t=48\)</span> hours. Keeping the old rate with the new time would change the model rather than its notation.</p>
+<p>In <span class="math inline">\(v=V_{\max}x/(K_m+x)\)</span>, the denominator sums quantities with the same input unit. Their ratio is dimensionless, and the result has the response unit of <span class="math inline">\(V_{\max}\)</span>. In a line, the intercept retains response units while the slope converts input increments into response increments. Normalize deliberately: removing units from a representation does not remove them from the interpretation.</p>
+<h2 data-number="44.3" id="distinguish-indices-and-parameters"><span class="header-section-number">44.3</span> Distinguish indices and parameters</h2>
+<p>An index enumerates observations; a parameter specifies a model. The six rows in the case-study fixture are not six independent estimates of a physical law. Their condition labels and supplied error magnitudes remain part of the record. A change in an observation requires a new computation, while a change in an assumed parameter requires a new scenario. Both changes should be documented before comparing results.</p>
+<p>See sec. <a href="appendices__appendix_math_review~e88e4d89ce517f5707e608a35d66cea174069ffd484838b087fb2679c357b731.html#sec:appendix_math_review">45</a> for numerical examples and sec. <a href="appendices__appendix_formalisms~8462c6813caa796a8d6c9f05a62985c9070910c5efb94c56146873b8477147b8.html#sec:appendix_formalisms">46</a> for mathematical domains.</p>
 </main>
 </body>
 </html>

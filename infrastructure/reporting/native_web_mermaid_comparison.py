@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 import yaml
 
@@ -26,6 +26,14 @@ _PROJECTION = "authored-comparison.md"
 _DIRECTORY = "semantic-web-mermaid"
 _PURPOSES = ("web-authored-markdown", "web-authored-positioned", "web-authored-comparison")
 _FIELDS = {"schema_version", "writer", "input", "comparison", "ast", "tools"}
+
+
+class WebComparison(NamedTuple):
+    """Full authored parses before and after the authenticated raster substitutions."""
+
+    authored: bytes
+    comparison: bytes
+    occurrences: tuple[dict[str, Any], ...]
 
 
 def _binding(item: ArtifactSnapshot) -> dict[str, str]:
@@ -82,7 +90,7 @@ def observe_web_mermaid_comparison(
     env: dict[str, str],
     deadline: float,
     run_id: str,
-) -> tuple[bytes, dict[str, Any]]:
+) -> tuple[WebComparison, dict[str, Any]]:
     """Retain both real source parsers and the separate authored comparison parse."""
     from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime
 
@@ -107,7 +115,7 @@ def observe_web_mermaid_comparison(
     runtime.unchanged()
     if not reader.unchanged():
         raise ValueError("Web Mermaid authored comparison inputs changed during observation")
-    return ast.content, {
+    return WebComparison(first.content, ast.content, web.occurrences), {
         "schema_version": COMPARISON_SCHEMA,
         "writer": web.binding(),
         "input": _binding(source),
@@ -129,7 +137,7 @@ def replay_web_mermaid_comparison(
     custody: dict[str, str],
     env: dict[str, str],
     deadline: float,
-) -> bytes:
+) -> WebComparison:
     """Verify the original comparison, then independently parse its whole input."""
     from infrastructure.reporting.native_format_current_pandoc import current_pandoc_reader
 
@@ -180,7 +188,7 @@ def replay_web_mermaid_comparison(
             for arguments, purpose in zip((markdown, positioned), _PURPOSES[:2], strict=True)
         ]
         independent = authored_mermaid_comparison(content.decode(), fresh[0], fresh[1], web).encode()
-        if independent != expected:
+        if fresh[0] != observed[0].content or independent != expected:
             raise ValueError("independent Web Mermaid parser derived different authored substitutions")
         local_projection = current.runtime.freeze(_PROJECTION, independent)
         current_projection = current.reader.read(local_projection.relative_to(root).as_posix())
@@ -189,4 +197,4 @@ def replay_web_mermaid_comparison(
             raise ValueError("independent Web Mermaid comparison AST differs from actual original observation")
     if not reader.unchanged():
         raise ValueError("Web Mermaid comparison sources changed during independent replay")
-    return observed[2].content
+    return WebComparison(observed[0].content, observed[2].content, web.occurrences)

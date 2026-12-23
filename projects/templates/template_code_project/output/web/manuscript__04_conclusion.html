@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,128 +844,54 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="5" id="sec:conclusion"><span
-class="header-section-number">5</span> Conclusion</h1>
-<p>This study demonstrated a complete computational research pipeline
-from algorithmic implementation through uncompromising testing,
-automated analysis, and zero-intervention manuscript generation.
-Ultimately, it validates the proposition that high-quality mathematical
-research software benefits from production-tier engineering
-practices.</p>
-<h2 data-number="5.1" id="exemplar-project-achievements"><span
-class="header-section-number">5.1</span> Exemplar Project
-Achievements</h2>
-<p>Operating as the representative exemplar for the Generalized Research
-Template methodology, the project successfully deployed the three
-foundational pillars:</p>
+<h1 data-number="5" id="sec:conclusion"><span class="header-section-number">5</span> Conclusion</h1>
+<p>This study demonstrated a complete computational research pipeline from algorithmic implementation through uncompromising testing, automated analysis, and zero-intervention manuscript generation. Ultimately, it validates the proposition that high-quality mathematical research software benefits from production-tier engineering practices.</p>
+<h2 data-number="5.1" id="exemplar-project-achievements"><span class="header-section-number">5.1</span> Exemplar Project Achievements</h2>
+<p>Operating as the representative exemplar for the Generalized Research Template methodology, the project successfully deployed the three foundational pillars:</p>
 <ol type="1">
-<li><strong><code>infrastructure</code> Ecosystem</strong>: Fully
-leveraged the measured infrastructure package cluster to handle
-scientific benchmarking, rendering, prose review, literature search,
-BibTeX validation, and reporting.</li>
-<li><strong><code>tests</code> Integrity</strong>: Established absolute
-logical hermeticity through a comprehensive integration and
-infrastructure validation suite operating continuously.</li>
-<li><strong><code>docs</code> Knowledge Operations</strong>: Adhered
-structurally to the RASP methodology, producing verified, accessible
-output spanning from documentation indices to the final LLM-assisted
-publication configurations.</li>
+<li><strong><code>infrastructure</code> Ecosystem</strong>: Fully leveraged the measured infrastructure package cluster to handle scientific benchmarking, rendering, prose review, literature search, BibTeX validation, and reporting.</li>
+<li><strong><code>tests</code> Integrity</strong>: Established absolute logical hermeticity through a comprehensive integration and infrastructure validation suite operating continuously.</li>
+<li><strong><code>docs</code> Knowledge Operations</strong>: Adhered structurally to the RASP methodology, producing verified, accessible output spanning from documentation indices to the final LLM-assisted publication configurations.</li>
 </ol>
-<h2 data-number="5.2" id="technical-contributions"><span
-class="header-section-number">5.2</span> Technical Contributions</h2>
-<h3 data-number="5.2.1" id="test-coverage-strategy"><span
-class="header-section-number">5.2.1</span> Test Coverage Strategy</h3>
+<h2 data-number="5.2" id="technical-contributions"><span class="header-section-number">5.2</span> Technical Contributions</h2>
+<h3 data-number="5.2.1" id="test-coverage-strategy"><span class="header-section-number">5.2.1</span> Test Coverage Strategy</h3>
 <p>The hallmark of this implementation is the test matrix:</p>
 <ul>
-<li>Comprehensive tests traversing execution pipelines, integration
-flows, and algorithmic bounds.</li>
-<li>Strict enforcement of zero-mock policies guaranteeing real execution
-dynamics.</li>
-<li>CI/CD validation gates requiring ≥90% statement coverage before
-progression.</li>
+<li>Comprehensive tests traversing execution pipelines, integration flows, and algorithmic bounds.</li>
+<li>Strict enforcement of zero-mock policies guaranteeing real execution dynamics.</li>
+<li>CI/CD validation gates requiring ≥90% statement coverage before progression.</li>
 </ul>
-<h3 data-number="5.2.2" id="infrastructure-backed-capabilities"><span
-class="header-section-number">5.2.2</span> Infrastructure-Backed
-Capabilities</h3>
+<h3 data-number="5.2.2" id="infrastructure-backed-capabilities"><span class="header-section-number">5.2.2</span> Infrastructure-Backed Capabilities</h3>
 <ul>
-<li><strong>Analytical Automation</strong>:
-<code>infrastructure.core.progress</code> (<code>ProgressBar</code>,
-<code>SubStageProgress</code>) executing deterministic optimization
-experiments.</li>
-<li><strong>Reporting &amp; Integrity</strong>: the supported
-<code>infrastructure.reporting</code> summary API and
-<code>infrastructure.validation.output.validator</code> for output
-diagnostics.</li>
-<li><strong>Visual Cryptography</strong>: Publication-ready graphics
-compiled by <code>infrastructure.rendering.pdf_renderer.py</code> using
-metadata from
-<code>projects/templates/template_code_project/manuscript/config.yaml</code>,
-automatically linked via the LaTeX configuration in
-<code>projects/templates/template_code_project/manuscript/preamble.md</code>.</li>
+<li><strong>Analytical Automation</strong>: <code>infrastructure.core.progress</code> (<code>ProgressBar</code>, <code>SubStageProgress</code>) executing deterministic optimization experiments.</li>
+<li><strong>Reporting &amp; Integrity</strong>: the supported <code>infrastructure.reporting</code> summary API and <code>infrastructure.validation.output.validator</code> for output diagnostics.</li>
+<li><strong>Visual Cryptography</strong>: Publication-ready graphics compiled by <code>infrastructure.rendering.pdf_renderer.py</code> using metadata from <code>projects/templates/template_code_project/manuscript/config.yaml</code>, automatically linked via the LaTeX configuration in <code>projects/templates/template_code_project/manuscript/preamble.md</code>.</li>
 </ul>
-<h2 data-number="5.3" id="research-pipeline-validation"><span
-class="header-section-number">5.3</span> Research Pipeline
-Validation</h2>
-<p>The project validates the research template’s ability to handle
-operations seamlessly across disciplines:</p>
+<h2 data-number="5.3" id="research-pipeline-validation"><span class="header-section-number">5.3</span> Research Pipeline Validation</h2>
+<p>The project validates the research template’s ability to handle operations seamlessly across disciplines:</p>
 <ul>
-<li><strong>Mathematical fidelity</strong>: Zero-mock gradients and
-bounds checks solving problems dynamically.</li>
-<li><strong>Reporting architecture</strong>: Cross-project and local
-metrics compiled rapidly into dashboards.</li>
-<li><strong>Multi-format scaling</strong>: Effortless conversion from
-semantic Markdown files to LaTeX-structured PDFs.</li>
-<li><strong>Intelligent Verification</strong>: LLM integration analyzing
-output completeness contextually without degrading hermetic logic.</li>
+<li><strong>Mathematical fidelity</strong>: Zero-mock gradients and bounds checks solving problems dynamically.</li>
+<li><strong>Reporting architecture</strong>: Cross-project and local metrics compiled rapidly into dashboards.</li>
+<li><strong>Multi-format scaling</strong>: Effortless conversion from semantic Markdown files to LaTeX-structured PDFs.</li>
+<li><strong>Intelligent Verification</strong>: LLM integration analyzing output completeness contextually without degrading hermetic logic.</li>
 </ul>
-<h2 data-number="5.4" id="key-insights"><span
-class="header-section-number">5.4</span> Key Insights</h2>
+<h2 data-number="5.4" id="key-insights"><span class="header-section-number">5.4</span> Key Insights</h2>
 <ol type="1">
-<li><strong>Mathematical Accuracy Requires Testing Fidelity</strong>:
-Real execution data, unpolluted by mocks, exposes actual computational
-limits fast.</li>
-<li><strong>Infrastructure Abstraction</strong>: By delegating tracking
-to the underlying <code>infrastructure</code>, scientists remain
-hyper-focused on their <code>algorithm</code>.</li>
-<li><strong>Automated Consistency</strong>: Re-compiling the pipeline
-enforces an immutable bond between algorithm version and final visual
-reporting.</li>
+<li><strong>Mathematical Accuracy Requires Testing Fidelity</strong>: Real execution data, unpolluted by mocks, exposes actual computational limits fast.</li>
+<li><strong>Infrastructure Abstraction</strong>: By delegating tracking to the underlying <code>infrastructure</code>, scientists remain hyper-focused on their <code>algorithm</code>.</li>
+<li><strong>Automated Consistency</strong>: Re-compiling the pipeline enforces an immutable bond between algorithm version and final visual reporting.</li>
 </ol>
-<h2 data-number="5.5" id="future-extensions"><span
-class="header-section-number">5.5</span> Future Extensions</h2>
+<h2 data-number="5.5" id="future-extensions"><span class="header-section-number">5.5</span> Future Extensions</h2>
 <p>This foundation could be extended to:</p>
 <ul>
-<li><strong>Advanced algorithms</strong>: Newton methods, quasi-Newton
-approaches</li>
-<li><strong>Constrained optimization</strong>: Handling inequality
-constraints</li>
-<li><strong>Stochastic methods</strong>: Mini-batch and online learning
-variants, including adaptive optimization algorithms such as Adam <span
-class="citation" data-cites="kingma2014adam">(<a
-href="index.html#ref-kingma2014adam" role="doc-biblioref">Kingma and Ba
-2015</a>)</span></li>
-<li><strong>Agentic Generation Systems</strong>: Extending validation
-tools built over <code>infrastructure.validation</code> to analyze novel
-model interactions automatically.</li>
+<li><strong>Advanced algorithms</strong>: Newton methods, quasi-Newton approaches</li>
+<li><strong>Constrained optimization</strong>: Handling inequality constraints</li>
+<li><strong>Stochastic methods</strong>: Mini-batch and online learning variants, including adaptive optimization algorithms such as Adam <span class="citation" data-cites="kingma2014adam">(<a href="index.html#ref-kingma2014adam" role="doc-biblioref">Kingma and Ba 2015</a>)</span></li>
+<li><strong>Agentic Generation Systems</strong>: Extending validation tools built over <code>infrastructure.validation</code> to analyze novel model interactions automatically.</li>
 </ul>
-<h2 data-number="5.6" id="final-assessment"><span
-class="header-section-number">5.6</span> Final Assessment</h2>
-<p>This work demonstrates that the research template supports projects
-spanning the full spectrum—from prose-focused manuscripts to
-fully-tested algorithmic ecosystems. The optimization exemplar ties
-every quantitative claim to <code>output/data/</code> artifacts and
-enforces a zero-mock test policy on
-<code>projects/templates/template_code_project/src/</code> with coverage
-gates documented in the root <code>pyproject.toml</code>.</p>
-<p>The pipeline produced the figures referenced in sec. <a
-href="manuscript__03_results.html#sec:results">4</a>, wrote <code>optimization_results.csv</code>,
-and rendered this markdown
-(<code>projects/templates/template_code_project/manuscript/04_conclusion.md</code>)
-together with <code>config.yaml</code> into PDF through
-<code>infrastructure.rendering</code>. The
-<code>template_code_project</code> tree remains the canonical reference
-for how algorithm code, analysis scripts, variable injection, and
-manuscript stay synchronized across rebuilds.</p>
+<h2 data-number="5.6" id="final-assessment"><span class="header-section-number">5.6</span> Final Assessment</h2>
+<p>This work demonstrates that the research template supports projects spanning the full spectrum—from prose-focused manuscripts to fully-tested algorithmic ecosystems. The optimization exemplar ties every quantitative claim to <code>output/data/</code> artifacts and enforces a zero-mock test policy on <code>projects/templates/template_code_project/src/</code> with coverage gates documented in the root <code>pyproject.toml</code>.</p>
+<p>The pipeline produced the figures referenced in sec. <a href="manuscript__03_results.html#sec:results">4</a>, wrote <code>optimization_results.csv</code>, and rendered this markdown (<code>projects/templates/template_code_project/manuscript/04_conclusion.md</code>) together with <code>config.yaml</code> into PDF through <code>infrastructure.rendering</code>. The <code>template_code_project</code> tree remains the canonical reference for how algorithm code, analysis scripts, variable injection, and manuscript stay synchronized across rebuilds.</p>
 </main>
 </body>
 </html>

@@ -79,25 +79,14 @@ def require_current_stage_reader(
     return owner
 
 
-def _current_loader(
-    binding: dict[str, str], reader: SnapshotReader, stage_owner: NativeStageChildReaderOperation
-) -> dict[str, Any]:
+def _verify_current_loader_source(
+    authority: dict[str, Any], raw: dict[str, Any], reader: SnapshotReader, stage_owner: NativeStageChildReaderOperation
+) -> None:
+    """Compare the reconstructed lifecycle with the live Current Stage and its selected Source."""
     from infrastructure.reporting.native_loader_build import SOURCE
-    from infrastructure.reporting.native_loader_replay import MODULES, _bound, validate_native_loader_data
-    from infrastructure.reporting.native_tool_replay import authenticate_original_native_artifact
+    from infrastructure.reporting.native_loader_replay import _bound
 
     owner = require_current_stage_reader(reader, stage_owner)
-    authority = authenticate_original_native_artifact(
-        binding, reader, run_id=owner.run_id, required_sdk_modules=MODULES
-    )
-    tool = authority["event"].json_object()
-    native = _bound(tool["native_process_artifact"], reader).json_object()
-    raw = validate_native_loader_data(
-        native,
-        reader,
-        original_deadline=authority["original"].original_deadline,
-        original_completion=authority["original"].observed_completion,
-    )
     compiler = _bound(raw["compiler"], reader).json_object()
     spec = authority.get("renderer_stage_specification", authority["specification"])
     # The Current owner is still live on this host. The fixed stage's actual
@@ -113,12 +102,9 @@ def _current_loader(
         or raw["source_binding"] != [owner.source.reference.commit, owner.source.reference.source_identity]
     ):
         raise ValueError("Current loader Source compiler/ABI differs from its actual live host/Stage custody")
-    for key in ("compiler_header_selection", "compiler"):
-        authenticate_original_native_artifact(compiler[key], reader, run_id=owner.run_id, required_sdk_modules=MODULES)
     if host != {"system": platform.system(), "machine": platform.machine()}:
         raise ValueError("Current loader actual host changed during complete readback")
     require_current_stage_reader(reader, stage_owner)
-    return raw
 
 
 def replay_stage_loader_qualification(
@@ -134,25 +120,33 @@ def replay_stage_loader_qualification(
     finite binding admission follows the renderer's actual retained pointers;
     arbitrary qualification JSON cannot become an authenticated Stage member.
     """
+    pair, _ = _stage_loader_pair(binding, reader, stage_owner=stage_owner, renderer_binding=renderer_binding)
+    return pair
+
+
+def _stage_loader_pair(
+    binding: dict[str, str],
+    reader: SnapshotReader,
+    *,
+    stage_owner: NativeStageChildReaderOperation,
+    renderer_binding: dict[str, str] | None = None,
+    child_authority: dict[str, Any] | None = None,
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    """Check both legs. Return the observed filter DATA only after the entire pair passes."""
     from infrastructure.reporting.native_crossref_replay import CrossrefFilterReaderOperation
     from infrastructure.reporting.native_format_joint_source import require_native_operation
-    from infrastructure.reporting.native_loader_qualification import SCHEMA, _FIELDS, _compare
-    from infrastructure.reporting.native_loader_replay import MODULES, _bound, replay_native_loader_original
+    from infrastructure.reporting.native_loader_qualification import _pair_record, _pair_selection, _pair_tools
+    from infrastructure.reporting.native_loader_replay import MODULES, _bound
     from infrastructure.reporting.native_stage_child_custody import NativeStageChildReaderOperation
-    from infrastructure.reporting.native_tool_replay import (
-        authenticate_original_native_artifact,
-        validate_original_native_tool,
-    )
 
     if type(stage_owner) is not NativeStageChildReaderOperation:
         raise ValueError("renderer loader replay requires the exact fixed Stage reader")
-    stage_owner.verify(reader)
     operation = None
-    owner = None
     if reader.native_operation is None:
         owner = require_current_stage_reader(reader, stage_owner)
         source = owner.source
     else:
+        stage_owner.verify(reader)
         operation = require_native_operation(reader)
         source = operation.source
         if source is not stage_owner.source or operation.deadline != stage_owner.deadline:
@@ -162,7 +156,7 @@ def replay_stage_loader_qualification(
     renderer_role = None
     parser_binding = None
     parser_pair = False
-    if control is stage_owner and renderer_binding is not None:
+    if control is stage_owner and renderer_binding is not None and child_authority is None:
         authority = stage_owner.authenticate_artifact(
             renderer_binding,
             reader,
@@ -183,52 +177,24 @@ def replay_stage_loader_qualification(
         type(control) is CrossrefFilterReaderOperation
         and getattr(control, "_renderer_stage_owner", None) is stage_owner
     ):
-        authority = control._child()
-        payload = authority["child_observation"]
+        if child_authority is None:
+            child_authority = control._child()
+        payload = child_authority["child_observation"]
         if binding not in (payload.get("loader_qualifications") or []):
             raise ValueError("loader qualification is not the genuine renderer's actual nested filter pair")
     else:
         raise ValueError("loader qualification lacks its genuine renderer-to-filter retained pointer")
-    raw: dict[str, Any] = _bound(binding, reader).json_object()
-    if (
-        set(raw) != _FIELDS
-        or raw["schema_version"] != SCHEMA
-        or raw["run_id"] != run_id
-        or raw["source_binding"] != [source.reference.commit, source.reference.source_identity]
-        or raw["noninterference"] != "exact-actual-command-input-output-and-signed-os-result"
-        or raw["scope_limit"] != "this-original-argument-input-output-and-host-cohort"
-        or raw["environment_scope"] != "exact-source-selected-before-independent-guardian-and-loader-injections"
-        or parser_pair
-        and (
-            raw["tool"] != "pandoc"
-            or raw["purpose"] != "source-renderer-pre-crossref-parser"
-            or raw["crossref_filters"] is not None
-        )
+    raw = _pair_record(binding, reader, source, run_id=run_id)
+    if parser_pair and (
+        raw["tool"] != "pandoc"
+        or raw["purpose"] != "source-renderer-pre-crossref-parser"
+        or raw["crossref_filters"] is not None
     ):
-        raise ValueError("renderer loader pair differs from the exact Source/run/schema/cohort")
-    baseline, observed = (_bound(raw[key], reader).json_object() for key in ("baseline_tool", "observed_tool"))
-    for key, tool in (("baseline_tool", baseline), ("observed_tool", observed)):
-        validate_original_native_tool(raw[key], tool, reader, run_id=run_id, required_sdk_modules=MODULES)
-        if (
-            tool["tool"] != raw["tool"]
-            or tool["purpose"] != ("baseline-" if key == "baseline_tool" else "") + raw["purpose"]
-        ):
-            raise ValueError("renderer loader pair changed an actual selected native tool role")
-    lifecycle = (
-        replay_native_loader_original(raw["observed_tool"], reader, run_id=run_id)
-        if operation is not None
-        else _current_loader(raw["observed_tool"], reader, stage_owner)
+        raise ValueError("renderer loader pair changed its genuine pre-Crossref parser role")
+    baseline, observed = _pair_tools(
+        raw, reader, operation=operation, stage_owner=stage_owner, child_authority=child_authority
     )
-    compiler = _bound(lifecycle["compiler"], reader).json_object()
-    for key in ("compiler_header_selection", "compiler"):
-        authenticate_original_native_artifact(compiler[key], reader, run_id=run_id, required_sdk_modules=MODULES)
-    if (
-        lifecycle["compiler"] != raw["compiler"]
-        or raw["loader_lifecycle"]
-        != _bound(observed["native_process_artifact"], reader).json_object()["loader_lifecycle"]
-    ):
-        raise ValueError("renderer loader pair replaced its genuine compiler/callback cohort")
-    _compare(baseline, observed, reader)
+    observed_child = None
     if raw["crossref_filters"] is not None:
         from infrastructure.reporting.native_crossref_pair import LEG_SCHEMA
         from infrastructure.reporting.native_crossref_worker import filter_json
@@ -259,34 +225,14 @@ def replay_stage_loader_qualification(
             child = CrossrefFilterReaderOperation.from_renderer_pair_leg(renderer_role, leg_binding).replay()
             if filter_json(_bound(child["input"], reader).content) != parsed:
                 raise ValueError("Source-selected qualified parser differs from an actual complete Crossref leg stdin")
+            if slot == 1:
+                observed_child = child
             declarations.append(leg["pair_invocation"]["declaration"])
         if declarations[0] != declarations[1]:
             raise ValueError("renderer pair changed its single Source-selected two-invocation declaration")
-    for item in raw["selected_inputs"]:
-        body = _bound(item, reader)
-        for tool in (baseline, observed):
-            consumed = [
-                entry for entry in tool["consumed_input_artifacts"] if entry["observation"]["sha256"] == body.sha256
-            ]
-            if not consumed or not any(_bound(entry["artifact"], reader).content == body.content for entry in consumed):
-                raise ValueError("renderer pair input lacks actual complete consumed-byte custody")
-    if raw["stdin"] is not None and raw["stdin"] not in raw["selected_inputs"]:
-        raise ValueError("renderer pair stdin differs from its admitted complete input cohort")
-    if len(raw["baseline_outputs"]) != len(raw["observed_outputs"]):
-        raise ValueError("renderer pair omitted a real selected output")
-    labels = set()
-    for left, right in zip(raw["baseline_outputs"], raw["observed_outputs"], strict=True):
-        if (
-            set(left) != {"original_label", "artifact"}
-            or set(right) != set(left)
-            or left["original_label"] != right["original_label"]
-            or left["original_label"] in labels
-            or _bound(left["artifact"], reader).content != _bound(right["artifact"], reader).content
-        ):
-            raise ValueError("renderer pair selected output labels/complete bytes differ")
-        labels.add(left["original_label"])
+    _pair_selection(raw, baseline, observed, reader)
     if operation is not None:
         operation.verify(reader)
     else:
         require_current_stage_reader(reader, stage_owner)
-    return raw
+    return raw, observed_child

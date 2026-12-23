@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A configurable pipeline from query → references.bib → LLM-driven reading report" />
-  <title>Reproducible Literature Synthesis with infrastructure/search
-and infrastructure/reference</title>
+  <title>Reproducible Literature Synthesis with infrastructure/search and infrastructure/reference</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,146 +844,61 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="8" id="sec:deep_search"><span
-class="header-section-number">8</span> Deep Search</h1>
-<p>The deep-search workflow extends the standard literature pipeline
-along three axes: <strong>breadth</strong> (multi-keyword fan-out),
-<strong>depth</strong> (full enrichment of every paper, abstract + PDF
-fulltext), and <strong>archival quality</strong> (per-paper
-multi-section LLM reading notes saved as standalone markdown). It is
-invoked from the same configuration file but a separate orchestrator
-script.</p>
-<h2 data-number="8.1" id="configuration"><span
-class="header-section-number">8.1</span> Configuration</h2>
-<p>The <code>deep_search:</code> block in
-<code>manuscript/config.yaml</code> controls the run. The most-used
-knobs:</p>
+<h1 data-number="8" id="sec:deep_search"><span class="header-section-number">8</span> Deep Search</h1>
+<p>The deep-search workflow extends the standard literature pipeline along three axes: <strong>breadth</strong> (multi-keyword fan-out), <strong>depth</strong> (full enrichment of every paper, abstract + PDF fulltext), and <strong>archival quality</strong> (per-paper multi-section LLM reading notes saved as standalone markdown). It is invoked from the same configuration file but a separate orchestrator script.</p>
+<h2 data-number="8.1" id="configuration"><span class="header-section-number">8.1</span> Configuration</h2>
+<p>The <code>deep_search:</code> block in <code>manuscript/config.yaml</code> controls the run. The most-used knobs:</p>
 <ul>
-<li><code>keywords</code> — list of free-text queries (each becomes one
-<code>SearchQuery</code>).</li>
-<li><code>max_results_per_keyword</code> — per-keyword cap (100 by
-default; honoured by the aggregator after dedup).</li>
-<li><code>sources</code> — backend list, same vocabulary as the standard
-pipeline (<code>arxiv</code>, <code>crossref</code>, <code>local</code>,
-<code>paperclip</code>).</li>
-<li><code>fetch_abstracts</code> / <code>fetch_fulltext</code> — when
-both are <code>true</code>, every returned paper has its abstract
-fetched (arXiv export API) and (where a PDF URL is available) its
-fulltext extracted via <code>pypdf</code>. Cached on disk under
-<code>output/cache/abs/</code> and <code>output/cache/pdf/</code>.</li>
-<li><code>llm_per_paper</code> — when <code>true</code> and Ollama is
-reachable, each paper gets a multi-section markdown reading note
-generated by the local LLM. When <code>false</code>, or when the LLM
-stack is genuinely unreachable at runtime, the per-paper note is written
-with only the abstract / fulltext-excerpt sections; the synthesis
-section is omitted entirely (no placeholder text). The composer’s
-Supplemental S1 also drops the per-paper synthesis subsection in that
-case rather than emitting empty rows.</li>
-<li><code>write_unified_bibtex</code> enables the combined bibliography.
-The configuration selects its destination through
-<code>unified_bibtex_path</code>.</li>
+<li><code>keywords</code> — list of free-text queries (each becomes one <code>SearchQuery</code>).</li>
+<li><code>max_results_per_keyword</code> — per-keyword cap (100 by default; honoured by the aggregator after dedup).</li>
+<li><code>sources</code> — backend list, same vocabulary as the standard pipeline (<code>arxiv</code>, <code>crossref</code>, <code>local</code>, <code>paperclip</code>).</li>
+<li><code>fetch_abstracts</code> / <code>fetch_fulltext</code> — when both are <code>true</code>, every returned paper has its abstract fetched (arXiv export API) and (where a PDF URL is available) its fulltext extracted via <code>pypdf</code>. Cached on disk under <code>output/cache/abs/</code> and <code>output/cache/pdf/</code>.</li>
+<li><code>llm_per_paper</code> — when <code>true</code> and Ollama is reachable, each paper gets a multi-section markdown reading note generated by the local LLM. When <code>false</code>, or when the LLM stack is genuinely unreachable at runtime, the per-paper note is written with only the abstract / fulltext-excerpt sections; the synthesis section is omitted entirely (no placeholder text). The composer’s Supplemental S1 also drops the per-paper synthesis subsection in that case rather than emitting empty rows.</li>
+<li><code>write_unified_bibtex</code> enables the combined bibliography. The configuration selects its destination through <code>unified_bibtex_path</code>.</li>
 </ul>
-<h2 data-number="8.2" id="pipeline-shape"><span
-class="header-section-number">8.2</span> Pipeline shape</h2>
-<p>The project reads the keyword list and search limits from
-<code>manuscript/config.yaml</code>. Each keyword produces a query.
-After optional enrichment, the project combines the results, removes
-duplicates and assigns citation keys. The unified bibliography is
-written to <code>output/bibliography/references_deep.bib</code> when
-enabled.</p>
+<h2 data-number="8.2" id="pipeline-shape"><span class="header-section-number">8.2</span> Pipeline shape</h2>
+<p>The project reads the keyword list and search limits from <code>manuscript/config.yaml</code>. Each keyword produces a query. After optional enrichment, the project combines the results, removes duplicates and assigns citation keys. The unified bibliography is written to <code>output/bibliography/references_deep.bib</code> when enabled.</p>
 <figure>
-<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0003_80a863d1871e.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
-src="../figures/mermaid_inline/web/inline_mermaid_0003_80a863d1871e.png"
-style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
-data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0003_80a863d1871e.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img src="../figures/mermaid_inline/web/inline_mermaid_0003_80a863d1871e.png" style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%" data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Mermaid diagram</figcaption>
 </figure>
-<h2 data-number="8.3" id="reading-a-generated-note"><span
-class="header-section-number">8.3</span> Reading a generated note</h2>
-<p>When a language model is enabled, the prompt asks for the
-contribution, method, evidence, limitations, connections to other work,
-significance for the query and subject tags. A useful check is to
-compare the claim with the cited experiment or proof. The note should
-also identify what the evidence leaves open.</p>
-<p>The prompt limits comparisons to works named in the input. A reviewer
-can check that constraint against the original passages. When synthesis
-is disabled, the retrieved records remain available for manual
-reading.</p>
-<h2 data-number="8.4" id="on-disk-layout-1"><span
-class="header-section-number">8.4</span> On-disk layout</h2>
-<p>A successful deep-search run writes the following artefacts (paths
-shown relative to the project root); a Mermaid tree in this subsection
-depicts the same hierarchy:</p>
+<h2 data-number="8.3" id="reading-a-generated-note"><span class="header-section-number">8.3</span> Reading a generated note</h2>
+<p>When a language model is enabled, the prompt asks for the contribution, method, evidence, limitations, connections to other work, significance for the query and subject tags. A useful check is to compare the claim with the cited experiment or proof. The note should also identify what the evidence leaves open.</p>
+<p>The prompt limits comparisons to works named in the input. A reviewer can check that constraint against the original passages. When synthesis is disabled, the retrieved records remain available for manual reading.</p>
+<h2 data-number="8.4" id="on-disk-layout-1"><span class="header-section-number">8.4</span> On-disk layout</h2>
+<p>A successful deep-search run writes the following artefacts (paths shown relative to the project root); a Mermaid tree in this subsection depicts the same hierarchy:</p>
 <ul>
-<li><code>output/deep_search/aggregate.json</code> — every unique paper
-across keywords.</li>
-<li><code>output/deep_search/aggregate_report.md</code> — cross-keyword
-markdown summary.</li>
-<li><code>output/deep_search/run_summary.json</code> — one-line metadata
-for the run.</li>
-<li><code>output/deep_search/&lt;keyword_slug&gt;/papers.json</code> —
-enriched per-keyword paper list.</li>
-<li><code>output/deep_search/&lt;keyword_slug&gt;/reading_report.md</code>
-— per-keyword markdown summary.</li>
-<li><code>output/deep_search/&lt;keyword_slug&gt;/per_paper/&lt;safe_id&gt;.md</code>
-— one reading note per paper.</li>
-<li><code>output/bibliography/references_deep.bib</code> holds the
-optional unified export.</li>
+<li><code>output/deep_search/aggregate.json</code> — every unique paper across keywords.</li>
+<li><code>output/deep_search/aggregate_report.md</code> — cross-keyword markdown summary.</li>
+<li><code>output/deep_search/run_summary.json</code> — one-line metadata for the run.</li>
+<li><code>output/deep_search/&lt;keyword_slug&gt;/papers.json</code> — enriched per-keyword paper list.</li>
+<li><code>output/deep_search/&lt;keyword_slug&gt;/reading_report.md</code> — per-keyword markdown summary.</li>
+<li><code>output/deep_search/&lt;keyword_slug&gt;/per_paper/&lt;safe_id&gt;.md</code> — one reading note per paper.</li>
+<li><code>output/bibliography/references_deep.bib</code> holds the optional unified export.</li>
 </ul>
 <figure>
-<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0004_e7b0cfb59e6b.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
-src="../figures/mermaid_inline/web/inline_mermaid_0004_e7b0cfb59e6b.png"
-style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
-data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0004_e7b0cfb59e6b.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img src="../figures/mermaid_inline/web/inline_mermaid_0004_e7b0cfb59e6b.png" style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%" data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Mermaid diagram</figcaption>
 </figure>
-<h2 data-number="8.5" id="determinism"><span
-class="header-section-number">8.5</span> Determinism</h2>
+<h2 data-number="8.5" id="determinism"><span class="header-section-number">8.5</span> Determinism</h2>
 <p>Three caches make this workflow replayable:</p>
 <ol type="1">
-<li><code>SearchCache</code>
-(<code>output/search/cache/search_&lt;hash&gt;.json</code>) — keyed on
-canonical query identity per keyword.</li>
-<li>Abstract cache
-(<code>output/cache/abs/&lt;safe_id&gt;.txt</code>).</li>
-<li>Fulltext cache
-(<code>output/cache/pdf/&lt;safe_id&gt;.{pdf,txt}</code>).</li>
-<li>LLM seed (<code>project_config.deep_search.llm_seed: 42</code>) +
-temperature (<code>0.0</code>).</li>
+<li><code>SearchCache</code> (<code>output/search/cache/search_&lt;hash&gt;.json</code>) — keyed on canonical query identity per keyword.</li>
+<li>Abstract cache (<code>output/cache/abs/&lt;safe_id&gt;.txt</code>).</li>
+<li>Fulltext cache (<code>output/cache/pdf/&lt;safe_id&gt;.{pdf,txt}</code>).</li>
+<li>LLM seed (<code>project_config.deep_search.llm_seed: 42</code>) + temperature (<code>0.0</code>).</li>
 </ol>
-<p>Commit any subset of these caches to version control to freeze a
-run.</p>
-<h2 data-number="8.6" id="paperclip-backend"><span
-class="header-section-number">8.6</span> Paperclip backend</h2>
-<p>The <a href="https://paperclip.gxl.ai">Paperclip backend</a> is
-opt-in. Enable it by:</p>
+<p>Commit any subset of these caches to version control to freeze a run.</p>
+<h2 data-number="8.6" id="paperclip-backend"><span class="header-section-number">8.6</span> Paperclip backend</h2>
+<p>The <a href="https://paperclip.gxl.ai">Paperclip backend</a> is opt-in. Enable it by:</p>
 <ol type="1">
-<li>Creating
-<code>projects/templates/template_search_project/.env</code>
-(gitignored) with your <code>PAPERCLIP_API_KEY=gxl_…</code> (template at
-<code>.env.example</code>).</li>
-<li>Including <code>paperclip</code> in
-<code>project_config.deep_search.sources</code>.</li>
+<li>Creating <code>projects/templates/template_search_project/.env</code> (gitignored) with your <code>PAPERCLIP_API_KEY=gxl_…</code> (template at <code>.env.example</code>).</li>
+<li>Including <code>paperclip</code> in <code>project_config.deep_search.sources</code>.</li>
 </ol>
-<p>The orchestrator scripts auto-load <code>.env</code> via the
-lightweight <code>src.dotenv</code> module before constructing the
-backend list. The <code>PaperclipBackend</code> adapter mirrors the wire
-protocol of the official <code>gxl_paperclip</code> Python SDK:
-<code>POST /papers</code> with an <code>X-API-Key</code> header and a
-JSON-RPC <code>tools/call</code> envelope. We support both the modern
-<code>structuredContent.papers</code> response shape and the older
-text-only <code>content[].text</code> shape (best-effort regex
-extraction).</p>
-<p>Failure-isolation: any per-backend error (including a
-method-rejection response the production endpoint may return during
-migration) is captured into <code>SearchResult.errors[paperclip]</code>
-and the run continues. See
-<code>output/deep_search/&lt;keyword&gt;/papers.json</code> and the
-aggregate <code>run_summary.json</code> for the recorded errors.</p>
-<h2 data-number="8.7" id="cli"><span
-class="header-section-number">8.7</span> CLI</h2>
-<div class="sourceCode" id="cb3"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Run with everything from config.yaml (assumes project_config.deep_search.enabled: true)</span></span>
+<p>The orchestrator scripts auto-load <code>.env</code> via the lightweight <code>src.dotenv</code> module before constructing the backend list. The <code>PaperclipBackend</code> adapter mirrors the wire protocol of the official <code>gxl_paperclip</code> Python SDK: <code>POST /papers</code> with an <code>X-API-Key</code> header and a JSON-RPC <code>tools/call</code> envelope. We support both the modern <code>structuredContent.papers</code> response shape and the older text-only <code>content[].text</code> shape (best-effort regex extraction).</p>
+<p>Failure-isolation: any per-backend error (including a method-rejection response the production endpoint may return during migration) is captured into <code>SearchResult.errors[paperclip]</code> and the run continues. See <code>output/deep_search/&lt;keyword&gt;/papers.json</code> and the aggregate <code>run_summary.json</code> for the recorded errors.</p>
+<h2 data-number="8.7" id="cli"><span class="header-section-number">8.7</span> CLI</h2>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Run with everything from config.yaml (assumes project_config.deep_search.enabled: true)</span></span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Force-enable without touching config.yaml</span></span>

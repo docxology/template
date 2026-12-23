@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from infrastructure.publishing.release.release_pairing import (
     format_pairing_checklist,
+    format_pairing_checklist_compact,
     validate_release_pairing,
 )
 
@@ -18,6 +19,21 @@ def _complete_current() -> dict[str, str]:
 
 
 class TestReleasePairing:
+    def test_compact_pending_items_are_a_font_portable_list(self) -> None:
+        current = _complete_current()
+        current.pop("github_release_url")
+        current.pop("pdf_sha256")
+        report = validate_release_pairing(current, require_doi=True)
+        assert format_pairing_checklist_compact(report).splitlines() == [
+            "**Pairing:** pending — unresolved:",
+            "",
+            "- GitHub release URL: `pending`",
+            "- PDF SHA-256: `pending`",
+        ]
+        assert "complete" in format_pairing_checklist_compact(
+            validate_release_pairing(_complete_current(), require_doi=True)
+        )
+
     def test_validate_complete_pairing_passes(self) -> None:
         report = validate_release_pairing(_complete_current(), require_doi=True)
         assert report.valid is True

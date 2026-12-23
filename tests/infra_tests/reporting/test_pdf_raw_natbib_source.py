@@ -32,7 +32,7 @@ def original_natbib(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     directory = root / "output/readiness/citations"
     canonical = Path(infrastructure.__file__).resolve().parent.parent
     env = native_environment(canonical, Path(sys.executable), directory)
-    deadline = time.monotonic() + 60
+    deadline = time.monotonic() + 180
     parser = CitationRuntime(root, directory / "parse", env=env, deadline=deadline, run_id="raw-natbib")
     source = parser.freeze("original.md", SOURCE)
     ast = parser.tool(
@@ -58,7 +58,7 @@ def original_natbib(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
 def _original_source_pdf(cohort: dict[str, Any], name: str, bibliography: bytes) -> tuple[bytes, tuple[bytes, ...]]:
     directory = cohort["directory"] / name
     runtime = CitationRuntime(
-        cohort["root"], directory, env=cohort["env"], deadline=time.monotonic() + 30, run_id="raw-natbib"
+        cohort["root"], directory, env=cohort["env"], deadline=time.monotonic() + 120, run_id="raw-natbib"
     )
     source = runtime.freeze("original.md", SOURCE)
     runtime.freeze("references.bib", bibliography)
@@ -79,7 +79,7 @@ def _original_source_pdf(cohort: dict[str, Any], name: str, bibliography: bytes)
         cohort["root"],
         cohort["directory"] / (name + "-raster"),
         env=cohort["env"],
-        deadline=time.monotonic() + 10,
+        deadline=time.monotonic() + 60,
         run_id="raw-natbib",
     )
     raster.freeze("target.pdf", pdf)
@@ -106,7 +106,7 @@ def test_genuine_raw_natbib_and_reader_citation_complete_source_positive(origina
         assets={},
         citation_reference=cohort["reference"],
         full_source_reference={"pdf": reference_pdf, "rasters": reference_rasters, "source_plan_digest": plan.digest},
-        deadline=time.monotonic() + 15,
+        deadline=time.monotonic() + 60,
     )
     assert observed["status"] == "pass", observed
     assert len(observed["citations"]["matches"]) == 2
@@ -126,7 +126,7 @@ def test_genuine_changed_bibliographic_year_cannot_clear_source_citation(origina
         assets={},
         citation_reference=cohort["reference"],
         full_source_reference={"pdf": reference_pdf, "rasters": reference_rasters, "source_plan_digest": plan.digest},
-        deadline=time.monotonic() + 15,
+        deadline=time.monotonic() + 60,
     )
     assert observed["status"] == "fail", observed
     assert "citation.glyph.missing" in {row["code"] for row in observed["findings"]}

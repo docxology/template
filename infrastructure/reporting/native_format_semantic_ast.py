@@ -7,24 +7,19 @@ import json
 from dataclasses import replace
 from typing import Any
 
+from infrastructure.reporting.native_format_semantic_print import (
+    BIBLIOGRAPHY,
+    SETSPACE,
+    print_heading,
+    print_layout,
+    raw_block,
+)
+from infrastructure.reporting.native_format_semantic_statements import (
+    parse_statement,
+    source_statements,
+    statement_ordinal,
+)
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot
-
-
-def _bookend_top_level_indices(blocks: list[Any]) -> set[int]:
-    """Top-level blocks rendered inside the ``\\scriptsize`` transmission bookend."""
-    result: set[int] = set()
-    inside = False
-    for index, node in enumerate(blocks):
-        if isinstance(node, dict) and node.get("t") == "RawBlock":
-            value = node.get("c")
-            if isinstance(value, list) and len(value) == 2 and value[0] == "latex" and isinstance(value[1], str):
-                if r"\scriptsize" in value[1]:
-                    inside = True
-                if r"\end{samepage}" in value[1]:
-                    inside = False
-        if inside:
-            result.add(index)
-    return result
 
 
 def compile_semantic_ast(
@@ -73,6 +68,8 @@ def compile_semantic_ast(
     result["link_labels"] = []
     result["metadata_placements"] = []
     note_queue: list[tuple[str, list[Any]]] = []
+    statements = source_statements(sources)
+    numbered: set[int] = set()
 
     def ident(path: str) -> str:
         return f"ast:{path}"
@@ -91,6 +88,13 @@ def compile_semantic_ast(
                         ).hexdigest(),
                     }
                 )
+                if value["t"] == "Div" and "theorem-box" in value["c"][0][1]:
+                    ordinal = statement_ordinal(value["c"], statements)
+                    if ordinal is None or ordinal in numbered:
+                        result["blockers"].append(f"{ident(path)}: theorem role, number, text or math changed")
+                    else:
+                        result["occurrences"][-1]["statement_ordinal"] = ordinal
+                        numbered.add(ordinal)
                 if len(result["occurrences"]) > 100000:
                     raise ValueError("semantic source node budget exceeded")
             for key, child in value.items():
@@ -101,6 +105,7 @@ def compile_semantic_ast(
                 census(child, f"{path}/{index}", depth + 1)
 
     census(document["blocks"], "blocks")
+    hidden, bookends = print_layout(document["blocks"])
     metadata = dict(document.get("meta", {}))
     # Pandoc serializes command-line bibliography filenames into metadata. The
     # producer AST and its exact argv retain those bytes, while portable source
@@ -153,8 +158,7 @@ def compile_semantic_ast(
                     from infrastructure.reporting.native_html_section_links import link_label
 
                     result["links"].append((ident(current), content[2][0]))
-                    if content[2][0].startswith("#"):
-                        result["link_labels"].append((ident(current), link_label(children)))
+                    result["link_labels"].append((ident(current), link_label(children)))
                 elif tag == "Cite":
                     result["citations"].append((ident(current), tuple(item["citationId"] for item in content[0])))
                 elif tag == "Quoted":
@@ -190,6 +194,8 @@ def compile_semantic_ast(
             elif tag == "Note":
                 flush()
                 note_queue.append((ident(current), content))
+            elif tag == "RawInline" and id(node) in hidden:
+                return
             else:
                 flush()
                 blocker(current, f"unsupported inline {tag}")
@@ -315,29 +321,39 @@ def compile_semantic_ast(
                 descendants(content, f"{path}/c", destination)
         elif tag in {"HorizontalRule", "Null"}:
             pass
+        elif tag == "RawBlock" and id(node) in hidden:
+            if raw_block(node, "tex") == BIBLIOGRAPHY and not any(
+                name.split("/")[-1] == "references.bib" and data.strip() for name, data in sources
+            ):
+                blocker(path, "print bibliography requires consumed references.bib")
+        elif tag == "RawBlock" and (heading := print_heading(node)):
+            level, text = heading
+            destination.append(ContentBlock(ident(path) + ":heading", f"heading:{level}", 0, text_tokens(text)))
+        elif tag == "RawBlock" and (statement := parse_statement(raw_block(node, "tex"))):
+            destination.append(ContentBlock(ident(path) + ":kind", "body", 0, (statement.kind.title(),)))
+            mathematics = statement.math
+            for n, interval in enumerate(statement.intervals):
+                if tokens := text_tokens(interval):
+                    destination.append(ContentBlock(f"{ident(path)}:text:{n}", "body", 0, tokens))
+                if n < len(mathematics):
+                    result["maths"].append((f"{ident(path)}/statement/{n}", mathematics[n][1]))
         else:
             blocker(path, f"unsupported block {tag}")
             descendants(content, f"{path}/c", destination)
 
-    bookend_indices = _bookend_top_level_indices(document["blocks"])
     for index, item in enumerate(document["blocks"]):
+        first = len(result["blocks"])
         block(item, f"blocks/{index}", result["blocks"])
-    if bookend_indices:
-        result["blocks"] = [
-            replace(item, kind="bookend")
-            if any(
-                item.id.startswith(f"ast:blocks/{index}/") or item.id.startswith(f"ast:blocks/{index}:")
-                for index in bookend_indices
-            )
-            else item
-            for item in result["blocks"]
-        ]
+        if index in bookends:
+            result["blocks"][first:] = [replace(row, kind="bookend") for row in result["blocks"][first:]]
     # Writer options supplied by the authenticated parse command are not page
     # content. Other metadata retains a typed source obligation until its title,
     # byline, date or domain-specific placement has an independent witness.
     from infrastructure.core.pipeline.fingerprints import canonical_digest
 
     for key, payload in document.get("meta", {}).items():
+        if key == "header-includes" and payload == SETSPACE:
+            continue
         if key not in {"link-citations", "bibliography", "references", "csl"}:
             result["metadata_placements"].append((len(result["blockers"]), key, canonical_digest(payload)))
             blocker(f"meta/{key}", "independent metadata page placement unsupported")

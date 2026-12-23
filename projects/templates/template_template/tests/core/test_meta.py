@@ -40,6 +40,15 @@ class TestDiscoverInfrastructureModules:
         assert isinstance(modules, list)
         assert all(isinstance(m, ModuleInfo) for m in modules)
 
+    def test_inventory_is_relative_to_the_checkout(self, tmp_path: Path) -> None:
+        root = tmp_path / "build" / "archive" / "source"
+        for path in ("sample/tool.py", "sample/lib/extra.py", "sample/build/ignored.py", "output/ignored.py"):
+            module = root / "infrastructure" / path
+            module.parent.mkdir(parents=True, exist_ok=True)
+            module.write_text("VALUE = 1\n", encoding="utf-8")
+        observed = {item.name: item.python_file_count for item in discover_infrastructure_modules(root)}
+        assert observed == {"sample": 2, "output": 0}
+
     def test_core_module_present(self):
         modules = discover_infrastructure_modules(REPO_ROOT)
         names = [m.name for m in modules]

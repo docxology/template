@@ -67,6 +67,10 @@ def _api_command(endpoint: str) -> list[str]:
     ]
 
 
+class ArtifactListingGrew(ValueError):
+    """A concurrent upload increased the bounded total during pagination."""
+
+
 def _merge_listing_pages(pages: list[dict[str, Any]], *, complete: bool) -> dict[str, Any]:
     """Require full ordered finite pagination, including fixed artifacts beyond100."""
     if not pages or len(pages) > MAX_LISTING_PAGES:
@@ -77,14 +81,20 @@ def _merge_listing_pages(pages: list[dict[str, Any]], *, complete: bool) -> dict
     rows: list[dict[str, Any]] = []
     for ordinal, page in enumerate(pages):
         current = page.get("artifacts")
+        total = page.get("total_count")
         if (
-            page.get("total_count") != count
+            type(total) is not int
+            or not count <= total <= MAX_RUN_ARTIFACTS
             or not isinstance(current, list)
             or len(current) > 100
             or (ordinal < len(pages) - 1 and len(current) != 100)
             or any(not isinstance(row, dict) or type(row.get("id")) is not int for row in current)
         ):
             raise ValueError("hosted artifact pagination is truncated, changed or malformed")
+        if total > count:
+            if len(current) != min(100, total - ordinal * 100) or len({row["id"] for row in current}) != len(current):
+                raise ValueError("hosted artifact page is truncated or ambiguous")
+            raise ArtifactListingGrew(f"hosted artifact total increased from {count} to {total} on page {ordinal + 1}")
         rows.extend(current)
     if len(rows) > count or len({row["id"] for row in rows}) != len(rows) or (complete and len(rows) != count):
         raise ValueError("hosted artifact census is incomplete, ambiguous or changed")

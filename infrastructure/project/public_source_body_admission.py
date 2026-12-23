@@ -278,6 +278,26 @@ def admit_source_fixtures(
     )
 
 
+def admit_source_fixture_subset(
+    root: Path, reader: SnapshotReader, reference: GitReference, deadline: float
+) -> FixtureAdmission:
+    """Keep fixture rechecks local while binding every file to the enclosing reader.
+
+    Fixture verification reopens its manifest, seeds and prepared groups several
+    times. Its reader must not grow with the unrelated source files and publication
+    outputs held by the caller. The enclosing source admission still checks *all*
+    held snapshots, including these same paths, before returning.
+    """
+    if reader.root != root:
+        raise ValueError("Source fixture subset requires its actual public reader")
+    fixtures = admit_source_fixtures(root, SnapshotReader(root), reference, deadline)
+    for held in fixtures.reader.snapshots.values():
+        remaining(deadline)
+        if reader.read(held.relative) != held:
+            raise ValueError("Source fixture differs from the enclosing physical source snapshot")
+    return fixtures
+
+
 def admit_source_bodies(
     root: Path,
     reader: SnapshotReader,
@@ -286,7 +306,7 @@ def admit_source_bodies(
     deadline: float,
 ) -> tuple[dict[str, str], FixtureAdmission]:
     """Bind complete canonical bodies to raw Git or exact Git-bound fixture DATA."""
-    fixtures = admit_source_fixtures(root, reader, reference, deadline)
+    fixtures = admit_source_fixture_subset(root, reader, reference, deadline)
     if len(records) > MAX_FILES or len({relative for relative, _, _ in records}) != len(records):
         raise ValueError("Source canonical inventory exceeds its bound or repeats a path")
     fixture_files = dict(fixtures.files)

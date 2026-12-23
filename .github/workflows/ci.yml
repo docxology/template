@@ -253,17 +253,21 @@ jobs:
         run: |
           set -euo pipefail
           bash .github/actions/setup-acceptance-documents/ubuntu_archive_apt.sh update
-          bash .github/actions/setup-acceptance-documents/ubuntu_archive_apt.sh install -y --no-install-recommends texlive-xetex texlive-latex-extra texlive-fonts-recommended lmodern poppler-utils librsvg2-bin
+          bash .github/actions/setup-acceptance-documents/ubuntu_archive_apt.sh install -y --no-install-recommends texlive-xetex texlive-latex-extra texlive-fonts-recommended texlive-plain-generic lmodern poppler-utils librsvg2-bin
           rsvg-convert --version
           xelatex --version
           bibtex --version
           kpsewhich plainnat.bst
           kpsewhich seqsplit.sty
           kpsewhich lmodern.sty
+          kpsewhich soul.sty
           for tool in xdvipdfmx pdffonts pdftotext pdftoppm; do command -v "$tool"; done
       - name: Select the installed browser for the selected native consumer
         if: matrix.browser
         uses: ./.github/actions/check-browser
+      - name: Prepare the source-locked math archives for native browser semantics
+        if: matrix.module == 'tests/infra_tests/reporting/test_native_browser_semantics.py'
+        run: .venv/bin/python -B -m infrastructure.reporting.native_dependency_preparation --repo-root .
       - name: Prepare locked dependencies for the offline installed loader fixture
         if: matrix.module == 'tests/infra_tests/reporting/test_native_original_launch_correctness.py'
         timeout-minutes: 10
@@ -330,6 +334,35 @@ jobs:
             .venv/bin/python -m infrastructure.core.testing.ci_infra \
             --plan functional-selection.json --shard "$SHARD" \
             --directory "output/readiness/functional-infra/contract-$SHARD"
+      - name: Verify production equation and print projections with the installed converters
+        if: matrix.module == 'tests/infra_tests/reporting/test_native_browser_scientific_structure.py'
+        timeout-minutes: 5
+        # One case covers a complete edition and up to 14 section owners.
+        # Retain each converter's own deadline and report the slowest cases.
+        run: |
+          .venv/bin/python -m infrastructure.core.testing.ci_execution_user run \
+            --state "$RUNNER_TEMP/template-ci-execution/state.json" -- \
+            .venv/bin/python -B -m pytest --no-cov -q --tb=short --timeout=120 --durations=6 \
+            .github/actions/check-browser/contracts.py \
+            .github/actions/check-browser/numbered.py .github/actions/check-browser/print.py
+      - name: Verify the actual data read by the citation and measurement plots
+        if: matrix.module == 'tests/infra_tests/reporting/test_native_project_provider_batch.py'
+        timeout-minutes: 4
+        run: |
+          .venv/bin/python -m infrastructure.core.testing.ci_execution_user run \
+            --state "$RUNNER_TEMP/template-ci-execution/state.json" -- \
+            .venv/bin/python -B -m pytest --no-cov -q --tb=short --timeout=120 --durations=4 \
+            -m 'not slow' .github/actions/check-browser/figure_inputs.py \
+            .github/actions/check-browser/literature_inputs.py
+      - name: Verify printed scripts, footnotes, glossary destinations and slide content
+        if: matrix.module == 'tests/infra_tests/project/test_scientific_reference_replay.py'
+        timeout-minutes: 5
+        run: |
+          .venv/bin/python -m infrastructure.core.testing.ci_execution_user run \
+            --state "$RUNNER_TEMP/template-ci-execution/state.json" -- \
+            .venv/bin/python -B -m pytest --no-cov -q --tb=short --timeout=120 --durations=6 \
+            .github/actions/check-browser/pdf_scripts.py .github/actions/check-browser/slides.py \
+            .github/actions/check-browser/hosted_scripts.py
       - name: Export original readiness bytes for the artifact reader
         if: always() && matrix.shard != -1
         run: >-

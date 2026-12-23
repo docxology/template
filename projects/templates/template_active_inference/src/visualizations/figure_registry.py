@@ -14,6 +14,7 @@ from typing import Any
 import yaml
 
 from manuscript.hydrate import collect_malformed_token_names, format_variables, substitute_snake_case_tokens
+from template_active_inference.yaml_io import held_yaml_bytes
 
 logger = logging.getLogger(__name__)
 
@@ -60,7 +61,10 @@ def _load_figures_yaml(project_root: Path) -> dict[str, Any]:
         raise ValueError(f"figure registry must not be a symlink: {path}")
     if not path.is_file():
         raise FileNotFoundError(f"missing figure registry: {path}")
-    return copy.deepcopy(_parse_figures_yaml_cached(str(path.resolve()), path.read_bytes()))
+    payload = held_yaml_bytes(path)
+    if payload is None:
+        payload = path.read_bytes()
+    return copy.deepcopy(_parse_figures_yaml_cached(str(path.resolve()), payload))
 
 
 def _validate_figure_filename(figure_id: str, value: object) -> str:

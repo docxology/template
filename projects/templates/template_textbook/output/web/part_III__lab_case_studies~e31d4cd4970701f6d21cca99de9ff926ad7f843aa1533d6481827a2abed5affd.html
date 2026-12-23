@@ -258,7 +258,6 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
-  
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
 window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,56 +844,27 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="29" id="sec:lab_part_III_case_studies"><span
-class="header-section-number">29</span> Lab — Case Studies</h1>
+<h1 data-number="29" id="sec:lab_part_III_case_studies"><span class="header-section-number">29</span> Lab — Case Studies</h1>
 <!-- chapter-metadata-badge -->
 <blockquote>
-<p>Lab · 75 min · Materials: the project installed
-(<code>uv sync</code>), <code>assets/data/sample_dataset.csv</code></p>
+<p>Lab · 75 min · Materials: the project installed (<code>uv sync</code>), <code>assets/data/sample_dataset.csv</code></p>
 </blockquote>
-<h2 data-number="29.1" id="objectives-10"><span
-class="header-section-number">29.1</span> Objectives</h2>
-<p>After this lab you will be able to (1) load grouped data, (2) compute
-per-group means and an overall summary, (3) fit a dose–response trend,
-and (4) state where the fit may and may not be trusted.</p>
-<h2 data-number="29.2" id="background-10"><span
-class="header-section-number">29.2</span> Background</h2>
-<p>This lab operationalises sec. <a
-href="part_III__case_studies~3f602b1417bfb8f45e0fb7168118b926f8c446fa567c6b16d0fd884797511ca8.html#sec:part_III_case_studies">17</a>. You will reproduce the
-chapter’s numbers (group means <span
-class="math inline">\(2.20\)</span>, <span
-class="math inline">\(3.50\)</span>, <span
-class="math inline">\(4.95\)</span>; fitted slope <span
-class="math inline">\(\approx
-1.375\)</span>) and then probe the fit’s limits by adding a
-condition.</p>
-<h2 data-number="29.3" id="procedure-10"><span
-class="header-section-number">29.3</span> Procedure</h2>
+<h2 data-number="29.1" id="objectives-10"><span class="header-section-number">29.1</span> Objectives</h2>
+<p>After this lab you will be able to (1) load grouped data, (2) compute per-group means and an overall summary, (3) fit a dose–response trend, and (4) state where the fit may and may not be trusted.</p>
+<h2 data-number="29.2" id="background-10"><span class="header-section-number">29.2</span> Background</h2>
+<p>This lab operationalises sec. <a href="part_III__case_studies~3f602b1417bfb8f45e0fb7168118b926f8c446fa567c6b16d0fd884797511ca8.html#sec:part_III_case_studies">17</a>. You will reproduce the chapter’s numbers (group means <span class="math inline">\(2.20\)</span>, <span class="math inline">\(3.50\)</span>, <span class="math inline">\(4.95\)</span>; fitted slope <span class="math inline">\(\approx
+1.375\)</span>) and then probe the fit’s limits by adding a condition.</p>
+<h2 data-number="29.3" id="procedure-10"><span class="header-section-number">29.3</span> Procedure</h2>
 <ol type="1">
-<li>Read <code>assets/data/sample_dataset.csv</code> into three groups
-(control, low, high).</li>
-<li>Compute each group’s mean and the overall summary with
-<code>textbook.models.descriptive_statistics</code>.</li>
-<li>Encode dose as <span class="math inline">\(0, 1, 2\)</span> and fit
-a line with <code>textbook.models.linear_fit</code>. Confirm slope <span
-class="math inline">\(\approx 1.375\)</span>, intercept <span
-class="math inline">\(\approx 2.175\)</span>, <span
-class="math inline">\(R^2 \approx 0.999\)</span>.</li>
-<li>Add a hypothetical fourth condition (dose <code>3</code>) with a
-<em>saturating</em> response — use the fixture value <code>5.3</code>
-rather than the line’s <code>6.3</code> prediction — refit, and compare
-the new slope and <span class="math inline">\(R^2\)</span>.</li>
+<li>Read <code>assets/data/sample_dataset.csv</code> into three groups (control, low, high).</li>
+<li>Compute each group’s mean and the overall summary with <code>textbook.models.descriptive_statistics</code>.</li>
+<li>Encode dose as <span class="math inline">\(0, 1, 2\)</span> and fit a line with <code>textbook.models.linear_fit</code>. Confirm slope <span class="math inline">\(\approx 1.375\)</span>, intercept <span class="math inline">\(\approx 2.175\)</span>, <span class="math inline">\(R^2 \approx 0.999\)</span>.</li>
+<li>Add a hypothetical fourth condition (dose <code>3</code>) with a <em>saturating</em> response — use the fixture value <code>5.3</code> rather than the line’s <code>6.3</code> prediction — refit, and compare the new slope and <span class="math inline">\(R^2\)</span>.</li>
 </ol>
-<h2 data-number="29.4" id="analysis-10"><span
-class="header-section-number">29.4</span> Analysis</h2>
-<p>Tabulate the slope, intercept, and <span
-class="math inline">\(R^2\)</span> for the three-point and four-point
-fits. In two sentences, explain why the four-point fit’s slope falls and
-what that implies about extrapolating the original line.</p>
-<h2 data-number="29.5" id="computational-workflow-10"><span
-class="header-section-number">29.5</span> Computational Workflow</h2>
-<div class="sourceCode" id="cb24"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> csv</span>
+<h2 data-number="29.4" id="analysis-10"><span class="header-section-number">29.4</span> Analysis</h2>
+<p>Tabulate the slope, intercept, and <span class="math inline">\(R^2\)</span> for the three-point and four-point fits. In two sentences, explain why the four-point fit’s slope falls and what that implies about extrapolating the original line.</p>
+<h2 data-number="29.5" id="computational-workflow-10"><span class="header-section-number">29.5</span> Computational Workflow</h2>
+<div class="sourceCode" id="cb24"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> csv</span>
 <span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
 <span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a></span>
@@ -888,35 +877,15 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb24-1"><a h
 <span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>dose <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">1.0</span>, <span class="fl">2.0</span>])</span>
 <span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>response <span class="op">=</span> np.array([means[<span class="st">&quot;control&quot;</span>], means[<span class="st">&quot;treatment_low&quot;</span>], means[<span class="st">&quot;treatment_high&quot;</span>]])</span>
 <span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(models.linear_fit(dose, response))</span></code></pre></div>
-<h2 data-number="29.6" id="reflection-10"><span
-class="header-section-number">29.6</span> Reflection</h2>
+<h2 data-number="29.6" id="reflection-10"><span class="header-section-number">29.6</span> Reflection</h2>
 <ol type="1">
-<li>The intercept of the fit was close to the control mean. Why is that
-a useful internal consistency check?</li>
-<li>Your four-point fit changed the slope. Which is the more honest
-summary of the system, and what would you measure next to decide?</li>
-<li>When is a straight-line dose–response model adequate, and when does
-the saturating model from sec. <a
-href="appendices__appendix_math_review~e88e4d89ce517f5707e608a35d66cea174069ffd484838b087fb2679c357b731.html#sec:appendix_math_review">45</a> become necessary?</li>
+<li>The intercept of the fit was close to the control mean. Why is that a useful internal consistency check?</li>
+<li>Your four-point fit changed the slope. Which is the more honest summary of the system, and what would you measure next to decide?</li>
+<li>When is a straight-line dose–response model adequate, and when does the saturating model from sec. <a href="appendices__appendix_math_review~e88e4d89ce517f5707e608a35d66cea174069ffd484838b087fb2679c357b731.html#sec:appendix_math_review">45</a> become necessary?</li>
 </ol>
-<h2 data-number="29.7" id="worked-solution-10"><span
-class="header-section-number">29.7</span> Worked Solution</h2>
-<p>The three condition means are <span
-class="math inline">\(2.20\)</span>, <span
-class="math inline">\(3.50\)</span>, and <span
-class="math inline">\(4.95\)</span>. Least squares gives slope <span
-class="math inline">\(1.375\)</span> and intercept <span
-class="math inline">\(2.175\)</span>. At the hypothetical next dose the
-original line predicts <span class="math inline">\(6.30\)</span>. Adding
-an explicitly invented instructional value of <span
-class="math inline">\(5.30\)</span> and fitting four points gives slope
-<span class="math inline">\(1.075\)</span>, intercept <span
-class="math inline">\(2.375\)</span>, and <span
-class="math inline">\(R^2\approx0.9501\)</span>. The fourth point
-reduces the slope because it lies below the original extrapolation; it
-does not establish a saturation mechanism.</p>
-<div class="sourceCode" id="cb25"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<h2 data-number="29.7" id="worked-solution-10"><span class="header-section-number">29.7</span> Worked Solution</h2>
+<p>The three condition means are <span class="math inline">\(2.20\)</span>, <span class="math inline">\(3.50\)</span>, and <span class="math inline">\(4.95\)</span>. Least squares gives slope <span class="math inline">\(1.375\)</span> and intercept <span class="math inline">\(2.175\)</span>. At the hypothetical next dose the original line predicts <span class="math inline">\(6.30\)</span>. Adding an explicitly invented instructional value of <span class="math inline">\(5.30\)</span> and fitting four points gives slope <span class="math inline">\(1.075\)</span>, intercept <span class="math inline">\(2.375\)</span>, and <span class="math inline">\(R^2\approx0.9501\)</span>. The fourth point reduces the slope because it lies below the original extrapolation; it does not establish a saturation mechanism.</p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook <span class="im">import</span> models</span>
 <span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>three <span class="op">=</span> models.linear_fit(np.array([<span class="fl">0.</span>, <span class="fl">1.</span>, <span class="fl">2.</span>]), np.array([<span class="fl">2.2</span>, <span class="fl">3.5</span>, <span class="fl">4.95</span>]))</span>
@@ -926,14 +895,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb25-1"><a h
 <span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(four.slope <span class="op">-</span> <span class="fl">1.075</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span>
 <span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">abs</span>(four.intercept <span class="op">-</span> <span class="fl">2.375</span>) <span class="op">&lt;</span> <span class="fl">1e-12</span></span>
 <span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="fl">.95</span> <span class="op">&lt;</span> four.r_squared <span class="op">&lt;</span> <span class="fl">.951</span></span></code></pre></div>
-<p>The intercept agreement is a useful arithmetic check within the
-fixture. Neither fit is an established description of an empirical
-system: the data are bundled teaching material and the fourth condition
-is hypothetical. A real follow-up would define its observations and
-uncertainty in advance, then compare linear and saturating models on
-values excluded from fitting. The supplied row error bars are fixture
-annotations, not standard errors derived from the two replicates in this
-lab.</p>
+<p>The intercept agreement is a useful arithmetic check within the fixture. Neither fit is an established description of an empirical system: the data are bundled teaching material and the fourth condition is hypothetical. A real follow-up would define its observations and uncertainty in advance, then compare linear and saturating models on values excluded from fitting. The supplied row error bars are fixture annotations, not standard errors derived from the two replicates in this lab.</p>
 </main>
 </body>
 </html>

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Literal
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
@@ -17,7 +18,7 @@ from infrastructure.rendering._combined_exports import combined_source_files
 from infrastructure.rendering._pdf_mermaid import _MERMAID_BLOCK_RE
 from infrastructure.rendering.manuscript_discovery import discover_manuscript_files
 from infrastructure.reporting.native_source_external_admission import NativeSourceContext
-from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 from infrastructure.validation.output.render_formats import render_config_manuscript_dir
 from infrastructure.validation.publication.rendered_provenance import validate_current_rendered_provenance
 
@@ -148,28 +149,97 @@ class SourceMermaidCensus:
 
 
 def collect_current_source_mermaid_fences(source: NativeSourceContext, *, deadline: float) -> SourceMermaidCensus:
-    """Read genuine selected inputs and retain every byte-position occurrence."""
+    """The standalone all-project observer requires a nonempty global census."""
     if not isinstance(source, NativeSourceContext):
         raise ValueError("Mermaid fence census needs genuine independently admitted Source")
     remaining(deadline)
     root = source.bindings.current_root
     reader = SnapshotReader(root)
     source.verify_correspondence(source.reference, root, reader, deadline)
-    occurrences = []
-    documents = []
-    for scope in sorted(PUBLIC_PROJECT_NAMES):
+    census = _read_source_mermaid_fences(source, reader, None, deadline=deadline)
+    source.verify_correspondence(source.reference, root, reader, deadline)
+    return census
+
+
+def collect_scope_source_mermaid_fences(
+    source: NativeSourceContext, scope: str, *, deadline: float
+) -> SourceMermaidCensus:
+    """Observe every selected input of one public native run, including proven absence."""
+    if not isinstance(scope, str) or scope not in PUBLIC_PROJECT_NAMES:
+        raise ValueError("native Mermaid census requires one explicit public scope")
+    if not isinstance(source, NativeSourceContext):
+        raise ValueError("Mermaid fence census needs genuine independently admitted Source")
+    root = source.bindings.current_root
+    reader = SnapshotReader(root)
+    # Only fixed Source discovery and reads occur under this guard. It opens
+    # and closes the full Git, SDK, reference and selected snapshot checks.
+    with source._correspondence_guard(source.reference, root, reader, deadline):
+        census = _read_source_mermaid_fences(source, reader, scope, deadline=deadline)
+    remaining(deadline)
+    return census
+
+
+def _ordered_manuscripts(root: Path, scope: str) -> tuple[Path, ...]:
+    if not validate_current_rendered_provenance(root, scope).valid:
+        raise ValueError("Mermaid source census requires current consumed hydration provenance: " + scope)
+    manuscript = render_config_manuscript_dir(root / "projects" / scope)
+    paths = tuple(combined_source_files(discover_manuscript_files(manuscript)))
+    if not paths or len(set(paths)) != len(paths):
+        raise ValueError("Mermaid document source ordering is empty or repeated: " + scope)
+    return paths
+
+
+def _append_input_fences(
+    occurrences: list[SourceMermaidFence],
+    scope: str,
+    snapshot: ArtifactSnapshot,
+    input_ordinal: int,
+    document_start: int,
+    *,
+    deadline: float,
+) -> None:
+    content_bytes = snapshot.content
+    content = content_bytes.decode("utf-8")
+    for file_ordinal, match in enumerate(_MERMAID_BLOCK_RE.finditer(content)):
         remaining(deadline)
-        if not validate_current_rendered_provenance(root, scope).valid:
-            raise ValueError("Mermaid source census requires current consumed hydration provenance: " + scope)
-        project = root / "projects" / scope
-        # Actual source guards surround the existing discovery functions; they
-        # are code from the selected SDK and never imported from SourceDATA.
-        manuscript = render_config_manuscript_dir(project)
-        paths = combined_source_files(discover_manuscript_files(manuscript))
-        if not paths:
-            raise ValueError("Mermaid document source ordering is empty: " + scope)
+        start = len(content[: match.start("source")].encode("utf-8"))
+        end = len(content[: match.end("source")].encode("utf-8"))
+        raw = match.group("source").encode("utf-8")
+        if content_bytes[start:end] != raw or not raw or len(raw) > 1024 * 1024:
+            raise ValueError("Mermaid exact lexical fence body differs/empty/unbounded")
+        opening_line = content[: match.start()].count("\n") + 1
+        occurrences.append(
+            SourceMermaidFence(
+                scope,
+                snapshot.relative,
+                snapshot.sha256,
+                input_ordinal,
+                file_ordinal,
+                len(occurrences) - document_start,
+                opening_line,
+                start,
+                end,
+                raw,
+                hashlib.sha256(content_bytes[:start]).hexdigest(),
+                hashlib.sha256(content_bytes[end:]).hexdigest(),
+            )
+        )
+        if len(occurrences) > MAX_SOURCE_FENCES:
+            raise ValueError("complete Mermaid Source fence census exceeds existing observer bound")
+
+
+def _read_source_mermaid_fences(
+    source: NativeSourceContext, reader: SnapshotReader, selected_scope: str | None, *, deadline: float
+) -> SourceMermaidCensus:
+    root = reader.root
+    occurrences: list[SourceMermaidFence] = []
+    documents = []
+    scopes = sorted(PUBLIC_PROJECT_NAMES) if selected_scope is None else (selected_scope,)
+    for scope in scopes:
+        remaining(deadline)
+        paths = _ordered_manuscripts(root, scope)
         inputs = []
-        document_ordinal = 0
+        document_start = len(occurrences)
         for input_ordinal, path in enumerate(paths):
             remaining(deadline)
             relative = path.relative_to(root).as_posix()
@@ -181,38 +251,113 @@ def collect_current_source_mermaid_fences(source: NativeSourceContext, *, deadli
                 authored_snapshot = reader.read(authored_relative)
                 if source.reference.root / authored_relative in source.reference.reader.snapshots:
                     authored = (source.reference.read(authored_relative), authored_snapshot.content)
-            content_bytes = _selected_source_bytes(scope, relative, original, snapshot.content, authored)
+            _selected_source_bytes(scope, relative, original, snapshot.content, authored)
             inputs.append((relative, snapshot.sha256))
-            content = content_bytes.decode("utf-8")
-            for file_ordinal, match in enumerate(_MERMAID_BLOCK_RE.finditer(content)):
-                remaining(deadline)
-                start = len(content[: match.start("source")].encode("utf-8"))
-                end = len(content[: match.end("source")].encode("utf-8"))
-                raw = match.group("source").encode("utf-8")
-                if content_bytes[start:end] != raw or not raw or len(raw) > 1024 * 1024:
-                    raise ValueError("Mermaid exact lexical fence body differs/empty/unbounded")
-                opening_line = content[: match.start()].count("\n") + 1
-                occurrences.append(
-                    SourceMermaidFence(
-                        scope,
-                        relative,
-                        snapshot.sha256,
-                        input_ordinal,
-                        file_ordinal,
-                        document_ordinal,
-                        opening_line,
-                        start,
-                        end,
-                        raw,
-                        hashlib.sha256(content_bytes[:start]).hexdigest(),
-                        hashlib.sha256(content_bytes[end:]).hexdigest(),
-                    )
-                )
-                document_ordinal += 1
-                if len(occurrences) > MAX_SOURCE_FENCES:
-                    raise ValueError("complete Mermaid Source fence census exceeds existing observer bound")
+            _append_input_fences(occurrences, scope, snapshot, input_ordinal, document_start, deadline=deadline)
         documents.append((scope, tuple(inputs)))
-    if not occurrences or len({row.identity for row in occurrences}) != len(occurrences) or not reader.unchanged():
+    if (
+        (selected_scope is None and not occurrences)
+        or len({row.identity for row in occurrences}) != len(occurrences)
+        or not reader.unchanged()
+    ):
         raise ValueError("Mermaid original Source census is absent/duplicate/changed")
-    source.verify_correspondence(source.reference, root, reader, deadline)
     return SourceMermaidCensus(source, tuple(occurrences), tuple(documents))
+
+
+def require_exact_mermaid_census(retained: object, observed: dict[str, Any]) -> None:
+    """Check both the full freshly observed DATA and its JSON types (notably bool vs int)."""
+    if retained != observed or canonical_digest(retained) != canonical_digest(observed):
+        raise ValueError("retained Mermaid census differs from its own complete observed Source")
+
+
+def _require_ordered_hydration_inputs(
+    scope: str, inputs: tuple[tuple[str, str], ...], hydration: dict[str, Any]
+) -> None:
+    rows = hydration["ordered_inputs"]
+    if (
+        not inputs
+        or hydration["scope"] != scope
+        or any(type(row["ordinal"]) is not int or row["ordinal"] != index for index, row in enumerate(rows, 1))
+        or tuple((row["consumed"]["path"], row["consumed"]["sha256"]) for row in rows) != inputs
+    ):
+        raise ValueError("Mermaid inputs differ from this run's exact ordered hydration bodies")
+
+
+def require_scope_mermaid_census_match(
+    original_source: NativeSourceContext,
+    original_reader: SnapshotReader,
+    current: SourceMermaidCensus,
+    raw: dict[str, Any],
+    comparison: dict[str, Any],
+    current_artifacts: dict[str, Any],
+    *,
+    deadline: float,
+) -> SourceMermaidCensus:
+    """Compare the independently checked Office Original and recompiled Current.
+
+    The Office reader has already rebuilt the held Original in its own root.
+    On exact equality no additional Source walk is needed. Only Code supports
+    contextual projection, which itself requires a diagram-free manuscript.
+    Keep both runs' actual bytes and digests in their own requirements.
+    """
+    remaining(deadline)
+    scope = raw["scope"]
+    if (
+        scope not in PUBLIC_PROJECT_NAMES
+        or len(current.document_inputs) != 1
+        or current.document_inputs[0][0] != scope
+        or not current.document_inputs[0][1]
+        or any(row.scope != scope for row in current.occurrences)
+        or current.source.reference.commit != original_source.reference.commit
+        or current.source.reference.source_identity != original_source.reference.source_identity
+        or current.source.bindings.current_root_identity == original_source.bindings.current_root_identity
+    ):
+        raise ValueError("Mermaid comparison lost its independent roots or exact public Source scope")
+    held = raw["office_mermaid_census"]
+    if scope != "templates/template_code_project" or held == current.data():
+        require_exact_mermaid_census(held, current.data())
+        return current
+
+    from infrastructure.reporting.native_analysis_semantic_compare import require_native_analysis_equivalence
+    from infrastructure.reporting.native_code_contextual_compare import code_contextual_semantics
+    from infrastructure.reporting.native_format_acceptance_evidence import _file
+
+    original = collect_scope_source_mermaid_fences(original_source, scope, deadline=deadline)
+    require_exact_mermaid_census(held, original.data())
+    current_reader = SnapshotReader(current.source.bindings.current_root)
+    graph = _file(comparison["current_graph"], current_reader).json_object()
+    hydration = _file(comparison["current_hydration"], current_reader).json_object()
+    joins = comparison.get("code_consumed_value_join")
+    if (
+        original.occurrences
+        or current.occurrences
+        or not isinstance(joins, dict)
+        or set(joins) != {"original", "current"}
+        or comparison["scope"] != scope
+        or comparison["current_run_id"] != current_artifacts["current_run_id"]
+        or any(
+            item["pipeline_run_id"] != current_artifacts["current_pipeline_run_id"]
+            or item["plan_digest"] != current_artifacts["current_plan_digest"]
+            for item in (graph, hydration)
+        )
+    ):
+        raise ValueError("Code Mermaid comparison needs its own diagram-free authenticated runs")
+    # Bind every unprojected path and hash before comparing the two complete
+    # projections. The fixed Code predicate rereads the actual bodies and
+    # authenticates each metadata observation against its registered writer.
+    _require_ordered_hydration_inputs(scope, original.document_inputs[0][1], raw["hydration_reconstruction"])
+    _require_ordered_hydration_inputs(scope, current.document_inputs[0][1], hydration)
+    before = code_contextual_semantics(
+        original_source,
+        original_reader,
+        raw["analysis_data_graph"],
+        raw["hydration_reconstruction"],
+        joins["original"],
+        deadline=deadline,
+    )
+    after = code_contextual_semantics(
+        current.source, current_reader, graph, hydration, joins["current"], deadline=deadline
+    )
+    for original_graph, current_graph in zip(before, after, strict=True):
+        require_native_analysis_equivalence(original_graph, current_graph)
+    return original

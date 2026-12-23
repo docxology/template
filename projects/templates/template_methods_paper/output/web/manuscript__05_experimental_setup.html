@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,14 +844,10 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="6" id="sec:experimental_setup"><span
-class="header-section-number">6</span> Experimental Setup</h1>
-<p>This section details the controlled vocabulary, worked examples, and
-software environment used to produce the results.</p>
-<h2 data-number="6.1" id="controlled-vocabulary"><span
-class="header-section-number">6.1</span> Controlled vocabulary</h2>
-<p>The DSL’s vocabulary is declared once in code and consulted by every
-gate and the compiler — never re-declared per method:</p>
+<h1 data-number="6" id="sec:experimental_setup"><span class="header-section-number">6</span> Experimental Setup</h1>
+<p>This section details the controlled vocabulary, worked examples, and software environment used to produce the results.</p>
+<h2 data-number="6.1" id="controlled-vocabulary"><span class="header-section-number">6.1</span> Controlled vocabulary</h2>
+<p>The DSL’s vocabulary is declared once in code and consulted by every gate and the compiler — never re-declared per method:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 33%" />
@@ -849,8 +864,7 @@ gate and the compiler — never re-declared per method:</p>
 <tbody>
 <tr>
 <td><code>src/template_methods_paper/methods_dsl/vocabulary.py</code></td>
-<td><code>StepKind</code>, <code>Target</code>,
-<code>target_accepts</code></td>
+<td><code>StepKind</code>, <code>Target</code>, <code>target_accepts</code></td>
 <td>9 step kinds, 3 targets</td>
 </tr>
 <tr>
@@ -865,11 +879,8 @@ gate and the compiler — never re-declared per method:</p>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="6.2" id="worked-examples"><span
-class="header-section-number">6.2</span> Worked examples</h2>
-<p><code>all_example_methods()</code>
-(<code>src/template_methods_paper/methods_dsl/examples_methods.py</code>)
-returns 2 methods:</p>
+<h2 data-number="6.2" id="worked-examples"><span class="header-section-number">6.2</span> Worked examples</h2>
+<p><code>all_example_methods()</code> (<code>src/template_methods_paper/methods_dsl/examples_methods.py</code>) returns 2 methods:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 25%" />
@@ -888,76 +899,41 @@ returns 2 methods:</p>
 <tbody>
 <tr>
 <td><code>PBSPreparation</code></td>
-<td>Wet-lab bench preparation (BPL’s own domain; an original
-example)</td>
+<td>Wet-lab bench preparation (BPL’s own domain; an original example)</td>
 <td><code>HUMAN</code></td>
-<td>A strict 5-step linear chain with a final <code>VALIDATE</code>
-step</td>
+<td>A strict 5-step linear chain with a final <code>VALIDATE</code> step</td>
 </tr>
 <tr>
 <td><code>SensorCalibrationSweep</code></td>
 <td>Instrument calibration (a non-biology controlled procedure)</td>
 <td><code>AUTOMATED</code></td>
-<td>Mixed automated <code>MEASURE</code>/<code>COMPUTE</code> steps and
-a <code>HUMAN</code> <code>ANNOTATE</code> sign-off step</td>
+<td>Mixed automated <code>MEASURE</code>/<code>COMPUTE</code> steps and a <code>HUMAN</code> <code>ANNOTATE</code> sign-off step</td>
 </tr>
 </tbody>
 </table></div>
-<p>The second example exists specifically to demonstrate that the
-controlled vocabulary generalizes beyond wet-lab protocols, as sec. <a
-href="manuscript__01_introduction.html#sec:introduction">2</a> claims.</p>
-<h2 data-number="6.3" id="pipeline-conditions"><span
-class="header-section-number">6.3</span> Pipeline conditions</h2>
-<p>The experiment overlay (<code>experiment_plan.yaml</code>) declares
-three conditions:</p>
+<p>The second example exists specifically to demonstrate that the controlled vocabulary generalizes beyond wet-lab protocols, as sec. <a href="manuscript__01_introduction.html#sec:introduction">2</a> claims.</p>
+<h2 data-number="6.3" id="pipeline-conditions"><span class="header-section-number">6.3</span> Pipeline conditions</h2>
+<p>The experiment overlay (<code>experiment_plan.yaml</code>) declares three conditions:</p>
 <ul>
-<li><strong>declared_method</strong> (reference) — a method constructed
-directly as Python objects, before any validation gate has run.</li>
-<li><strong>validated_method</strong> (proposed) — the same method after
-passing all four staged gates and deterministic compilation to a
-scheduled <code>Plan</code>.</li>
-<li><strong>automated_target_variant</strong> (variant) —
-<code>PBSPreparation</code>’s steps recompiled against an
-<code>AUTOMATED</code> execution target, ablating the
-target-compatibility gate’s <code>HUMAN</code>/<code>AUTOMATED</code>
-step boundary (a <code>HUMAN</code> method’s steps must all be
-<code>HUMAN</code>-compatible; an <code>AUTOMATED</code> method’s steps
-may be either).</li>
+<li><strong>declared_method</strong> (reference) — a method constructed directly as Python objects, before any validation gate has run.</li>
+<li><strong>validated_method</strong> (proposed) — the same method after passing all four staged gates and deterministic compilation to a scheduled <code>Plan</code>.</li>
+<li><strong>automated_target_variant</strong> (variant) — <code>PBSPreparation</code>’s steps recompiled against an <code>AUTOMATED</code> execution target, ablating the target-compatibility gate’s <code>HUMAN</code>/<code>AUTOMATED</code> step boundary (a <code>HUMAN</code> method’s steps must all be <code>HUMAN</code>-compatible; an <code>AUTOMATED</code> method’s steps may be either).</li>
 </ul>
-<p>The primary metric is gate pass rate: the fraction of staged-gate
-evaluations a method’s steps satisfy.</p>
-<h2 data-number="6.4" id="computational-environment"><span
-class="header-section-number">6.4</span> Computational environment</h2>
+<p>The primary metric is gate pass rate: the fraction of staged-gate evaluations a method’s steps satisfy.</p>
+<h2 data-number="6.4" id="computational-environment"><span class="header-section-number">6.4</span> Computational environment</h2>
 <ul>
-<li><strong>Language</strong>: Python 3.14.10 on Linux x86_64 (see root
-<code>pyproject.toml</code> for the supported version range).</li>
-<li><strong>Core dependencies</strong>: <code>pyyaml</code>,
-<code>matplotlib</code> (declared in
-<code>domain_profile.yaml::required_packages</code>); the DSL library
-itself (<code>src/template_methods_paper/methods_dsl/</code>) has zero
-third-party dependencies beyond the standard library, with one declared
-<code>infrastructure</code> logging exception
-(<code>_logging.py</code>).</li>
-<li><strong>Headless plotting</strong>: the analysis script sets
-<code>MPLBACKEND=Agg</code> before importing matplotlib.</li>
+<li><strong>Language</strong>: Python 3.14.10 on Linux x86_64 (see root <code>pyproject.toml</code> for the supported version range).</li>
+<li><strong>Core dependencies</strong>: <code>pyyaml</code>, <code>matplotlib</code> (declared in <code>domain_profile.yaml::required_packages</code>); the DSL library itself (<code>src/template_methods_paper/methods_dsl/</code>) has zero third-party dependencies beyond the standard library, with one declared <code>infrastructure</code> logging exception (<code>_logging.py</code>).</li>
+<li><strong>Headless plotting</strong>: the analysis script sets <code>MPLBACKEND=Agg</code> before importing matplotlib.</li>
 </ul>
-<h2 data-number="6.5" id="pipeline-ordering"><span
-class="header-section-number">6.5</span> Pipeline ordering</h2>
+<h2 data-number="6.5" id="pipeline-ordering"><span class="header-section-number">6.5</span> Pipeline ordering</h2>
 <p>The typical analysis order is:</p>
 <ol type="1">
-<li><code>scripts/methods_analysis.py</code> — compiles every example
-method, runs all gates, exports worklist/CSV/Mermaid/JSON per method,
-demonstrates the provenance hash-chain, and writes
-<code>output/figures/step_counts.png</code>, printing each output path
-for manifest collection.</li>
-<li><code>scripts/z_generate_manuscript_variables.py</code> — reads
-<code>manuscript/config.yaml</code> and the analysis outputs, then
-resolves every generated variable in <code>manuscript/*.md</code>.</li>
-<li>PDF rendering reads the resolved manuscript tree so figure paths and
-prose match the analysis that just completed.</li>
+<li><code>scripts/methods_analysis.py</code> — compiles every example method, runs all gates, exports worklist/CSV/Mermaid/JSON per method, demonstrates the provenance hash-chain, and writes <code>output/figures/step_counts.png</code>, printing each output path for manifest collection.</li>
+<li><code>scripts/z_generate_manuscript_variables.py</code> — reads <code>manuscript/config.yaml</code> and the analysis outputs, then resolves every generated variable in <code>manuscript/*.md</code>.</li>
+<li>PDF rendering reads the resolved manuscript tree so figure paths and prose match the analysis that just completed.</li>
 </ol>
-<h2 data-number="6.6" id="relation-to-results"><span
-class="header-section-number">6.6</span> Relation to results</h2>
+<h2 data-number="6.6" id="relation-to-results"><span class="header-section-number">6.6</span> Relation to results</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 33%" />
@@ -967,8 +943,7 @@ class="header-section-number">6.6</span> Relation to results</h2>
 <thead>
 <tr>
 <th>Result (sec. <a href="manuscript__03_results.html#sec:results">4</a>)</th>
-<th>Producing function
-(<code>src/template_methods_paper/methods_dsl/</code>)</th>
+<th>Producing function (<code>src/template_methods_paper/methods_dsl/</code>)</th>
 <th>Primary inputs</th>
 </tr>
 </thead>
@@ -1000,8 +975,7 @@ class="header-section-number">6.6</span> Relation to results</h2>
 </tr>
 </tbody>
 </table></div>
-<p>This table is descriptive documentation only; it is not executed as
-code during the build.</p>
+<p>This table is descriptive documentation only; it is not executed as code during the build.</p>
 </main>
 </body>
 </html>

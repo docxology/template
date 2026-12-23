@@ -2405,7 +2405,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-12-02T03:13:48Z",
+      "checked_at": "2026-12-20T12:13:21Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/reports/manuscript_composition.json:$.combined_size_bytes",
@@ -2414,11 +2414,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "24945"
+      "value": "24914"
     },
     {
       "active": true,
-      "checked_at": "2026-12-02T03:13:48Z",
+      "checked_at": "2026-12-20T12:13:21Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/reports/manuscript_composition.json:$.combined_size_bytes (numeric variant)",
@@ -2427,7 +2427,7 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "249.45"
+      "value": "249.14"
     },
     {
       "active": true,

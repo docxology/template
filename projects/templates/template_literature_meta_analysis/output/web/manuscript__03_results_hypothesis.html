@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,11 +844,8 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="9" id="results-hypotheses-explored"><span
-class="header-section-number">9</span> Results: Hypotheses Explored</h1>
-<p>The template scores a configurable set of hypotheses about the topic.
-For this instance 6 hypotheses are declared in configuration; Table 7
-lists them with their scope and evidence score.</p>
+<h1 data-number="9" id="results-hypotheses-explored"><span class="header-section-number">9</span> Results: Hypotheses Explored</h1>
+<p>The template scores a configurable set of hypotheses about the topic. For this instance 6 hypotheses are declared in configuration; Table 7 lists them with their scope and evidence score.</p>
 <p><strong>Table 7. Hypotheses explored.</strong></p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <thead>
@@ -879,59 +895,22 @@ lists them with their scope and evidence score.</p>
 </tr>
 </tbody>
 </table></div>
-<p>Evidence scores are produced by the optional, LLM-gated
-knowledge-graph stage. When the knowledge-graph stage is skipped (no
-language model configured), scores read <em>pending</em>. When the stage
-runs (as in this instance, with 127 assertions extracted via Ollama),
-scores are populated from citation-weighted assertion extraction. The
-hypotheses, their names, and their scope are always reported directly
-from configuration regardless of whether the LLM stage executed.</p>
-<h2 data-number="9.1" id="interpretation"><span
-class="header-section-number">9.1</span> Interpretation</h2>
-<p>Reported scores, when present, should be read as relative rankings
-rather than calibrated probabilities: absolute magnitudes are inflated
-by publication bias and the linguistic asymmetry of academic writing. A
-positive score indicates that the retrieved corpus <em>talks about</em>
-the hypothesis in a supporting direction; a negative score indicates
-contradicting evidence; a score near zero indicates either balanced
-evidence or insufficient coverage.</p>
+<p>Evidence scores are produced by the optional, LLM-gated knowledge-graph stage. When the knowledge-graph stage is skipped (no language model configured), scores read <em>pending</em>. When the stage runs (as in this instance, with 127 assertions extracted via Ollama), scores are populated from citation-weighted assertion extraction. The hypotheses, their names, and their scope are always reported directly from configuration regardless of whether the LLM stage executed.</p>
+<h2 data-number="9.1" id="interpretation"><span class="header-section-number">9.1</span> Interpretation</h2>
+<p>Reported scores, when present, should be read as relative rankings rather than calibrated probabilities: absolute magnitudes are inflated by publication bias and the linguistic asymmetry of academic writing. A positive score indicates that the retrieved corpus <em>talks about</em> the hypothesis in a supporting direction; a negative score indicates contradicting evidence; a score near zero indicates either balanced evidence or insufficient coverage.</p>
 <p>The six hypotheses frame the evidence landscape for Modafinil:</p>
 <ul>
-<li><p><strong>H1 (Wakefulness Efficacy)</strong> — the clinical claim
-that modafinil reliably promotes wakefulness in sleep-disorder
-populations. This is the primary indication and the most-studied claim
-in the corpus.</p></li>
-<li><p><strong>H2 (Cognitive Enhancement)</strong> — the claim that
-modafinil improves attention, working memory, and executive function,
-especially under sleep deprivation. This hypothesis drives the
-neuroenhancement literature and is the subject of significant public and
-scientific debate.</p></li>
-<li><p><strong>H3 (Low Abuse Liability)</strong> — the safety claim that
-modafinil has lower abuse potential than classical psychostimulants.
-This is critical for regulatory classification and prescribing
-decisions.</p></li>
-<li><p><strong>H4 (Dopaminergic Mechanism)</strong> — the
-pharmacological claim that modafinil acts substantially via
-dopamine-transporter inhibition rather than a purely novel mechanism.
-This hypothesis has mechanistic and translational implications.</p></li>
-<li><p><strong>H5 (Off-label Psychiatric Utility)</strong> — the applied
-claim that modafinil is a useful adjunct for fatigue and cognition in
-psychiatric and neurological conditions, including depression, ADHD, and
-schizophrenia.</p></li>
-<li><p><strong>H6 (Tolerability)</strong> — the safety claim that
-modafinil is generally well tolerated, with predominantly mild,
-transient adverse effects. This underpins its clinical acceptability
-relative to alternative wakefulness agents.</p></li>
+<li><p><strong>H1 (Wakefulness Efficacy)</strong> — the clinical claim that modafinil reliably promotes wakefulness in sleep-disorder populations. This is the primary indication and the most-studied claim in the corpus.</p></li>
+<li><p><strong>H2 (Cognitive Enhancement)</strong> — the claim that modafinil improves attention, working memory, and executive function, especially under sleep deprivation. This hypothesis drives the neuroenhancement literature and is the subject of significant public and scientific debate.</p></li>
+<li><p><strong>H3 (Low Abuse Liability)</strong> — the safety claim that modafinil has lower abuse potential than classical psychostimulants. This is critical for regulatory classification and prescribing decisions.</p></li>
+<li><p><strong>H4 (Dopaminergic Mechanism)</strong> — the pharmacological claim that modafinil acts substantially via dopamine-transporter inhibition rather than a purely novel mechanism. This hypothesis has mechanistic and translational implications.</p></li>
+<li><p><strong>H5 (Off-label Psychiatric Utility)</strong> — the applied claim that modafinil is a useful adjunct for fatigue and cognition in psychiatric and neurological conditions, including depression, ADHD, and schizophrenia.</p></li>
+<li><p><strong>H6 (Tolerability)</strong> — the safety claim that modafinil is generally well tolerated, with predominantly mild, transient adverse effects. This underpins its clinical acceptability relative to alternative wakefulness agents.</p></li>
 </ul>
 <!-- FIGURE: hypothesis_dashboard.png -->
 <figure id="fig:hypothesis_dashboard">
-<a class="figure-full-size-link" href="../figures/hypothesis_dashboard.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Hypothesis dashboard for Modafinil."><img src="../figures/hypothesis_dashboard.png"
-title="Hypothesis Dashboard"
-alt="Horizontal evidence-score bars for the configured hypotheses on a scale from minus one to plus one. Orange bars extend left for contradictory evidence, green bars extend right for supportive evidence, and zero is marked." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 1: Hypothesis dashboard for
-Modafinil. The dashboard summarizes the evidence scores across the 6
-configured hypotheses, showing the direction and magnitude of
-citation-weighted assertion evidence.</figcaption>
+<a class="figure-full-size-link" href="../figures/hypothesis_dashboard.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Hypothesis dashboard for Modafinil."><img src="../figures/hypothesis_dashboard.png" title="Hypothesis Dashboard" alt="Horizontal evidence-score bars for the configured hypotheses on a scale from minus one to plus one. Orange bars extend left for contradictory evidence, green bars extend right for supportive evidence, and zero is marked." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 1: Hypothesis dashboard for Modafinil. The dashboard summarizes the evidence scores across the 6 configured hypotheses, showing the direction and magnitude of citation-weighted assertion evidence.</figcaption>
 </figure>
 </main>
 </body>

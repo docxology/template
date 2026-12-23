@@ -4,10 +4,6 @@ from __future__ import annotations
 
 import copy
 import json
-import os
-import signal
-import subprocess
-import threading
 import time
 import sys
 import shutil
@@ -18,18 +14,28 @@ from typing import Any
 
 import pytest
 
+from infrastructure import __version__ as platform_version
+
 from infrastructure.project.public_acceptance import _probe_runtime
 from infrastructure.project.public_acceptance_scope import RuntimeScope
 from infrastructure.project.public_root_case_admission import load_policy
 from infrastructure.project.public_root_case_contract import _root_identity, _json
 from infrastructure.project.public_root_lane_contract import write
 from infrastructure.project.public_root_runtime_producer import produce_runtime_cohort, read_selected_runtime
-from infrastructure.project.public_root_case_acceptance import run_root_case_acceptance
+from infrastructure.project.public_root_case_acceptance import (
+    _SelectedOriginal,
+    _close_originals,
+    _details,
+    _owns_shared_gates,
+    _verified_gate,
+    run_root_case_acceptance,
+)
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
-from infrastructure.project.public_root_runtime_readback import read_runtime_cohort
+from infrastructure.project.public_root_runtime_readback import _child_end, read_runtime_cohort
 from infrastructure.reporting.release_readiness_root_cases import case_requirements, validate_root_cases
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 from tests.infra_tests.project import test_root_case_lanes as lane_controls
+from tests.infra_tests.project._root_descendant import detached_case
 
 # These real nested coordinator/census/case acceptance controls belong in the
 # existing explicit slow lane; they do not alter ordinary CI's marker policy.
@@ -96,16 +102,175 @@ def test_original_selected_interpreter_collects_once_and_retains_every_required_
     assert excluded["attempted"] is False and excluded["exit_code"] == 75 and excluded["bundle_artifact"] is None
     assert excluded["blockers"] == [{"id": "live-unpaid", "reason": "explicit-live-mode-required"}]
 
+    # Exercise parent/child disagreement against the same independently verified
+    # original. Each coordinator and all of its nested processes still passed.
+    reader = SnapshotReader(root)
+    parent = _json(reader.read(bundle["spec_artifact"]["path"]))
+    census_spec = _json(reader.read(census_bundle["spec_artifact"]["path"]))
+    core = next(row for row in actual["units"] if row["unit"] == "core")
+    lane = _json(reader.read(core["bundle_artifact"]["path"]))
+    lane_spec = _json(reader.read(lane["spec_artifact"]["path"]))
+    assert set(actual["launch_offsets_seconds"]) == {"census", "core"}
+    assert actual["launch_budget_seconds"] == native["launch_budget_seconds"] < parent["timeout_seconds"]
+    assert str(actual["launched_monotonic"]) in native["command"]
+    assert actual["launch_offsets_seconds"]["census"] > 0
+    assert lane_spec["timeout_seconds"] == int(
+        native["launch_budget_seconds"] - actual["launch_offsets_seconds"]["core"]
+    )
+    end = _child_end(reader, parent, actual, "census", census_bundle, census_spec, 0.0)
+    with pytest.raises(ValueError, match="remaining parent budget"):
+        _child_end(reader, dict(parent, census_timeout_seconds=1), actual, "census", census_bundle, census_spec, 0.0)
+    with pytest.raises(ValueError, match="per-case timeout"):
+        _child_end(reader, dict(parent, test_timeout_seconds=1), actual, "core", lane, lane_spec, end)
+    with pytest.raises(ValueError, match="remaining parent budget"):
+        _child_end(reader, parent, actual, "core", lane, dict(lane_spec, timeout_seconds=720), end)
+    with pytest.raises(ValueError, match="launches overlap"):
+        overlap = {**actual["launch_offsets_seconds"], "core": 0.0}
+        _child_end(reader, parent, dict(actual, launch_offsets_seconds=overlap), "core", lane, lane_spec, end)
+    with pytest.raises(ValueError, match="parent deadline"):
+        oversized = {**actual["launch_offsets_seconds"], "core": 10**400}
+        _child_end(reader, parent, dict(actual, launch_offsets_seconds=oversized), "core", lane, lane_spec, end)
+    with pytest.raises(ValueError, match="recorded parent duration"):
+        _child_end(reader, parent, dict(actual, duration_seconds=end), "core", lane, lane_spec, end)
+
+
+def test_hosted_root_cli_enforces_shared_gates_only_on_the_declared_owner(tmp_path: Path) -> None:
+    """Use one genuine under-60% cohort on each actual host/minor in the matrix."""
+    from infrastructure.core.execution_boundary import build_bounded_env, run_bounded_subprocess
+    from infrastructure.reporting.root_job_outcome import _inventory, _require_original
+    from tests.infra_tests.project.test_root_runtime_controls import _prepared_root
+
+    root = tmp_path.resolve()
+    _prepared_root(root)
+    host, minor = sys.platform, f"{sys.version_info.major}.{sys.version_info.minor}"
+    directory = root / "output/readiness" / f"root-{host}-{minor}"
+    implementation = Path(__file__).resolve().parents[3]
+    command = [
+        sys.executable,
+        "-B",
+        "-m",
+        "infrastructure.project.public_acceptance_root",
+        "--repo-root",
+        str(root),
+        "--evidence-dir",
+        str(directory),
+        "--python",
+        f"{minor}={sys.executable}",
+        "--mode",
+        "live",
+        "--hosted",
+        "--timeout",
+        "720",
+    ]
+    environment = build_bounded_env()
+    environment.update(
+        SOURCE_DATE_EPOCH="0",
+        TEMPLATE_BUILD_EPOCH_SOURCE="explicit-owned-control",
+        GITHUB_ACTIONS="true",
+        GITHUB_JOB="root-original",
+        HOST=host,
+        MINOR=minor,
+    )
+    assert _owns_shared_gates(root, directory, {minor: Path(sys.executable)}, "live", hosted=False)
+    refused = run_bounded_subprocess(command, cwd=implementation, env=dict(environment, HOST="wrong"), timeout=60)
+    assert refused.returncode == 2 and not directory.exists(), refused
+    observed = run_bounded_subprocess(command, cwd=implementation, env=environment, timeout=900)
+    assert not observed.timed_out and not observed.custody_refused, observed
+    receipt = json.loads((directory / "receipt.json").read_bytes())
+    cohort = directory / minor / "cohort"
+    process = json.loads((cohort / "runtime-process.json").read_bytes())
+    coverage = _json(SnapshotReader(root).read((cohort / "coverage.json").relative_to(root).as_posix()))
+    assert coverage["totals"]["percent_covered"] < 60
+    gates = receipt["gates"]
+    expected, owned = _inventory(root, host, minor)
+    assert gates[f"root:cases:core:{host}:{minor}"]["status"] == "pass"
+    assert all(gates[key]["status"] == "blocked" for key in expected - owned)
+    if (host, minor) == ("linux", "3.14"):
+        assert gates["root:case-policy"]["status"] == "pass"
+        assert gates["root:coverage"]["status"] == "fail" and observed.returncode == 1
+        with pytest.raises(ValueError, match="command failed"):
+            _require_original(receipt, process, expected, owned, str(observed.returncode))
+    else:
+        assert gates["root:case-policy"]["status"] == gates["root:coverage"]["status"] == "blocked"
+        assert observed.returncode == 75
+        _require_original(receipt, process, expected, owned, str(observed.returncode))
+
 
 def test_actual_audited_selected_reader_verifies_original_interpreter_and_case_counts(
     genuine_runtime: tuple[Path, dict[str, Any], dict[str, Any]],
 ) -> None:
-    root, produced, _ = genuine_runtime
-    observed = read_selected_runtime(SnapshotReader(root), produced["bundle_artifact"])
-    assert observed["runtime"]["executable"] == sys.executable
-    assert observed["runtime"]["python_version"] == f"{sys.version_info.major}.{sys.version_info.minor}"
-    assert observed["passed_counts"] == {"core": 2}
-    assert observed["exit_code"] == 0
+    root, produced, probe = genuine_runtime
+    scope = RuntimeScope(root, "root")
+    fingerprint = scope.source_identity()
+    identity = (root.stat().st_dev, root.stat().st_ino)
+    for replacement in ("unchanged", "coverage", "portable"):
+        reader = SnapshotReader(root)
+        original = _SelectedOriginal(
+            reader, produced["bundle_artifact"], probe, portable_artifact=produced["portable_artifact"]
+        )
+        observed = original.actual
+        assert observed["runtime"]["executable"] == sys.executable
+        assert observed["runtime"]["python_version"] == f"{sys.version_info.major}.{sys.version_info.minor}"
+        assert observed["passed_counts"] == {"core": 2}
+        assert observed["exit_code"] == 0
+        policy, _, _, _ = load_policy(reader)
+        requirement = case_requirements(
+            reader,
+            version=platform_version,
+            package="owned-root-lane-control",
+            fingerprint=fingerprint,
+            deliverables=scope.deliverables_identity(),
+            source_files=(),
+            test_files=scope.test_files(),
+        )[0]
+        details = _details(
+            probe, produced["bundle_artifact"], observed, policy.sha256, portable_artifact=produced["portable_artifact"]
+        )
+        directory = root / "output/readiness" / f"projected-policy-{replacement}"
+        native = _json(reader.read(produced["bundle"]["process_artifact"]["path"]))
+        gate, code = _verified_gate(
+            root, directory, requirement, fingerprint, native["command"], details, identity, original
+        )
+        assert code == 0 and gate["status"] == "pass"
+        gates = {requirement.id: gate}
+        codes: list[int] = []
+
+        # Only the child consumes the deep coverage report. The parent also
+        # holds the portable handoff. Both must refuse byte-identical swaps.
+        target = None
+        if replacement == "coverage":
+            target = root / observed["coverage_artifact"]["path"]
+        elif replacement == "portable":
+            target = root / details["portable_root_artifact"]["path"]
+        saved = directory / "held-original.json"
+        if target is not None:
+            target.rename(saved)
+        try:
+            if target is not None:
+                shutil.copyfile(saved, target)
+            assert reader.unchanged() is (replacement != "portable")
+            closed = _close_originals(
+                root,
+                {details["python_version"]: original},
+                gates,
+                {requirement.id: requirement},
+                fingerprint,
+                identity,
+                codes,
+            )
+            final = gates[requirement.id]
+            artifact = SnapshotReader(root).read(final["artifact"])
+            assert artifact.sha256 == final["artifact_sha256"]
+            payload = _json(artifact)
+            if replacement == "unchanged":
+                assert closed and codes == [] and final["status"] == payload["status"] == "pass"
+                assert payload["details"] == details
+            else:
+                assert not closed and codes == [1] and final["status"] == payload["status"] == "fail"
+                assert payload["details"]["execution_exit_code"] == 1
+        finally:
+            if target is not None:
+                saved.replace(target)
 
 
 @pytest.mark.parametrize(
@@ -260,62 +425,7 @@ def test_actual_runtime_whole_deadline_or_interruption_cleans_launched_detached_
 ) -> None:
     root, _, probe = genuine_runtime
     whole_seconds = 120
-    token = uuid.uuid4().hex
-    action = root / "output/readiness/action.json"
-    startup = root / "output/readiness/descendant-startup.json"
-    reached = root / "output/readiness/actual-case-reached"
-    escaped = root / "output/readiness/descendant-escaped"
-    acknowledgement = root / "output/readiness/descendant-live-ack"
-    live: list[int] = []
-    errors: list[str] = []
-    stop = threading.Event()
-    monitor_deadline = time.monotonic() + whole_seconds + 2
-
-    def native_state(pid: int) -> str | None:
-        observed = subprocess.run(
-            ["ps", "-ww", "-p", str(pid), "-o", "pid=", "-o", "stat=", "-o", "args="],
-            capture_output=True,
-            text=True,
-            timeout=5,
-            check=False,
-        )
-        if observed.returncode == 1 and observed.stdout == observed.stderr == "":
-            return None
-        fields = observed.stdout.strip().split(maxsplit=2)
-        if observed.returncode != 0 or observed.stderr or len(fields) < 2 or fields[0] != str(pid):
-            raise ValueError("native observation did not establish exact owned descendant identity")
-        if not fields[1].startswith("Z") and (len(fields) != 3 or token not in fields[2]):
-            raise ValueError("native executable descendant differs from the actual owned token")
-        return fields[1]
-
-    def monitor_startup() -> None:
-        while not stop.is_set() and time.monotonic() < monitor_deadline:
-            try:
-                actual = json.loads(startup.read_bytes())
-                pid = actual["pid"]
-                if (
-                    type(pid) is not int
-                    or pid <= 1
-                    or type(actual["started_ns"]) is not int
-                    or actual["token"] != token
-                ):
-                    raise ValueError("actual descendant startup differs from its owned invocation")
-                state = native_state(pid)
-                if state is not None and not state.startswith("Z"):
-                    live.append(pid)
-                    acknowledgement.write_text(token, encoding="utf-8")
-                    return
-            except (FileNotFoundError, json.JSONDecodeError):
-                pass
-            except (OSError, ValueError, subprocess.TimeoutExpired) as error:
-                errors.append(type(error).__name__)
-                return
-            stop.wait(0.02)
-
-    monitor = threading.Thread(target=monitor_startup)
-    try:
-        action.write_text(json.dumps({"case": action_name, "token": token}), encoding="utf-8")
-        monitor.start()
+    with detached_case(root, action_name, whole_seconds):
         started = time.monotonic()
         produced = lane_controls._epoch_call(
             produce_runtime_cohort,
@@ -328,39 +438,16 @@ def test_actual_runtime_whole_deadline_or_interruption_cleans_launched_detached_
             test_timeout_seconds=600,
         )
         bundle = produced["bundle"]
-        stop.set()
-        monitor.join(timeout=7)
-        assert not monitor.is_alive() and not errors
-        assert bundle["exit_code"] == expected_code, bundle
-        assert time.monotonic() - started < whole_seconds + 15
-        assert reached.read_text() == token, "deadline before actual case call cannot prove descendant cleanup"
-        assert live, "native observation must prove the actual detached descendant was executable"
-        state = native_state(live[0])
-        assert state is None or state.startswith("Z")
-        assert not escaped.exists()
-        outer = json.loads((root / bundle["process_artifact"]["path"]).read_bytes())
-        if expected_code == 124:
-            assert outer["timed_out"] is True or outer["returncode"] == 124
-        else:
-            assert outer["original_returncode"] == outer["returncode"] == 130
-            assert outer["timed_out"] is False
-        with pytest.raises(ValueError):
-            read_runtime_cohort(SnapshotReader(root), bundle)
-    finally:
-        stop.set()
-        if monitor.ident is not None:
-            monitor.join(timeout=7)
-        if startup.exists():
-            actual = json.loads(startup.read_bytes())
-            if actual.get("token") == token and type(actual.get("pid")) is int:
-                state = native_state(actual["pid"])
-                if state is not None and not state.startswith("Z"):
-                    try:
-                        os.kill(actual["pid"], signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
-        for path in (action, startup, reached, escaped, acknowledgement):
-            path.unlink(missing_ok=True)
+    assert bundle["exit_code"] == expected_code, bundle
+    assert time.monotonic() - started < whole_seconds + 15
+    outer = json.loads((root / bundle["process_artifact"]["path"]).read_bytes())
+    if expected_code == 124:
+        assert outer["timed_out"] is True or outer["returncode"] == 124
+    else:
+        assert outer["original_returncode"] == outer["returncode"] == 130
+        assert outer["timed_out"] is False
+    with pytest.raises(ValueError):
+        read_runtime_cohort(SnapshotReader(root), bundle)
 
 
 def test_actual_selected_reader_deadline_refuses_without_reexecuting_cases(
@@ -535,7 +622,11 @@ def test_real_blocked_unit_then_original_executed_guard_failure_precedes_unavail
     binding = write(root, root / spec["directory"] / "runtime-spec.json", spec, _root_identity(root))
     source = root / "tests/test_owned.py"
     saved = source.read_bytes()
-    from infrastructure.core.execution_boundary import build_bounded_env, run_bounded_subprocess
+    from infrastructure.core.execution_boundary import (
+        BoundedSubprocessResult,
+        build_bounded_env,
+        run_bounded_subprocess,
+    )
     from infrastructure.core.implementation_custody import bytecode_audit_bootstrap
 
     implementation = Path(__file__).resolve().parents[3]
@@ -574,7 +665,7 @@ raise SystemExit(code)
     environment = build_bounded_env()
     environment.update(SOURCE_DATE_EPOCH="0", TEMPLATE_BUILD_EPOCH_SOURCE="explicit-owned-control")
     try:
-        process = lane_controls._epoch_call(
+        process: object = lane_controls._epoch_call(
             run_bounded_subprocess,
             [
                 sys.executable,
@@ -594,6 +685,7 @@ raise SystemExit(code)
             env=environment,
             timeout=720,
         )
+        assert isinstance(process, BoundedSubprocessResult)
         assert process.returncode == 1 and not process.timed_out, process
         observed = json.loads(observation.read_bytes())
         assert observed["exit_code"] == 1 and observed["seen"] and observed["source_changed"]

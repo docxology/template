@@ -83,7 +83,7 @@
           "file_count": 10,
           "largest_file": "source-web-fonts.js",
           "largest_file_path": "web/assets/source-web-fonts.js",
-          "size_mb": "2.02"
+          "size_mb": "2.03"
         }
       },
       "file_counts": {
@@ -191,7 +191,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 2.02
+            "size_mb": 2.03
           }
         },
         "inventory_mode": "stable-shippable-output-v1",
@@ -203,7 +203,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 5.900225639343262
+      "total_size_mb": 5.90338134765625
     },
     "figures": {
       "files": 15,
@@ -212,7 +212,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 2,
-      "size_mb": 1.4801177978515625
+      "size_mb": 1.4801158905029297
     },
     "stable_inventory": {
       "categories": {
@@ -226,7 +226,7 @@
         },
         "pdf": {
           "files": 2,
-          "size_bytes": 1552016
+          "size_bytes": 1552014
         },
         "reports": {
           "files": 4,
@@ -238,12 +238,12 @@
         },
         "web": {
           "files": 10,
-          "size_bytes": 2122652
+          "size_bytes": 2125963
         }
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 38,
-      "total_size_bytes": 6186835
+      "total_size_bytes": 6190144
     }
   },
   "recommendations": [],
@@ -254,11 +254,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-23T02:27:59Z",
+  "timestamp": "2026-12-23T19:54:21Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "fedb3ebb9b433853a78309e76ff1bce4db8e21ab8ead3b29d4f32729210b9456",
+      "sha256": "837c5e8818c0f644c53f219cf58d9f46732eeae8c01e01433b9fff594c9b0897",
       "size_bytes": 12668
     },
     "combined_manuscript": {
@@ -312,19 +312,19 @@
     "fingerprints": {
       "config": {
         "file_count": 15,
-        "sha256": "262e1cd27d2afd168e8157fd00ed27e957922bb2cba45e578a7c2ad639e487dd"
+        "sha256": "6b5c50f5dc9a79a6650a1e5a5efd2808289466e5b90b39db43753804744c6d87"
       },
       "output": {
         "file_count": 38,
-        "sha256": "4fae6621ba3adcc7325de6dd0db13e1db2effcae3472845e5fc000cceb07fab3"
+        "sha256": "712bf85442e8005e5c133973b457819653c2d79192c4664b50508a65c49a5f4a"
       },
       "source": {
         "file_count": 35,
-        "sha256": "fe91c8a7fffe6a59e3b4a1a40b2497dc76f0c7f2f3ebbc1f9b1d90f03127327f"
+        "sha256": "143a6a5ac78d20285c39e92ac82c027771a21f798de2bdccdd5ab1d568444192"
       },
       "stage": {
-        "file_count": 1683,
-        "sha256": "80fe459ba0641588d235694f1eb7b8a255c7b969c5bd393796ad9588d9efe85d"
+        "file_count": 1865,
+        "sha256": "71b15134e85961922ed0f5c3878c8a904878cf8e580ae3f55a0281c4db91b598"
       }
     },
     "project": "templates/template_storybook",

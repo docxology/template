@@ -141,6 +141,7 @@ def derive_probed_font_contours(request: dict[str, Any], probe: dict[str, Any], 
                             "source_end",
                         )
                     )
+                    or shaped.get("requires_native_paint") is not True
                     or shaped["original_text"] != expected["text"]
                     or shaped["font_sha256"] != hashlib.sha256(content).hexdigest()
                     or shaped["face_index"] != face_indices[0]

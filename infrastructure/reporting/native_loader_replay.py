@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import math
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_loader_build import SOURCE, elf_segments
@@ -364,6 +364,10 @@ def validate_native_loader_data(
     return raw
 
 
+if TYPE_CHECKING:
+    from infrastructure.reporting.native_format_joint_source import NativeReaderOperation
+
+
 def replay_native_loader_original(
     tool_binding: dict[str, str], reader: SnapshotReader, *, run_id: str
 ) -> dict[str, Any]:
@@ -381,6 +385,20 @@ def replay_native_loader_original(
         original_deadline=authority["original"].original_deadline,
         original_completion=authority["original"].observed_completion,
     )
+    _verify_original_loader_source(authority, raw, reader, operation, run_id=run_id)
+    operation.verify(reader)
+    return raw
+
+
+def _verify_original_loader_source(
+    authority: dict[str, Any],
+    raw: dict[str, Any],
+    reader: SnapshotReader,
+    operation: NativeReaderOperation,
+    *,
+    run_id: str,
+) -> None:
+    """Compare the reconstructed lifecycle to the held Original host and current Source."""
     compiler = _bound(raw["compiler"], reader).json_object()
     source = operation.source.current_source_reader.read(SOURCE)
     scope = authority["source"]["scope"]
@@ -396,5 +414,3 @@ def replay_native_loader_original(
         or raw["source_binding"] != [operation.source.reference.commit, operation.source.reference.source_identity]
     ):
         raise ValueError("loader original native helper was not compiled from independently held exact current Source")
-    operation.verify(reader)
-    return raw

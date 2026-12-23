@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="From Ore to Nine-Nines Purity via Mega-Madlib Token Injection" />
-  <title>Refinement of Gold: A Metallurgical Analogy for Scientific
-Manuscript Composition</title>
+  <title>Refinement of Gold: A Metallurgical Analogy for Scientific Manuscript Composition</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,204 +844,40 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="9" id="sec:scope"><span
-class="header-section-number">9</span> Scope: Related Work and
-Limitations</h1>
-<h2 data-number="9.1" id="scope-limitations"><span
-class="header-section-number">9.1</span> Scope limitations</h2>
-<p>This exemplar demonstrates the gold-refining analogy as a
-<strong>methods paper</strong>. It does not claim:</p>
+<h1 data-number="9" id="sec:scope"><span class="header-section-number">9</span> Scope: Related Work and Limitations</h1>
+<h2 data-number="9.1" id="scope-limitations"><span class="header-section-number">9.1</span> Scope limitations</h2>
+<p>This exemplar demonstrates the gold-refining analogy as a <strong>methods paper</strong>. It does not claim:</p>
 <ul>
-<li>Empirical validation of manuscript quality metrics against external
-standards</li>
-<li>Generalizability of specific purity fractions to all scientific
-domains</li>
-<li>That the analogy replaces domain-specific peer review or expert
-judgement</li>
-<li>That reverse assay optimizes cost or scientific value, or that
-multi-objective purity is a validated composite scale</li>
+<li>Empirical validation of manuscript quality metrics against external standards</li>
+<li>Generalizability of specific purity fractions to all scientific domains</li>
+<li>That the analogy replaces domain-specific peer review or expert judgement</li>
+<li>That reverse assay optimizes cost or scientific value, or that multi-objective purity is a validated composite scale</li>
 </ul>
-<h2 data-number="9.2" id="related-work"><span
-class="header-section-number">9.2</span> Related work</h2>
-<p>The mega-madlib token injection pattern follows
-<code>template_madlib</code>’s deterministic lexical composition
-approach <span class="citation" data-cites="template_madlib">(<a
-href="index.html#ref-template_madlib" role="doc-biblioref">Friedman
-2026b</a>)</span>. The pipeline-staging model draws on
-<code>template_code_project</code>’s thin-orchestrator pattern and the
-wider template repository’s validation and rendering infrastructure
-<span class="citation" data-cites="template_repo">(<a
-href="index.html#ref-template_repo" role="doc-biblioref">Friedman
-2026a</a>)</span>. The refinement analogy is novel to this exemplar, but
-the surrounding scholarship is not.</p>
-<p>Analogy theory supplies the first boundary. Structure-mapping treats
-analogy as a transfer of relational organization rather than surface
-resemblance <span class="citation" data-cites="gentner1983structure">(<a
-href="index.html#ref-gentner1983structure" role="doc-biblioref">Gentner
-1983</a>)</span>, while philosophy of science distinguishes positive,
-negative, and still-open analogy regions <span class="citation"
-data-cites="hesse1966models">(<a href="index.html#ref-hesse1966models"
-role="doc-biblioref">Hesse 1966</a>)</span>. The paper therefore claims
-that the refinery stages organize a reproducible manuscript workflow. It
-does not claim that metallurgical purity is an empirical measure of
-prose quality.</p>
-<p>Reproducible-research scholarship supplies the second boundary.
-Literate programming, Sweave, and notebook-based analysis show that
-code, results, and narrative can be co-developed in executable documents
-<span class="citation"
-data-cites="knuth1984literate leisch2002sweave rule2019jupyter">(<a
-href="index.html#ref-knuth1984literate" role="doc-biblioref">Knuth 1984</a>; <a
-href="index.html#ref-leisch2002sweave" role="doc-biblioref">Leisch 2002</a>; <a
-href="index.html#ref-rule2019jupyter" role="doc-biblioref"><span
-class="nocase">Rule et al.</span> 2019</a>)</span>. Research compendia
-and workflow-centric research objects show how code, data, text,
-environment, and provenance can be packaged as durable units <span
-class="citation"
-data-cites="marwick2018packaging belhajjame2015ontologies">(<a
-href="index.html#ref-marwick2018packaging" role="doc-biblioref">Marwick et al.
-2018</a>; <a href="index.html#ref-belhajjame2015ontologies"
-role="doc-biblioref"><span class="nocase">Belhajjame et al.</span>
-2015</a>)</span>. This exemplar extends those ideas to deterministic
-token selection, but it remains an internal consistency and provenance
-demonstration.</p>
-<p>FAIR and PROV supply the third boundary. Rich metadata and provenance
-improve findability, interoperability, reuse, and auditability <span
-class="citation" data-cites="wilkinson2016fair moreau2013prov">(<a
-href="index.html#ref-wilkinson2016fair" role="doc-biblioref"><span
-class="nocase">Wilkinson et al.</span> 2016</a>; <a
-href="index.html#ref-moreau2013prov" role="doc-biblioref"><span
-class="nocase">Moreau et al.</span> 2013</a>)</span>. They do not
-guarantee that a substantive scientific claim is true. The evidence
-ladder in this paper is therefore an honesty device: source-code facts,
-generated metrics, bibliography records, and domain evidence must not be
-collapsed into one undifferentiated support score.</p>
-<p>The metallurgy literature supplies the fourth boundary. This pass
-grounds the source domain primarily in pre-1800 texts: Pliny for metals,
-extraction, and touchstone testing; Biringuccio and Agricola for printed
-descriptions of mining, smelting, parting, and assay; Badcock’s
-<em>Touch-stone</em> and the Goldsmiths’ Company chronology for
-standards, statutes, and marks; and Cramer for eighteenth-century assay
-as a theory/practice discipline <span class="citation"
-data-cites="pliny_natural_history_33 biringuccio_pirotechnia_1540 agricola_de_re_metallica_1556 badcock_touchstone_1678 goldsmiths_hallmarking_history cramer_assaying_metals_1741">(<a
-href="index.html#ref-pliny_natural_history_33" role="doc-biblioref">Pliny the
-Elder c. 77 CE</a>; <a href="index.html#ref-biringuccio_pirotechnia_1540"
-role="doc-biblioref">Biringuccio 1540</a>; <a
-href="index.html#ref-agricola_de_re_metallica_1556" role="doc-biblioref">Agricola
-1556</a>; <a href="index.html#ref-badcock_touchstone_1678" role="doc-biblioref">W.
-B. (William Badcock) 1678</a>; <a
-href="index.html#ref-goldsmiths_hallmarking_history" role="doc-biblioref">The
-Goldsmiths’ Company Assay Office 2026</a>; <a
-href="index.html#ref-cramer_assaying_metals_1741" role="doc-biblioref">Cramer
-1741</a>)</span>. Modern gold-extraction and hallmarking sources remain
-useful as contrast and current vocabulary <span class="citation"
-data-cites="marsden_house_2006 hallmarking_convention_1972 lbma_good_delivery_rules">(<a
-href="index.html#ref-marsden_house_2006" role="doc-biblioref">Marsden and House
-2006</a>; <a href="index.html#ref-hallmarking_convention_1972"
-role="doc-biblioref">Hallmarking Convention 1972</a>; <a
-href="index.html#ref-lbma_good_delivery_rules" role="doc-biblioref">London Bullion
-Market Association 2026</a>)</span>. This paper imports relational
-structure. It does not import market rules, assay tolerances, local
-guild authority, mint authority, or regulatory power into manuscript
-review.</p>
-<p>Structured reporting and open-science standards supply the fifth
-boundary. CONSORT, STROBE, PRISMA, ARRIVE, and EQUATOR show how research
-communities turn recurring omissions into explicit reporting items <span
-class="citation"
-data-cites="schulz2010consort vonelm2007strobe page2021prisma percie_du_sert2020arrive equator_network_reporting_guidelines">(<a
-href="index.html#ref-schulz2010consort" role="doc-biblioref">Schulz et al.
-2010</a>; <a href="index.html#ref-vonelm2007strobe" role="doc-biblioref">Elm et
-al. 2007</a>; <a href="index.html#ref-page2021prisma" role="doc-biblioref">Page et
-al. 2021</a>; <a href="index.html#ref-percie_du_sert2020arrive"
-role="doc-biblioref">Percie du Sert et al. 2020</a>; <a
-href="index.html#ref-equator_network_reporting_guidelines"
-role="doc-biblioref">EQUATOR Network 2026</a>)</span>. The TOP
-Guidelines and UNESCO Recommendation on Open Science broaden that logic
-toward transparency, sharing, accountability, and reproducibility <span
-class="citation" data-cites="nosek2015top unesco2021_open_science">(<a
-href="index.html#ref-nosek2015top" role="doc-biblioref">Nosek et al. 2015</a>; <a
-href="index.html#ref-unesco2021_open_science" role="doc-biblioref">UNESCO
-2021</a>)</span>. This exemplar is guideline-shaped, but it is not a
-replacement for discipline-specific reporting compliance: forks must
-choose the appropriate external checklist and add domain validators
-before claiming compliance with any field standard.</p>
-<p>Executable-publication and software-citation work supply the sixth
-boundary. Executable research compendia, executable papers, and
-analytic-stack metadata show how publication objects can bind narrative,
-code, data, environments, and outputs into a reusable package <span
-class="citation"
-data-cites="nuest2017erc lasser2020executable chen2021metadata">(<a
-href="index.html#ref-nuest2017erc" role="doc-biblioref">Nüst et al. 2017</a>; <a
-href="index.html#ref-lasser2020executable" role="doc-biblioref">Lasser 2020</a>;
-<a href="index.html#ref-chen2021metadata" role="doc-biblioref"><span
-class="nocase">Chen et al.</span> 2021</a>)</span>. Software-citation
-principles add that code and template releases should be credited with
-enough specificity, persistence, and accessibility that readers can
-identify the version used <span class="citation"
-data-cites="smith2016softwarecitation">(<a
-href="index.html#ref-smith2016softwarecitation" role="doc-biblioref">Smith et al.
-2016</a>)</span>. This exemplar aligns with those norms, but it does not
-claim that a regenerated PDF is itself an archival preservation system
-or that a repository URL substitutes for versioned software
-citation.</p>
-<p>Security and supply-chain guidance supply the seventh boundary.
-Zero-trust architecture, SSDF, SLSA, Sigstore, MITRE ATT&amp;CK,
-CycloneDX, SPDX, and Secure by Design each name useful threat or
-provenance surfaces <span class="citation"
-data-cites="nist_sp800_207_zero_trust nist_sp800_218_ssdf slsa_v1_2 sigstore_docs mitre_attack cyclonedx_spec spdx_spec cisa_secure_by_design">(<a
-href="index.html#ref-nist_sp800_207_zero_trust" role="doc-biblioref">National
-Institute of Standards and Technology 2020</a>, <a
-href="index.html#ref-nist_sp800_218_ssdf" role="doc-biblioref">2022</a>; <a
-href="index.html#ref-slsa_v1_2" role="doc-biblioref">Open Source Security
-Foundation 2026</a>; <a href="index.html#ref-sigstore_docs"
-role="doc-biblioref">Sigstore 2026</a>; <a href="index.html#ref-mitre_attack"
-role="doc-biblioref">MITRE 2026</a>; <a href="index.html#ref-cyclonedx_spec"
-role="doc-biblioref">CycloneDX 2026</a>; <a href="index.html#ref-spdx_spec"
-role="doc-biblioref">SPDX 2026</a>; <a href="index.html#ref-cisa_secure_by_design"
-role="doc-biblioref">Cybersecurity and Infrastructure Security Agency
-2026</a>)</span>. This exemplar uses those sources to structure an
-adversarial assay. It does not claim compliance with those standards, it
-does not claim a signed SBOM or provenance bundle, and it does not claim
-a Codex Security or Deep Security Scan has been run.</p>
-<h2 data-number="9.3" id="responsible-forking"><span
-class="header-section-number">9.3</span> Responsible forking</h2>
+<h2 data-number="9.2" id="related-work"><span class="header-section-number">9.2</span> Related work</h2>
+<p>The mega-madlib token injection pattern follows <code>template_madlib</code>’s deterministic lexical composition approach <span class="citation" data-cites="template_madlib">(<a href="index.html#ref-template_madlib" role="doc-biblioref">Friedman 2026b</a>)</span>. The pipeline-staging model draws on <code>template_code_project</code>’s thin-orchestrator pattern and the wider template repository’s validation and rendering infrastructure <span class="citation" data-cites="template_repo">(<a href="index.html#ref-template_repo" role="doc-biblioref">Friedman 2026a</a>)</span>. The refinement analogy is novel to this exemplar, but the surrounding scholarship is not.</p>
+<p>Analogy theory supplies the first boundary. Structure-mapping treats analogy as a transfer of relational organization rather than surface resemblance <span class="citation" data-cites="gentner1983structure">(<a href="index.html#ref-gentner1983structure" role="doc-biblioref">Gentner 1983</a>)</span>, while philosophy of science distinguishes positive, negative, and still-open analogy regions <span class="citation" data-cites="hesse1966models">(<a href="index.html#ref-hesse1966models" role="doc-biblioref">Hesse 1966</a>)</span>. The paper therefore claims that the refinery stages organize a reproducible manuscript workflow. It does not claim that metallurgical purity is an empirical measure of prose quality.</p>
+<p>Reproducible-research scholarship supplies the second boundary. Literate programming, Sweave, and notebook-based analysis show that code, results, and narrative can be co-developed in executable documents <span class="citation" data-cites="knuth1984literate leisch2002sweave rule2019jupyter">(<a href="index.html#ref-knuth1984literate" role="doc-biblioref">Knuth 1984</a>; <a href="index.html#ref-leisch2002sweave" role="doc-biblioref">Leisch 2002</a>; <a href="index.html#ref-rule2019jupyter" role="doc-biblioref"><span class="nocase">Rule et al.</span> 2019</a>)</span>. Research compendia and workflow-centric research objects show how code, data, text, environment, and provenance can be packaged as durable units <span class="citation" data-cites="marwick2018packaging belhajjame2015ontologies">(<a href="index.html#ref-marwick2018packaging" role="doc-biblioref">Marwick et al. 2018</a>; <a href="index.html#ref-belhajjame2015ontologies" role="doc-biblioref"><span class="nocase">Belhajjame et al.</span> 2015</a>)</span>. This exemplar extends those ideas to deterministic token selection, but it remains an internal consistency and provenance demonstration.</p>
+<p>FAIR and PROV supply the third boundary. Rich metadata and provenance improve findability, interoperability, reuse, and auditability <span class="citation" data-cites="wilkinson2016fair moreau2013prov">(<a href="index.html#ref-wilkinson2016fair" role="doc-biblioref"><span class="nocase">Wilkinson et al.</span> 2016</a>; <a href="index.html#ref-moreau2013prov" role="doc-biblioref"><span class="nocase">Moreau et al.</span> 2013</a>)</span>. They do not guarantee that a substantive scientific claim is true. The evidence ladder in this paper is therefore an honesty device: source-code facts, generated metrics, bibliography records, and domain evidence must not be collapsed into one undifferentiated support score.</p>
+<p>The metallurgy literature supplies the fourth boundary. This pass grounds the source domain primarily in pre-1800 texts: Pliny for metals, extraction, and touchstone testing; Biringuccio and Agricola for printed descriptions of mining, smelting, parting, and assay; Badcock’s <em>Touch-stone</em> and the Goldsmiths’ Company chronology for standards, statutes, and marks; and Cramer for eighteenth-century assay as a theory/practice discipline <span class="citation" data-cites="pliny_natural_history_33 biringuccio_pirotechnia_1540 agricola_de_re_metallica_1556 badcock_touchstone_1678 goldsmiths_hallmarking_history cramer_assaying_metals_1741">(<a href="index.html#ref-pliny_natural_history_33" role="doc-biblioref">Pliny the Elder c. 77 CE</a>; <a href="index.html#ref-biringuccio_pirotechnia_1540" role="doc-biblioref">Biringuccio 1540</a>; <a href="index.html#ref-agricola_de_re_metallica_1556" role="doc-biblioref">Agricola 1556</a>; <a href="index.html#ref-badcock_touchstone_1678" role="doc-biblioref">W. B. (William Badcock) 1678</a>; <a href="index.html#ref-goldsmiths_hallmarking_history" role="doc-biblioref">The Goldsmiths’ Company Assay Office 2026</a>; <a href="index.html#ref-cramer_assaying_metals_1741" role="doc-biblioref">Cramer 1741</a>)</span>. Modern gold-extraction and hallmarking sources remain useful as contrast and current vocabulary <span class="citation" data-cites="marsden_house_2006 hallmarking_convention_1972 lbma_good_delivery_rules">(<a href="index.html#ref-marsden_house_2006" role="doc-biblioref">Marsden and House 2006</a>; <a href="index.html#ref-hallmarking_convention_1972" role="doc-biblioref">Hallmarking Convention 1972</a>; <a href="index.html#ref-lbma_good_delivery_rules" role="doc-biblioref">London Bullion Market Association 2026</a>)</span>. This paper imports relational structure. It does not import market rules, assay tolerances, local guild authority, mint authority, or regulatory power into manuscript review.</p>
+<p>Structured reporting and open-science standards supply the fifth boundary. CONSORT, STROBE, PRISMA, ARRIVE, and EQUATOR show how research communities turn recurring omissions into explicit reporting items <span class="citation" data-cites="schulz2010consort vonelm2007strobe page2021prisma percie_du_sert2020arrive equator_network_reporting_guidelines">(<a href="index.html#ref-schulz2010consort" role="doc-biblioref">Schulz et al. 2010</a>; <a href="index.html#ref-vonelm2007strobe" role="doc-biblioref">Elm et al. 2007</a>; <a href="index.html#ref-page2021prisma" role="doc-biblioref">Page et al. 2021</a>; <a href="index.html#ref-percie_du_sert2020arrive" role="doc-biblioref">Percie du Sert et al. 2020</a>; <a href="index.html#ref-equator_network_reporting_guidelines" role="doc-biblioref">EQUATOR Network 2026</a>)</span>. The TOP Guidelines and UNESCO Recommendation on Open Science broaden that logic toward transparency, sharing, accountability, and reproducibility <span class="citation" data-cites="nosek2015top unesco2021_open_science">(<a href="index.html#ref-nosek2015top" role="doc-biblioref">Nosek et al. 2015</a>; <a href="index.html#ref-unesco2021_open_science" role="doc-biblioref">UNESCO 2021</a>)</span>. This exemplar is guideline-shaped, but it is not a replacement for discipline-specific reporting compliance: forks must choose the appropriate external checklist and add domain validators before claiming compliance with any field standard.</p>
+<p>Executable-publication and software-citation work supply the sixth boundary. Executable research compendia, executable papers, and analytic-stack metadata show how publication objects can bind narrative, code, data, environments, and outputs into a reusable package <span class="citation" data-cites="nuest2017erc lasser2020executable chen2021metadata">(<a href="index.html#ref-nuest2017erc" role="doc-biblioref">Nüst et al. 2017</a>; <a href="index.html#ref-lasser2020executable" role="doc-biblioref">Lasser 2020</a>; <a href="index.html#ref-chen2021metadata" role="doc-biblioref"><span class="nocase">Chen et al.</span> 2021</a>)</span>. Software-citation principles add that code and template releases should be credited with enough specificity, persistence, and accessibility that readers can identify the version used <span class="citation" data-cites="smith2016softwarecitation">(<a href="index.html#ref-smith2016softwarecitation" role="doc-biblioref">Smith et al. 2016</a>)</span>. This exemplar aligns with those norms, but it does not claim that a regenerated PDF is itself an archival preservation system or that a repository URL substitutes for versioned software citation.</p>
+<p>Security and supply-chain guidance supply the seventh boundary. Zero-trust architecture, SSDF, SLSA, Sigstore, MITRE ATT&amp;CK, CycloneDX, SPDX, and Secure by Design each name useful threat or provenance surfaces <span class="citation" data-cites="nist_sp800_207_zero_trust nist_sp800_218_ssdf slsa_v1_2 sigstore_docs mitre_attack cyclonedx_spec spdx_spec cisa_secure_by_design">(<a href="index.html#ref-nist_sp800_207_zero_trust" role="doc-biblioref">National Institute of Standards and Technology 2020</a>, <a href="index.html#ref-nist_sp800_218_ssdf" role="doc-biblioref">2022</a>; <a href="index.html#ref-slsa_v1_2" role="doc-biblioref">Open Source Security Foundation 2026</a>; <a href="index.html#ref-sigstore_docs" role="doc-biblioref">Sigstore 2026</a>; <a href="index.html#ref-mitre_attack" role="doc-biblioref">MITRE 2026</a>; <a href="index.html#ref-cyclonedx_spec" role="doc-biblioref">CycloneDX 2026</a>; <a href="index.html#ref-spdx_spec" role="doc-biblioref">SPDX 2026</a>; <a href="index.html#ref-cisa_secure_by_design" role="doc-biblioref">Cybersecurity and Infrastructure Security Agency 2026</a>)</span>. This exemplar uses those sources to structure an adversarial assay. It does not claim compliance with those standards, it does not claim a signed SBOM or provenance bundle, and it does not claim a Codex Security or Deep Security Scan has been run.</p>
+<h2 data-number="9.3" id="responsible-forking"><span class="header-section-number">9.3</span> Responsible forking</h2>
 <p>A fork must:</p>
 <ol type="1">
 <li>Add domain-specific evidence before making domain claims</li>
 <li>Update lexicon categories to reflect domain vocabulary</li>
 <li>Connect refinery stages to real domain operations</li>
 <li>Add domain validators beyond the exemplar’s generic gates</li>
-<li>Use <code>src/template_gold_refinement/domain_adapter.py</code> and
-<code>docs/domain_fork_guide.md</code> to remap domain metrics and
-boundary notes</li>
-<li>Cite the exact software/template release and environment used for
-the fork</li>
-<li>Update the adversarial security assay when the fork changes threat
-scope or supply-chain evidence</li>
+<li>Use <code>src/template_gold_refinement/domain_adapter.py</code> and <code>docs/domain_fork_guide.md</code> to remap domain metrics and boundary notes</li>
+<li>Cite the exact software/template release and environment used for the fork</li>
+<li>Update the adversarial security assay when the fork changes threat scope or supply-chain evidence</li>
 <li>Regenerate all outputs through the pipeline</li>
 </ol>
-<p>The formalism registry is local to this exemplar. It states how this
-project maps refinery stages, token selection, and evidence gates into
-equations; it does not prove that gold refining is a universal model of
-scientific writing. Domain forks should replace or narrow the formalism
-set before reusing the certification language.</p>
-<p>The same limitation applies to the integrity risk model. The current
-9 dimensions are tuned to a template exemplar: token hydration, figure
-registration, claim support, citation hygiene, render readiness, and
-analogy boundaries. A fork that studies a real domain must add
-domain-specific risks, domain evidence tiers, and validators before
-treating fig. <a href="manuscript__03_results.html#fig:integrity_risk_matrix">11</a> as a
-publication-readiness claim.</p>
-<p>The adversarial assay is similarly local. It records 5 rows that make
-security scope inspectable, but it is not a security attestation. A fork
-that wants secure-by-design, zero-trust, supply-chain, or
-vulnerability-scan claims must add the missing artifacts, validators,
-receipts, and external review before reusing that language.</p>
-<p>The software improvements in this version do not remove these
-limitations. Enforced continuity proves that the configured stages
-connect; reverse assay proves only that a prefix reaches a declared
-numerical target; and <code>PurityVector</code> prevents accidental
-compensatory averaging. None establishes that the chosen targets,
-dimensions, or stage meanings are externally valid.</p>
+<p>The formalism registry is local to this exemplar. It states how this project maps refinery stages, token selection, and evidence gates into equations; it does not prove that gold refining is a universal model of scientific writing. Domain forks should replace or narrow the formalism set before reusing the certification language.</p>
+<p>The same limitation applies to the integrity risk model. The current 9 dimensions are tuned to a template exemplar: token hydration, figure registration, claim support, citation hygiene, render readiness, and analogy boundaries. A fork that studies a real domain must add domain-specific risks, domain evidence tiers, and validators before treating fig. <a href="manuscript__03_results.html#fig:integrity_risk_matrix">11</a> as a publication-readiness claim.</p>
+<p>The adversarial assay is similarly local. It records 5 rows that make security scope inspectable, but it is not a security attestation. A fork that wants secure-by-design, zero-trust, supply-chain, or vulnerability-scan claims must add the missing artifacts, validators, receipts, and external review before reusing that language.</p>
+<p>The software improvements in this version do not remove these limitations. Enforced continuity proves that the configured stages connect; reverse assay proves only that a prefix reaches a declared numerical target; and <code>PurityVector</code> prevents accidental compensatory averaging. None establishes that the chosen targets, dimensions, or stage meanings are externally valid.</p>
 </main>
 </body>
 </html>

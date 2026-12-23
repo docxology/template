@@ -10,7 +10,7 @@ from typing import Any
 
 from infrastructure.core.pipeline.fingerprint_files import anchored_parent, digest_file, observation
 from infrastructure.project.public_acceptance_case_observer import RootCaseObserver
-from infrastructure.project.public_acceptance_case_policy import RootCasePolicy, compile_case_plan
+from infrastructure.project.public_acceptance_case_policy import RootCasePlan, RootCasePolicy, compile_case_plan
 from infrastructure.project.public_root_case_contract import (
     COORDINATOR_SCHEMA,
     PROCESS_SCHEMA,
@@ -30,8 +30,8 @@ def _within_deadline(value: object, timeout: int) -> bool:
     return (
         isinstance(value, (int, float))
         and type(value) in (int, float)
-        and math.isfinite(value)
         and 0 <= value < timeout
+        and math.isfinite(value)
     )
 
 
@@ -91,7 +91,7 @@ def _observe_collection(
     receipt_binding: object,
     *,
     origin: Any = None,
-) -> tuple[dict[str, Any], dict[str, Any]]:
+) -> tuple[dict[str, Any], dict[str, Any], tuple[dict[str, Any], ...]]:
     """One current observation binds specification, native process and metadata."""
     spec_snapshot = _artifact(reader, spec_binding)
     spec = _spec(reader, spec_snapshot, reader_context=True, origin=origin)
@@ -227,7 +227,7 @@ def _observe_collection(
         raise ValueError("canonical collection metadata or source changed after original observation")
     if local is not None:
         local.verify()
-    return spec, census
+    return spec, census, tuple(receipt["cases"])
 
 
 def _read_collection(
@@ -245,6 +245,13 @@ def _read_collection(
 def read_root_census(
     reader: SnapshotReader, bundle: object, policy: RootCasePolicy, *, origin: Any = None
 ) -> dict[str, Any]:
+    """Return only the checked census for callers that do not execute lanes."""
+    return classified_census(reader, bundle, policy, origin=origin)[0]
+
+
+def classified_census(
+    reader: SnapshotReader, bundle: object, policy: RootCasePolicy, *, origin: Any = None
+) -> tuple[dict[str, Any], RootCasePlan, tuple[dict[str, Any], ...]]:
     """Authenticate processes and compare all metadata to the reviewed full policy.
 
     The policy admission layer must load this baseline from confined source-owned
@@ -265,7 +272,7 @@ def read_root_census(
     outer = _json(outer_snapshot)
     original_snapshot = _artifact(reader, outer.get("bundle_artifact"))
     original_bundle = _json(original_snapshot)
-    spec, census = _observe_collection(
+    spec, census, cases = _observe_collection(
         reader, bundle["spec_artifact"], bundle["process_artifact"], bundle["receipt_artifact"], origin=origin
     )
     directory = reader.root / spec["directory"]
@@ -326,5 +333,5 @@ def read_root_census(
         or not _within_deadline(duration, spec["timeout_seconds"])
     ):
         raise ValueError("whole canonical census coordinator evidence is inconsistent or incomplete")
-    compile_case_plan(policy, census, source_identity=spec["source_identity"])
-    return census
+    plan = compile_case_plan(policy, census, source_identity=spec["source_identity"])
+    return census, plan, cases

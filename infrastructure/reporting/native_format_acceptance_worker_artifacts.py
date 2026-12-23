@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from infrastructure.reporting.native_format_acceptance_checks import audit_pdf_raster, parse_native_bytes
+from infrastructure.reporting.native_format_acceptance_contracts import original_observer_paths
 from infrastructure.reporting.native_format_content_contracts import compile_pdf_content_contract
 from infrastructure.reporting.native_format_observer_dispatch import observe_native_artifact
 from infrastructure.reporting.native_format_observer_outcome import native_observer_outcome
@@ -55,9 +56,9 @@ def observe_native_deliverables(
 ) -> tuple[list[dict[str, Any]], tuple[dict[str, Any], dict[str, Any]] | None]:
     """Record every contracted deliverable and return its checked observations.
 
-    The caller's raw record receives artifact rows, PDF-source and native-source
-    blockers, the Pitch pair aggregate and the selected primary formats at the
-    same points, and in the same order, as the worker loop this replaces.
+    Freeze the complete candidate raster roster before constructing the whole
+    manuscript reference. Its independent TeX labels are inputs to Beamer.
+    Retain observations and diagnostics in the declared artifact order.
     """
     checked_observers: list[dict[str, Any]] = []
     whole_pdf: tuple[dict[str, Any], dict[str, Any]] | None = None
@@ -93,10 +94,40 @@ def observe_native_deliverables(
                 )
                 if row["pdf_content"]["findings"]:
                     raise ValueError(f"actual PDF content/layout/visibility failed: {row['pdf_content']['findings']}")
-                raw["blockers"].extend(
-                    {"tool": f"PDF source oracle {artifact.id}", "reason": reason}
-                    for reason in row["pdf_content"]["blockers"]
-                )
+        raw["artifacts"].append(row)
+    original_count = len(raw["blockers"])
+    if any(artifact.format == "pdf" for artifact in contract):
+        from infrastructure.reporting.native_pdf_whole_worker import observe_whole_pdf_worker
+
+        whole_pdf = observe_whole_pdf_worker(
+            root,
+            directory,
+            scope,
+            formats,
+            native_reader,
+            pipeline_run_id=pipeline_run_id,
+            plan_digest=plan_digest,
+            run_id=run_id,
+            deadline=deadline,
+            env=env,
+            raw=raw,
+        )
+    from infrastructure.reporting.native_slide_tex_source import cohort_slide_numbers
+
+    numbers = cohort_slide_numbers(whole_pdf, native_reader, scope=scope, run_id=run_id, deadline=deadline)
+    from infrastructure.reporting.native_html_parse_cohort import HTMLParseCohort
+
+    html_parses = HTMLParseCohort(contract, directory)
+    artifact_blockers: list[dict[str, str]] = []
+    for index, (artifact, row) in enumerate(zip(contract, raw["artifacts"], strict=True)):
+        snapshot = native_reader.read(artifact.path)
+        if snapshot.sha256 != row["sha256"]:
+            raise ValueError("native artifact changed after initial raster admission")
+        if "pdf_content" in row:
+            artifact_blockers.extend(
+                {"tool": f"PDF source oracle {artifact.id}", "reason": reason}
+                for reason in row["pdf_content"]["blockers"]
+            )
         office_admission = None
         if artifact.format in {"docx", "epub"}:
             office_admission = prepare_office_diagram_source(
@@ -116,7 +147,6 @@ def observe_native_deliverables(
                 deadline=deadline,
                 run_id=run_id,
             )
-        selected_tools = specification.get("observer_tools", {})
         observer = observe_native_artifact(
             root,
             directory,
@@ -128,20 +158,18 @@ def observe_native_deliverables(
             deadline=deadline,
             run_id=run_id,
             ordinal=index,
+            html_parses=html_parses,
             source_reference=source_context.reference,
             verify_source_correspondence=source_context.verify_correspondence,
             office_mermaid_admission=office_admission,
-            epubcheck_jar=Path(selected_tools["epubcheck_jar"]) if selected_tools.get("epubcheck_jar") else None,
-            java_executable=Path(selected_tools["java_executable"]) if selected_tools.get("java_executable") else None,
-            frozen_epub_engine=root / selected_tools["frozen_epub_engine"]
-            if selected_tools.get("frozen_epub_engine")
-            else None,
+            source_reference_numbers=numbers,
+            **original_observer_paths(root, specification),
         )
         row["native_observer"] = observer
         result = native_observer_outcome(observer)
         if result.get("status") == "fail" or result.get("findings"):
             raise ValueError(f"actual native observer failed for {artifact.id}: {result.get('findings')}")
-        raw["blockers"].extend(
+        artifact_blockers.extend(
             {"tool": f"native source oracle {artifact.id}", "reason": reason} for reason in result.get("blockers", [])
         )
         checked_observers.append(
@@ -153,23 +181,8 @@ def observe_native_deliverables(
                 "observations": native_observer_components(observer),
             }
         )
-        raw["artifacts"].append(row)
-    if any(artifact.format == "pdf" for artifact in contract):
-        from infrastructure.reporting.native_pdf_whole_worker import observe_whole_pdf_worker
-
-        whole_pdf = observe_whole_pdf_worker(
-            root,
-            directory,
-            scope,
-            formats,
-            native_reader,
-            pipeline_run_id=pipeline_run_id,
-            plan_digest=plan_digest,
-            run_id=run_id,
-            deadline=deadline,
-            env=env,
-            raw=raw,
-        )
+    html_parses.finish()
+    raw["blockers"][original_count:original_count] = artifact_blockers
     if scope == "templates/template_pitch_deck":
         from infrastructure.reporting.native_projection_source_dispatch import inspect_admitted_pitch_pairs
 

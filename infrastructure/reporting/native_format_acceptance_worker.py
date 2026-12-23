@@ -63,6 +63,7 @@ from infrastructure.reporting.native_format_acceptance_contracts import (
     NATIVE_SCHEMA,
     contract_digest,
     native_artifact_contract,
+    original_observer_paths,
     public_source_digest,
     validate_native_specification,
     native_environment,
@@ -108,7 +109,7 @@ from infrastructure.reporting.native_full_worker_pdfium import (
 
 from infrastructure.reporting.native_format_worker_controls import (
     _parser_control,
-    _pdf_oracle_control,
+    _pdf_oracle_control as _pdf_oracle_control,
     run_pdf_oracle_control,
 )
 
@@ -416,11 +417,19 @@ def _run_native_worker(
             for kind in sorted({artifact.format for artifact in contract}):
                 raw["negative_controls"].append(_parser_control(root, directory, run_id, kind, env, deadline))
             if any(artifact.format == "pdf" for artifact in contract):
-                # Dict insertion order puts the positive actual baseline first.
-                for name in PDF_CONTROL_CODES:
-                    raw["pdf_negative_controls"].append(
-                        _pdf_oracle_control(root, directory, run_id, name, env, deadline)
-                    )
+                from infrastructure.reporting.native_fixture_control import supervise_fixture_controls
+
+                supervise_fixture_controls(
+                    root,
+                    directory,
+                    scope,
+                    "pdf",
+                    verified=raw["pdf_negative_controls"],
+                    env=env,
+                    deadline=deadline,
+                    run_id=run_id,
+                    interpreter=Path(sys.executable),
+                )
             selected_tools = specification.get("observer_tools", {})
             from infrastructure.reporting.native_projection_source_dispatch import projection_control_formats
 
@@ -433,13 +442,7 @@ def _run_native_worker(
                 deadline=deadline,
                 run_id=run_id,
                 interpreter=Path(sys.executable),
-                epubcheck_jar=Path(selected_tools["epubcheck_jar"]) if selected_tools.get("epubcheck_jar") else None,
-                java_executable=Path(selected_tools["java_executable"])
-                if selected_tools.get("java_executable")
-                else None,
-                frozen_epub_engine=root / selected_tools["frozen_epub_engine"]
-                if selected_tools.get("frozen_epub_engine")
-                else None,
+                **original_observer_paths(root, specification),
             )
             from infrastructure.reporting.native_office_scientific_suite import (
                 observe_selected_office_scientific_controls,

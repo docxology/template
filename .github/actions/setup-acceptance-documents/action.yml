@@ -261,14 +261,19 @@ runs:
         [[ "$PROVIDER_CONFIG_SHA256" =~ ^[0-9a-f]{64}$ ]]
         [[ "$PREPARATION_SHA256" =~ ^[0-9a-f]{64}$ ]]
         key="nix-doc-runtime-v3-$RUNNER_OS-$RUNNER_ARCH-$PREPARATION_MODE-$PROVIDER_CONFIG_SHA256-$PREPARATION_SHA256"
-        # A reviewed seed can warm only its exact compatible provider key.
-        seed=$(jq -er --arg key "$key" '.nix | if .key == $key then .seed else "" end' \
-          "$GITHUB_ACTION_PATH/cache-key-migration.json")
-        if [ "$PROVIDER_ROOT" != "$GITHUB_WORKSPACE" ]; then
-          seed=""
-        fi
-        if [ -n "$seed" ]; then
-          [[ "$seed" =~ ^nix-doc-runtime-v2-Linux-X64-converter-$PROVIDER_CONFIG_SHA256-[0-9a-f]{64}$ ]]
+        # Reuse only the reviewed converter recipes whose Linux inputs are identical.
+        seed=""
+        if [ "$PROVIDER_ROOT" = "$GITHUB_WORKSPACE" ]; then
+          compatible=$(jq -er --arg key "$key" \
+            '.nix | if .recipe == $key then [.key, .seed] | @tsv else "" end' \
+            "$GITHUB_ACTION_PATH/cache-key-migration.json")
+          if [ -n "$compatible" ]; then
+            IFS=$'\t' read -r key seed <<< "$compatible"
+            for candidate in "$key" "$seed"; do
+              [[ "$candidate" =~ ^nix-doc-runtime-v3-Linux-X64-converter-$PROVIDER_CONFIG_SHA256-[0-9a-f]{64}$ ]]
+            done
+            test "$key" != "$seed"
+          fi
         fi
         {
           echo "key=$key"
@@ -631,11 +636,12 @@ runs:
           sudo install -d -m 755 "$fonts"
           sudo tar -xzf "$archive" -C "$fonts"
           sudo fc-cache -f "$fonts"
-          # Native workers discard TTFONTS. The selected TeX installation
-          # must find the verified file-named faces through its own search tree.
-          texmf_local=$(env -u TTFONTS kpsewhich -var-value=TEXMFLOCAL)
-          test "$texmf_local" = /usr/local/share/template-texlive-2025-final/texmf-local
-          tex_fonts="$texmf_local/fonts/truetype/public/template-acceptance-juliamono"
+          # The independent reader also isolates TEXMFLOCAL. Register just
+          # the four verified faces in the disposable distribution after
+          # its pristine cache save. Keep all ambient font trees excluded.
+          texmf_dist=$(env -u TTFONTS kpsewhich -var-value=TEXMFDIST)
+          test "$texmf_dist" = /usr/local/share/template-texlive-2025-final/texmf-dist
+          tex_fonts="$texmf_dist/fonts/truetype/public/template-acceptance-juliamono"
           test ! -e "$tex_fonts"
           test ! -L "$tex_fonts"
           sudo install -d -m 755 "$tex_fonts"
@@ -645,13 +651,20 @@ runs:
           done
           mktexlsr_tool=$(command -v mktexlsr)
           test "$mktexlsr_tool" = /usr/local/share/template-texlive-2025-final/bin/x86_64-linux/mktexlsr
-          sudo "$mktexlsr_tool" "$texmf_local"
+          sudo "$mktexlsr_tool" "$texmf_dist"
+          font_probe_home=$(mktemp -d "$RUNNER_TEMP/template-font-probe.XXXXXX")
+          for tree in texmfhome texmfconfig texmfvar texmflocal; do
+            mkdir "$font_probe_home/$tree"
+          done
           for face in "${juliamono_faces[@]}"; do
             resolved=$(env -u TTFONTS kpsewhich "$face")
             test "$resolved" = "$tex_fonts/$face"
             cmp "$fonts/$face" "$resolved"
+            isolated=$(env -u TTFONTS HOME="$font_probe_home" TEXMFHOME="$font_probe_home/texmfhome" \
+              TEXMFCONFIG="$font_probe_home/texmfconfig" TEXMFVAR="$font_probe_home/texmfvar" \
+              TEXMFLOCAL="$font_probe_home/texmflocal" kpsewhich "$face")
+            test "$isolated" = "$resolved"
           done
-          font_probe_home=$(mktemp -d "$RUNNER_TEMP/template-font-probe.XXXXXX")
           HOME="$font_probe_home" fc-match --format '%{family}\n' JuliaMono | grep -Fx JuliaMono
         else
           fonts="$HOME/Library/Fonts/template-acceptance-juliamono"

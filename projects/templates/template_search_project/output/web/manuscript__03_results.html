@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A configurable pipeline from query → references.bib → LLM-driven reading report" />
-  <title>Reproducible Literature Synthesis with infrastructure/search
-and infrastructure/reference</title>
+  <title>Reproducible Literature Synthesis with infrastructure/search and infrastructure/reference</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,47 +844,15 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="4" id="sec:results"><span
-class="header-section-number">4</span> Results</h1>
-<p><strong>Recorded query.</strong> The search for <em>reproducible
-research optimization</em> returned 6 distinct records from local. Of
-these, 4 have a DOI and 6 have an abstract. The source breakdown is
-local=6. The recorded error field is <code>none</code>.</p>
-<p><strong>Optional deep search.</strong> The configuration lists 3
-keywords (convex optimization; stochastic gradient descent; reproducible
-research). The recorded result after deduplication is
-<code>&lt;deep-search not run&gt;</code>. The default offline run leaves
-this stage disabled. The archived examples in sec. <a
-href="manuscript__S01_literature_review.html#sec:supplemental_s1">9</a> come from a separate search.</p>
-<p>When <code>sources: [local]</code> is used, this section reports
-fixture execution only. It must not be read as a claim about empirical
-literature coverage; a live-provider run requires source-level
-provenance and a separately reviewed claim boundary.</p>
-<p>The diagnostic figures generated for this run are catalogued in
-sec. <a href="manuscript__02_methodology.html#sec:methodology">3</a>: fig. <a
-href="manuscript__02_methodology.html#fig:papers_per_source">1</a> surfaces per-backend coverage,
-fig. <a href="manuscript__02_methodology.html#fig:year_histogram">2</a> surfaces the temporal
-distribution, and fig. <a href="manuscript__02_methodology.html#fig:score_distribution">3</a> surfaces
-the relevance-score profile. The full determinism contract for each
-stage is itemised in tbl. <a href="manuscript__06_reproducibility.html#tbl:determinism">1</a> of sec. <a
-href="manuscript__06_reproducibility.html#sec:reproducibility">7</a>.</p>
-<h2 data-number="4.1" id="checking-the-counts"><span
-class="header-section-number">4.1</span> Checking the counts</h2>
-<p>Open <code>output/search/results.json</code> and compare the
-identifiers with those in the exported bibliography. Two results can
-share an author, a year or even a title. Inspect the DOI or arXiv
-identifier before deciding whether to combine them. The recorded query
-and field counts are available in
-<code>output/data/manuscript_variables.json</code>.</p>
-<h2 data-number="4.2" id="output-artefacts"><span
-class="header-section-number">4.2</span> Output artefacts</h2>
-<p>The search writes a reusable corpus to
-<code>output/corpus.json</code>, a bibliography to
-<code>output/bibliography/references.bib</code> and a reading report to
-<code>output/reading_report.md</code>. The manuscript includes
-additional citation keys through <code>generated_search.bib</code>. A
-model can add reading notes when synthesis is enabled. The default
-offline run requires no model.</p>
+<h1 data-number="4" id="sec:results"><span class="header-section-number">4</span> Results</h1>
+<p><strong>Recorded query.</strong> The search for <em>reproducible research optimization</em> returned 6 distinct records from local. Of these, 4 have a DOI and 6 have an abstract. The source breakdown is local=6. The recorded error field is <code>none</code>.</p>
+<p><strong>Optional deep search.</strong> The configuration lists 3 keywords (convex optimization; stochastic gradient descent; reproducible research). The recorded result after deduplication is <code>&lt;deep-search not run&gt;</code>. The default offline run leaves this stage disabled. The archived examples in sec. <a href="manuscript__S01_literature_review.html#sec:supplemental_s1">9</a> come from a separate search.</p>
+<p>When <code>sources: [local]</code> is used, this section reports fixture execution only. It must not be read as a claim about empirical literature coverage; a live-provider run requires source-level provenance and a separately reviewed claim boundary.</p>
+<p>The diagnostic figures generated for this run are catalogued in sec. <a href="manuscript__02_methodology.html#sec:methodology">3</a>: fig. <a href="manuscript__02_methodology.html#fig:papers_per_source">1</a> surfaces per-backend coverage, fig. <a href="manuscript__02_methodology.html#fig:year_histogram">2</a> surfaces the temporal distribution, and fig. <a href="manuscript__02_methodology.html#fig:score_distribution">3</a> surfaces the relevance-score profile. The full determinism contract for each stage is itemised in tbl. <a href="manuscript__06_reproducibility.html#tbl:determinism">1</a> of sec. <a href="manuscript__06_reproducibility.html#sec:reproducibility">7</a>.</p>
+<h2 data-number="4.1" id="checking-the-counts"><span class="header-section-number">4.1</span> Checking the counts</h2>
+<p>Open <code>output/search/results.json</code> and compare the identifiers with those in the exported bibliography. Two results can share an author, a year or even a title. Inspect the DOI or arXiv identifier before deciding whether to combine them. The recorded query and field counts are available in <code>output/data/manuscript_variables.json</code>.</p>
+<h2 data-number="4.2" id="output-artefacts"><span class="header-section-number">4.2</span> Output artefacts</h2>
+<p>The search writes a reusable corpus to <code>output/corpus.json</code>, a bibliography to <code>output/bibliography/references.bib</code> and a reading report to <code>output/reading_report.md</code>. The manuscript includes additional citation keys through <code>generated_search.bib</code>. A model can add reading notes when synthesis is enabled. The default offline run requires no model.</p>
 </main>
 </body>
 </html>

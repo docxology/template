@@ -6,7 +6,7 @@ import copy
 import hashlib
 import json
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Callable
@@ -20,16 +20,25 @@ from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot
 
 
 def _original_tools(
-    bindings: list[dict[str, str]], reader: SnapshotReader, run_id: str
+    reader: SnapshotReader,
+    run_id: str,
+    versions: dict[str, dict[str, Any]],
+    custody: dict[str, str],
+    *,
+    references: list[tuple[dict[str, Any], ArtifactSnapshot, Path]],
+    bindings: Iterable[dict[str, str]] = (),
 ) -> Callable[[dict[str, Any]], None]:
     """Bind supplied callbacks to exact retained original native process custody."""
-    from infrastructure.reporting.native_format_acceptance_evidence import _file, _tool
+    from infrastructure.reporting.native_format_acceptance_evidence import _file, _raster, _tool
 
-    held = []
+    # Each reference already authenticates its raster and font processes
+    # against the exact PDF, original output paths and version observations.
+    held: list[dict[str, Any]] = []
+    for reference, pdf, directory in references:
+        held.extend(_raster(reference, pdf, 0, directory, reader, run_id, versions, custody))
     for binding in bindings:
         raw = _file(binding, reader).json_object()
-        _tool(binding, reader, run_id, raw["tool"], raw["purpose"], raw["command"][1:])
-        held.append(raw)
+        held.append(_tool(binding, reader, run_id, raw["tool"], raw["purpose"], raw["command"][1:]))
 
     def validate(raw: dict[str, Any]) -> None:
         if raw not in held:
@@ -80,6 +89,7 @@ def replay_admitted_manuscript_projection(
     env: dict[str, str],
     source_reference: PublicReference | None,
     verify_source_correspondence: SourceCorrespondence | None,
+    source_reference_numbers: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     from infrastructure.reporting.native_format_acceptance_evidence import _file, _raster
     from infrastructure.reporting.native_slide_replay import replay_manuscript_slide_reference
@@ -97,15 +107,15 @@ def replay_admitted_manuscript_projection(
     references = complete["reference"]["references"]
     if set(references) != {"source", "marked"}:
         raise ValueError("manuscript source/marked native references are incomplete")
+    jobs = []
     for label in ("source", "marked"):
         reference = references[label]
         reference_pdf = _file(reference["pdf"], reader)
         reference_directory = directory / "reference" / label
         if reference_pdf.path != reference_directory / "oracle.pdf":
             raise ValueError("manuscript native reference belongs to another original attempt")
-        _raster(reference, reference_pdf, 0, reference_directory, reader, run_id, versions, custody)
+        jobs.append((reference, reference_pdf, reference_directory))
         bindings.extend(reference["tool_artifacts"])
-        bindings.extend(item["artifact"] for item in reference["raster"]["tool_artifacts"])
     with _current_source_tools(reader, deadline) as current_run_id:
         observed = replay_manuscript_slide_reference(
             root,
@@ -119,10 +129,13 @@ def replay_admitted_manuscript_projection(
             complete,
             reader,
             read_artifact=lambda binding: _file(binding, reader).content,
-            validate_original_tool=_original_tools(bindings, reader, run_id),
+            validate_original_tool=_original_tools(
+                reader, run_id, versions, custody, references=jobs, bindings=bindings
+            ),
             env=env,
             deadline=deadline,
             run_id=current_run_id,
+            source_reference_numbers=source_reference_numbers,
         )
     _close(root, reader, source_reference, verify_source_correspondence, deadline)
     return observed
@@ -184,7 +197,7 @@ def replay_admitted_pitch_companion(
     source_reference: PublicReference | None,
     verify_source_correspondence: SourceCorrespondence | None,
 ) -> dict[str, Any]:
-    from infrastructure.reporting.native_format_acceptance_evidence import _file, _raster
+    from infrastructure.reporting.native_format_acceptance_evidence import _file
 
     tracked = _admit(root, reader, source_reference, verify_source_correspondence, deadline)
     if artifact.format == "pdf":
@@ -209,8 +222,6 @@ def replay_admitted_pitch_companion(
         source_pdf = _file(original["source_pdf"], reader)
         if source_pdf.path != directory / "source-model.pdf":
             raise ValueError("Pitch source PDF belongs to another original attempt")
-        _raster(original, source_pdf, 0, directory, reader, run_id, versions, custody)
-        bindings = [item["artifact"] for item in original["raster"]["tool_artifacts"]]
         independent = replay_pitch_pdf_source_reference(
             root,
             scope,
@@ -221,7 +232,9 @@ def replay_admitted_pitch_companion(
             reader,
             tracked_paths=tracked,
             read_artifact=lambda binding: _file(binding, reader).content,
-            validate_original_tool=_original_tools(bindings, reader, run_id),
+            validate_original_tool=_original_tools(
+                reader, run_id, versions, custody, references=[(original, source_pdf, directory)]
+            ),
             deadline=deadline,
         )
         expected = {key: original[key] for key in ("native_projection", "status", "findings", "blockers")}

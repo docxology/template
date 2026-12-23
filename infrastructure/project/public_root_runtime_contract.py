@@ -10,11 +10,11 @@ from typing import Any
 from infrastructure.project.public_acceptance_evidence import bootstrap_command, evidence_directory, runtime_identity
 from infrastructure.project.public_acceptance_scope import RuntimeScope
 from infrastructure.project.public_root_case_admission import load_policy
-from infrastructure.project.public_root_case_contract import _json, _root_identity
+from infrastructure.project.public_root_case_contract import ROOT_MAX_BUDGET_SECONDS, _json, _root_identity
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
 SPEC_SCHEMA = "template-root-runtime-launch-v3"
-CELL_SCHEMA = "template-root-runtime-cohort-v3"
+CELL_SCHEMA = "template-root-runtime-cohort-v4"
 PROCESS_SCHEMA = "template-root-runtime-native-v3"
 BUNDLE_ROLE = "actual-root-runtime-cohort"
 _RUNTIME_KEYS = frozenset(
@@ -31,7 +31,24 @@ _RUNTIME_KEYS = frozenset(
 )
 
 
-def worker_command(interpreter: Path, root: Path, spec: ArtifactSnapshot, *, origin: Any = None) -> tuple[str, ...]:
+def worker_command(
+    interpreter: Path,
+    root: Path,
+    spec: ArtifactSnapshot,
+    *,
+    launched: object,
+    budget: object,
+    origin: Any = None,
+) -> tuple[str, ...]:
+    """Reconstruct the supervisor's exact clock transfer even after portable transport."""
+    if (
+        type(launched) is not float
+        or not math.isfinite(launched)
+        or launched <= 0
+        or type(budget) is not int
+        or budget < 1
+    ):
+        raise ValueError("Root worker needs a finite supervisor launch clock")
     launch = (
         (lambda module, *args: origin.bootstrap(root, module, *args))
         if origin
@@ -45,6 +62,10 @@ def worker_command(interpreter: Path, root: Path, spec: ArtifactSnapshot, *, ori
         str(spec.path),
         "--spec-sha256",
         spec.sha256,
+        "--launched-monotonic",
+        repr(launched),
+        "--launch-budget",
+        str(budget),
     )
 
 
@@ -114,7 +135,7 @@ def selection(reader: SnapshotReader, snapshot: ArtifactSnapshot, *, origin: Any
         or any(type(value) is not int for value in spec["root_identity"])
         or spec["mode"] not in {"core", "live"}
         or any(
-            type(spec[key]) is not int or not 1 <= spec[key] <= 14400
+            type(spec[key]) is not int or not 1 <= spec[key] <= ROOT_MAX_BUDGET_SECONDS
             for key in ("timeout_seconds", "test_timeout_seconds", "census_timeout_seconds")
         )
         or spec["census_timeout_seconds"] > 3600
@@ -131,7 +152,7 @@ def selection(reader: SnapshotReader, snapshot: ArtifactSnapshot, *, origin: Any
     directory = evidence_directory(reader.root, reader.root / spec["directory"])
     if snapshot.path != directory / "runtime-spec.json":
         raise ValueError("Root runtime specification is outside its original cohort directory")
-    scope = RuntimeScope(reader.root, "root")
+    scope = RuntimeScope.for_publication(reader)
     _, policy_binding, prerequisites_binding, _ = load_policy(reader)
     if (
         spec["source_identity"] != scope.source_identity()

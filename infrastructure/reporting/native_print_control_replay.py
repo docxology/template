@@ -10,6 +10,7 @@ from typing import Any
 from infrastructure.reporting.native_format_acceptance_evidence import _file
 from infrastructure.reporting.native_newspaper_source import NewspaperReference
 from infrastructure.reporting.native_print_artifact_controls import (
+    check_graphic_omission,
     SCHEMA,
     mutate_print,
     print_control_names,
@@ -172,6 +173,7 @@ def validate_print_controls(
                 source_rasters=source_rasters,
                 deadline=deadline,
             )
+            check_graphic_omission(scope, name, observed)
             if row["observation"] != observed or observed["blockers"]:
                 raise ValueError("configured print portable control observation differs or is unsupported")
             if expected == 0:
@@ -191,6 +193,7 @@ def validate_print_controls(
                 "artifact": item["artifact"],
             }
         )
-    if not reader.unchanged():
+    context.parent_reader.retain_child_snapshots(reader)
+    if not context.parent_reader.unchanged():
         raise ValueError("configured print source/native/control bytes changed during independent admission")
     return {"suite_id": "configured_print", "scope": scope, "original_run_id": run_id, "outcomes": outcomes}

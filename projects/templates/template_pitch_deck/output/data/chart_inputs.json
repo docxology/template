@@ -129,11 +129,11 @@
   "infrastructure_python": [
     [
       "reporting",
-      437
+      490
     ],
     [
       "core",
-      206
+      209
     ],
     [
       "rendering",
@@ -141,7 +141,7 @@
     ],
     [
       "project",
-      127
+      129
     ],
     [
       "validation",
@@ -149,7 +149,7 @@
     ],
     [
       "publishing",
-      91
+      92
     ],
     [
       "search",

@@ -152,14 +152,17 @@ def test_existing_raw_and_per_file_caps_and_native_whole_cap_remain_distinct(tmp
     assert not destination.exists()
 
 
-def test_actual_small_device_filesystem_refuses_reserve_without_writing() -> None:
-    device = Path("/dev")
+def test_actual_small_device_filesystem_refuses_reserve_without_writing(tmp_path: Path) -> None:
     from infrastructure.core.testing._ci_execution_files import RESERVE
 
-    if not device.is_dir() or shutil.disk_usage(device).free >= RESERVE:
-        pytest.skip("host has no read-only observable small device filesystem")
+    # On Linux /dev can be a large tmpfs. Request enough decoded bytes to
+    # leave half the reserve on the real volume without allocating any data.
+    device = Path("/dev") if Path("/dev").is_dir() else tmp_path
+    available = shutil.disk_usage(device).free
+    decoded = max(0, available - RESERVE // 2)
+    assert decoded <= available < decoded + RESERVE
     with pytest.raises(ValueError, match="reserve"):
-        _auxiliary_capacity(device, 0)
+        _auxiliary_capacity(device, decoded)
 
 
 def test_real_crc_corruption_and_expired_clock_refuse(tmp_path: Path) -> None:

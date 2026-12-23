@@ -129,7 +129,8 @@ def run_meta_analysis_pipeline(
             graph.nodes[node_id]["community"] = comm_id
 
     gml_path = data_dir / "citation_graph.gml"
-    nx.write_gml(graph, str(gml_path))
+    with gml_path.open("wb") as graph_stream:
+        nx.write_gml(graph, graph_stream)
 
     network_results = {
         "num_nodes": metrics["num_nodes"],

@@ -37,6 +37,7 @@ class OrdinalAnchor:
     boundary_kind: str
     start_input: str
     end_input: str
+    block_roles: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -52,7 +53,43 @@ class _Site:
     kind: str
 
 
-def _pipe_table_carrier(body: bytes, first: int, last: int) -> tuple[int, int] | None:
+def _mixed_table_blocks(body: bytes, first: int, last: int) -> tuple[str, ...]:
+    """Frame a whole generated table, its caption and following prose as one exact span."""
+    payload = body[first:last]
+    if (
+        first
+        and not body[:first].endswith((b"\n\n", b"\r\n\r\n"))
+        or last < len(body)
+        and body[last:].strip()
+        and not body[last:].startswith((b"\n\n", b"\r\n\r\n"))
+        or payload != payload.strip(b"\r\n")
+    ):
+        raise ValueError("ordinal occurrence crosses an unsupported pipe-table boundary")
+    parts = re.split(rb"(?:\r?\n[ \t]*){2,}", payload)
+    wrapped = parts[0] == rb"\begingroup\footnotesize" and parts[-1] == rb"\endgroup"
+    if wrapped:
+        parts = parts[1:-1]
+    roles: list[str] = []
+    for part in parts:
+        if part.startswith(b"|"):
+            if not all(line.startswith(b"|") for line in part.splitlines()):
+                raise ValueError("ordinal expansion contains an incomplete table row")
+            _pipe_table_carrier(part, 0, len(part))
+            roles.append("Table")
+        elif part.startswith(b": "):
+            if not roles or roles[-1] != "Table" or len(part.splitlines()) != 1:
+                raise ValueError("ordinal table caption lacks its exact preceding table")
+            roles[-1] = "CaptionedTable"
+        elif roles and part.strip() and not part.startswith(b"\\") and b"\n|" not in part:
+            roles.append("Para")
+        else:
+            raise ValueError("ordinal occurrence crosses an unsupported pipe-table boundary")
+    if not roles or wrapped and roles != ["CaptionedTable"]:
+        raise ValueError("ordinal table grouping requires the exact captioned table")
+    return ("BeginGroup", *roles, "EndGroup") if wrapped else tuple(roles)
+
+
+def _pipe_table_carrier(body: bytes, first: int, last: int) -> tuple[int, int, tuple[str, ...]] | None:
     """Frame only a complete unnested pipe table, without changing its rows.
 
     This is a finite carrier placement check, not a Markdown interpretation.
@@ -71,7 +108,7 @@ def _pipe_table_carrier(body: bytes, first: int, last: int) -> tuple[int, int] |
         return None
     low, high = touched[0], touched[-1]
     if not all(lines[index].startswith(b"|") for index in touched):
-        raise ValueError("ordinal occurrence crosses an unsupported pipe-table boundary")
+        return first, last, _mixed_table_blocks(body, first, last)
     while low > 0 and lines[low - 1].startswith(b"|"):
         low -= 1
     while high + 1 < len(lines) and lines[high + 1].startswith(b"|"):
@@ -94,7 +131,7 @@ def _pipe_table_carrier(body: bytes, first: int, last: int) -> tuple[int, int] |
     end = starts[high] + len(lines[high].rstrip(b"\r\n"))
     if not starts[low] <= first < last <= end:
         raise ValueError("ordinal table carrier no longer contains the actual selected payload")
-    return starts[low], end
+    return starts[low], end, ()
 
 
 def annotate_manuscript_ordinals(
@@ -146,8 +183,11 @@ def annotate_manuscript_ordinals(
         identities.add((index, ordinal, key))
         start, end = prefix + str(position) + "-start-->", prefix + str(position) + "-end-->"
         table = _pipe_table_carrier(bodies[index], first, last)
-        carrier_first, carrier_last = table if table is not None else (first, last)
+        carrier_first, carrier_last, blocks = table if table is not None else (first, last, ())
         start_input, end_input = (start + "\n", "\n" + end) if table is not None else (start, end)
+        if blocks:
+            # Blank lines keep the comments out of the adjacent paragraph.
+            start_input, end_input = start + "\n\n", "\n\n" + end
         anchors.append(
             OrdinalAnchor(
                 index,
@@ -162,9 +202,10 @@ def annotate_manuscript_ordinals(
                 carrier_last,
                 bodies[index][carrier_first:first],
                 bodies[index][last:carrier_last],
-                "containing-table" if table is not None else "exact-occurrence",
+                "complete-blocks" if blocks else "containing-table" if table is not None else "exact-occurrence",
                 start_input,
                 end_input,
+                blocks,
             )
         )
         edits.setdefault(index, []).extend(((carrier_first, start_input), (carrier_last, end_input)))
@@ -252,6 +293,27 @@ def _document(body: bytes) -> dict[str, Any]:
     return result
 
 
+def _require_block_roles(blocks: list[Any], expected: tuple[str, ...]) -> None:
+    """Verify all generated blocks, including the two exact nonpainting TeX controls."""
+    if not expected or len(blocks) != len(expected):
+        raise ValueError("ordinal generated block count differs from its selected Source span")
+    for block, role in zip(blocks, expected, strict=True):
+        if role in {"BeginGroup", "EndGroup"}:
+            text = r"\begingroup\footnotesize" if role == "BeginGroup" else r"\endgroup"
+            if block != {"t": "RawBlock", "c": ["tex", text]}:
+                raise ValueError("ordinal generated table changed its exact TeX framing")
+        elif role == "Para":
+            if block.get("t") != "Para" or not block.get("c"):
+                raise ValueError("ordinal generated paragraph omitted its actual prose")
+        elif (
+            role not in {"Table", "CaptionedTable"}
+            or block.get("t") != "Table"
+            or len(block.get("c", ())) != 6
+            or bool(block["c"][1][1]) != (role == "CaptionedTable")
+        ):
+            raise ValueError("ordinal generated table or its caption changed its complete AST role")
+
+
 def require_complete_ordinal_ast_equivalence(
     annotated: bytes, actual: bytes, anchors: tuple[OrdinalAnchor, ...]
 ) -> tuple[dict[str, Any], ...]:
@@ -266,6 +328,8 @@ def require_complete_ordinal_ast_equivalence(
     visited = 0
 
     def literal(text: str) -> tuple[str, list[tuple[str, int]]]:
+        if "<!--template-ordinal-" not in text:
+            return text, []
         present = [(text.index(token), token) for token in tokens if token in text]
         if any(text.count(token) != 1 for _, token in present):
             raise ValueError("annotated AST repeated an ordinal anchor")
@@ -308,7 +372,7 @@ def require_complete_ordinal_ast_equivalence(
                     framed = {
                         token
                         for anchor in anchors
-                        if anchor.boundary_kind == "containing-table"
+                        if anchor.boundary_kind in {"containing-table", "complete-blocks"}
                         for token in (anchor.start, anchor.end)
                     }
                     marker_only = set(ordered) <= framed and paired_content[1] in {
@@ -462,6 +526,19 @@ def require_complete_ordinal_ast_equivalence(
         end, end_aliases = selected_sites(anchor.end)
         container = None
         kind = None
+        if anchor.boundary_kind == "complete-blocks":
+            if (
+                start.path != end.path
+                or start.kind != "ordered-list-boundary"
+                or end.kind != "ordered-list-boundary"
+                or start_aliases
+                or end_aliases
+            ):
+                raise ValueError("ordinal generated blocks must have complete ordered boundaries")
+            parent_blocks: Any = original
+            for component in start.path:
+                parent_blocks = parent_blocks[component]
+            _require_block_roles(parent_blocks[start.offset : end.offset], anchor.block_roles)
         if anchor.boundary_kind == "containing-table":
             if (
                 start.path != end.path
@@ -491,6 +568,8 @@ def require_complete_ordinal_ast_equivalence(
             "start": data(start, kind),
             "end": data(end, kind),
         }
+        if anchor.block_roles:
+            row["block_roles"] = list(anchor.block_roles)
         if start_aliases or end_aliases:
             row["caption_aliases"] = {
                 "start": [data(site) for site in start_aliases],

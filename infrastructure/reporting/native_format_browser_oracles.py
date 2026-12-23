@@ -21,12 +21,14 @@ if TYPE_CHECKING:
         AdmittedHTMLSource,
     )
 
-from infrastructure.reporting.native_html_registry import matches_image_context, registry_census
+from infrastructure.reporting.native_format_html_image_order import ordered_browser_images
 from infrastructure.core.files.secure_write import (
     atomic_write_bytes_confined,
     read_bytes_confined,
 )
 from infrastructure.core.pipeline.fingerprints import canonical_digest
+from infrastructure.reporting.native_format_browser_assets import compile_browser_assets, stage_browser_assets
+from infrastructure.reporting.native_format_browser_cdn import CDN_DIRECTORY, stage_cdn_responses, validate_cdn_requests
 from infrastructure.reporting.native_format_html_child_custody import (
     html_child_custodian,
 )
@@ -43,6 +45,7 @@ from infrastructure.reporting.release_readiness_snapshot import (
     ArtifactSnapshot,
 )
 from infrastructure.reporting.native_format_browser_structure import STRUCTURE_SCRIPT
+from infrastructure.reporting.native_format_html_image_layout import MAX_RASTER_PIXELS
 from infrastructure.reporting.native_format_html_metadata import (
     METADATA_SCRIPT,
     inspect_html_metadata,
@@ -71,6 +74,16 @@ addEventListener('load', async () => {
  if(window.templateSourceFontsPromise) await window.templateSourceFontsPromise;
  await document.fonts.ready;
  const rows=[],textNodes=[];
+ const inlineParent=n=>{
+  let e=n.parentElement;
+  while(e&&['inline','contents'].includes(getComputedStyle(e).display))e=e.parentElement;
+  return e;
+ };
+ const adjacent=(a,b)=>{
+  if(!a||inlineParent(a)!==inlineParent(b)||/\s$/u.test(a.data)||/^\s/u.test(b.data))return false;
+  const gap=document.createRange();gap.setStartAfter(a);gap.setEndBefore(b);
+  return !gap.toString()&&!gap.cloneContents().querySelector('br,wbr,img,math,.math,svg,hr');
+ };
  const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
  while(walk.nextNode()) {
   const n=walk.currentNode,p=n.parentElement;
@@ -79,8 +92,9 @@ addEventListener('load', async () => {
   const ancestors=[];for(let a=p;a;a=a.parentElement)ancestors.push(a);
   const invisible=ancestors.some(a=>parseFloat(getComputedStyle(a).opacity)===0);
   const boxes=[...r.getClientRects()].map(b=>[b.x,b.y,b.width,b.height]);
+  const joined=adjacent(textNodes.at(-1),n);
   textNodes.push(n);
-  rows.push({text:n.textContent,boxes,font_px:parseFloat(s.fontSize),
+  rows.push({text:n.textContent,boxes,font_px:parseFloat(s.fontSize),joined,
     footnote_id:p.closest('section.footnotes li[id],.footnotes li[id],li[role="doc-endnote"][id]')?.id||null,
     hidden:s.display==='none'||s.visibility!=='visible'||invisible,
     overflow:boxes.some(b=>b[0]<-2||b[0]+b[2]>innerWidth+2),
@@ -89,18 +103,24 @@ addEventListener('load', async () => {
        b[0]<c.x-2||b[1]<c.y-2||b[0]+b[2]>c.right+2||b[1]+b[3]>c.bottom+2);})});
  }
  /*STRUCTURE*/
+ for(const ref of footnote_refs)for(const i of ref.text_indices)rows[i].footnote_ref=true;
  const data={tables,footnotes,footnote_refs,config_metadata,math_leaf_census,
+  task_controls:taskControls,
   width:innerWidth,height:document.documentElement.scrollHeight,
   scroll_width:document.documentElement.scrollWidth,ready:document.readyState,
   source_font_buffers:window.templateSourceFontBuffers||null,
   text:rows,images:[...document.images].map(i=>{
    const b=i.getBoundingClientRect(),s=getComputedStyle(i);
    let decoded=null;
-   if(i.complete&&i.naturalWidth>0&&i.naturalWidth*i.naturalHeight<=4000000)try{
-    const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;
-    c.getContext('2d').drawImage(i,0,0);decoded=c.toDataURL('image/png');}catch(e){}
+   if(i.complete&&i.naturalWidth>0&&i.naturalWidth*i.naturalHeight<=MAX_RASTER_PIXELS){
+    const c=document.createElement('canvas');
+    try{c.width=i.naturalWidth;c.height=i.naturalHeight;
+     c.getContext('2d').drawImage(i,0,0);decoded=c.toDataURL('image/png');}
+    catch(e){}finally{c.width=c.height=0;}
+   }
    const ancestors=[];for(let a=i;a;a=a.parentElement)ancestors.push(a);
    const f=i.closest('figure'),details=i.getAttribute('aria-details');
+   const p=i.parentElement,pr=p.getBoundingClientRect();
    const matches=details?document.querySelectorAll('#'+CSS.escape(details)):[];
    const detail=matches.length===1&&matches[0].matches('details.figure-long-description')?matches[0]:null;
    return {src:i.getAttribute('src'),alt:i.getAttribute('alt'),alt_present:i.hasAttribute('alt'),
@@ -113,6 +133,10 @@ addEventListener('load', async () => {
       ['role','tabindex','usemap','contenteditable','longdesc','title'].includes(a))),
     complete:i.complete,width:i.naturalWidth,height:i.naturalHeight,
     decoded_png:decoded,box:[b.x,b.y,b.width,b.height],
+    layout:{style:i.getAttribute('style'),dimension_attributes:i.hasAttribute('width')||i.hasAttribute('height'),
+     max_height_attribute:i.getAttribute('data-template-max-height'),max_height:s.maxHeight,
+     object_position:s.objectPosition,parent_box:[pr.x,pr.y,pr.width,pr.height],
+     figure:!!f,parent_link:p.matches('a.figure-full-size-link')},
     background_layers:ancestors.map(a=>{const z=getComputedStyle(a);return {
      color:z.backgroundColor,image:z.backgroundImage,opacity:z.opacity}}),
     presentation:{filter:s.filter,transform:s.transform,mix_blend_mode:s.mixBlendMode,object_fit:s.objectFit,opacity:s.opacity},
@@ -154,7 +178,46 @@ addEventListener('load', async () => {
  out.hidden=true;out.textContent=JSON.stringify(data);document.body.append(out);
 });
 </script>
-""".replace("/*STRUCTURE*/", STRUCTURE_SCRIPT + METADATA_SCRIPT + LOCAL_PAINT_SCRIPT)
+""".replace("MAX_RASTER_PIXELS", str(MAX_RASTER_PIXELS)).replace(
+    "/*STRUCTURE*/", STRUCTURE_SCRIPT + METADATA_SCRIPT + LOCAL_PAINT_SCRIPT
+)
+
+
+def _browser_tokens(rows: list[dict[str, Any]]) -> tuple[list[str], list[list[int]]]:
+    """Carry every contributing native text node across an inline word boundary."""
+    tokens: list[str] = []
+    owners: list[list[int]] = []
+    previous = -2
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict) or not isinstance(row.get("text"), str):
+            raise ValueError("invalid browser text observation")
+        # Math and notes are separately censused and cannot supply prose tokens.
+        if row.get("footnote_id") or row.get("footnote_ref") or row.get("math_owner"):
+            continue
+        current = text_tokens(row["text"])
+        if not current:
+            continue
+        if "task_marker" in row:
+            marker = row["task_marker"]
+            if marker not in {"☐", "☒"}:
+                raise ValueError("Unknown Pandoc task-marker state")
+            tokens.append(marker)
+            owners.append([index])
+        if (
+            row.get("joined") is True
+            and previous == index - 1
+            and tokens[-1][-1].isalnum()
+            and current[0][0].isalnum()
+            and not rows[previous]["text"][-1].isspace()
+            and not row["text"][0].isspace()
+        ):
+            tokens[-1] += current[0]
+            owners[-1].append(index)
+            current = current[1:]
+        tokens.extend(current)
+        owners.extend([index] for _ in current)
+        previous = index
+    return tokens, owners
 
 
 def inspect_browser_dom(
@@ -168,20 +231,7 @@ def inspect_browser_dom(
     rows = dom.get("text")
     if not isinstance(rows, list) or not rows:
         raise ValueError("actual browser omitted source text observations")
-    tokens: list[str] = []
-    owners: list[int] = []
-    for i, row in enumerate(rows):
-        if not isinstance(row, dict) or not isinstance(row.get("text"), str):
-            raise ValueError("invalid browser text observation")
-        # .math text nodes are intentionally not character-censused; their
-        # textual obligation is the separately captured math source/leaf census.
-        # Keeping their rendered glyphs in the literal stream would let a source
-        # period match a math decimal point instead of its own prose token.
-        if row.get("footnote_id") or row.get("math_owner"):
-            continue
-        current = text_tokens(row["text"])
-        tokens.extend(current)
-        owners.extend([i] * len(current))
+    tokens, owners = _browser_tokens(rows)
     findings: list[dict[str, Any]] = []
     cursor = 0
     required: set[int] = set()
@@ -197,7 +247,8 @@ def inspect_browser_dom(
         if match is None:
             findings.append({"code": "html.content.missing", "block_id": block.id})
         else:
-            required.update(owners[match : match + len(block.tokens)])
+            for indices in owners[match : match + len(block.tokens)]:
+                required.update(indices)
             cursor = match + len(block.tokens)
     for i, image in enumerate(dom["images"]):
         if not image["complete"] or min(image["width"], image["height"]) <= 0:
@@ -234,37 +285,7 @@ def inspect_browser_dom(
         findings.extend(inspect_section_links(contract, dom.get("links", [])))
         findings.extend(link_placements(contract, dom, required))
         findings.extend(inspect_destinations(contract, dom))
-        used_images: set[int] = set()
-        findings.extend(registry_census(contract.registered_images, dom["images"]))
-        registered = {item["source_id"]: item for item in contract.registered_images}
-        for identity, deployed, alt in contract.browser_images():
-            selected = next(
-                (
-                    index
-                    for index, image in enumerate(dom["images"])
-                    if index not in used_images and image["src"] == deployed
-                ),
-                None,
-            )
-            if selected is None:
-                findings.append({"code": "html.figure.source", "source_id": identity})
-                continue
-            used_images.add(selected)
-            image = dom["images"][selected]
-            if type(image.get("alt_present")) is not bool:
-                raise ValueError("actual native browser omitted image alt presence")
-            if identity in registered and not matches_image_context(registered[identity], image):
-                findings.append(
-                    {"code": "html.figure.registry-context", "source_id": identity, "image_index": selected}
-                )
-            if (alt or identity in registered) and (not image["alt_present"] or image.get("alt") != alt):
-                findings.append(
-                    {
-                        "code": "html.figure.alt",
-                        "source_id": identity,
-                        "image_index": selected,
-                    }
-                )
+        ordered_browser_images(contract, dom["images"], findings)
     if metadata_source is not None and metadata_source.get("artifact_id") != contract.artifact_id:
         raise ValueError("HTML browser metadata belongs to another page")
     metadata = inspect_html_metadata(dom, metadata_source) if metadata_source is not None else None
@@ -387,10 +408,6 @@ def audit_browser_html(
     if artifact:
         if artifact.content != html_bytes:
             raise ValueError("browser source bytes differ from admitted artifact")
-        from infrastructure.reporting.native_format_browser_assets import (
-            compile_browser_assets,
-        )
-
         original = source_reader.read(artifact.relative)
         if original.content != html_bytes:
             raise ValueError("browser original artifact changed before admission")
@@ -427,47 +444,16 @@ def audit_browser_html(
         )
 
         font_observer = bind_html_font_driver(root, directory, reader, deadline=deadline)
-    consumed_assets = []
-    for binding in asset_contract["assets"]:
-        snapshot = source_reader.read(binding["path"])
-        target = mirror / snapshot.relative
-        target.parent.mkdir(parents=True, exist_ok=True)
-        atomic_write_bytes_confined(root, target, snapshot.content, mode=0o600)
-        consumed = reader.read(target.relative_to(root).as_posix())
-        consumed_assets.append(
-            {
-                "source": binding,
-                "consumed": {"path": consumed.relative, "sha256": consumed.sha256},
-            }
-        )
-    cdn_map = directory / "cdn-map.json"
-    cdn_bindings = []
+    consumed_assets = stage_browser_assets(mirror, asset_contract, source_reader, reader)
+    cdn_map = None
+    cdn_bindings: list[dict[str, Any]] = []
     if asset_contract.get("cdn_assets"):
-        from infrastructure.reporting.native_format_browser_cdn import cdn_member_bytes
-
-        mapping = {}
-        for index, row in enumerate(asset_contract["cdn_assets"]):
-            target = mirror / f"native-cdn/{index:04d}"
-            target.parent.mkdir(parents=True, exist_ok=True)
-            atomic_write_bytes_confined(root, target, cdn_member_bytes(row, source_reader), mode=0o600)
-            mapping[row["url"]] = {
-                "path": target.relative_to(mirror).as_posix(),
-                "sha256": row["sha256"],
-            }
-            copy = reader.read(target.relative_to(root).as_posix())
-            cdn_bindings.append(
-                {
-                    "url": row["url"],
-                    "consumed": {"path": copy.relative, "sha256": copy.sha256},
-                }
-            )
-        atomic_write_bytes_confined(root, cdn_map, json.dumps(mapping, sort_keys=True).encode(), mode=0o600)
-        reader.read(cdn_map.relative_to(root).as_posix())
+        cdn_map, cdn_bindings = stage_cdn_responses(directory, asset_contract["cdn_assets"], source_reader, reader)
     tools: list[dict[str, Any]] = []
     viewports = []
     for width in BROWSER_POLICY["widths_px"]:
         profile = directory / f"profile-{width}"
-        if profile.exists():
+        if profile.exists() or profile.is_symlink():
             raise ValueError("native browser must not reuse a profile")
         result_path = directory / f"browser-result-{width}.json"
         args = [
@@ -496,9 +482,11 @@ def audit_browser_html(
                     str(directory / "native_format_html_platform_font_dom.py"),
                 ]
             )
-        if cdn_bindings:
-            args.extend(["--cdn-map", str(cdn_map)])
-        with html_child_custodian(directory, directory, deadline=deadline, artifact_root=root):
+        if cdn_map is not None:
+            args.extend(["--cdn-map", str(cdn_map.path), "--cdn-root", str(root / CDN_DIRECTORY)])
+        with html_child_custodian(
+            directory, directory, deadline=deadline, artifact_root=root, cdn_map=cdn_map
+        ) as child:
             record = native_tool_record(
                 root,
                 directory,
@@ -522,12 +510,14 @@ def audit_browser_html(
         driver = reader.read(result_path.relative_to(root).as_posix()).json_object()
         if driver["browser_original_exit"] != 0:
             raise ValueError("native browser did not exit successfully")
+        validate_cdn_requests(driver, asset_contract.get("cdn_assets", []))
         if font_observer is not None:
             from infrastructure.reporting.native_format_html_font_driver_adapter import (
                 replay_html_font_driver,
             )
 
             replay_html_font_driver(root, directory, reader, font_observer, driver, deadline=deadline)
+        child.retire_profile(driver)
         dom = driver["dom"]
         result = inspect_browser_dom(dom, contract, metadata_source)
         screenshot = result_path.with_suffix(".png")
@@ -537,17 +527,16 @@ def audit_browser_html(
         )
 
         dimensions = parse_native_bytes("png", pixel_snapshot.content)
-        if dimensions["width_px"] != width or dimensions["height_px"] < dom["height"]:
+        from infrastructure.reporting.native_format_browser_runtime import validate_capture_layout
+
+        validate_capture_layout(driver.get("capture_layout"), width, dimensions["height_px"])
+        if dimensions["width_px"] != width or dimensions["height_px"] != max(900, dom["height"]):
             raise ValueError("native screenshot omitted page geometry")
         pixel_observation = inspect_browser_pixels(dom, pixel_snapshot.content, result["source_text_indices"])
         from infrastructure.reporting.native_format_browser_figures import (
             inspect_browser_figures,
         )
 
-        figures = inspect_browser_figures(dom, pixel_snapshot.content, contract, artifact, source_reader)
-        result["figures"] = figures
-        result["findings"].extend(figures["findings"])
-        result["blockers"].extend(figures["blockers"])
         result["pixels"] = pixel_observation
         result["findings"].extend(pixel_observation["findings"])
         result["blockers"].extend(pixel_observation["blockers"])
@@ -574,6 +563,12 @@ def audit_browser_html(
             result["fidelity"] = fidelity
             result["findings"].extend(fidelity["findings"])
             result["blockers"].extend(fidelity["blockers"])
+        figures = inspect_browser_figures(
+            dom, pixel_snapshot.content, contract, artifact, source_reader, fidelity=result.get("fidelity")
+        )
+        result["figures"] = figures
+        result["findings"].extend(figures["findings"])
+        result["blockers"].extend(figures["blockers"])
         result["status"] = "fail" if result["findings"] else "blocked" if result["blockers"] else result["status"]
         result["screenshot"] = {
             "path": pixel_snapshot.relative,
@@ -613,7 +608,11 @@ def audit_browser_html(
         "deadline_monotonic": deadline,
         "asset_contract": asset_contract,
         "consumed_assets": consumed_assets,
-        **({"consumed_cdn": cdn_bindings} if cdn_bindings else {}),
+        **(
+            {"cdn_map": {"path": cdn_map.relative, "sha256": cdn_map.sha256}, "consumed_cdn": cdn_bindings}
+            if cdn_map is not None
+            else {}
+        ),
         "tools": tools,
         "viewports": viewports,
         "findings": findings,

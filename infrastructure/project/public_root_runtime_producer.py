@@ -17,7 +17,7 @@ from infrastructure.core.subprocess_policy import SubprocessPolicy, run_with_pol
 from infrastructure.project.public_acceptance_evidence import cell_environment, evidence_directory
 from infrastructure.project.public_acceptance_scope import RuntimeScope
 from infrastructure.project.public_root_case_admission import load_policy
-from infrastructure.project.public_root_case_contract import _artifact, _json, _root_identity
+from infrastructure.project.public_root_case_contract import ROOT_MAX_BUDGET_SECONDS, _artifact, _json, _root_identity
 from infrastructure.project.public_root_case_units import declared_units
 from infrastructure.project.public_root_lane_contract import write
 from infrastructure.project.public_root_runtime_contract import (
@@ -51,7 +51,7 @@ def produce_runtime_cohort(
     if (
         mode not in {"core", "live"}
         or any(
-            type(value) is not int or not 1 <= value <= 14400
+            type(value) is not int or not 1 <= value <= ROOT_MAX_BUDGET_SECONDS
             for value in (timeout_seconds, census_timeout_seconds, test_timeout_seconds)
         )
         or not census_timeout_seconds < timeout_seconds
@@ -91,7 +91,6 @@ def produce_runtime_cohort(
     )
     snapshot = _artifact(reader, binding)
     spec = _json(snapshot)
-    command = worker_command(interpreter.absolute(), root, snapshot)
     env = build_bounded_env(cell_environment(interpreter.absolute(), directory, repo_root=root))
     env = apply_execution_policy(env, root, mode=mode)
     if mode == "live":
@@ -108,10 +107,12 @@ def produce_runtime_cohort(
                         env[key] = os.environ[key]
     if not reader.unchanged() or _root_identity(root) != identity:
         raise ValueError("Root runtime admission source or original physical directory changed")
-    admission_duration = time.monotonic() - started
+    launched = time.monotonic()
+    admission_duration = launched - started
     limit = math.floor(timeout_seconds - admission_duration)
     if limit < 1:
         raise TimeoutError("Root runtime whole deadline exhausted before selected worker launch")
+    command = worker_command(interpreter.absolute(), root, snapshot, launched=launched, budget=limit)
     observed = run_with_policy(
         command,
         cwd=root,

@@ -4,6 +4,81 @@ This page describes the default `full` profile. The
 [5.3.0 SDK release](release-boundary.md) uses `sdk-v1` and makes no claim
 about the four Root host/minor results or native scientific fidelity.
 
+## Reproduce a failure
+
+Select the exact branch in [Platform required acceptance](../../.github/workflows/platform-required-acceptance.yml)
+and keep the profile set to `full`. The optional `diagnostic` input selects the
+smallest useful run.
+
+| Diagnostic input | Evidence to inspect |
+| --- | --- |
+| `root-regressions` | Each Linux and macOS Python version runs the coverage workspace, standalone export, resource mirror, isolated TeX and portable Root replay modules twice. Inspect the process records, JUnit XML and both output streams in each `root-regressions-*` archive. |
+| `root` | All four original audits, the case policy and combined coverage. The independent Root results job checks ownership and reopens each original. |
+| `browser` | Check text, mathematical expressions and Mermaid figures in Chrome. The hosted job logs include separate results for the positive and altered inputs. |
+| One public example name such as `template_template` | One fresh [native format observation](../guides/native-format-acceptance.md) for that project. |
+| Empty | The entire qualifying workflow. Only this selection can assemble a complete candidate. |
+
+An initial failure remains a failure even when a second invocation succeeds.
+If an interpreter exits before it writes JUnit XML, use its original stdout,
+stderr and process record. A missing XML file alone cannot distinguish a
+timeout from a collection error. The isolated reruns use the same pytest
+arguments as the [full lane](../development/root-case-lane-execution.md).
+They omit unrelated prerequisites such as the model and Lean compiler.
+Full acceptance still prepares every declared prerequisite.
+
+The [regression runner](../../infrastructure/core/testing/root_regressions.py)
+derives the expected JUnit identities from the reviewed policy for each module.
+It checks each attempt against the entire list. Two reports with the same
+missing test both fail. A fresh export may seed multiple mirror tests for the
+same project and Git tree. Every test still exercises its own copy, remote
+and command line.
+
+Compare timings only after both attempts have the same test identities.
+Use `elapsed_seconds` from each process record for its wall time and the
+JUnit case times to locate slow fixtures. Adding worker times measures the
+total work across runners. For elapsed workflow time, use the start and
+finish timestamps instead. A timeout gives a lower bound. Keep the
+[module scheduling estimates](../development/root-case-lane-execution.md)
+separate from the original deadlines. A slow core module runs intact so its
+fixtures and teardown still share the same process. The external fixture
+lane can split an expensive module across processes.
+
+When diagnosing coverage, compare the raw file roster with the combined
+report. A measured file with no executed branches still counts toward
+the 60% threshold. The reader reconstructs the report from the original
+per-file branch records, including those with no hits.
+
+The supervisor subtracts admission time before it launches the selected
+interpreter. The census and each subsequent lane use the remaining time
+from that same launch, including interpreter startup. Readback checks the
+launch command, the census cap, each case timeout and sequential elapsed
+time. Parallel chunks in a lane count once for the lane's wall time.
+
+The hosted full Root observation gives each platform and Python combination
+up to 16,800 seconds (4 hours 40 minutes) for the whole cohort. The four
+host/minor cohorts now execute the complete 18,370-node case inventory; the
+measured macOS 3.15 core lane alone used 10,379 seconds and the external
+fixture lane can add over an hour, so the previous four-hour whole-cohort cap
+could not complete a green run. Individual test deadlines still apply. The
+workflow reserves additional time for dependency setup, cleanup and evidence
+upload.
+The PDFium expiry test starts a separate three-minute clock for the actual
+runtime admission after the checkout and installation complete.
+
+Each selected interpreter checks the complete original cohort twice. The first
+read supplies the case, policy and coverage checks for that interpreter. The
+second verifies the written gates, the input files and the interpreter against
+the first read. If the evidence changed or the second read failed, provisional
+passes become failures. The two reads share no results across interpreters
+or attempts.
+
+For portable Root evidence, a reader can reuse a successful reconstruction
+only for the same authorized origin, proof and bundle. On each read it checks
+the held files, implementation, policy, Source and deliverables again. A
+different reader opens and verifies the originals independently.
+
+## Inventory and prerequisites
+
 The source-owned [literal policy](../../infrastructure/config/root-case-policy.json)
 binds every collected function, parameter member, source hash and fixture/marker
 metadata hash. The Root declaration requires schema 3 and the policy requires
@@ -81,7 +156,8 @@ cyclic, forward, ambiguous or unused observations are refused. The 64 MiB archiv
 and expanded observation ceilings remain unchanged.
 
 The [dedicated workflow](../../.github/workflows/platform-required-acceptance.yml)
-collects four supported Root host/minor audits, all 25 native formats, and all project, installed/export and remaining
+collects four supported Root host/minor audits, every selected native format
+for all public examples, and all project, installed/export and remaining
 source-owned obligations. Each literal Root cell has a fixed host/minor owner;
 Linux 3.14 owns policy and combined Root branch coverage. A blocked owner remains
 blocked even if another audit reports pass. No duplicate gate chooses a winner.
@@ -89,6 +165,14 @@ Every original audit must retain its complete declared target inventory. Linux o
 common auxiliary gates; Darwin 3.14 owns both actual macOS gates. The actual
 transfer receipt has its own fixed producer. Full original blocked audits remain
 bound to the aggregate; ownership never chooses outcomes by status.
+
+Each single-host command in live mode returns 75 when the targets assigned
+to other runners remain blocked. The [job check](../../infrastructure/reporting/root_job_outcome.py)
+requires that exact command result, zero original and normalized cohort exits,
+a current source tree, and a pass for every owned gate. A timeout, interrupted
+command, missing receipt, or upload failure fails the job. The independent reader
+still examines the available archives. The full workflow requires all four jobs
+to succeed before it can publish a candidate.
 
 Hosted Root readback uses a separate versioned portable observation contract.
 Original workers observe physical Root identity, exact interpreter and packages,
@@ -98,15 +182,23 @@ retrieves all four fixed Root artifact IDs through the official API, verifies ex
 repository/run/SHA/workflow/archive digests, and admits each confined member's
 actual bytes. The candidate header binds this original origin manifest.
 
+The [independent Root report](../../infrastructure/reporting/root_matrix_diagnostic.py)
+can run while other jobs are still uploading results. If the artifact count
+increases between pages, the report preserves the earlier API responses
+and starts the entire listing again under the original deadline. At most
+two restarts are allowed. A truncated listing, duplicate ID, failed process
+or changed archive remains a failure.
+
 An external exact-SHA handoff supplies a typed expected context. The portable
 reader refuses without it, authenticates the complete original evidence closure
 against one fixed host/minor artifact, and reconstructs every original command,
 census, policy unit, setup/call/teardown outcome, finite timeline and coverage arc
 against current source. It does not reopen an original host's filesystem. Current
 local readback requires physical identity and selected runtime checks.
-Only repeated immutable archive origin authentication is cached inside one reader;
-all logical source/case/coverage checks remain independent and each fresh reader
-reconstructs origin authentication again.
+One reader decodes the evidence graph once per proof and bundle path and
+digest. Each gate still checks the held files, hosted context and source
+selection. A missing or replaced snapshot invalidates reuse. A fresh reader
+authenticates the archive, walks the graph and reconstructs coverage again.
 
 Sandbox transfer uploads only an independently admitted current Root export with
 one-day retention, downloads that exact artifact ID, and verifies actual API

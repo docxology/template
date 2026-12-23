@@ -474,6 +474,7 @@ def _read_pdf_rasters(reader: SnapshotReader, paths: list[Path], *, deadline: fl
             raise ValueError("native raster closure exceeds finite encoded byte budget")
         metadata.append((confined, reader._identity(confined)))
     rasters = []
+    inked_page = False
     for path, identity in metadata:
         if time.monotonic() >= deadline:
             raise TimeoutError("native raster inspection exhausted its original deadline")
@@ -485,8 +486,9 @@ def _read_pdf_rasters(reader: SnapshotReader, paths: list[Path], *, deadline: fl
                 raise ValueError("native raster page exceeds finite pixel budget")
             image.load()
             variance = sum(ImageStat.Stat(image.convert("RGB")).var)
-            if not math.isfinite(variance) or variance <= 0:
-                raise ValueError("native PDF raster is blank/uniform")
+            if not math.isfinite(variance):
+                raise ValueError("native PDF raster variance is not finite")
+            inked_page = inked_page or variance > 0
             rasters.append(
                 {
                     "path": snapshot.relative,
@@ -496,4 +498,6 @@ def _read_pdf_rasters(reader: SnapshotReader, paths: list[Path], *, deadline: fl
                     "variance": variance,
                 }
             )
+    if not inked_page:
+        raise ValueError("native PDF raster is blank/uniform")
     return rasters

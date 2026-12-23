@@ -172,7 +172,7 @@ slides:
     source: "projects/templates/template_pitch_deck/src/template_pitch_deck/diligence_audit.py"
 
   - kind: content
-    title: "The chain of custody: slide → QR → GitHub"
+    title: "Trace a slide to GitHub with its QR code"
     bullets:
       - "Every slide in this deck carries its own QR code, linking to a standalone, real Markdown page for that exact slide under output/slides_standalone/."
       - "Once this output/ directory is committed and pushed, a photo of a projected or printed slide can be traced back to its precise source page on GitHub — not just to the deck as a whole. Locally, the generated page already exists; the QR only resolves once it is actually published."

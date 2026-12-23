@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A reproducible exemplar for registered analysis plans" />
-  <title>Registered Report Template: Preregistration, Deviations, and
-Claim Boundaries</title>
+  <title>Registered Report Template: Preregistration, Deviations, and Claim Boundaries</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,32 +844,9 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="1" id="sec:abstract"><span
-class="header-section-number">1</span> Abstract</h1>
-<p>This document is a <strong>template</strong>, not an empirical study.
-It demonstrates the registered-report workflow end to end: locking a
-preregistration, validating its completeness, executing the registered
-analysis plan against deterministic demonstration data, and reporting
-confirmatory and exploratory claims through an explicit deviation
-ledger. Every quantity reported here is produced by the tested code in
-<code>src/registered_report/</code> and regenerated by
-<code>scripts/generate_figures.py</code>; none is hand-entered or
-illustrative.</p>
-<p>The demonstration binds a single confirmatory hypothesis (H1) to one
-registered outcome (<code>primary_score</code>) analysed by a two-sided
-label-permutation test. Run on a seeded two-group dataset
-(<code>seed = 20260709</code>, <code>n = 24</code> per group), the
-registered test yields an observed mean difference of <code>1.003</code>
-with a two-sided permutation p-value of <code>0.0005</code>
-(<code>0</code> of <code>2000</code> shuffles at least as extreme),
-significant at the preregistered <code>alpha = 0.05</code>. A
-deliberately introduced secondary endpoint and an alternative model are
-carried only as <strong>documented deviations</strong>, keeping the
-confirmatory claim boundary intact, and a preregistered sensitivity
-analysis on the primary outcome is validated and reported alongside the
-confirmatory result. The purpose is to give forks a working, auditable
-skeleton in which planned analyses, frozen hypotheses, deviations, and
-post-run claims are separable and machine-checkable.</p>
+<h1 data-number="1" id="sec:abstract"><span class="header-section-number">1</span> Abstract</h1>
+<p>This document is a <strong>template</strong>, not an empirical study. It demonstrates the registered-report workflow end to end: locking a preregistration, validating its completeness, executing the registered analysis plan against deterministic demonstration data, and reporting confirmatory and exploratory claims through an explicit deviation ledger. Every quantity reported here is produced by the tested code in <code>src/registered_report/</code> and regenerated by <code>scripts/generate_figures.py</code>; none is hand-entered or illustrative.</p>
+<p>The demonstration binds a single confirmatory hypothesis (H1) to one registered outcome (<code>primary_score</code>) analysed by a two-sided label-permutation test. Run on a seeded two-group dataset (<code>seed = 20260709</code>, <code>n = 24</code> per group), the registered test yields an observed mean difference of <code>1.003</code> with a two-sided permutation p-value of <code>0.0005</code> (<code>0</code> of <code>2000</code> shuffles at least as extreme), significant at the preregistered <code>alpha = 0.05</code>. A deliberately introduced secondary endpoint and an alternative model are carried only as <strong>documented deviations</strong>, keeping the confirmatory claim boundary intact, and a preregistered sensitivity analysis on the primary outcome is validated and reported alongside the confirmatory result. The purpose is to give forks a working, auditable skeleton in which planned analyses, frozen hypotheses, deviations, and post-run claims are separable and machine-checkable.</p>
 </main>
 </body>
 </html>

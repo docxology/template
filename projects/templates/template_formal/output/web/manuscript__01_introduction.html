@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,130 +844,22 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="2" id="sec:introduction"><span
-class="header-section-number">2</span> Introduction</h1>
-<h2 data-number="2.1" id="why-ant-robots"><span
-class="header-section-number">2.1</span> Why ant robots</h2>
-<p>Ant colonies coordinate at scale without any individual ant holding a
-global view of the colony’s state: each ant senses locally, acts
-locally, and influences its nestmates only indirectly, through shared,
-persistent traces in the environment — a mode of coordination biologists
-call <em>stigmergy</em>. This is not a decorative metaphor for this
-template; it is the actual reason the domain was chosen (per the
-governing ISA’s Principles: “the ant-robot domain is chosen because
-bounded local computation, local sensing, and stigmergic … coordination
-are actually true of ant colonies and actually motivate per-agent local
-DB + local networking — the domain must earn its place scientifically,
-not decoratively”). A decentralized multiagent simulation with
-<strong>no shared global state</strong> — each agent owns its own
-database file and its own network endpoint — is a direct computational
-analogue of that biological constraint, and it happens to be exactly the
-setting where illegal-state bugs (a corrupted message reaching the wrong
-agent’s database, a half-finished handshake silently treated as
-complete) are both easy to introduce and easy to make structurally
-impossible.</p>
-<h2 data-number="2.2"
-id="why-strong-typing-is-the-research-subject-not-an-implementation-detail"><span
-class="header-section-number">2.2</span> Why strong typing is the
-research subject, not an implementation detail</h2>
-<p>The public exemplars in this monorepo
-(<code>projects/templates/*</code>) cover numerical analysis, prose
-composition, textbooks, and Active Inference modeling, but none of them
-makes strongly-typed program design the load- bearing research claim.
-This gap has a specific character: Python is gradually, optionally,
-structurally typed — <code>mypy --strict</code> can reject a genuinely
-broad class of illegal programs at edit-time and in CI, but Python has
-no compiler-enforced affine or structural-linearity discipline and no
-dependent-type checker in its standard toolchain. A template that wants
-to <em>demonstrate</em> strong typing honestly therefore has to draw a
-line between what the type checker actually proves and what remains a
-runtime discipline that a determined caller could still violate — and
-then back every claim on either side of that line with a test that would
-fail if the claim were false. sec. <a
-href="manuscript__02_type_architecture.html#sec:type-architecture">3</a> states that line explicitly; sec. <a
-href="manuscript__02_type_architecture.html#sec:honesty-line">3.6</a> pins each strong claim in it to a
-numbered test.</p>
-<h2 data-number="2.3" id="readers-guide-to-the-manuscript"><span
-class="header-section-number">2.3</span> Reader’s guide to the
-manuscript</h2>
+<h1 data-number="2" id="sec:introduction"><span class="header-section-number">2</span> Introduction</h1>
+<h2 data-number="2.1" id="why-ant-robots"><span class="header-section-number">2.1</span> Why ant robots</h2>
+<p>Ant colonies coordinate at scale without any individual ant holding a global view of the colony’s state: each ant senses locally, acts locally, and influences its nestmates only indirectly, through shared, persistent traces in the environment — a mode of coordination biologists call <em>stigmergy</em>. This is not a decorative metaphor for this template; it is the actual reason the domain was chosen (per the governing ISA’s Principles: “the ant-robot domain is chosen because bounded local computation, local sensing, and stigmergic … coordination are actually true of ant colonies and actually motivate per-agent local DB + local networking — the domain must earn its place scientifically, not decoratively”). A decentralized multiagent simulation with <strong>no shared global state</strong> — each agent owns its own database file and its own network endpoint — is a direct computational analogue of that biological constraint, and it happens to be exactly the setting where illegal-state bugs (a corrupted message reaching the wrong agent’s database, a half-finished handshake silently treated as complete) are both easy to introduce and easy to make structurally impossible.</p>
+<h2 data-number="2.2" id="why-strong-typing-is-the-research-subject-not-an-implementation-detail"><span class="header-section-number">2.2</span> Why strong typing is the research subject, not an implementation detail</h2>
+<p>The public exemplars in this monorepo (<code>projects/templates/*</code>) cover numerical analysis, prose composition, textbooks, and Active Inference modeling, but none of them makes strongly-typed program design the load- bearing research claim. This gap has a specific character: Python is gradually, optionally, structurally typed — <code>mypy --strict</code> can reject a genuinely broad class of illegal programs at edit-time and in CI, but Python has no compiler-enforced affine or structural-linearity discipline and no dependent-type checker in its standard toolchain. A template that wants to <em>demonstrate</em> strong typing honestly therefore has to draw a line between what the type checker actually proves and what remains a runtime discipline that a determined caller could still violate — and then back every claim on either side of that line with a test that would fail if the claim were false. sec. <a href="manuscript__02_type_architecture.html#sec:type-architecture">3</a> states that line explicitly; sec. <a href="manuscript__02_type_architecture.html#sec:honesty-line">3.6</a> pins each strong claim in it to a numbered test.</p>
+<h2 data-number="2.3" id="readers-guide-to-the-manuscript"><span class="header-section-number">2.3</span> Reader’s guide to the manuscript</h2>
 <ul>
-<li><strong>sec. <a href="manuscript__02_type_architecture.html#sec:type-architecture">3</a></strong> walks
-the ADT (<code>Result[T, E]</code>), nominal-ID (<code>AgentId</code> /
-<code>MessageId</code> / <code>TxnId</code>), session-typed protocol
-(<code>IdleSession</code> / <code>HandshakingSession</code> /
-<code>EstablishedSession</code> / <code>ClosedSession</code>), and
-affine-discipline (<code>TransactionHandle</code>) layers, each grounded
-in <span class="citation" data-cites="wadler2015propositions">Wadler (<a
-href="index.html#ref-wadler2015propositions"
-role="doc-biblioref">2015</a>)</span>, <span class="citation"
-data-cites="pierce2002types">Pierce (<a href="index.html#ref-pierce2002types"
-role="doc-biblioref">2002</a>)</span>, <span class="citation"
-data-cites="milner1978theory">Milner (<a href="index.html#ref-milner1978theory"
-role="doc-biblioref">1978</a>)</span>, <span class="citation"
-data-cites="honda1998language">Honda et al. (<a
-href="index.html#ref-honda1998language" role="doc-biblioref">1998</a>)</span>, and
-<span class="citation" data-cites="jung2018rustbelt">Jung et al. (<a
-href="index.html#ref-jung2018rustbelt" role="doc-biblioref">2018</a>)</span>, and
-closes with sec. <a href="manuscript__02_type_architecture.html#sec:honesty-line">3.6</a> — the explicit
-proof-scoping section.</li>
-<li><strong>sec. <a href="manuscript__03_storage_as_functor.html#sec:storage-functor">4</a></strong> frames
-the per-agent SQLite schema as a functor <span
-class="math inline">\(\mathrm{Schema} \to \mathbf{Set}\)</span>, per
-<span class="citation" data-cites="fong2018seven">Fong and Spivak (<a
-href="index.html#ref-fong2018seven" role="doc-biblioref">2018</a>)</span> and
-<span class="citation" data-cites="spivak2012ologs">Spivak and Kent (<a
-href="index.html#ref-spivak2012ologs" role="doc-biblioref">2012</a>)</span>, and
-states plainly that this is a design lens, not a machine-checked
-functoriality proof.</li>
-<li><strong>sec. <a href="manuscript__04_active_inference.html#sec:active-inference">5</a></strong> frames
-each agent’s per-tick decision as an approximate expected-free-energy
-minimization, citing <span class="citation"
-data-cites="friston2005theory">Friston (<a href="index.html#ref-friston2005theory"
-role="doc-biblioref">2005</a>)</span>, and connects it to collective
-biological organization via the Memory Evolutive Systems framework of
-<span class="citation" data-cites="ehresmann2007memory">(<a
-href="index.html#ref-ehresmann2007memory" role="doc-biblioref">Ehresmann and
-Vanbremeersch 2007</a>)</span>.</li>
-<li><strong>sec. <a href="manuscript__05_results_discussion.html#sec:results-discussion">6</a></strong>
-reports the multi-agent colony integration test’s stigmergic convergence
-result (honestly scoped as a real mechanism, not yet a claim of
-emergence), the mypy-oracle proof-of-detection results, and discusses
-what evidence would be needed to widen any of these claims.</li>
-<li><strong>sec. <a href="manuscript__99_references.html#sec:references">7</a></strong> points to the
-full bibliography.</li>
+<li><strong>sec. <a href="manuscript__02_type_architecture.html#sec:type-architecture">3</a></strong> walks the ADT (<code>Result[T, E]</code>), nominal-ID (<code>AgentId</code> / <code>MessageId</code> / <code>TxnId</code>), session-typed protocol (<code>IdleSession</code> / <code>HandshakingSession</code> / <code>EstablishedSession</code> / <code>ClosedSession</code>), and affine-discipline (<code>TransactionHandle</code>) layers, each grounded in <span class="citation" data-cites="wadler2015propositions">Wadler (<a href="index.html#ref-wadler2015propositions" role="doc-biblioref">2015</a>)</span>, <span class="citation" data-cites="pierce2002types">Pierce (<a href="index.html#ref-pierce2002types" role="doc-biblioref">2002</a>)</span>, <span class="citation" data-cites="milner1978theory">Milner (<a href="index.html#ref-milner1978theory" role="doc-biblioref">1978</a>)</span>, <span class="citation" data-cites="honda1998language">Honda et al. (<a href="index.html#ref-honda1998language" role="doc-biblioref">1998</a>)</span>, and <span class="citation" data-cites="jung2018rustbelt">Jung et al. (<a href="index.html#ref-jung2018rustbelt" role="doc-biblioref">2018</a>)</span>, and closes with sec. <a href="manuscript__02_type_architecture.html#sec:honesty-line">3.6</a> — the explicit proof-scoping section.</li>
+<li><strong>sec. <a href="manuscript__03_storage_as_functor.html#sec:storage-functor">4</a></strong> frames the per-agent SQLite schema as a functor <span class="math inline">\(\mathrm{Schema} \to \mathbf{Set}\)</span>, per <span class="citation" data-cites="fong2018seven">Fong and Spivak (<a href="index.html#ref-fong2018seven" role="doc-biblioref">2018</a>)</span> and <span class="citation" data-cites="spivak2012ologs">Spivak and Kent (<a href="index.html#ref-spivak2012ologs" role="doc-biblioref">2012</a>)</span>, and states plainly that this is a design lens, not a machine-checked functoriality proof.</li>
+<li><strong>sec. <a href="manuscript__04_active_inference.html#sec:active-inference">5</a></strong> frames each agent’s per-tick decision as an approximate expected-free-energy minimization, citing <span class="citation" data-cites="friston2005theory">Friston (<a href="index.html#ref-friston2005theory" role="doc-biblioref">2005</a>)</span>, and connects it to collective biological organization via the Memory Evolutive Systems framework of <span class="citation" data-cites="ehresmann2007memory">(<a href="index.html#ref-ehresmann2007memory" role="doc-biblioref">Ehresmann and Vanbremeersch 2007</a>)</span>.</li>
+<li><strong>sec. <a href="manuscript__05_results_discussion.html#sec:results-discussion">6</a></strong> reports the multi-agent colony integration test’s stigmergic convergence result (honestly scoped as a real mechanism, not yet a claim of emergence), the mypy-oracle proof-of-detection results, and discusses what evidence would be needed to widen any of these claims.</li>
+<li><strong>sec. <a href="manuscript__99_references.html#sec:references">7</a></strong> points to the full bibliography.</li>
 </ul>
-<h2 data-number="2.4" id="related-empirical-grounding"><span
-class="header-section-number">2.4</span> Related empirical
-grounding</h2>
-<p>Two further citations anchor the paper’s claim that static typing has
-measurable, non-hypothetical value, and that value has documented
-limits: <span class="citation" data-cites="gao2017type">Gao et al. (<a
-href="index.html#ref-gao2017type" role="doc-biblioref">2017</a>)</span> quantified
-detectable bug categories in a large corpus of JavaScript projects and
-found a meaningful — but bounded — fraction of real-world bugs are the
-kind a type system would have caught; the Google Security Blog’s 2024
-retrospective <span class="citation"
-data-cites="google2024eliminating">(<a href="index.html#ref-google2024eliminating"
-role="doc-biblioref">Google Security Blog 2024</a>)</span> reports a
-measured drop in memory-safety vulnerabilities in newly-written,
-memory-safe-by-default Android code, evidence from a production codebase
-rather than a benchmark suite. Neither claim licenses an inference that
-<em>any</em> particular typed discipline in this template’s code
-prevents <em>any</em> particular class of bug beyond what its own paired
-test demonstrates — they establish only that the general research
-question (does typing prevent real bugs?) has real, cited, non-anecdotal
-answers in the literature this template draws on.</p>
-<p>Finally, <span class="citation" data-cites="ongaro2014search">Ongaro
-and Ousterhout (<a href="index.html#ref-ongaro2014search"
-role="doc-biblioref">2014</a>)</span> (Raft) is cited not because this
-template implements distributed consensus — it explicitly does not (see
-<code>Out of Scope</code>: “No production consensus/Raft/Paxos
-implementation”) — but because the colony’s typed shared “pheromone
-field” substrate (<code>src/template_formal/colony/pheromone.py</code>)
-is a deliberately minimal, documentary stand-in for the kind of
-shared-coordination-state problem Raft solves in full; the comparison is
-drawn explicitly, not left implicit, in sec. <a
-href="manuscript__05_results_discussion.html#sec:results-discussion">6</a>.</p>
+<h2 data-number="2.4" id="related-empirical-grounding"><span class="header-section-number">2.4</span> Related empirical grounding</h2>
+<p>Two further citations anchor the paper’s claim that static typing has measurable, non-hypothetical value, and that value has documented limits: <span class="citation" data-cites="gao2017type">Gao et al. (<a href="index.html#ref-gao2017type" role="doc-biblioref">2017</a>)</span> quantified detectable bug categories in a large corpus of JavaScript projects and found a meaningful — but bounded — fraction of real-world bugs are the kind a type system would have caught; the Google Security Blog’s 2024 retrospective <span class="citation" data-cites="google2024eliminating">(<a href="index.html#ref-google2024eliminating" role="doc-biblioref">Google Security Blog 2024</a>)</span> reports a measured drop in memory-safety vulnerabilities in newly-written, memory-safe-by-default Android code, evidence from a production codebase rather than a benchmark suite. Neither claim licenses an inference that <em>any</em> particular typed discipline in this template’s code prevents <em>any</em> particular class of bug beyond what its own paired test demonstrates — they establish only that the general research question (does typing prevent real bugs?) has real, cited, non-anecdotal answers in the literature this template draws on.</p>
+<p>Finally, <span class="citation" data-cites="ongaro2014search">Ongaro and Ousterhout (<a href="index.html#ref-ongaro2014search" role="doc-biblioref">2014</a>)</span> (Raft) is cited not because this template implements distributed consensus — it explicitly does not (see <code>Out of Scope</code>: “No production consensus/Raft/Paxos implementation”) — but because the colony’s typed shared “pheromone field” substrate (<code>src/template_formal/colony/pheromone.py</code>) is a deliberately minimal, documentary stand-in for the kind of shared-coordination-state problem Raft solves in full; the comparison is drawn explicitly, not left implicit, in sec. <a href="manuscript__05_results_discussion.html#sec:results-discussion">6</a>.</p>
 </main>
 </body>
 </html>

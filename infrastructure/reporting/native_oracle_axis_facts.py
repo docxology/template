@@ -17,6 +17,7 @@ from infrastructure.reporting.native_format_acceptance_contracts import NativeAr
 from infrastructure.reporting.native_mermaid_source_census import SourceMermaidCensus
 from infrastructure.reporting.native_oracle_obligation_compiler import AXES, COMMON, PITCH_AXES, SLIDE_AXES
 from infrastructure.reporting.native_oracle_obligation_spec import NativeOracleSpecification
+from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
 
 def _object(value: object) -> dict[str, Any]:
@@ -101,15 +102,21 @@ def _census(
     artifact: NativeArtifact,
     spec: NativeOracleSpecification,
     census: SourceMermaidCensus,
-    observer: dict[str, Any],
+    checked: list[tuple[dict[str, Any], list[dict[str, Any]]]],
     pdf: dict[str, Any],
+    pitch_pairs: dict[str, Any] | None,
+    reader: SnapshotReader,
 ) -> tuple[str, ...]:
     if not isinstance(census, SourceMermaidCensus):
         raise ValueError("native axes require the actual complete Source census object")
     documents = [items for scope, items in census.document_inputs if scope == spec.scope]
     if len(documents) != 1 or not documents[0]:
         raise ValueError("actual complete Source census omitted/repeated phase scope")
-    return _document_census(artifact, spec.scope, documents[0], observer, pdf)
+    if artifact.id.startswith(("pitch:", "newspaper:", "storybook:")):
+        from infrastructure.reporting.native_writer_census import configured_writer_census
+
+        return configured_writer_census(artifact, spec.scope, spec.artifacts, checked, pitch_pairs, reader)
+    return _document_census(artifact, spec.scope, documents[0], checked[0][0], pdf)
 
 
 def _section_html_membership(
@@ -372,7 +379,8 @@ def _html(observed: dict[str, Any]) -> tuple[tuple[str, ...], ...]:
 
 
 def _slides(observer: dict[str, Any], observed: dict[str, Any]) -> tuple[tuple[str, ...], ...]:
-    source = _object(_object(observer.get("manuscript_projection")).get("source"))
+    projection = _object(observer.get("manuscript_projection"))
+    source = _object(projection.get("source"))
     plan, contract = _object(source.get("plan")), _object(source.get("contract"))
     selected = (
         ()
@@ -381,7 +389,12 @@ def _slides(observer: dict[str, Any], observed: dict[str, Any]) -> tuple[tuple[s
     )
     paint = _object(observed.get("source_paint"))
     census = _component(paint, "slide actual complete Source occurrence paint", ("contract", "pages", "occurrences"))
-    if paint.get("contract") != contract or not contract.get("node_inventory"):
+    if (
+        paint.get("contract") != contract
+        or _object(projection.get("reference")).get("contract") != contract
+        or not _object(source.get("parsed_contract")).get("node_inventory")
+        or not contract.get("node_inventory")
+    ):
         census += ("slide actual Source/resolved occurrence contract is unavailable",)
     parity = _pages(observed.get("native_parity"), "slide Source/candidate every-page parity")
     noninterference = _component(
@@ -600,18 +613,47 @@ def _pdf_reproductions(current: dict[str, Any], original_parity: object) -> tupl
         or pairs["instrumented"] != (old_instrumented, new_instrumented)
     ):
         raise ValueError("whole PDF reproduction changed the reference roles or ordered rasters")
-    for name, identity in (("uninstrumented", new_plain), ("instrumented", new_instrumented)):
+    if not _reference_bindings(references, new_plain, new_instrumented):
+        return reasons + missing
+    return reasons
+
+
+def _reference_bindings(references: dict[str, Any], plain: tuple[str, ...], marked: tuple[str, ...]) -> bool:
+    for name, identity in (("uninstrumented", plain), ("instrumented", marked)):
         record = _object(references[name])
         rasters = record.get("rasters")
         if not isinstance(rasters, list) or not rasters or not record.get("pdf"):
-            return reasons + missing
-        if len(rasters) != len(expected):
+            return False
+        if len(rasters) != len(identity) - 1:
             raise ValueError("whole PDF reproduction changed the fresh reference page count")
         bindings = [_object(record["pdf"]), *(_object(item) for item in rasters)]
         rows = ordered_source_inputs(bindings)
         if not rows or tuple(digest for _, digest in rows) != identity:
             raise ValueError("whole PDF reproduction changed the fresh PDF or ordered raster bindings")
-    return reasons
+    return True
+
+
+def checked_current_pdf_reference(reference: dict[str, Any]) -> dict[str, Any] | None:
+    """Require marked/plain parity for the separate Current Core render before use."""
+    comparison = reference.get("instrumentation_noninterference")
+    status = reference.get("component_status")
+    if status == "blocked" and reference.get("blockers") and comparison is None:
+        return None
+    references = _object(reference.get("references"))
+    if (
+        status != "pass"
+        or not isinstance(comparison, dict)
+        or comparison.get("status") != "pass"
+        or comparison.get("findings") != []
+        or not isinstance(comparison.get("pages"), list)
+        or not comparison["pages"]
+        or set(references) != {"instrumented", "uninstrumented"}
+    ):
+        raise ValueError("fresh Current PDF instrumentation did not establish noninterference")
+    marked, plain = _pdf_page_pair(comparison, len(comparison["pages"]))
+    if not _reference_bindings(references, plain, marked):
+        raise ValueError("fresh Current PDF instrumentation omitted its bound references")
+    return _object(references["uninstrumented"])
 
 
 def _pdf(row: dict[str, Any]) -> tuple[tuple[str, ...], ...]:
@@ -676,15 +718,10 @@ def _pdf_current(observer: dict[str, Any]) -> tuple[tuple[str, ...], ...]:
 
 
 def _office_mermaid_reference(observer: dict[str, Any]) -> tuple[str, ...]:
-    """Keep the selected Source-only reference's consuming-role and ink gaps."""
-    source = _object(_object(_object(observer.get("office_complete_source")).get("reference")).get("source"))
-    reference = _object(_object(source.get("mermaid")).get("reference"))
-    remaining = reference.get("remaining_admission")
-    if remaining is None:
-        return ("Office selected Source-only Mermaid reference obligations are unavailable",)
-    if not isinstance(remaining, list) or any(not isinstance(row, str) or not row for row in remaining):
-        raise ValueError("checked Office Mermaid reference changed its explicit residual roster")
-    return tuple(remaining)
+    """Require exact writer sources and ink for both independently observed editions."""
+    from infrastructure.reporting.native_mermaid_office_obligations import office_mermaid_obligations
+
+    return office_mermaid_obligations(observer)
 
 
 def _epub_engine(observer: dict[str, Any]) -> tuple[str, ...]:
@@ -716,7 +753,13 @@ def _epub_engine(observer: dict[str, Any]) -> tuple[str, ...]:
     return ()
 
 
-def _suite(spec: NativeOracleSpecification, controls: dict[str, Any], id_: str, reader_phase: bool) -> tuple[str, ...]:
+def _suite(
+    spec: NativeOracleSpecification,
+    controls: dict[str, Any],
+    id_: str,
+    reader_phase: bool,
+    source_targets: dict[str, Any],
+) -> tuple[str, ...]:
     from infrastructure.reporting.native_source_control_targets import normalize_checked_source_control_suite
 
     suite = next((row for row in spec.suites if row.id == id_), None)
@@ -727,15 +770,38 @@ def _suite(spec: NativeOracleSpecification, controls: dict[str, Any], id_: str, 
         result = normalize_checked_source_control_suite(
             spec, suite, result, original_run_id=controls["original_run_id"]
         )
+    if (
+        result.get("suite_id") != id_
+        or result.get("scope") != spec.scope
+        or result.get("original_run_id") != controls["original_run_id"]
+    ):
+        raise ValueError("configured control changed scope, suite or original run")
     outcomes = result.get("outcomes")
     if not isinstance(outcomes, list) or [row.get("name") for row in outcomes] != [row.name for row in suite.controls]:
         return (id_ + ": complete actual baseline/refusal roster is unavailable",)
+    plan = _object(source_targets.get(id_))
+    if list(plan) != [row.name for row in suite.controls]:
+        return (id_ + ": complete Source control target plan is unavailable",)
     for actual, required in zip(outcomes, suite.controls, strict=True):
         if (
-            actual.get("original_exit_code") != required.original_exit_code
+            type(actual.get("original_exit_code")) is not int
+            or actual["original_exit_code"] != required.original_exit_code
+            or reader_phase
+            and (
+                type(actual.get("reconstructed_exit_code")) is not int
+                or actual["reconstructed_exit_code"] != required.original_exit_code
+            )
             or actual.get("intended_diagnostic") != required.intended_diagnostic
         ):
             raise ValueError("actual configured control code/diagnostic differs from Source")
+        if not plan[required.name] or actual.get("targets") != plan[required.name]:
+            raise ValueError("actual configured control omitted or reordered Source targets")
+        # Print and slide replay report one signed outcome for the whole
+        # selected roster. Only placement controls have additional per-target exits.
+        if not required.target_requirements:
+            if actual.get("target_outcomes", []) != []:
+                raise ValueError("configured control invented a per-target outcome")
+            continue
         targets = actual.get("target_outcomes")
         if not isinstance(targets, list) or [row.get("target") for row in targets] != [
             row.target for row in required.target_requirements
@@ -743,11 +809,15 @@ def _suite(spec: NativeOracleSpecification, controls: dict[str, Any], id_: str, 
             return (id_ + ": complete actual Source occurrence/placement targets are unavailable",)
         for row, target in zip(targets, required.target_requirements, strict=True):
             if (
-                row.get("original_exit_code") != target.original_exit_code
+                type(row.get("original_exit_code")) is not int
+                or row["original_exit_code"] != target.original_exit_code
+                or row.get("intended_diagnostic") != target.intended_diagnostic
                 or reader_phase
                 and (
-                    row.get("current_exit_code") != target.original_exit_code
-                    or row.get("reconstructed_exit_code") != target.original_exit_code
+                    type(row.get("current_exit_code")) is not int
+                    or row["current_exit_code"] != target.original_exit_code
+                    or type(row.get("reconstructed_exit_code")) is not int
+                    or row["reconstructed_exit_code"] != target.original_exit_code
                 )
             ):
                 raise ValueError("actual configured target signed outcomes differ from Source")
@@ -764,16 +834,28 @@ def collect_artifact_axis_facts(
     controls: dict[str, Any],
     renderer: dict[str, Any],
     *,
+    reader: SnapshotReader,
+    source_targets: dict[str, Any],
     current_observer: dict[str, Any] | None,
 ) -> dict[str, tuple[str, ...]]:
     """Conjoin actual independent readback and real Current fields, per Source axis."""
+    from infrastructure.reporting.native_pdf_whole_diagnostics import (
+        check_pdf_source_join,
+        manuscript_control_residuals,
+        pdf_writer_suite,
+    )
+
     observer = _source_observer(report)
     observations = report["observations"]
     pdf = _pdf_row(None if whole_pdf is None else whole_pdf[0], artifact) if artifact.format == "pdf" else {}
-    result: dict[str, tuple[str, ...]] = {COMMON[3]: _census(artifact, spec, census, observer, pdf)}
     checked = [(observer, observations)]
     if current_observer is not None:
         checked.append((current_observer, native_observer_components(current_observer)))
+    result: dict[str, tuple[str, ...]] = {COMMON[3]: _census(artifact, spec, census, checked, pdf, pitch_pairs, reader)}
+
+    def suite_residuals(name: str) -> tuple[str, ...]:
+        return _suite(spec, controls, name, current_observer is not None, source_targets)
+
     values: list[tuple[tuple[str, ...], ...]] = []
     for phase_index, (actual, components) in enumerate(checked):
         if artifact.format in {"docx", "epub"}:
@@ -782,7 +864,7 @@ def collect_artifact_axis_facts(
                 diagram = (
                     ()
                     if spec.diagram_applicability is not None and not spec.diagram_applicability.occurrence_identities
-                    else _suite(spec, controls, "docx_diagrams", current_observer is not None)
+                    else suite_residuals("docx_diagrams")
                 )
                 source_mermaid = (
                     ()
@@ -800,7 +882,7 @@ def collect_artifact_axis_facts(
                 diagram = (
                     ()
                     if spec.diagram_applicability is not None and not spec.diagram_applicability.occurrence_identities
-                    else _suite(spec, controls, "epub_diagrams", current_observer is not None)
+                    else suite_residuals("epub_diagrams")
                 )
                 source_mermaid = (
                     ()
@@ -825,24 +907,20 @@ def collect_artifact_axis_facts(
             else:
                 pdf_axes = _pdf(pdf) if phase_index == 0 else _pdf_current(actual)
                 scientific = _object(actual.get("scientific_pdf_source"))
-                fresh_pdf = _object(_object(actual.get("current_whole_pdf")).get("source_predicates"))
-                if phase_index == 1 and fresh_pdf:
-                    scientific = {"semantic_plan": fresh_pdf.get("source_plan"), "witness": fresh_pdf.get("witness")}
-                if scientific:
-                    witness = (
-                        report.get("scientific_source_witness")
-                        if phase_index == 0 and current_observer is not None
-                        else scientific.get("witness")
-                    )
-                    if witness is None:
-                        witness = scientific.get("witness")
-                    source_reasons = _pdf_witness(
-                        witness,
-                        scientific.get("semantic_plan"),
-                        "PDF actual independent Source semantic witness",
-                    )
-                    pdf_axes = tuple((*reasons, *source_reasons) for reasons in pdf_axes)
-                values.append(pdf_axes)
+                predicates = _object(
+                    pdf.get("source_predicates")
+                    if phase_index == 0
+                    else _object(actual.get("current_whole_pdf")).get("source_predicates")
+                )
+                preliminary = (
+                    report.get("scientific_source_witness")
+                    if phase_index == 0 and current_observer is not None
+                    else scientific.get("witness")
+                )
+                source_reasons = check_pdf_source_join(
+                    scientific, _object(preliminary or scientific.get("witness")), predicates
+                )
+                values.append(tuple((*reasons, *source_reasons) for reasons in pdf_axes))
         elif artifact.format == "pptx":
             pitch_reasons = _pitch_native(artifact, actual, components)
             values.append((pitch_reasons, pitch_reasons))
@@ -851,6 +929,26 @@ def collect_artifact_axis_facts(
             values.append((print_reasons, print_reasons))
     for index, axis in enumerate(AXES[artifact.format]):
         result[axis] = tuple(dict.fromkeys(reason for rows in values for reason in rows[index]))
+    if artifact.format == "pdf":
+        residuals: tuple[str, ...]
+        if whole_pdf is None:
+            residuals = ("PDF complete native Source controls and reference are unavailable",)
+        else:
+            control_row = _pdf_row(whole_pdf[1], artifact)
+            dedicated = pdf_writer_suite(spec.scope, artifact.id)
+            if dedicated is not None:
+                if pdf.get("role") != dedicated or control_row.get("role") != dedicated:
+                    raise ValueError("whole PDF dedicated Source writer changed its suite")
+                residuals = suite_residuals(dedicated)
+            elif artifact.id == "manuscript:pdf":
+                residuals = manuscript_control_residuals(
+                    _object(pdf.get("source_predicates")), control_row, current=current_observer is not None
+                )
+            else:
+                residuals = (artifact.id + ": complete independent PDF writer controls are unavailable",)
+            residuals += tuple(pdf["blockers"]) + tuple(whole_pdf[0]["remaining"]) + tuple(whole_pdf[1]["remaining"])
+        for axis in AXES["pdf"]:
+            result[axis] = tuple(dict.fromkeys((*result[axis], *residuals)))
     if artifact.id.endswith((":slides", ":reveal")):
         for index, axis in enumerate(SLIDE_AXES):
             result[axis] = tuple(
@@ -859,18 +957,15 @@ def collect_artifact_axis_facts(
                 )
             )
     if artifact.id.startswith("pitch:"):
-        expected = [row.id for row in spec.artifacts if row.id.startswith("pitch:")]
         pairs = _object(pitch_pairs)
         pair_reasons = _component(pairs, "Pitch actual complete three native pairs", ("pairs",))
-        if [row.id for row in spec.artifacts if row.id.startswith("pitch:")] != expected or [
-            row.get("ids") for row in pairs.get("pairs", [])
-        ] != [expected[i : i + 2] for i in range(0, len(expected), 2)]:
+        if not pairs.get("pairs"):
             pair_reasons += ("Pitch exact six Source companions/three actual pairs are unavailable",)
         result[PITCH_AXES[0]] = pair_reasons
         result[PITCH_AXES[1]] = (
             *pair_reasons,
             *result[AXES[artifact.format][0]],
-            *_suite(spec, controls, "configured_pitch", current_observer is not None),
+            *suite_residuals("configured_pitch"),
         )
     # These are actual returned consuming-role edges, never module-presence or
     # producer status. Preserve them even where page/content predicates close.

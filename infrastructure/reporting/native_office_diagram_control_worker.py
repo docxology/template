@@ -163,7 +163,7 @@ def main() -> int:
                 runtime_scope.enter_context(
                     source_mermaid_runtime_operation(mermaid_runtime, source=context, deadline=args.deadline)
                 )
-            elif any(
+            elif dependencies["mermaid_dependency_root"] is not None or any(
                 item is not None
                 for item in (
                     args.mermaid_package_root,
@@ -173,23 +173,27 @@ def main() -> int:
                 )
             ):
                 raise ValueError("Office child has undeclared Source11 command nominations")
-            mermaid = prepare_office_diagram_source(
-                root,
-                directory / "diagram-source",
-                scope,
-                artifact,
-                context,
-                package_root=Path(dependencies["package_root"]),
-                runtime_admission=mermaid_runtime,
-                node_executable=Path(dependencies["node_executable"]),
-                chrome_executable=Path(dependencies["chrome_executable"]),
-                font_files=tuple(Path(item) for item in dependencies["font_files"]),
-                decoded_pixel_budget=budget,
-                pdfium_runtime=runtime,
-                env=dict(os.environ),
-                deadline=args.deadline,
-                run_id=args.run_id,
-            )
+            # Without a nomination the census itself rebuilds the full source
+            # plan once and refuses any raw or composed Mermaid occurrence.
+            mermaid = None
+            if control != "diagram-census" or mermaid_runtime is not None:
+                mermaid = prepare_office_diagram_source(
+                    root,
+                    directory / "diagram-source",
+                    scope,
+                    artifact,
+                    context,
+                    package_root=Path(dependencies["package_root"]),
+                    runtime_admission=mermaid_runtime,
+                    node_executable=Path(dependencies["node_executable"]),
+                    chrome_executable=Path(dependencies["chrome_executable"]),
+                    font_files=tuple(Path(item) for item in dependencies["font_files"]),
+                    decoded_pixel_budget=budget,
+                    pdfium_runtime=runtime,
+                    env=dict(os.environ),
+                    deadline=args.deadline,
+                    run_id=args.run_id,
+                )
             native_kwargs = {
                 "epubcheck_jar": _path(dependencies["epubcheck_jar"]),
                 "java_executable": _path(dependencies["java_executable"]),

@@ -6,13 +6,13 @@ The three resource layers described in @sec:pools, @sec:rules, and @sec:tools ar
 
 ```
 run_integration_demo()
-  ├── read_bibliography_fond()       → {"manifest": ..., "bibtex": ..., "csv_rows": [...]}
-  ├── read_contacts_fond()           → {"manifest": ..., "contacts": [...]}
-  ├── read_datasets_fond()           → {"manifest": ..., "datasets": [...]}
-  ├── validate_against_rules("template_project_rules")    → {"status": "ok", ...}
-  ├── validate_against_rules("template_manuscript_rules") → {"status": "ok", ...}
-  ├── discover_tools()               → [{"name": ..., "manifest": ...}, ...]
-  └── validate_tool_scripts_exist(<each tool>)            → {"status": "ok", ...}
+  |-- read_bibliography_fond()       → {"manifest": ..., "bibtex": ..., "csv_rows": [...]}
+  |-- read_contacts_fond()           → {"manifest": ..., "contacts": [...]}
+  |-- read_datasets_fond()           → {"manifest": ..., "datasets": [...]}
+  |-- validate_against_rules("template_project_rules")    → {"status": "ok", ...}
+  |-- validate_against_rules("template_manuscript_rules") → {"status": "ok", ...}
+  |-- discover_tools()               → [{"name": ..., "manifest": ...}, ...]
+  +-- validate_tool_scripts_exist(<each tool>)            → {"status": "ok", ...}
 ```
 
 The function returns a top-level dict with keys `fonds`, `rules`, `tools`, and `summary`. The `summary` sub-dict provides the counts that populate manuscript tokens.

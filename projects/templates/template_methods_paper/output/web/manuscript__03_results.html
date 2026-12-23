@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,25 +844,11 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="4" id="sec:results"><span
-class="header-section-number">4</span> Results</h1>
-<p>This section reports the compiled plans for both worked example
-methods. Every number below is produced by the <a
-href="https://github.com/docxology/template/blob/main/projects/templates/template_methods_paper/scripts/methods_analysis.py">methods
-analysis orchestrator</a> (<code>scripts/methods_analysis.py</code>),
-which calls <code>run_all_gates</code> and <code>compile_method</code>
-from <code>src/template_methods_paper/methods_dsl/</code> and writes
-<code>output/data/compiled_plans.json</code>,
-<code>output/reports/gate_report.json</code>, and
-<code>output/reports/trust_chain_report.json</code>. Running the script
-regenerates every artifact this section references.</p>
-<h2 data-number="4.1" id="compiled-plan-summary"><span
-class="header-section-number">4.1</span> Compiled-plan summary</h2>
+<h1 data-number="4" id="sec:results"><span class="header-section-number">4</span> Results</h1>
+<p>This section reports the compiled plans for both worked example methods. Every number below is produced by the <a href="https://github.com/docxology/template/blob/main/projects/templates/template_methods_paper/scripts/methods_analysis.py">methods analysis orchestrator</a> (<code>scripts/methods_analysis.py</code>), which calls <code>run_all_gates</code> and <code>compile_method</code> from <code>src/template_methods_paper/methods_dsl/</code> and writes <code>output/data/compiled_plans.json</code>, <code>output/reports/gate_report.json</code>, and <code>output/reports/trust_chain_report.json</code>. Running the script regenerates every artifact this section references.</p>
+<h2 data-number="4.1" id="compiled-plan-summary"><span class="header-section-number">4.1</span> Compiled-plan summary</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 1: Compiled-plan summary from output/data/compiled_plans.json , generated by compile_method for each of 2 worke…"><table id="tbl:compiled_plans" data-responsive-table="true">
-<caption>Table 1: Compiled-plan summary from
-<code>output/data/compiled_plans.json</code>, generated by
-<code>compile_method</code> for each of 2 worked example
-methods.</caption>
+<caption>Table 1: Compiled-plan summary from <code>output/data/compiled_plans.json</code>, generated by <code>compile_method</code> for each of 2 worked example methods.</caption>
 <thead>
 <tr>
 <th>Method</th>
@@ -867,85 +872,29 @@ methods.</caption>
 </tr>
 </tbody>
 </table></div>
-<p>tbl. <a href="#tbl:compiled_plans">1</a> shows
-<code>PBSPreparation</code> (a manual, <code>HUMAN</code>-target bench
-preparation) alongside <code>SensorCalibrationSweep</code> (a mixed
-<code>AUTOMATED</code>/<code>HUMAN</code> instrument-calibration
-procedure) — the second example exists specifically to demonstrate the
-controlled vocabulary generalizing beyond wet-lab protocols, as sec. <a
-href="manuscript__01_introduction.html#sec:introduction">2</a> claims.</p>
-<h2 data-number="4.2" id="step-count-comparison"><span
-class="header-section-number">4.2</span> Step-count comparison</h2>
-<p>fig. <a href="#fig:step_counts">1</a> plots the step count for each
-compiled method.</p>
+<p>tbl. <a href="#tbl:compiled_plans">1</a> shows <code>PBSPreparation</code> (a manual, <code>HUMAN</code>-target bench preparation) alongside <code>SensorCalibrationSweep</code> (a mixed <code>AUTOMATED</code>/<code>HUMAN</code> instrument-calibration procedure) — the second example exists specifically to demonstrate the controlled vocabulary generalizing beyond wet-lab protocols, as sec. <a href="manuscript__01_introduction.html#sec:introduction">2</a> claims.</p>
+<h2 data-number="4.2" id="step-count-comparison"><span class="header-section-number">4.2</span> Step-count comparison</h2>
+<p>fig. <a href="#fig:step_counts">1</a> plots the step count for each compiled method.</p>
 <figure id="fig:step_counts">
-<a class="figure-full-size-link" href="../figures/step_counts.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Steps per example method: a bar chart built from len(plan.steps)"><img src="../figures/step_counts.png"
-alt="Two vertical bars compare the compiled step counts for PBS preparation and sensor calibration; the sensor-calibration plan contains the taller bar." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 1: Steps per example method: a bar
-chart built from <code>len(plan.steps)</code> for each plan in
-<code>output/data/compiled_plans.json</code>, plotted by
-<code>scripts/methods_analysis.py</code>.</figcaption>
+<a class="figure-full-size-link" href="../figures/step_counts.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Steps per example method: a bar chart built from len(plan.steps)"><img src="../figures/step_counts.png" alt="Two vertical bars compare the compiled step counts for PBS preparation and sensor calibration; the sensor-calibration plan contains the taller bar." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 1: Steps per example method: a bar chart built from <code>len(plan.steps)</code> for each plan in <code>output/data/compiled_plans.json</code>, plotted by <code>scripts/methods_analysis.py</code>.</figcaption>
 </figure>
-<h2 data-number="4.3" id="validation-gates"><span
-class="header-section-number">4.3</span> Validation gates</h2>
-<p>Across both methods, the analysis script tallies 8 of 8 staged-gate
-evaluations passing (<code>run_all_gates</code> × 2 methods × 4 gates
-each). Every gate result is written to
-<code>output/reports/gate_report.json</code> — neither method in this
-manuscript is hand-picked to pass; both worked examples are constructed
-to satisfy the structural, semantic, plan, and target gates by design,
-since <code>compile_method</code> raises
-<code>MethodValidationError</code> and halts the pipeline on any gate
-failure.</p>
-<h2 data-number="4.4" id="determinism"><span
-class="header-section-number">4.4</span> Determinism</h2>
-<p>Recompiling each example method twice and comparing
-<code>plan_hash</code> values yields: <strong>determinism check =
-Yes</strong>. This is a live re-compilation comparison performed by
-<code>src/template_methods_paper/manuscript_variables.py</code> at
-manuscript-build time, not a value asserted once and then transcribed —
-the same property sec. <a href="manuscript__02_methodology.html#sec:methodology">3</a> claims for
-<code>compile_method</code> is checked again here, independently,
-against the live build.</p>
-<h2 data-number="4.5" id="provenance-demonstration"><span
-class="header-section-number">4.5</span> Provenance demonstration</h2>
-<p><code>scripts/methods_analysis.py</code> appends a 3-record
-demonstration hash-chain for one value (<code>calibration_offset</code>)
-through <code>DECLARED</code> → <code>CALIBRATED</code> →
-<code>VERIFIED</code> tiers and writes the result of
-<code>verify_chain</code> to
-<code>output/reports/trust_chain_report.json</code>: <strong>chain
-verified = Yes</strong>.</p>
-<h2 data-number="4.6" id="validation"><span
-class="header-section-number">4.6</span> Validation</h2>
-<p>The results were validated through the zero-mock <code>tests/</code>
-suite:</p>
+<h2 data-number="4.3" id="validation-gates"><span class="header-section-number">4.3</span> Validation gates</h2>
+<p>Across both methods, the analysis script tallies 8 of 8 staged-gate evaluations passing (<code>run_all_gates</code> × 2 methods × 4 gates each). Every gate result is written to <code>output/reports/gate_report.json</code> — neither method in this manuscript is hand-picked to pass; both worked examples are constructed to satisfy the structural, semantic, plan, and target gates by design, since <code>compile_method</code> raises <code>MethodValidationError</code> and halts the pipeline on any gate failure.</p>
+<h2 data-number="4.4" id="determinism"><span class="header-section-number">4.4</span> Determinism</h2>
+<p>Recompiling each example method twice and comparing <code>plan_hash</code> values yields: <strong>determinism check = Yes</strong>. This is a live re-compilation comparison performed by <code>src/template_methods_paper/manuscript_variables.py</code> at manuscript-build time, not a value asserted once and then transcribed — the same property sec. <a href="manuscript__02_methodology.html#sec:methodology">3</a> claims for <code>compile_method</code> is checked again here, independently, against the live build.</p>
+<h2 data-number="4.5" id="provenance-demonstration"><span class="header-section-number">4.5</span> Provenance demonstration</h2>
+<p><code>scripts/methods_analysis.py</code> appends a 3-record demonstration hash-chain for one value (<code>calibration_offset</code>) through <code>DECLARED</code> → <code>CALIBRATED</code> → <code>VERIFIED</code> tiers and writes the result of <code>verify_chain</code> to <code>output/reports/trust_chain_report.json</code>: <strong>chain verified = Yes</strong>.</p>
+<h2 data-number="4.6" id="validation"><span class="header-section-number">4.6</span> Validation</h2>
+<p>The results were validated through the zero-mock <code>tests/</code> suite:</p>
 <ul>
-<li><strong>Library tests</strong> assert exact gate outcomes,
-scheduling order, and plan-hash determinism against real
-<code>Method</code> fixtures, including one fixture per gate-failure
-mode.</li>
-<li><strong>Script test</strong> runs
-<code>run_methods_analysis()</code> against a temporary output root and
-confirms real worklist/CSV/Mermaid/JSON artifacts, reports, and a real
-PNG figure are written.</li>
-<li><strong>Manuscript-variable test</strong> confirms every
-generated-variable name used in <code>manuscript/*.md</code> is emitted
-by <code>generate_variables</code>.</li>
+<li><strong>Library tests</strong> assert exact gate outcomes, scheduling order, and plan-hash determinism against real <code>Method</code> fixtures, including one fixture per gate-failure mode.</li>
+<li><strong>Script test</strong> runs <code>run_methods_analysis()</code> against a temporary output root and confirms real worklist/CSV/Mermaid/JSON artifacts, reports, and a real PNG figure are written.</li>
+<li><strong>Manuscript-variable test</strong> confirms every generated-variable name used in <code>manuscript/*.md</code> is emitted by <code>generate_variables</code>.</li>
 </ul>
-<p>All tests pass under the configured project coverage gate, with no
-mocks.</p>
-<h2 data-number="4.7" id="discussion"><span
-class="header-section-number">4.7</span> Discussion</h2>
-<p>The results confirm the pipeline end to end: both worked examples
-pass every staged gate, compile deterministically, and produce a stable
-plan hash across repeated builds. The same
-<code>src/template_methods_paper/methods_dsl/</code> functions back the
-analysis script, the test suite, and this manuscript — which is the
-architectural point of the exemplar. Because every number here is
-produced by a tested function and regenerated on demand, the prose
-describes structure and provenance rather than transcribing values that
-would drift the moment the example methods changed.</p>
+<p>All tests pass under the configured project coverage gate, with no mocks.</p>
+<h2 data-number="4.7" id="discussion"><span class="header-section-number">4.7</span> Discussion</h2>
+<p>The results confirm the pipeline end to end: both worked examples pass every staged gate, compile deterministically, and produce a stable plan hash across repeated builds. The same <code>src/template_methods_paper/methods_dsl/</code> functions back the analysis script, the test suite, and this manuscript — which is the architectural point of the exemplar. Because every number here is produced by a tested function and regenerated on demand, the prose describes structure and provenance rather than transcribing values that would drift the moment the example methods changed.</p>
 </main>
 </body>
 </html>

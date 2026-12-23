@@ -2,13 +2,29 @@
 
 from __future__ import annotations
 
+import time
+from copy import deepcopy
+from pathlib import Path
+from typing import Any
+
 import pytest
 
+from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.reporting.native_mermaid_source_census import (
+    MAX_SOURCE_FENCES,
+    SourceMermaidFence,
     SourceMermaidInputRefusal,
+    _append_input_fences,
     _authored_source_relative,
+    _ordered_manuscripts,
+    _require_ordered_hydration_inputs,
     _selected_source_bytes,
+    collect_scope_source_mermaid_fences,
+    require_exact_mermaid_census,
 )
+from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+from infrastructure.validation.publication.rendered_provenance import write_rendered_provenance_receipt
+from tests.infra_tests.validation._rendered_provenance_helpers import PROJECT, _green_project
 
 SCOPE = "templates/template_madlib"
 GENERATED = "projects/templates/template_madlib/output/manuscript/07_reproducibility.md"
@@ -32,3 +48,92 @@ def test_authored_manuscript_keeps_the_exact_byte_requirement() -> None:
     assert _selected_source_bytes(SCOPE, AUTHORED, b"one\n", b"one\n", None) == b"one\n"
     with pytest.raises(SourceMermaidInputRefusal, match="byte_mismatch"):
         _selected_source_bytes(SCOPE, AUTHORED, b"one\n", b"two\n", None)
+
+
+def test_native_census_requires_one_explicit_public_scope_before_source_access() -> None:
+    invalid: Any = None
+    for scope in (invalid, "", "template_madlib", "../" + SCOPE, "root"):
+        with pytest.raises(ValueError, match="one explicit public scope"):
+            collect_scope_source_mermaid_fences(invalid, scope, deadline=time.monotonic() + 10)
+    with pytest.raises(ValueError, match="independently admitted"):
+        collect_scope_source_mermaid_fences(invalid, SCOPE, deadline=time.monotonic() + 10)
+
+
+def test_no_fences_requires_every_validated_consumed_input(tmp_path: Path) -> None:
+    """Exercise discovery on a real rendered fixture, without claiming native custody."""
+    # Keep the synthetic project under the test evidence root. It cannot be
+    # selected as a public native project.
+    root = tmp_path / "tests/rendered"
+    project = _green_project(root, track_sources=True)
+    write_rendered_provenance_receipt(root, PROJECT)
+    paths = _ordered_manuscripts(root, PROJECT)
+    assert tuple(path.name for path in paths) == ("00_abstract.md", "01_methods.md")
+    reader = SnapshotReader(tmp_path)
+    occurrences: list[SourceMermaidFence] = []
+    inputs = []
+    rows = []
+    for index, path in enumerate(paths):
+        held = reader.read(path.relative_to(tmp_path).as_posix())
+        inputs.append((held.relative, held.sha256))
+        rows.append({"ordinal": index + 1, "consumed": {"path": held.relative, "sha256": held.sha256}})
+        _append_input_fences(occurrences, PROJECT, held, index, 0, deadline=time.monotonic() + 10)
+    assert reader.unchanged() and not occurrences
+    hydration = {"scope": PROJECT, "ordered_inputs": rows}
+    _require_ordered_hydration_inputs(PROJECT, tuple(inputs), hydration)
+    changed = (inputs[0][0], inputs[1][1])
+    for mismatch in ((), tuple(inputs[1:]), tuple(reversed(inputs)), (changed, *inputs[1:]), (*inputs, inputs[1])):
+        with pytest.raises(ValueError, match="ordered hydration"):
+            _require_ordered_hydration_inputs(PROJECT, mismatch, hydration)
+    (project / "output/manuscript/01_methods.md").write_bytes(b"# No diagrams here either.\n")
+    assert not reader.unchanged()
+    with pytest.raises(ValueError, match="provenance"):
+        _ordered_manuscripts(root, PROJECT)
+
+
+def test_equal_fence_bytes_keep_exact_order_positions_and_body_digests(tmp_path: Path) -> None:
+    path = tmp_path / GENERATED
+    path.parent.mkdir(parents=True)
+    diagram = b"```mermaid\ngraph LR; A-->B\n```\n"
+    path.write_bytes("# Résultat\n".encode() + diagram * 2)
+    held = SnapshotReader(tmp_path).read(GENERATED)
+    occurrences: list[SourceMermaidFence] = []
+    _append_input_fences(occurrences, SCOPE, held, 0, 0, deadline=time.monotonic() + 10)
+    assert [item.identity for item in occurrences] == [GENERATED + ":2", GENERATED + ":5"]
+    assert [item.document_fence_ordinal for item in occurrences] == [0, 1]
+    for row in occurrences:
+        assert row.raw_source == held.content[row.raw_start_byte : row.raw_end_byte] == b"graph LR; A-->B\n"
+        assert row.source_file_sha256 == held.sha256
+    # These are comparison inputs only. Re-sealing altered DATA must not
+    # establish a match against the complete freshly read occurrences.
+    records = [row.data() for row in occurrences]
+    body = {
+        "document_inputs": [{"scope": SCOPE, "ordered_inputs": [{"path": GENERATED, "sha256": held.sha256}]}],
+        "occurrences": records,
+    }
+    observed = {**body, "content_digest": canonical_digest(body)}
+    require_exact_mermaid_census(deepcopy(observed), observed)
+    for changed in (
+        records[:1],
+        records[::-1],
+        [records[0], records[0]],
+        [records[0], {**records[1], "raw_source_sha256": held.sha256}],
+        [records[0], {**records[1], "scope": "templates/template_code_project"}],
+    ):
+        altered = {**body, "occurrences": changed}
+        with pytest.raises(ValueError, match="retained Mermaid census"):
+            require_exact_mermaid_census({**altered, "content_digest": canonical_digest(altered)}, observed)
+    with pytest.raises(ValueError, match="retained Mermaid census"):
+        require_exact_mermaid_census({**observed, "content_digest": "0" * 64}, observed)
+    type_swap = deepcopy(observed)
+    type_swap["occurrences"][0]["document_input_ordinal"] = False
+    with pytest.raises(ValueError, match="retained Mermaid census"):
+        require_exact_mermaid_census(type_swap, observed)
+
+
+def test_scoped_lexical_scan_keeps_global_fence_ceiling(tmp_path: Path) -> None:
+    input_path = tmp_path / GENERATED
+    input_path.parent.mkdir(parents=True)
+    input_path.write_bytes(b"```mermaid\ngraph LR; A-->B\n```\n" * (MAX_SOURCE_FENCES + 1))
+    held = SnapshotReader(tmp_path).read(GENERATED)
+    with pytest.raises(ValueError, match="observer bound"):
+        _append_input_fences([], SCOPE, held, 0, 0, deadline=time.monotonic() + 10)

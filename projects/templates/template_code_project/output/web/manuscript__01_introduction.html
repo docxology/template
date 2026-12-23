@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,148 +844,51 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="2" id="sec:introduction"><span
-class="header-section-number">2</span> Introduction</h1>
-<p>This <code>template_code_project</code> serves as the foundational
-exemplar for the <a
-href="https://github.com/docxology/template">Research Project
-Template</a> ecosystem, demonstrating a fully-tested numerical
-optimization implementation bracketed by rigorous infrastructure,
-hermetic testing, and extensive documentation architectures. The prose,
-the labelled figures, and the labelled equations have all been generated
-through an auditable custody chain starting from algorithm
-implementation through strict CI/CD validation to multi-format
-<code>.pdf</code> compilation.</p>
-<h2 data-number="2.1" id="template-architecture-context"><span
-class="header-section-number">2.1</span> Template Architecture
-Context</h2>
-<p>Scientific engineering requires mathematical accuracy combined with
-software reliability. This project unifies theoretical optimization with
-the repository’s three foundational pillars:</p>
+<h1 data-number="2" id="sec:introduction"><span class="header-section-number">2</span> Introduction</h1>
+<p>This <code>template_code_project</code> serves as the foundational exemplar for the <a href="https://github.com/docxology/template">Research Project Template</a> ecosystem, demonstrating a fully-tested numerical optimization implementation bracketed by rigorous infrastructure, hermetic testing, and extensive documentation architectures. The prose, the labelled figures, and the labelled equations have all been generated through an auditable custody chain starting from algorithm implementation through strict CI/CD validation to multi-format <code>.pdf</code> compilation.</p>
+<h2 data-number="2.1" id="template-architecture-context"><span class="header-section-number">2.1</span> Template Architecture Context</h2>
+<p>Scientific engineering requires mathematical accuracy combined with software reliability. This project unifies theoretical optimization with the repository’s three foundational pillars:</p>
 <ol type="1">
-<li><strong><code>infrastructure/</code> Layer (Root
-Directory)</strong>: A modular stack of importable Python packages
-providing the computational scaffolding. The current package count is
-measured in the template repository’s generated canonical facts rather
-than repeated here because it changes as infrastructure modules are
-added or retired.</li>
-<li><strong><code>tests/</code> Framework
-(<code>projects/templates/template_code_project/tests/</code>)</strong>:
-An uncompromising validation layer maintaining a zero-mock testing
-policy. This is enforced automatically via the <a
-href="https://github.com/docxology/template/blob/main/.github/workflows/ci.yml">CI
-workflow</a> mapping to <code>pyproject.toml</code> directives.</li>
-<li><strong><code>docs/</code> Knowledge Base
-(<code>projects/templates/template_code_project/docs/</code>)</strong>:
-A structured repository of architectural guidelines, operational
-patterns, and the Rigorous Agentic Scientific Protocol (RASP) that
-governs the AI-assisted agents writing these very texts.</li>
+<li><strong><code>infrastructure/</code> Layer (Root Directory)</strong>: A modular stack of importable Python packages providing the computational scaffolding. The current package count is measured in the template repository’s generated canonical facts rather than repeated here because it changes as infrastructure modules are added or retired.</li>
+<li><strong><code>tests/</code> Framework (<code>projects/templates/template_code_project/tests/</code>)</strong>: An uncompromising validation layer maintaining a zero-mock testing policy. This is enforced automatically via the <a href="https://github.com/docxology/template/blob/main/.github/workflows/ci.yml">CI workflow</a> mapping to <code>pyproject.toml</code> directives.</li>
+<li><strong><code>docs/</code> Knowledge Base (<code>projects/templates/template_code_project/docs/</code>)</strong>: A structured repository of architectural guidelines, operational patterns, and the Rigorous Agentic Scientific Protocol (RASP) that governs the AI-assisted agents writing these very texts.</li>
 </ol>
-<p>This implementation of gradient descent algorithms for solving
-optimization problems is used as the vehicle to demonstrate these
-pillars. The theoretical problem stated in eq. <a
-href="#eq:optimization_problem">1</a> is mapped programmatically inside
-the <a
-href="https://github.com/docxology/template/blob/main/projects/templates/template_code_project/src/template_code_project/core/optimizer.py">optimizer
-module</a>:</p>
+<p>This implementation of gradient descent algorithms for solving optimization problems is used as the vehicle to demonstrate these pillars. The theoretical problem stated in eq. <a href="#eq:optimization_problem">1</a> is mapped programmatically inside the <a href="https://github.com/docxology/template/blob/main/projects/templates/template_code_project/src/template_code_project/core/optimizer.py">optimizer module</a>:</p>
 <p><span id="eq:optimization_problem"><span class="math display">\[
 \min_{x \in \mathbb{R}^n} f(x)
 \qquad{(1)}\]</span></span></p>
-<p>where <span class="math inline">\(f: \mathbb{R}^n \rightarrow
-\mathbb{R}\)</span> is a continuously differentiable objective
-function.</p>
-<h2 data-number="2.2" id="infrastructure-integration"><span
-class="header-section-number">2.2</span> Infrastructure Integration</h2>
-<p>Rather than existing as isolated scripts, this project extensively
-leverages the <code>infrastructure</code> layer:</p>
+<p>where <span class="math inline">\(f: \mathbb{R}^n \rightarrow \mathbb{R}\)</span> is a continuously differentiable objective function.</p>
+<h2 data-number="2.2" id="infrastructure-integration"><span class="header-section-number">2.2</span> Infrastructure Integration</h2>
+<p>Rather than existing as isolated scripts, this project extensively leverages the <code>infrastructure</code> layer:</p>
 <ul>
-<li><strong>Scientific Utilities</strong>: Utilizing
-<code>infrastructure.scientific.stability</code> and
-<code>infrastructure.scientific.benchmarking</code> to check numerical
-boundaries and exercise runtime performance diagnostics without pinning
-host-dependent timings.</li>
-<li><strong>Hermetic Validation</strong>: Deploying
-<code>infrastructure.validation</code> components
-(<code>markdown_validator</code>, <code>output_validator</code>) to
-ensure generated artifacts are structurally valid and traceable.</li>
-<li><strong>Reporting &amp; Rendering</strong>: The project hydrates
-manuscript variables from its analysis outputs, then
-<code>infrastructure.rendering.pdf_renderer</code> compiles the
-manuscript. The supported <code>infrastructure.reporting</code> API
-produces separate pipeline and cross-project summaries.</li>
+<li><strong>Scientific Utilities</strong>: Utilizing <code>infrastructure.scientific.stability</code> and <code>infrastructure.scientific.benchmarking</code> to check numerical boundaries and exercise runtime performance diagnostics without pinning host-dependent timings.</li>
+<li><strong>Hermetic Validation</strong>: Deploying <code>infrastructure.validation</code> components (<code>markdown_validator</code>, <code>output_validator</code>) to ensure generated artifacts are structurally valid and traceable.</li>
+<li><strong>Reporting &amp; Rendering</strong>: The project hydrates manuscript variables from its analysis outputs, then <code>infrastructure.rendering.pdf_renderer</code> compiles the manuscript. The supported <code>infrastructure.reporting</code> API produces separate pipeline and cross-project summaries.</li>
 </ul>
-<h2 data-number="2.3" id="algorithm-overview"><span
-class="header-section-number">2.3</span> Algorithm Overview</h2>
-<p>The reference gradient descent algorithm iteratively updates the
-solution using the rule shown in eq. <a
-href="#eq:gradient_descent_update">2</a>:</p>
+<h2 data-number="2.3" id="algorithm-overview"><span class="header-section-number">2.3</span> Algorithm Overview</h2>
+<p>The reference gradient descent algorithm iteratively updates the solution using the rule shown in eq. <a href="#eq:gradient_descent_update">2</a>:</p>
 <p><span id="eq:gradient_descent_update"><span class="math display">\[
 x_{k+1} = x_k - \alpha \nabla f(x_k)
 \qquad{(2)}\]</span></span></p>
-<p>where <span class="math inline">\(\alpha &gt; 0\)</span> is the step
-size (learning rate) and <span class="math inline">\(\nabla
-f(x_k)\)</span> is the gradient of the objective function at iteration
-<span class="math inline">\(k\)</span>.</p>
-<h2 data-number="2.4" id="exemplar-implementation-goals"><span
-class="header-section-number">2.4</span> Exemplar Implementation
-Goals</h2>
-<p>As the representative project for the repository, this implementation
-explicitly demonstrates:</p>
+<p>where <span class="math inline">\(\alpha &gt; 0\)</span> is the step size (learning rate) and <span class="math inline">\(\nabla f(x_k)\)</span> is the gradient of the objective function at iteration <span class="math inline">\(k\)</span>.</p>
+<h2 data-number="2.4" id="exemplar-implementation-goals"><span class="header-section-number">2.4</span> Exemplar Implementation Goals</h2>
+<p>As the representative project for the repository, this implementation explicitly demonstrates:</p>
 <ol type="1">
-<li><strong>Infrastructure-Coupled Code</strong>: Scientific
-implementations that delegate logging, file ops, and reporting to the
-<code>infrastructure</code> core.</li>
-<li><strong>Zero-Mock Verification</strong>: A strict comprehensive
-validation suite proving numerical accuracy without artificial test
-boundaries.</li>
-<li><strong>Automated Research Pipelines</strong>: High-precision
-analyses that generate publication-quality, accessible visualizations
-automatically.</li>
-<li><strong>Agentic Documentation standards</strong>: Native adherence
-to the RASP methodology and <code>AGENTS.md</code> guidelines, ensuring
-the logic remains verifiable by both human and artificial
-intelligence.</li>
+<li><strong>Infrastructure-Coupled Code</strong>: Scientific implementations that delegate logging, file ops, and reporting to the <code>infrastructure</code> core.</li>
+<li><strong>Zero-Mock Verification</strong>: A strict comprehensive validation suite proving numerical accuracy without artificial test boundaries.</li>
+<li><strong>Automated Research Pipelines</strong>: High-precision analyses that generate publication-quality, accessible visualizations automatically.</li>
+<li><strong>Agentic Documentation standards</strong>: Native adherence to the RASP methodology and <code>AGENTS.md</code> guidelines, ensuring the logic remains verifiable by both human and artificial intelligence.</li>
 </ol>
-<h2 data-number="2.5" id="readers-guide-to-the-manuscript"><span
-class="header-section-number">2.5</span> Reader’s guide to the
-manuscript</h2>
+<h2 data-number="2.5" id="readers-guide-to-the-manuscript"><span class="header-section-number">2.5</span> Reader’s guide to the manuscript</h2>
 <ul>
-<li><strong>sec. <a href="manuscript__02_methodology.html#sec:methodology">3</a></strong> ties
-pseudocode to <code>gradient_descent()</code> and explains how stability
-checks and benchmarks call into
-<code>infrastructure.scientific</code>.</li>
-<li><strong>sec. <a href="manuscript__03_results.html#sec:results">4</a></strong> is
-figure-centric: every panel references a generator in
-<code>src/template_code_project/figures/</code> (orchestrated via
-<code>scripts/optimization_analysis.py</code>) and uses
-<code>CONFIG_*</code> / <code>RESULT_*</code> template tokens for
-numeric values.</li>
-<li><strong>sec. <a href="manuscript__05_experimental_setup.html#sec:experimental_setup">6</a></strong> lists
-the exact YAML fields (<code>experiment:</code> block) that controlled
-the run whose artifacts you are viewing.</li>
-<li><strong>sec. <a href="manuscript__06_reproducibility.html#sec:reproducibility">7</a></strong> records
-the configuration hash and artifact inventory produced alongside the
-PDF.</li>
-<li><strong>sec. <a href="manuscript__07_scope_and_related_work.html#sec:scope">8</a></strong> states scope and
-related literature so the exemplar is not mistaken for a general-purpose
-optimizer benchmark suite.</li>
+<li><strong>sec. <a href="manuscript__02_methodology.html#sec:methodology">3</a></strong> ties pseudocode to <code>gradient_descent()</code> and explains how stability checks and benchmarks call into <code>infrastructure.scientific</code>.</li>
+<li><strong>sec. <a href="manuscript__03_results.html#sec:results">4</a></strong> is figure-centric: every panel references a generator in <code>src/template_code_project/figures/</code> (orchestrated via <code>scripts/optimization_analysis.py</code>) and uses <code>CONFIG_*</code> / <code>RESULT_*</code> template tokens for numeric values.</li>
+<li><strong>sec. <a href="manuscript__05_experimental_setup.html#sec:experimental_setup">6</a></strong> lists the exact YAML fields (<code>experiment:</code> block) that controlled the run whose artifacts you are viewing.</li>
+<li><strong>sec. <a href="manuscript__06_reproducibility.html#sec:reproducibility">7</a></strong> records the configuration hash and artifact inventory produced alongside the PDF.</li>
+<li><strong>sec. <a href="manuscript__07_scope_and_related_work.html#sec:scope">8</a></strong> states scope and related literature so the exemplar is not mistaken for a general-purpose optimizer benchmark suite.</li>
 </ul>
-<h2 data-number="2.6" id="why-a-quadratic-model"><span
-class="header-section-number">2.6</span> Why a quadratic model</h2>
-<p>Restricting <span class="math inline">\(f\)</span> to a quadratic
-with known <span class="math inline">\((A,b)\)</span> keeps the optimum,
-gradient, and spectral data explicit. For <span class="math inline">\(A
-= I\)</span> and <span class="math inline">\(b = \mathbf{1}\)</span>,
-the optimal point is <span class="math inline">\(x^\ast =
-\mathbf{1}\)</span> and gradient descent with fixed <span
-class="math inline">\(\alpha\)</span> reduces to a linear iteration in
-the error (see eq. <a href="manuscript__03_results.html#eq:scalar_linear_update">4</a> in the
-results section). That simplicity isolates step-size effects and makes
-noncontracting choices (<span class="math inline">\(\alpha \geq
-2\)</span> in this unit-Hessian example) visible in both plots and CSV
-rows without requiring trust-region or line-search fixes—those
-extensions are left to future work (sec. <a
-href="manuscript__07_scope_and_related_work.html#sec:scope">8</a>).</p>
+<h2 data-number="2.6" id="why-a-quadratic-model"><span class="header-section-number">2.6</span> Why a quadratic model</h2>
+<p>Restricting <span class="math inline">\(f\)</span> to a quadratic with known <span class="math inline">\((A,b)\)</span> keeps the optimum, gradient, and spectral data explicit. For <span class="math inline">\(A = I\)</span> and <span class="math inline">\(b = \mathbf{1}\)</span>, the optimal point is <span class="math inline">\(x^\ast = \mathbf{1}\)</span> and gradient descent with fixed <span class="math inline">\(\alpha\)</span> reduces to a linear iteration in the error (see eq. <a href="manuscript__03_results.html#eq:scalar_linear_update">4</a> in the results section). That simplicity isolates step-size effects and makes noncontracting choices (<span class="math inline">\(\alpha \geq 2\)</span> in this unit-Hessian example) visible in both plots and CSV rows without requiring trust-region or line-search fixes—those extensions are left to future work (sec. <a href="manuscript__07_scope_and_related_work.html#sec:scope">8</a>).</p>
 </main>
 </body>
 </html>

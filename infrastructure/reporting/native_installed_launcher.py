@@ -17,6 +17,7 @@ from pathlib import Path
 
 from infrastructure.core.files.secure_write import atomic_write_bytes_confined
 from infrastructure.core.implementation_custody import source_file_bytes
+from infrastructure.reporting._native_hosted_launch import validate_reader_cell_options
 from infrastructure.reporting.native_installed_invocation import (
     NativeInstalledInvocationFailure,
     capture_prepared_sdk,
@@ -27,6 +28,7 @@ from infrastructure.reporting.native_installed_preparation import (
     prepare_native_installed_runtime,
 )
 from infrastructure.reporting.native_preflight_budget import (
+    LAUNCH_RETENTION_RESERVE_SECONDS,
     PREFLIGHT_MAX_OPERATION_SECONDS,
     preflight_inner_timeout_seconds,
 )
@@ -64,8 +66,8 @@ def native_preparation_scopes(mode: str, source: Path, cell: str | None = None) 
     `native_installed_preparation.py:420` after 8m51s, before the bounded work
     began. `--matrix-cell` sharded the scope but not the closure.
 
-    The reader and handoff roles stay whole because they bind every cell's
-    original transport, and the diagnostic preflight keeps its own narrow scope.
+    Every reader, including a single Current check, and the handoff prepare
+    the complete provider set. Diagnostic preflight keeps its own narrow scope.
     """
     if mode == "preflight":
         from infrastructure.reporting.native_installed_preflight import preflight_provider_scopes
@@ -84,13 +86,33 @@ def native_preparation_scopes(mode: str, source: Path, cell: str | None = None) 
             )
             return tuple(dict.fromkeys((selection, *providers)))
         if mode == "reader":
-            # The reader keeps roster-wide preparation: its provider admission
-            # still demands every public nomination, and only its Current-side
-            # execution is sharded to the cell.
+            # A scope query always describes the whole reader roster. A valid
+            # provider nomination cannot authorize a single-cell reader launch.
             native_cell_scope(cell)
             return PUBLIC_PROJECT_NAMES
         raise ValueError("native matrix cell scoping applies only to the original and reader roles")
     return PUBLIC_PROJECT_NAMES
+
+
+def _epub_arguments(root: Path, cell: str | None, jar: Path | None, java: Path | None) -> tuple[str, ...]:
+    """Do not freeze or relocate a toolchain for a cell with no EPUB obligations."""
+    if jar is None and java is None:
+        return ()
+    if jar is None or java is None:
+        raise ValueError("actual EPUB tools require both explicit nominations")
+    if cell is not None:
+        import yaml
+        from infrastructure.rendering.config import RenderingConfig
+        from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+
+        scope = native_cell_scope(cell)
+        reader = SnapshotReader(root)
+        config = yaml.safe_load(reader.read(f"projects/{scope}/manuscript/config.yaml").content)
+        if not isinstance(config, dict) or not reader.unchanged():
+            raise ValueError("native cell needs the unchanged Source render configuration")
+        if not RenderingConfig.from_project_config(config, env={}).enable_epub:
+            return ()
+    return ("--epubcheck-jar", str(jar), "--java-executable", str(java))
 
 
 def _signed_failure(result: dict[str, object]) -> int:
@@ -110,11 +132,21 @@ def _add_source_selection_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def _add_cell_selection_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--matrix-cell", help="run one declared public exemplar as a sharded matrix cell")
+    parser.add_argument("--matrix-cell", help="run one declared public exemplar in original mode")
+    parser.add_argument("--reader-cell", help="verify Current for one declared exemplar without staging acceptance")
     parser.add_argument("--native-cell-union", action="store_true", help="read every genuine native matrix cell")
 
 
 def _selected_cell_scope(parser: argparse.ArgumentParser, args: argparse.Namespace) -> str | None:
+    if args.reader_cell is not None:
+        if args.mode != "reader":
+            parser.error("--reader-cell requires --mode reader")
+        try:
+            native_cell_scope(args.reader_cell)
+        except ValueError as error:
+            parser.error(str(error))
+        # Select only the Current check. Keep the complete provider preparation.
+        return None
     if args.native_cell_union and (args.mode not in {"reader", "handoff"} or args.matrix_cell is not None):
         parser.error("native cell union is exclusive to the complete reader or handoff")
     if args.matrix_cell is None:
@@ -127,6 +159,11 @@ def _selected_cell_scope(parser: argparse.ArgumentParser, args: argparse.Namespa
         parser.error(str(error))
 
 
+def _require_complete_reader(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    if args.mode == "reader" and args.matrix_cell is not None:
+        parser.error("the reader requires all originals. Use --native-cell-union for sharded production")
+
+
 def _print_preparation_scopes(argv: list[str]) -> int:
     """Report the project scopes this invocation would prepare; acquire nothing.
 
@@ -136,7 +173,7 @@ def _print_preparation_scopes(argv: list[str]) -> int:
     predicate: Root alone pins different versions of four packages, so a cell
     whose own lock diverges cannot install offline from a Root-only warm.
     """
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     _add_source_selection_arguments(parser)
     _add_cell_selection_arguments(parser)
     parser.add_argument("--print-preparation-scopes", action="store_true", required=True)
@@ -144,19 +181,24 @@ def _print_preparation_scopes(argv: list[str]) -> int:
     # can pass the same argument vocabulary as the real invocation.
     args, _unknown = parser.parse_known_args(argv)
     _selected_cell_scope(parser, args)
+    _require_complete_reader(parser, args)
     for scope in native_preparation_scopes(args.mode, args.source_root.resolve(strict=True), cell=args.matrix_cell):
         sys.stdout.write(scope + "\n")
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     # Warming runs before custody, so the scope report is deliberately a separate
     # parser: it needs neither a mirror, a scratch destination nor any nomination,
     # and it must not acquire either. Offline cache warming asks this instead of
     # re-deriving the preparation selection in shell.
     if argv is None:
         argv = sys.argv[1:]
+    try:
+        validate_reader_cell_options(argv)
+    except ValueError as error:
+        parser.error(str(error))
     if "--print-preparation-scopes" in argv:
         return _print_preparation_scopes(argv)
     _add_source_selection_arguments(parser)
@@ -205,21 +247,23 @@ def main(argv: list[str] | None = None) -> int:
             f"diagnostic preflight requires an explicit timeout at most {PREFLIGHT_MAX_OPERATION_SECONDS} seconds"
         )
     cell_scope = _selected_cell_scope(parser, args)
-    if args.print_preparation_scopes:
-        # Argparse can recognize an abbreviated option after full parsing.
-        return _print_preparation_scopes(argv)
     deadline = started + args.timeout
 
     # The inner owner must return and retain its receipts inside the outer
     # watcher's clock; an identical nested deadline lets the outer watcher kill
     # it before worker process/cleanup/guardian evidence is written.
     inner_timeout = preflight_inner_timeout_seconds(args.timeout) if args.mode == "preflight" else args.timeout
+    if args.mode == "original":
+        # The installed owner and worker still derive both stops from started.
+        # Leave the existing preflight tail for launcher closure and receipts.
+        inner_timeout -= min(LAUNCH_RETENTION_RESERVE_SECONDS, args.timeout // 10)
     launch_retention_reserve = args.timeout - inner_timeout
     source = args.source_root.resolve(strict=True)
     mirror = args.current_root.absolute()
     scratch = args.scratch.absolute()
     if mirror.exists() or mirror.is_symlink() or scratch.exists() or scratch.is_symlink():
         parser.error("native installed launch requires fresh owner-controlled mirror and scratch destinations")
+    _require_complete_reader(parser, args)
     require_native_capacity(scratch, peak_bytes=PREPARATION_PEAK_BYTES, deadline=deadline)
     scratch.mkdir(parents=True, mode=0o700)
     diagnostics = scratch / "outer-processes"
@@ -316,6 +360,7 @@ def main(argv: list[str] | None = None) -> int:
             str(started),
             "--timeout",
             str(inner_timeout),
+            *_epub_arguments(mirror, args.matrix_cell or args.reader_cell, args.epubcheck_jar, args.java_executable),
         )
         if args.mode in {"original", "preflight"}:
             arguments = (
@@ -340,15 +385,6 @@ def main(argv: list[str] | None = None) -> int:
                     "--hosted-run-id",
                     str(args.run_id),
                 )
-            if args.epubcheck_jar is not None or args.java_executable is not None:
-                if args.epubcheck_jar is None or args.java_executable is None:
-                    raise ValueError("actual EPUB tools require both explicit nominations")
-                arguments += (
-                    "--epubcheck-jar",
-                    str(args.epubcheck_jar),
-                    "--java-executable",
-                    str(args.java_executable),
-                )
             if cell_scope is not None:
                 arguments += ("--project", cell_scope)
             role = NATIVE_PREFLIGHT_MODULE if args.mode == "preflight" else NATIVE_CONTROLLER_MODULE
@@ -369,21 +405,12 @@ def main(argv: list[str] | None = None) -> int:
                 *(item for receipt in args.root_receipt for item in ("--root-receipt", receipt)),
                 *(item for receipt in args.auxiliary_receipt for item in ("--auxiliary-receipt", receipt)),
             )
-            if args.epubcheck_jar is not None or args.java_executable is not None:
-                if args.epubcheck_jar is None or args.java_executable is None:
-                    raise ValueError("actual EPUB tools require both explicit nominations")
-                arguments += (
-                    "--epubcheck-jar",
-                    str(args.epubcheck_jar),
-                    "--java-executable",
-                    str(args.java_executable),
-                )
             if args.native_cell_union:
                 arguments += ("--native-cell-union",)
+            if args.reader_cell is not None:
+                arguments += ("--reader-cell", args.reader_cell)
             if args.stage_bundle:
                 arguments += ("--stage-bundle",)
-            if cell_scope is not None:
-                arguments += ("--matrix-cell", args.matrix_cell)
             role = NATIVE_READER_MODULE
         if args.mode == "handoff":
             if args.acceptance_artifact_id is None or args.acceptance_receipt_sha256 is None:
@@ -404,6 +431,21 @@ def main(argv: list[str] | None = None) -> int:
             pdfium_sources=pdfium_sources,
             environment=env,
         )
+        if args.reader_cell is not None:
+            # Only a verified process result and installed Code can seal this cell.
+            from infrastructure.reporting.native_reader_matrix import seal_reader_cell
+
+            seal_reader_cell(
+                mirror,
+                cell=args.reader_cell,
+                repository=args.repository,
+                run_id=args.run_id,
+                revision=args.source_commit,
+                source_identity=args.source_identity,
+                implementation=raw,
+                result=result,
+                deadline=deadline,
+            )
         record = {
             "mode": args.mode,
             "original_started_monotonic": started,
@@ -416,21 +458,20 @@ def main(argv: list[str] | None = None) -> int:
             "source_identity": args.source_identity,
             "matrix_cell": args.matrix_cell,
             "matrix_cell_scope": cell_scope,
+            "reader_cell": args.reader_cell,
             "actual_original_result": result,
             "native_transport": str(mirror / native_cell_directories(args.matrix_cell)[1])
             if args.mode == "original"
             else None,
         }
         if args.mode in {"original", "reader"}:
-            sys.stdout.write(
-                "transport_directory="
-                + str(
-                    mirror / native_cell_directories(args.matrix_cell)[1]
-                    if args.mode == "original"
-                    else mirror / "output/readiness/candidate-transport"
-                )
-                + "\n"
-            )
+            if args.mode == "original":
+                transport = mirror / native_cell_directories(args.matrix_cell)[1]
+            elif args.reader_cell is not None:
+                transport = mirror / "output/readiness/reader-cell-transport"
+            else:
+                transport = mirror / "output/readiness/candidate-transport"
+            sys.stdout.write(f"transport_directory={transport}\n")
         atomic_write_bytes_confined(
             scratch,
             scratch / "completed-installed-launch.json",
@@ -453,6 +494,7 @@ def main(argv: list[str] | None = None) -> int:
                             "mode": args.mode,
                             "matrix_cell": args.matrix_cell,
                             "matrix_cell_scope": cell_scope,
+                            "reader_cell": args.reader_cell,
                             "actual_original_result": error.result,
                             "refused_because": f"{type(error).__name__}: {error}",
                             "original_deadline_monotonic": deadline,

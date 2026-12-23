@@ -19,26 +19,36 @@ def _path(path: tuple[str | int, ...]) -> str:
 
 
 def selected_ast_roles(ast: bytes, mapping: dict[str, Any]) -> list[dict[str, Any]]:
-    """Retain exact whole roles intersecting actual ordered AST boundaries."""
-    document = strict_ast(ast)
-    sites = (mapping["start"], mapping["end"])
+    """Retain exact whole roles intersecting the two ordered boundaries."""
+    return selected_ast_role_groups(strict_ast(ast), [mapping])[0]
+
+
+def selected_ast_role_groups(document: dict[str, Any], mappings: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+    """Index one already parsed AST once for all sites of one artifact and phase."""
+    from bisect import bisect_left, bisect_right
+    from itertools import accumulate
+
+    wanted: dict[tuple[str | int, ...], dict[int, list[int]]] = {}
     positions: dict[int, int] = {}
-    roles = []
+    sites = [mapping[side] for mapping in mappings for side in ("start", "end")]
+    for index, site in enumerate(sites):
+        if site["kind"] not in {"literal-codepoint", "ordered-list-boundary", "containing-table-boundary"}:
+            raise ValueError("selected AST endpoint has an unsupported boundary kind")
+        if type(site["offset"]) is not int or site["offset"] < 0:
+            raise ValueError("selected AST literal offset escaped its complete actual string")
+        path = tuple(site["ast_path"])
+        if len(path) > 100 or any(type(part) not in (str, int) for part in path):
+            raise ValueError("selected AST endpoint has an invalid path")
+        wanted.setdefault(path, {}).setdefault(site["offset"], []).append(index)
+    roles: list[dict[str, Any]] = []
     cursor = 0
     visited = 0
 
-    def boundary(path: tuple[str | int, ...], offset: int, value: Any) -> None:
-        for index, site in enumerate(sites):
-            if tuple(site["ast_path"]) == path and site["offset"] == offset:
-                if index in positions:
-                    raise ValueError("selected AST endpoint repeated a boundary")
-                if site["kind"] not in {"literal-codepoint", "ordered-list-boundary", "containing-table-boundary"}:
-                    raise ValueError("selected AST endpoint has an unsupported boundary kind")
-                if site["kind"] == "literal-codepoint" and not isinstance(value, str):
-                    raise ValueError("selected literal endpoint is not an actual AST string")
-                if site["kind"] != "literal-codepoint" and not isinstance(value, list):
-                    raise ValueError("selected ordered endpoint is not an actual AST list")
-                positions[index] = cursor
+    def boundary(path: tuple[str | int, ...], offset: int) -> None:
+        for index in wanted.get(path, {}).get(offset, ()):
+            if sites[index]["kind"] == "literal-codepoint":
+                raise ValueError("selected literal endpoint is not an actual AST string")
+            positions[index] = cursor
 
     def walk(value: Any, path: tuple[str | int, ...]) -> None:
         nonlocal cursor, visited
@@ -48,10 +58,10 @@ def selected_ast_roles(ast: bytes, mapping: dict[str, Any]) -> list[dict[str, An
         start = cursor
         cursor += 1
         if isinstance(value, list):
-            boundary(path, 0, value)
+            boundary(path, 0)
             for index, child in enumerate(value):
                 walk(child, (*path, index))
-                boundary(path, index + 1, value)
+                boundary(path, index + 1)
         elif isinstance(value, dict):
             for key, child in value.items():
                 walk(child, (*path, key))
@@ -68,24 +78,60 @@ def selected_ast_roles(ast: bytes, mapping: dict[str, Any]) -> list[dict[str, An
                 "RawInline",
                 "RawBlock",
             }:
-                roles.append({"ast_path": list(path), "kind": kind, "first": start, "last": cursor, "node": value})
+                roles.append({"ast_path": list(path), "kind": kind, "first": start, "last": cursor})
         elif isinstance(value, str):
-            for index, site in enumerate(sites):
-                if tuple(site["ast_path"]) == path:
-                    if site["kind"] != "literal-codepoint":
+            for offset, matches in wanted.get(path, {}).items():
+                if offset > len(value):
+                    raise ValueError("selected AST literal offset escaped its complete actual string")
+                for index in matches:
+                    if sites[index]["kind"] != "literal-codepoint":
                         raise ValueError("selected AST string endpoint has no literal boundary kind")
-                    offset = site["offset"]
-                    if type(offset) is not int or not 0 <= offset <= len(value):
-                        raise ValueError("selected AST literal offset escaped its complete actual string")
                     positions[index] = cursor + offset
             cursor += len(value)
         cursor += 1
 
     walk(document["blocks"], ("blocks",))
-    if set(positions) != {0, 1} or positions[0] >= positions[1]:
+    if len(positions) != len(sites):
         raise ValueError("selected AST occurrence lacks two genuine forward boundaries")
-    selected = [row for row in roles if row["first"] < positions[1] and row["last"] > positions[0]]
-    selected.sort(key=lambda row: row["first"])
+    roles.sort(key=lambda role: role["first"])
+    starts = [role["first"] for role in roles]
+    latest_end = list(accumulate((role["last"] for role in roles), max))
+    result = []
+    for index, mapping in enumerate(mappings):
+        first, last = positions[index * 2], positions[index * 2 + 1]
+        if first >= last:
+            raise ValueError("selected AST occurrence lacks two genuine forward boundaries")
+        # A table may begin before its selected child. Prefix maxima retain
+        # each enclosing role without scanning all unrelated page blocks.
+        candidates = roles[bisect_right(latest_end, first) : bisect_left(starts, last)]
+        selected = [row for row in candidates if row["last"] > first]
+        result.append(_checked_roles(document, mapping, selected))
+    return result
+
+
+def _checked_roles(
+    document: dict[str, Any], mapping: dict[str, Any], selected: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    sites = (mapping["start"], mapping["end"])
+    if mapping.get("boundary_kind") == "complete-blocks":
+        from infrastructure.rendering.manuscript_ordinal_anchors import _require_block_roles
+
+        start, end = sites
+        if start["ast_path"] != end["ast_path"] or any(site["kind"] != "ordered-list-boundary" for site in sites):
+            raise ValueError("selected generated blocks lack exact ordered Source boundaries")
+        parent: Any = document
+        for component in start["ast_path"]:
+            parent = parent[component]
+        expected = tuple(mapping["block_roles"])
+        _require_block_roles(parent[start["offset"] : end["offset"]], expected)
+        controls = [
+            [*start["ast_path"], offset]
+            for offset, role in enumerate(expected, start["offset"])
+            if role in {"BeginGroup", "EndGroup"}
+        ]
+        # Only the two exact, already checked nonprinting TeX grouping
+        # commands can disappear. Every caption, cell and narrative stays.
+        selected = [row for row in selected if row["ast_path"] not in controls]
     if not selected:
         raise ValueError("selected Source value has no supported containing AST role")
     if mapping.get("boundary_kind") == "containing-table":

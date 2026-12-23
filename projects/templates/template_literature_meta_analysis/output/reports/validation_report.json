@@ -40,7 +40,7 @@
           "file_count": 22,
           "largest_file": "word_cloud.png",
           "largest_file_path": "figures/word_cloud.png",
-          "size_mb": "7.48"
+          "size_mb": "7.41"
         },
         "fulltext": {
           "exists": true,
@@ -71,7 +71,7 @@
           "file_count": 1,
           "largest_file": "template_literature_meta_analysis_combined.pdf",
           "largest_file_path": "pdf/template_literature_meta_analysis_combined.pdf",
-          "size_mb": "6.80"
+          "size_mb": "6.73"
         },
         "release": {
           "exists": true,
@@ -97,14 +97,14 @@
           "file_count": 21,
           "largest_file": "03c_results_text_analytics_slides.pdf",
           "largest_file_path": "slides/03c_results_text_analytics_slides.pdf",
-          "size_mb": "7.39"
+          "size_mb": "7.32"
         },
         "web": {
           "exists": true,
           "file_count": 25,
           "largest_file": "source-web-fonts.js",
           "largest_file_path": "web/assets/source-web-fonts.js",
-          "size_mb": "2.64"
+          "size_mb": "2.65"
         }
       },
       "file_counts": {
@@ -130,7 +130,7 @@
           "combined_pdf": {
             "exists": true,
             "readable": true,
-            "size_mb": 6.8
+            "size_mb": 6.73
           },
           "data": {
             "exists": true,
@@ -160,7 +160,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 7.48
+            "size_mb": 7.41
           },
           "fulltext": {
             "exists": true,
@@ -198,7 +198,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 6.8
+            "size_mb": 6.73
           },
           "release": {
             "exists": true,
@@ -229,7 +229,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 7.39
+            "size_mb": 7.32
           },
           "web": {
             "exists": true,
@@ -237,7 +237,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 2.64
+            "size_mb": 2.65
           }
         },
         "inventory_mode": "stable-shippable-output-v1",
@@ -247,16 +247,16 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 41.791799545288086
+      "total_size_mb": 41.599945068359375
     },
     "figures": {
       "files": 22,
-      "size_mb": 7.476201057434082
+      "size_mb": 7.41281795501709
     },
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 6.799266815185547
+      "size_mb": 6.732503890991211
     },
     "stable_inventory": {
       "categories": {
@@ -266,7 +266,7 @@
         },
         "figures": {
           "files": 22,
-          "size_bytes": 7839365
+          "size_bytes": 7772903
         },
         "fulltext": {
           "files": 1,
@@ -278,7 +278,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 7129548
+          "size_bytes": 7059542
         },
         "release": {
           "files": 2,
@@ -290,16 +290,16 @@
         },
         "slides": {
           "files": 21,
-          "size_bytes": 7749277
+          "size_bytes": 7674165
         },
         "web": {
           "files": 25,
-          "size_bytes": 2763602
+          "size_bytes": 2774008
         }
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 127,
-      "total_size_bytes": 43821878
+      "total_size_bytes": 43620704
     }
   },
   "recommendations": [],
@@ -310,11 +310,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-23T02:27:59Z",
+  "timestamp": "2026-12-23T19:54:21Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "1504816f506fa456cc5fa397bb8492455a5c5b469a103516f47b93712221104f",
+      "sha256": "d89b6c970def0b17aed7aba5217693b04a236c90e09a82d097bded72b8012a6d",
       "size_bytes": 41689
     },
     "combined_manuscript": {
@@ -344,13 +344,13 @@
         "rendered_path": "output/manuscript/02_methods_overview.md",
         "rendered_sha256": "5882fdd9990aab64daf4962f108b6f7aca320a4f600177b517c71c0b347617f1",
         "source_path": "manuscript/02_methods_overview.md",
-        "source_sha256": "86db3a05be450d24bde6b2e6414488def0fdf4568d267371b66a8219382ea72c"
+        "source_sha256": "49b02757ab5c68b6f1460c426a2cd4d5f88ffc65931b1e08143fa83520f1ea67"
       },
       {
         "rendered_path": "output/manuscript/02a_methods_retrieval.md",
         "rendered_sha256": "de87eea7f40fc462032734d59848f3999e3aaec451e25dfbc6320cd8ca78b784",
         "source_path": "manuscript/02a_methods_retrieval.md",
-        "source_sha256": "6304d1bc52454ac3c456e11a49259462f5c87fd378b4c40de0051a5be3422848"
+        "source_sha256": "79b66b9a3daefd5446e819f0833bd43c12d0ba33ca5e464e56f652461809bda4"
       },
       {
         "rendered_path": "output/manuscript/02b_methods_extraction.md",
@@ -374,7 +374,7 @@
         "rendered_path": "output/manuscript/02e_methods_viz_injection.md",
         "rendered_sha256": "74596021255053c00350aeddd58907f431835401309f7b6b946031b05d12c1e5",
         "source_path": "manuscript/02e_methods_viz_injection.md",
-        "source_sha256": "c5600322873fcfccd812dd78990f863459ce33b34bc16ce3fb75769274c14165"
+        "source_sha256": "48cb0c089fd5294bf28a4bf938be55dc73aa6f3568835e62a657775f9ca735dd"
       },
       {
         "rendered_path": "output/manuscript/03_results_hypothesis.md",
@@ -440,7 +440,7 @@
         "rendered_path": "output/manuscript/08_appendix_accessibility.md",
         "rendered_sha256": "0fb3820b978b792012b4f6926988bc4bda48590e5ce30d1d15540e5a2d19629e",
         "source_path": "manuscript/08_appendix_accessibility.md",
-        "source_sha256": "57a8c98e0b69e4a82bba60d06b6a2c364484c214fe99a5275e9bfa68d788aecf"
+        "source_sha256": "23993c1e42702ef12b5ec31ace74a3ea91371bd587bbf9a665f5f059eae879dc"
       },
       {
         "rendered_path": "output/manuscript/98_symbols_glossary.md",
@@ -462,15 +462,15 @@
       },
       "output": {
         "file_count": 127,
-        "sha256": "fe419cc181fd431e37c142fa770fcb8eecf14c5f7ee08a2c9ca74d1425a6dd4d"
+        "sha256": "42d02b405d6b13b3ee4d91ba8aa7473028fc224cadaf69953699723bed09616b"
       },
       "source": {
         "file_count": 142,
-        "sha256": "8bd6a03c0337f9d84b7b1be52b4de2eaf6804f771e964c7036376d10d8746177"
+        "sha256": "69c8c0122d12c7792e63772c084585f68ab2eff0762b54268d6716ea75159435"
       },
       "stage": {
-        "file_count": 1683,
-        "sha256": "80fe459ba0641588d235694f1eb7b8a255c7b969c5bd393796ad9588d9efe85d"
+        "file_count": 1865,
+        "sha256": "71b15134e85961922ed0f5c3878c8a904878cf8e580ae3f55a0281c4db91b598"
       }
     },
     "project": "templates/template_literature_meta_analysis",

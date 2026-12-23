@@ -10,26 +10,26 @@ everywhere else in this manuscript that uses it:
 For a scalar Gaussian belief \(Q(o \mid \text{action}) = \mathcal{N}(\mu_q, \sigma_q^2)\) about the
 outcome a candidate action would produce, and a fixed Gaussian preference \(P(o) = \mathcal{N}(\mu_p,
 \sigma_p^2)\), subject to \(\sigma_q^2 > 0\) and \(\sigma_p^2 > 0\) (enforced at construction by
-\texttt{BeliefState.\_\_post\_init\_\_}, ISC-81), the \emph{expected free energy} of the action is
-the sum of a KL-divergence risk term and a differential-entropy ambiguity term over \(Q\), given in
-\cref{eq:expected-free-energy}. \texttt{Agent.decide} selects the candidate action minimizing this
-quantity.
+\texttt{BeliefState.\_\_post\_init\_\_}, ISC-81), the expected free energy of the action is
+the sum of a KL-divergence risk term and a differential-entropy ambiguity term over \(Q\).
 \end{definition}
+
+`Agent.decide` selects the action with the smallest value of the following sum.
 
 $$
 G(\text{action}) = \mathrm{KL}\!\left[Q(o \mid \text{action}) \,\|\, P(o)\right] + \mathrm{H}\!\left[Q(o \mid \text{action})\right]
 $$ {#eq:expected-free-energy}
 
-Both terms of @eq:expected-free-energy are ordinary, exactly-computable
-closed forms — the univariate Gaussian KL-divergence and the univariate
-Gaussian differential entropy — and `tests/agent/test_agent_free_energy.py`
-checks the implementation against a hand-derived numeric expectation
-(ISC-29), not merely a “runs without error” smoke assertion.
+The first term measures risk and the second measures ambiguity.
+
+Both terms in [@eq:expected-free-energy] have closed forms for a univariate Gaussian.
+`tests/agent/test_agent_free_energy.py` checks the sum against a hand-derived
+numeric expectation (ISC-29).
 
 A third adversarial pass (FirstPrinciples and an independent security
 review, converging on the same finding without coordinating) caught a real
-gap here: `BeliefState.variance` — the divisor in @eq:expected-free-energy’s
-KL term and the argument to $\log$ in its entropy term — carried no
+gap in [@eq:expected-free-energy]. `BeliefState.variance` — the divisor in the
+KL term and the argument to $\log$ in the entropy term — carried no
 validation, so
 `BeliefState(mean=0.0, variance=0.0)` constructed silently and only failed
 three calls later with an undocumented `ZeroDivisionError`. `BeliefState`

@@ -25,7 +25,6 @@ from infrastructure.reporting.native_format_acceptance_contracts import (
     validate_native_specification,
 )
 from infrastructure.reporting.native_format_acceptance_validation import native_environment_for_replay
-from infrastructure.reporting.native_format_acceptance_evidence import _file
 from infrastructure.reporting.native_format_joint_source import require_native_operation
 from infrastructure.reporting.native_format_observer_dispatch import observe_native_artifact
 from infrastructure.reporting.native_format_observer_outcome import native_observer_outcome
@@ -38,6 +37,7 @@ from infrastructure.reporting.native_office_diagram_runtime import PDFiumRuntime
 from infrastructure.reporting.native_office_diagram_source import prepare_office_diagram_source
 from infrastructure.reporting.native_office_full_worker_context import (
     NativeOfficeReaderSelection,
+    observe_office_replay_fonts,
     verify_office_font_nominations,
 )
 from infrastructure.reporting.native_format_pdf_source_decode_bounds import SourceImageDecodeBudget
@@ -174,7 +174,7 @@ def observe_current_native_artifact_join(
     if specification["scope"] != scope or specification["run_id"] != original.run_id:
         raise ValueError("Current artifact join specification belongs to a different actual Original")
     tools = _observer_nominations(specification, root, observer_tools)
-    verify_office_font_nominations(specification["source_inputs"]["office_fonts"], office_font_files, deadline=deadline)
+    font_pins = observe_office_replay_fonts(operation, scope, spec_file, office_font_files)
     original_provider = operation.pdfium_providers.get(scope)
     selection = operation.office_reader_selection
     if (
@@ -238,6 +238,10 @@ def observe_current_native_artifact_join(
                 != [asdict(artifact) for artifact in contract]
             ):
                 raise ValueError("Current complete Source artifact roster differs from the held Original")
+            from infrastructure.reporting.native_html_parse_cohort import HTMLParseCohort
+
+            html_parses = HTMLParseCohort(contract, directory)
+            slide_numbers: dict[str, str] = {}
             for ordinal, (artifact, old) in enumerate(zip(contract, old_rows, strict=True)):
                 remaining(deadline)
                 old_snapshot = original_reader.read(artifact.path)
@@ -282,9 +286,11 @@ def observe_current_native_artifact_join(
                     deadline=deadline,
                     run_id=owner.run_id,
                     ordinal=ordinal,
+                    html_parses=html_parses,
                     source_reference=current_source.reference,
                     verify_source_correspondence=current_source.verify_correspondence,
                     office_mermaid_admission=admission,
+                    source_reference_numbers=slide_numbers,
                     epubcheck_jar=tools["epubcheck_jar"],
                     java_executable=tools["java_executable"],
                     frozen_epub_engine=tools["frozen_epub_engine"],
@@ -308,6 +314,16 @@ def observe_current_native_artifact_join(
                         deadline=deadline,
                     )
                     predicates = observed["current_whole_pdf"]["source_predicates"]
+                    if any(item.id.endswith(":slides") for item in contract):
+                        from infrastructure.reporting.native_slide_tex_source import reference_slide_numbers
+
+                        slide_numbers = reference_slide_numbers(
+                            observed["current_whole_pdf"]["reference"],
+                            current_reader,
+                            scope=scope,
+                            run_id=owner.run_id,
+                            deadline=deadline,
+                        )
                     if predicates is not None and predicates["findings"]:
                         raise ValueError(
                             f"fresh Current Source reference disagrees with {artifact.id}: {predicates['findings']}"
@@ -331,15 +347,13 @@ def observe_current_native_artifact_join(
                         )
                 if result["findings"] or result["status"] == "fail":
                     raise ValueError(f"fresh Current native observer failed for {artifact.id}: {result['findings']}")
+            html_parses.finish()
             if not current_reader.unchanged() or not original_reader.unchanged():
                 raise ValueError("Original/Current native artifact bytes changed during the complete observer loop")
         if pdfium.completed_binding is None:
             raise ValueError("Current PDFium actual Code/image closing did not complete")
         attempt["pdfium_runtime"] = pdfium.completed_binding
-        tool_bindings = list(owner.retained_tool_bindings)
-        for tool_binding in tool_bindings:
-            event = _file(tool_binding, current_reader).json_object()
-            owner.validate_tool(tool_binding, event, current_reader, run_id=owner.run_id)
+        tool_bindings = list(owner.validate_retained_tools(current_reader, run_id=owner.run_id, deadline=deadline))
         audit = build_current_publication_audit(current_source, scope, current_reader, deadline=deadline)
         if validate_publication_audit(audit, strict=True):
             raise ValueError("fresh Current complete rendered publication audit failed")
@@ -347,6 +361,7 @@ def observe_current_native_artifact_join(
         current_source.verify_correspondence(current_source.reference, root, current_reader, deadline)
         current_stage.verify(current_reader)
         owner.verify(current_reader, run_id=owner.run_id, deadline=deadline)
+        verify_office_font_nominations(font_pins, office_font_files, deadline=deadline)
         operation.verify(original_reader)
         if not current_reader.unchanged() or not original_reader.unchanged():
             raise ValueError("Original/Current Source and native observer closing custody changed")

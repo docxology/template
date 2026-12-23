@@ -9,6 +9,18 @@ from infrastructure.reporting.native_format_html_source_metadata import (
 )
 
 
+def _inline_space(run: dict[str, Any], last: dict[str, Any], dom: dict[str, Any]) -> bool:
+    """Use the authored space only where it survives as a measurable inline separator."""
+    if not run.get("following_space") or last["source_character_offset"] != len(run["text"]) - 1:
+        return False
+    native = dom["text"][last["text_index"]]["characters"]
+    position = last["character_index"] + 1
+    if position >= len(native) or native[position]["character"] not in {" ", "\n", "\t"}:
+        return False
+    boxes = native[position]["boxes"]
+    return len(boxes) == 1 and boxes[0][2] > 0 and abs(boxes[0][1] - last["boxes"][0][1]) <= 1 / 64
+
+
 def compile_contextual_font_request(
     source: dict[str, Any],
     dom: dict[str, Any],
@@ -25,6 +37,9 @@ def compile_contextual_font_request(
     fonts: dict[str, dict[str, Any]] = {}
     findings: list[dict[str, Any]] = []
     blockers: list[str] = []
+    calibrated = source.get("calibrated_runtime")
+    if calibrated is not None and dom.get("paint_runtime") != calibrated:
+        blockers.append("candidate paint runtime differs from the independently calibrated browser")
     mapped_by_run: dict[str, list[dict[str, Any]]] = {}
     for row in mapping["characters"]:
         mapped_by_run.setdefault(row["source_run_id"], []).append(row)
@@ -49,7 +64,9 @@ def compile_contextual_font_request(
                 )
             elif abs(native["font_px"] - expected_px) > 1 / 64:
                 findings.append({"code": "html.glyph.source-authored-font-size", "source_id": row["source_id"]})
-            if any(actual_style.get(key) != style[key] for key in ("font_weight", "font_style")):
+            if any(actual_style.get(key) != style[key] for key in ("font_weight", "font_style")) or actual_style.get(
+                "inline_roles", {}
+            ) != style.get("inline_roles", {}):
                 findings.append(
                     {
                         "code": "html.glyph.source-authored-style",
@@ -70,6 +87,8 @@ def compile_contextual_font_request(
                 blockers.append(
                     row["source_id"] + ": aggregate CDP font usage does not attribute each physical text run"
                 )
+            elif calibrated is not None and actual_fonts[0].get("isCustomFont") is not True:
+                findings.append({"code": "html.glyph.source-buffer-font", "source_id": row["source_id"]})
             if len(row["boxes"]) != 1:
                 blockers.append(row["source_id"] + ": contextual source placement lacks a unique native line box")
                 continue
@@ -92,7 +111,8 @@ def compile_contextual_font_request(
         for index, segment in enumerate(segments):
             start = segment[0]["source_character_offset"]
             end = segment[-1]["source_character_offset"] + 1
-            text = run["text"][start:end]
+            boundary = _inline_space(run, segment[-1], dom)
+            text = run["text"][start:end] + (" " if boundary else "")
             if "\n" in text or "\r" in text:
                 blockers.append(run["source_id"] + ": a contextual line segment crossed an original hard line break")
                 continue
@@ -107,6 +127,7 @@ def compile_contextual_font_request(
                     "source_run_id": run["source_id"],
                     "source_start": start,
                     "source_end": end,
+                    **({"trailing_context": " "} if boundary else {}),
                     "text": text,
                 }
             )

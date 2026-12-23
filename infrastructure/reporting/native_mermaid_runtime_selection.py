@@ -246,7 +246,14 @@ def _installation(root: Path, lock: dict[str, Any], deadline: float) -> dict[str
 
 
 def _observe(selection: NativeMermaidSelection, source: NativeSourceContext, deadline: float) -> dict[str, Any]:
-    inputs = _source_inputs(source, deadline)
+    return observe_selected_runtime_files(selection, _source_inputs(source, deadline), deadline)
+
+
+def observe_selected_runtime_files(
+    selection: NativeMermaidSelection, inputs: dict[str, Any], deadline: float
+) -> dict[str, Any]:
+    """Inventory physical runtime bytes. Only the enclosing Source owner admits the input lock."""
+    _budget(deadline)
     _, lock = _validate_source_inputs(inputs)
     package = selection.package_root.resolve(strict=True)
     dependency = selection.dependency_root.resolve(strict=True)

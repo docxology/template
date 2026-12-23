@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Synthetic Fixture Exemplar with Source-Aware Retrieval and Optional LLM Analysis" />
-  <title>A Reproducible Multi-Phase Literature-Review Pipeline for
-Exoplanet Atmospheres</title>
+  <title>A Reproducible Multi-Phase Literature-Review Pipeline for Exoplanet Atmospheres</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,68 +844,29 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="21" id="appendix-c-accessibility-and-provenance"><span
-class="header-section-number">21</span> Appendix C: Accessibility and
-Provenance</h1>
-<h2 data-number="21.1" id="figure-accessibility"><span
-class="header-section-number">21.1</span> Figure Accessibility</h2>
-<p>All 18 figures are rendered with a colourblind-safe palette (Wong
-2011, 8 colours) and high-contrast labels at publication DPI (300). Each
-figure carries a descriptive caption so the visual claims are
-recoverable from text alone. The palette avoids red-green colour pairs
-that are indistinguishable for deuteranopia and protanopia; when more
-than 8 categories are needed, continuous colormaps
-(<code>viridis</code>, <code>plasma</code>) are used instead of
-extending the discrete palette. Font sizes are enforced at <span
-class="math inline">\(\geq 16\)</span>pt via a centralized style module,
-ensuring readability at both screen and print sizes.</p>
-<h2 data-number="21.2" id="provenance-chain"><span
-class="header-section-number">21.2</span> Provenance Chain</h2>
-<p>Every reported number is injected from a committed artifact rather
-than typed by hand; an unresolved placeholder is a hard error, so the
-rendered manuscript can contain no orphaned or stale figures. The
-configuration hash and artifact inventory bind the prose to the exact
-pipeline run that produced it. The provenance chain is:</p>
+<h1 data-number="21" id="appendix-c-accessibility-and-provenance"><span class="header-section-number">21</span> Appendix C: Accessibility and Provenance</h1>
+<h2 data-number="21.1" id="figure-accessibility"><span class="header-section-number">21.1</span> Figure Accessibility</h2>
+<p>All 18 figures are rendered with a colourblind-safe palette (Wong 2011, 8 colours) and high-contrast labels at publication DPI (300). Each figure carries a descriptive caption so the visual claims are recoverable from text alone. The palette avoids red-green colour pairs that are indistinguishable for deuteranopia and protanopia; when more than 8 categories are needed, continuous colormaps (<code>viridis</code>, <code>plasma</code>) are used instead of extending the discrete palette. Font sizes are enforced at <span class="math inline">\(\geq 16\)</span>pt via a centralized style module, ensuring readability at both screen and print sizes.</p>
+<h2 data-number="21.2" id="provenance-chain"><span class="header-section-number">21.2</span> Provenance Chain</h2>
+<p>Every reported number is injected from a committed artifact rather than typed by hand; an unresolved placeholder is a hard error, so the rendered manuscript can contain no orphaned or stale figures. The configuration hash and artifact inventory bind the prose to the exact pipeline run that produced it. The provenance chain is:</p>
 <ol type="1">
-<li><code>manuscript/config.yaml</code> defines the search term,
-engines, taxonomy, and hypotheses</li>
-<li><code>scripts/01_multi_phase_search.py</code> retrieves or fixtures
-records → <code>corpus.jsonl</code></li>
-<li><code>scripts/02_meta_analysis_pipeline.py</code> analyses the
-corpus → <code>*.json</code> data files</li>
-<li><code>scripts/04_generate_figures.py</code> renders figures →
-<code>*.png</code> + <code>figure_registry.json</code></li>
-<li><code>scripts/05_inject_variables.py</code> computes variables from
-data files → manuscript text</li>
+<li><code>manuscript/config.yaml</code> defines the search term, engines, taxonomy, and hypotheses</li>
+<li><code>scripts/01_multi_phase_search.py</code> retrieves or fixtures records → <code>corpus.jsonl</code></li>
+<li><code>scripts/02_meta_analysis_pipeline.py</code> analyses the corpus → <code>*.json</code> data files</li>
+<li><code>scripts/04_generate_figures.py</code> renders figures → <code>*.png</code> + <code>figure_registry.json</code></li>
+<li><code>scripts/05_inject_variables.py</code> computes variables from data files → manuscript text</li>
 </ol>
-<p>Each figure in <code>figure_registry.json</code> records its label,
-caption, filename, and generating stage, binding the visual output to
-the analysis artifacts of the exact pipeline run. Re-running the
-pipeline with the same configuration and seed produces identical data
-outputs.</p>
-<h2 data-number="21.3" id="fair-data-principles"><span
-class="header-section-number">21.3</span> FAIR Data Principles</h2>
-<p>The pipeline supports FAIR (Findable, Accessible, Interoperable,
-Reusable) data principles:</p>
+<p>Each figure in <code>figure_registry.json</code> records its label, caption, filename, and generating stage, binding the visual output to the analysis artifacts of the exact pipeline run. Re-running the pipeline with the same configuration and seed produces identical data outputs.</p>
+<h2 data-number="21.3" id="fair-data-principles"><span class="header-section-number">21.3</span> FAIR Data Principles</h2>
+<p>The pipeline supports FAIR (Findable, Accessible, Interoperable, Reusable) data principles:</p>
 <ul>
-<li><strong>Findable</strong>: Each record carries persistent
-identifiers (DOI, arXiv ID, OpenAlex ID) that make it findable across
-databases.</li>
-<li><strong>Accessible</strong>: The corpus is stored as plain JSONL,
-readable by any JSON parser; figures are standard PNG files.</li>
-<li><strong>Interoperable</strong>: The data model uses standard
-bibliographic fields (title, abstract, authors, DOI, year, venue);
-nanopublications are serialized as RDF/TriG.</li>
-<li><strong>Reusable</strong>: The entire pipeline is regenerable from
-<code>manuscript/config.yaml</code>; re-running with the same
-configuration reproduces identical outputs.</li>
+<li><strong>Findable</strong>: Each record carries persistent identifiers (DOI, arXiv ID, OpenAlex ID) that make it findable across databases.</li>
+<li><strong>Accessible</strong>: The corpus is stored as plain JSONL, readable by any JSON parser; figures are standard PNG files.</li>
+<li><strong>Interoperable</strong>: The data model uses standard bibliographic fields (title, abstract, authors, DOI, year, venue); nanopublications are serialized as RDF/TriG.</li>
+<li><strong>Reusable</strong>: The entire pipeline is regenerable from <code>manuscript/config.yaml</code>; re-running with the same configuration reproduces identical outputs.</li>
 </ul>
-<h2 data-number="21.4" id="honesty"><span
-class="header-section-number">21.4</span> Honesty</h2>
-<p>The default corpus is synthetic and labelled as such; the manuscript
-does not present fixture-derived numbers as empirical findings about
-exoplanet atmospheres. Live findings require a real retrieval run with
-regenerated artifacts and source-level provenance.</p>
+<h2 data-number="21.4" id="honesty"><span class="header-section-number">21.4</span> Honesty</h2>
+<p>The default corpus is synthetic and labelled as such; the manuscript does not present fixture-derived numbers as empirical findings about exoplanet atmospheres. Live findings require a real retrieval run with regenerated artifacts and source-level provenance.</p>
 </main>
 </body>
 </html>

@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Synthetic Fixture Exemplar with Source-Aware Retrieval and Optional LLM Analysis" />
-  <title>A Reproducible Multi-Phase Literature-Review Pipeline for
-Exoplanet Atmospheres</title>
+  <title>A Reproducible Multi-Phase Literature-Review Pipeline for Exoplanet Atmospheres</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,41 +844,15 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="11" id="results-field-overview"><span
-class="header-section-number">11</span> Results: Field Overview</h1>
-<p>The bibliometric analysis corpus for <strong>Exoplanet
-Atmospheres</strong> contains <span class="math inline">\(N =
-70\)</span> records. Of these, 70 have publication years from 2000 to
-2023 (23 years). Publication volume grows at a compound annual rate of
-6.76% (mean year-over-year growth 38.9%, doubling time 2.1 years),
-peaking in 2023 with 9 records that year. The growth curve is a
-first-order descriptive summary of this analyzed corpus; it is not a
-field-wide estimate of research activity. The retrieved fixture contains
-80 records, while the configured phase union contains 46 unique records.
-The figures and descriptive bibliometrics in this section use the
-separate 70-record analyzed corpus, with growth computed on its dated
-temporal subset; identifier and full-text coverage below use the
-retrieved fixture.</p>
+<h1 data-number="11" id="results-field-overview"><span class="header-section-number">11</span> Results: Field Overview</h1>
+<p>The bibliometric analysis corpus for <strong>Exoplanet Atmospheres</strong> contains <span class="math inline">\(N = 70\)</span> records. Of these, 70 have publication years from 2000 to 2023 (23 years). Publication volume grows at a compound annual rate of 6.76% (mean year-over-year growth 38.9%, doubling time 2.1 years), peaking in 2023 with 9 records that year. The growth curve is a first-order descriptive summary of this analyzed corpus; it is not a field-wide estimate of research activity. The retrieved fixture contains 80 records, while the configured phase union contains 46 unique records. The figures and descriptive bibliometrics in this section use the separate 70-record analyzed corpus, with growth computed on its dated temporal subset; identifier and full-text coverage below use the retrieved fixture.</p>
 <!-- FIGURE: growth_curve.png -->
 <figure id="fig:growth_curve">
-<a class="figure-full-size-link" href="../figures/growth_curve.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Publication growth curve for Exoplanet Atmospheres."><img src="../figures/growth_curve.png"
-title="Publication Growth Curve"
-alt="Dual-axis time series with annual publication counts as bars, a dashed moving-average line, and cumulative publications as a marked line. Annotations identify the peak year, median year, total N, span, and CAGR." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 1: Publication growth curve for
-Exoplanet Atmospheres. Annual publication counts (bars) and cumulative
-total (line) show sustained growth from 2000 through 2023, peaking in
-2023.</figcaption>
+<a class="figure-full-size-link" href="../figures/growth_curve.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Publication growth curve for Exoplanet Atmospheres."><img src="../figures/growth_curve.png" title="Publication Growth Curve" alt="Dual-axis time series with annual publication counts as bars, a dashed moving-average line, and cumulative publications as a marked line. Annotations identify the peak year, median year, total N, span, and CAGR." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 1: Publication growth curve for Exoplanet Atmospheres. Annual publication counts (bars) and cumulative total (line) show sustained growth from 2000 through 2023, peaking in 2023.</figcaption>
 </figure>
-<h2 data-number="11.1" id="rq1-field-size-and-growth"><span
-class="header-section-number">11.1</span> RQ1: Field Size and
-Growth</h2>
-<p>Across 23 years, the compound annual growth rate was 6.76%. The
-arithmetic mean of annual growth rates implies a doubling time of 2.1
-years under the configured retrieval and indexing conditions. The peak
-year 2023 contains 9 retained records; that count may reflect both
-publication activity and delays or differences in source indexing, so it
-should not be interpreted as a causal trend without a live coverage
-audit.</p>
+<h2 data-number="11.1" id="rq1-field-size-and-growth"><span class="header-section-number">11.1</span> RQ1: Field Size and Growth</h2>
+<p>Across 23 years, the compound annual growth rate was 6.76%. The arithmetic mean of annual growth rates implies a doubling time of 2.1 years under the configured retrieval and indexing conditions. The peak year 2023 contains 9 retained records; that count may reflect both publication activity and delays or differences in source indexing, so it should not be interpreted as a causal trend without a live coverage audit.</p>
 <p><strong>Table 1. Top publication years.</strong></p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <thead>
@@ -912,14 +904,8 @@ audit.</p>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="11.2" id="rq2-subfield-composition"><span
-class="header-section-number">11.2</span> RQ2: Subfield Composition</h2>
-<p>Records distribute across the 4 configured subfields as shown in
-Table 2, with <strong>Observational Methods</strong> the largest bucket
-at 51.4% of the classified corpus. The dominance of Observational
-Methods is a property of the configured taxonomy and retained corpus. It
-is not a domain prevalence estimate without a live, source-backed review
-and a documented coverage assessment.</p>
+<h2 data-number="11.2" id="rq2-subfield-composition"><span class="header-section-number">11.2</span> RQ2: Subfield Composition</h2>
+<p>Records distribute across the 4 configured subfields as shown in Table 2, with <strong>Observational Methods</strong> the largest bucket at 51.4% of the classified corpus. The dominance of Observational Methods is a property of the configured taxonomy and retained corpus. It is not a domain prevalence estimate without a live, source-backed review and a documented coverage assessment.</p>
 <p><strong>Table 2. Subfield distribution.</strong></p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <thead>
@@ -954,50 +940,23 @@ and a documented coverage assessment.</p>
 </table></div>
 <!-- FIGURE: field_summary.png -->
 <figure id="fig:field_summary">
-<a class="figure-full-size-link" href="../figures/field_summary.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Field summary dashboard for Exoplanet Atmospheres."><img src="../figures/field_summary.png" title="Field Summary"
-alt="Horizontal bars run from zero to each configured subfield&#x27;s paper count; labels at the bar ends give both the count and its percentage of the current corpus, while the title reports the corpus total." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 2: Field summary dashboard for
-Exoplanet Atmospheres. The dashboard combines corpus size, temporal
-range, subfield distribution, and key bibliometric indicators in a
-single overview panel.</figcaption>
+<a class="figure-full-size-link" href="../figures/field_summary.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Field summary dashboard for Exoplanet Atmospheres."><img src="../figures/field_summary.png" title="Field Summary" alt="Horizontal bars run from zero to each configured subfield&#x27;s paper count; labels at the bar ends give both the count and its percentage of the current corpus, while the title reports the corpus total." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 2: Field summary dashboard for Exoplanet Atmospheres. The dashboard combines corpus size, temporal range, subfield distribution, and key bibliometric indicators in a single overview panel.</figcaption>
 </figure>
 <!-- FIGURE: subfield_distribution.png -->
 <figure id="fig:subfield_distribution">
-<a class="figure-full-size-link" href="../figures/subfield_distribution.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Subfield distribution for Exoplanet Atmospheres."><img src="../figures/subfield_distribution.png"
-title="Subfield Distribution"
-alt="Donut chart partitions the current corpus by configured subfield. Each slice is labelled with its percentage, the centre reports total N, and subfields below two percent are pooled into an Other slice." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 3: Subfield distribution for
-Exoplanet Atmospheres. The 4-bucket taxonomy shows the relative weight
-of each configured sub-area, with Observational Methods dominant at
-51.4%.</figcaption>
+<a class="figure-full-size-link" href="../figures/subfield_distribution.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Subfield distribution for Exoplanet Atmospheres."><img src="../figures/subfield_distribution.png" title="Subfield Distribution" alt="Donut chart partitions the current corpus by configured subfield. Each slice is labelled with its percentage, the centre reports total N, and subfields below two percent are pooled into an Other slice." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 3: Subfield distribution for Exoplanet Atmospheres. The 4-bucket taxonomy shows the relative weight of each configured sub-area, with Observational Methods dominant at 51.4%.</figcaption>
 </figure>
 <!-- FIGURE: subfield_timeline.png -->
 <figure id="fig:subfield_timeline">
-<a class="figure-full-size-link" href="../figures/subfield_timeline.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 4, Subfield timeline for Exoplanet Atmospheres."><img src="../figures/subfield_timeline.png"
-title="Subfield Timeline"
-alt="Stacked area chart of publication counts by year. Coloured bands identify configured subfields, and their combined height at each year gives the annual corpus total; an inset reports total N across all bands." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 4: Subfield timeline for Exoplanet
-Atmospheres. Stacked annual publication counts by subfield show how each
-sub-area has evolved over time, revealing emerging and declining
-research threads.</figcaption>
+<a class="figure-full-size-link" href="../figures/subfield_timeline.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 4, Subfield timeline for Exoplanet Atmospheres."><img src="../figures/subfield_timeline.png" title="Subfield Timeline" alt="Stacked area chart of publication counts by year. Coloured bands identify configured subfields, and their combined height at each year gives the annual corpus total; an inset reports total N across all bands." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 4: Subfield timeline for Exoplanet Atmospheres. Stacked annual publication counts by subfield show how each sub-area has evolved over time, revealing emerging and declining research threads.</figcaption>
 </figure>
-<h2 data-number="11.3" id="identifier-and-full-text-coverage"><span
-class="header-section-number">11.3</span> Identifier and Full-Text
-Coverage</h2>
-<p>The retrieved fixture has measurable identifier coverage: 80 of 80
-records carry DOIs, supporting cross-engine de-duplication. OpenAlex IDs
-are present for 12 records. Abstract coverage stands at 100.0% (80
-records), which limits the text analytics to that subset. Open-access
-status is confirmed for 42.5% of records, and 42.5% have a direct PDF
-link.</p>
-<h2 data-number="11.4" id="descriptive-bibliometrics"><span
-class="header-section-number">11.4</span> Descriptive Bibliometrics</h2>
-<p>The analyzed corpus spans 144 unique authors across 70 papers,
-yielding a mean of 1.51 papers per author. Citation counts range from
-zero to 110 (mean 37.0, median 31.0), with a total of 2,593 citations
-across the corpus. The Gini coefficient of citation concentration is
-0.421. This statistic describes concentration within the retained corpus
-and should not be generalized to citation behavior in the field.</p>
+<h2 data-number="11.3" id="identifier-and-full-text-coverage"><span class="header-section-number">11.3</span> Identifier and Full-Text Coverage</h2>
+<p>The retrieved fixture has measurable identifier coverage: 80 of 80 records carry DOIs, supporting cross-engine de-duplication. OpenAlex IDs are present for 12 records. Abstract coverage stands at 100.0% (80 records), which limits the text analytics to that subset. Open-access status is confirmed for 42.5% of records, and 42.5% have a direct PDF link.</p>
+<h2 data-number="11.4" id="descriptive-bibliometrics"><span class="header-section-number">11.4</span> Descriptive Bibliometrics</h2>
+<p>The analyzed corpus spans 144 unique authors across 70 papers, yielding a mean of 1.51 papers per author. Citation counts range from zero to 110 (mean 37.0, median 31.0), with a total of 2,593 citations across the corpus. The Gini coefficient of citation concentration is 0.421. This statistic describes concentration within the retained corpus and should not be generalized to citation behavior in the field.</p>
 <p><strong>Table 3. Citation count distribution.</strong></p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <thead>
@@ -1035,14 +994,8 @@ and should not be generalized to citation behavior in the field.</p>
 </table></div>
 <!-- FIGURE: citation_distribution.png -->
 <figure id="fig:citation_distribution">
-<a class="figure-full-size-link" href="../figures/citation_distribution.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 5, Citation distribution for Exoplanet Atmospheres."><img src="../figures/citation_distribution.png"
-title="Citation Distribution"
-alt="Vertical bars show how many retained papers fall in each citation-count bucket; bar-top labels give bucket counts, and the title reports the corpus size, total citations, and Gini concentration coefficient." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 5: Citation distribution for
-Exoplanet Atmospheres. The histogram shows the number of papers in each
-citation-count bucket, with the Gini coefficient annotated. The
-distribution is a descriptive property of the retained
-corpus.</figcaption>
+<a class="figure-full-size-link" href="../figures/citation_distribution.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 5, Citation distribution for Exoplanet Atmospheres."><img src="../figures/citation_distribution.png" title="Citation Distribution" alt="Vertical bars show how many retained papers fall in each citation-count bucket; bar-top labels give bucket counts, and the title reports the corpus size, total citations, and Gini concentration coefficient." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 5: Citation distribution for Exoplanet Atmospheres. The histogram shows the number of papers in each citation-count bucket, with the Gini coefficient annotated. The distribution is a descriptive property of the retained corpus.</figcaption>
 </figure>
 <p><strong>Table 4. Top publication venues.</strong></p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
@@ -1089,12 +1042,8 @@ corpus.</figcaption>
 </table></div>
 <!-- FIGURE: top_venues.png -->
 <figure id="fig:top_venues">
-<a class="figure-full-size-link" href="../figures/top_venues.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 6, Top publication venues for Exoplanet Atmospheres."><img src="../figures/top_venues.png" title="Top Venues"
-alt="Descending horizontal bars rank up to fifteen publication venues by the number of retained corpus papers. Venue names appear on the vertical axis and bar length measures the paper count represented in the current evidence snapshot." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 6: Top publication venues for
-Exoplanet Atmospheres. The horizontal bar chart shows the venues with
-the most retained records; it describes this corpus rather than the
-complete field.</figcaption>
+<a class="figure-full-size-link" href="../figures/top_venues.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 6, Top publication venues for Exoplanet Atmospheres."><img src="../figures/top_venues.png" title="Top Venues" alt="Descending horizontal bars rank up to fifteen publication venues by the number of retained corpus papers. Venue names appear on the vertical axis and bar length measures the paper count represented in the current evidence snapshot." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 6: Top publication venues for Exoplanet Atmospheres. The horizontal bar chart shows the venues with the most retained records; it describes this corpus rather than the complete field.</figcaption>
 </figure>
 <p><strong>Table 5. Top authors by publication count.</strong></p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
@@ -1160,13 +1109,8 @@ complete field.</figcaption>
 </table></div>
 <!-- FIGURE: author_productivity.png -->
 <figure id="fig:author_productivity">
-<a class="figure-full-size-link" href="../figures/author_productivity.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 7, Author productivity for Exoplanet Atmospheres."><img src="../figures/author_productivity.png"
-title="Author Productivity"
-alt="Descending horizontal bars rank up to twenty authors by their number of retained corpus publications. Author names appear on the vertical axis and bar length encodes publication count after the pipeline&#x27;s record deduplication." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 7: Author productivity for
-Exoplanet Atmospheres. The horizontal bar chart shows authors with the
-most retained records; names and counts depend on source coverage and
-deduplication.</figcaption>
+<a class="figure-full-size-link" href="../figures/author_productivity.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 7, Author productivity for Exoplanet Atmospheres."><img src="../figures/author_productivity.png" title="Author Productivity" alt="Descending horizontal bars rank up to twenty authors by their number of retained corpus publications. Author names appear on the vertical axis and bar length encodes publication count after the pipeline&#x27;s record deduplication." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 7: Author productivity for Exoplanet Atmospheres. The horizontal bar chart shows authors with the most retained records; names and counts depend on source coverage and deduplication.</figcaption>
 </figure>
 </main>
 </body>

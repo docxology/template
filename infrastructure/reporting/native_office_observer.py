@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+import sys
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
 
@@ -11,6 +12,11 @@ if TYPE_CHECKING:
     from infrastructure.reporting.native_projection_contracts import ProjectionPage
 
 from infrastructure.core.files.secure_write import atomic_write_bytes_confined
+from infrastructure.project.native_linux_office_custody import (
+    LinuxOfficeUnavailable,
+    observe_linux_office_runtime,
+    validate_linux_office_runtime,
+)
 from infrastructure.reporting.native_format_acceptance_checks import (
     NativeToolUnavailable,
     native_tool_record,
@@ -44,8 +50,11 @@ def convert_office(
     selected = shutil.which("soffice", path=env.get("PATH"))
     if selected is None:
         raise NativeToolUnavailable("actual native LibreOffice reader is unavailable")
+    observe = observe_linux_office_runtime if sys.platform == "linux" else observe_native_reader_runtime
     try:
-        runtime_before = observe_native_reader_runtime(Path(selected), deadline=deadline)
+        runtime_before = observe(Path(selected), deadline=deadline)
+    except (FileNotFoundError, LinuxOfficeUnavailable) as error:
+        raise NativeToolUnavailable(f"native LibreOffice installation is incomplete: {error}") from error
     except ValueError as error:
         if "dedicated app/resource prefix" in str(error):
             raise NativeToolUnavailable(str(error)) from error
@@ -90,9 +99,15 @@ def convert_office(
     )
     if any(record["exit_code"] != 0 or record["original_exit_code"] != 0 for record in (version, tool)):
         raise ValueError("actual native Office conversion/version probe failed")
-    runtime_after = observe_native_reader_runtime(Path(selected), deadline=deadline)
+    runtime_after = observe(Path(selected), deadline=deadline)
     version_raw = reader.read(version["artifact"]["path"]).json_object()
-    validate_native_reader_runtime(runtime_before, runtime_after, executable_sha256=version_raw["executable_sha256"])
+    conversion_raw = reader.read(tool["artifact"]["path"]).json_object()
+    if version_raw["executable"] != runtime_before["executable"] or any(
+        version_raw[key] != conversion_raw[key] for key in ("executable", "executable_sha256")
+    ):
+        raise ValueError("Office probe and conversion differ from the observed launcher")
+    validate = validate_linux_office_runtime if sys.platform == "linux" else validate_native_reader_runtime
+    validate(runtime_before, runtime_after, executable_sha256=version_raw["executable_sha256"])
     after_binding = retain_native_reader_runtime(root, runtime_after, run_id=run_id)
     converted = reader.read(destination.relative_to(root).as_posix())
     observation = parse_native_bytes("pdf", converted.content)
@@ -350,9 +365,11 @@ def run_office_control(
     root: Path, directory: Path, kind: str, name: str, *, env: dict[str, str], deadline: float, run_id: str
 ) -> dict[str, Any]:
     """Generate actual valid Office packages and test real native conversion mutants."""
-    _, source_contract, projection_pages, _ = reconstruct_office_control_fixture(
+    _, source_contract, projection_pages, producer = reconstruct_office_control_fixture(
         root, directory, kind, name, env=env, deadline=deadline, run_id=run_id
     )
+    if (kind == "docx") != (producer is not None):
+        raise ValueError("only DOCX controls require the original Pandoc producer receipt")
     original = directory / f"fixture.{kind}"
     codes = OFFICE_CONTROL_CODES if kind == "docx" else PPTX_CONTROL_CODES
     reader = SnapshotReader(root)
@@ -377,12 +394,16 @@ def run_office_control(
         or (expected is None and observation["status"] != "pass")
         or (expected is not None and (observation["status"] != "fail" or expected not in findings))
     ):
-        raise ValueError("actual valid Office control did not produce intended source/layout result")
+        raise ValueError(
+            f"actual valid Office control did not produce intended source/layout result "
+            f"({kind}/{name}, expected {expected!r}, observed {sorted(findings)}, blockers {observation['blockers']})"
+        )
     return {
         "schema_version": "template-native-office-valid-control-v1",
         "kind": kind,
         "name": name,
         "expected_code": expected,
+        **({"producer_artifact": producer["artifact"]} if producer is not None else {}),
         "parser": parsed,
         "layout": result,
         "oracle_exit_code": 0 if expected is None else 1,

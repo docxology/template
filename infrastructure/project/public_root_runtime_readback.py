@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import sys
@@ -26,6 +27,38 @@ from infrastructure.project.public_root_runtime_contract import (
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
 
+def _child_end(
+    reader: SnapshotReader,
+    parent: dict[str, Any],
+    result: dict[str, Any],
+    name: str,
+    bundle: dict[str, Any],
+    child: dict[str, Any],
+    previous_end: float,
+) -> float:
+    """Reconstruct sequential parent grants from the original launch samples."""
+    granted = result["launch_budget_seconds"]
+    offset = result["launch_offsets_seconds"][name]
+    # Only the two subtraction/addition comparisons allow microsecond rounding.
+    # The integer grant must match exactly, including at a whole-second boundary.
+    if not _within_deadline(offset, granted) or offset + 1e-6 < previous_end:
+        raise ValueError("Root runtime child launches overlap or exceed the parent deadline")
+    budget = math.floor(granted - offset)
+    if name == "census":
+        budget = min(budget, parent["census_timeout_seconds"])
+    elif child["test_timeout_seconds"] != parent["test_timeout_seconds"]:
+        raise ValueError("Root runtime lane changed the inherited per-case timeout")
+    # One outer coordinator per census/lane includes all of its nested work.
+    # Parallel chunks inside a lane must never be summed as sequential time.
+    duration = _json(_artifact(reader, bundle["coordinator_artifact"]))["duration_seconds"]
+    if child["timeout_seconds"] != budget or not _within_deadline(duration, budget):
+        raise ValueError("Root runtime child deadline differs from its remaining parent budget")
+    end = float(offset + duration)
+    if end > result["duration_seconds"] + 1e-6:
+        raise ValueError("Root runtime child completion exceeds the recorded parent duration")
+    return end
+
+
 def read_runtime_cohort(reader: SnapshotReader, bundle: object, *, origin: Any = None) -> dict[str, Any]:
     """Validate the full operational cohort and every original passing applicability unit.
 
@@ -47,7 +80,17 @@ def read_runtime_cohort(reader: SnapshotReader, bundle: object, *, origin: Any =
     native_snapshot = _artifact(reader, bundle["process_artifact"])
     result_snapshot = _artifact(reader, bundle["result_artifact"])
     native, result = _json(native_snapshot), _json(result_snapshot)
-    _zero(native, worker_command(Path(sys.executable), reader.root, snapshot, origin=origin))
+    _zero(
+        native,
+        worker_command(
+            Path(sys.executable),
+            reader.root,
+            snapshot,
+            launched=result.get("launched_monotonic"),
+            budget=native.get("launch_budget_seconds"),
+            origin=origin,
+        ),
+    )
     if (
         set(native)
         != {
@@ -100,6 +143,9 @@ def read_runtime_cohort(reader: SnapshotReader, bundle: object, *, origin: Any =
             "optional_external",
             "units",
             "coverage_artifact",
+            "launched_monotonic",
+            "launch_budget_seconds",
+            "launch_offsets_seconds",
             "exit_code",
             "duration_seconds",
             "diagnostic",
@@ -124,8 +170,10 @@ def read_runtime_cohort(reader: SnapshotReader, bundle: object, *, origin: Any =
         or type(result["exit_code"]) is not int
         or result["exit_code"] != 0
         or result["diagnostic"] != ""
+        or type(result["launch_budget_seconds"]) is not int
+        or result["launch_budget_seconds"] != native["launch_budget_seconds"]
         or not _within_deadline(result["duration_seconds"], native["launch_budget_seconds"])
-        or result["duration_seconds"] > native["duration_seconds"] - native["admission_duration_seconds"]
+        or result["duration_seconds"] > native["duration_seconds"] - native["admission_duration_seconds"] + 1e-6
     ):
         raise ValueError("Root runtime original source, native boundary or finite timeline is incompatible")
     census_snapshot = _artifact(reader, result["census_bundle_artifact"])
@@ -151,11 +199,17 @@ def read_runtime_cohort(reader: SnapshotReader, bundle: object, *, origin: Any =
         or result["required_cells"] != cells
         or not selected
         or result["selected_units"] != selected
+        or not isinstance(result["launch_offsets_seconds"], dict)
+        or set(result["launch_offsets_seconds"]) != {"census", *selected}
         or result["optional_external"] != optional_external_records(admitted.policy)
         or not isinstance(result["units"], list)
         or len(result["units"]) != len(units)
     ):
         raise ValueError("Root runtime omitted or changed its complete original applicable unit inventory")
+    census_spec = _json(_artifact(reader, census_bundle["spec_artifact"]))
+    if reader.root / census_spec["directory"] != directory / "census":
+        raise ValueError("Root runtime census came from a different cohort")
+    end = _child_end(reader, spec, result, "census", census_bundle, census_spec, 0.0)
     measured = measurement(reader.root)
     counts: dict[str, int] = {}
     for index, (unit, row) in enumerate(zip(units, result["units"], strict=True)):
@@ -196,9 +250,11 @@ def read_runtime_cohort(reader: SnapshotReader, bundle: object, *, origin: Any =
         if lane["lane"] != unit.id or lane["selected_nodes"] != list(unit.nodeids) or lane["mode"] != spec["mode"]:
             raise ValueError("Root runtime actual executed unit differs from source-owned selection")
         lane_spec = _json(_artifact(reader, lane_bundle["spec_artifact"]))
+        if reader.root / lane_spec["directory"] != lane_snapshot.path.parent:
+            raise ValueError("Root runtime lane came from a different applicability unit")
+        end = _child_end(reader, spec, result, unit.id, lane_bundle, lane_spec, end)
         if _json(_artifact(reader, lane_spec["census_bundle_artifact"])) != census_bundle:
             raise ValueError("Root runtime unit replaced its single original full census")
-        census_spec = _json(_artifact(reader, census_bundle["spec_artifact"]))
         for record in lane["records"] if unit.lane != "private-contract" else ():
             chunk = _json(_artifact(reader, record["receipt_artifact"]))
             merge(measured, _json(_artifact(reader, chunk["coverage_data_artifact"])), census_spec["implementation"])
@@ -243,6 +299,19 @@ def main(argv: list[str] | None = None) -> int:
         if snapshot.sha256 != args.bundle_sha256:
             raise ValueError("Root runtime original cohort bundle bytes changed")
         result = read_runtime_cohort(reader, _json(snapshot))
+        # This process alone sees every nested file consumed by the selected
+        # reader. Bind the physical snapshot for comparison within this host
+        # and invocation only. Portable evidence never acquires these fields.
+        held = sorted((item.relative, item.identity, item.sha256) for item in reader.snapshots.values())
+        executable = Path(sys.executable).stat()
+        selected = (
+            executable.st_dev,
+            executable.st_ino,
+            executable.st_size,
+            executable.st_mtime_ns,
+            executable.st_ctime_ns,
+        )
+        result["selected_snapshot_sha256"] = hashlib.sha256(json.dumps((held, selected)).encode()).hexdigest()
         print(json.dumps(result, sort_keys=True, allow_nan=False))
         return 0
     except KeyboardInterrupt:

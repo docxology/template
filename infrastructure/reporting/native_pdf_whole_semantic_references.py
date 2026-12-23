@@ -7,6 +7,7 @@ Current. These records and byte adapters are DATA; they never create an owner.
 from __future__ import annotations
 
 import hashlib
+import re
 import time
 from dataclasses import asdict
 from pathlib import Path
@@ -20,7 +21,10 @@ from infrastructure.reporting.native_format_pdf_projection import pdf_reference_
 from infrastructure.reporting.native_format_pdf_semantic_plan import PDFSemanticPlan, is_pandoc_text_leaf, strict_ast
 from infrastructure.reporting.native_format_pdf_source import PDFSourceInputs
 from infrastructure.reporting.native_format_scientific_math import (
+    ScientificMath,
+    UnsupportedMathSource,
     _math_body,
+    _math_template_ast,
     observe_scientific_math_reference,
     scientific_math_from_ast,
 )
@@ -58,6 +62,14 @@ def source_crossref_keys(ast: bytes, *, deadline: float) -> tuple[str, ...]:
     """
     document = strict_ast(ast)
     keys: list[str] = []
+    known: set[str] = set()
+
+    def declare(identity: str) -> None:
+        if identity in known:
+            raise ValueError("whole PDF declared Source Crossref identity repeats")
+        known.add(identity)
+        keys.append(identity)
+
     count = 0
     roles = {"Header": "sec:", "Image": "fig:", "Figure": "fig:", "Table": "tbl:", "CodeBlock": "lst:", "Span": "eq:"}
 
@@ -80,9 +92,35 @@ def source_crossref_keys(ast: bytes, *, deadline: float) -> tuple[str, ...]:
                     raise ValueError("whole PDF declared Source attribute is malformed")
                 identity = attribute[0]
                 if identity.startswith(roles[kind]):
-                    if identity in keys:
-                        raise ValueError("whole PDF declared Source Crossref identity repeats")
-                    keys.append(identity)
+                    declare(identity)
+            if kind in {"Para", "Plain"} and isinstance(content, list):
+                # Pandoc preserves the writer's display-equation label as
+                # a distinct Str. A lookalike in ordinary prose or code
+                # never declares a Source cross-reference.
+                display = False
+                for index, item in enumerate(content):
+                    if index % 1024 == 0:
+                        remaining(deadline)
+                    if not isinstance(item, dict):
+                        display = False
+                        continue
+                    tag, body = item.get("t"), item.get("c")
+                    if tag in {"Space", "SoftBreak", "LineBreak"}:
+                        continue
+                    if display and tag == "Str" and isinstance(body, str):
+                        label = re.fullmatch(r"\{#(eq:[A-Za-z0-9_.:-]+)\}", body)
+                        if label:
+                            declare(label[1])
+                    display = (
+                        tag == "Math" and isinstance(body, list) and len(body) == 2 and body[0] == {"t": "DisplayMath"}
+                    )
+            if kind == "RawBlock" and isinstance(content, list) and len(content) == 2:
+                from infrastructure.reporting.native_format_pdf_layout_roles import raw_visible_content
+
+                if all(isinstance(value, str) for value in content) and raw_visible_content(*content):
+                    table = re.search(r"\\label\{(tbl:[\w.:-]+)\}\n\\end\{table\}\s*$", content[1])
+                    if table:
+                        declare(table[1])
             if kind in {"Code", "CodeBlock", "RawInline", "RawBlock"}:
                 return
             for child in value.values():
@@ -95,11 +133,16 @@ def source_crossref_keys(ast: bytes, *, deadline: float) -> tuple[str, ...]:
     return tuple(keys)
 
 
-def _math_blockers(ast: bytes) -> list[str]:
-    nodes = scientific_math_from_ast(ast)
+def _math_blockers(ast: bytes, *, nodes: tuple[ScientificMath, ...] | None = None) -> list[str]:
+    if nodes is None:
+        nodes = scientific_math_from_ast(ast)
+    if not nodes:
+        return []
+    document = strict_ast(ast)
     try:
+        _math_template_ast(document)
         _math_body(nodes)
-    except ValueError as error:
+    except UnsupportedMathSource as error:
         # This pure Source preflight executes before any native invocation.
         # Native tool/clock/custody failures are never converted to unsupported.
         return [f"{node.identity}: independent equation Source interpretation unsupported: {error}" for node in nodes]
@@ -203,8 +246,8 @@ def observe_whole_pdf_semantic_references(
             artifact_id="manuscript:pdf",
         )
     mathematics = None
-    math_blockers = _math_blockers(ast)
     nodes = scientific_math_from_ast(ast)
+    math_blockers = _math_blockers(ast, nodes=nodes)
     if nodes and not math_blockers:
         leaf = directory / "mathematics"
         create_private_native_directory(root, leaf)
@@ -235,16 +278,9 @@ def observe_whole_pdf_semantic_references(
         "mathematics": mathematics,
         "math_blockers": math_blockers,
     }
-    seen: set[str] = set()
-    for binding in _tool_bindings(result):
-        remaining(phase)
-        if binding["path"] in seen:
-            raise ValueError("whole PDF semantic references repeat an actual ToolAPI event")
-        seen.add(binding["path"])
-        owner.validate_tool(binding, _file(binding, reader).json_object(), reader, run_id=run_id)
+    owner.validate_retained_tools(reader, run_id=run_id, deadline=phase, bindings=tuple(_tool_bindings(result)))
     if not reader.unchanged():
         raise ValueError("whole PDF independent semantic inputs/process/dependency bytes changed")
-    owner.verify(reader, run_id=run_id, deadline=deadline)
     remaining(phase)
     return result
 
@@ -255,6 +291,7 @@ def _semantic(
     raw: dict[str, Any] | None = reference.get("semantic_references")
     if raw is None:
         return None
+    nodes = scientific_math_from_ast(ast)
     if (
         set(raw)
         != {
@@ -275,7 +312,7 @@ def _semantic(
         or raw["scope"] != reference["source_scope"]
         or raw["inputs"] != _manifest(inputs, ast)
         or raw["crossref_keys"] != list(source_crossref_keys(ast, deadline=deadline))
-        or raw["math_blockers"] != _math_blockers(ast)
+        or raw["math_blockers"] != _math_blockers(ast, nodes=nodes)
         or raw["citation_blockers"] != _citation_blockers(inputs, ast, tuple(raw["crossref_keys"]), deadline=deadline)
     ):
         raise ValueError("whole PDF semantic reference differs from exact complete Source/AST/run inputs")
@@ -299,7 +336,6 @@ def _semantic(
         != [(row.id, list(row.keys), row.source) for row in occurrences]
     ):
         raise ValueError("whole PDF independent citation occurrence ledger differs from its complete original AST")
-    nodes = scientific_math_from_ast(ast)
     if (raw["mathematics"] is None) != (not nodes or bool(raw["math_blockers"])):
         raise ValueError("whole PDF mathematical reference silently omits selected Source equations")
     if raw["mathematics"] is not None:
@@ -341,7 +377,7 @@ def whole_pdf_semantic_inputs(
         mathematics = {
             "ast_bytes": ast,
             "source_tex": source_tex,
-            "instrumented_pdf": _file(references["instrumented"]["pdf"], reader).content,
+            "instrumented_pdf": _file(references["instrumented"]["math_trace_pdf"], reader).content,
             "interpreted_pdf": _file(interpreted["pdf"], reader).content,
             "interpreted_rasters": tuple(
                 _file({"path": row["path"], "sha256": row["sha256"]}, reader).content
@@ -441,11 +477,9 @@ def replay_whole_pdf_semantic_references(
         or after["run_id"] != current_run_id
     ):
         raise ValueError("whole PDF semantic replay lacks its actual enclosing Current owner/Source/run/clock")
-    owner.verify(current_reader, run_id=current_run_id, deadline=deadline)
-    for binding in _tool_bindings(after):
-        owner.validate_tool(
-            binding, _file(binding, current_reader).json_object(), current_reader, run_id=current_run_id
-        )
+    owner.validate_retained_tools(
+        current_reader, run_id=current_run_id, deadline=deadline, bindings=tuple(_tool_bindings(after))
+    )
     # Consume the one genuine fresh natbib cohort, avoiding another compile.
     old_citation, fresh_citation = before["citations"], after["citations"]
     if (old_citation is None) != (fresh_citation is None):

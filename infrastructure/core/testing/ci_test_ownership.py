@@ -5,6 +5,15 @@ their runtime fits the smoke deadline. Unlisted helpers retain broad fallback.
 """
 
 SOURCE_TEST_OWNERS: dict[str, tuple[str, ...]] = {
+    "infrastructure/reporting/native_literature_inputs.py": (
+        "tests/infra_tests/reporting/test_native_execution_lineage.py",
+        "tests/infra_tests/reporting/test_native_project_provider_batch.py",
+    ),
+    "infrastructure/transmission/transmission_barcode_strip.py": (
+        "tests/infra_tests/publishing/test_transmission_bookends.py",
+        "tests/infra_tests/steganography/test_barcodes.py",
+        "tests/infra_tests/reporting/test_native_execution_lineage.py",
+    ),
     "infrastructure/documentation/_coverage_workspace.py": (
         "tests/infra_tests/documentation/test_counts_coverage_measurement.py",
         "tests/infra_tests/documentation/test_counts_coverage_support.py",
@@ -231,7 +240,13 @@ SOURCE_TEST_OWNERS: dict[str, tuple[str, ...]] = {
         "tests/infra_tests/core/test_analysis_launch.py",
         "tests/infra_tests/core/test_project_test_measurement.py",
     ),
+    "infrastructure/core/analysis_stream.py": ("tests/infra_tests/core/test_analysis_file_observation.py",),
+    "infrastructure/core/analysis_write_custody.py": (
+        "tests/infra_tests/core/test_analysis_completed_writes.py",
+        "tests/infra_tests/core/test_analysis_file_observation.py",
+    ),
     "infrastructure/core/pipeline/stage_worker.py": (
+        "tests/infra_tests/core/test_analysis_file_observation.py",
         "tests/infra_tests/core/pipeline/test_stage_source_launch.py",
         "tests/infra_tests/core/pipeline/test_stage_attempt_admission.py",
         "tests/infra_tests/core/test_analysis_launch.py",
@@ -248,6 +263,14 @@ SOURCE_TEST_OWNERS: dict[str, tuple[str, ...]] = {
         "tests/infra_tests/publishing/test_standalone_git_reads.py",
     ),
     "infrastructure/reporting/native_mermaid_runtime_selection.py": (
+        "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py",
+    ),
+    "infrastructure/reporting/native_format_html_math_paint.py": (
+        "tests/infra_tests/reporting/test_native_html_paint.py",
+        "tests/infra_tests/reporting/test_native_html_hydration_ordinals.py",
+        "tests/infra_tests/reporting/test_native_browser_oracles.py",
+    ),
+    "infrastructure/reporting/native_mermaid_paint_runtime.py": (
         "tests/infra_tests/reporting/test_native_mermaid_runtime_profile.py",
     ),
     "infrastructure/reporting/native_mermaid_source_reference.py": (
@@ -452,6 +475,7 @@ SOURCE_TEST_OWNERS: dict[str, tuple[str, ...]] = {
         "tests/infra_tests/project/test_public_acceptance_auxiliary.py",
         "tests/infra_tests/project/test_public_acceptance_auxiliary_parallel.py",
     ),
+    "infrastructure/project/public_root_portable.py": ("tests/infra_tests/project/test_root_portable.py",),
     "infrastructure/project/public_hosted_origin.py": (
         "tests/infra_tests/project/test_public_acceptance_literature_readback.py",
         "tests/infra_tests/project/test_auxiliary_matrix.py",
@@ -582,6 +606,23 @@ _PAPER_FRONTMATTER_TESTS = (
     "tests/infra_tests/reporting/test_paper_frontmatter_reconstruction_native.py",
 )
 SUPPLEMENTAL_TEST_OWNERS: dict[str, tuple[str, ...]] = {
+    "infrastructure/reporting/native_execution_lineage.py": (
+        "tests/infra_tests/reporting/test_native_project_provider_batch.py",
+    ),
+    "infrastructure/core/analysis_data_custody.py": (
+        "tests/infra_tests/reporting/test_native_project_provider_batch.py",
+    ),
+    # The native converter jobs run these probes after their Root module.
+    # A probe-only edit must still select that module in the workflow matrix.
+    **{
+        f".github/actions/check-browser/{probe}.py": (f"tests/infra_tests/{module}.py",)
+        for module, probes in (
+            ("reporting/test_native_browser_scientific_structure", ("contracts", "numbered", "print")),
+            ("reporting/test_native_project_provider_batch", ("figure_inputs", "literature_inputs")),
+            ("project/test_scientific_reference_replay", ("pdf_scripts", "slides", "hosted_scripts")),
+        )
+        for probe in probes
+    },
     ".github/actions/upload-readiness-shards/action.yml": (
         "tests/infra_tests/reporting/test_native_workflow_transport.py",
     ),

@@ -15,8 +15,9 @@ from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_format_pdf_semantic_plan import PDFSemanticPlan
 from infrastructure.reporting.native_pdf_stream_bounds import preflight_pdf_streams
+from infrastructure.reporting.native_pdf_whole_batches import batch_members, whole_pdf_batches
 
-SCHEMA = "template-native-whole-pdf-control-requirements-v2"
+SCHEMA = "template-native-whole-pdf-control-requirements-v3"
 
 
 def _box(value: Any) -> list[float]:
@@ -82,10 +83,16 @@ def compile_whole_pdf_control_requirements(
         for block in blocks:
             match = matches.get(block.id)
             if match is not None:
-                positions[category + ":" + block.id] = [
-                    {"page": words[index]["page"], "box_pt": _box(words[index]["box_pt"])}
-                    for index in match["word_indices"]
-                ]
+                targets = []
+                for index in match["word_indices"]:
+                    word = words[index]
+                    run = word.get("inline_role", {})
+                    # The independently positioned Note occurrence owns both
+                    # numbers. The text control paints only the adjoining prose.
+                    separate = run.get("kind") == ("NoteLabel" if category == "note" else "Callout")
+                    box = run["base_box_pt"] if separate else word["box_pt"]
+                    targets.append({"page": word["page"], "box_pt": _box(box)})
+                positions[category + ":" + block.id] = targets
     for component, key in ((witness["figures"], "figures"), (witness.get("equations"), "observations")):
         if component is not None:
             for row in component[key]:
@@ -105,6 +112,15 @@ def compile_whole_pdf_control_requirements(
         positions["occurrence:" + role["identity"]] = [
             {"page": word["page"], "box_pt": _box(word["box_pt"])} for word in role["words"]
         ]
+    for layout in witness.get("layout_positions", []):
+        positions["occurrence:" + layout["identity"]] = [
+            {"page": target["page"], "box_pt": _box(target["box_pt"])} for target in layout["targets"]
+        ]
+    for boundary in witness.get("pagebreaks", {}).get("observations", []):
+        before = positions.get("text:" + boundary["preceding_block"])
+        after = positions.get("text:" + boundary["following_block"])
+        if before and after and max(boundary["preceding_pages"]) < min(boundary["following_pages"]):
+            positions["occurrence:" + boundary["identity"]] = [before[-1], after[0]]
     selected_source = [("text", block.id) for block in plan.text]
     selected_source.extend(("note", block.id) for block in plan.notes)
     selected_source.extend(("occurrence", row["identity"]) for row in plan.occurrences)
@@ -130,6 +146,10 @@ def compile_whole_pdf_control_requirements(
     for row in witness["tables"]["rows"]:
         for cell in row["cells"]:
             positions["table-cell:" + cell["identity"]] = [{"page": cell["page"], "box_pt": _box(cell["box_pt"])}]
+    for table in plan.tables:
+        cells = [positions.get("table-cell:" + cell["identity"]) for row in table["rows"] for cell in row["cells"]]
+        if cells and all(cells):
+            positions["occurrence:" + table["identity"]] = [target for cell in cells if cell for target in cell]
     identities = [category + ":" + identity for category, identity in selected_source]
     if len(set(identities)) != len(identities) or len(identities) > 100_000:
         raise ValueError("whole PDF control Source occurrence roster is ambiguous or excessive")
@@ -155,7 +175,8 @@ def compile_whole_pdf_control_requirements(
         "ordered_pages": [row["page"] for row in pages],
         "ordered_source_occurrences": identities,
         "controls": rows,
-        "remaining": [
+        "batches": whole_pdf_batches(rows, deadline=deadline),
+        "required_evidence": [
             "fixed SDK original whole-PDF child supervisor and actual signed OS results",
             "independently current complete Source/native control predicate replay",
         ],
@@ -179,8 +200,17 @@ def mutate_whole_pdf_native(original: bytes, requirements: dict[str, Any], ident
         or hashlib.sha256(original).hexdigest() != requirements["pdf_sha256"]
     ):
         raise ValueError("whole PDF mutation differs from its exact original Source/native declaration")
-    selected = [row for row in requirements["controls"] if row["identity"] == identity]
-    if len(selected) != 1 or selected[0]["unsupported"] is not None:
+    batches = [row for row in requirements["batches"] if row["identity"] == identity]
+    if batches:
+        selected = list(batch_members(requirements, batches[0]))
+    else:
+        selected = [row for row in requirements["controls"] if row["identity"] == identity]
+    if (
+        len(batches) > 1
+        or not selected
+        or (not batches and len(selected) != 1)
+        or selected[0]["unsupported"] is not None
+    ):
         raise ValueError("whole PDF original control is missing, ambiguous or explicitly unsupported")
     control = selected[0]
     if control["mutation"] == "baseline":
@@ -189,17 +219,18 @@ def mutate_whole_pdf_native(original: bytes, requirements: dict[str, Any], ident
     reader = PdfReader(BytesIO(original), strict=True)
     if list(range(1, len(reader.pages) + 1)) != requirements["ordered_pages"]:
         raise ValueError("whole PDF original control omitted actual pages")
-    writer = PdfWriter()
-    writer.append(reader)
+    # Preserve the entire catalog, including named internal link targets.
+    writer = PdfWriter(clone_from=reader)
     if control["mutation"] == "page-rotation":
-        page = writer.pages[control["target"]["page"] - 1]
         # 180 degrees preserves encoded raster dimensions, so the original
         # supervisor can reach the native parity predicate without a rotated
         # width/height setup refusal replacing the intended layout diagnostic.
-        page.rotate(180)
+        for member in selected:
+            writer.pages[member["target"]["page"] - 1].rotate(180)
     elif control["mutation"] == "occurrence-white-paint":
         isolated_pages: set[int] = set()
-        for target in control["target"]:
+        paint_by_page: dict[int, bytearray] = {}
+        for target in (target for member in selected for target in member["target"]):
             remaining(deadline)
             page = writer.pages[target["page"] - 1]
             if (
@@ -229,7 +260,10 @@ def mutate_whole_pdf_native(original: bytes, requirements: dict[str, Any], ident
                     raise ValueError("whole PDF original graphics state is unbalanced")
                 before, after = DecodedStreamObject(), DecodedStreamObject()
                 before.set_data(b"q\n")
-                after.set_data(b"Q\n")
+                # Array streams concatenate without an implicit separator.
+                # Keep the last original operator distinct even when its
+                # content stream ends immediately after a text operation.
+                after.set_data(b"\nQ\n")
                 resolved = existing.get_object()
                 elements = list(resolved) if isinstance(resolved, ArrayObject) else [existing]
                 page[NameObject("/Contents")] = ArrayObject(
@@ -238,8 +272,13 @@ def mutate_whole_pdf_native(original: bytes, requirements: dict[str, Any], ident
                 isolated_pages.add(target["page"])
             x0, top, x1, bottom = _box(target["box_pt"])
             height = float(page.mediabox.height)
+            paint_by_page.setdefault(target["page"], bytearray()).extend(
+                f"q 1 1 1 rg {x0} {height - bottom} {x1 - x0} {bottom - top} re f Q\n".encode()
+            )
+        for number, commands in paint_by_page.items():
+            page = writer.pages[number - 1]
             stream = DecodedStreamObject()
-            stream.set_data(f"q 1 1 1 rg {x0} {height - bottom} {x1 - x0} {bottom - top} re f Q\n".encode())
+            stream.set_data(bytes(commands))
             existing = page.raw_get("/Contents")
             resolved = existing.get_object()
             elements = list(resolved) if isinstance(resolved, ArrayObject) else [existing]

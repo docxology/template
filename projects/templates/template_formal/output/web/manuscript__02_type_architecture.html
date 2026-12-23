@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,273 +844,56 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="3" id="sec:type-architecture"><span
-class="header-section-number">3</span> Type Architecture</h1>
-<h2 data-number="3.1" id="module-layout"><span
-class="header-section-number">3.1</span> Module layout</h2>
-<p>The typed surface described in this section is not spread arbitrarily
-across the codebase — each layer below owns exactly one of the concerns
-this paper argues for (ADTs, nominal identifiers, session types, affine
-handles), and each layer is exercised by the colony coordination loop at
-the bottom, never bypassed:</p>
+<h1 data-number="3" id="sec:type-architecture"><span class="header-section-number">3</span> Type Architecture</h1>
+<h2 data-number="3.1" id="module-layout"><span class="header-section-number">3.1</span> Module layout</h2>
+<p>The typed surface described in this section is not spread arbitrarily across the codebase — each layer below owns exactly one of the concerns this paper argues for (ADTs, nominal identifiers, session types, affine handles), and each layer is exercised by the colony coordination loop at the bottom, never bypassed:</p>
 <figure>
-<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0001_e0b519d89719.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
-src="../figures/mermaid_inline/web/inline_mermaid_0001_e0b519d89719.png"
-style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
-data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0001_e0b519d89719.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img src="../figures/mermaid_inline/web/inline_mermaid_0001_e0b519d89719.png" style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%" data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Mermaid diagram</figcaption>
 </figure>
-<h2 data-number="3.2" id="algebraic-data-types-resultt-e"><span
-class="header-section-number">3.2</span> Algebraic data types:
-<code>Result[T, E]</code></h2>
-<p><code>src/template_formal/types/result.py</code> defines
-<code>Result[T, E]</code> as a tagged union of two frozen dataclasses,
-<code>Ok[T]</code> and <code>Err[E]</code>, each carrying a
-<code>Literal["ok"]</code>/<code>Literal["err"]</code> tag field. This
-is the closest structural analogue Python offers to the sum types of
-ML-family languages <span class="citation"
-data-cites="milner1978theory">(<a href="index.html#ref-milner1978theory"
-role="doc-biblioref">Milner 1978</a>)</span> and to the Curry–Howard
-“propositions as types” reading of a disjoint union as a proof of
-“either <span class="math inline">\(A\)</span> or <span
-class="math inline">\(B\)</span>” (<span class="citation"
-data-cites="wadler2015propositions">Wadler (<a
-href="index.html#ref-wadler2015propositions"
-role="doc-biblioref">2015</a>)</span>): a function returning
-<code>Result[T, E]</code> documents, in its signature, that failure is
-an ordinary, structurally-typed value — never an uncaught exception for
-an <em>expected</em> failure mode. <code>match</code>/<code>case</code>
-narrowing on the <code>tag</code> field, combined with
-<code>typing.assert_never</code> in the default arm, makes an
-exhaustiveness bug — a <code>match</code> that handles <code>Ok</code>
-and forgets <code>Err</code> — a real <code>mypy --strict</code> type
-error, not a runtime surprise.</p>
-<h2 data-number="3.3"
-id="nominal-identifiers-agentid-messageid-txnid"><span
-class="header-section-number">3.3</span> Nominal identifiers:
-<code>AgentId</code>, <code>MessageId</code>, <code>TxnId</code></h2>
-<p><code>src/template_formal/types/ids.py</code> wraps
-<code>uuid.UUID</code> three times via <code>typing.NewType</code>:
-<code>AgentId</code>, <code>MessageId</code>, <code>TxnId</code>. All
-three are, at runtime, plain <code>UUID</code> values —
-indistinguishable from one another and from a bare <code>UUID</code>.
-The distinction exists <strong>only</strong> at the type-checker level:
-<code>mypy --strict</code> rejects passing an <code>AgentId</code> where
-a <code>MessageId</code> is expected, even though nothing about the
-underlying bytes differs. This is Pierce’s <span class="citation"
-data-cites="pierce2002types">(<a href="index.html#ref-pierce2002types"
-role="doc-biblioref">Pierce 2002</a>)</span> textbook case for nominal
-typing over structural typing where the underlying representation is
-shared but the domain meaning is not.</p>
-<h2 data-number="3.4" id="session-typed-protocol-state-machine"><span
-class="header-section-number">3.4</span> Session-typed protocol state
-machine</h2>
-<p><code>src/template_formal/protocol/session.py</code> implements a
-session-typed handshake protocol in the tradition of <span
-class="citation" data-cites="honda1998language">(<a
-href="index.html#ref-honda1998language" role="doc-biblioref">Honda et al.
-1998</a>)</span>: four distinct classes — <code>IdleSession</code>,
-<code>HandshakingSession</code>, <code>EstablishedSession</code>,
-<code>ClosedSession</code> — each parameterizing
-<code>SessionEndpoint[PhaseT]</code> with exactly one phase marker from
-<code>types/phase.py</code>. Each phase-transition method returns the
-<em>next</em> phase’s concrete class
-(e.g. <code>IdleSession.open() -&gt; HandshakingSession</code>), never a
-union that also includes an illegal successor. Data-transfer methods
-(<code>send</code>/<code>receive</code>) exist <strong>only</strong> on
-<code>EstablishedSession</code> — they are not defined at all on
-<code>IdleSession</code> or <code>HandshakingSession</code> — so calling
-them on the wrong phase is an outright attribute-resolution type error
-under <code>mypy --strict</code>, not a caught exception at runtime.</p>
-<p>The diagram below is the real phase state machine, not a
-simplification of it: every solid edge is a phase-transition method that
-exists in <code>src/template_formal/protocol/session.py</code>, and
-every dashed edge is one of the two fault-injected error paths ISC-23/24
-test through the in-process bus (<code>network/bus.py</code>) —
-<code>Result.Err(ProtocolViolation(...))</code> when a session method
-rejects an out-of-order or mis-addressed frame, and
-<code>Result.Err(MalformedMessage(...))</code> when
-<code>decode_wire_message</code> rejects corrupted wire bytes
-<em>before</em> any phase method ever runs. Neither error path advances
-the session to a new phase class; both are represented as terminal
-outcomes of the attempted transition, matching the code exactly
-(<code>accept_hello</code>/<code>complete</code> mark
-<code>_consumed = True</code> and return <code>Err(...)</code> from the
-<em>same</em> phase object, they do not construct a next-phase
-class).</p>
+<h2 data-number="3.2" id="algebraic-data-types-resultt-e"><span class="header-section-number">3.2</span> Algebraic data types: <code>Result[T, E]</code></h2>
+<p><code>src/template_formal/types/result.py</code> defines <code>Result[T, E]</code> as a tagged union of two frozen dataclasses, <code>Ok[T]</code> and <code>Err[E]</code>, each carrying a <code>Literal["ok"]</code>/<code>Literal["err"]</code> tag field. This is the closest structural analogue Python offers to the sum types of ML-family languages <span class="citation" data-cites="milner1978theory">(<a href="index.html#ref-milner1978theory" role="doc-biblioref">Milner 1978</a>)</span> and to the Curry–Howard “propositions as types” reading of a disjoint union as a proof of “either <span class="math inline">\(A\)</span> or <span class="math inline">\(B\)</span>” (<span class="citation" data-cites="wadler2015propositions">Wadler (<a href="index.html#ref-wadler2015propositions" role="doc-biblioref">2015</a>)</span>): a function returning <code>Result[T, E]</code> documents, in its signature, that failure is an ordinary, structurally-typed value — never an uncaught exception for an <em>expected</em> failure mode. <code>match</code>/<code>case</code> narrowing on the <code>tag</code> field, combined with <code>typing.assert_never</code> in the default arm, makes an exhaustiveness bug — a <code>match</code> that handles <code>Ok</code> and forgets <code>Err</code> — a real <code>mypy --strict</code> type error, not a runtime surprise.</p>
+<h2 data-number="3.3" id="nominal-identifiers-agentid-messageid-txnid"><span class="header-section-number">3.3</span> Nominal identifiers: <code>AgentId</code>, <code>MessageId</code>, <code>TxnId</code></h2>
+<p><code>src/template_formal/types/ids.py</code> wraps <code>uuid.UUID</code> three times via <code>typing.NewType</code>: <code>AgentId</code>, <code>MessageId</code>, <code>TxnId</code>. All three are, at runtime, plain <code>UUID</code> values — indistinguishable from one another and from a bare <code>UUID</code>. The distinction exists <strong>only</strong> at the type-checker level: <code>mypy --strict</code> rejects passing an <code>AgentId</code> where a <code>MessageId</code> is expected, even though nothing about the underlying bytes differs. This is Pierce’s <span class="citation" data-cites="pierce2002types">(<a href="index.html#ref-pierce2002types" role="doc-biblioref">Pierce 2002</a>)</span> textbook case for nominal typing over structural typing where the underlying representation is shared but the domain meaning is not.</p>
+<h2 data-number="3.4" id="session-typed-protocol-state-machine"><span class="header-section-number">3.4</span> Session-typed protocol state machine</h2>
+<p><code>src/template_formal/protocol/session.py</code> implements a session-typed handshake protocol in the tradition of <span class="citation" data-cites="honda1998language">(<a href="index.html#ref-honda1998language" role="doc-biblioref">Honda et al. 1998</a>)</span>: four distinct classes — <code>IdleSession</code>, <code>HandshakingSession</code>, <code>EstablishedSession</code>, <code>ClosedSession</code> — each parameterizing <code>SessionEndpoint[PhaseT]</code> with exactly one phase marker from <code>types/phase.py</code>. Each phase-transition method returns the <em>next</em> phase’s concrete class (e.g. <code>IdleSession.open() -&gt; HandshakingSession</code>), never a union that also includes an illegal successor. Data-transfer methods (<code>send</code>/<code>receive</code>) exist <strong>only</strong> on <code>EstablishedSession</code> — they are not defined at all on <code>IdleSession</code> or <code>HandshakingSession</code> — so calling them on the wrong phase is an outright attribute-resolution type error under <code>mypy --strict</code>, not a caught exception at runtime.</p>
+<p>The diagram below is the real phase state machine, not a simplification of it: every solid edge is a phase-transition method that exists in <code>src/template_formal/protocol/session.py</code>, and every dashed edge is one of the two fault-injected error paths ISC-23/24 test through the in-process bus (<code>network/bus.py</code>) — <code>Result.Err(ProtocolViolation(...))</code> when a session method rejects an out-of-order or mis-addressed frame, and <code>Result.Err(MalformedMessage(...))</code> when <code>decode_wire_message</code> rejects corrupted wire bytes <em>before</em> any phase method ever runs. Neither error path advances the session to a new phase class; both are represented as terminal outcomes of the attempted transition, matching the code exactly (<code>accept_hello</code>/<code>complete</code> mark <code>_consumed = True</code> and return <code>Err(...)</code> from the <em>same</em> phase object, they do not construct a next-phase class).</p>
 <figure>
-<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0002_ad6d15db8898.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
-src="../figures/mermaid_inline/web/inline_mermaid_0002_ad6d15db8898.png"
-style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
-data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0002_ad6d15db8898.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img src="../figures/mermaid_inline/web/inline_mermaid_0002_ad6d15db8898.png" style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%" data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Mermaid diagram</figcaption>
 </figure>
-<p><em>The real
-<code>IdleSession → HandshakingSession → EstablishedSession → ClosedSession</code>
-phase machine plus its two fault-injected error edges — dropped frames
-surface as <code>ProtocolViolation</code> at the session-method
-boundary, corrupted frames surface as <code>MalformedMessage</code> at
-the wire-decode boundary, and neither ever crashes or silently advances
-the phase (sec. <a href="manuscript__05_results_discussion.html#sec:results-discussion">6</a>, “Fault-injected
-protocol negative controls”).</em></p>
-<h2 data-number="3.5" id="affine-discipline-resource-handles"><span
-class="header-section-number">3.5</span> Affine-discipline resource
-handles</h2>
+<p><em>The real <code>IdleSession → HandshakingSession → EstablishedSession → ClosedSession</code> phase machine plus its two fault-injected error edges — dropped frames surface as <code>ProtocolViolation</code> at the session-method boundary, corrupted frames surface as <code>MalformedMessage</code> at the wire-decode boundary, and neither ever crashes or silently advances the phase (sec. <a href="manuscript__05_results_discussion.html#sec:results-discussion">6</a>, “Fault-injected protocol negative controls”).</em></p>
+<h2 data-number="3.5" id="affine-discipline-resource-handles"><span class="header-section-number">3.5</span> Affine-discipline resource handles</h2>
 <div class="theorem-box definition">
-<p><strong>Definition 1</strong> (Affine-discipline resource handle). An
-is an object that (i) is immutable after construction
-(<code>frozen=True</code>, <code>__slots__</code>-restricted, no public
-mutator), (ii) carries a private consumed flag set exactly once by its
-first consuming call, and (iii) raises a dedicated exception on every
-subsequent consuming call rather than silently re-executing or returning
-stale state. <code>TransactionHandle</code>
-(<code>storage/transaction.py</code>) and every protocol-phase class
-(<code>protocol/session.py</code>) satisfy this definition, checked at
-runtime, not at edit time.</p>
+<p><strong>Definition 1</strong> (Affine-discipline resource handle). An <em>affine-discipline handle</em> is an object that (i) is immutable after construction (<code>frozen=True</code>, <code>__slots__</code>-restricted, no public mutator), (ii) carries a private consumed flag set exactly once by its first consuming call, and (iii) raises a dedicated exception on every subsequent consuming call rather than silently re-executing or returning stale state. <code>TransactionHandle</code> (<code>storage/transaction.py</code>) and every protocol-phase class (<code>protocol/session.py</code>) satisfy this definition, checked at runtime, not at edit time.</p>
 </div>
-<p><code>src/template_formal/storage/transaction.py</code>’s
-<code>TransactionHandle</code> and the protocol-phase classes above are
-what this paper calls <strong>affine-discipline</strong> handles per the
-definition above: frozen, <code>__slots__</code>-restricted objects
-carrying a private consumed flag, checked and raised
-(<code>ConsumedHandleError</code>/<code>SessionConsumedError</code>) on
-every consuming method call. The term is chosen deliberately over
-describing Python’s guarantee here as compiler-enforced structural
-linearity of the kind <span class="citation"
-data-cites="jung2018rustbelt">Jung et al. (<a
-href="index.html#ref-jung2018rustbelt" role="doc-biblioref">2018</a>)</span>
-formalize for Rust’s ownership/borrowing system: Rust’s borrow checker
-rejects a double-move or a use-after-move <strong>at compile
-time</strong>, as a type error; Python’s runtime here rejects a
-double-commit <strong>at runtime</strong>, as a raised exception, one
-call after the type checker has already let the program through. Both
-defend the same invariant — a resource is consumed at most once — but by
-different mechanisms, and this paper is careful never to claim Python
-achieves the compile-time version.</p>
-<h2 data-number="3.6" id="sec:honesty-line"><span
-class="header-section-number">3.6</span> What mypy –strict proves
-vs. what is a runtime discipline</h2>
-<p>This section states, claim by claim, exactly which invariants above
-are edit-time/CI-time type-checker guarantees and which are
-runtime-checked disciplines — and cites the ISC (Ideal-State Criterion)
-number of the test that would fail if the claim were false.</p>
+<p><code>src/template_formal/storage/transaction.py</code>’s <code>TransactionHandle</code> and the protocol-phase classes above are what this paper calls <strong>affine-discipline</strong> handles per the definition above: frozen, <code>__slots__</code>-restricted objects carrying a private consumed flag, checked and raised (<code>ConsumedHandleError</code>/<code>SessionConsumedError</code>) on every consuming method call. The term is chosen deliberately over describing Python’s guarantee here as compiler-enforced structural linearity of the kind <span class="citation" data-cites="jung2018rustbelt">Jung et al. (<a href="index.html#ref-jung2018rustbelt" role="doc-biblioref">2018</a>)</span> formalize for Rust’s ownership/borrowing system: Rust’s borrow checker rejects a double-move or a use-after-move <strong>at compile time</strong>, as a type error; Python’s runtime here rejects a double-commit <strong>at runtime</strong>, as a raised exception, one call after the type checker has already let the program through. Both defend the same invariant — a resource is consumed at most once — but by different mechanisms, and this paper is careful never to claim Python achieves the compile-time version.</p>
+<h2 data-number="3.6" id="sec:honesty-line"><span class="header-section-number">3.6</span> What mypy –strict proves vs. what is a runtime discipline</h2>
+<p>This section states, claim by claim, exactly which invariants above are edit-time/CI-time type-checker guarantees and which are runtime-checked disciplines — and cites the ISC (Ideal-State Criterion) number of the test that would fail if the claim were false.</p>
 <div class="theorem-box proposition">
-<p><strong>Proposition 2</strong> (Static type-safety guarantees,
-edit-time/CI-time only). Each of the following is rejected by
-<code>mypy --strict</code> before the program ever runs, and each
-rejection is exercised by a real <code>mypy --strict</code> subprocess
-invocation over a negative-control fixture (never a hand-inspected
-signature): nominal identifier confusion (<code>AgentId</code> for
-<code>MessageId</code>), a non-exhaustive <code>match</code> over
-<code>Result</code>, a phase-inappropriate method call on a
-session-typed handle, an out-of-<code>Literal</code> isolation level, an
-<code>Agent</code> constructed from a bare
-<code>str</code>/<code>UUID</code>, and a structurally-nonconforming
-<code>PheromoneField</code>. See the itemized list below for the exact
-fixture and ISC bound to each claim.</p>
+<p><strong>Proposition 2</strong> (Static type-safety guarantees, edit-time/CI-time only). Each of the following is rejected by <code>mypy --strict</code> before the program ever runs, and each rejection is exercised by a real <code>mypy --strict</code> subprocess invocation over a negative-control fixture (never a hand-inspected signature): nominal identifier confusion (<code>AgentId</code> for <code>MessageId</code>), a non-exhaustive <code>match</code> over <code>Result</code>, a phase-inappropriate method call on a session-typed handle, an out-of-<code>Literal</code> isolation level, an <code>Agent</code> constructed from a bare <code>str</code>/<code>UUID</code>, and a structurally-nonconforming <code>PheromoneField</code>. See the itemized list below for the exact fixture and ISC bound to each claim.</p>
 </div>
 <p><strong>Proved by mypy –strict (edit-time/CI-time only):</strong></p>
 <ul>
-<li>An <code>AgentId</code> cannot be passed where a
-<code>MessageId</code> is expected (ISC-2,
-<code>tests/mypy_fixtures/bad_id_mixing.py</code>).</li>
-<li>A <code>match</code> over <code>Result</code> that omits the
-<code>Err</code> arm is rejected via <code>assert_never</code> in the
-<code>Ok</code>-only branch (ISC-4,
-<code>tests/mypy_fixtures/bad_result_nonexhaustive.py</code>).</li>
-<li>An <code>Established</code>-only method cannot be called on an
-<code>Idle</code>-phase handle (ISC-18,
-<code>tests/mypy_fixtures/bad_phase_transition.py</code>).</li>
-<li>A <code>TransactionHandle</code>’s isolation level cannot be
-constructed from an arbitrary string outside
-<code>Literal["deferred", "immediate", "exclusive"]</code> (ISC-15,
-<code>tests/mypy_fixtures/bad_isolation_level.py</code>).</li>
-<li>An <code>Agent</code> cannot be constructed from a bare
-<code>str</code>/<code>UUID</code> in place of an <code>AgentId</code>
-(ISC-31,
-<code>tests/mypy_fixtures/bad_agent_id_construction.py</code>).</li>
-<li>An object that almost, but not quite, structurally conforms to the
-<code>PheromoneField</code> <code>Protocol</code> — <code>deposit</code>
-requiring an extra argument beyond <code>(location, amount)</code> —
-cannot be assigned to a <code>PheromoneField</code>-typed variable
-(ISC-32,
-<code>tests/mypy_fixtures/bad_pheromone_protocol_violation.py</code>).</li>
-<li>All six fixtures above are run as real <code>mypy --strict</code>
-<strong>subprocess</strong> invocations (never a hand-inspected type
-signature) by <code>tests/test_mypy_oracle.py</code>, which additionally
-asserts a <strong>zero</strong> exit code against the real
-<code>src/</code> tree (ISC-37, ISC-38, ISC-39) — proof the main code is
-actually clean, not merely that the fixtures are broken. Three more
-fixtures are <strong>positive</strong> controls, each guarding a
-generic-API or structural-conformance surface <code>src/</code>-only
-type-checking cannot see because <code>src/</code> itself never
-instantiates that surface with a concrete type argument:
-<code>good_agent_belief_instantiation.py</code> asserts
-<code>Agent[BeliefState]</code> (the template’s own flagship generic
-instantiation) type-checks cleanly — it exists because an earlier
-revision of <code>GaussianBelief</code> declared its
-<code>mean</code>/<code>variance</code> members as plain mutable
-attributes rather than read-only <code>@property</code> members, which a
-<code>frozen=True</code> dataclass can never satisfy, and a cross-vendor
-audit caught the break (see ISA.md Changelog);
-<code>good_bus_wire_message_instantiation.py</code> asserts
-<code>InProcessBus[WireMessage]</code> binds and type-checks cleanly
-(ISC-20/26); and <code>good_pheromone_conformance.py</code> is the
-paired positive control proving <code>InMemoryPheromoneField</code>
-actually does satisfy <code>PheromoneField</code> (ISC-32), so the
-negative control above is shown to reject a genuinely broken
-conformance, not an unsatisfiable one.</li>
+<li>An <code>AgentId</code> cannot be passed where a <code>MessageId</code> is expected (ISC-2, <code>tests/mypy_fixtures/bad_id_mixing.py</code>).</li>
+<li>A <code>match</code> over <code>Result</code> that omits the <code>Err</code> arm is rejected via <code>assert_never</code> in the <code>Ok</code>-only branch (ISC-4, <code>tests/mypy_fixtures/bad_result_nonexhaustive.py</code>).</li>
+<li>An <code>Established</code>-only method cannot be called on an <code>Idle</code>-phase handle (ISC-18, <code>tests/mypy_fixtures/bad_phase_transition.py</code>).</li>
+<li>A <code>TransactionHandle</code>’s isolation level cannot be constructed from an arbitrary string outside <code>Literal["deferred", "immediate", "exclusive"]</code> (ISC-15, <code>tests/mypy_fixtures/bad_isolation_level.py</code>).</li>
+<li>An <code>Agent</code> cannot be constructed from a bare <code>str</code>/<code>UUID</code> in place of an <code>AgentId</code> (ISC-31, <code>tests/mypy_fixtures/bad_agent_id_construction.py</code>).</li>
+<li>An object that almost, but not quite, structurally conforms to the <code>PheromoneField</code> <code>Protocol</code> — <code>deposit</code> requiring an extra argument beyond <code>(location, amount)</code> — cannot be assigned to a <code>PheromoneField</code>-typed variable (ISC-32, <code>tests/mypy_fixtures/bad_pheromone_protocol_violation.py</code>).</li>
+<li>All six fixtures above are run as real <code>mypy --strict</code> <strong>subprocess</strong> invocations (never a hand-inspected type signature) by <code>tests/test_mypy_oracle.py</code>, which additionally asserts a <strong>zero</strong> exit code against the real <code>src/</code> tree (ISC-37, ISC-38, ISC-39) — proof the main code is actually clean, not merely that the fixtures are broken. Three more fixtures are <strong>positive</strong> controls, each guarding a generic-API or structural-conformance surface <code>src/</code>-only type-checking cannot see because <code>src/</code> itself never instantiates that surface with a concrete type argument: <code>good_agent_belief_instantiation.py</code> asserts <code>Agent[BeliefState]</code> (the template’s own flagship generic instantiation) type-checks cleanly — it exists because an earlier revision of <code>GaussianBelief</code> declared its <code>mean</code>/<code>variance</code> members as plain mutable attributes rather than read-only <code>@property</code> members, which a <code>frozen=True</code> dataclass can never satisfy, and a cross-vendor audit caught the break (see ISA.md Changelog); <code>good_bus_wire_message_instantiation.py</code> asserts <code>InProcessBus[WireMessage]</code> binds and type-checks cleanly (ISC-20/26); and <code>good_pheromone_conformance.py</code> is the paired positive control proving <code>InMemoryPheromoneField</code> actually does satisfy <code>PheromoneField</code> (ISC-32), so the negative control above is shown to reject a genuinely broken conformance, not an unsatisfiable one.</li>
 </ul>
 <div class="theorem-box proposition">
-<p><strong>Proposition 3</strong> (Runtime-only disciplines, not
-type-checker guarantees). None of the following is ill-typed under
-<code>mypy --strict</code>: each is instead caught only at runtime, by
-an explicit consumed-flag check or an explicit wire-decode validation,
-and each is exercised by a real fault-injected test (a seeded,
-reproducible fault sequence through the in-process bus, never a
-fault-free-only happy path). This is the affine-discipline handle of the
-definition above paying off dynamically where Python’s static type
-system structurally cannot.</p>
+<p><strong>Proposition 3</strong> (Runtime-only disciplines, not type-checker guarantees). None of the following is ill-typed under <code>mypy --strict</code>: each is instead caught only at runtime, by an explicit consumed-flag check or an explicit wire-decode validation, and each is exercised by a real fault-injected test (a seeded, reproducible fault sequence through the in-process bus, never a fault-free-only happy path). This is the affine-discipline handle of the definition above paying off dynamically where Python’s static type system structurally cannot.</p>
 </div>
-<p><strong>Runtime disciplines only — not type-checker
-guarantees:</strong></p>
+<p><strong>Runtime disciplines only — not type-checker guarantees:</strong></p>
 <ul>
-<li>Reusing a consumed <code>TransactionHandle</code> (calling
-<code>.commit()</code> twice, or after <code>.rollback()</code>) is not
-ill-typed; it is caught by a runtime <code>_consumed</code> flag and
-raises <code>ConsumedHandleError</code> (ISC-12, ISC-13).</li>
-<li>Reusing a consumed protocol-phase instance (calling
-<code>.open()</code> twice on the same <code>IdleSession</code> without
-reassignment) is not ill-typed either; a runtime consumed-flag check
-raises <code>SessionConsumedError</code> (ISC-19), pairing this dynamic
-proof with the static proof of ISC-18 above.</li>
-<li>Malformed bytes arriving at a real, untyped network boundary — the
-wire format
-<code>encode_wire_message</code>/<code>decode_wire_message</code>
-round-trips through real <code>bytes</code>, not passed-by-reference
-Python objects (ISC-26) — are detected only at runtime, returning a
-typed <code>Result.Err(MalformedMessage(...))</code> (ISC-24), never a
-compile-time guarantee, because no static type system can characterize
-the well-formedness of bytes received from outside the type-checked
-program.</li>
-<li>Every one of the above runtime disciplines is exercised by a real
-fault-injected test through the in-process bus
-(<code>network/bus.py</code>), with a seeded, reproducible fault
-sequence (ISC-22) and no test that exercises only the fault-free happy
-path without a paired negative control (ISC-25 anti).</li>
+<li>Reusing a consumed <code>TransactionHandle</code> (calling <code>.commit()</code> twice, or after <code>.rollback()</code>) is not ill-typed; it is caught by a runtime <code>_consumed</code> flag and raises <code>ConsumedHandleError</code> (ISC-12, ISC-13).</li>
+<li>Reusing a consumed protocol-phase instance (calling <code>.open()</code> twice on the same <code>IdleSession</code> without reassignment) is not ill-typed either; a runtime consumed-flag check raises <code>SessionConsumedError</code> (ISC-19), pairing this dynamic proof with the static proof of ISC-18 above.</li>
+<li>Malformed bytes arriving at a real, untyped network boundary — the wire format <code>encode_wire_message</code>/<code>decode_wire_message</code> round-trips through real <code>bytes</code>, not passed-by-reference Python objects (ISC-26) — are detected only at runtime, returning a typed <code>Result.Err(MalformedMessage(...))</code> (ISC-24), never a compile-time guarantee, because no static type system can characterize the well-formedness of bytes received from outside the type-checked program.</li>
+<li>Every one of the above runtime disciplines is exercised by a real fault-injected test through the in-process bus (<code>network/bus.py</code>), with a seeded, reproducible fault sequence (ISC-22) and no test that exercises only the fault-free happy path without a paired negative control (ISC-25 anti).</li>
 </ul>
-<p><strong>What this section explicitly does not claim:</strong> no
-sentence in this manuscript, and no docstring in
-<code>src/template_formal/</code>, asserts that Python’s type system
-enforces resource-affine or resource-structural-linear discipline at
-compile time, or that it performs the kind of type-level
-proof-obligation checking a proof assistant’s value-indexed type theory
-performs. Affine-discipline handles here are runtime-guarded, full stop;
-a grep for the two named classes of compile-time guarantee this
-paragraph deliberately does not use, run against this manuscript,
-returns zero matches (ISC-44) — there is no limitations subsection that
-needs the exemption, because the template makes neither claim anywhere
-to begin with.</p>
+<p><strong>What this section explicitly does not claim:</strong> no sentence in this manuscript, and no docstring in <code>src/template_formal/</code>, asserts that Python’s type system enforces resource-affine or resource-structural-linear discipline at compile time, or that it performs the kind of type-level proof-obligation checking a proof assistant’s value-indexed type theory performs. Affine-discipline handles here are runtime-guarded, full stop; a grep for the two named classes of compile-time guarantee this paragraph deliberately does not use, run against this manuscript, returns zero matches (ISC-44) — there is no limitations subsection that needs the exemption, because the template makes neither claim anywhere to begin with.</p>
 </main>
 </body>
 </html>

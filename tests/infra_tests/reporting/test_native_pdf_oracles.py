@@ -50,8 +50,8 @@ from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 REPO = Path(__file__).resolve().parents[3]
 # Strict replay authenticates every retained native tool receipt against the
 # externally admitted Source and original launch custodian. Receipt DATA and a
-# bare SnapshotReader never hold them, so replay refuses at the baseline's first
-# raster tool receipt. Checks before that point are asserted for their own
+# bare SnapshotReader never hold them, so replay refuses before opening the first
+# signed fixture child. Checks before that point are asserted for their own
 # reason; shared checks after it are exercised as candidate DATA only.
 UNADMITTED = "externally admitted source and original launch custody"
 
@@ -564,7 +564,17 @@ def test_semantic_ast_and_plan_classify_transmission_bookend_blocks() -> None:
 def test_actual_valid_pdf_reaches_exact_intended_observer(name: str, actual_pdf_controls: dict[str, Any]) -> None:
     fixture = actual_pdf_controls
     control = next(row for row in fixture["controls"] if row["name"] == name)
-    raw = read_json(fixture["root"], fixture["root"] / control["artifact"]["path"])
+    from infrastructure.reporting.readiness_artifact_graph import artifact_references
+    from infrastructure.reporting.native_format_pdf_oracles import pdf_control_payload
+
+    path = fixture["root"] / control["artifact"]["path"]
+    raw = read_json(fixture["root"], path)
+    assert raw["content_contract"] == pdf_control_payload()
+    links = list(artifact_references(fixture["root"], path, raw, deadline=fixture["deadline"]))
+    assert links and all(link.startswith("output/readiness/controls/") for link, _, _ in links)
+    for link, digest, size in links:
+        held = SnapshotReader(fixture["root"]).read(link)
+        assert held.sha256 == digest and size in (None, len(held.content))
     artifact = raw["artifact"]
     reader = SnapshotReader(fixture["root"])
     pdf = reader.read(artifact["path"])
@@ -595,7 +605,7 @@ def _replay_controls(fixture: dict[str, Any], controls: list[dict[str, Any]]) ->
         reader,
         fixture["directory"],
         fixture["nonce"],
-        fixture["runtime"],
+        "templates/template_newspaper",
         {"deadline_monotonic": fixture["deadline"]},
         versions,
         True,

@@ -11,7 +11,8 @@ from infrastructure.rendering._mermaid_source_font_default import PROFILE_NAME, 
 
 SCHEMA = "template-mermaid-v122-source-pinned-default-theme-viewport-licensed-font-request-v1"
 POLICY = "template-mermaid-v122-source-pinned-official-render-default-theme-liberation-sans-before-layout-1400x900-v1"
-ADAPTER_SHA256 = "e1bb4a4caaa02e571c961a840db7d4475801476e6b26fba9ba4698d8b4bc1a07"
+ADAPTER_SHA256 = "0026c65b65f451ec952d5b540b93a2f482a5966180c8326a328f5eeb6504646b"
+PRODUCTION_PNG = "--native-production-png"
 
 
 def rendering_profile() -> dict[str, str | int | bool]:

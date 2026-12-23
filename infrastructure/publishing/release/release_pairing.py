@@ -90,7 +90,10 @@ def format_pairing_checklist_compact(report: PairingReport) -> str:
     failed = [check for check in report.checks if not check.passed]
     if not failed:
         return f"**Pairing:** {status} (DOI, GitHub, SHA-256, Zenodo URL)"
-    lines = [f"**Pairing:** {status} — unresolved:"]
+    # These bookends are shaped with the publication fonts. A decorative
+    # cross has no glyph in Liberation Serif, and the heading already tells
+    # the reader that every item in this list is unresolved.
+    lines = [f"**Pairing:** {status} — unresolved:", ""]
     for check in failed:
-        lines.append(f"- ✗ {check.label}: `{check.detail}`")
+        lines.append(f"- {check.label}: `{check.detail}`")
     return "\n".join(lines)

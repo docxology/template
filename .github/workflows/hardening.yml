@@ -424,6 +424,23 @@ jobs:
         run: sudo scutil --set HostName "$(hostname)"
 
       - uses: ./.github/actions/setup-acceptance-documents
+      - uses: ./.github/actions/check-browser
+        if: runner.os == 'macOS'
+
+      - name: Prepare locked archives on the native browser semantics shard
+        env:
+          INFRA_SHARD: ${{ matrix.shard }}
+        run: |
+          .venv/bin/python -B - <<'PYTHON'
+          import os
+          from pathlib import Path
+          from infrastructure.core.testing.ci_infra_partition import module_shard
+          from infrastructure.reporting.native_dependency_preparation import prepare
+
+          module = "tests/infra_tests/reporting/test_native_browser_semantics.py"
+          if int(os.environ["INFRA_SHARD"]) == module_shard(module):
+              prepare(Path.cwd())
+          PYTHON
 
       - name: Prepare actual MathJax viewport browser tools
         if: matrix.shard == 0 && matrix.python-version == '3.14' && matrix.os == 'ubuntu-24.04' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')

@@ -258,7 +258,6 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
-  
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
 window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,95 +844,37 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="46" id="sec:appendix_formalisms"><span
-class="header-section-number">46</span> Appendix — Formalisms</h1>
-<p>A worked example of every <strong>formal</strong> element a technical
-book uses: definitions, theorems with proofs, lemmas, algorithms in
-pseudocode, step-by-step derivations, systems of numbered equations, and
-dimensioned quantities. The growth, decay, and line-fit results connect
-to tested functions in <code>src/textbook/models.py</code>. The
-illustrative predator–prey equations demonstrate notation and are not
-implemented or empirically validated here. Each result applies under its
-stated mathematical assumptions; none is a claim that an observed system
-necessarily follows the model.</p>
+<h1 data-number="46" id="sec:appendix_formalisms"><span class="header-section-number">46</span> Appendix — Formalisms</h1>
+<p>A worked example of every <strong>formal</strong> element a technical book uses: definitions, theorems with proofs, lemmas, algorithms in pseudocode, step-by-step derivations, systems of numbered equations, and dimensioned quantities. The growth, decay, and line-fit results connect to tested functions in <code>src/textbook/models.py</code>. The illustrative predator–prey equations demonstrate notation and are not implemented or empirically validated here. Each result applies under its stated mathematical assumptions; none is a claim that an observed system necessarily follows the model.</p>
 <blockquote>
-<p><strong>Convention.</strong> Theorem-like environments below use a
-portable bold-label block-quote form that renders in every target. If
-your render profile loads <code>amsthm</code> (the preamble does), you
-may instead use native LaTeX <code>theorem</code>, <code>lemma</code>,
-<code>definition</code>, and <code>proof</code> environments.</p>
+<p><strong>Convention.</strong> Theorem-like environments below use a portable bold-label block-quote form that renders in every target. If your render profile loads <code>amsthm</code> (the preamble does), you may instead use native LaTeX <code>theorem</code>, <code>lemma</code>, <code>definition</code>, and <code>proof</code> environments.</p>
 </blockquote>
 <hr />
-<h2 data-number="46.1" id="definitions"><span
-class="header-section-number">46.1</span> 1. Definitions</h2>
+<h2 data-number="46.1" id="definitions"><span class="header-section-number">46.1</span> 1. Definitions</h2>
 <blockquote>
-<p><strong>Definition 1 (Equilibrium).</strong> A state <span
-class="math inline">\(N^{*}\)</span> of a dynamical system <span
-class="math inline">\(\dot N = f(N)\)</span> is an <em>equilibrium</em>
-if <span class="math inline">\(f(N^{*}) = 0\)</span>. See <a
-href="manuscript__glossary.html#gl:equilibrium"><strong>equilibrium</strong></a>.</p>
+<p><strong>Definition 1 (Equilibrium).</strong> A state <span class="math inline">\(N^{*}\)</span> of a dynamical system <span class="math inline">\(\dot N = f(N)\)</span> is an <em>equilibrium</em> if <span class="math inline">\(f(N^{*}) = 0\)</span>. See <a href="manuscript__glossary.html#gl:equilibrium"><strong>equilibrium</strong></a>.</p>
 </blockquote>
 <blockquote>
-<p><strong>Definition 2 (Carrying capacity).</strong> For logistic
-dynamics, the <em>carrying capacity</em> <span
-class="math inline">\(K\)</span> is the non-zero equilibrium toward
-which trajectories converge.</p>
+<p><strong>Definition 2 (Carrying capacity).</strong> For logistic dynamics, the <em>carrying capacity</em> <span class="math inline">\(K\)</span> is the non-zero equilibrium toward which trajectories converge.</p>
 </blockquote>
 <hr />
-<h2 data-number="46.2" id="a-theorem-with-proof"><span
-class="header-section-number">46.2</span> 2. A theorem with proof</h2>
+<h2 data-number="46.2" id="a-theorem-with-proof"><span class="header-section-number">46.2</span> 2. A theorem with proof</h2>
 <blockquote>
-<p><strong>Theorem 1 (Logistic limit).</strong> For the logistic model
-in eq. <a href="#eq:formalisms_logistic">14</a> with <span
-class="math inline">\(r &gt; 0\)</span> and <span
-class="math inline">\(0 &lt; N_0 \le K\)</span>, the trajectory
-satisfies <span class="math inline">\(\lim_{t \to \infty} N(t) =
-K\)</span>.</p>
+<p><strong>Theorem 1 (Logistic limit).</strong> For the logistic model in eq. <a href="#eq:formalisms_logistic">14</a> with <span class="math inline">\(r &gt; 0\)</span> and <span class="math inline">\(0 &lt; N_0 \le K\)</span>, the trajectory satisfies <span class="math inline">\(\lim_{t \to \infty} N(t) = K\)</span>.</p>
 </blockquote>
-<p><span id="eq:formalisms_logistic"><span class="math display">\[ N(t)
-= \frac{K}{1 + A e^{-rt}}, \qquad A = \frac{K - N_0}{N_0} .
-\qquad{(14)}\]</span></span></p>
-<p><em>Proof.</em> Because <span class="math inline">\(r &gt;
-0\)</span>, the term <span class="math inline">\(e^{-rt} \to 0\)</span>
-as <span class="math inline">\(t \to \infty\)</span>. Hence the
-denominator <span class="math inline">\(1 + A e^{-rt} \to 1\)</span>,
-and therefore <span class="math inline">\(N(t) \to K/1 = K\)</span>. The
-constant <span class="math inline">\(A \ge 0\)</span> follows from <span
-class="math inline">\(0 &lt; N_0 \le K\)</span>, so <span
-class="math inline">\(N(t)\)</span> is nondecreasing. When <span
-class="math inline">\(N_0&lt;K\)</span>, it approaches the limit from
-below; when <span class="math inline">\(N_0=K\)</span>, it is constant.
-<span class="math inline">\(\qquad\blacksquare\)</span></p>
-<p>This is exactly the asymptotic behaviour the test
-<code>tests/test_models.py::test_logistic_growth_starts_at_initial_and_approaches_capacity</code>
-checks at finite sample values. That numerical check supports the
-implementation case; it does not prove the infinite-time limit.</p>
+<p><span id="eq:formalisms_logistic"><span class="math display">\[ N(t) = \frac{K}{1 + A e^{-rt}}, \qquad A = \frac{K - N_0}{N_0} . \qquad{(14)}\]</span></span></p>
+<p><em>Proof.</em> Because <span class="math inline">\(r &gt; 0\)</span>, the term <span class="math inline">\(e^{-rt} \to 0\)</span> as <span class="math inline">\(t \to \infty\)</span>. Hence the denominator <span class="math inline">\(1 + A e^{-rt} \to 1\)</span>, and therefore <span class="math inline">\(N(t) \to K/1 = K\)</span>. The constant <span class="math inline">\(A \ge 0\)</span> follows from <span class="math inline">\(0 &lt; N_0 \le K\)</span>, so <span class="math inline">\(N(t)\)</span> is nondecreasing. When <span class="math inline">\(N_0&lt;K\)</span>, it approaches the limit from below; when <span class="math inline">\(N_0=K\)</span>, it is constant. <span class="math inline">\(\qquad\blacksquare\)</span></p>
+<p>This is exactly the asymptotic behaviour the test <code>tests/test_models.py::test_logistic_growth_starts_at_initial_and_approaches_capacity</code> checks at finite sample values. That numerical check supports the implementation case; it does not prove the infinite-time limit.</p>
 <hr />
-<h2 data-number="46.3" id="a-lemma"><span
-class="header-section-number">46.3</span> 3. A lemma</h2>
+<h2 data-number="46.3" id="a-lemma"><span class="header-section-number">46.3</span> 3. A lemma</h2>
 <blockquote>
-<p><strong>Lemma 1 (Half-life).</strong> For exponential decay <span
-class="math inline">\(y(t) = y_0 e^{-\lambda t}\)</span> with <span
-class="math inline">\(\lambda &gt; 0\)</span> and <span
-class="math inline">\(y_0&gt;0\)</span>, the time at which <span
-class="math inline">\(y\)</span> falls to half its initial value is
-<span class="math inline">\(t_{1/2} = \ln 2 / \lambda\)</span>,
-independent of <span class="math inline">\(y_0\)</span>.</p>
+<p><strong>Lemma 1 (Half-life).</strong> For exponential decay <span class="math inline">\(y(t) = y_0 e^{-\lambda t}\)</span> with <span class="math inline">\(\lambda &gt; 0\)</span> and <span class="math inline">\(y_0&gt;0\)</span>, the time at which <span class="math inline">\(y\)</span> falls to half its initial value is <span class="math inline">\(t_{1/2} = \ln 2 / \lambda\)</span>, independent of <span class="math inline">\(y_0\)</span>.</p>
 </blockquote>
-<p><em>Proof.</em> Set <span class="math inline">\(y(t_{1/2}) =
-y_0/2\)</span>. Then <span class="math inline">\(e^{-\lambda t_{1/2}} =
-1/2\)</span>, so <span class="math inline">\(-\lambda t_{1/2} = -\ln
-2\)</span>, giving <span class="math inline">\(t_{1/2} = \ln 2 /
-\lambda\)</span>. The result does not depend on <span
-class="math inline">\(y_0\)</span>. <span
-class="math inline">\(\qquad\blacksquare\)</span></p>
+<p><em>Proof.</em> Set <span class="math inline">\(y(t_{1/2}) = y_0/2\)</span>. Then <span class="math inline">\(e^{-\lambda t_{1/2}} = 1/2\)</span>, so <span class="math inline">\(-\lambda t_{1/2} = -\ln 2\)</span>, giving <span class="math inline">\(t_{1/2} = \ln 2 / \lambda\)</span>. The result does not depend on <span class="math inline">\(y_0\)</span>. <span class="math inline">\(\qquad\blacksquare\)</span></p>
 <p>Implemented as <code>textbook.models.half_life</code>.</p>
 <hr />
-<h2 data-number="46.4" id="algorithms-pseudocode"><span
-class="header-section-number">46.4</span> 4. Algorithms
-(pseudocode)</h2>
-<p>Where the preamble provides an algorithm package, use it; otherwise
-this fenced form renders everywhere.</p>
+<h2 data-number="46.4" id="algorithms-pseudocode"><span class="header-section-number">46.4</span> 4. Algorithms (pseudocode)</h2>
+<p>Where the preamble provides an algorithm package, use it; otherwise this fenced form renders everywhere.</p>
 <pre class="text"><code>Algorithm 1: Ordinary least-squares line fit
 Input : points (x_i, y_i), i = 1..n,  n &gt;= 2, with at least two distinct x values
 Output: slope m, intercept b, coefficient of determination R^2
@@ -925,15 +885,10 @@ Output: slope m, intercept b, coefficient of determination R^2
 5  SS_tot &lt;- sum((y_i - y_bar)^2)
 6  R^2 &lt;- 1 - SS_res / SS_tot      (define R^2 = 1 when SS_tot = 0)
 7  return (m, b, R^2)</code></pre>
-<p>This is <code>textbook.models.linear_fit</code>; Step 6’s degenerate
-case is covered by
-<code>tests/test_models.py::test_linear_fit_constant_y_gives_r_squared_one</code>.</p>
+<p>This is <code>textbook.models.linear_fit</code>; Step 6’s degenerate case is covered by <code>tests/test_models.py::test_linear_fit_constant_y_gives_r_squared_one</code>.</p>
 <hr />
-<h2 data-number="46.5" id="a-step-by-step-derivation"><span
-class="header-section-number">46.5</span> 5. A step-by-step
-derivation</h2>
-<p>For <span class="math inline">\(0&lt;N_0&lt;K\)</span>, separating
-variables in the logistic differential equation gives:</p>
+<h2 data-number="46.5" id="a-step-by-step-derivation"><span class="header-section-number">46.5</span> 5. A step-by-step derivation</h2>
+<p>For <span class="math inline">\(0&lt;N_0&lt;K\)</span>, separating variables in the logistic differential equation gives:</p>
 <p><span class="math display">\[
 \begin{aligned}
 \frac{dN}{dt} &amp;= rN\left(1 - \frac{N}{K}\right) \\
@@ -942,33 +897,18 @@ variables in the logistic differential equation gives:</p>
 N(t) &amp;= \frac{K}{1 + A e^{-rt}}, \qquad A = e^{-C},
 \end{aligned}
 \]</span></p>
-<p>which recovers eq. <a href="#eq:formalisms_logistic">14</a>. The
-boundary case <span class="math inline">\(N_0=K\)</span> has the
-constant solution and is handled separately because the logarithm above
-is undefined there. Each line is one algebraic move; show your work at
-this granularity so readers can follow without gaps.</p>
+<p>which recovers eq. <a href="#eq:formalisms_logistic">14</a>. The boundary case <span class="math inline">\(N_0=K\)</span> has the constant solution and is handled separately because the logarithm above is undefined there. Each line is one algebraic move; show your work at this granularity so readers can follow without gaps.</p>
 <hr />
-<h2 data-number="46.6" id="a-system-of-numbered-equations"><span
-class="header-section-number">46.6</span> 6. A system of numbered
-equations</h2>
-<p>A simple predator–prey system, with each equation individually
-referenceable (eq. <a href="#eq:formalisms_prey">15</a>, eq. <a
-href="#eq:formalisms_pred">16</a>):</p>
-<p><span id="eq:formalisms_prey"><span class="math display">\[
-\frac{dx}{dt} = \alpha x - \beta x y \qquad{(15)}\]</span></span></p>
-<p><span id="eq:formalisms_pred"><span class="math display">\[
-\frac{dy}{dt} = \delta x y - \gamma y \qquad{(16)}\]</span></span></p>
-<p>The vector-field figure style for such systems is demonstrated by the
-quiver plot in the format gallery (sec. <a
-href="appendices__appendix_format_gallery~906dbe109517c92dada5245accb132a60f0ad3c7f0c3be1bd6783d8fd099efae.html#sec:appendix_format_gallery">47</a>).</p>
+<h2 data-number="46.6" id="a-system-of-numbered-equations"><span class="header-section-number">46.6</span> 6. A system of numbered equations</h2>
+<p>A simple predator–prey system, with each equation individually referenceable (eq. <a href="#eq:formalisms_prey">15</a>, eq. <a href="#eq:formalisms_pred">16</a>):</p>
+<p><span id="eq:formalisms_prey"><span class="math display">\[ \frac{dx}{dt} = \alpha x - \beta x y \qquad{(15)}\]</span></span></p>
+<p><span id="eq:formalisms_pred"><span class="math display">\[ \frac{dy}{dt} = \delta x y - \gamma y \qquad{(16)}\]</span></span></p>
+<p>The vector-field figure style for such systems is demonstrated by the quiver plot in the format gallery (sec. <a href="appendices__appendix_format_gallery~906dbe109517c92dada5245accb132a60f0ad3c7f0c3be1bd6783d8fd099efae.html#sec:appendix_format_gallery">47</a>).</p>
 <hr />
-<h2 data-number="46.7" id="dimensioned-quantities"><span
-class="header-section-number">46.7</span> 7. Dimensioned quantities</h2>
-<p>State parameters with units explicitly, in math mode so they render
-in every target:</p>
+<h2 data-number="46.7" id="dimensioned-quantities"><span class="header-section-number">46.7</span> 7. Dimensioned quantities</h2>
+<p>State parameters with units explicitly, in math mode so they render in every target:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 13: Worked-model parameters with representative dimensioned values."><table id="tbl:formalisms_units" data-responsive-table="true">
-<caption>Table 13: Worked-model parameters with representative
-dimensioned values.</caption>
+<caption>Table 13: Worked-model parameters with representative dimensioned values.</caption>
 <thead>
 <tr>
 <th>Symbol</th>
@@ -1000,18 +940,8 @@ dimensioned values.</caption>
 </tbody>
 </table></div>
 <hr />
-<h2 data-number="46.8" id="notation-summary"><span
-class="header-section-number">46.8</span> 8. Notation summary</h2>
-<p>The notation and unit conventions are collected in sec. <a
-href="appendices__appendix_notation~5a8708b6650eaffdcd1b051089c75d6d35125915f14d23603c73184f918db804.html#sec:appendix_notation">44</a>. Keep the mathematical domain
-distinct from a computational input restriction: a numerical helper may
-intentionally support a narrower class of inputs. Symbols used
-throughout are collected in the notation appendix (sec. <a
-href="appendices__appendix_notation~5a8708b6650eaffdcd1b051089c75d6d35125915f14d23603c73184f918db804.html#sec:appendix_notation">44</a>); glossary definitions for
-narrative terms such as <a
-href="manuscript__glossary.html#gl:gradient"><strong>gradient</strong></a> and <a
-href="manuscript__glossary.html#gl:threshold"><strong>threshold</strong></a> are in the master
-glossary.</p>
+<h2 data-number="46.8" id="notation-summary"><span class="header-section-number">46.8</span> 8. Notation summary</h2>
+<p>The notation and unit conventions are collected in sec. <a href="appendices__appendix_notation~5a8708b6650eaffdcd1b051089c75d6d35125915f14d23603c73184f918db804.html#sec:appendix_notation">44</a>. Keep the mathematical domain distinct from a computational input restriction: a numerical helper may intentionally support a narrower class of inputs. Symbols used throughout are collected in the notation appendix (sec. <a href="appendices__appendix_notation~5a8708b6650eaffdcd1b051089c75d6d35125915f14d23603c73184f918db804.html#sec:appendix_notation">44</a>); glossary definitions for narrative terms such as <a href="manuscript__glossary.html#gl:gradient"><strong>gradient</strong></a> and <a href="manuscript__glossary.html#gl:threshold"><strong>threshold</strong></a> are in the master glossary.</p>
 </main>
 </body>
 </html>

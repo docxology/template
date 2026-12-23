@@ -6,11 +6,13 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
 
 from template_autopoiesis.manuscript.manuscript_variables import (
     generate_variables,
     measure_test_summary,
     save_variables,
+    _coverage_plot_bytes,
     _md_table,
 )
 
@@ -129,9 +131,24 @@ def test_measure_test_summary_on_synthetic_passing_project(tmp_path):
         "import sys\nfrom template_autopoiesis.adder import add\n\n\ndef test_add():\n    assert add(1, 2) == 3\n"
         f"    assert sys.executable == {sys.executable!r}\n"
     )
-    test_count, coverage_pct = measure_test_summary(tmp_path)
+    output = tmp_path / "output/data/coverage_full.json"
+    test_count, coverage_pct = measure_test_summary(tmp_path, full_report_out=output)
     assert test_count == 1
     assert float(coverage_pct) == 100.0
+    plotted = output.read_bytes()
+    report = json.loads(plotted)
+    assert "timestamp" not in report["meta"]
+    assert report["meta"]["branch_coverage"] is True
+    assert report["totals"]["percent_covered"] == float(coverage_pct)
+    adder = report["files"]["src/template_autopoiesis/adder.py"]
+    assert adder["summary"]["percent_covered"] == 100
+    assert adder["executed_lines"] == [1, 2]
+
+    # The same measured files may be named absolutely and emitted in another order.
+    absolute = {str(tmp_path / name): value for name, value in reversed(report["files"].items())}
+    assert _coverage_plot_bytes(tmp_path, {**report, "files": absolute}) == plotted
+    with pytest.raises(ValueError, match="one coverage entry"):
+        _coverage_plot_bytes(tmp_path, {**report, "files": {**absolute, **report["files"]}})
 
 
 def test_measure_test_summary_returns_pending_on_no_tests(tmp_path):

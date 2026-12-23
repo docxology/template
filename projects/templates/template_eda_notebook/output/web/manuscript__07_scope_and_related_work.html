@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Notebook-to-Tested-Source Extraction for Computational Research" />
-  <title>Exploratory Data Analysis: A Reproducible Notebook
-Template</title>
+  <title>Exploratory Data Analysis: A Reproducible Notebook Template</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,75 +844,22 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="8" id="sec:scope"><span
-class="header-section-number">8</span> Scope, Related Work, and
-Positioning</h1>
-<p>This section situates the exemplar and states explicit boundaries.
-The goal is not to compete with comprehensive treatments of exploratory
-data analysis <span class="citation" data-cites="tukey1977eda">(<a
-href="index.html#ref-tukey1977eda" role="doc-biblioref">Tukey 1977</a>)</span> or
-statistical graphics <span class="citation"
-data-cites="wilkinson2005grammar">(<a href="index.html#ref-wilkinson2005grammar"
-role="doc-biblioref">Wilkinson 2005</a>)</span>, but to show how a
-minimal, test-backed EDA story fits the template’s reproducibility and
-rendering stack <span class="citation"
-data-cites="peng2011reproducible">(<a href="index.html#ref-peng2011reproducible"
-role="doc-biblioref">Peng 2011</a>)</span>.</p>
-<h2 data-number="8.1" id="exploratory-data-analysis"><span
-class="header-section-number">8.1</span> Exploratory data analysis</h2>
-<p>The practice of examining a dataset before formal modelling — looking
-at distributions, missingness, and relationships — traces to Tukey’s
-foundational work <span class="citation" data-cites="tukey1977eda">(<a
-href="index.html#ref-tukey1977eda" role="doc-biblioref">Tukey 1977</a>)</span> and
-is supported in modern practice by the pandas data analysis toolkit
-<span class="citation" data-cites="mckinney2010pandas">(<a
-href="index.html#ref-mckinney2010pandas" role="doc-biblioref">McKinney
-2010</a>)</span> and the broader scientific-Python stack <span
-class="citation" data-cites="harris2020numpy">(<a
-href="index.html#ref-harris2020numpy" role="doc-biblioref"><span
-class="nocase">Harris et al.</span> 2020</a>)</span>. The present
-manuscript restricts attention to a <strong>first pass</strong> on a
-<strong>small tabular dataset</strong>: load, surface missingness,
-compute descriptive statistics and per-group means, and rank features by
-Pearson correlation.</p>
-<h2 data-number="8.2" id="modelling-and-inference-out-of-scope"><span
-class="header-section-number">8.2</span> Modelling and inference (out of
-scope)</h2>
-<p>What comes <em>after</em> a first EDA pass — hypothesis testing,
-regression, dimensionality reduction, or predictive modelling — is
-deliberately <strong>out of scope</strong>. The exemplar keeps the
-analysis minimal so the architectural lesson (notebook -&gt; tested src
-extraction) stays visible rather than buried under statistical
-machinery.</p>
-<h2 data-number="8.3"
-id="what-this-project-proves-about-the-template"><span
-class="header-section-number">8.3</span> What this project proves about
-the template</h2>
-<p>The analytical steps here are standard. The
-<strong>non-standard</strong> contribution is procedural: the same
-tested functions in <code>src/template_eda_notebook/eda/</code> back the
-interactive notebook, the headless analysis script, and this manuscript,
-so the figures and the summary table always refer to the same code. That
-pattern is what downstream projects should copy — whether the domain is
-survey data, sensor logs, or experimental measurements.</p>
-<h2 data-number="8.4" id="explicit-limitations"><span
-class="header-section-number">8.4</span> Explicit limitations</h2>
+<h1 data-number="8" id="sec:scope"><span class="header-section-number">8</span> Scope, Related Work, and Positioning</h1>
+<p>This section situates the exemplar and states explicit boundaries. The goal is not to compete with comprehensive treatments of exploratory data analysis <span class="citation" data-cites="tukey1977eda">(<a href="index.html#ref-tukey1977eda" role="doc-biblioref">Tukey 1977</a>)</span> or statistical graphics <span class="citation" data-cites="wilkinson2005grammar">(<a href="index.html#ref-wilkinson2005grammar" role="doc-biblioref">Wilkinson 2005</a>)</span>, but to show how a minimal, test-backed EDA story fits the template’s reproducibility and rendering stack <span class="citation" data-cites="peng2011reproducible">(<a href="index.html#ref-peng2011reproducible" role="doc-biblioref">Peng 2011</a>)</span>.</p>
+<h2 data-number="8.1" id="exploratory-data-analysis"><span class="header-section-number">8.1</span> Exploratory data analysis</h2>
+<p>The practice of examining a dataset before formal modelling — looking at distributions, missingness, and relationships — traces to Tukey’s foundational work <span class="citation" data-cites="tukey1977eda">(<a href="index.html#ref-tukey1977eda" role="doc-biblioref">Tukey 1977</a>)</span> and is supported in modern practice by the pandas data analysis toolkit <span class="citation" data-cites="mckinney2010pandas">(<a href="index.html#ref-mckinney2010pandas" role="doc-biblioref">McKinney 2010</a>)</span> and the broader scientific-Python stack <span class="citation" data-cites="harris2020numpy">(<a href="index.html#ref-harris2020numpy" role="doc-biblioref"><span class="nocase">Harris et al.</span> 2020</a>)</span>. The present manuscript restricts attention to a <strong>first pass</strong> on a <strong>small tabular dataset</strong>: load, surface missingness, compute descriptive statistics and per-group means, and rank features by Pearson correlation.</p>
+<h2 data-number="8.2" id="modelling-and-inference-out-of-scope"><span class="header-section-number">8.2</span> Modelling and inference (out of scope)</h2>
+<p>What comes <em>after</em> a first EDA pass — hypothesis testing, regression, dimensionality reduction, or predictive modelling — is deliberately <strong>out of scope</strong>. The exemplar keeps the analysis minimal so the architectural lesson (notebook -&gt; tested src extraction) stays visible rather than buried under statistical machinery.</p>
+<h2 data-number="8.3" id="what-this-project-proves-about-the-template"><span class="header-section-number">8.3</span> What this project proves about the template</h2>
+<p>The analytical steps here are standard. The <strong>non-standard</strong> contribution is procedural: the same tested functions in <code>src/template_eda_notebook/eda/</code> back the interactive notebook, the headless analysis script, and this manuscript, so the figures and the summary table always refer to the same code. That pattern is what downstream projects should copy — whether the domain is survey data, sensor logs, or experimental measurements.</p>
+<h2 data-number="8.4" id="explicit-limitations"><span class="header-section-number">8.4</span> Explicit limitations</h2>
 <ol type="1">
-<li><strong>Dataset size</strong>: a single small synthetic cohort (120
-rows) is used for transparent, fast reproduction; no large-scale or
-streaming data is handled.</li>
-<li><strong>Cleaning policy</strong>: only listwise deletion is
-implemented; imputation is left as a documented extension.</li>
-<li><strong>Correlation method</strong>: only Pearson correlation is
-computed; rank-based (Spearman) or non-linear association measures are
-out of scope.</li>
-<li><strong>Statics only</strong>: the library returns plot-ready data;
-interactive widgets and dashboards are not part of the exemplar.</li>
+<li><strong>Dataset size</strong>: a single small synthetic cohort (120 rows) is used for transparent, fast reproduction; no large-scale or streaming data is handled.</li>
+<li><strong>Cleaning policy</strong>: only listwise deletion is implemented; imputation is left as a documented extension.</li>
+<li><strong>Correlation method</strong>: only Pearson correlation is computed; rank-based (Spearman) or non-linear association measures are out of scope.</li>
+<li><strong>Statics only</strong>: the library returns plot-ready data; interactive widgets and dashboards are not part of the exemplar.</li>
 </ol>
-<p>These limitations are intentional: they narrow the surface so that
-the reproducibility concerns — tested functions, a thin script, and a
-structurally verified notebook — remain visible rather than buried under
-analytical complexity.</p>
+<p>These limitations are intentional: they narrow the surface so that the reproducibility concerns — tested functions, a thin script, and a structurally verified notebook — remain visible rather than buried under analytical complexity.</p>
 </main>
 </body>
 </html>

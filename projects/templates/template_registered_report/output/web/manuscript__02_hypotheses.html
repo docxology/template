@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A reproducible exemplar for registered analysis plans" />
-  <title>Registered Report Template: Preregistration, Deviations, and
-Claim Boundaries</title>
+  <title>Registered Report Template: Preregistration, Deviations, and Claim Boundaries</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,59 +844,23 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="3" id="sec:hypotheses"><span
-class="header-section-number">3</span> Preregistered hypotheses</h1>
-<p>The registration in <code>data/example_registration.json</code>
-declares its hypotheses, outcomes, exclusion rules, and analysis plan
-before any result is observed. It is frozen under a SHA-256 content hash
-recorded in <code>output/reports/frozen_registration.json</code>; the
-validator in
-<code>registered_report.protocol.validate_registration</code> confirms
-the payload carries every required section with no structural
-findings.</p>
-<h2 data-number="3.1" id="confirmatory-hypothesis"><span
-class="header-section-number">3.1</span> Confirmatory hypothesis</h2>
+<h1 data-number="3" id="sec:hypotheses"><span class="header-section-number">3</span> Preregistered hypotheses</h1>
+<p>The registration in <code>data/example_registration.json</code> declares its hypotheses, outcomes, exclusion rules, and analysis plan before any result is observed. It is frozen under a SHA-256 content hash recorded in <code>output/reports/frozen_registration.json</code>; the validator in <code>registered_report.protocol.validate_registration</code> confirms the payload carries every required section with no structural findings.</p>
+<h2 data-number="3.1" id="confirmatory-hypothesis"><span class="header-section-number">3.1</span> Confirmatory hypothesis</h2>
 <ul>
-<li><strong>H1</strong> — <em>The proposed condition improves the
-primary score.</em> This is the sole confirmatory hypothesis. It maps to
-the registered outcome <code>primary_score</code>, measured as a mean
-score difference and analysed with a two-sided label-permutation test at
-<code>alpha = 0.05</code>.</li>
+<li><strong>H1</strong> — <em>The proposed condition improves the primary score.</em> This is the sole confirmatory hypothesis. It maps to the registered outcome <code>primary_score</code>, measured as a mean score difference and analysed with a two-sided label-permutation test at <code>alpha = 0.05</code>.</li>
 </ul>
-<p>Each registered hypothesis is bound to exactly one registered outcome
-and one registered analysis. fig. <a href="#fig:hypothesis_map">1</a>
-renders that binding directly from the frozen registration via
-<code>hypothesis_outcome_map</code>, so the figure cannot silently drift
-from the locked plan.</p>
+<p>Each registered hypothesis is bound to exactly one registered outcome and one registered analysis. fig. <a href="#fig:hypothesis_map">1</a> renders that binding directly from the frozen registration via <code>hypothesis_outcome_map</code>, so the figure cannot silently drift from the locked plan.</p>
 <figure id="fig:hypothesis_map">
-<a class="figure-full-size-link" href="../figures/hypothesis_map.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Registered hypothesis-to-outcome-to-analysis mapping for the demonstration registration."><img src="../figures/hypothesis_map.png"
-alt="A four-column mapping contains 1 registered hypothesis row(s) (H1), linking each claim to its outcome, measure, and planned analysis." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 1: Registered
-hypothesis-to-outcome-to-analysis mapping for the demonstration
-registration. Each row is generated by
-<code>hypothesis_outcome_map(registration)</code> in
-<code>src/registered_report/demo_study.py</code>: hypothesis H1 links to
-the <code>primary_score</code> outcome, the
-<code>mean score difference</code> measure, and the
-<code>two-sided permutation test</code> analysis. Only registered
-hypotheses appear; exploratory endpoints are excluded by
-construction.</figcaption>
+<a class="figure-full-size-link" href="../figures/hypothesis_map.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Registered hypothesis-to-outcome-to-analysis mapping for the demonstration registration."><img src="../figures/hypothesis_map.png" alt="A four-column mapping contains 1 registered hypothesis row(s) (H1), linking each claim to its outcome, measure, and planned analysis." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 1: Registered hypothesis-to-outcome-to-analysis mapping for the demonstration registration. Each row is generated by <code>hypothesis_outcome_map(registration)</code> in <code>src/registered_report/demo_study.py</code>: hypothesis H1 links to the <code>primary_score</code> outcome, the <code>mean score difference</code> measure, and the <code>two-sided permutation test</code> analysis. Only registered hypotheses appear; exploratory endpoints are excluded by construction.</figcaption>
 </figure>
-<h2 data-number="3.2" id="registered-outcome-and-exclusion-rule"><span
-class="header-section-number">3.2</span> Registered outcome and
-exclusion rule</h2>
+<h2 data-number="3.2" id="registered-outcome-and-exclusion-rule"><span class="header-section-number">3.2</span> Registered outcome and exclusion rule</h2>
 <ul>
-<li><strong>Primary outcome</strong> <code>primary_score</code> — mean
-score difference between the proposed and reference conditions,
-evaluated by a two-sided permutation test.</li>
-<li><strong>Exclusion rule</strong> — records missing the primary
-outcome are excluded <em>before</em> group assignment is inspected, so
-exclusion decisions cannot depend on the observed effect.</li>
+<li><strong>Primary outcome</strong> <code>primary_score</code> — mean score difference between the proposed and reference conditions, evaluated by a two-sided permutation test.</li>
+<li><strong>Exclusion rule</strong> — records missing the primary outcome are excluded <em>before</em> group assignment is inspected, so exclusion decisions cannot depend on the observed effect.</li>
 </ul>
-<p>No secondary outcome is preregistered. Any additional endpoint
-introduced during analysis is therefore exploratory and must be recorded
-in the deviation ledger (Section <a href="manuscript__05_deviations.html#sec:deviations">6</a>) rather
-than presented as a confirmatory finding.</p>
+<p>No secondary outcome is preregistered. Any additional endpoint introduced during analysis is therefore exploratory and must be recorded in the deviation ledger (Section <a href="manuscript__05_deviations.html#sec:deviations">6</a>) rather than presented as a confirmatory finding.</p>
 </main>
 </body>
 </html>

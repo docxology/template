@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Synthetic Fixture Exemplar with Source-Aware Retrieval and Optional LLM Analysis" />
-  <title>A Reproducible Multi-Phase Literature-Review Pipeline for
-Exoplanet Atmospheres</title>
+  <title>A Reproducible Multi-Phase Literature-Review Pipeline for Exoplanet Atmospheres</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,119 +844,44 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="9" id="multi-phase-search-strategy-and-results"><span
-class="header-section-number">9</span> Multi-Phase Search Strategy and
-Results</h1>
-<h2 data-number="9.1" id="three-phase-architecture"><span
-class="header-section-number">9.1</span> Three-Phase Architecture</h2>
-<p>This review employs a <strong>three-phase search strategy</strong>
-that progressively refines coverage from broad foundational literature
-through technology-specific studies to targeted molecular detection
-analyses. Each phase builds on prior phases through cross-phase citation
-validation and shared deduplication.</p>
-<h3 data-number="9.1.1"
-id="phase-1-exoplanet-atmosphere-foundation"><span
-class="header-section-number">9.1.1</span> Phase 1: Exoplanet Atmosphere
-Foundation</h3>
-<p><strong>Objective:</strong> Establish the foundational literature on
-exoplanet atmospheric studies, covering the broadest range of research
-from 2010 onwards.</p>
-<p><strong>Queries:</strong> 1.
-<code>"exoplanet atmosphere" OR "exoplanet atmospheric"</code> 2.
-<code>"transit spectroscopy" AND "atmosphere"</code> 3.
-<code>"atmospheric composition" AND "exoplanet"</code></p>
-<p><strong>Engines:</strong> arXiv, OpenAlex, Crossref, Semantic
-Scholar</p>
-<p><strong>Deterministic Filters:</strong> - Minimum year: 2010 -
-Maximum year: 2026 - Minimum citation count: 0 (inclusive to capture
-recent work)</p>
-<p><strong>Results:</strong> 46 papers discovered, forming the
-foundational knowledge base for the review. This phase captures the
-broadest scope of atmospheric research, from observational
-characterizations to theoretical modeling studies.</p>
-<h3 data-number="9.1.2"
-id="phase-2-james-webb-space-telescope-studies"><span
-class="header-section-number">9.1.2</span> Phase 2: James Webb Space
-Telescope Studies</h3>
-<p><strong>Objective:</strong> Identify papers specifically utilizing
-JWST observational data for exoplanet atmospheric analysis, capturing
-the post-launch (2021+) surge in high-precision spectroscopic
-observations.</p>
-<p><strong>Queries:</strong> 1.
-<code>"James Webb" AND "atmosphere" AND ("exoplanet" OR "planet")</code>
-2. <code>"JWST" AND "transit" AND "spectroscopy"</code> 3.
-<code>"NIRSpec" OR "MIRI" OR "NIRCam" AND "exoplanet"</code></p>
-<p><strong>Engines:</strong> arXiv, OpenAlex, Crossref, Semantic
-Scholar</p>
-<p><strong>Deterministic Filters:</strong> - Minimum year: 2020
-(capturing pre-launch calibration papers) - Maximum year: 2026</p>
-<p><strong>Dependencies:</strong> Builds on Phase 1 foundational
-papers.</p>
-<p><strong>Results:</strong> 17 papers after deterministic filtering.
-This phase targets records associated with JWST-era observations and
-analysis. Any claim about instrumental capability or scientific findings
-requires live, source-backed review.</p>
-<h3 data-number="9.1.3" id="phase-3-molecular-detection-studies"><span
-class="header-section-number">9.1.3</span> Phase 3: Molecular Detection
-Studies</h3>
-<p>Our <strong>objective</strong> was to find studies that detect or
-analyze water vapor, carbon dioxide, methane, hydrogen sulfide, sodium
-or potassium in exoplanet atmospheres.</p>
-<p><strong>Queries:</strong> 1.
-<code>"water vapor" AND "exoplanet" AND ("detection" OR "abundance")</code>
-2.
-<code>"carbon dioxide" AND "exoplanet" AND ("CO2" OR "atmosphere")</code>
-3. <code>"methane" AND "exoplanet" AND ("CH4" OR "atmosphere")</code> 4.
-<code>"hydrogen sulfide" OR "H2S" AND "exoplanet"</code> 5.
-<code>"sodium" OR "potassium" AND "exoplanet atmosphere"</code></p>
-<p><strong>Engines:</strong> arXiv, OpenAlex, Crossref, Semantic
-Scholar</p>
-<p><strong>Deterministic Filters:</strong> - Minimum year: 2015 -
-Maximum year: 2026</p>
-<p><strong>Dependencies:</strong> Builds on both Phase 1 and Phase 2
-papers.</p>
-<p><strong>Results:</strong> 29 papers covering molecular detection
-across diverse exoplanet populations, from hot Jupiters to terrestrial
-worlds.</p>
-<h2 data-number="9.2" id="cross-phase-analysis"><span
-class="header-section-number">9.2</span> Cross-Phase Analysis</h2>
-<h3 data-number="9.2.1" id="phase-overlap"><span
-class="header-section-number">9.2.1</span> Phase Overlap</h3>
-<p>The three phases produced complementary but overlapping corpora, with
-49.5% average Jaccard similarity between phases. Papers discovered in
-multiple phases are tracked with full provenance, enabling analysis of
-papers that span multiple research paradigms.</p>
-<h3 data-number="9.2.2" id="citation-validation"><span
-class="header-section-number">9.2.2</span> Citation Validation</h3>
-<p>Cross-phase citation analysis records that 39.4% of later-phase
-papers cite foundational work from Phase 1. This is a descriptive
-connection statistic for the retained corpus; it does not establish
-methodological coherence across the field.</p>
-<h3 data-number="9.2.3" id="combined-corpus"><span
-class="header-section-number">9.2.3</span> Combined Corpus</h3>
-<p>Combining the phases and removing duplicates left 46 papers. The
-separate bibliometric series covers 2000 to 2023 (23 years). Each count
-describes its own sample.</p>
-<h2 data-number="9.3" id="llm-based-content-filtering"><span
-class="header-section-number">9.3</span> LLM-Based Content
-Filtering</h2>
+<h1 data-number="9" id="multi-phase-search-strategy-and-results"><span class="header-section-number">9</span> Multi-Phase Search Strategy and Results</h1>
+<h2 data-number="9.1" id="three-phase-architecture"><span class="header-section-number">9.1</span> Three-Phase Architecture</h2>
+<p>This review employs a <strong>three-phase search strategy</strong> that progressively refines coverage from broad foundational literature through technology-specific studies to targeted molecular detection analyses. Each phase builds on prior phases through cross-phase citation validation and shared deduplication.</p>
+<h3 data-number="9.1.1" id="phase-1-exoplanet-atmosphere-foundation"><span class="header-section-number">9.1.1</span> Phase 1: Exoplanet Atmosphere Foundation</h3>
+<p><strong>Objective:</strong> Establish the foundational literature on exoplanet atmospheric studies, covering the broadest range of research from 2010 onwards.</p>
+<p><strong>Queries:</strong> 1. <code>"exoplanet atmosphere" OR "exoplanet atmospheric"</code> 2. <code>"transit spectroscopy" AND "atmosphere"</code> 3. <code>"atmospheric composition" AND "exoplanet"</code></p>
+<p><strong>Engines:</strong> arXiv, OpenAlex, Crossref, Semantic Scholar</p>
+<p><strong>Deterministic Filters:</strong> - Minimum year: 2010 - Maximum year: 2026 - Minimum citation count: 0 (inclusive to capture recent work)</p>
+<p><strong>Results:</strong> 46 papers discovered, forming the foundational knowledge base for the review. This phase captures the broadest scope of atmospheric research, from observational characterizations to theoretical modeling studies.</p>
+<h3 data-number="9.1.2" id="phase-2-james-webb-space-telescope-studies"><span class="header-section-number">9.1.2</span> Phase 2: James Webb Space Telescope Studies</h3>
+<p><strong>Objective:</strong> Identify papers specifically utilizing JWST observational data for exoplanet atmospheric analysis, capturing the post-launch (2021+) surge in high-precision spectroscopic observations.</p>
+<p><strong>Queries:</strong> 1. <code>"James Webb" AND "atmosphere" AND ("exoplanet" OR "planet")</code> 2. <code>"JWST" AND "transit" AND "spectroscopy"</code> 3. <code>"NIRSpec" OR "MIRI" OR "NIRCam" AND "exoplanet"</code></p>
+<p><strong>Engines:</strong> arXiv, OpenAlex, Crossref, Semantic Scholar</p>
+<p><strong>Deterministic Filters:</strong> - Minimum year: 2020 (capturing pre-launch calibration papers) - Maximum year: 2026</p>
+<p><strong>Dependencies:</strong> Builds on Phase 1 foundational papers.</p>
+<p><strong>Results:</strong> 17 papers after deterministic filtering. This phase targets records associated with JWST-era observations and analysis. Any claim about instrumental capability or scientific findings requires live, source-backed review.</p>
+<h3 data-number="9.1.3" id="phase-3-molecular-detection-studies"><span class="header-section-number">9.1.3</span> Phase 3: Molecular Detection Studies</h3>
+<p>Our <strong>objective</strong> was to find studies that detect or analyze water vapor, carbon dioxide, methane, hydrogen sulfide, sodium or potassium in exoplanet atmospheres.</p>
+<p><strong>Queries:</strong> 1. <code>"water vapor" AND "exoplanet" AND ("detection" OR "abundance")</code> 2. <code>"carbon dioxide" AND "exoplanet" AND ("CO2" OR "atmosphere")</code> 3. <code>"methane" AND "exoplanet" AND ("CH4" OR "atmosphere")</code> 4. <code>"hydrogen sulfide" OR "H2S" AND "exoplanet"</code> 5. <code>"sodium" OR "potassium" AND "exoplanet atmosphere"</code></p>
+<p><strong>Engines:</strong> arXiv, OpenAlex, Crossref, Semantic Scholar</p>
+<p><strong>Deterministic Filters:</strong> - Minimum year: 2015 - Maximum year: 2026</p>
+<p><strong>Dependencies:</strong> Builds on both Phase 1 and Phase 2 papers.</p>
+<p><strong>Results:</strong> 29 papers covering molecular detection across diverse exoplanet populations, from hot Jupiters to terrestrial worlds.</p>
+<h2 data-number="9.2" id="cross-phase-analysis"><span class="header-section-number">9.2</span> Cross-Phase Analysis</h2>
+<h3 data-number="9.2.1" id="phase-overlap"><span class="header-section-number">9.2.1</span> Phase Overlap</h3>
+<p>The three phases produced complementary but overlapping corpora, with 49.5% average Jaccard similarity between phases. Papers discovered in multiple phases are tracked with full provenance, enabling analysis of papers that span multiple research paradigms.</p>
+<h3 data-number="9.2.2" id="citation-validation"><span class="header-section-number">9.2.2</span> Citation Validation</h3>
+<p>Cross-phase citation analysis records that 39.4% of later-phase papers cite foundational work from Phase 1. This is a descriptive connection statistic for the retained corpus; it does not establish methodological coherence across the field.</p>
+<h3 data-number="9.2.3" id="combined-corpus"><span class="header-section-number">9.2.3</span> Combined Corpus</h3>
+<p>Combining the phases and removing duplicates left 46 papers. The separate bibliometric series covers 2000 to 2023 (23 years). Each count describes its own sample.</p>
+<h2 data-number="9.3" id="llm-based-content-filtering"><span class="header-section-number">9.3</span> LLM-Based Content Filtering</h2>
 <p>Three LLM-based content filters were designed for this review:</p>
 <ol type="1">
-<li><p><strong>Study Type Classification</strong>: Categorizes papers as
-observational, theoretical, review, or other. Keeps only observational
-and theoretical studies for analysis.</p></li>
-<li><p><strong>JWST Data Analysis</strong>: Identifies papers that
-analyze actual JWST observational data, distinguishing from theoretical
-JWST predictions.</p></li>
-<li><p><strong>Molecular Detection Focus</strong>: Filters for papers
-primarily focused on detecting and measuring specific atmospheric
-molecules.</p></li>
+<li><p><strong>Study Type Classification</strong>: Categorizes papers as observational, theoretical, review, or other. Keeps only observational and theoretical studies for analysis.</p></li>
+<li><p><strong>JWST Data Analysis</strong>: Identifies papers that analyze actual JWST observational data, distinguishing from theoretical JWST predictions.</p></li>
+<li><p><strong>Molecular Detection Focus</strong>: Filters for papers primarily focused on detecting and measuring specific atmospheric molecules.</p></li>
 </ol>
-<p>These filters are configurable through
-<code>manuscript/config.yaml</code> and can be enabled for specific
-phases or applied across the entire corpus. When enabled, they use a
-local Ollama LLM instance for cost-effective, privacy-preserving content
-classification.</p>
+<p>These filters are configurable through <code>manuscript/config.yaml</code> and can be enabled for specific phases or applied across the entire corpus. When enabled, they use a local Ollama LLM instance for cost-effective, privacy-preserving content classification.</p>
 </main>
 </body>
 </html>

@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A reproducible exemplar for registered analysis plans" />
-  <title>Registered Report Template: Preregistration, Deviations, and
-Claim Boundaries</title>
+  <title>Registered Report Template: Preregistration, Deviations, and Claim Boundaries</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,80 +844,25 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="4" id="sec:methods"><span
-class="header-section-number">4</span> Methods and analysis plan</h1>
-<p>The method is the registered-report workflow itself, implemented as
-tested code. It has four locked stages that complete before any result
-is observed, followed by two interpretation stages that run only after
-the deviation ledger is built. fig. <a href="#fig:analysis_dag">2</a>
-shows this ordering and the lock boundary it protects.</p>
+<h1 data-number="4" id="sec:methods"><span class="header-section-number">4</span> Methods and analysis plan</h1>
+<p>The method is the registered-report workflow itself, implemented as tested code. It has four locked stages that complete before any result is observed, followed by two interpretation stages that run only after the deviation ledger is built. fig. <a href="#fig:analysis_dag">2</a> shows this ordering and the lock boundary it protects.</p>
 <figure id="fig:analysis_dag">
-<a class="figure-full-size-link" href="../figures/analysis_dag.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Registered-report analysis workflow, rendered from analysis_plan_stages() in…"><img src="../figures/analysis_dag.png"
-alt="6 ordered workflow boxes run from registration freeze through interpretation; a dashed results-revealed boundary separates 4 locked stages from the post-results stages." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 2: Registered-report analysis
-workflow, rendered from <code>analysis_plan_stages()</code> in
-<code>src/registered_report/demo_study.py</code>. The four blue stages —
-freeze registration, validate completeness, collect/simulate data, and
-execute the registered analysis — lock before results are revealed
-(dashed boundary). The two purple stages — compare to plan and build the
-deviation ledger, then interpret confirmatory claims — run only
-afterwards. The <code>locks_before_results</code> flag on each stage is
-what enforces the boundary in code.</figcaption>
+<a class="figure-full-size-link" href="../figures/analysis_dag.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Registered-report analysis workflow, rendered from analysis_plan_stages() in…"><img src="../figures/analysis_dag.png" alt="6 ordered workflow boxes run from registration freeze through interpretation; a dashed results-revealed boundary separates 4 locked stages from the post-results stages." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 2: Registered-report analysis workflow, rendered from <code>analysis_plan_stages()</code> in <code>src/registered_report/demo_study.py</code>. The four blue stages — freeze registration, validate completeness, collect/simulate data, and execute the registered analysis — lock before results are revealed (dashed boundary). The two purple stages — compare to plan and build the deviation ledger, then interpret confirmatory claims — run only afterwards. The <code>locks_before_results</code> flag on each stage is what enforces the boundary in code.</figcaption>
 </figure>
-<h2 data-number="4.1" id="frozen-registration"><span
-class="header-section-number">4.1</span> Frozen registration</h2>
-<p><code>freeze_registration</code> requires the declared current schema
-for a new draft, deep-copies its content, and stamps a canonical SHA-256
-hash over the sorted-key JSON encoding. An already frozen record retains
-its original schema, content and hash after verification.
-<code>persist_frozen_registration</code> creates a new record
-exclusively, preserves an identical existing record, and refuses
-replacement of changed frozen intent or writes through symlinked paths.
-<code>validate_registration</code> then checks that <code>title</code>,
-<code>version</code>, <code>hypotheses</code>, <code>outcomes</code>,
-<code>exclusion_rules</code>, and <code>analysis_plan</code> are
-present; that each hypothesis has a unique <code>id</code> and a
-<code>claim</code>; that each outcome names a <code>measure</code> and
-<code>analysis</code>; that <code>analysis_plan.primary_model</code> and
-<code>seed</code> are set; and that registered-report stage and
-ethics-review metadata are supplied. For the demonstration registration
-this validation returns no findings.</p>
-<h2 data-number="4.2" id="registered-analysis-plan"><span
-class="header-section-number">4.2</span> Registered analysis plan</h2>
+<h2 data-number="4.1" id="frozen-registration"><span class="header-section-number">4.1</span> Frozen registration</h2>
+<p><code>freeze_registration</code> requires the declared current schema for a new draft, deep-copies its content, and stamps a canonical SHA-256 hash over the sorted-key JSON encoding. An already frozen record retains its original schema, content and hash after verification. <code>persist_frozen_registration</code> creates a new record exclusively, preserves an identical existing record, and refuses replacement of changed frozen intent or writes through symlinked paths. <code>validate_registration</code> then checks that <code>title</code>, <code>version</code>, <code>hypotheses</code>, <code>outcomes</code>, <code>exclusion_rules</code>, and <code>analysis_plan</code> are present; that each hypothesis has a unique <code>id</code> and a <code>claim</code>; that each outcome names a <code>measure</code> and <code>analysis</code>; that <code>analysis_plan.primary_model</code> and <code>seed</code> are set; and that registered-report stage and ethics-review metadata are supplied. For the demonstration registration this validation returns no findings.</p>
+<h2 data-number="4.2" id="registered-analysis-plan"><span class="header-section-number">4.2</span> Registered analysis plan</h2>
 <p>The analysis plan is fixed before execution:</p>
 <ul>
-<li><strong>Primary model</strong> — a two-sided label-permutation test
-on the group mean difference.</li>
-<li><strong>Significance threshold</strong> —
-<code>alpha = 0.05</code>.</li>
-<li><strong>Seed</strong> — <code>20260709</code>, used for both data
-synthesis and the permutation schedule so the result is
-reproducible.</li>
-<li><strong>Permutations</strong> — <code>2000</code> label shuffles;
-the two-sided p-value uses the add-one correction
-<code>(k + 1) / (permutations + 1)</code> and is therefore strictly
-positive.</li>
+<li><strong>Primary model</strong> — a two-sided label-permutation test on the group mean difference.</li>
+<li><strong>Significance threshold</strong> — <code>alpha = 0.05</code>.</li>
+<li><strong>Seed</strong> — <code>20260709</code>, used for both data synthesis and the permutation schedule so the result is reproducible.</li>
+<li><strong>Permutations</strong> — <code>2000</code> label shuffles; the two-sided p-value uses the add-one correction <code>(k + 1) / (permutations + 1)</code> and is therefore strictly positive.</li>
 </ul>
-<h2 data-number="4.3" id="deterministic-demonstration-data"><span
-class="header-section-number">4.3</span> Deterministic demonstration
-data</h2>
-<p>Because this is a template, the “data collection” stage is a seeded
-synthetic generator (<code>generate_demo_dataset</code>),
-<strong>not</strong> a real study. It draws <code>n = 24</code> control
-observations from <code>Normal(0, 1)</code> and <code>n = 24</code>
-treatment observations from <code>Normal(0.8, 1)</code> using a single
-seeded generator, so the entire dataset is a pure function of the plan
-seed. <code>run_registered_analysis</code> reads the seed and
-<code>alpha</code> back out of the frozen plan and executes the
-registered permutation test against this dataset, guaranteeing the
-executed analysis honours the locked plan. The executed summary is
-written to <code>output/data/demo_analysis.json</code> and is the single
-source of truth for every number in Section <a
-href="manuscript__04_results.html#sec:results">5</a>.</p>
-<p>Forks replace this generator with genuine data collection while
-keeping the same <code>run_registered_analysis</code> contract, so the
-confirmatory analysis remains bound to the frozen plan rather than to
-post-hoc choices.</p>
+<h2 data-number="4.3" id="deterministic-demonstration-data"><span class="header-section-number">4.3</span> Deterministic demonstration data</h2>
+<p>Because this is a template, the “data collection” stage is a seeded synthetic generator (<code>generate_demo_dataset</code>), <strong>not</strong> a real study. It draws <code>n = 24</code> control observations from <code>Normal(0, 1)</code> and <code>n = 24</code> treatment observations from <code>Normal(0.8, 1)</code> using a single seeded generator, so the entire dataset is a pure function of the plan seed. <code>run_registered_analysis</code> reads the seed and <code>alpha</code> back out of the frozen plan and executes the registered permutation test against this dataset, guaranteeing the executed analysis honours the locked plan. The executed summary is written to <code>output/data/demo_analysis.json</code> and is the single source of truth for every number in Section <a href="manuscript__04_results.html#sec:results">5</a>.</p>
+<p>Forks replace this generator with genuine data collection while keeping the same <code>run_registered_analysis</code> contract, so the confirmatory analysis remains bound to the frozen plan rather than to post-hoc choices.</p>
 </main>
 </body>
 </html>

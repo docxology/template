@@ -1235,7 +1235,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-12-15T20:48:07Z",
+      "checked_at": "2026-12-20T12:13:21Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/reports/manuscript_composition.json:$.combined_size_bytes",
@@ -1244,11 +1244,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "18533"
+      "value": "18457"
     },
     {
       "active": true,
-      "checked_at": "2026-12-15T20:48:07Z",
+      "checked_at": "2026-12-20T12:13:21Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/reports/manuscript_composition.json:$.combined_size_bytes (numeric variant)",
@@ -1257,7 +1257,7 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "185.33"
+      "value": "184.57"
     },
     {
       "active": true,
@@ -1469,7 +1469,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-12-04T03:31:08Z",
+      "checked_at": "2026-12-20T12:13:21Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/reports/manuscript_composition.json:$.ordered_inputs[5].size_bytes",
@@ -1478,11 +1478,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "3643"
+      "value": "3567"
     },
     {
       "active": true,
-      "checked_at": "2026-12-04T03:31:08Z",
+      "checked_at": "2026-12-20T12:13:21Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/reports/manuscript_composition.json:$.ordered_inputs[5].size_bytes (numeric variant)",
@@ -1491,7 +1491,7 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "36.43"
+      "value": "35.67"
     },
     {
       "active": true,
@@ -2522,33 +2522,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-12-17T22:14:24Z",
-      "kind": "section",
-      "occurrences": [],
-      "source": "manuscript/99_references.md",
-      "source_field": "",
-      "source_path": "manuscript/99_references.md",
-      "source_tier": "artifact",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "sec:references"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-12-17T22:14:24Z",
-      "kind": "section",
-      "occurrences": [],
-      "source": "manuscript/06_usage_notes.md",
-      "source_field": "",
-      "source_path": "manuscript/06_usage_notes.md",
-      "source_tier": "artifact",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "sec:usage"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-12-17T22:14:24Z",
+      "checked_at": "2026-12-21T02:29:24Z",
       "kind": "section",
       "occurrences": [],
       "source": "manuscript/01_introduction.md",
@@ -2561,20 +2535,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-12-17T22:14:24Z",
-      "kind": "section",
-      "occurrences": [],
-      "source": "manuscript/05_quality_validation.md",
-      "source_field": "",
-      "source_path": "manuscript/05_quality_validation.md",
-      "source_tier": "artifact",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "sec:quality"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-12-17T22:14:24Z",
+      "checked_at": "2026-12-21T02:29:24Z",
       "kind": "section",
       "occurrences": [],
       "source": "manuscript/02_data_description.md",
@@ -2587,7 +2548,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-12-17T22:14:24Z",
+      "checked_at": "2026-12-21T02:29:24Z",
       "kind": "section",
       "occurrences": [],
       "source": "manuscript/03_schema.md",
@@ -2600,7 +2561,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-12-17T22:14:24Z",
+      "checked_at": "2026-12-21T02:29:24Z",
       "kind": "section",
       "occurrences": [],
       "source": "manuscript/04_provenance.md",
@@ -2610,6 +2571,45 @@
       "stale": false,
       "tolerance": 0.0,
       "value": "sec:provenance"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-21T02:29:24Z",
+      "kind": "section",
+      "occurrences": [],
+      "source": "manuscript/05_quality_validation.md",
+      "source_field": "",
+      "source_path": "manuscript/05_quality_validation.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "sec:quality"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-21T02:29:24Z",
+      "kind": "section",
+      "occurrences": [],
+      "source": "manuscript/06_usage_notes.md",
+      "source_field": "",
+      "source_path": "manuscript/06_usage_notes.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "sec:usage"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-21T02:29:24Z",
+      "kind": "section",
+      "occurrences": [],
+      "source": "manuscript/99_references.md",
+      "source_field": "",
+      "source_path": "manuscript/99_references.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "sec:references"
     }
   ],
   "schema": "template-evidence-registry-report-v1",

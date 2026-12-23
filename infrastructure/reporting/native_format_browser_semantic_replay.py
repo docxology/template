@@ -26,7 +26,7 @@ def replay_semantic_control(
     from infrastructure.reporting.native_format_html_source_metadata import remaining_seconds
 
     remaining_seconds(deadline)
-    from infrastructure.reporting.native_format_acceptance_evidence import _file, _tool
+    from infrastructure.reporting.native_format_acceptance_evidence import _file, _tools
     from infrastructure.reporting.native_format_browser_semantic_controls import (
         semantic_control_source,
         alpha_figure_bytes,
@@ -77,20 +77,22 @@ def replay_semantic_control(
     tools = raw.get("producer_tools")
     if not isinstance(tools, list) or len(tools) != 2:
         raise ValueError("semantic fixture omitted actual producer receipts")
-    parsed = _tool(tools[0]["artifact"], reader, run_id, "pandoc", "semantic-control-ast", [*common, "--to=json"])
-    _tool(
-        tools[1]["artifact"],
+    parsed, _ = _tools(
         reader,
         run_id,
-        "pandoc",
-        "semantic-control-html",
-        [
-            *common,
-            "--standalone",
-            "--mathjax=https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js",
-            "-o",
-            str(producer_path(custody, root, pandoc_html.path)),
-        ],
+        (tools[0]["artifact"], "pandoc", "semantic-control-ast", [*common, "--to=json"]),
+        (
+            tools[1]["artifact"],
+            "pandoc",
+            "semantic-control-html",
+            [
+                *common,
+                "--standalone",
+                "--mathjax=https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js",
+                "-o",
+                str(producer_path(custody, root, pandoc_html.path)),
+            ],
+        ),
     )
     if parsed.get("stdout", "").encode() != ast.content:
         raise ValueError("semantic fixture AST differs from original actual stdout")

@@ -54,9 +54,9 @@ def _current_source(
             raise ValueError("Current Source physically overlaps the original reader, reference or installed SDK")
 
 
-def _nominees(inputs: NativeCurrentAnalysisInputs, scope: str) -> Nominees:
+def checked_current_nominees(inputs: NativeCurrentAnalysisInputs, scope: str) -> Nominees:
     """Check the exact typed map/selection shape; no I/O or authority minted."""
-    providers, runtimes, fonts, tools = (
+    providers, runtimes, fonts, selections = (
         inputs.pdfium_providers,
         inputs.pdfium_runtimes,
         inputs.office_font_files,
@@ -68,11 +68,12 @@ def _nominees(inputs: NativeCurrentAnalysisInputs, scope: str) -> Nominees:
         or set(providers) != set(inputs.scope_directories)
         or set(runtimes) != set(providers)
         or not isinstance(fonts, tuple)
-        or not isinstance(tools, Mapping)
-        or set(tools) != {"epubcheck_jar", "java_executable", "frozen_epub_engine"}
+        or not isinstance(selections, Mapping)
+        or set(selections) != set(providers)
+        or scope not in selections
     ):
         raise ValueError("Current native inputs lack their complete preimport held typed nomination maps")
-    provider, runtime = providers[scope], runtimes[scope]
+    provider, runtime, tools = providers[scope], runtimes[scope], selections[scope]
     if (
         not isinstance(provider, NativePDFiumProvider)
         or not isinstance(runtime, PDFiumRuntimeAdmission)
@@ -85,6 +86,8 @@ def _nominees(inputs: NativeCurrentAnalysisInputs, scope: str) -> Nominees:
         or runtime.site != provider.selection.site
         or runtime.wheel != provider.selection.wheel
         or any(not isinstance(path, Path) for path in fonts)
+        or not isinstance(tools, Mapping)
+        or set(tools) != {"epubcheck_jar", "java_executable", "frozen_epub_engine"}
         or any(path is not None and not isinstance(path, Path) for path in tools.values())
     ):
         raise ValueError("Current typed runtime nominees differ from their actual Source/scope/clock")
@@ -123,7 +126,7 @@ def _directory(inputs: NativeCurrentAnalysisInputs, scope: str) -> tuple[int, in
 
 
 def _observation(inputs: NativeCurrentAnalysisInputs, scope: str, lock: bytes) -> tuple[Any, ...]:
-    provider, runtime, fonts, tools = _nominees(inputs, scope)
+    provider, runtime, fonts, tools = checked_current_nominees(inputs, scope)
     return (
         id(provider),
         id(runtime),
@@ -149,7 +152,7 @@ def verify_current_nomination_batch(
     if selected is not None and selected not in scopes:
         raise ValueError("Current native acceptance scope is absent from the complete actual selection")
     for scope in fixed:
-        _nominees(inputs, scope)
+        checked_current_nominees(inputs, scope)
     progress = RevalidationProgress(inputs.source, "current-nominations", fixed, deadline)
     owner = os.getpid()
     try:
@@ -172,8 +175,8 @@ def verify_current_nomination_batch(
         if tuple(inputs.scope_directories) != fixed or os.getpid() != owner:
             raise ValueError("Current nomination selection/process changed during batch closing")
         for scope in fixed:
-            provider, runtime, _, _ = _nominees(inputs, scope)
-            if (id(provider), id(runtime)) != pending[scope][:2]:
+            provider, runtime, fonts, tools = checked_current_nominees(inputs, scope)
+            if (id(provider), id(runtime), fonts, tuple(sorted(tools.items()))) != pending[scope][:4]:
                 raise ValueError("Current held capability selection changed during batch closing")
             _directory(inputs, scope)
         if not inputs._wheel_reader.unchanged():
@@ -191,11 +194,11 @@ def verify_current_nomination_batch(
         if tuple(inputs.scope_directories) != fixed or os.getpid() != owner:
             raise ValueError("Current nomination selection/process changed during final Source closing")
         for scope in fixed:
-            provider, runtime, _, _ = _nominees(inputs, scope)
-            if (id(provider), id(runtime)) != pending[scope][:2]:
+            provider, runtime, fonts, tools = checked_current_nominees(inputs, scope)
+            if (id(provider), id(runtime), fonts, tuple(sorted(tools.items()))) != pending[scope][:4]:
                 raise ValueError("Current held capability selection changed during final Source closing")
         remaining(deadline)
-        result = None if selected is None else _nominees(inputs, selected)
+        result = None if selected is None else checked_current_nominees(inputs, selected)
         progress.emit("completed")
         return result
     except BaseException:

@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Architecture and Ergonomics from Configuration through Publication" />
-  <title>A template/ approach to Reproducible Generative
-Research</title>
+  <title>A template/ approach to Reproducible Generative Research</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,156 +844,71 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="6" id="sec:packages"><span
-class="header-section-number">6</span> Infrastructure Module
-Reference</h1>
-<p>The inventory counts 1403 Python files under 31 immediate
-subdirectories of <code>infrastructure/</code>. Discovery skips names
-starting with a dot or underscore. The 28 directories with an
-<code>__init__.py</code> file form the package list below. Each count
-includes Python files in nested directories. The count measures the size
-of the source tree in files and gives no estimate of execution time.</p>
-<h2 data-number="6.1" id="planning-and-running-a-study"><span
-class="header-section-number">6.1</span> Planning and running a
-study</h2>
-<h3 data-number="6.1.1" id="infrastructure.project-127-files"><span
-class="header-section-number">6.1.1</span>
-<code>infrastructure.project</code> (127 files)</h3>
+<h1 data-number="6" id="sec:packages"><span class="header-section-number">6</span> Infrastructure Module Reference</h1>
+<p>The inventory counts 1462 Python files under 31 immediate subdirectories of <code>infrastructure/</code>. Discovery skips names starting with a dot or underscore. The 28 directories with an <code>__init__.py</code> file form the package list below. Each count includes Python files in nested directories. The count measures the size of the source tree in files and gives no estimate of execution time.</p>
+<h2 data-number="6.1" id="planning-and-running-a-study"><span class="header-section-number">6.1</span> Planning and running a study</h2>
+<h3 data-number="6.1.1" id="infrastructure.project-129-files"><span class="header-section-number">6.1.1</span> <code>infrastructure.project</code> (129 files)</h3>
 <p>Discovers project workspaces and checks their layout.</p>
-<h3 data-number="6.1.2" id="infrastructure.research-3-files"><span
-class="header-section-number">6.1.2</span>
-<code>infrastructure.research</code> (3 files)</h3>
+<h3 data-number="6.1.2" id="infrastructure.research-3-files"><span class="header-section-number">6.1.2</span> <code>infrastructure.research</code> (3 files)</h3>
 <p>Defines research stages and their expected outputs.</p>
-<h3 data-number="6.1.3" id="infrastructure.methods-10-files"><span
-class="header-section-number">6.1.3</span>
-<code>infrastructure.methods</code> (10 files)</h3>
-<p>Connects the manuscript’s methods to an ordered plan of executable
-stages.</p>
-<h3 data-number="6.1.4" id="infrastructure.core-206-files"><span
-class="header-section-number">6.1.4</span>
-<code>infrastructure.core</code> (206 files)</h3>
+<h3 data-number="6.1.3" id="infrastructure.methods-10-files"><span class="header-section-number">6.1.3</span> <code>infrastructure.methods</code> (10 files)</h3>
+<p>Connects the manuscript’s methods to an ordered plan of executable stages.</p>
+<h3 data-number="6.1.4" id="infrastructure.core-209-files"><span class="header-section-number">6.1.4</span> <code>infrastructure.core</code> (209 files)</h3>
 <p>Reads pipeline settings, logs events and records checkpoints.</p>
-<h3 data-number="6.1.5" id="infrastructure.orchestration-14-files"><span
-class="header-section-number">6.1.5</span>
-<code>infrastructure.orchestration</code> (14 files)</h3>
-<p>Connects the interactive menus to the commands that run each
-stage.</p>
-<h3 data-number="6.1.6" id="infrastructure.doctor-14-files"><span
-class="header-section-number">6.1.6</span>
-<code>infrastructure.doctor</code> (14 files)</h3>
+<h3 data-number="6.1.5" id="infrastructure.orchestration-14-files"><span class="header-section-number">6.1.5</span> <code>infrastructure.orchestration</code> (14 files)</h3>
+<p>Connects the interactive menus to the commands that run each stage.</p>
+<h3 data-number="6.1.6" id="infrastructure.doctor-14-files"><span class="header-section-number">6.1.6</span> <code>infrastructure.doctor</code> (14 files)</h3>
 <p>Diagnoses checkout problems and supports reversible repairs.</p>
-<h2 data-number="6.2" id="sources-and-analysis"><span
-class="header-section-number">6.2</span> Sources and analysis</h2>
-<h3 data-number="6.2.1" id="infrastructure.fonds-6-files"><span
-class="header-section-number">6.2.1</span>
-<code>infrastructure.fonds</code> (6 files)</h3>
+<h2 data-number="6.2" id="sources-and-analysis"><span class="header-section-number">6.2</span> Sources and analysis</h2>
+<h3 data-number="6.2.1" id="infrastructure.fonds-6-files"><span class="header-section-number">6.2.1</span> <code>infrastructure.fonds</code> (6 files)</h3>
 <p>Manages curated collections of datasets, references and evidence.</p>
-<h3 data-number="6.2.2" id="infrastructure.search-77-files"><span
-class="header-section-number">6.2.2</span>
-<code>infrastructure.search</code> (77 files)</h3>
-<p>Queries literature indexes, local collections and scientific
-databases.</p>
-<h3 data-number="6.2.3" id="infrastructure.reference-16-files"><span
-class="header-section-number">6.2.3</span>
-<code>infrastructure.reference</code> (16 files)</h3>
+<h3 data-number="6.2.2" id="infrastructure.search-77-files"><span class="header-section-number">6.2.2</span> <code>infrastructure.search</code> (77 files)</h3>
+<p>Queries literature indexes, local collections and scientific databases.</p>
+<h3 data-number="6.2.3" id="infrastructure.reference-16-files"><span class="header-section-number">6.2.3</span> <code>infrastructure.reference</code> (16 files)</h3>
 <p>Parses citations and converts bibliographic records.</p>
-<h3 data-number="6.2.4" id="infrastructure.scientific-4-files"><span
-class="header-section-number">6.2.4</span>
-<code>infrastructure.scientific</code> (4 files)</h3>
+<h3 data-number="6.2.4" id="infrastructure.scientific-4-files"><span class="header-section-number">6.2.4</span> <code>infrastructure.scientific</code> (4 files)</h3>
 <p>Checks numerical stability and measures function performance.</p>
-<h3 data-number="6.2.5" id="infrastructure.autoresearch-11-files"><span
-class="header-section-number">6.2.5</span>
-<code>infrastructure.autoresearch</code> (11 files)</h3>
+<h3 data-number="6.2.5" id="infrastructure.autoresearch-11-files"><span class="header-section-number">6.2.5</span> <code>infrastructure.autoresearch</code> (11 files)</h3>
 <p>Checks whether a project is ready for automated research runs.</p>
-<h3 data-number="6.2.6" id="infrastructure.sia-10-files"><span
-class="header-section-number">6.2.6</span>
-<code>infrastructure.sia</code> (10 files)</h3>
-<p>Validates task layouts and records metrics across iterative
-experiments.</p>
-<h2 data-number="6.3" id="writing-and-review"><span
-class="header-section-number">6.3</span> Writing and review</h2>
-<h3 data-number="6.3.1" id="infrastructure.documentation-23-files"><span
-class="header-section-number">6.3.1</span>
-<code>infrastructure.documentation</code> (23 files)</h3>
+<h3 data-number="6.2.6" id="infrastructure.sia-10-files"><span class="header-section-number">6.2.6</span> <code>infrastructure.sia</code> (10 files)</h3>
+<p>Validates task layouts and records metrics across iterative experiments.</p>
+<h2 data-number="6.3" id="writing-and-review"><span class="header-section-number">6.3</span> Writing and review</h2>
+<h3 data-number="6.3.1" id="infrastructure.documentation-23-files"><span class="header-section-number">6.3.1</span> <code>infrastructure.documentation</code> (23 files)</h3>
 <p>Maintains figure registries, glossaries and API indexes.</p>
-<h3 data-number="6.3.2" id="infrastructure.prose-9-files"><span
-class="header-section-number">6.3.2</span>
-<code>infrastructure.prose</code> (9 files)</h3>
+<h3 data-number="6.3.2" id="infrastructure.prose-9-files"><span class="header-section-number">6.3.2</span> <code>infrastructure.prose</code> (9 files)</h3>
 <p>Analyzes readability and processes Markdown.</p>
-<h3 data-number="6.3.3" id="infrastructure.llm-57-files"><span
-class="header-section-number">6.3.3</span>
-<code>infrastructure.llm</code> (57 files)</h3>
+<h3 data-number="6.3.3" id="infrastructure.llm-57-files"><span class="header-section-number">6.3.3</span> <code>infrastructure.llm</code> (57 files)</h3>
 <p>Prepares prompts and runs optional review and translation tasks.</p>
-<h3 data-number="6.3.4" id="infrastructure.skills-8-files"><span
-class="header-section-number">6.3.4</span>
-<code>infrastructure.skills</code> (8 files)</h3>
-<p>Reads <code>SKILL.md</code> descriptors and builds a registry of
-available skills.</p>
-<h3 data-number="6.3.5" id="infrastructure.tools-6-files"><span
-class="header-section-number">6.3.5</span>
-<code>infrastructure.tools</code> (6 files)</h3>
+<h3 data-number="6.3.4" id="infrastructure.skills-8-files"><span class="header-section-number">6.3.4</span> <code>infrastructure.skills</code> (8 files)</h3>
+<p>Reads <code>SKILL.md</code> descriptors and builds a registry of available skills.</p>
+<h3 data-number="6.3.5" id="infrastructure.tools-6-files"><span class="header-section-number">6.3.5</span> <code>infrastructure.tools</code> (6 files)</h3>
 <p>Registers tools that projects can invoke.</p>
-<h2 data-number="6.4" id="checking-the-evidence"><span
-class="header-section-number">6.4</span> Checking the evidence</h2>
-<h3 data-number="6.4.1"
-id="infrastructure.formal_contracts-5-files"><span
-class="header-section-number">6.4.1</span>
-<code>infrastructure.formal_contracts</code> (5 files)</h3>
+<h2 data-number="6.4" id="checking-the-evidence"><span class="header-section-number">6.4</span> Checking the evidence</h2>
+<h3 data-number="6.4.1" id="infrastructure.formal_contracts-5-files"><span class="header-section-number">6.4.1</span> <code>infrastructure.formal_contracts</code> (5 files)</h3>
 <p>Checks manuscript blocks against declared evidence requirements.</p>
-<h3 data-number="6.4.2" id="infrastructure.rules-6-files"><span
-class="header-section-number">6.4.2</span>
-<code>infrastructure.rules</code> (6 files)</h3>
-<p>Checks project transitions and the rules for running pipeline
-stages.</p>
-<h3 data-number="6.4.3" id="infrastructure.benchmark-4-files"><span
-class="header-section-number">6.4.3</span>
-<code>infrastructure.benchmark</code> (4 files)</h3>
-<p>Scores benchmark runs and compares results against acceptance
-criteria.</p>
-<h3 data-number="6.4.4" id="infrastructure.provenance-9-files"><span
-class="header-section-number">6.4.4</span>
-<code>infrastructure.provenance</code> (9 files)</h3>
-<p>Records which sources and runs produced an artifact and which claims
-it supports.</p>
-<h3 data-number="6.4.5" id="infrastructure.validation-91-files"><span
-class="header-section-number">6.4.5</span>
-<code>infrastructure.validation</code> (91 files)</h3>
+<h3 data-number="6.4.2" id="infrastructure.rules-6-files"><span class="header-section-number">6.4.2</span> <code>infrastructure.rules</code> (6 files)</h3>
+<p>Checks project transitions and the rules for running pipeline stages.</p>
+<h3 data-number="6.4.3" id="infrastructure.benchmark-4-files"><span class="header-section-number">6.4.3</span> <code>infrastructure.benchmark</code> (4 files)</h3>
+<p>Scores benchmark runs and compares results against acceptance criteria.</p>
+<h3 data-number="6.4.4" id="infrastructure.provenance-9-files"><span class="header-section-number">6.4.4</span> <code>infrastructure.provenance</code> (9 files)</h3>
+<p>Records which sources and runs produced an artifact and which claims it supports.</p>
+<h3 data-number="6.4.5" id="infrastructure.validation-91-files"><span class="header-section-number">6.4.5</span> <code>infrastructure.validation</code> (91 files)</h3>
 <p>Checks Markdown, rendered documents and artifact integrity.</p>
-<h3 data-number="6.4.6" id="infrastructure.reporting-437-files"><span
-class="header-section-number">6.4.6</span>
-<code>infrastructure.reporting</code> (437 files)</h3>
+<h3 data-number="6.4.6" id="infrastructure.reporting-490-files"><span class="header-section-number">6.4.6</span> <code>infrastructure.reporting</code> (490 files)</h3>
 <p>Reads test and coverage results and checks publication evidence.</p>
-<h2 data-number="6.5" id="rendering-and-distribution"><span
-class="header-section-number">6.5</span> Rendering and distribution</h2>
-<h3 data-number="6.5.1" id="infrastructure.metadata-3-files"><span
-class="header-section-number">6.5.1</span>
-<code>infrastructure.metadata</code> (3 files)</h3>
-<p>Normalizes repository addresses and prepares publication
-metadata.</p>
-<h3 data-number="6.5.2" id="infrastructure.rendering-135-files"><span
-class="header-section-number">6.5.2</span>
-<code>infrastructure.rendering</code> (135 files)</h3>
+<h2 data-number="6.5" id="rendering-and-distribution"><span class="header-section-number">6.5</span> Rendering and distribution</h2>
+<h3 data-number="6.5.1" id="infrastructure.metadata-3-files"><span class="header-section-number">6.5.1</span> <code>infrastructure.metadata</code> (3 files)</h3>
+<p>Normalizes repository addresses and prepares publication metadata.</p>
+<h3 data-number="6.5.2" id="infrastructure.rendering-135-files"><span class="header-section-number">6.5.2</span> <code>infrastructure.rendering</code> (135 files)</h3>
 <p>Converts manuscript sources into documents, web pages and slides.</p>
-<h3 data-number="6.5.3" id="infrastructure.steganography-15-files"><span
-class="header-section-number">6.5.3</span>
-<code>infrastructure.steganography</code> (15 files)</h3>
+<h3 data-number="6.5.3" id="infrastructure.steganography-15-files"><span class="header-section-number">6.5.3</span> <code>infrastructure.steganography</code> (15 files)</h3>
 <p>Produces optional watermarks and file digests.</p>
-<h3 data-number="6.5.4" id="infrastructure.transmission-6-files"><span
-class="header-section-number">6.5.4</span>
-<code>infrastructure.transmission</code> (6 files)</h3>
+<h3 data-number="6.5.4" id="infrastructure.transmission-6-files"><span class="header-section-number">6.5.4</span> <code>infrastructure.transmission</code> (6 files)</h3>
 <p>Creates and checks the pages that identify a rendered release.</p>
-<h3 data-number="6.5.5" id="infrastructure.publishing-91-files"><span
-class="header-section-number">6.5.5</span>
-<code>infrastructure.publishing</code> (91 files)</h3>
-<p>Formats citations, prepares release bundles and connects to
-archives.</p>
-<h2 data-number="6.6" id="supporting-directories"><span
-class="header-section-number">6.6</span> Supporting directories</h2>
-<p>The inventory also includes <code>infrastructure/config</code> for
-shared settings, <code>infrastructure/docker</code> for container builds
-and <code>infrastructure/logrotate.d</code> for log rotation. These
-directories account for the difference between the two counts in the
-abstract.</p>
+<h3 data-number="6.5.5" id="infrastructure.publishing-92-files"><span class="header-section-number">6.5.5</span> <code>infrastructure.publishing</code> (92 files)</h3>
+<p>Formats citations, prepares release bundles and connects to archives.</p>
+<h2 data-number="6.6" id="supporting-directories"><span class="header-section-number">6.6</span> Supporting directories</h2>
+<p>The inventory also includes <code>infrastructure/config</code> for shared settings, <code>infrastructure/docker</code> for container builds and <code>infrastructure/logrotate.d</code> for log rotation. These directories account for the difference between the two counts in the abstract.</p>
 </main>
 </body>
 </html>

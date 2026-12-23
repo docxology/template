@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,188 +844,25 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h2 data-number="7" id="limitations"><span
-class="header-section-number">7</span> Limitations</h2>
-<p>This section states what the exemplar does <em>not</em> do, alongside
-what it does. Coverage and test-count figures are not restated as
-literal numbers here — those live only in the <code>578</code> /
-<code>91.88</code> tokens, resolved at render time from a live
-measurement
-(<code>src/template_autopoiesis/manuscript/manuscript_variables.py::measure_test_summary</code>),
-not hand-typed.</p>
-<h3 data-number="7.1"
-id="reserved-slots-are-excluded-from-the-effective-product-space"><span
-class="header-section-number">7.1</span> Reserved slots are excluded
-from the effective product space</h3>
-<p>The grammar declares six slots, but <code>materialize()</code> only
-branches on three of them — <code>primitive_domain</code>,
-<code>track</code>, <code>section_set</code>. The remaining 3
-(<code>figure_profile, qr_profile, integrity_profile</code>) are parsed
-and contribute to <code>spec_hash</code> like any other slot, but
-<code>manuscript_figures.py</code>, <code>sealing.py</code>, and
-<code>integrity.py</code> are unconditionally exercised regardless of
-<code>figure_profile</code>, <code>qr_profile</code>, or
-<code>integrity_profile</code> — those modules do not currently branch
-on the reserved slots’ selected option. The practical consequence:
-distinct seeds can produce a nominally distinct <code>spec_hash</code>
-while materializing byte-identical children, since only three slots vary
-output. That inflation, 360 nominal vs. 45 effective, is disclosed
-rather than hidden: <code>generate_variables</code>
-(<code>src/template_autopoiesis/manuscript/manuscript_variables.py</code>)
-exposes both <code>PRODUCT_SIZE</code> and
-<code>EFFECTIVE_PRODUCT_SIZE</code> as separate tokens, so nowhere in
-this manuscript can the larger, nominal number be quoted without the
-smaller, effective one appearing beside it. Wiring the reserved slots
-into <code>materialize()</code> is an open item, not a claimed
-capability.</p>
-<h3 data-number="7.2" id="no-child-pdf-rendering-in-ci"><span
-class="header-section-number">7.2</span> No child-PDF rendering in
-CI</h3>
-<p><code>realize.py::render_child_manuscript()</code> writes manuscript
-stubs for a generated child but does not invoke Pandoc or Chrome. Absent
-a full rendering toolchain — the default posture in CI — it returns
-<code>{"success": False, "reason": "Chrome/Pandoc rendering not available in child context", ...}</code>
-rather than raising or silently skipping. Verifying a child’s
-<em>files</em> (<code>verify_child</code> /
-<code>verify_child_full</code>) is decoupled from verifying that its
-manuscript renders; only the former is tested here.</p>
-<h3 data-number="7.3" id="within-platform-guarantee-only"><span
-class="header-section-number">7.3</span> Within-platform guarantee
-only</h3>
-<p>Determinism is derived from <code>hashlib.sha256</code> over Python
-strings (<code>expand.py</code>’s seed/slot/ordinal/options digest, and
-<code>integrity.py::tree_hash_from_content_hashes</code> over file
-contents), which is itself platform-independent. But the surrounding
-pipeline — file iteration order ahead of <code>sorted()</code>
-normalization, path-separator handling, the specific CPython minor
-version running <code>materialize()</code> — is not independently fuzzed
-across platforms in this suite. What is actually tested is determinism
-within one CPython version on one OS, a narrower claim than the
-cross-platform, bit-for-bit reproducibility discussed in the
-reproducible-builds literature <span class="citation"
-data-cites="reproducible_builds">(<a href="index.html#ref-reproducible_builds"
-role="doc-biblioref">Lamb and Zacchiroli 2022</a>)</span>. A second CI
-leg that materializes the same seed on a second OS/Python and diffs tree
-hashes would close this gap; it does not currently exist.</p>
-<h3 data-number="7.4" id="grammar-does-not-self-modify"><span
-class="header-section-number">7.4</span> Grammar does not
-self-modify</h3>
-<p>The autopoiesis metaphor is figurative. Maturana and Varela’s
-operational sense of autopoiesis is a system that continuously
-regenerates its own constitutive components through its own operation
-<span class="citation" data-cites="maturana_varela_1980">(<a
-href="index.html#ref-maturana_varela_1980" role="doc-biblioref">Maturana and
-Varela 1980</a>)</span>. Here the grammar
-(<code>manuscript/config.yaml</code>) is fixed input;
-<code>parse_grammar</code> and <code>expand</code> are pure functions of
-that input plus a seed; no code path feeds a materialized child back
-into the grammar or rewrites
-<code>src/template_autopoiesis/core/grammar.py</code>. Children are
-causally downstream of the grammar — the reverse direction does not
-occur in the current codebase. The name is a provocation about what
-genuine self-production would require, not a claim this exemplar
-achieves it.</p>
-<h3 data-number="7.5"
-id="integrity-verification-checks-self-consistency-not-tamper-proofing"><span
-class="header-section-number">7.5</span> Integrity verification checks
-self-consistency, not tamper-proofing</h3>
-<p><code>verify_child</code> recomputes a tree hash from the files
-<em>listed inside</em> <code>provenance.json</code> and compares it
-against the <code>tree_hash</code> field stored in that same file
-(<code>src/template_autopoiesis/gates/verify.py</code>,
-<code>src/template_autopoiesis/gates/materialize.py</code>). Both the
-manifest and the expected hash are self-reported at materialization
-time; nothing external anchors them. An actor who can rewrite
-<code>provenance.json</code> can edit its <code>files</code> list and
-recompute a matching hash from whatever content they choose, and
-<code>verify_child</code> would report a match — it only checks internal
-consistency, not consistency against something outside the child’s own
-directory <span class="citation" data-cites="merkle_tree_provenance">(<a
-href="index.html#ref-merkle_tree_provenance" role="doc-biblioref">Merkle
-1988</a>)</span>. <code>verify_seal</code> similarly checks the shape of
-an optional <code>seal.json</code> written by the same run it would need
-to audit. This detects accidental post-generation drift, the tested use
-case; it is not a defense against deliberate tampering with write
-access. Also worth naming precisely:
-<code>tree_hash_from_content_hashes</code> sorts
-<code>path:content_hash</code> pairs and hashes their concatenation once
-— a flat manifest digest, not a hierarchical Merkle tree with per-file
-inclusion proofs. <code>integrity.py</code> separately defines
-<code>merkle_root</code>, an actual pairwise-reduction tree, but
-<code>materialize()</code>/<code>verify()</code> call the flat function,
-not that one.</p>
-<h3 data-number="7.6" id="coverage-is-uneven-across-modules"><span
-class="header-section-number">7.6</span> Coverage is uneven across
-modules</h3>
-<p>The aggregate 91.88% combines covered statements and branch exits
-across the measured source inventory. Passing the configured 90%
-aggregate gate (<code>--cov-fail-under=90</code>) does not establish a
-90% floor for every module. fig. <a href="manuscript__03_results.html#fig:coverage_by_module">4</a>
-preserves the per-module spread and marks values below that reference
-line in red. The chart and headline percentage come from the same
-persisted <code>output/data/coverage_full.json</code>, rather than
-independently assembled measurements.</p>
-<p>Coverage identifies executed paths, not correctness or completeness.
-Property-based tests
-(<code>tests/gates/test_property_invariants.py</code>, Hypothesis) and
-the stress/edge suite
-(<code>tests/core/test_stress_edge_cases.py</code>) exercise boundary
-seeds and all-reserved-slot configurations <span class="citation"
-data-cites="claessen2000quickcheck maciver2019hypothesis">(<a
-href="index.html#ref-claessen2000quickcheck" role="doc-biblioref">Claessen and
-Hughes 2000</a>; <a href="index.html#ref-maciver2019hypothesis"
-role="doc-biblioref">MacIver et al. 2019</a>)</span>, but generated
-inputs do not replace direct negative controls or inspection of
-unexecuted statements and branch exits.</p>
-<p>Module rankings and gaps can change whenever source or tests change.
-Inspect the current coverage report and regenerate the analysis and
-figure after a changed input, rather than treating an earlier module
-list or a passing aggregate as proof that all modules clear the
-reference line.</p>
-<h3 data-number="7.7"
-id="cover-art-includes-the-qr-seal-with-direct-rendering-controls"><span
-class="header-section-number">7.7</span> Cover art includes the QR seal
-with direct rendering controls</h3>
-<p>An earlier draft of this section reported that the title-page cover
-image omitted the originally envisioned QR seal, gradient glow, and
-seed-derived dot placement. That is no longer accurate and is corrected
-here rather than left to silently drift:
-<code>scripts/generate_cover_art.py</code> now calls
-<code>render_cover(..., grammar_hash=grammar.grammar_hash)</code>, and
-<code>src/template_autopoiesis/figures/cover_art.py</code> draws all
-three elements unconditionally except the QR seal, which is drawn
-whenever <code>grammar_hash</code> is not <code>None</code> — the
-shipped <code>paper.cover.image</code>
-(<code>output/figures/cover_art.png</code>) is generated by exactly this
-call, so the rendered title page carries a real gradient glow, real
-seed-derived dot scatter, and a real QR-style pixel grid encoding
-<code>a1f3e428cf1fb3e3</code> with the hash printed as a text label
-beneath it. An earlier draft of this section also noted that no test
-called <code>render_cover</code> with an explicit
-<code>grammar_hash=</code>, leaving the QR-drawing branch
-(<code>src/template_autopoiesis/figures/cover_art.py</code>, the
-<code>if grammar_hash is not None:</code> block) exercised in production
-but untested; that gap now has direct controls in
-<code>tests/figures/test_cover_art.py::test_render_cover_with_grammar_hash_*</code>.
-Those controls render an explicit hash, compare sealed and unsealed
-images, and check byte stability for identical inputs; they do not
-establish exhaustive visual correctness or QR decoding on every
-output.</p>
-<p>Separately, for most of this project’s life
-<code>manuscript/references.bib</code> held a single self-referential
-<code>friedman2026autopoiesis</code> entry noting the DOI was
-forthcoming, while <code>99_references.md</code> carried a hand-written,
-uncited list alongside it — a citation without a resolvable BibTeX entry
-is exactly the kind of unverifiable claim this project’s honesty
-contract exists to catch. That gap is now closed twice over:
-<code>references.bib</code> carries five real, live-verified external
-citations, and following this project’s own Zenodo deposit the
-self-citation’s DOI (<code>10.5281/zenodo.21227869</code>, verified by a
-live <code>curl</code> against <code>doi.org</code> before being written
-into the entry) is real rather than forthcoming.
-<code>99_references.md</code> annotates each entry against the section
-that relies on it rather than listing citations independent of the
-bibliography.</p>
+<h2 data-number="7" id="limitations"><span class="header-section-number">7</span> Limitations</h2>
+<p>This section states what the exemplar does <em>not</em> do, alongside what it does. Coverage and test-count figures are not restated as literal numbers here — those live only in the <code>579</code> / <code>91.77</code> tokens, resolved at render time from a live measurement (<code>src/template_autopoiesis/manuscript/manuscript_variables.py::measure_test_summary</code>), not hand-typed.</p>
+<h3 data-number="7.1" id="reserved-slots-are-excluded-from-the-effective-product-space"><span class="header-section-number">7.1</span> Reserved slots are excluded from the effective product space</h3>
+<p>The grammar declares six slots, but <code>materialize()</code> only branches on three of them — <code>primitive_domain</code>, <code>track</code>, <code>section_set</code>. The remaining 3 (<code>figure_profile, qr_profile, integrity_profile</code>) are parsed and contribute to <code>spec_hash</code> like any other slot, but <code>manuscript_figures.py</code>, <code>sealing.py</code>, and <code>integrity.py</code> are unconditionally exercised regardless of <code>figure_profile</code>, <code>qr_profile</code>, or <code>integrity_profile</code> — those modules do not currently branch on the reserved slots’ selected option. The practical consequence: distinct seeds can produce a nominally distinct <code>spec_hash</code> while materializing byte-identical children, since only three slots vary output. That inflation, 360 nominal vs. 45 effective, is disclosed rather than hidden: <code>generate_variables</code> (<code>src/template_autopoiesis/manuscript/manuscript_variables.py</code>) exposes both <code>PRODUCT_SIZE</code> and <code>EFFECTIVE_PRODUCT_SIZE</code> as separate tokens, so nowhere in this manuscript can the larger, nominal number be quoted without the smaller, effective one appearing beside it. Wiring the reserved slots into <code>materialize()</code> is an open item, not a claimed capability.</p>
+<h3 data-number="7.2" id="no-child-pdf-rendering-in-ci"><span class="header-section-number">7.2</span> No child-PDF rendering in CI</h3>
+<p><code>realize.py::render_child_manuscript()</code> writes manuscript stubs for a generated child but does not invoke Pandoc or Chrome. Absent a full rendering toolchain — the default posture in CI — it returns <code>{"success": False, "reason": "Chrome/Pandoc rendering not available in child context", ...}</code> rather than raising or silently skipping. Verifying a child’s <em>files</em> (<code>verify_child</code> / <code>verify_child_full</code>) is decoupled from verifying that its manuscript renders; only the former is tested here.</p>
+<h3 data-number="7.3" id="within-platform-guarantee-only"><span class="header-section-number">7.3</span> Within-platform guarantee only</h3>
+<p>Determinism is derived from <code>hashlib.sha256</code> over Python strings (<code>expand.py</code>’s seed/slot/ordinal/options digest, and <code>integrity.py::tree_hash_from_content_hashes</code> over file contents), which is itself platform-independent. But the surrounding pipeline — file iteration order ahead of <code>sorted()</code> normalization, path-separator handling, the specific CPython minor version running <code>materialize()</code> — is not independently fuzzed across platforms in this suite. What is actually tested is determinism within one CPython version on one OS, a narrower claim than the cross-platform, bit-for-bit reproducibility discussed in the reproducible-builds literature <span class="citation" data-cites="reproducible_builds">(<a href="index.html#ref-reproducible_builds" role="doc-biblioref">Lamb and Zacchiroli 2022</a>)</span>. A second CI leg that materializes the same seed on a second OS/Python and diffs tree hashes would close this gap; it does not currently exist.</p>
+<h3 data-number="7.4" id="grammar-does-not-self-modify"><span class="header-section-number">7.4</span> Grammar does not self-modify</h3>
+<p>The autopoiesis metaphor is figurative. Maturana and Varela’s operational sense of autopoiesis is a system that continuously regenerates its own constitutive components through its own operation <span class="citation" data-cites="maturana_varela_1980">(<a href="index.html#ref-maturana_varela_1980" role="doc-biblioref">Maturana and Varela 1980</a>)</span>. Here the grammar (<code>manuscript/config.yaml</code>) is fixed input; <code>parse_grammar</code> and <code>expand</code> are pure functions of that input plus a seed; no code path feeds a materialized child back into the grammar or rewrites <code>src/template_autopoiesis/core/grammar.py</code>. Children are causally downstream of the grammar — the reverse direction does not occur in the current codebase. The name is a provocation about what genuine self-production would require, not a claim this exemplar achieves it.</p>
+<h3 data-number="7.5" id="integrity-verification-checks-self-consistency-not-tamper-proofing"><span class="header-section-number">7.5</span> Integrity verification checks self-consistency, not tamper-proofing</h3>
+<p><code>verify_child</code> recomputes a tree hash from the files <em>listed inside</em> <code>provenance.json</code> and compares it against the <code>tree_hash</code> field stored in that same file (<code>src/template_autopoiesis/gates/verify.py</code>, <code>src/template_autopoiesis/gates/materialize.py</code>). Both the manifest and the expected hash are self-reported at materialization time; nothing external anchors them. An actor who can rewrite <code>provenance.json</code> can edit its <code>files</code> list and recompute a matching hash from whatever content they choose, and <code>verify_child</code> would report a match — it only checks internal consistency, not consistency against something outside the child’s own directory <span class="citation" data-cites="merkle_tree_provenance">(<a href="index.html#ref-merkle_tree_provenance" role="doc-biblioref">Merkle 1988</a>)</span>. <code>verify_seal</code> similarly checks the shape of an optional <code>seal.json</code> written by the same run it would need to audit. This detects accidental post-generation drift, the tested use case; it is not a defense against deliberate tampering with write access. Also worth naming precisely: <code>tree_hash_from_content_hashes</code> sorts <code>path:content_hash</code> pairs and hashes their concatenation once — a flat manifest digest, not a hierarchical Merkle tree with per-file inclusion proofs. <code>integrity.py</code> separately defines <code>merkle_root</code>, an actual pairwise-reduction tree, but <code>materialize()</code>/<code>verify()</code> call the flat function, not that one.</p>
+<h3 data-number="7.6" id="coverage-is-uneven-across-modules"><span class="header-section-number">7.6</span> Coverage is uneven across modules</h3>
+<p>The aggregate 91.77% combines covered statements and branch exits across the measured source inventory. Passing the configured 90% aggregate gate (<code>--cov-fail-under=90</code>) does not establish a 90% floor for every module. fig. <a href="manuscript__03_results.html#fig:coverage_by_module">4</a> preserves the per-module spread and marks values below that reference line in red. The chart and headline percentage come from the same persisted <code>output/data/coverage_full.json</code>, rather than independently assembled measurements.</p>
+<p>Coverage identifies executed paths, not correctness or completeness. Property-based tests (<code>tests/gates/test_property_invariants.py</code>, Hypothesis) and the stress/edge suite (<code>tests/core/test_stress_edge_cases.py</code>) exercise boundary seeds and all-reserved-slot configurations <span class="citation" data-cites="claessen2000quickcheck maciver2019hypothesis">(<a href="index.html#ref-claessen2000quickcheck" role="doc-biblioref">Claessen and Hughes 2000</a>; <a href="index.html#ref-maciver2019hypothesis" role="doc-biblioref">MacIver et al. 2019</a>)</span>, but generated inputs do not replace direct negative controls or inspection of unexecuted statements and branch exits.</p>
+<p>Module rankings and gaps can change whenever source or tests change. Inspect the current coverage report and regenerate the analysis and figure after a changed input, rather than treating an earlier module list or a passing aggregate as proof that all modules clear the reference line.</p>
+<h3 data-number="7.7" id="cover-art-includes-the-qr-seal-with-direct-rendering-controls"><span class="header-section-number">7.7</span> Cover art includes the QR seal with direct rendering controls</h3>
+<p>An earlier draft of this section reported that the title-page cover image omitted the originally envisioned QR seal, gradient glow, and seed-derived dot placement. That is no longer accurate and is corrected here rather than left to silently drift: <code>scripts/generate_cover_art.py</code> now calls <code>render_cover(..., grammar_hash=grammar.grammar_hash)</code>, and <code>src/template_autopoiesis/figures/cover_art.py</code> draws all three elements unconditionally except the QR seal, which is drawn whenever <code>grammar_hash</code> is not <code>None</code> — the shipped <code>paper.cover.image</code> (<code>output/figures/cover_art.png</code>) is generated by exactly this call, so the rendered title page carries a real gradient glow, real seed-derived dot scatter, and a real QR-style pixel grid encoding <code>a1f3e428cf1fb3e3</code> with the hash printed as a text label beneath it. An earlier draft of this section also noted that no test called <code>render_cover</code> with an explicit <code>grammar_hash=</code>, leaving the QR-drawing branch (<code>src/template_autopoiesis/figures/cover_art.py</code>, the <code>if grammar_hash is not None:</code> block) exercised in production but untested; that gap now has direct controls in <code>tests/figures/test_cover_art.py::test_render_cover_with_grammar_hash_*</code>. Those controls render an explicit hash, compare sealed and unsealed images, and check byte stability for identical inputs; they do not establish exhaustive visual correctness or QR decoding on every output.</p>
+<p>Separately, for most of this project’s life <code>manuscript/references.bib</code> held a single self-referential <code>friedman2026autopoiesis</code> entry noting the DOI was forthcoming, while <code>99_references.md</code> carried a hand-written, uncited list alongside it — a citation without a resolvable BibTeX entry is exactly the kind of unverifiable claim this project’s honesty contract exists to catch. That gap is now closed twice over: <code>references.bib</code> carries five real, live-verified external citations, and following this project’s own Zenodo deposit the self-citation’s DOI (<code>10.5281/zenodo.21227869</code>, verified by a live <code>curl</code> against <code>doi.org</code> before being written into the entry) is real rather than forthcoming. <code>99_references.md</code> annotates each entry against the section that relies on it rather than listing citations independent of the bibliography.</p>
 </main>
 </body>
 </html>

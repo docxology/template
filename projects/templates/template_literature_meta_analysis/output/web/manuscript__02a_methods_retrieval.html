@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,56 +844,10 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="4" id="retrieval-and-de-duplication"><span
-class="header-section-number">4</span> Retrieval and De-duplication</h1>
-<p>Retrieval dispatches the configured query across 10 independent
-literature engines (arXiv, OpenAlex, Semantic Scholar, Crossref, PubMed,
-SovietRxiv, ChinaRxiv, Europe PMC, bioRxiv, and medRxiv). Each engine is
-an isolated adapter exposing a uniform
-<code>search(query) -&gt; list[Record]</code> interface; engines that
-are keyless — arXiv, OpenAlex <span class="citation"
-data-cites="priem2022openalex">(<a href="index.html#ref-priem2022openalex"
-role="doc-biblioref">Priem et al. 2022</a>)</span>, Crossref <span
-class="citation" data-cites="hendricks2020crossref">(<a
-href="index.html#ref-hendricks2020crossref" role="doc-biblioref">Hendricks et al.
-2020</a>)</span>, PubMed/Entrez <span class="citation"
-data-cites="sayers2022entrez">(<a href="index.html#ref-sayers2022entrez"
-role="doc-biblioref"><span class="nocase">Sayers et al.</span>
-2022</a>)</span>, SovietRxiv / RussiaRxiv, ChinaRxiv, Europe PMC, and
-bioRxiv/medRxiv — need no credentials, while Semantic Scholar <span
-class="citation" data-cites="kinney2023semantic">(<a
-href="index.html#ref-kinney2023semantic" role="doc-biblioref"><span
-class="nocase">Kinney et al.</span> 2023</a>)</span> uses a key when
-present. SovietRxiv is a translated archive of Soviet-era scientific
-preprints sourced from Math-Net.Ru and CyberLeninka <span
-class="citation" data-cites="sovietrxiv">(<a href="index.html#ref-sovietrxiv"
-role="doc-biblioref">SovietRxiv Project 2026</a>)</span>; ChinaRxiv
-serves translated Chinese preprints from ChinaXiv via the same unified
-API. Both retain original-language PDFs alongside each translation, and
-their polite rate-limit pool (300/min vs 30/min anonymous) is activated
-by an optional <code>X-API-Email</code> header. Europe PMC is a keyless
-biomedical aggregator covering PubMed, PMC, patents, and preprints in a
-single search call. bioRxiv/medRxiv share one unified date-window +
-cursor API; unlike the other engines it is not a free-text search
-endpoint, so the adapter walks the date window page by page and keeps
-only records whose title and abstract match every query term
-client-side. Optional full-text resolution queries Unpaywall <span
-class="citation" data-cites="piwowar2018state">(<a
-href="index.html#ref-piwowar2018state" role="doc-biblioref"><span
-class="nocase">Piwowar et al.</span> 2018</a>)</span> for open-access
-locations. <strong>Multiple dispatch degrades gracefully</strong>: an
-engine that is disabled in the configuration, lacks a required key, or
-cannot reach the network returns a <em>skipped</em> status, and the run
-completes from the remaining engines plus the committed offline
-corpus.</p>
-<h2 data-number="4.1" id="engine-details"><span
-class="header-section-number">4.1</span> Engine Details</h2>
-<p>Each engine adapter follows a uniform contract: a module-level API
-URL constant, a pure <code>_parse_*</code> parser function, and a
-<code>search_*</code> entry point with pagination, retry, and graceful
-error handling. All functions accept an injectable <code>base_url</code>
-parameter for hermetic testing with <code>pytest-httpserver</code> — no
-engine hardcodes its URL inside the function body.</p>
+<h1 data-number="4" id="retrieval-and-de-duplication"><span class="header-section-number">4</span> Retrieval and De-duplication</h1>
+<p>Retrieval dispatches the configured query across 10 independent literature engines (arXiv, OpenAlex, Semantic Scholar, Crossref, PubMed, SovietRxiv, ChinaRxiv, Europe PMC, bioRxiv, and medRxiv). Each engine is an isolated adapter exposing a uniform <code>search(query) -&gt; list[Record]</code> interface; engines that are keyless — arXiv, OpenAlex <span class="citation" data-cites="priem2022openalex">(<a href="index.html#ref-priem2022openalex" role="doc-biblioref">Priem et al. 2022</a>)</span>, Crossref <span class="citation" data-cites="hendricks2020crossref">(<a href="index.html#ref-hendricks2020crossref" role="doc-biblioref">Hendricks et al. 2020</a>)</span>, PubMed/Entrez <span class="citation" data-cites="sayers2022entrez">(<a href="index.html#ref-sayers2022entrez" role="doc-biblioref"><span class="nocase">Sayers et al.</span> 2022</a>)</span>, SovietRxiv / RussiaRxiv, ChinaRxiv, Europe PMC, and bioRxiv/medRxiv — need no credentials, while Semantic Scholar <span class="citation" data-cites="kinney2023semantic">(<a href="index.html#ref-kinney2023semantic" role="doc-biblioref"><span class="nocase">Kinney et al.</span> 2023</a>)</span> uses a key when present. SovietRxiv is a translated archive of Soviet-era scientific preprints sourced from Math-Net.Ru and CyberLeninka <span class="citation" data-cites="sovietrxiv">(<a href="index.html#ref-sovietrxiv" role="doc-biblioref">SovietRxiv Project 2026</a>)</span>; ChinaRxiv serves translated Chinese preprints from ChinaXiv via the same unified API. Both retain original-language PDFs alongside each translation, and their polite rate-limit pool (300/min vs 30/min anonymous) is activated by an optional <code>X-API-Email</code> header. Europe PMC is a keyless biomedical aggregator covering PubMed, PMC, patents, and preprints in a single search call. bioRxiv/medRxiv share one unified date-window + cursor API; unlike the other engines it is not a free-text search endpoint, so the adapter walks the date window page by page and keeps only records whose title and abstract match every query term client-side. Optional full-text resolution queries Unpaywall <span class="citation" data-cites="piwowar2018state">(<a href="index.html#ref-piwowar2018state" role="doc-biblioref"><span class="nocase">Piwowar et al.</span> 2018</a>)</span> for open-access locations. <strong>Multiple dispatch degrades gracefully</strong>: an engine that is disabled in the configuration, lacks a required key, or cannot reach the network returns a <em>skipped</em> status, and the run completes from the remaining engines plus the committed offline corpus.</p>
+<h2 data-number="4.1" id="engine-details"><span class="header-section-number">4.1</span> Engine Details</h2>
+<p>Each engine adapter follows a uniform contract: a module-level API URL constant, a pure <code>_parse_*</code> parser function, and a <code>search_*</code> entry point with pagination, retry, and graceful error handling. All functions accept an injectable <code>base_url</code> parameter for hermetic testing with <code>pytest-httpserver</code> — no engine hardcodes its URL inside the function body.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 25%" />
@@ -947,35 +920,11 @@ engine hardcodes its URL inside the function body.</p>
 </tr>
 </tbody>
 </table></div>
-<p>Every new search writes
-<code>output/data/retrieval_report.json</code>, a timestamp-free report
-that records each attempted, skipped, or failed source with fetched,
-new-record, and duplicate counts. A zero-result response is therefore
-distinguishable from a disabled adapter or an HTTP failure. The
-committed corpus predates that report contract, so this paper
-intentionally does not reconstruct source-specific counts from the
-merged corpus.</p>
-<h2 data-number="4.2" id="canonical-identifier-hierarchy"><span
-class="header-section-number">4.2</span> Canonical Identifier
-Hierarchy</h2>
-<p>The pipeline ranks identifiers as DOI <span
-class="math inline">\(&gt;\)</span> PMID <span
-class="math inline">\(&gt;\)</span> arXiv ID <span
-class="math inline">\(&gt;\)</span> Semantic Scholar ID <span
-class="math inline">\(&gt;\)</span> OpenAlex ID, with a stable digest of
-the normalized title as a fallback. It strips DOI resolver prefixes and
-ignores case. For duplicate keys it keeps the record with the largest
-number of populated optional fields. Identifier counts were 2260 for
-DOI, 923 for OpenAlex and 1 for arXiv. Retrieval yielded <span
-class="math inline">\(N = 2334\)</span> unique records. Of the 2234
-records in the analysis subset, 2234 date from 2000 to 2026.</p>
-<h2 data-number="4.3" id="relevance-filtering"><span
-class="header-section-number">4.3</span> Relevance Filtering</h2>
-<p>After deduplication, we match any keyword (modafinil, armodafinil,
-provigil, wakefulness, narcolepsy, cognitive enhancement, alertness,
-sleep deprivation, vigilance, eugeroic) in titles or abstracts, ignoring
-case. An empty list skips this step. The search applies its configured
-year cutoff. The bibliometric series starts in 2000.</p>
+<p>Every new search writes <code>output/data/retrieval_report.json</code>, a timestamp-free report that records each attempted, skipped, or failed source with fetched, new-record, and duplicate counts. A zero-result response is therefore distinguishable from a disabled adapter or an HTTP failure. The committed corpus predates that report contract, so this paper intentionally does not reconstruct source-specific counts from the merged corpus.</p>
+<h2 data-number="4.2" id="canonical-identifier-hierarchy"><span class="header-section-number">4.2</span> Canonical Identifier Hierarchy</h2>
+<p>The pipeline ranks identifiers as DOI <span class="math inline">\(&gt;\)</span> PMID <span class="math inline">\(&gt;\)</span> arXiv ID <span class="math inline">\(&gt;\)</span> Semantic Scholar ID <span class="math inline">\(&gt;\)</span> OpenAlex ID, with a stable digest of the normalized title as a fallback. It strips DOI resolver prefixes and ignores case. For duplicate keys it keeps the record with the largest number of populated optional fields. Identifier counts were 2260 for DOI, 923 for OpenAlex and 1 for arXiv. Retrieval yielded <span class="math inline">\(N = 2334\)</span> unique records. Of the 2234 records in the analysis subset, 2234 date from 2000 to 2026.</p>
+<h2 data-number="4.3" id="relevance-filtering"><span class="header-section-number">4.3</span> Relevance Filtering</h2>
+<p>After deduplication, we match any keyword (modafinil, armodafinil, provigil, wakefulness, narcolepsy, cognitive enhancement, alertness, sleep deprivation, vigilance, eugeroic) in titles or abstracts, ignoring case. An empty list skips this step. The search applies its configured year cutoff. The bibliometric series starts in 2000.</p>
 </main>
 </body>
 </html>

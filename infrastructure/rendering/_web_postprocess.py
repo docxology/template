@@ -382,6 +382,42 @@ def replace_figure_alts(content: str, *, registry_path: Path | None = None) -> s
     return _IMAGE_RE.sub(_explicit_image_alt, content)
 
 
+def _readable_note_links(content: str) -> str:
+    """Give Pandoc's footnote links a readable label and a single text size.
+
+    The pinned body face lacks Pandoc's return-arrow glyph. Change only real
+    writer anchors with the paired numeric role, never examples inside code,
+    templates, or scripts. Keep the original destinations and keyboard order.
+    """
+    if "footnote-back" not in content and "footnote-ref" not in content:
+        return content
+    pieces: list[str] = []
+    cursor = 0
+    for start, tag, href in _FragmentDocument(content).anchors:
+        match = re.fullmatch(r"(?:index\.html)?#fn(ref)?([1-9][0-9]*)", href)
+        if not match:
+            continue
+        number = match[2]
+        if match[1]:
+            if not re.fullmatch(r'<a\s+href="#fnref\d+"\s+class="footnote-back"\s+role="doc-backlink">', tag):
+                continue
+            old = "\u21a9\ufe0e</a>"
+            new = f" {tag}Back to reference {number}</a>"
+        else:
+            if not re.fullmatch(
+                rf'<a\s+href="(?:index\.html)?#fn{number}"\s+class="footnote-ref"\s+'
+                rf'id="fnref{number}"\s+role="doc-noteref">',
+                tag,
+            ):
+                continue
+            old = f"<sup>{number}</sup></a>"
+            new = f"<sup>{tag}{number}</a></sup>"
+        if content.startswith(old, start + len(tag)):
+            pieces.extend((content[cursor:start], new))
+            cursor = start + len(tag) + len(old)
+    return "".join((*pieces, content[cursor:]))
+
+
 def enhance_accessibility(
     html_file: Path,
     *,
@@ -426,6 +462,7 @@ def enhance_accessibility(
         content,
         flags=re.IGNORECASE,
     )
+    content = _readable_note_links(content)
     content = replace_figure_alts(content, registry_path=registry_path)
     content = wrap_responsive_tables(content)
     if not re.search(r"<main\b", content, flags=re.IGNORECASE):
@@ -508,6 +545,32 @@ def add_responsive_image_variants(html_file: Path) -> None:
     write_if_changed(html_file, re.sub(r"<img\b[^>]*>", _image, content, flags=re.IGNORECASE))
 
 
+def full_size_figure_name(accessible_context: str) -> str:
+    """Format the accessible name from the resolved figure caption or alternative."""
+    accessible_context = re.sub(r"\\(?:\(|\)|\[|\])", "", accessible_context)
+    if not accessible_context:
+        raise RenderingError(
+            "Rendered figure cannot receive a contextual full-size link without a caption or alternative",
+        )
+    numbered_caption = re.match(
+        r"Figure\s+(?P<number>[^:]+):\s*(?P<title>.+)",
+        accessible_context,
+        flags=re.IGNORECASE,
+    )
+    number = numbered_caption.group("number").strip() if numbered_caption is not None else None
+    title_source = numbered_caption.group("title").strip() if numbered_caption is not None else accessible_context
+    sentence = re.match(r"(?P<title>.+?[.!?])(?:\s|$)", title_source)
+    title = sentence.group("title").strip() if sentence is not None else title_source
+    if len(title) > 88:
+        boundary = re.search(r"(?:;|\s+—|\s+while\b|\s+and\b|\s+for\b|\s+\()", title[36:])
+        if boundary is not None:
+            title = title[: 36 + boundary.start()].rstrip(" ,.;:")
+    if len(title) > 96:
+        title = title[:93].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
+    prefix = f"Open full-size Figure {number}" if number is not None else "Open full-size figure"
+    return f"{prefix}, {title}"
+
+
 def add_full_resolution_figure_links(html_file: Path) -> None:
     """Make each rendered figure image a visible, keyboard-accessible full-size link.
 
@@ -534,28 +597,7 @@ def add_full_resolution_figure_links(html_file: Path) -> None:
         )
         caption = html.unescape(re.sub(r"<[^>]+>", " ", caption_match.group("caption"))) if caption_match else ""
         accessible_context = " ".join(caption.split()) or (_html_attribute(image_attributes, "alt") or "").strip()
-        accessible_context = re.sub(r"\\(?:\(|\)|\[|\])", "", accessible_context)
-        if not accessible_context:
-            raise RenderingError(
-                "Rendered figure cannot receive a contextual full-size link without a caption or alternative",
-            )
-        numbered_caption = re.match(
-            r"Figure\s+(?P<number>[^:]+):\s*(?P<title>.+)",
-            accessible_context,
-            flags=re.IGNORECASE,
-        )
-        number = numbered_caption.group("number").strip() if numbered_caption is not None else None
-        title_source = numbered_caption.group("title").strip() if numbered_caption is not None else accessible_context
-        sentence = re.match(r"(?P<title>.+?[.!?])(?:\s|$)", title_source)
-        title = sentence.group("title").strip() if sentence is not None else title_source
-        if len(title) > 88:
-            boundary = re.search(r"(?:;|\s+—|\s+while\b|\s+and\b|\s+for\b|\s+\()", title[36:])
-            if boundary is not None:
-                title = title[: 36 + boundary.start()].rstrip(" ,.;:")
-        if len(title) > 96:
-            title = title[:93].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
-        prefix = f"Open full-size Figure {number}" if number is not None else "Open full-size figure"
-        return f"{prefix}, {title}"
+        return full_size_figure_name(accessible_context)
 
     def _figure(match: re.Match[str]) -> str:
         figure_body = match.group("body")

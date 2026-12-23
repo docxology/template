@@ -258,7 +258,6 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
-  
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
 window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,99 +844,43 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="28" id="sec:lab_part_III_applied_models"><span
-class="header-section-number">28</span> Lab — Applied Models</h1>
+<h1 data-number="28" id="sec:lab_part_III_applied_models"><span class="header-section-number">28</span> Lab — Applied Models</h1>
 <!-- chapter-metadata-badge -->
 <blockquote>
-<p>Guided lab · Materials: Python environment, notebook or terminal, and
-a written observation record</p>
+<p>Guided lab · Materials: Python environment, notebook or terminal, and a written observation record</p>
 </blockquote>
-<h2 data-number="28.1" id="objectives-9"><span
-class="header-section-number">28.1</span> Objectives</h2>
-<p>Execute <code>textbook.models.saturating_response</code> with the
-declared inputs, compare its output with an independently worked
-expectation, and explain which part of the chapter’s claim the result
-checks. Compare model predictions at designed inputs that discriminate
-between families.</p>
-<h2 data-number="28.2" id="background-9"><span
-class="header-section-number">28.2</span> Background</h2>
-<p>Linked chapter: sec. <a href="part_III__applied_models~3656a35bb96f57f128d9a602766cfc97b1f685e9c0f6e36547a668c6fb69949e.html#sec:part_III_applied_models">16</a>. A
-calibration series covers only low inputs, where a straight line and a
-saturating curve are almost indistinguishable. Both fit well, but they
-predict different outputs at higher inputs. The next useful observation
-is therefore not necessarily another low-input replicate: it may be a
-safe, controlled input where the two predictions diverge. The values
-below are instructional inputs. No experiment on people, organisms or
-services is being reported. The exercise checks mathematical behavior
-under the model’s assumptions rather than supplying evidence that the
-scenario is real.</p>
-<h2 data-number="28.3" id="procedure-9"><span
-class="header-section-number">28.3</span> Procedure</h2>
+<h2 data-number="28.1" id="objectives-9"><span class="header-section-number">28.1</span> Objectives</h2>
+<p>Execute <code>textbook.models.saturating_response</code> with the declared inputs, compare its output with an independently worked expectation, and explain which part of the chapter’s claim the result checks. Compare model predictions at designed inputs that discriminate between families.</p>
+<h2 data-number="28.2" id="background-9"><span class="header-section-number">28.2</span> Background</h2>
+<p>Linked chapter: sec. <a href="part_III__applied_models~3656a35bb96f57f128d9a602766cfc97b1f685e9c0f6e36547a668c6fb69949e.html#sec:part_III_applied_models">16</a>. A calibration series covers only low inputs, where a straight line and a saturating curve are almost indistinguishable. Both fit well, but they predict different outputs at higher inputs. The next useful observation is therefore not necessarily another low-input replicate: it may be a safe, controlled input where the two predictions diverge. The values below are instructional inputs. No experiment on people, organisms or services is being reported. The exercise checks mathematical behavior under the model’s assumptions rather than supplying evidence that the scenario is real.</p>
+<h2 data-number="28.3" id="procedure-9"><span class="header-section-number">28.3</span> Procedure</h2>
 <ol type="1">
-<li>Write the input quantities, units and assumptions from tbl. <a
-href="part_III__applied_models~3656a35bb96f57f128d9a602766cfc97b1f685e9c0f6e36547a668c6fb69949e.html#tbl:part_III_applied_models_parameters">10</a>.</li>
-<li>Before running code, predict one boundary value and one interior
-value using eq. <a href="part_III__applied_models~3656a35bb96f57f128d9a602766cfc97b1f685e9c0f6e36547a668c6fb69949e.html#eq:part_III_applied_models_model">11</a>. Keep
-the prediction even if it proves incorrect.</li>
-<li>Run the workflow below in a fresh interpreter. Preserve the command
-and output.</li>
-<li>Change one allowed input or parameter and explain which qualitative
-feature should change. Run again as a separately recorded
-comparison.</li>
-<li>Try one invalid or degenerate case from the function’s documented
-contract; record whether it is rejected or handled by an explicit
-convention.</li>
+<li>Write the input quantities, units and assumptions from tbl. <a href="part_III__applied_models~3656a35bb96f57f128d9a602766cfc97b1f685e9c0f6e36547a668c6fb69949e.html#tbl:part_III_applied_models_parameters">10</a>.</li>
+<li>Before running code, predict one boundary value and one interior value using eq. <a href="part_III__applied_models~3656a35bb96f57f128d9a602766cfc97b1f685e9c0f6e36547a668c6fb69949e.html#eq:part_III_applied_models_model">11</a>. Keep the prediction even if it proves incorrect.</li>
+<li>Run the workflow below in a fresh interpreter. Preserve the command and output.</li>
+<li>Change one allowed input or parameter and explain which qualitative feature should change. Run again as a separately recorded comparison.</li>
+<li>Try one invalid or degenerate case from the function’s documented contract; record whether it is rejected or handled by an explicit convention.</li>
 </ol>
-<h2 data-number="28.4" id="analysis-9"><span
-class="header-section-number">28.4</span> Analysis</h2>
-<p>With a maximum of one, half-saturation input of three and exponent
-two, the outputs at zero, three and six are zero, one half and four
-fifths. At the half-saturation input, the numerator and the other
-denominator term are equal. Doubling the input from three to six
-therefore does not double the output: the finite ceiling changes the
-arithmetic.</p>
-<p>Check both the value and its interpretation. A discrepancy in
-arithmetic should lead you to inspect units, input order and the
-declared convention. Agreement on these synthetic inputs establishes a
-limited computational result; it does not establish the opening
-scenario’s observation rule or empirical adequacy.</p>
-<h2 data-number="28.5" id="computational-workflow-9"><span
-class="header-section-number">28.5</span> Computational Workflow</h2>
-<div class="sourceCode" id="cb23"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<h2 data-number="28.4" id="analysis-9"><span class="header-section-number">28.4</span> Analysis</h2>
+<p>With a maximum of one, half-saturation input of three and exponent two, the outputs at zero, three and six are zero, one half and four fifths. At the half-saturation input, the numerator and the other denominator term are equal. Doubling the input from three to six therefore does not double the output: the finite ceiling changes the arithmetic.</p>
+<p>Check both the value and its interpretation. A discrepancy in arithmetic should lead you to inspect units, input order and the declared convention. Agreement on these synthetic inputs establishes a limited computational result; it does not establish the opening scenario’s observation rule or empirical adequacy.</p>
+<h2 data-number="28.5" id="computational-workflow-9"><span class="header-section-number">28.5</span> Computational Workflow</h2>
+<div class="sourceCode" id="cb23"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook.models <span class="im">import</span> saturating_response</span>
 <span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> np.array([<span class="fl">0.0</span>, <span class="fl">3.0</span>, <span class="fl">6.0</span>])</span>
 <span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> saturating_response(x, maximum<span class="op">=</span><span class="fl">1.0</span>, half_saturation<span class="op">=</span><span class="fl">3.0</span>, hill<span class="op">=</span><span class="fl">2.0</span>)</span>
 <span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.allclose(y, [<span class="fl">0.0</span>, <span class="fl">0.5</span>, <span class="fl">0.8</span>])</span>
 <span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(y)</span></code></pre></div>
-<p>The code calls the shared model implementation and asserts
-independently known properties. Add the changed-input result to the same
-record without overwriting the first one. If an assertion fails,
-preserve the failing inputs and exception before changing the
-computation.</p>
-<h2 data-number="28.6" id="reflection-9"><span
-class="header-section-number">28.6</span> Reflection</h2>
+<p>The code calls the shared model implementation and asserts independently known properties. Add the changed-input result to the same record without overwriting the first one. If an assertion fails, preserve the failing inputs and exception before changing the computation.</p>
+<h2 data-number="28.6" id="reflection-9"><span class="header-section-number">28.6</span> Reflection</h2>
 <ul>
-<li>How do a positive-slope line and a saturating response differ at
-large inputs? Explain your answer before consulting the question
-bank.</li>
+<li>How do a positive-slope line and a saturating response differ at large inputs? Explain your answer before consulting the question bank.</li>
 <li>What belongs in a bounded recommendation?</li>
-<li>Which observation, not included in this synthetic exercise, would be
-needed to decide whether the model is useful for a real instance of the
-scenario?</li>
+<li>Which observation, not included in this synthetic exercise, would be needed to decide whether the model is useful for a real instance of the scenario?</li>
 </ul>
-<h2 data-number="28.7" id="worked-solution-9"><span
-class="header-section-number">28.7</span> Worked Solution</h2>
-<p>The line grows without bound; the response approaches a finite
-maximum. Range, observation rule, parameters, evaluation evidence,
-competing explanations and remaining uncertainty. The code’s assertions
-give the expected numerical control. The changed-input comparison should
-identify what changed and what was held fixed, while the boundary case
-should be tied to the documented input domain. A real evaluation would
-need an observation protocol, actual data and a comparison capable of
-challenging the model rather than another copy of its constructed
-example.</p>
+<h2 data-number="28.7" id="worked-solution-9"><span class="header-section-number">28.7</span> Worked Solution</h2>
+<p>The line grows without bound; the response approaches a finite maximum. Range, observation rule, parameters, evaluation evidence, competing explanations and remaining uncertainty. The code’s assertions give the expected numerical control. The changed-input comparison should identify what changed and what was held fixed, while the boundary case should be tied to the documented input domain. A real evaluation would need an observation protocol, actual data and a comparison capable of challenging the model rather than another copy of its constructed example.</p>
 </main>
 </body>
 </html>

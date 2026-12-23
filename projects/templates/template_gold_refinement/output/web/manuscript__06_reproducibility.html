@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="From Ore to Nine-Nines Purity via Mega-Madlib Token Injection" />
-  <title>Refinement of Gold: A Metallurgical Analogy for Scientific
-Manuscript Composition</title>
+  <title>Refinement of Gold: A Metallurgical Analogy for Scientific Manuscript Composition</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,46 +844,18 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="8" id="sec:reproducibility"><span
-class="header-section-number">8</span> Reproducibility: Seeded
-Regeneration</h1>
-<p>Reproduction requires identity, execution, and verification—not
-merely access to a PDF. Identity fixes the source revision,
-configuration hash, software release, and environment. Execution
-rebuilds analysis artifacts before manuscript hydration. Verification
-checks that registered claims, figures, references, and rendered formats
-agree with their source owners.</p>
-<h2 data-number="8.1" id="deterministic-regeneration"><span
-class="header-section-number">8.1</span> Deterministic regeneration</h2>
-<p>The refinery pipeline is fully deterministic. Given the same
-<code>manuscript/config.yaml</code> and <code>src/</code> code, every
-run produces identical output. This is the local version of a
-reproducible computational research norm: the reader should be able to
-inspect the source, rerun the workflow, and recover the same derived
-artifacts <span class="citation"
-data-cites="peng2011reproducible sandve2013ten">(<a
-href="index.html#ref-peng2011reproducible" role="doc-biblioref">Peng 2011</a>; <a
-href="index.html#ref-sandve2013ten" role="doc-biblioref">Sandve et al.
-2013</a>)</span>.</p>
-<p>Executable-publication scholarship sharpens that norm. Executable
-research compendia and executable papers treat an article as a package
-of narrative, code, data, environment, and rendered outputs rather than
-as a static document with detachable supplements <span class="citation"
-data-cites="nuest2017erc lasser2020executable">(<a
-href="index.html#ref-nuest2017erc" role="doc-biblioref">Nüst et al. 2017</a>; <a
-href="index.html#ref-lasser2020executable" role="doc-biblioref">Lasser
-2020</a>)</span>. The present exemplar is smaller and more
-template-specific: it does not provide a universal executable-paper
-format, but it does make the manuscript variables, figures, reports, and
-rendered PDF/HTML products rebuildable from source-owned inputs.</p>
+<h1 data-number="8" id="sec:reproducibility"><span class="header-section-number">8</span> Reproducibility: Seeded Regeneration</h1>
+<p>Reproduction requires identity, execution, and verification—not merely access to a PDF. Identity fixes the source revision, configuration hash, software release, and environment. Execution rebuilds analysis artifacts before manuscript hydration. Verification checks that registered claims, figures, references, and rendered formats agree with their source owners.</p>
+<h2 data-number="8.1" id="deterministic-regeneration"><span class="header-section-number">8.1</span> Deterministic regeneration</h2>
+<p>The refinery pipeline is fully deterministic. Given the same <code>manuscript/config.yaml</code> and <code>src/</code> code, every run produces identical output. This is the local version of a reproducible computational research norm: the reader should be able to inspect the source, rerun the workflow, and recover the same derived artifacts <span class="citation" data-cites="peng2011reproducible sandve2013ten">(<a href="index.html#ref-peng2011reproducible" role="doc-biblioref">Peng 2011</a>; <a href="index.html#ref-sandve2013ten" role="doc-biblioref">Sandve et al. 2013</a>)</span>.</p>
+<p>Executable-publication scholarship sharpens that norm. Executable research compendia and executable papers treat an article as a package of narrative, code, data, environment, and rendered outputs rather than as a static document with detachable supplements <span class="citation" data-cites="nuest2017erc lasser2020executable">(<a href="index.html#ref-nuest2017erc" role="doc-biblioref">Nüst et al. 2017</a>; <a href="index.html#ref-lasser2020executable" role="doc-biblioref">Lasser 2020</a>)</span>. The present exemplar is smaller and more template-specific: it does not provide a universal executable-paper format, but it does make the manuscript variables, figures, reports, and rendered PDF/HTML products rebuildable from source-owned inputs.</p>
 <ul>
 <li><strong>Seed:</strong> 431</li>
 <li><strong>Config hash:</strong> 3043eb9292b38a5c</li>
-<li><strong>Generation timestamp:</strong> 2026-12-17T08:15:04Z</li>
+<li><strong>Generation timestamp:</strong> 2026-12-21T01:03:42Z</li>
 <li><strong>Python version:</strong> 3.14.10</li>
 </ul>
-<h2 data-number="8.2" id="artifact-inventory"><span
-class="header-section-number">8.2</span> Artifact inventory</h2>
+<h2 data-number="8.2" id="artifact-inventory"><span class="header-section-number">8.2</span> Artifact inventory</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <thead>
 <tr>
@@ -892,10 +882,8 @@ class="header-section-number">8.2</span> Artifact inventory</h2>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="8.3" id="regeneration-commands"><span
-class="header-section-number">8.3</span> Regeneration commands</h2>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Run the refinery analysis</span></span>
+<h2 data-number="8.3" id="regeneration-commands"><span class="header-section-number">8.3</span> Regeneration commands</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Run the refinery analysis</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_gold_refinement/scripts/refinement_analysis.py</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Generate manuscript variables</span></span>
@@ -903,80 +891,17 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Full pipeline (from repo root)</span></span>
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="ex">./run.sh</span> <span class="at">--project</span> templates/template_gold_refinement <span class="at">--pipeline</span> <span class="at">--mode</span> core</span></code></pre></div>
-<p>A reproduction report should record command exit status, the source
-revision, <code>3043eb9292b38a5c</code>, Python 3.14.10, and whether the
-generated registries pass. Matching prose alone is insufficient if the
-token plan, claim registry, or figure registry differs. Conversely,
-timestamp or renderer metadata differences should be interpreted
-separately from substantive differences in source-owned values.</p>
-<h2 data-number="8.4" id="config-ownership"><span
-class="header-section-number">8.4</span> Config ownership</h2>
-<p>All vocabulary, slots, section conditions, steganography toggles, and
-optional LLM review gates are declared in
-<code>manuscript/config.yaml</code> under <code>gold_refinement:</code>,
-<code>steganography:</code>, and <code>llm:</code>. The config is the
-source of truth; generated prose is disposable.</p>
-<p><code>src/template_gold_refinement/pipeline_policy.py</code> turns
-those policy blocks into an explicit secure-pipeline hook. That keeps
-the optional hardening path visible before execution instead of burying
-it in shell glue or prose.</p>
-<p>The reproducibility spine uses fact registry and figure registry as
-generated artifacts rather than reader trust signals. Variable
-generation records <code>3043eb9292b38a5c</code>; analysis writes
-refinery, token, claim-support, dashboard, and figure artifacts;
-validation may add the shared evidence registry used by template
-scientific-integrity checks.</p>
-<p>The implementation circuit gives a reproducibility checklist for
-future forks. A reader should be able to start at any rendered figure or
-claim, follow it to a generated variable or report, follow that artifact
-to <code>src/</code> or <code>manuscript/config.yaml</code>, and rerun
-the same stage command. If that path is broken, the fork has produced a
-static illustration rather than a reproducible refinement pipeline.</p>
-<p>Metadata is part of that path, not administrative garnish. Work on
-reproducible computational metadata argues that data, tools, workflows,
-environments, and reports need machine-readable descriptors before
-re-execution and reuse can be automated reliably <span class="citation"
-data-cites="chen2021metadata">(<a href="index.html#ref-chen2021metadata"
-role="doc-biblioref"><span class="nocase">Chen et al.</span>
-2021</a>)</span>. Here, the evidence registry, token plan, figure
-registry, output statistics, and config hash are the local metadata
-stack. They make the object inspectable, but they remain descriptive:
-they identify what was generated and from where, not whether a domain
-conclusion is correct.</p>
-<p>The same rule applies to visual polish. The figure registry is
-source-owned, every registered PNG now has a companion SVG, and
-<code>output/reports/figure_quality_report.json</code> records 12 PNG
-files, 12 SVG files, and 12 passing visual-quality checks for the
-current variable pass. A fork should treat tbl. <a
-href="manuscript__03_results.html#tbl:figure_quality">7</a> as the figure-layer analogue of the
-claim-support registry: it proves that the visuals are regenerated,
-present in both raster and vector forms, nonblank, and aligned with the
-registry before prose promotes them.</p>
-<h2 data-number="8.5" id="evidence-registry-separation"><span
-class="header-section-number">8.5</span> Evidence-registry
-separation</h2>
-<p>This exemplar now separates two evidence surfaces.
-<code>output/reports/claim_support_registry.json</code> is the
-project-local contribution-claim assay consumed by the dashboard and
-claim-support figure. <code>output/reports/evidence_registry.json</code>
-is reserved for the shared template evidence validator, which registers
-numbers, citations, equations, sections, figures, tables, generated
-data, and claim-ledger facts. The split mirrors provenance standards:
-different entities can be generated by different activities and still
-belong to one accountable research object <span class="citation"
-data-cites="moreau2013prov belhajjame2015ontologies">(<a
-href="index.html#ref-moreau2013prov" role="doc-biblioref"><span
-class="nocase">Moreau et al.</span> 2013</a>; <a
-href="index.html#ref-belhajjame2015ontologies" role="doc-biblioref"><span
-class="nocase">Belhajjame et al.</span> 2015</a>)</span>.</p>
-<p>The evidence-tier ladder in fig. <a
-href="manuscript__03_results.html#fig:evidence_tier_ladder">12</a> is the reproducibility
-counterpart to that separation. It does not merely count files. It shows
-which tier owns each support surface, so a future fork can see whether a
-conclusion rests on config declarations, generated metrics, claim-ledger
-facts, bibliography records, or rendered artifacts. That distinction
-matters because only some tiers can support domain truth; others support
-reproducibility, formatting, or local consistency.</p>
+<p>A reproduction report should record command exit status, the source revision, <code>3043eb9292b38a5c</code>, Python 3.14.10, and whether the generated registries pass. Matching prose alone is insufficient if the token plan, claim registry, or figure registry differs. Conversely, timestamp or renderer metadata differences should be interpreted separately from substantive differences in source-owned values.</p>
+<h2 data-number="8.4" id="config-ownership"><span class="header-section-number">8.4</span> Config ownership</h2>
+<p>All vocabulary, slots, section conditions, steganography toggles, and optional LLM review gates are declared in <code>manuscript/config.yaml</code> under <code>gold_refinement:</code>, <code>steganography:</code>, and <code>llm:</code>. The config is the source of truth; generated prose is disposable.</p>
+<p><code>src/template_gold_refinement/pipeline_policy.py</code> turns those policy blocks into an explicit secure-pipeline hook. That keeps the optional hardening path visible before execution instead of burying it in shell glue or prose.</p>
+<p>The reproducibility spine uses fact registry and figure registry as generated artifacts rather than reader trust signals. Variable generation records <code>3043eb9292b38a5c</code>; analysis writes refinery, token, claim-support, dashboard, and figure artifacts; validation may add the shared evidence registry used by template scientific-integrity checks.</p>
+<p>The implementation circuit gives a reproducibility checklist for future forks. A reader should be able to start at any rendered figure or claim, follow it to a generated variable or report, follow that artifact to <code>src/</code> or <code>manuscript/config.yaml</code>, and rerun the same stage command. If that path is broken, the fork has produced a static illustration rather than a reproducible refinement pipeline.</p>
+<p>Metadata is part of that path, not administrative garnish. Work on reproducible computational metadata argues that data, tools, workflows, environments, and reports need machine-readable descriptors before re-execution and reuse can be automated reliably <span class="citation" data-cites="chen2021metadata">(<a href="index.html#ref-chen2021metadata" role="doc-biblioref"><span class="nocase">Chen et al.</span> 2021</a>)</span>. Here, the evidence registry, token plan, figure registry, output statistics, and config hash are the local metadata stack. They make the object inspectable, but they remain descriptive: they identify what was generated and from where, not whether a domain conclusion is correct.</p>
+<p>The same rule applies to visual polish. The figure registry is source-owned, every registered PNG now has a companion SVG, and <code>output/reports/figure_quality_report.json</code> records 12 PNG files, 12 SVG files, and 12 passing visual-quality checks for the current variable pass. A fork should treat tbl. <a href="manuscript__03_results.html#tbl:figure_quality">7</a> as the figure-layer analogue of the claim-support registry: it proves that the visuals are regenerated, present in both raster and vector forms, nonblank, and aligned with the registry before prose promotes them.</p>
+<h2 data-number="8.5" id="evidence-registry-separation"><span class="header-section-number">8.5</span> Evidence-registry separation</h2>
+<p>This exemplar now separates two evidence surfaces. <code>output/reports/claim_support_registry.json</code> is the project-local contribution-claim assay consumed by the dashboard and claim-support figure. <code>output/reports/evidence_registry.json</code> is reserved for the shared template evidence validator, which registers numbers, citations, equations, sections, figures, tables, generated data, and claim-ledger facts. The split mirrors provenance standards: different entities can be generated by different activities and still belong to one accountable research object <span class="citation" data-cites="moreau2013prov belhajjame2015ontologies">(<a href="index.html#ref-moreau2013prov" role="doc-biblioref"><span class="nocase">Moreau et al.</span> 2013</a>; <a href="index.html#ref-belhajjame2015ontologies" role="doc-biblioref"><span class="nocase">Belhajjame et al.</span> 2015</a>)</span>.</p>
+<p>The evidence-tier ladder in fig. <a href="manuscript__03_results.html#fig:evidence_tier_ladder">12</a> is the reproducibility counterpart to that separation. It does not merely count files. It shows which tier owns each support surface, so a future fork can see whether a conclusion rests on config declarations, generated metrics, claim-ledger facts, bibliography records, or rendered artifacts. That distinction matters because only some tiers can support domain truth; others support reproducibility, formatting, or local consistency.</p>
 </main>
 </body>
 </html>

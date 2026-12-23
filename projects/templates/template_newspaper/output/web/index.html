@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Designed multi-column page layout as a reproducible-research exemplar" />
-  <title>The Triplicate: A Data-Driven Large-Format Newspaper Layout
-Engine</title>
+  <title>The Triplicate: A Data-Driven Large-Format Newspaper Layout Engine</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -320,8 +319,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -373,7 +371,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -400,7 +399,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -471,7 +470,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -506,12 +505,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -548,6 +553,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -563,7 +574,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -583,7 +598,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -593,7 +608,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -615,8 +634,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -694,8 +713,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -717,7 +735,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -761,272 +779,96 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <header id="title-block-header">
-<h1 class="title">The Triplicate: A Data-Driven Large-Format Newspaper
-Layout Engine</h1>
-<p class="subtitle">Designed multi-column page layout as a
-reproducible-research exemplar</p>
+<h1 class="title">The Triplicate: A Data-Driven Large-Format Newspaper Layout Engine</h1>
+<p class="subtitle">Designed multi-column page layout as a reproducible-research exemplar</p>
 <p class="author">Daniel Ari Friedman</p>
 </header>
 <nav id="TOC" role="doc-toc">
 <ul>
-<li><a href="#abstract" id="toc-abstract"><span
-class="toc-section-number">1</span> Abstract</a></li>
-<li><a href="#introduction" id="toc-introduction"><span
-class="toc-section-number">2</span> Introduction</a></li>
-<li><a href="#engine-architecture" id="toc-engine-architecture"><span
-class="toc-section-number">3</span> Engine Architecture</a>
+<li><a href="#abstract" id="toc-abstract"><span class="toc-section-number">1</span> Abstract</a></li>
+<li><a href="#introduction" id="toc-introduction"><span class="toc-section-number">2</span> Introduction</a></li>
+<li><a href="#engine-architecture" id="toc-engine-architecture"><span class="toc-section-number">3</span> Engine Architecture</a>
 <ul>
-<li><a href="#methods" id="toc-methods"><span
-class="toc-section-number">3.1</span> Methods</a></li>
+<li><a href="#methods" id="toc-methods"><span class="toc-section-number">3.1</span> Methods</a></li>
 </ul></li>
-<li><a href="#typography-and-figures"
-id="toc-typography-and-figures"><span
-class="toc-section-number">4</span> Typography and Figures</a></li>
-<li><a href="#reproducibility" id="toc-reproducibility"><span
-class="toc-section-number">5</span> Reproducibility</a></li>
-<li><a href="#references" id="toc-references"><span
-class="toc-section-number">6</span> References</a></li>
+<li><a href="#typography-and-figures" id="toc-typography-and-figures"><span class="toc-section-number">4</span> Typography and Figures</a></li>
+<li><a href="#reproducibility" id="toc-reproducibility"><span class="toc-section-number">5</span> Reproducibility</a></li>
+<li><a href="#references" id="toc-references"><span class="toc-section-number">6</span> References</a></li>
 </ul>
 </nav>
 <main id="main-content" tabindex="-1">
 
-<h1 data-number="1" id="abstract"><span
-class="header-section-number">1</span> Abstract</h1>
-<p>We present <code>template_newspaper</code>, a pure-Python engine that
-renders a complete twelve-page, large-format newspaper to a print-ready
-PDF from structured YAML content. The exemplar edition is <em>The
-Triplicate</em>, a homage to the historic newspaper of Crescent City,
-California (founded 1879). The engine demonstrates designed multi-column
-page layout — nameplate and ears, spanning headlines, flowing column
-frames with an optional rail, drop caps, pull quotes, ruled modular
-boxes, data tables, halftone “engraving” figures and running folios —
-while keeping a strict separation between <em>content</em> (data) and
-<em>engine</em> (code): a new title is a data edit, never a code change.
-The layout strategy is a hybrid in which fixed <em>furniture</em> is
-drawn directly on the canvas to establish where the column grid begins,
-after which body copy moves as whole flowables through ReportLab column
-frames, with headings kept beside their opening content. The project
-obeys the research-template monorepo contract and is discovered and
-executed by the same orchestration pipeline as its code- and
-prose-focused siblings.</p>
+<h1 data-number="1" id="abstract"><span class="header-section-number">1</span> Abstract</h1>
+<p>We present <code>template_newspaper</code>, a pure-Python engine that renders a complete twelve-page, large-format newspaper to a print-ready PDF from structured YAML content. The exemplar edition is <em>The Triplicate</em>, a homage to the historic newspaper of Crescent City, California (founded 1879). The engine demonstrates designed multi-column page layout — nameplate and ears, spanning headlines, flowing column frames with an optional rail, drop caps, pull quotes, ruled modular boxes, data tables, halftone “engraving” figures and running folios — while keeping a strict separation between <em>content</em> (data) and <em>engine</em> (code): a new title is a data edit, never a code change. The layout strategy is a hybrid in which fixed <em>furniture</em> is drawn directly on the canvas to establish where the column grid begins, after which body copy moves as whole flowables through ReportLab column frames, with headings kept beside their opening content. The project obeys the research-template monorepo contract and is discovered and executed by the same orchestration pipeline as its code- and prose-focused siblings.</p>
 
 <hr />
 
-<h1 data-number="2" id="introduction"><span
-class="header-section-number">2</span> Introduction</h1>
-<p>Most reproducible-research tooling treats a document as a linear
-stream: a manuscript is sections of prose, rendered top to bottom. A
-newspaper is the opposite — a deliberately <em>non-linear</em>, spatial
-artifact, in which a reader’s eye is guided by a hierarchy of headline
-sizes, by rules and gutters, by the placement of a photograph and the
-interruption of a pull quote. Building one programmatically is therefore
-an unusually demanding test of a layout system, and an unusually legible
-demonstration when it succeeds.</p>
-<p><code>template_newspaper</code> exists to be that demonstration
-within the research template. It is the third canonical exemplar,
-joining <code>template_code_project</code> (a computational pipeline)
-and <code>template_prose_project</code> (a manuscript-quality pipeline).
-All three share one directory contract and one orchestration pipeline;
-they differ only in what they render.</p>
-<p>The design follows a single principle: <strong>content is data, the
-engine is the press.</strong> An edition is a small set of YAML files
-under <code>content/</code> — a masthead manifest and one file per page,
-each declaring its stories, boxes and figures. The engine in
-<code>src/newspaper/</code> reads that data and renders it; it contains
-no copy and, outside a single typography module, names no fonts.
-Producing a different paper — a school gazette, a conference daily, a
-neighborhood broadsheet — is an edit to the data, not the code.</p>
-<p>The remainder of this manuscript describes the engine’s architecture
-(Section 2), its typography and figure generation (Section 3), and how
-the artifact is produced and verified reproducibly (Section 4).</p>
+<h1 data-number="2" id="introduction"><span class="header-section-number">2</span> Introduction</h1>
+<p>Most reproducible-research tooling treats a document as a linear stream: a manuscript is sections of prose, rendered top to bottom. A newspaper is the opposite — a deliberately <em>non-linear</em>, spatial artifact, in which a reader’s eye is guided by a hierarchy of headline sizes, by rules and gutters, by the placement of a photograph and the interruption of a pull quote. Building one programmatically is therefore an unusually demanding test of a layout system, and an unusually legible demonstration when it succeeds.</p>
+<p><code>template_newspaper</code> exists to be that demonstration within the research template. It is the third canonical exemplar, joining <code>template_code_project</code> (a computational pipeline) and <code>template_prose_project</code> (a manuscript-quality pipeline). All three share one directory contract and one orchestration pipeline; they differ only in what they render.</p>
+<p>The design follows a single principle: <strong>content is data, the engine is the press.</strong> An edition is a small set of YAML files under <code>content/</code> — a masthead manifest and one file per page, each declaring its stories, boxes and figures. The engine in <code>src/newspaper/</code> reads that data and renders it; it contains no copy and, outside a single typography module, names no fonts. Producing a different paper — a school gazette, a conference daily, a neighborhood broadsheet — is an edit to the data, not the code.</p>
+<p>The remainder of this manuscript describes the engine’s architecture (Section 2), its typography and figure generation (Section 3), and how the artifact is produced and verified reproducibly (Section 4).</p>
 
 <hr />
 
-<h1 data-number="3" id="engine-architecture"><span
-class="header-section-number">3</span> Engine Architecture</h1>
+<h1 data-number="3" id="engine-architecture"><span class="header-section-number">3</span> Engine Architecture</h1>
 <p>The engine is nine small modules, each with one responsibility.</p>
-<p><code>geometry</code> is pure arithmetic over points: the page trim,
-its margins, and a <code>ColumnGrid</code> that partitions a region into
-equal columns with gutters and reports the centre of each gutter (where
-a hairline rule is drawn). It imports no rendering library, which makes
-the column mathematics trivially testable.</p>
-<p><code>content</code> defines the typed object graph —
-<code>Edition</code>, <code>Page</code>, <code>Story</code>,
-<code>Box</code>, <code>Figure</code>, <code>Block</code> — and the
-strict YAML loaders that build it. The loaders are forgiving about
-<em>shape</em> (a body element may be a bare string or a tagged mapping)
-but strict about <em>structure</em>: an unknown page template or box
-kind raises an error naming the offending value and the allowed set.</p>
-<p><code>config</code> is the strict render configuration (trim size,
-default column count, rail width, gutter), validated the same way.</p>
-<p><code>typography</code> owns every font name: it registers the Didot
-display, Georgia text and Helvetica label faces (with a base-14
-fall-back when the system lacks them) and builds the paragraph
-stylesheet that the rest of the engine draws from through named
-<code>Fonts</code> roles.</p>
-<p><code>figures</code> is the only module that <em>generates</em>
-imagery: the halftone harbour, lighthouse and redwood engravings
-(Pillow), the weather, tide and crab-landings charts (Matplotlib), and
-the colour display-ad graphics. It writes deterministic PNGs that
-<code>components</code> later places.</p>
-<p><code>components</code> builds the flowables that live
-<em>inside</em> a column: a story’s headline, byline and body; a raised
-drop cap; a pull quote; a ruled box; a data table; a figure with its
-cutline. <code>furniture</code> draws the elements that are
-<em>placed</em> rather than flowed: the nameplate and its ears, the
-section banner, the folio, the hairline column rules, and the spanning
-lead headline.</p>
-<p><code>layout</code> is the bridge. For each page it draws the
-furniture (which returns the y-coordinate where the column grid begins),
-constructs the column frames — including an optional narrow rail and the
-room reserved for a spanning headline — and pours whole flowables into
-the frames with ReportLab’s <code>Frame.addFromList</code> without
-paragraph splitting. Heading-and-opening groups move together to the
-next column. Content that does not fit is returned and reported as an
-<em>over-set</em> page rather than silently dropped.</p>
-<p><code>engine</code> ties it together: register fonts, build the
-stylesheet, open a canvas at the configured trim, render each page, and
-write the PDF plus a machine-readable render report.</p>
-<p>This <strong>drawn-furniture / flowed-body</strong> split is the key
-architectural choice. A pure document-template approach cannot place a
-headline that spans several columns above body text that flows beneath
-it; drawing the furniture first, and beginning the column frames below
-it, makes spanning headlines, standing boxes and automatic text flow
-coexist on the same page.</p>
-<h2 data-number="3.1" id="methods"><span
-class="header-section-number">3.1</span> Methods</h2>
-<p>Producing an edition is a deterministic, four-step method, run by the
-pipeline and covered end-to-end by the test suite:</p>
+<p><code>geometry</code> is pure arithmetic over points: the page trim, its margins, and a <code>ColumnGrid</code> that partitions a region into equal columns with gutters and reports the centre of each gutter (where a hairline rule is drawn). It imports no rendering library, which makes the column mathematics trivially testable.</p>
+<p><code>content</code> defines the typed object graph — <code>Edition</code>, <code>Page</code>, <code>Story</code>, <code>Box</code>, <code>Figure</code>, <code>Block</code> — and the strict YAML loaders that build it. The loaders are forgiving about <em>shape</em> (a body element may be a bare string or a tagged mapping) but strict about <em>structure</em>: an unknown page template or box kind raises an error naming the offending value and the allowed set.</p>
+<p><code>config</code> is the strict render configuration (trim size, default column count, rail width, gutter), validated the same way.</p>
+<p><code>typography</code> owns every font name: it registers the Didot display, Georgia text and Helvetica label faces (with a base-14 fall-back when the system lacks them) and builds the paragraph stylesheet that the rest of the engine draws from through named <code>Fonts</code> roles.</p>
+<p><code>figures</code> is the only module that <em>generates</em> imagery: the halftone harbour, lighthouse and redwood engravings (Pillow), the weather, tide and crab-landings charts (Matplotlib), and the colour display-ad graphics. It writes deterministic PNGs that <code>components</code> later places.</p>
+<p><code>components</code> builds the flowables that live <em>inside</em> a column: a story’s headline, byline and body; a raised drop cap; a pull quote; a ruled box; a data table; a figure with its cutline. <code>furniture</code> draws the elements that are <em>placed</em> rather than flowed: the nameplate and its ears, the section banner, the folio, the hairline column rules, and the spanning lead headline.</p>
+<p><code>layout</code> is the bridge. For each page it draws the furniture (which returns the y-coordinate where the column grid begins), constructs the column frames — including an optional narrow rail and the room reserved for a spanning headline — and pours whole flowables into the frames with ReportLab’s <code>Frame.addFromList</code> without paragraph splitting. Heading-and-opening groups move together to the next column. Content that does not fit is returned and reported as an <em>over-set</em> page rather than silently dropped.</p>
+<p><code>engine</code> ties it together: register fonts, build the stylesheet, open a canvas at the configured trim, render each page, and write the PDF plus a machine-readable render report.</p>
+<p>This <strong>drawn-furniture / flowed-body</strong> split is the key architectural choice. A pure document-template approach cannot place a headline that spans several columns above body text that flows beneath it; drawing the furniture first, and beginning the column frames below it, makes spanning headlines, standing boxes and automatic text flow coexist on the same page.</p>
+<h2 data-number="3.1" id="methods"><span class="header-section-number">3.1</span> Methods</h2>
+<p>Producing an edition is a deterministic, four-step method, run by the pipeline and covered end-to-end by the test suite:</p>
 <ol type="1">
-<li><strong>Load</strong> — <code>content</code> parses
-<code>edition.yaml</code> and every <code>content/pages/*.yaml</code>
-into the typed <code>Edition</code> graph, rejecting unknown page
-templates or box kinds by naming the offending value and the allowed
-set.</li>
-<li><strong>Measure</strong> — <code>geometry</code> derives the trim,
-margins and <code>ColumnGrid</code> for each page from the strict
-<code>config</code>, independently of any rendering library.</li>
-<li><strong>Compose</strong> — <code>components</code> and
-<code>furniture</code> build the flowed and drawn elements;
-<code>layout</code> pours them into the column frames and reports any
-content that does not fit as an over-set page rather than dropping it
-silently.</li>
-<li><strong>Emit</strong> — <code>engine</code> registers fonts, renders
-each page to the canvas, and writes the PDF alongside a machine-readable
-render report.</li>
+<li><strong>Load</strong> — <code>content</code> parses <code>edition.yaml</code> and every <code>content/pages/*.yaml</code> into the typed <code>Edition</code> graph, rejecting unknown page templates or box kinds by naming the offending value and the allowed set.</li>
+<li><strong>Measure</strong> — <code>geometry</code> derives the trim, margins and <code>ColumnGrid</code> for each page from the strict <code>config</code>, independently of any rendering library.</li>
+<li><strong>Compose</strong> — <code>components</code> and <code>furniture</code> build the flowed and drawn elements; <code>layout</code> pours them into the column frames and reports any content that does not fit as an over-set page rather than dropping it silently.</li>
+<li><strong>Emit</strong> — <code>engine</code> registers fonts, renders each page to the canvas, and writes the PDF alongside a machine-readable render report.</li>
 </ol>
-<p>Every step is pure-data-in, artifact-out and seeded
-deterministically, so the same edition manifest always yields a
-byte-identical paper — the reproducibility contract verified in
-<code>tests/</code> and described in
-<code>04_reproducibility.md</code>.</p>
+<p>Every step is pure-data-in, artifact-out and seeded deterministically, so the same edition manifest always yields a byte-identical paper — the reproducibility contract verified in <code>tests/</code> and described in <code>04_reproducibility.md</code>.</p>
 
 <hr />
 
-<h1 data-number="4" id="typography-and-figures"><span
-class="header-section-number">4</span> Typography and Figures</h1>
-<p>A newspaper’s voice is its type. The engine registers, when present,
-the elegant text faces a real paper would license — Didot for the
-nameplate and display headlines, Georgia for body text, and a grotesque
-sans for kickers and labels — and falls back to ReportLab’s
-always-available base-14 fonts when a face is missing. Registration is
-best-effort and never fatal: a checkout on a machine without the macOS
-supplemental fonts still renders a structurally identical paper in Times
-and Helvetica. Only the typography module names a font; every other
-module refers to three logical roles (display, body, sans, and their
-bold and italic variants), so a change of typeface touches one file.</p>
-<p>A subtle lesson is recorded in the code: the bold weight inside a
-<code>.ttc</code> font collection is at a face-specific subfont index.
-Didot’s collection orders its faces Regular, Italic, Bold; an early
-render produced <em>italic</em> headlines because the bold index was
-assumed to be one rather than two. The fix — and the comment that now
-guards it — came from inspecting the rendered raster, not the
-source.</p>
-<p>Figures are generated in the monochrome idiom of newsprint by two
-means. Photo- graphic elements — the harbor, the lighthouse, the
-redwoods — are procedural grayscale scenes drawn with Pillow and passed
-through a forty-five-degree halftone screen, so they read as classic
-dot-screened newspaper photographs. Data graphics — a seven-day
-forecast, a tide curve, a Dungeness-crab landings bar chart — are
-rendered with Matplotlib in black and gray with serif labels, so they
-sit naturally beside the type rather than fighting it. A missing image
-file degrades to a clearly labelled placeholder, never a crash.</p>
+<h1 data-number="4" id="typography-and-figures"><span class="header-section-number">4</span> Typography and Figures</h1>
+<p>A newspaper’s voice is its type. The engine registers, when present, the elegant text faces a real paper would license — Didot for the nameplate and display headlines, Georgia for body text, and a grotesque sans for kickers and labels — and falls back to ReportLab’s always-available base-14 fonts when a face is missing. Registration is best-effort and never fatal: a checkout on a machine without the macOS supplemental fonts still renders a structurally identical paper in Times and Helvetica. Only the typography module names a font; every other module refers to three logical roles (display, body, sans, and their bold and italic variants), so a change of typeface touches one file.</p>
+<p>A subtle lesson is recorded in the code: the bold weight inside a <code>.ttc</code> font collection is at a face-specific subfont index. Didot’s collection orders its faces Regular, Italic, Bold; an early render produced <em>italic</em> headlines because the bold index was assumed to be one rather than two. The fix — and the comment that now guards it — came from inspecting the rendered raster, not the source.</p>
+<p>Figures are generated in the monochrome idiom of newsprint by two means. Photo- graphic elements — the harbor, the lighthouse, the redwoods — are procedural grayscale scenes drawn with Pillow and passed through a forty-five-degree halftone screen, so they read as classic dot-screened newspaper photographs. Data graphics — a seven-day forecast, a tide curve, a Dungeness-crab landings bar chart — are rendered with Matplotlib in black and gray with serif labels, so they sit naturally beside the type rather than fighting it. A missing image file degrades to a clearly labelled placeholder, never a crash.</p>
 
 <hr />
 
-<h1 data-number="5" id="reproducibility"><span
-class="header-section-number">5</span> Reproducibility</h1>
-<p>The artifact is produced by a deterministic, three-step chain that
-the repository pipeline runs as Stage-02 analysis scripts, in
-lexicographic order: <code>00_preflight.py</code> confirms the
-dependencies import and the edition loads and validates;
-<code>10_generate_figures.py</code> writes the halftone scenes and
-charts to <code>output/figures/</code>; and
-<code>20_render_newspaper.py</code> renders the twelve pages to
-<code>output/pdf/the-triplicate.pdf</code> and emits a machine-readable
-render report (<code>output/data/render_report.json</code>) plus a human
-summary. The render is deterministic — the canvas is opened in
-ReportLab’s <code>invariant</code> mode and the figures are drawn from
-fixed procedural recipes — so the same content yields the same
-bytes.</p>
-<p>Correctness is established two ways. A <code>pytest</code> suite
-exercises the pure logic (geometry, configuration, content loaders,
-typography, figure generation) and renders the real edition end-to-end,
-asserting that the output is a valid PDF of exactly twelve pages at the
-correct trim with no over-set page. Because the remaining correctness of
-a <em>layout</em> is visual, the development loop rasterizes each page
-and inspects it; the project’s agent guidance makes that visual check
-mandatory after any layout change. The engine is type-checked with mypy
-and linted with ruff, and the test suite reports roughly ninety-nine
-percent line coverage.</p>
-<p>Every quantitative claim in this project — the page count, the trim
-dimensions, the figure count — is recorded in
-<code>data/claim_ledger.yaml</code> against the artifact that
-substantiates it, so a reviewer can trace each number to its source.</p>
+<h1 data-number="5" id="reproducibility"><span class="header-section-number">5</span> Reproducibility</h1>
+<p>The artifact is produced by a deterministic, three-step chain that the repository pipeline runs as Stage-02 analysis scripts, in lexicographic order: <code>00_preflight.py</code> confirms the dependencies import and the edition loads and validates; <code>10_generate_figures.py</code> writes the halftone scenes and charts to <code>output/figures/</code>; and <code>20_render_newspaper.py</code> renders the twelve pages to <code>output/pdf/the-triplicate.pdf</code> and emits a machine-readable render report (<code>output/data/render_report.json</code>) plus a human summary. The render is deterministic — the canvas is opened in ReportLab’s <code>invariant</code> mode and the figures are drawn from fixed procedural recipes — so the same content yields the same bytes.</p>
+<p>Correctness is established two ways. A <code>pytest</code> suite exercises the pure logic (geometry, configuration, content loaders, typography, figure generation) and renders the real edition end-to-end, asserting that the output is a valid PDF of exactly twelve pages at the correct trim with no over-set page. Because the remaining correctness of a <em>layout</em> is visual, the development loop rasterizes each page and inspects it; the project’s agent guidance makes that visual check mandatory after any layout change. The engine is type-checked with mypy and linted with ruff, and the test suite reports roughly ninety-nine percent line coverage.</p>
+<p>Every quantitative claim in this project — the page count, the trim dimensions, the figure count — is recorded in <code>data/claim_ledger.yaml</code> against the artifact that substantiates it, so a reviewer can trace each number to its source.</p>
 
 <hr />
 
-<h1 data-number="6" id="references"><span
-class="header-section-number">6</span> References</h1>
-<p>The bibliography is maintained in <code>references.bib</code>. Key
-sources:</p>
+<h1 data-number="6" id="references"><span class="header-section-number">6</span> References</h1>
+<p>The bibliography is maintained in <code>references.bib</code>. Key sources:</p>
 <ul>
-<li>ReportLab Ltd. <em>ReportLab PDF Library — User Guide.</em> The
-platypus flowable and frame model underpins this engine’s column flow
-<span class="citation" data-cites="reportlab">(<a href="#ref-reportlab"
-role="doc-biblioref">ReportLab Ltd. 2024</a>)</span>.</li>
-<li>Bringhurst, R. <em>The Elements of Typographic Style.</em> The
-measure, scale and rule conventions that inform the stylesheet <span
-class="citation" data-cites="bringhurst">(<a href="#ref-bringhurst"
-role="doc-biblioref">Bringhurst 2013</a>)</span>.</li>
-<li>Wong, B. “Points of view: Color blindness.” <em>Nature Methods</em>
-(2011). The basis for accessible, here monochrome, figure palettes <span
-class="citation" data-cites="wong2011">(<a href="#ref-wong2011"
-role="doc-biblioref">Wong 2011</a>)</span>.</li>
-<li>García, M. <em>Contemporary Newspaper Design.</em> Grid, modular
-layout and the rail/well distinction <span class="citation"
-data-cites="garcia">(<a href="#ref-garcia" role="doc-biblioref">García
-1987</a>)</span>.</li>
+<li>ReportLab Ltd. <em>ReportLab PDF Library — User Guide.</em> The platypus flowable and frame model underpins this engine’s column flow <span class="citation" data-cites="reportlab">(<a href="#ref-reportlab" role="doc-biblioref">ReportLab Ltd. 2024</a>)</span>.</li>
+<li>Bringhurst, R. <em>The Elements of Typographic Style.</em> The measure, scale and rule conventions that inform the stylesheet <span class="citation" data-cites="bringhurst">(<a href="#ref-bringhurst" role="doc-biblioref">Bringhurst 2013</a>)</span>.</li>
+<li>Wong, B. “Points of view: Color blindness.” <em>Nature Methods</em> (2011). The basis for accessible, here monochrome, figure palettes <span class="citation" data-cites="wong2011">(<a href="#ref-wong2011" role="doc-biblioref">Wong 2011</a>)</span>.</li>
+<li>García, M. <em>Contemporary Newspaper Design.</em> Grid, modular layout and the rail/well distinction <span class="citation" data-cites="garcia">(<a href="#ref-garcia" role="doc-biblioref">García 1987</a>)</span>.</li>
 </ul>
 
-<div id="refs" class="references csl-bib-body hanging-indent"
-role="list">
+<div id="refs" class="references csl-bib-body hanging-indent" role="list">
 <div id="ref-bringhurst" class="csl-entry" role="listitem">
-Bringhurst, Robert. 2013. <em>The Elements of Typographic Style</em>.
-4th ed. Hartley &amp; Marks.
+Bringhurst, Robert. 2013. <em>The Elements of Typographic Style</em>. 4th ed. Hartley &amp; Marks.
 </div>
 <div id="ref-garcia" class="csl-entry" role="listitem">
-García, Mario R. 1987. <em>Contemporary Newspaper Design</em>. Prentice
-Hall.
+García, Mario R. 1987. <em>Contemporary Newspaper Design</em>. Prentice Hall.
 </div>
 <div id="ref-reportlab" class="csl-entry" role="listitem">
-ReportLab Ltd. 2024. <em>ReportLab PDF Library — User Guide</em>. <a
-href="https://www.reportlab.com/docs/reportlab-userguide.pdf">https://www.reportlab.com/docs/reportlab-userguide.pdf</a>.
+ReportLab Ltd. 2024. <em>ReportLab PDF Library — User Guide</em>. <a href="https://www.reportlab.com/docs/reportlab-userguide.pdf">https://www.reportlab.com/docs/reportlab-userguide.pdf</a>.
 </div>
 <div id="ref-wong2011" class="csl-entry" role="listitem">
-Wong, Bang. 2011. <span>“Points of View: Color Blindness.”</span>
-<em>Nature Methods</em> 8 (6): 441. <a
-href="https://doi.org/10.1038/nmeth.1618">https://doi.org/10.1038/nmeth.1618</a>.
+Wong, Bang. 2011. <span>“Points of View: Color Blindness.”</span> <em>Nature Methods</em> 8 (6): 441. <a href="https://doi.org/10.1038/nmeth.1618">https://doi.org/10.1038/nmeth.1618</a>.
 </div>
 </div>
 </main>
