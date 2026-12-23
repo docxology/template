@@ -27,6 +27,7 @@ The `guides/` directory contains skill-level specific usage guides that progress
 | [`llm-integration-guide.md`](llm-integration-guide.md) | AI-assisted research with Ollama (LLM review, translation) | Expert |
 | [`publishing-guide.md`](publishing-guide.md) | Publishing workflow (DOI, Zenodo, arXiv, citations) | Expert |
 | [`publication-runbook.md`](publication-runbook.md) | Front-door release runbook for standalone public GitHub mirrors, Zenodo DOI minting, new-version releases, status blocks, and archival handoff | Advanced |
+| [`alphaxiv-release.md`](alphaxiv-release.md) | alphaXiv AI Track release ergonomics, versioning, credential setup and bidirectional GitHub/Zenodo verification | Advanced |
 | [`secure-research-guide.md`](secure-research-guide.md) | PDF watermarking, provenance, and integrity | Expert |
 | [`zenodo-doi-strategy.md`](zenodo-doi-strategy.md) | Concept vs version DOI strategy for repeat Zenodo releases | Expert |
 | [Manuscript semantics](manuscript-semantics.md) | Canonical citations, equation numbering, cross-references, and [standalone manuscript configuration and validation](manuscript-semantics.md#standalone-manuscript-contract). | All levels |

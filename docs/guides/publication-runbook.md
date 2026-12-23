@@ -402,6 +402,7 @@ status/report files, not the machine-specific credential state.
 ## Deep dives
 
 - [Publishing guide](publishing-guide.md)
+- [alphaXiv release ergonomics](alphaxiv-release.md)
 - [Zenodo DOI strategy](zenodo-doi-strategy.md)
 - [Publishing module reference](../modules/guides/publishing-module.md)
 - [Publishing scripts](../../scripts/publish/README.md)
