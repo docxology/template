@@ -65,6 +65,20 @@ def test_parse_upload_instructions() -> None:
     assert parsed.headers == {"X-Client": "template"}
 
 
+def test_parse_raw_pdf_upload_instructions() -> None:
+    text = (
+        "Upload the PDF (50MB max) from a shell:\n"
+        "curl -X POST 'https://api.alphaxiv.org/papers/v3/submissions/pdf-uploads' "
+        "-H 'Content-Type: application/pdf' --data-binary @paper.pdf\n"
+        'The response is {"pdfId": "..."}.'
+    )
+    parsed = parse_upload_instructions(text)
+    assert parsed.upload_url == "https://api.alphaxiv.org/papers/v3/submissions/pdf-uploads"
+    assert parsed.raw_body is True
+    assert parsed.content_type == "application/pdf"
+    assert parsed.headers == {}
+
+
 def test_parse_upload_instructions_requires_url() -> None:
     with pytest.raises(AlphaXivError, match="no upload URL"):
         parse_upload_instructions("Use the dashboard to upload your PDF")
