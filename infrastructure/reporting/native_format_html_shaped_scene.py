@@ -168,8 +168,16 @@ def build_source_shaped_scene(
             # Chrome rounds at Text boundaries. Preserve the actual boundary
             # while deriving all words and styling from Source independently.
             first, last = rows[0], rows[-1]
+            line_prefix = ""
+            line_target = None
             if (first["text_index"], first["character_index"], top, css) != previous:
                 lines.append([])
+                before = dom["text"][first["text_index"]]["characters"][: first["character_index"]]
+                if before and all(item["character"] == " " for item in before):
+                    prefix_boxes = [item["boxes"] for item in before]
+                    if all(len(boxes) == 1 for boxes in prefix_boxes):
+                        line_prefix = " " * len(before)
+                        line_target = [prefix_boxes[0][0][0], box[1]]
             previous = (
                 (last["text_index"], last["character_index"] + 2, top, css)
                 if shaped.get("trailing_context") == " "
@@ -183,28 +191,37 @@ def build_source_shaped_scene(
                     f'<div style="position:absolute;left:{left - 3}px;top:{top - 3}px;'
                     f'width:{box[2] + 6}px;height:{box[3] + 6}px;background:{background}"></div>'
                 )
-            glyphs.append(
-                {
-                    "source_id": shaped["source_id"],
-                    "reference_line": len(lines) - 1,
-                    "reference_css": css,
-                    "character": shaped["text"],
-                    "box": box,
-                    "font_px": px,
-                    "postscript_name": font["postscript_name"],
-                    "font_sha256": font["font_sha256"],
-                    "font_contour_digest": font["digest"],
-                    "shaped_run": shaped,
-                    "source_style": style,
-                    "reference_font_family": alias,
-                }
-            )
+            entry = {
+                "source_id": shaped["source_id"],
+                "reference_line": len(lines) - 1,
+                "reference_css": css,
+                "character": shaped["text"],
+                "box": box,
+                "font_px": px,
+                "postscript_name": font["postscript_name"],
+                "font_sha256": font["font_sha256"],
+                "font_contour_digest": font["digest"],
+                "shaped_run": shaped,
+                "source_style": style,
+                "reference_font_family": alias,
+            }
+            if line_prefix:
+                entry["line_prefix"] = line_prefix
+                entry["line_target"] = line_target
+            glyphs.append(entry)
             glyphs[-1]["source_background"] = background
             lines[-1].append(glyphs[-1])
     head, equations, plan, missing = equation_scene(source, dom, deadline=deadline)
     tasks = mapping.get("tasks", [])
     blockers.extend(missing)
-    markup = "".join(line_markup(line) for line in lines)
+    markup = "".join(
+        line_markup(
+            line,
+            prefix=line[0].get("line_prefix", ""),
+            target=line[0].get("line_target"),
+        )
+        for line in lines
+    )
     body = (
         f'<!doctype html><html><head><meta charset="utf-8"><style>'
         f"html,body{{margin:0;padding:0;width:{width}px;height:{height}px;background:{body_color};overflow:visible;"

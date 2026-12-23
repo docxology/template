@@ -57,8 +57,10 @@ addEventListener('load',async()=>{
    return {source_id,text,box:[q.x,q.y,q.width,q.height],baseline:[q.x,y]};
   };
   if(e.hasAttribute('data-source-line')){
+   const prefix=Number(e.getAttribute('data-source-prefix')||0);
+   if(!Number.isInteger(prefix)||prefix<0||prefix>64)throw Error('Invalid Source leading context');
    const segments=[];
-   let start=0;
+   let start=prefix;
    for(const [id,size,space] of JSON.parse(e.getAttribute('data-source-line'))){
     const end=start+size, text=n.data.slice(start,end);
     if(space&&!text.endsWith(' '))throw Error('Missing Source kerning context');
@@ -66,7 +68,7 @@ addEventListener('load',async()=>{
     segments.push(measure(id,text));start=end;
    }
    if(start!==n.length)throw Error('Incomplete Source line');
-   rows.push({text:n.data,segments});
+   rows.push({text:n.data,segments,prefix});
   }else rows.push(measure(e.getAttribute('data-source-glyph'),n.data));
   nodes.push(n);
  }
