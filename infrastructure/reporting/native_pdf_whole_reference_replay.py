@@ -247,7 +247,7 @@ def _compile_tools(
     ]
     expected = []
     for phase in ("discovery", "reference"):
-        chain = ("xelatex",) * 3 if uncited else ("xelatex", "bibtex", "xelatex", "xelatex")
+        chain = ("xelatex",) * 3 if uncited else ("xelatex", "bibtex", "xelatex", "xelatex", "xelatex")
         for ordinal, tool in enumerate(chain, 1):
             expected.append((tool, f"{phase}-{ordinal:02d}-{tool}", xelatex if tool == "xelatex" else ["oracle"]))
         backend_input = "oracle.xdv"

@@ -36,17 +36,17 @@ def _validate_original_tools(
     raw: dict[str, Any], reader: SnapshotReader, fresh: dict[str, Any], fresh_reader: SnapshotReader
 ) -> None:
     bindings = raw.get("tool_artifacts")
-    if not isinstance(bindings, list) or len(bindings) != 14:
+    if not isinstance(bindings, list) or len(bindings) != 16:
         raise ValueError("original citation reference omitted its complete actual process cohort")
     expected = [("pandoc", "citation-pandoc-natbib")]
     expected += [
         (name, f"discovery-{index:02d}-{name}")
-        for index, name in enumerate(("xelatex", "bibtex", "xelatex", "xelatex"), 1)
+        for index, name in enumerate(("xelatex", "bibtex", "xelatex", "xelatex", "xelatex"), 1)
     ]
     expected += [("xdvipdfmx", "discovery-native-backend"), ("kpsewhich", "style-resolution")]
     expected += [
         (name, f"reference-{index:02d}-{name}")
-        for index, name in enumerate(("xelatex", "bibtex", "xelatex", "xelatex"), 1)
+        for index, name in enumerate(("xelatex", "bibtex", "xelatex", "xelatex", "xelatex"), 1)
     ]
     expected += [
         ("xdvipdfmx", "reference-native-backend"),

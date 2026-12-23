@@ -146,7 +146,7 @@ def test_real_plainnat_modes_notes_names_and_year_suffix(cohort):
     assert labels[7] == "[see Smith and Jones, 2000a, pp. 2–3; Smith and Jones, 2000b]"
     assert "Aster, Birch, and Cedar [2011]" in labels
     assert raw["blockers"] == []
-    assert len(raw["tool_artifacts"]) == 14
+    assert len(raw["tool_artifacts"]) == 16
     custody = raw["dependency_custody"]
     assert custody["before"] == custody["after"]
     assert custody["style_before"] == custody["style_after"]
