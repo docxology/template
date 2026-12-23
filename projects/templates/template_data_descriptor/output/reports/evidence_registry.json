@@ -2525,32 +2525,6 @@
       "checked_at": "2026-12-21T02:29:24Z",
       "kind": "section",
       "occurrences": [],
-      "source": "manuscript/99_references.md",
-      "source_field": "",
-      "source_path": "manuscript/99_references.md",
-      "source_tier": "artifact",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "sec:references"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-12-21T02:29:24Z",
-      "kind": "section",
-      "occurrences": [],
-      "source": "manuscript/03_schema.md",
-      "source_field": "",
-      "source_path": "manuscript/03_schema.md",
-      "source_tier": "artifact",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "sec:schema"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-12-21T02:29:24Z",
-      "kind": "section",
-      "occurrences": [],
       "source": "manuscript/01_introduction.md",
       "source_field": "",
       "source_path": "manuscript/01_introduction.md",
@@ -2571,6 +2545,19 @@
       "stale": false,
       "tolerance": 0.0,
       "value": "sec:data"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-21T02:29:24Z",
+      "kind": "section",
+      "occurrences": [],
+      "source": "manuscript/03_schema.md",
+      "source_field": "",
+      "source_path": "manuscript/03_schema.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "sec:schema"
     },
     {
       "active": true,
@@ -2610,6 +2597,19 @@
       "stale": false,
       "tolerance": 0.0,
       "value": "sec:usage"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-21T02:29:24Z",
+      "kind": "section",
+      "occurrences": [],
+      "source": "manuscript/99_references.md",
+      "source_field": "",
+      "source_path": "manuscript/99_references.md",
+      "source_tier": "artifact",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "sec:references"
     }
   ],
   "schema": "template-evidence-registry-report-v1",
