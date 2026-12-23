@@ -46,6 +46,8 @@ class AlphaXivUploadInstructions:
     field_name: str = "file"
     fields: dict[str, str] = field(default_factory=dict)
     headers: dict[str, str] = field(default_factory=dict)
+    raw_body: bool = False
+    content_type: str = "application/pdf"
 
 
 @dataclass(frozen=True)

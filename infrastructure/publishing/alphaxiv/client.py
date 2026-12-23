@@ -90,11 +90,14 @@ def parse_upload_instructions(text: str) -> AlphaXivUploadInstructions:
     upload_url = max(urls, key=_score)
     field_name = "file"
     fields: dict[str, str] = {}
+    raw_body = "--data-binary" in text or re.search(r"(?:^|\s)-T\s", text) is not None
+    content_type = "application/pdf"
     for match in _FORM_RE.finditer(text):
         value = next(group for group in match.groups() if group is not None)
         if "=@" in value:
             name, _path = value.split("=@", 1)
             field_name = name or "file"
+            raw_body = False
         elif "=" in value:
             name, field_value = value.split("=", 1)
             if name:
@@ -106,7 +109,11 @@ def parse_upload_instructions(text: str) -> AlphaXivUploadInstructions:
             continue
         name, header_value = value.split(":", 1)
         lowered = name.strip().lower()
-        if lowered in {"authorization", "content-type", "accept"} or not lowered:
+        if lowered == "content-type":
+            if header_value.strip():
+                content_type = header_value.strip()
+            continue
+        if lowered in {"authorization", "accept"} or not lowered:
             continue
         headers[name.strip()] = header_value.strip()
     return AlphaXivUploadInstructions(
@@ -114,6 +121,8 @@ def parse_upload_instructions(text: str) -> AlphaXivUploadInstructions:
         field_name=field_name,
         fields=fields,
         headers=headers,
+        raw_body=raw_body,
+        content_type=content_type,
     )
 
 
@@ -233,24 +242,39 @@ class AlphaXivClient:
         data = pdf_path.read_bytes()
         if len(data) > self.config.max_pdf_bytes:
             raise AlphaXivError(f"PDF exceeds alphaXiv's {self.config.max_pdf_bytes // (1024 * 1024)} MB upload limit")
-        boundary = "----templatealphaxivboundary"
-        chunks: list[bytes] = []
-        for name, value in parsed.fields.items():
-            chunks.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode())
-        chunks.append(
-            (
-                f'--{boundary}\r\nContent-Disposition: form-data; name="{parsed.field_name}"; '
-                f'filename="{pdf_path.name}"\r\nContent-Type: application/pdf\r\n\r\n'
-            ).encode()
-            + data
-            + b"\r\n"
-        )
-        chunks.append(f"--{boundary}--\r\n".encode())
-        body = b"".join(chunks)
-        headers = {"Content-Type": f"multipart/form-data; boundary={boundary}", "Accept": "application/json"}
-        headers.update(parsed.headers)
-        if self._token:
-            headers["Authorization"] = f"Bearer {self._token}"
+        if parsed.raw_body:
+            body = data
+            headers = {
+                "Content-Type": parsed.content_type,
+                "Accept": "application/json",
+                "User-Agent": "docxology-template-alphaxiv/1.0",
+            }
+            headers.update(parsed.headers)
+        else:
+            boundary = "----templatealphaxivboundary"
+            chunks: list[bytes] = []
+            for name, value in parsed.fields.items():
+                chunks.append(
+                    f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode()
+                )
+            chunks.append(
+                (
+                    f'--{boundary}\r\nContent-Disposition: form-data; name="{parsed.field_name}"; '
+                    f'filename="{pdf_path.name}"\r\nContent-Type: application/pdf\r\n\r\n'
+                ).encode()
+                + data
+                + b"\r\n"
+            )
+            chunks.append(f"--{boundary}--\r\n".encode())
+            body = b"".join(chunks)
+            headers = {
+                "Content-Type": f"multipart/form-data; boundary={boundary}",
+                "Accept": "application/json",
+                "User-Agent": "docxology-template-alphaxiv/1.0",
+            }
+            headers.update(parsed.headers)
+            if self._token:
+                headers["Authorization"] = f"Bearer {self._token}"
         status, _content_type, raw = self._post_json(
             parsed.upload_url,
             body,
