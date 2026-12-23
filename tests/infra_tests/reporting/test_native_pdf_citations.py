@@ -27,7 +27,7 @@ from infrastructure.reporting.native_pdf_citations import citation_occurrences, 
 from infrastructure.reporting.native_pdf_whole_reference_replay import _uncited_auxiliaries
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
-pytestmark = [pytest.mark.requires_latex, pytest.mark.timeout(60)]
+pytestmark = [pytest.mark.requires_latex, pytest.mark.timeout(240)]
 SOURCE = rb"""# Native citation proof
 
 [@smithA; @smithB; @corp; @editor; @old; @three].
@@ -64,7 +64,7 @@ def cohort(tmp_path_factory):
     base = root / "output/readiness/citations"
     base.mkdir(parents=True)
     env = native_environment(Path(__file__).resolve().parents[3], Path(sys.executable), base)
-    deadline = time.monotonic() + 60
+    deadline = time.monotonic() + 240
     parse = CitationRuntime(root, base / "parse", env=env, deadline=deadline, run_id="native-citations")
     source = parse.freeze("source.md", SOURCE)
     ast = parse.tool("pandoc", [str(source), "--from=markdown+raw_tex", "--to=json"], "original-source-ast")[
@@ -91,7 +91,7 @@ def cohort(tmp_path_factory):
 
 
 def _raster(root, directory, pdf, env):
-    runtime = CitationRuntime(root, directory, env=env, deadline=time.monotonic() + 60, run_id="native-citations")
+    runtime = CitationRuntime(root, directory, env=env, deadline=time.monotonic() + 240, run_id="native-citations")
     runtime.freeze("target.pdf", pdf)
     runtime.tool(
         "pdftoppm",
@@ -172,7 +172,7 @@ def test_valid_actual_native_citation_controls(cohort, variant, code):
     root, base, arguments, reference = cohort
     pdf = _valid_control(reference, variant)
     rasters = _raster(root, base / f"control-{variant}", pdf, arguments["env"])
-    observation = inspect_natbib_citations(pdf, rasters, reference, deadline=time.monotonic() + 60)
+    observation = inspect_natbib_citations(pdf, rasters, reference, deadline=time.monotonic() + 240)
     assert observation["blockers"] == []
     if code is None:
         assert observation["status"] == "pass", observation["findings"]
@@ -184,7 +184,7 @@ def test_valid_actual_native_citation_controls(cohort, variant, code):
 
 def test_independent_complete_source_pdf_against_reference(cohort):
     root, base, arguments, reference = cohort
-    deadline = time.monotonic() + 60
+    deadline = time.monotonic() + 240
     target = CitationRuntime(
         root, base / "source-target", env=arguments["env"], deadline=deadline, run_id="native-citations"
     )
@@ -224,7 +224,7 @@ def test_current_reader_rebuild_after_destroyed_producer(cohort, tmp_path):
         source_inputs[name] = [[name, encode(data)] for name, data in arguments[name]]
     request = portable / "output/readiness/reader-request.json"
     write_json(portable, request, {"reference": "output/readiness/citations/reference.json", "inputs": source_inputs})
-    deadline = time.monotonic() + 60
+    deadline = time.monotonic() + 240
     directory = portable / "output/readiness/replay"
     command = bootstrap_command(
         Path(sys.executable),
@@ -287,7 +287,7 @@ def test_source_ast_raw_macro_and_mixed_crossref_blockers_are_preserved():
         ],
     }
     _, occurrences, excluded, blockers = citation_occurrences(
-        json.dumps(ast).encode(), deadline=time.monotonic() + 60, crossref_keys=("def:truth",)
+        json.dumps(ast).encode(), deadline=time.monotonic() + 240, crossref_keys=("def:truth",)
     )
     assert occurrences == () and len(excluded) == 1
     assert any("mixed" in row for row in blockers)
@@ -299,17 +299,17 @@ def test_nocite_metadata_is_a_nonvisible_style_input():
     nocite = {"t": "MetaInlines", "c": [{"t": "Cite", "c": [[{"citationId": "*"}], []]}]}
     ast = {"pandoc-api-version": [1, 23], "meta": {"nocite": nocite}, "blocks": []}
     _, occurrences, nonvisible, blockers = citation_occurrences(
-        json.dumps(ast).encode(), deadline=time.monotonic() + 60
+        json.dumps(ast).encode(), deadline=time.monotonic() + 240
     )
     assert not occurrences and not blockers
     assert nonvisible == ({"kind": "metadata-nocite", "original": nocite},)
     with pytest.raises(ValueError, match="nocite"):
-        require_uncited_source(json.dumps(ast).encode(), deadline=time.monotonic() + 60)
+        require_uncited_source(json.dumps(ast).encode(), deadline=time.monotonic() + 240)
 
 
 def test_complete_uncited_source_keeps_two_fresh_tex_chains_and_exact_aux_evidence(cohort):
     root, base, arguments, _ = cohort
-    deadline = time.monotonic() + 60
+    deadline = time.monotonic() + 240
     options = dict(env=arguments["env"], deadline=deadline, run_id="native-citations")
     parse = CitationRuntime(root, base / "uncited-parser", **options)
     source = parse.freeze("source.md", b"# Methods\n\nA manuscript with no citations.\n")

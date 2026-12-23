@@ -60,7 +60,7 @@ class TestCLISubprocess:
             text=True,
             # This disposable non-Git fixture owns its deterministic epoch.
             env={**os.environ, "SOURCE_DATE_EPOCH": "0"},
-            timeout=30,
+            timeout=110,  # Cold interpreter startup and the real live stage can exceed 30 seconds.
         )
         assert result.returncode == 0, (result.stdout, result.stderr)
         assert (tmp_path / "process_order.log").read_text().splitlines() == [
