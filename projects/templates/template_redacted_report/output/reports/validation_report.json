@@ -45,9 +45,9 @@
         "figures": {
           "exists": true,
           "file_count": 5,
-          "largest_file": "disclosure_control_matrix.svg",
-          "largest_file_path": "figures/disclosure_control_matrix.svg",
-          "size_mb": "0.31"
+          "largest_file": "disclosure_control_matrix.png",
+          "largest_file_path": "figures/disclosure_control_matrix.png",
+          "size_mb": "0.34"
         },
         "llm": {
           "exists": false,
@@ -152,7 +152,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 0.31
+            "size_mb": 0.34
           },
           "llm": {
             "exists": false,
@@ -215,16 +215,16 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 5.966761589050293
+      "total_size_mb": 5.997045516967773
     },
     "figures": {
       "files": 5,
-      "size_mb": 0.30856895446777344
+      "size_mb": 0.33888721466064453
     },
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 0.23848819732666016
+      "size_mb": 0.23847103118896484
     },
     "stable_inventory": {
       "categories": {
@@ -238,11 +238,11 @@
         },
         "figures": {
           "files": 5,
-          "size_bytes": 323558
+          "size_bytes": 355349
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 250073
+          "size_bytes": 250055
         },
         "reports": {
           "files": 4,
@@ -250,7 +250,7 @@
         },
         "slides": {
           "files": 3,
-          "size_bytes": 327650
+          "size_bytes": 327632
         },
         "web": {
           "files": 7,
@@ -259,7 +259,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 70,
-      "total_size_bytes": 6256603
+      "total_size_bytes": 6288358
     }
   },
   "recommendations": [],
@@ -270,12 +270,12 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-24T14:23:32Z",
+  "timestamp": "2026-12-24T14:27:14Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "e8d90d4ca902e9d14700f14b6d45dc30b7e9b37e652fed61fb481c9ea72e29a3",
-      "size_bytes": 23736
+      "sha256": "5d212ffd874c020d5c361e40b86b27cb541a1cbc70bd5605299878bce35416e7",
+      "size_bytes": 23737
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
@@ -314,7 +314,7 @@
       },
       "output": {
         "file_count": 70,
-        "sha256": "210f32b377177904689500f8e7d6a8f9ceedacb76476b40716e84d5bbe2cc7e6"
+        "sha256": "dc35c50f396020c7fada1f899210af19190b8d1877d0a5bfc5d6a1ac321c053a"
       },
       "source": {
         "file_count": 25,
