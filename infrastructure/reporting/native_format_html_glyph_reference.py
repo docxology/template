@@ -67,10 +67,10 @@ addEventListener('load',async()=>{
    const prefix=linePrefix;
    const segments=[];
    let start=prefix;
-   for(const [id,size,space] of JSON.parse(e.getAttribute('data-source-line'))){
+   for(const [id,size,context] of JSON.parse(e.getAttribute('data-source-line'))){
     const end=start+size, text=n.data.slice(start,end);
-    if(space&&!text.endsWith(' '))throw Error('Missing Source kerning context');
-    r.setStart(n,start);r.setEnd(n,end-Number(space));
+    if(typeof context!=='string'||context.length>2||(context&&!text.endsWith(context)))throw Error('Missing Source kerning context');
+    r.setStart(n,start);r.setEnd(n,end-context.length);
     segments.push(measure(id,text));start=end;
    }
    if(start!==n.length)throw Error('Incomplete Source line');

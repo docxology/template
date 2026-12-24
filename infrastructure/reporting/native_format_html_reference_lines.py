@@ -18,19 +18,35 @@ def line_markup(words: list[Row], *, prefix: str = "", target: list[float] | Non
         raise ValueError("Source leading context must contain only authored line spaces")
     # Native Range offsets are UTF-16 code units. Retain shaping-only spaces
     # in the font count while excluding them from the visible word boxes.
-    segments = [
-        (
-            word["source_id"],
-            len(word["character"].encode("utf-16-le")) // 2,
-            word["shaped_run"].get("trailing_context") == " ",
+    segments = []
+    for word in words:
+        context = word["shaped_run"].get("trailing_context") or ""
+        segments.append(
+            (
+                word["source_id"],
+                len(word["character"].encode("utf-16-le")) // 2,
+                context,
+            )
         )
-        for word in words
-    ]
     ranges = html.escape(json.dumps(segments, separators=(",", ":")), quote=True)
     position = html.escape(json.dumps(target if target is not None else first["box"][:2]), quote=True)
     prefix_attr = f' data-source-prefix="{len(prefix)}"' if prefix else ""
     text = html.escape(prefix + "".join(word["character"] for word in words))
-    css = html.escape(first["reference_css"], quote=True)
+    css_text = first["reference_css"]
+    last_context = words[-1]["shaped_run"].get("trailing_context") or ""
+    if last_context:
+        shaped = words[-1]["shaped_run"]
+        character_units = len(words[-1]["character"].encode("utf-16-le")) // 2
+        context_units = len(last_context.encode("utf-16-le")) // 2
+        visible_units = character_units - context_units
+        reserve = (
+            sum(glyph["x_advance_units"] for glyph in shaped["glyphs"] if glyph["source_cluster"] >= visible_units)
+            * float(words[-1]["font_px"])
+            / float(shaped["units_per_em"])
+        )
+        if reserve > 0:
+            css_text += f";clip-path:inset(0 {reserve:.9f}px 0 0)"
+    css = html.escape(css_text, quote=True)
     return (
         f'<span data-source-glyph data-source-line="{ranges}"{prefix_attr} data-target="{position}" '
         f'style="{css}">{text}<i></i></span>'

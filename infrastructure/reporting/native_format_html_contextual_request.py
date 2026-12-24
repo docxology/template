@@ -9,18 +9,70 @@ from infrastructure.reporting.native_format_html_source_metadata import (
 )
 
 
-def _inline_space(run: dict[str, Any], last: dict[str, Any], dom: dict[str, Any]) -> bool:
-    """Use the authored space only where it survives as a measurable inline separator."""
-    if not run.get("following_space") or last["source_character_offset"] != len(run["text"]) - 1:
-        return False
-    native = dom["text"][last["text_index"]]["characters"]
+def _same_shaping_font(first: dict[str, Any], second: dict[str, Any]) -> bool:
+    left, right = first.get("glyph_style"), second.get("glyph_style")
+    if not isinstance(left, dict) or not isinstance(right, dict):
+        return True
+    keys = (
+        "font_family",
+        "font_size",
+        "font_weight",
+        "font_style",
+        "font_stretch",
+        "font_features",
+        "font_kerning",
+        "font_ligatures",
+        "font_variations",
+        "letter_spacing",
+        "word_spacing",
+    )
+    return all(left.get(key) == right.get(key) for key in keys)
+
+
+def _inline_space(run: dict[str, Any], last: dict[str, Any], dom: dict[str, Any]) -> str:
+    """Return shaped trailing context for an authored adjacent separator/character."""
+    if last["source_character_offset"] != len(run["text"]) - 1:
+        return ""
+    nodes = dom.get("text")
+    if not isinstance(nodes, list) or not 0 <= last["text_index"] < len(nodes):
+        return ""
+    current = nodes[last["text_index"]]
+    native = current["characters"]
     position = last["character_index"] + 1
-    if position >= len(native) or native[position]["character"] not in {" ", "\n", "\t"}:
-        return False
-    boxes = native[position]["boxes"]
-    # A space collapsed at a line end has zero width but still participates in
-    # Chrome's shaping/kerning of the preceding glyph (for example L + space).
-    return len(boxes) == 1 and boxes[0][2] >= 0 and abs(boxes[0][1] - last["boxes"][0][1]) <= 1 / 64
+    last_box = last["boxes"][0]
+    if position < len(native):
+        if not run.get("following_space") or native[position]["character"] not in {" ", "\n", "\t"}:
+            return ""
+        boxes = native[position]["boxes"]
+        # A space collapsed at a line end has zero width but still participates
+        # in Chrome's shaping/kerning of the preceding glyph (for example L +
+        # space).
+        if len(boxes) == 1 and boxes[0][2] >= 0 and abs(boxes[0][1] - last_box[1]) <= 1 / 64:
+            return " "
+        return ""
+    # Chrome shapes adjacent inline formatting runs together when the font is
+    # identical. Preserve that following character as hidden trailing context
+    # so cross-run kerning (for example a link followed by a period) matches
+    # the native page without painting the next run's glyph in this style.
+    following_index = last["text_index"] + 1
+    if following_index >= len(nodes):
+        return ""
+    following = nodes[following_index]
+    characters = following.get("characters")
+    if not isinstance(characters, list) or not characters:
+        return ""
+    first = characters[0]
+    boxes = first["boxes"]
+    if (
+        len(boxes) != 1
+        or boxes[0][2] < 0
+        or str(first["character"]) in {"\n", "\r"}
+        or abs(boxes[0][1] - last_box[1]) > 1 / 64
+        or abs(boxes[0][0] - (last_box[0] + last_box[2])) > 1 / 2
+        or not _same_shaping_font(current, following)
+    ):
+        return ""
+    return str(first["character"])
 
 
 def compile_contextual_font_request(
@@ -114,7 +166,7 @@ def compile_contextual_font_request(
             start = segment[0]["source_character_offset"]
             end = segment[-1]["source_character_offset"] + 1
             boundary = _inline_space(run, segment[-1], dom)
-            text = run["text"][start:end] + (" " if boundary else "")
+            text = run["text"][start:end] + boundary
             if "\n" in text or "\r" in text:
                 blockers.append(run["source_id"] + ": a contextual line segment crossed an original hard line break")
                 continue
@@ -129,7 +181,7 @@ def compile_contextual_font_request(
                     "source_run_id": run["source_id"],
                     "source_start": start,
                     "source_end": end,
-                    **({"trailing_context": " "} if boundary else {}),
+                    **({"trailing_context": boundary} if boundary else {}),
                     "text": text,
                 }
             )

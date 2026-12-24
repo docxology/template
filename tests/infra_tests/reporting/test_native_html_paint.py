@@ -144,6 +144,58 @@ def test_contextual_space_retains_collapsed_line_end_kerning_context() -> None:
     assert not _inline_space(run, last, dom)
 
 
+def test_contextual_character_context_keeps_cross_node_kerning_without_painting_it() -> None:
+    from infrastructure.reporting.native_format_html_contextual_request import _inline_space
+    from infrastructure.reporting.native_format_html_reference_lines import line_markup
+
+    style = {
+        "font_family": "Liberation Serif",
+        "font_size": "16px",
+        "font_weight": "400",
+        "font_style": "normal",
+    }
+    dom = {
+        "text": [
+            {
+                "characters": [{"character": "y", "boxes": [[369.5, 10, 6.5, 16]]}],
+                "glyph_style": style,
+            },
+            {
+                "characters": [{"character": ".", "boxes": [[376, 10, 4, 16]]}],
+                "glyph_style": {**style, "color": "rgb(0, 0, 0)"},
+            },
+        ]
+    }
+    run = {"text": "repository"}
+    last = {
+        "source_character_offset": len("repository") - 1,
+        "text_index": 0,
+        "character_index": len("repository") - 1,
+        "boxes": [[369.5, 10, 6.5, 16]],
+    }
+    assert _inline_space(run, last, dom) == "."
+    dom["text"][1]["glyph_style"] = {**style, "font_weight": "700"}
+    assert _inline_space(run, last, dom) == ""
+    dom["text"][1]["glyph_style"] = style
+    word = {
+        "source_id": "word",
+        "character": "repository.",
+        "reference_line": 0,
+        "reference_css": "font-size:16px",
+        "box": [369.5, 10, 64, 16],
+        "font_px": 16,
+        "shaped_run": {
+            "glyphs": [{"glyph_id": 1, "source_cluster": index, "x_advance_units": 1024} for index in range(10)]
+            + [{"glyph_id": 2, "source_cluster": 10, "x_advance_units": 512}],
+            "units_per_em": 2048,
+            "trailing_context": ".",
+        },
+    }
+    markup = line_markup([word], target=[369.5, 10])
+    assert "&quot;.&quot;" in markup
+    assert "clip-path:inset(0 4.000000000px 0 0)" in markup
+
+
 def test_glyph_reference_script_positions_line_by_first_visible_character() -> None:
     from infrastructure.reporting.native_format_html_glyph_reference import GLYPH_REFERENCE_SCRIPT
 

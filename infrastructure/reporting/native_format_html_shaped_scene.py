@@ -186,9 +186,10 @@ def build_source_shaped_scene(
             # run (for example quotation marks or a following period). Chrome
             # shapes the whole Text node together; splitting here changes
             # kerning and subpixel glyph origins for otherwise equal boxes.
+            context_units = len((shaped.get("trailing_context") or "").encode("utf-16-le")) // 2
             previous = (
                 last["text_index"],
-                last["character_index"] + (2 if shaped.get("trailing_context") == " " else 1),
+                last["character_index"] + 1 + context_units,
                 top,
                 css,
             )
@@ -356,15 +357,18 @@ def inspect_source_shaped_ink(
             scale = source["font_px"] / shaped["units_per_em"]
             # The range ends before the shaping-only boundary space. Keep
             # that space in both HarfBuzz and Chrome, including the CDP count.
+            context = shaped.get("trailing_context") or ""
             visible = shaped["glyphs"]
-            if shaped.get("trailing_context") == " ":
-                if (
-                    not source["character"].endswith(" ")
-                    or not visible
-                    or visible[-1]["source_cluster"] != len(source["character"]) - 1
-                ):
+            if context:
+                character_units = len(source["character"].encode("utf-16-le")) // 2
+                context_units = len(context.encode("utf-16-le")) // 2
+                visible_units = character_units - context_units
+                if not source["character"].endswith(context) or not visible_units > 0:
                     raise ValueError("Source kerning context lost its final space cluster")
-                visible = visible[:-1]
+                expected_cluster = visible_units
+                visible = [g for g in visible if g["source_cluster"] < visible_units]
+                if not visible or not any(g["source_cluster"] >= expected_cluster for g in shaped["glyphs"]):
+                    raise ValueError("Source kerning context lost its final space cluster")
             predicted = sum(g["x_advance_units"] for g in visible) * scale
             # Per-character DOM boxes are snapped independently, while the
             # line Range accumulates subpixel origins across its glyphs.
@@ -386,7 +390,7 @@ def inspect_source_shaped_ink(
             outlines, outlines_digest = faces[source["postscript_name"]]
             pen_x = pen_y = 0
             regions = []
-            for glyph in shaped["glyphs"]:
+            for glyph in visible:
                 outline = outlines[glyph["glyph_id"]]
                 bounds = outline["bounds_units"]
                 if bounds:
