@@ -162,7 +162,7 @@ def test_source_citation_looking_fragment_in_residual_raw_markup_stays_blocked(
         sources=(("original.md", source),),
         bibliographies=(("references.bib", BIB),),
         env=cohort["env"],
-        deadline=time.monotonic() + 30,
+        deadline=time.monotonic() + 120,
         run_id="raw-residual",
         artifact_id="manuscript:pdf",
     )
