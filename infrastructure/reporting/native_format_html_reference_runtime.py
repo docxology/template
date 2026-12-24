@@ -332,6 +332,14 @@ def observe_glyph_reference(
         reader.read(script_path.relative_to(root).as_posix()),
     )
     args = _browser_args(directory, chrome, width, deadline)
+    from infrastructure.reporting.native_tool_producer import current_native_producer_operation
+
+    # Large source scenes can legitimately need more than the legacy 120 s
+    # single-tool ceiling while still staying inside the caller's original
+    # operation clock. Keep the same finite 600 s native observation ceiling.
+    phase_deadline = (
+        min(deadline, time.monotonic() + 600.0) if current_native_producer_operation() is not None else None
+    )
     with html_child_custodian(directory, directory, deadline=deadline, artifact_root=root) as child:
         tool = native_tool_record(
             root,
@@ -340,6 +348,7 @@ def observe_glyph_reference(
             args,
             env=env,
             deadline=deadline,
+            phase_deadline=phase_deadline,
             run_id=run_id,
             purpose="html-source-glyph-reference",
         )

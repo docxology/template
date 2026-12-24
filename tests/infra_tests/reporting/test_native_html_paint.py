@@ -139,7 +139,9 @@ def test_contextual_space_retains_collapsed_line_end_kerning_context() -> None:
         {"character": " ", "boxes": [[54.75, 20, 0, 16]]},
     ]
     dom = {"text": [{"characters": characters}]}
-    assert _inline_space(run, last, dom)
+    assert _inline_space(run, last, dom) == " "
+    characters[-1]["boxes"] = [[54.75, 20, 0, 16], [10, 44, 0, 16]]
+    assert _inline_space(run, last, dom) == " "
     characters[-1]["boxes"] = [[54.75, 40, 0, 16]]
     assert not _inline_space(run, last, dom)
 

@@ -46,8 +46,11 @@ def _inline_space(run: dict[str, Any], last: dict[str, Any], dom: dict[str, Any]
         boxes = native[position]["boxes"]
         # A space collapsed at a line end has zero width but still participates
         # in Chrome's shaping/kerning of the preceding glyph (for example L +
-        # space).
-        if len(boxes) == 1 and boxes[0][2] >= 0 and abs(boxes[0][1] - last_box[1]) <= 1 / 64:
+        # space or A + space). At a soft wrap Chrome may emit one zero-width
+        # box on this line and another on the next; keep the single box on the
+        # current baseline.
+        same_line = [box for box in boxes if len(box) == 4 and abs(box[1] - last_box[1]) <= 1 / 64 and box[2] >= 0]
+        if len(same_line) == 1:
             return " "
         return ""
     # Chrome shapes adjacent inline formatting runs together when the font is

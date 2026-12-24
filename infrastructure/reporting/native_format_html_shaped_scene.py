@@ -298,6 +298,16 @@ def inspect_source_shaped_ink(
         raise ValueError("Source contextual raster exceeds its original finite byte bound")
     findings = list(scene["findings"])
     blockers = list(scene["blockers"])
+    line_members: dict[int, list[str]] = {}
+    for entry in scene["glyphs"]:
+        line = entry.get("reference_line")
+        if type(line) is int:
+            line_members.setdefault(line, []).append(entry["source_id"])
+    # A non-final run in a line is shaped together with the following run's
+    # adjacent glyph. Its HarfBuzz probe has no trailing context for a
+    # non-space neighbour, so browser Range width can legitimately include a
+    # kerning pair across that boundary that the isolated probe cannot see.
+    nonfinal_without_context = {source_id for source_ids in line_members.values() for source_id in source_ids[:-1]}
     if not scene.get("paint_runtime") or reference_dom.get("paint_runtime") != scene["paint_runtime"]:
         blockers.append("Source glyph reference and calibrated browser have different loaded paint dependencies")
     observations = []
@@ -373,10 +383,11 @@ def inspect_source_shaped_ink(
             # Per-character DOM boxes are snapped independently, while the
             # line Range accumulates subpixel origins across its glyphs.
             geometry_tolerance = max(2, expected_count) / 64
+            check_predicted = bool(context) or source["source_id"] not in nonfinal_without_context
             if (
                 any(not math.isfinite(v) for v in (*actual["box"], *actual["baseline"]))
                 or any(abs(a - b) > geometry_tolerance for a, b in zip(actual["box"], source["box"], strict=True))
-                or not _advance_matches(actual["box"][2], predicted, len(visible))
+                or (check_predicted and not _advance_matches(actual["box"][2], predicted, len(visible)))
             ):
                 findings.append(
                     {
