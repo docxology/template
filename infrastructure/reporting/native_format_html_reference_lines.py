@@ -39,6 +39,18 @@ def _split_reference_css(css_text: str) -> tuple[str, str]:
     return "".join(layout), "".join(paint)
 
 
+def _white_space(css_text: str) -> str | None:
+    value = None
+    for declaration in css_text.split(";"):
+        declaration = declaration.strip()
+        if not declaration or ":" not in declaration:
+            continue
+        property_name, property_value = declaration.split(":", 1)
+        if property_name.strip().lower() == "white-space":
+            value = property_value.strip()
+    return value
+
+
 def line_markup(words: list[Row], *, prefix: str = "", target: list[float] | None = None) -> str:
     """Keep shaping context in the line while painting only authored characters."""
     first = words[0]
@@ -68,12 +80,25 @@ def line_markup(words: list[Row], *, prefix: str = "", target: list[float] | Non
     else:
         visible = text
     layout_css, paint_css = _split_reference_css(first["reference_css"])
+    flow_white_space = _white_space(layout_css)
+    if prefix:
+        # The native leading space is authored layout context (for example the
+        # separator after a heading/TOC number), not the start of an isolated
+        # line. Preserve its advance while keeping the visible run on its real
+        # flow white-space mode; otherwise leading whitespace collapses and
+        # the visible glyph run starts one fractional phase too far left.
+        layout_css += "white-space:pre;"
+        if flow_white_space is not None:
+            paint_css += f"white-space:{flow_white_space};"
     css = html.escape(layout_css, quote=True)
     paint = f' style="{html.escape(paint_css, quote=True)}"' if paint_css else ""
     prefix_text = html.escape(prefix)
     visible_text = html.escape(visible)
+    context_style = "color:transparent;text-decoration:none"
+    if flow_white_space is not None:
+        context_style += f";white-space:{flow_white_space}"
     context = (
-        f'<span style="color:transparent;text-decoration:none">{html.escape(last_context)}</span>'
+        f'<span style="{html.escape(context_style, quote=True)}">{html.escape(last_context)}</span>'
         if last_context
         else ""
     )
