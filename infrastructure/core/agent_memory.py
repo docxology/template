@@ -9,8 +9,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-MEMORY_REL_PATH = Path(".cursor/hooks/state/continual-learning-memory.json")
-EXAMPLE_REL_PATH = Path(".cursor/hooks/state/continual-learning-memory.example.json")
+MEMORY_REL_PATH = Path(".agents/state/continual-learning-memory.json")
+EXAMPLE_REL_PATH = Path(".agents/state/continual-learning-memory.example.json")
 MAX_BULLETS = 12
 
 _REQUIRED_KEYS = ("version", "updated_at", "learned_user_preferences", "learned_workspace_facts")

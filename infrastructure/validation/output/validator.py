@@ -346,6 +346,7 @@ def validate_root_output_structure(repo_root: Path) -> dict[str, Any]:
 def collect_detailed_validation_results(
     output_dir: Path,
     *,
+    logical_project_name: str | None = None,
     require_pdf: bool = True,
     inventory: StableOutputInventory | None = None,
     enabled_formats: Collection[str] | None = None,
@@ -383,6 +384,7 @@ def collect_detailed_validation_results(
     validation_results: ValidationResultDict = {
         "structure": validate_output_structure(
             output_dir,
+            logical_project_name=logical_project_name,
             require_pdf=require_pdf,
             inventory=current,
             enabled_formats=enabled_formats,
@@ -485,6 +487,7 @@ def collect_detailed_validation_results(
 def validate_output_structure(
     output_dir: Path,
     *,
+    logical_project_name: str | None = None,
     require_pdf: bool = True,
     inventory: StableOutputInventory | None = None,
     enabled_formats: Collection[str] | None = None,
@@ -535,7 +538,9 @@ def validate_output_structure(
 
     # Check combined PDF using shared location logic
     path_parts = output_dir.parts
-    if output_dir.name == "output" and "projects" in path_parts:
+    if logical_project_name is not None:
+        project_name = logical_project_name
+    elif output_dir.name == "output" and "projects" in path_parts:
         # Handle source project directory, including typed-subfolder and nested
         # layouts: projects/{name}/output, projects/{type}/{name}/output (e.g.
         # projects/templates/{name}/output), or projects/{program}/{name}/output.

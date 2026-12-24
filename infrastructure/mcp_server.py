@@ -2,7 +2,7 @@
 
 This is the capstone of the package's agentic-operability surface: it makes
 every discovered capability reachable to *any* MCP-speaking agent, not just an
-editor that reads ``.cursor/*.json``. It is the server counterpart to the
+agent that reads ``.agents/*_manifest.json``. It is the server counterpart to the
 discovery registries — :mod:`infrastructure.skills.operation_registry`,
 :mod:`infrastructure.core.pipeline.cli`, and
 :mod:`infrastructure.skills.discovery` — surfacing them as MCP *tools*.

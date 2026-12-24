@@ -22,11 +22,11 @@ Modules:
     prose: Prose analysis (readability, structure, quality, manuscript reports); see prose/SKILL.md
     reporting: Pipeline reporting & error aggregation
     project: Multi-project management and discovery
-    skills: SKILL.md discovery and Cursor manifest (.cursor/skill_manifest.json); see skills/SKILL.md
+    skills: SKILL.md discovery and agent manifest (.agents/skill_manifest.json); see skills/SKILL.md
     steganography: Optional secure PDF post-processing (overlays, barcodes, hashing)
     core.telemetry: Unified pipeline telemetry (stage resource metrics + diagnostic aggregation, JSON/text reports)
 
-Each subpackage includes SKILL.md (YAML frontmatter) for agent-oriented discovery in Cursor, Claude Code, and similar tools; start at infrastructure/SKILL.md.
+Each subpackage includes SKILL.md (YAML frontmatter) for agent-oriented discovery in Codex, Claude Code, Hermes, and similar tools; start at infrastructure/SKILL.md.
 
 Runtime note: Python may create __pycache__/ directories under each subpackage; they are bytecode caches, gitignored, and not part of the public API.
 """

@@ -467,6 +467,7 @@ def execute_copy_stage(project_name: str, *, repo_root: Path) -> int:
         # requirement for configurations that explicitly disable it.
         structure_validation = validate_output_structure(
             output_dir,
+            logical_project_name=project_name,
             require_pdf=render_config.enable_pdf,
             inventory=copied_inventory,
             enabled_formats=formats,

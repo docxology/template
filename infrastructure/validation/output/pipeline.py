@@ -233,6 +233,7 @@ def verify_outputs_exist(
 
     detailed_validation = collect_detailed_validation_results(
         output_dir,
+        logical_project_name=project_name,
         require_pdf=require_pdf,
         enabled_formats=enabled_formats,
         inventory_mode=inventory_mode,

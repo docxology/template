@@ -123,6 +123,8 @@ def collect_stable_output_inventory(
                 snapshot_symlinks.add(path)
             elif stat.S_ISREG(metadata.st_mode):
                 candidate_metadata[path] = metadata
+            elif not stat.S_ISDIR(metadata.st_mode):
+                issues.append(f"unsupported artifact kind forbidden: {path.relative_to(output_dir).as_posix()}")
         candidates = tuple(candidate_metadata)
         # Never record an artifact git will not ship — the manifest is committed
         # evidence, and a fresh clone would read the entry as drift. A copied
