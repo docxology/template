@@ -91,7 +91,7 @@
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "76d71359246a2c9cf0c556a3ef910f2ba3c0d2dc899c22d528146e8b13380751",
+      "sha256": "6eb9abd86395a5645d9c8c8040eb5eee4b89d9715710e890680327d4b1b08da4",
       "size_bytes": 12737
     }
   },
@@ -111,7 +111,7 @@
     },
     "stage": {
       "file_count": 1741,
-      "sha256": "8d44f85273117dbe606f90d865e78b95b6afc51f00c94f42aaa9cbe8fb57c150"
+      "sha256": "d918137e8da75d6a8c3609e4e4896656e18ccd6c7689ee688ec059cfaffa78e4"
     }
   },
   "project": "templates/template_madlib",

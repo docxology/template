@@ -1119,7 +1119,7 @@
     {
       "contract_match": true,
       "path": "output/pdf/template_active_inference_combined.pdf",
-      "sha256": "9390a842a7617e83d9e610a62a3b25286bcf276fe8fc38732c7866ab2eff95a7",
+      "sha256": "d5e44acf1ba5feb1d0ba5289eeef0214d690f3e7795b36185a66bc9a9bea7cc7",
       "size_bytes": 3977325,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
@@ -1254,8 +1254,8 @@
     {
       "contract_match": true,
       "path": "output/reports/manuscript_composition.json",
-      "sha256": "068ae6b072d95b0f137c9104b8957c48416a5b9f04c7f897e5976003c8b4d5b7",
-      "size_bytes": 4177,
+      "sha256": "fab03e1bd2dc68e5d807770aaea32087dc80546b04707403c31c425e3ef33fd1",
+      "size_bytes": 4187,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
       "timestamp": ""

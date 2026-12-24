@@ -116,6 +116,6 @@
     }
   ],
   "ordered_inputs_sha256": "e01988bed88093efe50fbcc90d3b5f3b89e7ef3cf2312c3d72f6a3a39139ddcd",
-  "project": "template_active_inference",
+  "project": "templates/template_active_inference",
   "schema_version": "template-manuscript-composition-v1"
 }
