@@ -14,9 +14,11 @@ from infrastructure.documentation.counts_doc import (
     COVERAGE_PROVENANCE_SCHEMA_VERSION,
     EXEMPLAR_SNAPSHOT,
     CountsFacts,
+    check_counts_doc,
     exemplar_source_hash,
     validate_coverage_provenance,
     write_counts_doc,
+    write_coverage_provenance,
 )
 from infrastructure.documentation.counts_coverage import (
     COVERAGE_SOURCE_INVENTORY_MODE,
@@ -604,3 +606,24 @@ def test_coverage_provenance_rejects_missing_measurement_support_identity(tmp_pa
 
     with pytest.raises(RuntimeError, match="measurement-support identity"):
         validate_coverage_provenance(tmp_path)
+
+
+def test_coverage_provenance_rejects_changed_support_doc_and_check_reports_stale(tmp_path: Path) -> None:
+    for row in EXEMPLAR_SNAPSHOT:
+        source = tmp_path / "projects" / "templates" / row.name / "src" / "sentinel.py"
+        source.parent.mkdir(parents=True)
+        source.write_text(f'PROJECT = "{row.name}"\n', encoding="utf-8")
+    _write_test_coverage_support_closure(tmp_path)
+    _initialize_test_git_repository(tmp_path)
+    write_coverage_provenance(tmp_path)
+    validate_coverage_provenance(tmp_path)
+
+    support_doc = tmp_path / "AGENTS.md"
+    support_doc.write_text("# Changed support contract\n", encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="measurement-support identity"):
+        validate_coverage_provenance(tmp_path)
+    in_sync, message = check_counts_doc(tmp_path)
+    assert in_sync is False
+    assert message.startswith("STALE coverage provenance:")
+    assert "measurement-support identity" in message

@@ -2041,6 +2041,36 @@ Validate graph structure, references, and acyclicity of a Provenance store.
 
 ## Package: `infrastructure.publishing`
 
+### `AlphaXivAdapter`
+
+*class — defined in `infrastructure.publishing.alphaxiv.adapter`*
+
+```python
+class AlphaXivAdapter(config: AlphaXivConfig | None=None, *, env: Mapping[str, str] | None=None, client: AlphaXivClient | None=None)
+```
+
+Publish a rendered PDF to alphaXiv through its MCP server.
+
+### `AlphaXivConfig`
+
+*class — defined in `infrastructure.publishing.alphaxiv.models`*
+
+```python
+class AlphaXivConfig
+```
+
+Configuration for an alphaXiv publication.
+
+### `AlphaXivResult`
+
+*class — defined in `infrastructure.publishing.alphaxiv.models`*
+
+```python
+class AlphaXivResult
+```
+
+Result of an alphaXiv publish attempt. Never raised — inspect fields.
+
 ### `ArchivalProvider`
 
 *class — defined in `infrastructure.publishing.archival.providers`*
@@ -2512,6 +2542,16 @@ class SubprocessPolicyReceipt
 ```
 
 Versioned inventory of intentional subprocess wrappers.
+
+### `validate_ai_disclosure`
+
+*function — defined in `infrastructure.publishing.alphaxiv.adapter`*
+
+```python
+validate_ai_disclosure(value: Any) -> dict[str, Any]
+```
+
+Validate alphaXiv's required ``ai_disclosure`` object.
 
 ### `validate_doi`
 
@@ -4114,7 +4154,7 @@ Determine if an issue is likely a false positive.
 *class — defined in `infrastructure.validation.integrity.link_validator`*
 
 ```python
-class LinkValidator(repo_root: Path)
+class LinkValidator(repo_root: Path, *, scan_root: Path | None=None)
 ```
 
 Validates markdown links and file references.

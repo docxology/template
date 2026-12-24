@@ -302,7 +302,7 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-24T05:28:42Z",
+  "timestamp": "2026-12-24T16:52:40Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
@@ -396,7 +396,7 @@
     "fingerprints": {
       "config": {
         "file_count": 16,
-        "sha256": "8e0b850b59d9031c186f64e3b6766b6d03bc9fbd1c9dbae578941d435da3128b"
+        "sha256": "9bd074e0569bdac733b1618a561d39cd31050e48f8c383d4d3f9eaec5c111844"
       },
       "output": {
         "file_count": 74,
@@ -408,7 +408,7 @@
       },
       "stage": {
         "file_count": 1865,
-        "sha256": "5eea531aec120966cf4ac6b0e569a30b584961a945186e7b4a045e304bf21fb8"
+        "sha256": "584f75e25d15c11897bc776a0bba83f72c29f830d0010f3f407ebf3149df91cd"
       }
     },
     "project": "templates/template_gold_refinement",
