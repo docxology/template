@@ -34,7 +34,10 @@ def line_markup(words: list[Row], *, prefix: str = "", target: list[float] | Non
     text = html.escape(prefix + "".join(word["character"] for word in words))
     css_text = first["reference_css"]
     last_context = words[-1]["shaped_run"].get("trailing_context") or ""
-    if last_context:
+    # A retained separator space has no ink and participates in the real line
+    # layout. Only an adjacent non-whitespace context glyph must be clipped:
+    # it shapes the preceding glyph but belongs to the following Source run.
+    if last_context and not last_context.isspace():
         shaped = words[-1]["shaped_run"]
         character_units = len(words[-1]["character"].encode("utf-16-le")) // 2
         context_units = len(last_context.encode("utf-16-le")) // 2
@@ -45,7 +48,9 @@ def line_markup(words: list[Row], *, prefix: str = "", target: list[float] | Non
             / float(shaped["units_per_em"])
         )
         if reserve > 0:
-            css_text += f";clip-path:inset(0 {reserve:.9f}px 0 0)"
+            # Keep the clip's left/top/bottom boundaries well outside the line
+            # so glyph ink overhang is never clipped with the context glyph.
+            css_text += f";clip-path:inset(-4em {reserve:.9f}px -4em -4em)"
     css = html.escape(css_text, quote=True)
     return (
         f'<span data-source-glyph data-source-line="{ranges}"{prefix_attr} data-target="{position}" '

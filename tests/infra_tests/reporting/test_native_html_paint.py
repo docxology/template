@@ -193,7 +193,13 @@ def test_contextual_character_context_keeps_cross_node_kerning_without_painting_
     }
     markup = line_markup([word], target=[369.5, 10])
     assert "&quot;.&quot;" in markup
-    assert "clip-path:inset(0 4.000000000px 0 0)" in markup
+    assert "clip-path:inset(-4em 4.000000000px -4em -4em)" in markup
+    space_word = {
+        **word,
+        "character": "repository ",
+        "shaped_run": {**word["shaped_run"], "trailing_context": " "},
+    }
+    assert "clip-path:" not in line_markup([space_word], target=[369.5, 10])
 
 
 def test_glyph_reference_script_positions_line_by_first_visible_character() -> None:

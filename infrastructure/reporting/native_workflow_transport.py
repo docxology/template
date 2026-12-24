@@ -125,6 +125,7 @@ def prepare_transport_upload(
     revision: str,
     cell: str | None = None,
     published_root: Path | None = None,
+    large_failed_snapshot_threshold: int = LARGE_FAILED_SNAPSHOT_THRESHOLD,
 ) -> dict[str, Any]:
     """Return a checked upload plan; no gate acceptance is inferred from DATA."""
     _context(repository, run_id, revision)
@@ -230,7 +231,7 @@ def prepare_transport_upload(
             raise ValueError("transport logical member decoded size differs")
         # Source producer already froze its logical bytes; uploader checks them
         # again without interpreting any native/publication acceptance status.
-        if failed and row["bytes"] > LARGE_FAILED_SNAPSHOT_THRESHOLD:
+        if failed and row["bytes"] > large_failed_snapshot_threshold:
             before = _file_identity(label_path)
             content = read_bytes_confined(root, label_path, max_bytes=member_bound)
             if _file_identity(label_path) != before:
