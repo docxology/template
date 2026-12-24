@@ -484,6 +484,7 @@ def replay_office_full_source(
     pending = [document["blocks"]]
     image_index = 0
     figures = []
+    frozen_figures: dict[str, Path] = {}
     while pending:
         value = pending.pop()
         if isinstance(value, dict):
@@ -491,10 +492,14 @@ def replay_office_full_source(
                 binding = reference["figures"][image_index]
                 original = _file(binding["source"], reader)
                 frozen = _file(binding["consumed"], reader)
+                expected_frozen = frozen_figures.get(binding["source"]["path"])
+                if expected_frozen is None:
+                    expected_frozen = source_dir / f"source-figure-{len(frozen_figures)}{original.path.suffix}"
+                    frozen_figures[binding["source"]["path"]] = expected_frozen
                 if (
                     value["c"][2][0] != binding["target"]
                     or original.content != frozen.content
-                    or frozen.path != source_dir / f"source-figure-{image_index}{original.path.suffix}"
+                    or frozen.path != expected_frozen
                 ):
                     raise ValueError("portable Office source/native frozen figure custody differs")
                 target = binding["target"]
