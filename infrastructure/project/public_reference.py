@@ -157,8 +157,13 @@ class PublicReference:
             raise ValueError("source DATA read is outside the complete admitted inventory")
         return self.reader.snapshots[path].content
 
-    def verify_unchanged(self, *, deadline: float) -> None:
-        """Refuse physical replacement, ABA source edits, inventory drift and SDK drift."""
+    def verify_unchanged(self, *, deadline: float, verify_implementation: bool = True) -> None:
+        """Refuse physical replacement, ABA source edits, inventory drift and SDK drift.
+
+        Callers that bracket this check with their own selected-SDK verification
+        may omit its duplicate SDK census; the enclosing source guard still
+        observes the same implementation before and after this reference check.
+        """
         remaining(deadline)
         if _identity(self.root)[:2] != self.root_identity or not self.reader.unchanged():
             raise ValueError("public source DATA changed after admission")
@@ -171,7 +176,8 @@ class PublicReference:
         if inventory(self.root, self.commit, deadline) != self.git:
             raise ValueError("native committed public source DATA custody changed")
         self.fixtures.verify(deadline)
-        verify_implementation_custody(self.implementation, fresh_pycache_prefix=self.fresh_pycache_prefix)
+        if verify_implementation:
+            verify_implementation_custody(self.implementation, fresh_pycache_prefix=self.fresh_pycache_prefix)
         if not self.reader.unchanged():
             raise ValueError("public source DATA changed during final custody verification")
         remaining(deadline)

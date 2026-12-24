@@ -344,7 +344,7 @@ class NativeSourceContext:
         before_git = inventory(current_root, bindings.expected_commit, deadline)
         if before_git != reference.git:
             raise ValueError("native current mirror Root/index/pin membership differs from admitted original source")
-        reference.verify_unchanged(deadline=deadline)
+        reference.verify_unchanged(deadline=deadline, verify_implementation=False)
         _verify_selected_sdk(bindings, self.fresh_pycache_prefix)
         if inventory(current_root, bindings.expected_commit, deadline) != before_git:
             raise ValueError("native current mirror Git custody changed during closing source/SDK checks")
@@ -383,7 +383,7 @@ class NativeSourceContext:
         """
         bindings = self._check_coordinates(reference, current_root, current_reader, deadline)
         _verify_selected_sdk(bindings, self.fresh_pycache_prefix)
-        reference.verify_unchanged(deadline=deadline)
+        reference.verify_unchanged(deadline=deadline, verify_implementation=False)
         before_git = inventory(current_root, bindings.expected_commit, deadline)
         if before_git != reference.git:
             raise ValueError("native current mirror Root/index/pin membership differs from admitted original source")
@@ -395,7 +395,7 @@ class NativeSourceContext:
                 raise ValueError("native source correspondence binding changed inside its lexical checks")
             if inventory(current_root, bindings.expected_commit, deadline) != before_git:
                 raise ValueError("native current mirror Git custody changed during correspondence")
-            reference.verify_unchanged(deadline=deadline)
+            reference.verify_unchanged(deadline=deadline, verify_implementation=False)
             _verify_selected_sdk(bindings, self.fresh_pycache_prefix)
             if inventory(current_root, bindings.expected_commit, deadline) != before_git:
                 raise ValueError("native current mirror Git custody changed during closing source/SDK checks")
