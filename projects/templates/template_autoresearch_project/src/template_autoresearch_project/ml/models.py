@@ -232,7 +232,8 @@ def _apply_robustness_transform(x_values: np.ndarray, transform: RobustnessTrans
     if transform.transform_type == "identity":
         return x_values
     if transform.transform_type == "contrast":
-        return np.clip(x_values * transform.factor, 0.0, 1.0)
+        output: np.ndarray = np.clip(x_values * transform.factor, 0.0, 1.0)
+        return output
     if transform.transform_type == "shift":
         return _shift_images(x_values, dx=transform.dx, dy=transform.dy)
     raise ValueError(f"unsupported robustness transform type: {transform.transform_type}")
