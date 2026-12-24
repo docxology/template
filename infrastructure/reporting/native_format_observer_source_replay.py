@@ -67,6 +67,10 @@ def _office_requests(
         raise ValueError("Office conversion omitted its actual process receipts")
     profile = producer_path(custody, root, directory / "office-profile")
     filter_name = "writer_pdf_Export" if kind == "docx" else "impress_pdf_Export"
+    filter_options = (
+        '{"UseLosslessCompression":{"type":"boolean","value":"true"},'
+        '"ReduceImageResolution":{"type":"boolean","value":"false"}}'
+    )
     args = [
         f"-env:UserInstallation={profile.as_uri()}",
         "--headless",
@@ -75,7 +79,7 @@ def _office_requests(
         "--nolockcheck",
         "--nofirststartwizard",
         "--convert-to",
-        f"pdf:{filter_name}",
+        f"pdf:{filter_name}:{filter_options}",
         "--outdir",
         str(producer_path(custody, root, directory)),
         str(producer_path(custody, root, consumed.path)),

@@ -26,6 +26,7 @@ def inspect_office_native_images(pdf: bytes, figures: tuple[bytes, ...], *, dead
     """
     from PIL import Image
     from pypdf import PdfReader
+    from pypdf.generic import ContentStream
 
     preflight_pdf_streams(pdf, deadline=deadline, max_bytes=MAX_PACKAGE_BYTES, max_objects=2_000_000)
     reader = PdfReader(BytesIO(pdf), strict=True)
@@ -42,45 +43,96 @@ def inspect_office_native_images(pdf: bytes, figures: tuple[bytes, ...], *, dead
     observed: Counter[str] = Counter()
     observations = []
     total_pixels = 0
+    operation_nodes = 0
 
     def resolved(value: Any) -> Any:
         return value.get_object() if hasattr(value, "get_object") else value
 
+    def painted_paths(page: Any) -> list[list[str]]:
+        nonlocal operation_nodes
+        paths: list[list[str]] = []
+        form_nodes = 0
+
+        def walk(content: Any, resources: Any, prefix: list[str], active: set[Any], depth: int) -> None:
+            nonlocal operation_nodes, form_nodes
+            if depth > 32:
+                raise ValueError("Office native image resource graph exceeds finite depth")
+            for operands, operator in content.operations:
+                operation_nodes += 1
+                if operation_nodes > 2_000_000:
+                    raise ValueError("Office native image resource graph exceeds finite operation budget")
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("Office native source image decoding exhausted original deadline")
+                if operator != b"Do" or not operands:
+                    continue
+                name = str(operands[0])
+                xobjects = resolved(resources.get("/XObject", {}))
+                if not isinstance(xobjects, dict):
+                    continue
+                reference = xobjects.get(name)
+                if reference is None:
+                    continue
+                stream = resolved(reference)
+                subtype = stream.get("/Subtype")
+                identity = (getattr(reference, "idnum", None), getattr(reference, "generation", None))
+                if identity[0] is None:
+                    identity = ("object", id(stream))
+                if subtype == "/Image":
+                    paths.append([*prefix, name])
+                elif subtype == "/Form":
+                    if identity in active:
+                        continue
+                    form_nodes += 1
+                    if form_nodes > 20_000:
+                        raise ValueError("Office native image resource graph exceeds finite node budget")
+                    form_resources = resolved(stream.get("/Resources", resources))
+                    walk(
+                        ContentStream(stream, reader),
+                        form_resources,
+                        [*prefix, name],
+                        active | {identity},
+                        depth + 1,
+                    )
+
+        contents = page.get_contents()
+        if contents is None:
+            return paths
+        walk(contents, resolved(page.get("/Resources", {})), [], set(), 0)
+        return paths
+
+    def path_stream(page: Any, path: list[str]) -> Any:
+        resources = resolved(page.get("/Resources", {}))
+        stream: Any = None
+        for name in path:
+            xobjects = resolved(resources.get("/XObject", {}))
+            reference = xobjects.get(name) if isinstance(xobjects, dict) else None
+            if reference is None:
+                raise ValueError("Office native painted image is missing from resources")
+            stream = resolved(reference)
+            resources = resolved(stream.get("/Resources", {}))
+        return stream
+
     for page_number, page in enumerate(reader.pages, 1):
         if time.monotonic() >= deadline:
             raise TimeoutError("Office native source image decoding exhausted original deadline")
-        # Admit raw XObject image dimensions before invoking pypdf's actual
-        # Pillow adapter. Form recursion is bounded and cycle-safe.
-        pending = [page.get("/Resources", {})]
-        visited = set()
-        while pending:
-            resources = resolved(pending.pop())
-            objects = resolved(resources.get("/XObject", {}))
-            for reference in objects.values():
-                resource_identity = (getattr(reference, "idnum", None), getattr(reference, "generation", None))
-                if resource_identity[0] is not None and resource_identity in visited:
-                    continue
-                visited.add(resource_identity)
-                if len(visited) > 20_000:
-                    raise ValueError("Office native image resource graph exceeds finite node budget")
-                stream = resolved(reference)
-                if stream.get("/Subtype") == "/Form":
-                    pending.append(stream.get("/Resources", {}))
-                elif stream.get("/Subtype") == "/Image":
-                    width, height = stream.get("/Width"), stream.get("/Height")
-                    if (
-                        not isinstance(width, int)
-                        or not isinstance(height, int)
-                        or isinstance(width, bool)
-                        or isinstance(height, bool)
-                        or min(width, height) < 1
-                        or width * height > MAX_PIXELS
-                    ):
-                        raise ValueError("Office native image exceeds finite pixel geometry")
-                    total_pixels += width * height
-                    if total_pixels * 4 > MAX_PACKAGE_BYTES:
-                        raise ValueError("Office native decoded images exceed finite byte budget")
-        for native_image in page.images:
+        paths = painted_paths(page)
+        for path in paths:
+            stream = path_stream(page, path)
+            width, height = stream.get("/Width"), stream.get("/Height")
+            if (
+                not isinstance(width, int)
+                or not isinstance(height, int)
+                or isinstance(width, bool)
+                or isinstance(height, bool)
+                or min(width, height) < 1
+                or width * height > MAX_PIXELS
+            ):
+                raise ValueError("Office native image exceeds finite pixel geometry")
+            total_pixels += width * height
+            if total_pixels * 4 > MAX_PACKAGE_BYTES:
+                raise ValueError("Office native decoded images exceed finite byte budget")
+        for path in paths:
+            native_image = page.images[path]
             actual = native_image.image
             if actual is None:
                 raise ValueError("Office native PDF image has no actual decoded pixels")
