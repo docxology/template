@@ -47,6 +47,15 @@ def _declaration(source: dict[str, Any]) -> tuple[int | None, str | None] | None
     if len(styles) == 1 and styles[0][0] == "width" and re.fullmatch(r"(?:[1-9][0-9]?|100)%", styles[0][1]):
         percent = int(styles[0][1][:-1])
         return percent, f"width:{percent}.0%"
+    if (
+        len(styles) == 1
+        and styles[0][0] == "width"
+        and re.fullmatch(r"(?:0\.[0-9]+|1(?:\.0+)?)\\(?:textwidth|linewidth|columnwidth)", styles[0][1])
+    ):
+        # Pandoc's HTML5 writer drops LaTeX relative-width attributes instead
+        # of emitting a style or dimension attribute. The admitted browser
+        # then applies the published auto/max-width figure rules.
+        return None, None
     return None
 
 

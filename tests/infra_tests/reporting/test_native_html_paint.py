@@ -454,6 +454,86 @@ def test_fixed_columns_quantize_non_final_widths_to_layout_units() -> None:
     assert inspect_column_allocation(plan, actual, deadline=deadline)["status"] == "fail"
 
 
+def test_dropped_latex_width_figure_calibrates_with_auto_max_width() -> None:
+    from infrastructure.reporting.native_format_html_image_layout import responsive_layout
+
+    source = {
+        "attributes": ["", [], [["width", "0.78\\textwidth"]]],
+        "native_target": "../figures/plot.png",
+    }
+    presentation = {"object_fit": "fill"}
+    mobile = {
+        "box": [16, 11278.453125, 358, 160.15625],
+        "width": 1216,
+        "height": 544,
+        "layout": {
+            "parent_box": [16, 11278.453125, 358, 193.734375],
+            "style": None,
+            "dimension_attributes": False,
+            "max_height_attribute": None,
+            "max_height": "none",
+            "object_position": "50% 50%",
+            "figure": True,
+            "parent_link": True,
+        },
+        "presentation": presentation,
+    }
+    desktop = {
+        "box": [100, 8723.53125, 1079.984375, 483.15625],
+        "width": 1216,
+        "height": 544,
+        "layout": {
+            "parent_box": [100, 8723.53125, 1080, 518.734375],
+            "style": None,
+            "dimension_attributes": False,
+            "max_height_attribute": None,
+            "max_height": "none",
+            "object_position": "50% 50%",
+            "figure": True,
+            "parent_link": True,
+        },
+        "presentation": presentation,
+    }
+    assert responsive_layout(source, mobile, 390, web_comparison=True)["declared_percent"] is None
+    desktop_layout = responsive_layout(source, desktop, 1280, web_comparison=True)
+    assert desktop_layout["declared_percent"] is None
+    assert desktop_layout["auto_limit"] == 1080
+    source["attributes"][2] = [["width", "0.78in"]]
+    assert responsive_layout(source, mobile, 390, web_comparison=True) is None
+
+
+def test_browser_pixel_visibility_skips_whitespace_only_line_fragment() -> None:
+    from PIL import ImageDraw
+
+    from infrastructure.reporting.native_format_browser_oracles import inspect_browser_pixels
+
+    page = Image.new("L", (80, 40), 255)
+    ImageDraw.Draw(page).rectangle((4, 4, 8, 10), fill=0)
+    ImageDraw.Draw(page).rectangle((18, 4, 22, 10), fill=0)
+    stream = BytesIO()
+    page.save(stream, format="PNG")
+    row = {
+        "text": "ab ",
+        "boxes": [[2, 2, 28, 10], [30, 2, 8, 10]],
+        "characters": [
+            {"character": "a", "offset_utf16": 0, "boxes": [[2, 2, 14, 10]]},
+            {"character": "b", "offset_utf16": 1, "boxes": [[16, 2, 14, 10]]},
+            {"character": " ", "offset_utf16": 2, "boxes": [[30, 2, 8, 10]]},
+        ],
+        "math_owner": False,
+    }
+    dom = {"width": 80, "height": 40, "text": [row], "math": [], "math_leaf_census": []}
+    result = inspect_browser_pixels(dom, stream.getvalue(), [0])
+    assert not any(item["code"] == "html.visual.invisible" for item in result["findings"])
+    assert len(result["regions"]) == 1
+    blank = BytesIO()
+    Image.new("L", (80, 40), 255).save(blank, format="PNG")
+    invisible = inspect_browser_pixels(dom, blank.getvalue(), [0])
+    assert [item for item in invisible["findings"] if item["code"] == "html.visual.invisible"] == [
+        {"code": "html.visual.invisible", "text_index": 0}
+    ]
+
+
 def test_responsive_reference_requires_every_placement_and_detects_one_changed_sample() -> None:
     # Two occurrences of a single original file must each survive comparison.
     rows = [{"index": i, "box": [i * 12, 0, 12, 16], "natural": [24, 32], "complete": True} for i in range(2)]

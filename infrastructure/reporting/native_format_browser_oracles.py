@@ -317,6 +317,29 @@ def inspect_browser_dom(
     }
 
 
+def _line_box_has_nonspace_text(row: dict[str, Any], box: list[float]) -> bool:
+    """A Range line rect that holds only layout whitespace has no ink to test."""
+    characters = row.get("characters")
+    if not isinstance(characters, list) or not characters or row.get("math_owner"):
+        return True
+    x, y, width, height = box
+    for item in characters:
+        character = item.get("character")
+        if not isinstance(character, str) or len(character) != 1 or character.isspace():
+            continue
+        for char_box in item.get("boxes", []):
+            if (
+                isinstance(char_box, list)
+                and len(char_box) == 4
+                and char_box[0] < x + width
+                and char_box[0] + char_box[2] > x
+                and char_box[1] < y + height
+                and char_box[1] + char_box[3] > y
+            ):
+                return True
+    return False
+
+
 def inspect_browser_pixels(dom: dict[str, Any], pixels: bytes, indices: list[int]) -> dict[str, Any]:
     """Observe actual fullpage pixels at every required text-line region."""
     from PIL import Image
@@ -327,7 +350,10 @@ def inspect_browser_pixels(dom: dict[str, Any], pixels: bytes, indices: list[int
         image.load()
         gray = image.convert("L")
         for index in indices:
-            for box in dom["text"][index]["boxes"]:
+            row = dom["text"][index]
+            for box in row["boxes"]:
+                if not _line_box_has_nonspace_text(row, box):
+                    continue
                 x, y, width, height = box
                 if not all(math.isfinite(v) for v in box):
                     raise ValueError("native DOM text has nonfinite geometry")
