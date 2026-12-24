@@ -91,7 +91,7 @@
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "4736e572b6238e7ace10fc0132adbab27a8dcac7908566c1f3a54a1cc86aa5e8",
+      "sha256": "192a74b37091db25745b9972dc172b75be47803859efbb7693faddc11e49852f",
       "size_bytes": 13003
     }
   },
@@ -111,7 +111,7 @@
     },
     "stage": {
       "file_count": 1865,
-      "sha256": "65299266b43d87d225365aabfcbe159cd72705e598184288f6a7fa75370064d3"
+      "sha256": "44ae29dd44ad8facedb578dd23aada98eaf74189a658b81b12ccdb7039f7ad5b"
     }
   },
   "project": "templates/template_gold_refinement",
