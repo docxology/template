@@ -21,8 +21,8 @@ from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES, public_cel
 from infrastructure.reporting.native_hosted_transport_archive import (
     INDEX_ARTIFACT,
     SHARD_PREFIX,
-    MAX_ARCHIVE,
     MAX_MEMBERS,
+    MAX_NATIVE_MEMBER,
     MAX_TOTAL,
     _path,
     _hash,
@@ -155,8 +155,8 @@ def native_union_members(
             if not isinstance(row, Mapping) or set(row) != {"path", "sha256", "bytes"}:
                 raise ValueError("native cell union requires exact retained member fields")
             label, digest, size = _path(row["path"]), _hash(row["sha256"]), row["bytes"]
-            if type(size) is not int or not 0 <= size <= MAX_ARCHIVE:
-                raise ValueError("native cell union member exceeds its unchanged logical-file bound")
+            if type(size) is not int or not 0 <= size <= MAX_NATIVE_MEMBER:
+                raise ValueError("native cell union member exceeds its bounded logical-file limit")
             normalized = {"path": label, "sha256": digest, "bytes": size}
             if label in members:
                 if members[label] != normalized:

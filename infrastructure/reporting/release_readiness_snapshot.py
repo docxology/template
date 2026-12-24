@@ -71,6 +71,9 @@ _PROJECT_PREFIXES = frozenset(Path(name).parts for name in PUBLIC_PROJECT_NAMES)
 _OUTPUT_PREFIXES = _PROJECT_PREFIXES | frozenset((Path(name).name,) for name in PUBLIC_PROJECT_NAMES) | {("readiness",)}
 _PROJECT_PREFIX_DEPTHS = frozenset(len(prefix) for prefix in _PROJECT_PREFIXES)
 _OUTPUT_PREFIX_DEPTHS = frozenset(len(prefix) for prefix in _OUTPUT_PREFIXES)
+# One complete compact native-execution evidence member may exceed the ordinary
+# 64 MiB archive limit while remaining inside this bounded per-snapshot ceiling.
+MAX_SNAPSHOT_BYTES = 512 * 1024 * 1024
 
 
 def _has_public_prefix(parts: tuple[str, ...], prefixes: frozenset[tuple[str, ...]], depths: frozenset[int]) -> bool:
@@ -371,9 +374,9 @@ class SnapshotReader:
         stat = path.stat()
         return stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
 
-    def read(self, relative: str, *, max_bytes: int = 64 * 1024 * 1024) -> ArtifactSnapshot:
+    def read(self, relative: str, *, max_bytes: int = MAX_SNAPSHOT_BYTES) -> ArtifactSnapshot:
         """Hash and parse the same bytes; refuse mid-read modification."""
-        if type(max_bytes) is not int or not 0 < max_bytes <= 64 * 1024 * 1024:
+        if type(max_bytes) is not int or not 0 < max_bytes <= MAX_SNAPSHOT_BYTES:
             raise ValueError("snapshot requires a positive bounded byte ceiling")
         path = self.public_path(relative)
         if path not in self.snapshots:

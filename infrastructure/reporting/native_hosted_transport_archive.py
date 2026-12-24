@@ -20,10 +20,14 @@ MAX_MEMBERS = 200_000
 MAX_TOTAL = 8 * 1024 * 1024 * 1024
 MAX_CHUNK = 8 * 1024 * 1024
 MAX_SHARD = 32 * 1024 * 1024
-# Failed diagnostics keep the same bounded chunks and shards but may contain
-# one huge original output (for example a failed native-execution JSON).
-MAX_FAILED_MEMBER = 512 * 1024 * 1024
-MAX_FAILED_CHUNKS = (MAX_FAILED_MEMBER + MAX_CHUNK - 1) // MAX_CHUNK
+# One logical evidence member may exceed the per-archive ZIP bound because
+# compact native-execution records for large documents include complete
+# observer witnesses. Chunks remain 8 MiB and shards stay below the archive
+# bound; the whole target remains bounded by MAX_TOTAL.
+MAX_NATIVE_MEMBER = 512 * 1024 * 1024
+MAX_NATIVE_CHUNKS = (MAX_NATIVE_MEMBER + MAX_CHUNK - 1) // MAX_CHUNK
+MAX_FAILED_MEMBER = MAX_NATIVE_MEMBER
+MAX_FAILED_CHUNKS = MAX_NATIVE_CHUNKS
 
 
 def encode_transport_zip(members: Mapping[str, bytes]) -> bytes:

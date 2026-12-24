@@ -31,6 +31,7 @@ from infrastructure.reporting.native_hosted_bindings import changed_native_outpu
 from infrastructure.reporting.native_hosted_transport_archive import (
     MAX_CHUNK,
     MAX_MEMBERS,
+    MAX_NATIVE_MEMBER,
     MAX_SHARD,
     MAX_SHARDS,
     MAX_TOTAL,
@@ -219,7 +220,7 @@ def pack_native_hosted_originals(
         ):
             raise ValueError("native original graph member changed before deterministic shard construction")
         total += len(snapshot.content)
-        if len(snapshot.content) > MAX_ARCHIVE or total > MAX_TOTAL:
+        if len(snapshot.content) > MAX_NATIVE_MEMBER or total > MAX_TOTAL:
             raise ValueError("native target exceeds Source logical-file or whole-target byte bounds")
         physical[label] = _file_identity(snapshot.path)
         packed_digests[label] = snapshot.sha256

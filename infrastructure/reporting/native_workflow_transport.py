@@ -25,6 +25,8 @@ from infrastructure.reporting.native_hosted_transport_archive import (
     MAX_FAILED_CHUNKS,
     MAX_FAILED_MEMBER,
     MAX_MEMBERS,
+    MAX_NATIVE_CHUNKS,
+    MAX_NATIVE_MEMBER,
     MAX_SHARD,
     MAX_SHARDS,
     MAX_TOTAL,
@@ -198,8 +200,8 @@ def prepare_transport_upload(
             raise ValueError("transport shard changed during upload planning")
     verified: dict[str, tuple[str, int]] = {}
     used: set[str] = set()
-    member_bound = MAX_FAILED_MEMBER if failed else MAX_ARCHIVE
-    chunk_bound = MAX_FAILED_CHUNKS if failed else MAX_ARCHIVE // MAX_CHUNK
+    member_bound = MAX_FAILED_MEMBER if failed else MAX_NATIVE_MEMBER
+    chunk_bound = MAX_FAILED_CHUNKS if failed else MAX_NATIVE_CHUNKS
     for row in files:
         if not isinstance(row, dict) or set(row) != {"path", "sha256", "bytes", "chunks"}:
             raise ValueError("transport logical member fields differ")
@@ -213,7 +215,7 @@ def prepare_transport_upload(
         ):
             if failed:
                 raise ValueError("transport logical file census exceeds bounded failed-diagnostic member limits")
-            raise ValueError("transport logical file census exceeds unchanged64MiB member bounds")
+            raise ValueError("transport logical file census exceeds bounded native member limits")
         label_path = reader.public_path(label)
         if publication is not None and not is_transport_output(label):
             raise ValueError("transport cannot replace published Source")
@@ -248,7 +250,7 @@ def prepare_transport_upload(
                 raise ValueError("transport whole logical target exceeds its declared8GiB bound")
             continue
         file_reader = SnapshotReader(root)
-        held = file_reader.read(label, max_bytes=MAX_ARCHIVE)
+        held = file_reader.read(label, max_bytes=member_bound)
         if held.sha256 != digest or len(held.content) != row["bytes"]:
             raise ValueError("transport logical body changed before upload")
         if row["chunks"] != [

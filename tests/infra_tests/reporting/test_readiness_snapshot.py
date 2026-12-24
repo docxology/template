@@ -21,7 +21,11 @@ from infrastructure.reporting.readiness_receipts import (
     public_source_paths,
     source_fingerprint,
 )
-from infrastructure.reporting.release_readiness_snapshot import SnapshotReader, _snapshot_directory_unchanged
+from infrastructure.reporting.release_readiness_snapshot import (
+    MAX_SNAPSHOT_BYTES,
+    SnapshotReader,
+    _snapshot_directory_unchanged,
+)
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
 
 
@@ -288,7 +292,7 @@ def test_smaller_snapshot_cap_refuses_before_read_and_applies_to_cached_bytes(tm
     assert reader.read("output/readiness/bounded.json", max_bytes=1025) is held
 
 
-@pytest.mark.parametrize("limit", [True, 0, -1, 64 * 1024 * 1024 + 1, 1.0])
+@pytest.mark.parametrize("limit", [True, 0, -1, MAX_SNAPSHOT_BYTES + 1, 1.0])
 def test_snapshot_cap_cannot_disable_the_original_global_ceiling(tmp_path: Path, limit: object) -> None:
     with pytest.raises(ValueError, match="positive bounded"):
         SnapshotReader(tmp_path).read("output/readiness/missing.json", max_bytes=limit)

@@ -191,13 +191,14 @@ def test_actual_nested_control_suite_preserves_module_identity(tmp_path: Path) -
 
 def test_native_terminal_record_uses_one_held_decoding_and_the_native_member_limit(tmp_path: Path) -> None:
     from infrastructure.reporting.native_format_acceptance import _read_native_execution
+    from infrastructure.reporting.release_readiness_snapshot import MAX_SNAPSHOT_BYTES
 
     root = tmp_path.resolve()
     cell = root / "output/readiness/owned"
     cell.mkdir(parents=True)
     path = cell / "native-execution.json"
     record = b'{"status":"fail","execution_exit_code":1,"diagnostic":"original worker failure"}'
-    limit = 64 * 1024**2
+    limit = MAX_SNAPSHOT_BYTES
     with pytest.raises((OSError, ValueError)):
         _read_native_execution(SnapshotReader(root), cell)
     for size in (len(record), limit):

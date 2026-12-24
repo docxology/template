@@ -46,6 +46,8 @@ from infrastructure.reporting.native_hosted_transport_archive import (
     SCHEMA,
     MAX_SHARDS,
     MAX_MEMBERS,
+    MAX_NATIVE_CHUNKS,
+    MAX_NATIVE_MEMBER,
     MAX_TOTAL,
     MAX_CHUNK,
     MAX_SHARD,
@@ -77,13 +79,13 @@ def _receive_native_original_file(
         raise ValueError("native hosted extraction refuses authored Source paths")
     target = root / label
     if target.exists() or target.is_symlink():
-        current = read_bytes_confined(root, target, max_bytes=MAX_ARCHIVE)
+        current = read_bytes_confined(root, target, max_bytes=MAX_NATIVE_MEMBER)
         if current == body:
             return
         if published_snapshot is None or current != published_snapshot:
             raise ValueError("native hosted extraction refuses conflicting earlier derived/evidence bytes")
     atomic_write_bytes_confined(root, target, body, mode=0o600)
-    if read_bytes_confined(root, target, max_bytes=MAX_ARCHIVE) != body:
+    if read_bytes_confined(root, target, max_bytes=MAX_NATIVE_MEMBER) != body:
         raise ValueError("native hosted extraction differs from its authenticated original bytes")
 
 
@@ -117,7 +119,7 @@ def _verify_member_data(
         if type(row) is not tuple or len(row) != 3 or type(row[0]) is not str or type(row[1]) is not str:
             raise ValueError("native hosted member visit requires fixed path, digest and size")
         label, digest, size = _path(row[0]), _hash(row[1]), row[2]
-        if label in seen or type(size) is not int or not 0 <= size <= MAX_ARCHIVE:
+        if label in seen or type(size) is not int or not 0 <= size <= MAX_NATIVE_MEMBER:
             raise ValueError("native hosted member visit has a repeated path or invalid file size")
         total += size
         if total > MAX_TOTAL:
@@ -909,9 +911,9 @@ def _receive_native_target(
         if (
             label in members
             or type(row["bytes"]) is not int
-            or not 0 <= row["bytes"] <= MAX_ARCHIVE
+            or not 0 <= row["bytes"] <= MAX_NATIVE_MEMBER
             or not isinstance(row["chunks"], list)
-            or len(row["chunks"]) > 8
+            or len(row["chunks"]) > MAX_NATIVE_CHUNKS
         ):
             raise ValueError("native hosted logical file census/type/bytes differs")
         blocks = []
