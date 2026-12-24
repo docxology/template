@@ -31,7 +31,9 @@ def _same_shaping_font(first: dict[str, Any], second: dict[str, Any]) -> bool:
 
 def _inline_space(run: dict[str, Any], last: dict[str, Any], dom: dict[str, Any]) -> str:
     """Return shaped trailing context for an authored adjacent separator/character."""
-    if last["source_character_offset"] != len(run["text"]) - 1:
+    offset = last["source_character_offset"]
+    inside_run_space = offset + 1 < len(run["text"]) and run["text"][offset + 1].isspace()
+    if not inside_run_space and offset != len(run["text"]) - 1:
         return ""
     nodes = dom.get("text")
     if not isinstance(nodes, list) or not 0 <= last["text_index"] < len(nodes):
@@ -41,14 +43,18 @@ def _inline_space(run: dict[str, Any], last: dict[str, Any], dom: dict[str, Any]
     position = last["character_index"] + 1
     last_box = last["boxes"][0]
     if position < len(native):
-        if not run.get("following_space") or native[position]["character"] not in {" ", "\n", "\t"}:
+        if native[position]["character"] not in {" ", "\n", "\t"}:
+            return ""
+        if not inside_run_space and not run.get("following_space"):
             return ""
         boxes = native[position]["boxes"]
         # A space collapsed at the end of a line still participates in
         # Chrome's shaping/kerning of the preceding glyph (for example L +
         # space or A + space). A soft-wrapped space emits zero-width boxes on
         # both lines and is excluded from the preceding line's shaped run, so
-        # it must not remain as kerning context here.
+        # it must not remain as kerning context here; compile_contextual_font_request
+        # separately observes that wrapped case so its occasional kerning can be
+        # matched only when the candidate actually shaped it that way.
         same_line = [box for box in boxes if len(box) == 4 and abs(box[1] - last_box[1]) <= 1 / 64 and box[2] >= 0]
         if len(same_line) == 1 and (len(boxes) == 1 or same_line[0][2] > 0):
             return " "
@@ -76,6 +82,46 @@ def _inline_space(run: dict[str, Any], last: dict[str, Any], dom: dict[str, Any]
     ):
         return ""
     return str(first["character"])
+
+
+def _soft_wrap_space(run: dict[str, Any], last: dict[str, Any], dom: dict[str, Any]) -> bool:
+    """Detect a whitespace separator that Chrome soft-wrapped across two lines."""
+    if last["source_character_offset"] != len(run["text"]) - 1 or not run.get("following_space"):
+        return False
+    nodes = dom.get("text")
+    if not isinstance(nodes, list) or not 0 <= last["text_index"] < len(nodes):
+        return False
+    native = nodes[last["text_index"]]["characters"]
+    position = last["character_index"] + 1
+    if position >= len(native) or native[position]["character"] not in {" ", "\n", "\t"}:
+        return False
+    last_box = last["boxes"][0]
+    boxes = native[position]["boxes"]
+    same_line = [box for box in boxes if len(box) == 4 and abs(box[1] - last_box[1]) <= 1 / 64 and box[2] >= 0]
+    return len(boxes) > 1 and len(same_line) == 1 and same_line[0][2] == 0
+
+
+def _space_shares_paint(last: dict[str, Any], dom: dict[str, Any]) -> bool:
+    """Whether a trailing space remains inside the same decorated inline role."""
+    nodes = dom.get("text")
+    if not isinstance(nodes, list) or not 0 <= last["text_index"] < len(nodes):
+        return False
+    current = nodes[last["text_index"]]
+    style = current.get("glyph_style")
+    if not isinstance(style, dict) or not style.get("inline_roles"):
+        return False
+    roles = style["inline_roles"]
+    characters = current.get("characters")
+    if not isinstance(characters, list):
+        return False
+    position = last["character_index"] + 1
+    if position < len(characters):
+        return True
+    following_index = last["text_index"] + 1
+    if following_index >= len(nodes):
+        return False
+    following_style = nodes[following_index].get("glyph_style")
+    return isinstance(following_style, dict) and following_style.get("inline_roles") == roles
 
 
 def compile_contextual_font_request(
@@ -169,6 +215,10 @@ def compile_contextual_font_request(
             start = segment[0]["source_character_offset"]
             end = segment[-1]["source_character_offset"] + 1
             boundary = _inline_space(run, segment[-1], dom)
+            soft_wrap_context = False
+            if not boundary and _soft_wrap_space(run, segment[-1], dom):
+                boundary = " "
+                soft_wrap_context = True
             text = run["text"][start:end] + boundary
             if "\n" in text or "\r" in text:
                 blockers.append(run["source_id"] + ": a contextual line segment crossed an original hard line break")
@@ -178,6 +228,16 @@ def compile_contextual_font_request(
                     item["characters"] += character
             identity = run["source_id"] + ":line:" + str(index)
             item["source_ids"].append(identity)
+            authored_context = bool(
+                boundary and end < len(run["text"]) and run["text"][end] == boundary and boundary.isspace()
+            )
+            shared_paint_space = bool(
+                boundary
+                and boundary.isspace()
+                and not soft_wrap_context
+                and not authored_context
+                and _space_shares_paint(segment[-1], dom)
+            )
             item["contextual_runs"].append(
                 {
                     "source_id": identity,
@@ -185,6 +245,8 @@ def compile_contextual_font_request(
                     "source_start": start,
                     "source_end": end,
                     **({"trailing_context": boundary} if boundary else {}),
+                    **({"paint_context": True} if authored_context or shared_paint_space else {}),
+                    **({"soft_wrap_context": True} if soft_wrap_context else {}),
                     "text": text,
                 }
             )

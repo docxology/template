@@ -73,14 +73,18 @@ def line_markup(words: list[Row], *, prefix: str = "", target: list[float] | Non
     prefix_attr = f' data-source-prefix="{len(prefix)}"' if prefix else ""
     text = "".join(word["character"] for word in words)
     last_context = words[-1]["shaped_run"].get("trailing_context") or ""
+    paint_context = bool(last_context and words[-1]["shaped_run"].get("paint_context"))
     if last_context:
         if not text.endswith(last_context):
             raise ValueError("Source line lacks its retained trailing shaping context")
-        visible = text[: -len(last_context)]
+        visible = text if paint_context else text[: -len(last_context)]
     else:
         visible = text
     layout_css, paint_css = _split_reference_css(first["reference_css"])
     flow_white_space = _white_space(layout_css)
+    effective_flow = flow_white_space
+    if paint_context and (flow_white_space is None or flow_white_space == "normal"):
+        effective_flow = "pre-wrap"
     if prefix:
         # The native leading space is authored layout context (for example the
         # separator after a heading/TOC number), not the start of an isolated
@@ -88,8 +92,10 @@ def line_markup(words: list[Row], *, prefix: str = "", target: list[float] | Non
         # flow white-space mode; otherwise leading whitespace collapses and
         # the visible glyph run starts one fractional phase too far left.
         layout_css += "white-space:pre;"
-        if flow_white_space is not None:
-            paint_css += f"white-space:{flow_white_space};"
+        if effective_flow is not None:
+            paint_css += f"white-space:{effective_flow};"
+    elif paint_context and effective_flow != flow_white_space:
+        layout_css += f"white-space:{effective_flow};"
     css = html.escape(layout_css, quote=True)
     paint = f' style="{html.escape(paint_css, quote=True)}"' if paint_css else ""
     prefix_text = html.escape(prefix)
@@ -99,7 +105,7 @@ def line_markup(words: list[Row], *, prefix: str = "", target: list[float] | Non
         context_style += f";white-space:{flow_white_space}"
     context = (
         f'<span style="{html.escape(context_style, quote=True)}">{html.escape(last_context)}</span>'
-        if last_context
+        if last_context and not paint_context
         else ""
     )
     return (

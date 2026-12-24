@@ -171,6 +171,34 @@ def build_source_shaped_scene(
                 or any(not math.isfinite(value) for value in box)
             ):
                 raise ValueError("Source contextual line exceeds its original finite font/geometry bound")
+            if shaped.get("soft_wrap_context") and shaped.get("trailing_context"):
+                context = str(shaped["trailing_context"])
+                context_units = len(context.encode("utf-16-le")) // 2
+                total_units = len(shaped["text"].encode("utf-16-le")) // 2
+                visible_units = total_units - context_units
+                visible_glyphs = [glyph for glyph in shaped["glyphs"] if glyph["source_cluster"] < visible_units]
+                scale = px / float(shaped["units_per_em"])
+                predicted_with_context = sum(float(glyph["x_advance_units"]) for glyph in visible_glyphs) * scale
+                # Chrome sometimes applies the following space's kerning pair
+                # to a glyph at a soft wrap and sometimes lays the space out
+                # without that pair. The native character box decides which
+                # physical result the candidate actually received; never infer
+                # it from a platform name or font size.
+                if visible_glyphs and abs(box[2] - predicted_with_context) <= max(2, len(shaped["glyphs"])) / 64:
+                    shaped = {**shaped, "paint_context": True}
+                elif visible_glyphs:
+                    adjustment = round((box[2] - predicted_with_context) / scale)
+                    glyphs = [{**glyph} for glyph in visible_glyphs]
+                    glyphs[-1]["x_advance_units"] = glyphs[-1]["x_advance_units"] + adjustment
+                    shaped = {
+                        **{
+                            key: value
+                            for key, value in shaped.items()
+                            if key not in {"trailing_context", "soft_wrap_context"}
+                        },
+                        "text": shaped["text"][: -len(context)],
+                        "glyphs": glyphs,
+                    }
             background = _color(style["authored_background"])
             # Paint the shared paper once. Opaque boxes around each Text
             # node would clip adjacent subscript and superscript outlines.

@@ -139,6 +139,8 @@ def reference_image(
         ):
             return None
         mime = Image.MIME[original.format]
+        alpha = original.getchannel("A").getextrema() if "A" in original.getbands() else None
+        opaque = alpha is None or alpha[0] == 255
     layout = responsive_layout(source, native, viewport, web_comparison=web_comparison)
     if layout is None:
         return None
@@ -149,25 +151,34 @@ def reference_image(
     limit = layout["auto_limit"]
     sizing = f"width:auto;max-width:{limit}px;" if limit is not None else f"width:{width}px;"
     background = color
-    if width > 800:
-        # Pandoc colors the root canvas independently of the 800px body.
-        # Wide links can cross its boundaries. Snap to the same device pixels
-        # as the image crop so even transparent letterboxes are checked.
-        left = (viewport - 800) // 2 - math.floor(x + 0.5)
-        background = (
-            f"linear-gradient(to right,#fdfdfd {left}px,{color} {left}px,{color} {left + 800}px,#fdfdfd {left + 800}px)"
-        )
     data = base64.b64encode(actual.content).decode("ascii")
-    # Paint the page surface behind the image as its own element. A CSS
-    # gradient on the <img> itself can force a composited raster path whose
-    # image filtering differs by a few subpixel levels from the real page.
-    backdrop = (
-        f'<div style="position:absolute;left:{x}px;top:{y}px;width:{width}px;'
-        f"height:{native['box'][3]}px;background:{background};"
-        f'border:none;padding:0;margin:0"></div>'
-    )
+    # An opaque raster needs no surface beneath it. For transparent pixels
+    # reproduce Pandoc's root canvas and centered 800px body as plain solid
+    # divs; a CSS gradient behind/inside the image switches Chrome's image
+    # resampling path and changes antialiasing by a few subpixel levels.
+    backdrops: list[str] = []
+    if not opaque:
+        body_left = max(0.0, (viewport - 800) / 2)
+        body_right = min(float(viewport), body_left + 800)
+        right_edge = x + width
+        for start, end, fill in (
+            (x, min(body_left, right_edge), "#fdfdfd"),
+            (max(x, body_left), min(body_right, right_edge), color),
+            (max(x, body_right), right_edge, "#fdfdfd"),
+        ):
+            if end <= start:
+                continue
+            backdrops.append(
+                f'<div style="position:absolute;left:{start}px;top:{y}px;width:{end - start}px;'
+                f"height:{native['box'][3]}px;background:{fill};"
+                f'border:none;padding:0;margin:0"></div>'
+            )
+            if width <= 800:
+                background = fill
+            elif fill != "#fdfdfd":
+                background = fill
     tag = (
-        backdrop + f'<img data-native-figure="{index}" alt="" src="data:{mime};base64,{data}" '
+        "".join(backdrops) + f'<img data-native-figure="{index}" alt="" src="data:{mime};base64,{data}" '
         f'style="position:absolute;left:{x}px;top:{y}px;{sizing}height:auto;{containment}'
         f'background:transparent;border:none;padding:0;margin:0"/>'
     ).encode("ascii")
