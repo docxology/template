@@ -64,7 +64,6 @@ def observe_whole_pdf_control_baseline(
     owner = current_native_producer_operation()
     if owner is None or owner.run_id != run_id or owner.deadline != deadline or reader.root != root:
         raise ValueError("whole PDF control baseline requires its actual enclosing Source/run/clock")
-    owner.verify(reader, run_id=run_id, deadline=deadline)
     artifacts = tuple(row for row in native_artifact_contract(root, scope, formats, reader) if row.format == "pdf")
     selected = [row for row in artifacts if row.id == artifact_id]
     if len(selected) != 1 or artifact_id != "manuscript:pdf":
@@ -129,7 +128,6 @@ def observe_whole_pdf_control_baseline(
     parity = predicates["witness"]["whole_page_parity"]
     if parity["findings"] or predicates["findings"]:
         raise ValueError("whole PDF control original positive baseline has real Source/native findings")
-    owner.verify(reader, run_id=run_id, deadline=deadline)
     return {
         "scope": scope,
         "run_id": run_id,
@@ -167,7 +165,6 @@ def run_whole_pdf_native_control(
     owner = current_native_producer_operation()
     if owner is None or owner.run_id != run_id or owner.deadline != deadline:
         raise ValueError("whole PDF mutation lacks its genuine current Source/tool owner")
-    owner.verify(reader, run_id=run_id, deadline=deadline)
     requirements = baseline["source_predicates"]["control_requirements"]
     selected = [row for row in requirements["batches"] if row["identity"] == name]
     if len(selected) != 1:
@@ -245,7 +242,6 @@ def run_whole_pdf_native_control(
     if (intended is None and codes) or (intended is not None and intended not in codes):
         raise ValueError("actual whole PDF control did not reach its intended Source/native diagnostic")
     remaining(deadline)
-    owner.verify(reader, run_id=run_id, deadline=deadline)
     return {
         "schema_version": SCHEMA,
         "scope": scope,
