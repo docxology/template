@@ -761,13 +761,86 @@ jobs:
           else:
               raise TimeoutError("Root export was never visible in its original run")
           PYTHON
+      # The official downloader lists run artifacts and immediately downloads by
+      # ID; a just-finalized upload can still be missing from the blob endpoint.
+      # Retry the fixed artifact download under one bounded step clock and verify
+      # both the original artifact digest and the extracted Root export bytes.
       - name: Actual same artifact download
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          github-token: ${{ github.token }}
-          artifact-ids: ${{ steps.export_upload.outputs.artifact-id }}
-          digest-mismatch: error
-          path: output/readiness/sandbox-download
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          output/runtime-envs/3.14/bin/python -IB - <<'PYTHON'
+          import hashlib, json, os, subprocess, time, zipfile
+          from pathlib import Path
+
+          readiness = Path("output/readiness")
+          exported = json.loads((readiness / "export-upload-input.json").read_text())["export_artifact"]
+          upload = json.loads((readiness / "export-upload-outputs.json").read_text())
+          artifact_id = upload["artifact-id"]
+          digest = upload["artifact-digest"]
+          expected_name = Path(exported["path"]).name
+          target = readiness / "sandbox-download" / expected_name
+          if os.path.lexists(readiness / "sandbox-download"):
+              raise ValueError("Root export download directory already exists")
+          archive_path = readiness / ".root-export-download.zip"
+          extracted_path = readiness / "sandbox-download.tmp"
+          if os.path.lexists(archive_path) or os.path.lexists(extracted_path):
+              raise ValueError("Root export temporary download already exists")
+          endpoint = f'repos/{os.environ["GITHUB_REPOSITORY"]}/actions/artifacts/{artifact_id}/zip'
+          error = "no attempt was made"
+          try:
+              for attempt, delay in enumerate((0, 2, 4, 8, 16, 30, 30, 30, 30, 30), start=1):
+                  time.sleep(delay)
+                  for path in (archive_path, extracted_path):
+                      path.unlink(missing_ok=True)
+                  with archive_path.open("xb") as output:
+                      process = subprocess.run(
+                          ["gh", "api", "--hostname", "github.com", endpoint],
+                          stdout=output,
+                          stderr=subprocess.PIPE,
+                          check=False,
+                          timeout=120,
+                      )
+                  if process.returncode != 0:
+                      error = process.stderr.decode(errors="replace").strip()
+                      print(f"Root export download attempt {attempt} failed: {error}", flush=True)
+                      continue
+                  with archive_path.open("rb") as archive_bytes:
+                      if hashlib.file_digest(archive_bytes, "sha256").hexdigest() != digest:
+                          error = "downloaded artifact digest differs from the original upload"
+                          print(f"Root export download attempt {attempt} failed: {error}", flush=True)
+                          continue
+                  try:
+                      with zipfile.ZipFile(archive_path) as archive:
+                          entries = archive.infolist()
+                          if len(entries) != 1 or entries[0].is_dir() or entries[0].filename != expected_name:
+                              error = "downloaded artifact does not contain exactly the admitted Root export"
+                              print(f"Root export download attempt {attempt} failed: {error}", flush=True)
+                              continue
+                          with archive.open(entries[0]) as source, extracted_path.open("xb") as sink:
+                              hasher = hashlib.sha256()
+                              while chunk := source.read(1024 * 1024):
+                                  hasher.update(chunk)
+                                  sink.write(chunk)
+                      if hasher.hexdigest() != exported["sha256"]:
+                          error = "extracted Root export digest differs from the admitted export"
+                          print(f"Root export download attempt {attempt} failed: {error}", flush=True)
+                          continue
+                  except (OSError, zipfile.BadZipFile) as exc:
+                      error = f"invalid downloaded artifact archive: {exc}"
+                      print(f"Root export download attempt {attempt} failed: {error}", flush=True)
+                      continue
+                  target.parent.mkdir()
+                  os.replace(extracted_path, target)
+                  print(f"Retrieved root-candidate-export artifact {artifact_id} on attempt {attempt}", flush=True)
+                  break
+              else:
+                  raise TimeoutError(f"Root export download failed after bounded retries: {error}")
+          finally:
+              for path in (archive_path, extracted_path):
+                  path.unlink(missing_ok=True)
+          PYTHON
       - name: Independently verify actual API and retrieved bytes
         env:
           GH_TOKEN: ${{ github.token }}
