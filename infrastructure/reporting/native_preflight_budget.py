@@ -27,6 +27,11 @@ provisioned at the same 12,000-15,000 seconds.
 from __future__ import annotations
 
 PREFLIGHT_MAX_OPERATION_SECONDS = 12000
+# The single-project native operation includes Original stages/observers,
+# Original readback validation and one fresh Current regeneration. The hosted
+# job ceiling is 360 minutes; 19,800 seconds leaves preparation and transport
+# retention margins inside that single job.
+MAX_NATIVE_OPERATION_SECONDS = 19800
 LAUNCH_RETENTION_RESERVE_SECONDS = 30
 WORKER_RETENTION_RESERVE_SECONDS = 15
 
@@ -43,6 +48,7 @@ def preflight_inner_timeout_seconds(outer_timeout_seconds: int) -> int:
 
 __all__ = [
     "LAUNCH_RETENTION_RESERVE_SECONDS",
+    "MAX_NATIVE_OPERATION_SECONDS",
     "PREFLIGHT_MAX_OPERATION_SECONDS",
     "WORKER_RETENTION_RESERVE_SECONDS",
     "preflight_inner_timeout_seconds",

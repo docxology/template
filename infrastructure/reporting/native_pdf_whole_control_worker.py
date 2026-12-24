@@ -145,7 +145,10 @@ def main() -> int:
             deadline=args.deadline,
             fresh_pycache_prefix=Path(sys.pycache_prefix) if sys.pycache_prefix else None,
         )
-        if source is None or json.loads(source.descriptor(spec["scope"], deadline=args.deadline)) != spec["source"]:
+        if (
+            source is None
+            or json.loads(source._descriptor_data(spec["scope"], deadline=args.deadline)) != spec["source"]
+        ):
             raise ValueError("whole PDF actual child lacks fresh independent genuine Source correspondence")
         leaf = root / spec["directory"]
         if (

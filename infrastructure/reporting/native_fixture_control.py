@@ -389,7 +389,7 @@ def _supervise_controls(
                 "name": name,
                 "run_id": run_id,
                 "directory": leaf.relative_to(root).as_posix(),
-                "source": json.loads(source.descriptor(scope, deadline=child_deadline)),
+                "source": json.loads(source._descriptor_data(scope, deadline=child_deadline)),
                 "implementation": {"path": implementation.relative, "sha256": implementation.sha256},
                 "expected_exit": expected,
                 "parent_pid": os.getpid(),
@@ -564,7 +564,7 @@ def main() -> int:
             run_id=args.run_id,
             deadline=args.deadline,
         )
-        if json.loads(source.descriptor(spec["scope"], deadline=args.deadline)) != spec["source"]:
+        if json.loads(source._descriptor_data(spec["scope"], deadline=args.deadline)) != spec["source"]:
             raise ValueError("fixture child lacks fresh Source and installed SDK correspondence")
         with native_producer_operation(source, run_id=args.run_id, deadline=args.deadline) as owner:
             try:

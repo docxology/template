@@ -559,8 +559,8 @@ def main() -> None:
     parser.add_argument("--nix-sudo", action="store_true")
     parser.add_argument("--timeout", type=int, default=7200)
     args = parser.parse_args()
-    if not 0 < args.timeout <= 14400:
-        parser.error("document preparation timeout must be positive and at most 14400 seconds")
+    if not 0 < args.timeout <= 19800:
+        parser.error("document preparation timeout must be positive and at most 19800 seconds")
     result = prepare_document_providers(
         args.source_root,
         args.archives,

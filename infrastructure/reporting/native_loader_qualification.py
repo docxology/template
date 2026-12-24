@@ -219,39 +219,34 @@ def qualify_native_loader_tool(
     for left, right in zip(left_outputs, right_outputs, strict=True):
         if reader.read(left["artifact"]["path"]).content != reader.read(right["artifact"]["path"]).content:
             raise ValueError("auditor changed an actual Source-selected native output file")
-    # Keep both actual subprocesses and their live callbacks outside this DATA-only batch.
-    with owner._verification_guard(reader, run_id=runtime.run_id, deadline=runtime.deadline):
-        for selected in (baseline_binding, observed_binding):
-            owner._validate_tool_data(
-                selected, reader.read(selected["path"]).json_object(), reader, run_id=runtime.run_id
-            )
-        if (
-            observer.binding is None
-            or held_inputs != [_file(path, reader) for path in inputs]
-            or not reader.unchanged()
-        ):
-            raise ValueError("actual loader lifecycle/unchanged selected input/output custody is absent")
-        value = {
-            "schema_version": SCHEMA,
-            "run_id": runtime.run_id,
-            "source_binding": [owner.source.reference.commit, owner.source.reference.source_identity],
-            "tool": name,
-            "purpose": purpose,
-            "baseline_tool": baseline_binding,
-            "observed_tool": observed_binding,
-            "compiler": compiled.binding,
-            "loader_lifecycle": observer.binding,
-            "selected_inputs": held_inputs,
-            "stdin": None if stdin_path is None else _file(stdin_path, reader),
-            "baseline_outputs": left_outputs,
-            "observed_outputs": right_outputs,
-            "noninterference": "exact-actual-command-input-output-and-signed-os-result",
-            "scope_limit": "this-original-argument-input-output-and-host-cohort",
-            "environment_scope": "exact-source-selected-before-independent-guardian-and-loader-injections",
-            "crossref_filters": None if crossref_pair is None else list(crossref_pair.completed),
-        }
-        selected = write_json(runtime.root, runtime.directory / (purpose + ".loader-qualification.json"), value)
-        runtime._crossref_timing(purpose, "qualification-record-written")
+    # Both actual subprocesses and their live callbacks are complete. Verify
+    # Source before validating the retained ToolAPI/loader DATA batch.
+    owner.verify(reader, run_id=runtime.run_id, deadline=runtime.deadline)
+    for selected in (baseline_binding, observed_binding):
+        owner._validate_tool_data(selected, reader.read(selected["path"]).json_object(), reader, run_id=runtime.run_id)
+    if observer.binding is None or held_inputs != [_file(path, reader) for path in inputs] or not reader.unchanged():
+        raise ValueError("actual loader lifecycle/unchanged selected input/output custody is absent")
+    value = {
+        "schema_version": SCHEMA,
+        "run_id": runtime.run_id,
+        "source_binding": [owner.source.reference.commit, owner.source.reference.source_identity],
+        "tool": name,
+        "purpose": purpose,
+        "baseline_tool": baseline_binding,
+        "observed_tool": observed_binding,
+        "compiler": compiled.binding,
+        "loader_lifecycle": observer.binding,
+        "selected_inputs": held_inputs,
+        "stdin": None if stdin_path is None else _file(stdin_path, reader),
+        "baseline_outputs": left_outputs,
+        "observed_outputs": right_outputs,
+        "noninterference": "exact-actual-command-input-output-and-signed-os-result",
+        "scope_limit": "this-original-argument-input-output-and-host-cohort",
+        "environment_scope": "exact-source-selected-before-independent-guardian-and-loader-injections",
+        "crossref_filters": None if crossref_pair is None else list(crossref_pair.completed),
+    }
+    selected = write_json(runtime.root, runtime.directory / (purpose + ".loader-qualification.json"), value)
+    runtime._crossref_timing(purpose, "qualification-record-written")
     runtime._crossref_timing(purpose, "qualification-custody-returned")
     return observed, selected, compiled
 

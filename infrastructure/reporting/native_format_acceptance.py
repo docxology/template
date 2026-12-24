@@ -101,7 +101,7 @@ def _run_native_format_acceptance(
     root: Path,
     *,
     projects: Sequence[str] | None = None,
-    timeout_seconds: int = 14400,
+    timeout_seconds: int = 19800,
     evidence_dir: Path | None = None,
     epubcheck_jar: Path | None = None,
     java_executable: Path | None = None,
@@ -391,7 +391,7 @@ def _run_original_native_cells(
         atomic_write_bytes_confined(
             root,
             cell / "source-descriptor.json",
-            source_context.descriptor(scope, deadline=deadline),
+            source_context._descriptor_data(scope, deadline=deadline),
             mode=0o600,
         )
         _preflight_phase("descriptor-end", deadline)
@@ -594,7 +594,7 @@ def run_native_format_acceptance(
     root: Path,
     *,
     projects: Sequence[str] | None = None,
-    timeout_seconds: int = 14400,
+    timeout_seconds: int = 19800,
     evidence_dir: Path | None = None,
     epubcheck_jar: Path | None = None,
     java_executable: Path | None = None,
@@ -711,7 +711,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--timeout",
         type=positive_int,
-        default=14400,
+        default=19800,
         help="Whole admission/execution/observer budget in seconds",
     )
     parser.add_argument("--evidence-dir", type=Path)

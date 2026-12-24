@@ -290,7 +290,7 @@ def run_pitch_control(
             "scope": SCOPE,
             "name": name,
             "run_id": run_id,
-            "source": json.loads(owner.source.descriptor(SCOPE, deadline=deadline)),
+            "source": json.loads(owner.source._descriptor_data(SCOPE, deadline=deadline)),
             "plan": plan,
             "references": {key: value[0] for key, value in references.items()},
             "rows": rows,

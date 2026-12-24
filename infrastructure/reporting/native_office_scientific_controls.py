@@ -478,7 +478,7 @@ def supervise_office_scientific_controls(
             "name": name,
             "run_id": run_id,
             "directory": leaf.relative_to(root).as_posix(),
-            "source": json.loads(source.descriptor(scope, deadline=child_deadline)),
+            "source": json.loads(source._descriptor_data(scope, deadline=child_deadline)),
             "implementation": {"path": implementation.relative, "sha256": implementation.sha256},
             "expected_exit": expected,
             "parent_pid": os.getpid(),
@@ -635,7 +635,10 @@ def main() -> int:
             deadline=args.deadline,
             fresh_pycache_prefix=Path(sys.pycache_prefix) if sys.pycache_prefix else None,
         )
-        if source is None or json.loads(source.descriptor(spec["scope"], deadline=args.deadline)) != spec["source"]:
+        if (
+            source is None
+            or json.loads(source._descriptor_data(spec["scope"], deadline=args.deadline)) != spec["source"]
+        ):
             raise ValueError("Office scientific actual child lacks fresh genuine Source correspondence")
         leaf = root / spec["directory"]
         if (

@@ -206,7 +206,7 @@ def _supervise_office_cases(
                 selection, source, deadline=phase_deadline, directory=runtime_directory, env=env
             )
             mermaid_selection = admitted.spec_data()
-        descriptor = json.loads(source.descriptor(scope, deadline=phase_deadline))
+        descriptor = json.loads(source._descriptor_data(scope, deadline=phase_deadline))
         closure_identity = (child / "closure").stat()
         specification = {
             "schema_version": SCHEMA,

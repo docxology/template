@@ -29,6 +29,7 @@ from infrastructure.reporting.native_installed_preparation import (
 )
 from infrastructure.reporting.native_preflight_budget import (
     LAUNCH_RETENTION_RESERVE_SECONDS,
+    MAX_NATIVE_OPERATION_SECONDS,
     PREFLIGHT_MAX_OPERATION_SECONDS,
     preflight_inner_timeout_seconds,
 )
@@ -208,7 +209,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--scratch", required=True, type=Path)
     parser.add_argument("--python", required=True, type=Path)
     parser.add_argument("--uv", required=True, type=Path)
-    parser.add_argument("--timeout", type=int, default=14400)
+    parser.add_argument("--timeout", type=int, default=MAX_NATIVE_OPERATION_SECONDS)
     _add_cell_selection_arguments(parser)
     parser.add_argument("--expected-platform", required=True, choices=("Linux", "Darwin"))
     parser.add_argument("--mermaid-package-root", required=True, type=Path)
@@ -240,7 +241,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     started = time.monotonic()
-    if not 0 < args.timeout <= 14400:
+    if not 0 < args.timeout <= MAX_NATIVE_OPERATION_SECONDS:
         parser.error("native installed launch requires the existing whole-operation budget")
     if args.mode == "preflight" and args.timeout > PREFLIGHT_MAX_OPERATION_SECONDS:
         parser.error(

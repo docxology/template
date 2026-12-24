@@ -106,7 +106,7 @@ def main() -> int:
             deadline=args.deadline,
             fresh_pycache_prefix=Path(sys.pycache_prefix) if sys.pycache_prefix else None,
         )
-        if context is None or json.loads(context.descriptor(scope, deadline=args.deadline)) != value["source"]:
+        if context is None or json.loads(context._descriptor_data(scope, deadline=args.deadline)) != value["source"]:
             raise ValueError("Office child actual Source correspondence differs from parent's prelaunch admission")
         directory = root / value["directory"]
         if spec.path != directory / "specification.json":

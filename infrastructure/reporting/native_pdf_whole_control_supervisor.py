@@ -92,7 +92,7 @@ def _child(
         "name": control["identity"],
         "run_id": run_id,
         "directory": leaf.relative_to(root).as_posix(),
-        "source": json.loads(source.descriptor(scope, deadline=child_deadline)),
+        "source": json.loads(source._descriptor_data(scope, deadline=child_deadline)),
         "implementation": {"path": implementation.relative, "sha256": implementation.sha256},
         "expected_exit": expected,
         "parent_pid": os.getpid(),
