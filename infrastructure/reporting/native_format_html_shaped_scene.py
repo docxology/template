@@ -65,6 +65,7 @@ def build_source_shaped_scene(
         raise ValueError("Source contextual scene exceeds the original finite viewport")
     glyphs = []
     lines: list[list[dict[str, Any]]] = []
+    line_order: list[tuple[int, int]] = []
     backgrounds = []
     previous: tuple[int, int, float, str] | None = None
     faces = []
@@ -165,6 +166,13 @@ def build_source_shaped_scene(
                 if code.get("padding") != "2px 4px" or code.get("border-radius") != "3px":
                     raise ValueError("Source inline code needs its exact padding and corner radius")
                 css += ";padding:2px 4px;border-radius:3px"
+                run_text = source_runs[shaped["source_run_id"]]["text"]
+                # CSS slices a wrapped inline box at line breaks: intermediate
+                # fragments have no padding or rounded corner on the break side.
+                if shaped["source_start"] > 0:
+                    css += ";padding-left:0;border-top-left-radius:0;border-bottom-left-radius:0"
+                if shaped["source_end"] < len(run_text):
+                    css += ";padding-right:0;border-top-right-radius:0;border-bottom-right-radius:0"
             # Chrome rounds at Text boundaries. Preserve the actual boundary
             # while deriving all words and styling from Source independently.
             first, last = rows[0], rows[-1]
@@ -172,6 +180,7 @@ def build_source_shaped_scene(
             line_target = None
             if (first["text_index"], first["character_index"], top, css) != previous:
                 lines.append([])
+                line_order.append((first["text_index"], first["character_index"]))
                 before = dom["text"][first["text_index"]]["characters"][: first["character_index"]]
                 if before and all(item["character"] == " " for item in before):
                     prefix_boxes = [item["boxes"] for item in before]
@@ -224,6 +233,16 @@ def build_source_shaped_scene(
     head, equations, plan, missing = equation_scene(source, dom, deadline=deadline)
     tasks = mapping.get("tasks", [])
     blockers.extend(missing)
+    # Paint in document order, not font-group order: adjacent runs of different
+    # faces overlap their padding/background and antialias fringes exactly as
+    # their Text nodes appear in the candidate document.
+    ordered_indices = sorted(range(len(lines)), key=lambda index: line_order[index])
+    lines = [lines[index] for index in ordered_indices]
+    glyphs = []
+    for line_number, line in enumerate(lines):
+        for entry in line:
+            entry["reference_line"] = line_number
+            glyphs.append(entry)
     markup = "".join(
         line_markup(
             line,

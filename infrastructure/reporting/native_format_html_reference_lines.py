@@ -35,9 +35,10 @@ def line_markup(words: list[Row], *, prefix: str = "", target: list[float] | Non
     css_text = first["reference_css"]
     last_context = words[-1]["shaped_run"].get("trailing_context") or ""
     # A retained separator space has no ink and participates in the real line
-    # layout. Only an adjacent non-whitespace context glyph must be clipped:
-    # it shapes the preceding glyph but belongs to the following Source run.
-    if last_context and not last_context.isspace():
+    # layout. It only needs clipping when a decoration would paint through the
+    # extra context; a non-whitespace context glyph always needs hiding.
+    decorated_space = last_context.isspace() and "text-decoration" in css_text
+    if last_context and (not last_context.isspace() or decorated_space):
         shaped = words[-1]["shaped_run"]
         character_units = len(words[-1]["character"].encode("utf-16-le")) // 2
         context_units = len(last_context.encode("utf-16-le")) // 2
