@@ -401,7 +401,7 @@ class SourceCrossrefPair:
         owner = self.owner
         if owner is None:
             raise ValueError("paired filter lost its genuine live Source owner")
-        owner.verify(self.reader, run_id=owner.run_id, deadline=self.deadline)
+        owner._require_live_owner(deadline=self.deadline)
         if slot != len(self.completed) or slot not in (0, 1):
             raise ValueError("paired filter cannot repeat or substitute a completed actual parent")
         if slot == 0:

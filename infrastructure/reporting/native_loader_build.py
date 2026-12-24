@@ -249,9 +249,10 @@ def compile_native_loader(runtime: CitationRuntime) -> CompiledNativeLoader:
     payload["library_identity"] = _physical_identity(library)
     binding = write_json(runtime.root, runtime.directory / "source-loader-compilation.json", payload)
     result = CompiledNativeLoader(owner, runtime.directory, binding, library, key=_KEY)
-    # Compiler children and library are complete; verify Source before
-    # observing both retained ToolAPI records for the returned capability.
-    owner.verify(reader, run_id=runtime.run_id, deadline=runtime.deadline)
+    # Compiler children and library are complete; both ToolAPI calls already
+    # verified Source before and after their actual child. Observe the held
+    # capability records and live compiler output without another full census.
+    owner._require_live_owner(deadline=runtime.deadline)
     for tool in (dependency, compilation):
         tool_record = reader.read(tool["path"]).json_object()
         owner._validate_tool_data(tool, tool_record, reader, run_id=runtime.run_id)

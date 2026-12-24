@@ -219,9 +219,10 @@ def qualify_native_loader_tool(
     for left, right in zip(left_outputs, right_outputs, strict=True):
         if reader.read(left["artifact"]["path"]).content != reader.read(right["artifact"]["path"]).content:
             raise ValueError("auditor changed an actual Source-selected native output file")
-    # Both actual subprocesses and their live callbacks are complete. Verify
-    # Source before validating the retained ToolAPI/loader DATA batch.
-    owner.verify(reader, run_id=runtime.run_id, deadline=runtime.deadline)
+    # Both actual subprocesses and their live callbacks are complete; each
+    # ToolAPI call retained its own closing Source verification. Validate the
+    # held qualification records under the still-live owner without repeating it.
+    owner._require_live_owner(deadline=runtime.deadline)
     for selected in (baseline_binding, observed_binding):
         owner._validate_tool_data(selected, reader.read(selected["path"]).json_object(), reader, run_id=runtime.run_id)
     if observer.binding is None or held_inputs != [_file(path, reader) for path in inputs] or not reader.unchanged():

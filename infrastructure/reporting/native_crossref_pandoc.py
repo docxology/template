@@ -83,7 +83,7 @@ def source_crossref_pandoc(
         else:
             if type(compiled) is not CompiledNativeLoader or compiled.owner is not owner:
                 raise ValueError("Crossref parser/parent reuse needs the same genuine Source compiler owner")
-            owner.verify(reader, run_id=runtime.run_id, deadline=runtime.deadline)
+            owner._require_live_owner(deadline=runtime.deadline)
             compiled._verify_data(deadline=runtime.deadline)
             held = reader.read(compiled.binding["path"])
             payload = held.json_object()
