@@ -18,7 +18,9 @@ def _inline_space(run: dict[str, Any], last: dict[str, Any], dom: dict[str, Any]
     if position >= len(native) or native[position]["character"] not in {" ", "\n", "\t"}:
         return False
     boxes = native[position]["boxes"]
-    return len(boxes) == 1 and boxes[0][2] > 0 and abs(boxes[0][1] - last["boxes"][0][1]) <= 1 / 64
+    # A space collapsed at a line end has zero width but still participates in
+    # Chrome's shaping/kerning of the preceding glyph (for example L + space).
+    return len(boxes) == 1 and boxes[0][2] >= 0 and abs(boxes[0][1] - last["boxes"][0][1]) <= 1 / 64
 
 
 def compile_contextual_font_request(

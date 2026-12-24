@@ -873,7 +873,7 @@ def main(argv: list[str] | None = None) -> int:
             pdfium_provider=pdfium_provider,
             office_font_files=office_font_files,
         )
-    write_json(root, root / specification["directory"] / "native-execution.json", raw)
+    write_json(root, root / specification["directory"] / "native-execution.json", raw, compact=True)
     code = raw["execution_exit_code"]
     if type(code) is not int:
         raise ValueError("native worker outcome is not a typed exit code")

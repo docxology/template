@@ -96,7 +96,6 @@ def observe_html_fidelity(
 ) -> dict[str, Any]:
     """Run genuine source font/projection references on the same caller clock."""
     remaining_seconds(deadline)
-    admitted.close(root, reader, deadline=deadline)
     source = admitted.fidelity
     responsive: dict[int, dict[str, Any]] = {}
     style_calibration = None
@@ -153,7 +152,6 @@ def observe_html_fidelity(
     result = _result(
         components, font, probe, reference, glyph, resampling, platform_blockers, provider, style_calibration
     )
-    admitted.close(root, reader, deadline=deadline)
     remaining_seconds(deadline)
     return result
 
@@ -182,7 +180,6 @@ def replay_html_fidelity(
     witnesses are checked as original observations, never current authority.
     """
     remaining_seconds(deadline)
-    admitted.close(root, reader, deadline=deadline)
     source = admitted.fidelity
     responsive: dict[int, dict[str, Any]] = {}
     style_calibration = raw.get("style_calibration")
@@ -290,6 +287,5 @@ def replay_html_fidelity(
     )
     if raw != result:
         raise ValueError("independent actual original-source HTML fidelity observer differs")
-    admitted.close(root, reader, deadline=deadline)
     remaining_seconds(deadline)
     return result

@@ -49,7 +49,14 @@ addEventListener('load',async()=>{
  const rows=[],nodes=[];
  for(const e of document.querySelectorAll('[data-source-glyph]')){
   const n=e.firstChild,r=document.createRange();r.selectNodeContents(n);
-  const target=JSON.parse(e.getAttribute('data-target')),b=r.getBoundingClientRect();
+  const target=JSON.parse(e.getAttribute('data-target'));
+  let linePrefix=0;
+  if(e.hasAttribute('data-source-line')){
+   linePrefix=Number(e.getAttribute('data-source-prefix')||0);
+   if(!Number.isInteger(linePrefix)||linePrefix<0||linePrefix>64)throw Error('Invalid Source leading context');
+   if(linePrefix>0){r.setStart(n,linePrefix);r.setEnd(n,linePrefix+1);}
+  }
+  const b=r.getBoundingClientRect();
   e.style.left=(target[0]-b.x)+'px';e.style.top=(target[1]-b.y)+'px';
   const y=e.querySelector('i').getBoundingClientRect().y;
   const measure=(source_id,text)=>{
@@ -57,8 +64,7 @@ addEventListener('load',async()=>{
    return {source_id,text,box:[q.x,q.y,q.width,q.height],baseline:[q.x,y]};
   };
   if(e.hasAttribute('data-source-line')){
-   const prefix=Number(e.getAttribute('data-source-prefix')||0);
-   if(!Number.isInteger(prefix)||prefix<0||prefix>64)throw Error('Invalid Source leading context');
+   const prefix=linePrefix;
    const segments=[];
    let start=prefix;
    for(const [id,size,space] of JSON.parse(e.getAttribute('data-source-line'))){

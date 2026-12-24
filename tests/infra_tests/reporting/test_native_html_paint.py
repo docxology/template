@@ -123,6 +123,35 @@ def test_character_offsets_are_exact_across_repeated_mixed_unicode_runs() -> Non
         map_source_character_runs(source, dom)
 
 
+def test_contextual_space_retains_collapsed_line_end_kerning_context() -> None:
+    from infrastructure.reporting.native_format_html_contextual_request import _inline_space
+
+    run = {"following_space": True, "text": "YAML"}
+    last = {
+        "source_character_offset": 3,
+        "text_index": 0,
+        "character_index": 3,
+        "boxes": [[10, 20, 44.75, 16]],
+    }
+    characters = [{"character": ch, "boxes": [[10, 20, 1, 16]]} for ch in "YAM"]
+    characters += [
+        {"character": "L", "boxes": [[43.75, 20, 9.1875, 16]]},
+        {"character": " ", "boxes": [[54.75, 20, 0, 16]]},
+    ]
+    dom = {"text": [{"characters": characters}]}
+    assert _inline_space(run, last, dom)
+    characters[-1]["boxes"] = [[54.75, 40, 0, 16]]
+    assert not _inline_space(run, last, dom)
+
+
+def test_glyph_reference_script_positions_line_by_first_visible_character() -> None:
+    from infrastructure.reporting.native_format_html_glyph_reference import GLYPH_REFERENCE_SCRIPT
+
+    assert "if(linePrefix>0){r.setStart(n,linePrefix);r.setEnd(n,linePrefix+1);}" in GLYPH_REFERENCE_SCRIPT
+    assert "const b=r.getBoundingClientRect();" in GLYPH_REFERENCE_SCRIPT
+    assert "e.style.left=(target[0]-b.x)+'px'" in GLYPH_REFERENCE_SCRIPT
+
+
 def test_line_markup_preserves_native_leading_space_context() -> None:
     from infrastructure.reporting.native_format_html_reference_lines import line_markup, observed_segments
 

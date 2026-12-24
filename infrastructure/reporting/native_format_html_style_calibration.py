@@ -278,7 +278,6 @@ def observe_source_styles(
     run_id: str,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """The actual producer executes Source Pandoc and original audited browser."""
-    admitted.close(root, reader, deadline=deadline)
     create_private_native_directory(root, directory)
     markup = source_style_markup(admitted.fidelity, deadline=deadline)
     path = directory / "source-style.md"
@@ -308,7 +307,6 @@ def observe_source_styles(
         observer_script=CALIBRATION_SCRIPT,
     )
     calibrated = apply_source_style_calibration(admitted.fidelity, dom, deadline=deadline)
-    admitted.close(root, reader, deadline=deadline)
     return calibrated, {
         "markup": binding(held),
         "template_tool": tool,
@@ -336,7 +334,6 @@ def replay_source_styles(
     """Authenticate original Source-only native custody, then re-render freshly."""
     from infrastructure.reporting.native_format_acceptance_evidence import _file, _tool
 
-    admitted.close(root, reader, deadline=deadline)
     markup = source_style_markup(admitted.fidelity, deadline=deadline)
     held = _file(raw["markup"], reader)
     path = directory / "source-style.md"
@@ -384,5 +381,4 @@ def replay_source_styles(
         observer_script=CALIBRATION_SCRIPT,
     )
     calibrated = apply_source_style_calibration(admitted.fidelity, dom, deadline=deadline)
-    admitted.close(root, reader, deadline=deadline)
     return calibrated

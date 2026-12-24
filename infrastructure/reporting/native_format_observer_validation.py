@@ -201,7 +201,6 @@ def replay_native_observer(
             deadline=deadline,
             env=env,
         )
-        admitted.close(root, reader, deadline=deadline)
         observations = [result]
     elif artifact.format in {"docx", "epub"}:
         from infrastructure.reporting.native_office_full_replay import replay_office_full_source

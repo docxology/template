@@ -177,11 +177,20 @@ def build_source_shaped_scene(
                     prefix_boxes = [item["boxes"] for item in before]
                     if all(len(boxes) == 1 for boxes in prefix_boxes):
                         line_prefix = " " * len(before)
-                        line_target = [prefix_boxes[0][0][0], box[1]]
+                        # Align the first visible Source character. A collapsed
+                        # leading space has zero width in the real page; it must
+                        # not shift the rendered word in the reference scene.
+                        line_target = [box[0], box[1]]
+            # Keep contiguous Source runs in the same Text node and style in
+            # one shaping run even when punctuation directly abuts the next
+            # run (for example quotation marks or a following period). Chrome
+            # shapes the whole Text node together; splitting here changes
+            # kerning and subpixel glyph origins for otherwise equal boxes.
             previous = (
-                (last["text_index"], last["character_index"] + 2, top, css)
-                if shaped.get("trailing_context") == " "
-                else None
+                last["text_index"],
+                last["character_index"] + (2 if shaped.get("trailing_context") == " " else 1),
+                top,
+                css,
             )
             if padded:
                 # Both pre and th paint the padding beyond their Text
